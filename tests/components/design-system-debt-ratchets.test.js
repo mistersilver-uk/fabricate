@@ -1406,7 +1406,7 @@ const STATE_TINTS = Object.freeze([
   ],
   [
     MODULE_SHEET,
-    ".fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled), .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
+    ".fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable), .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
     'highlight',
     'under forced colours a pressed toggle is the reader’s Highlight at rest and under the pointer',
   ],

@@ -209,6 +209,35 @@ describe('Button emits the element and classes its call sites are styled against
     assert.equal(button().getAttribute('aria-disabled'), 'true');
   });
 
+  // ── THE UNAVAILABLE STATE: the readable disabled form (design-system:1448) ───────────
+  it('writes aria-disabled and is-unavailable for unavailable, and never disabled', async () => {
+    await harness.mount({ role: 'primary', unavailable: true, description: 'Blocked for now.' });
+    const node = button();
+    assert.equal(node.getAttribute('aria-disabled'), 'true');
+    assert.ok(!node.hasAttribute('aria-busy'), 'unavailable is not in flight');
+    assert.equal(node.disabled, false, 'unavailable keeps the tab stop and focus');
+    assert.equal(node.className, 'fabricate-button is-primary is-unavailable');
+    node.focus();
+    assert.ok(document.activeElement === node, 'focus() lands on an unavailable button');
+  });
+
+  it('swallows a press while unavailable and forwards it once available', async () => {
+    const presses = [];
+    const onclick = () => {
+      presses.push('press');
+    };
+    await harness.mount({ unavailable: true, onclick });
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    button().dispatchEvent(event);
+    assert.deepEqual(presses, [], 'an unavailable press reaches no callback');
+    assert.equal(event.defaultPrevented, true);
+    harness.remount();
+    await harness.mount({ unavailable: false, onclick });
+    button().click();
+    assert.deepEqual(presses, ['press']);
+    assert.ok(!button().classList.contains('is-unavailable'));
+  });
+
   it('renders disabled when disabled and busy are both set', async () => {
     await harness.mount({ busy: true, disabled: true });
     assert.equal(button().disabled, true);

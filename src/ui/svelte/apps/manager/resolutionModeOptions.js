@@ -97,9 +97,9 @@ function optionLabel(options, value, text) {
   return option ? text(option.labelKey, option.fallback) : '';
 }
 
-/** The recipe mode's word, an unknown token reading as itself. */
-export const recipeModeLabel = (mode, text) =>
-  optionLabel(resolutionModeOptions, mode, text) || String(mode ?? '');
+/** The recipe mode's word: an unknown token reads as itself, and an absent one as Simple. */
+export const resolutionModeLabel = (mode, text) =>
+  optionLabel(resolutionModeOptions, mode || 'simple', text) || String(mode);
 
 /** The salvage mode's word, an absent mode reading as Simple. */
 export const salvageModeLabel = (mode, text) =>

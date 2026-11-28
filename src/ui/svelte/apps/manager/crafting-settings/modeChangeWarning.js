@@ -9,7 +9,7 @@ import {
   modeChangeRunsMessage,
 } from '../../../../../systems/manager/resolutionModeChange.js';
 import { fill } from '../../../../../utils/fillPlaceholders.js';
-import { recipeModeLabel } from '../resolutionModeOptions.js';
+import { resolutionModeLabel } from '../resolutionModeOptions.js';
 
 const row = (id, tone, icon, head, text = '') => ({ id, tone, icon: `fas ${icon}`, head, text });
 
@@ -288,7 +288,7 @@ function incompleteRow(count, mode, text) {
         '1 recipe marked Incomplete'
       )
     : text(
-        'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IncompleteHead',
+        'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IncompleteHeadMany',
         '{count} recipes marked Incomplete'
       );
   const detail = one
@@ -297,7 +297,7 @@ function incompleteRow(count, mode, text) {
         'for {mode} until it has what that mode needs.'
       )
     : text(
-        'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IncompleteText',
+        'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IncompleteTextMany',
         'for {mode} until they have what that mode needs.'
       );
   return row('incomplete', 'warning', 'fa-flag', fill(head, { count }), fill(detail, { mode }));
@@ -341,7 +341,7 @@ function outRows(summary, mode, runCount, text) {
  */
 export function modeChangeWarning({ summary, fromMode, toMode, systemName, runCount = 0, text }) {
   const direction = toMode === 'iterative' ? 'into' : fromMode === 'iterative' ? 'out' : 'other';
-  const mode = recipeModeLabel(toMode, text);
+  const mode = resolutionModeLabel(toMode, text);
   const refusal = modeChangeRunRefusal({ fromMode, toMode, count: runCount });
   const title = text(
     'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Title',
@@ -376,7 +376,7 @@ export function modeChangeWarning({ summary, fromMode, toMode, systemName, runCo
     title: fill(title, { system: systemName, mode }),
     body: bodies[direction],
     rows: rowsBy[direction](),
-    keepLabel: fill(keep, { mode: recipeModeLabel(fromMode, text) }),
+    keepLabel: fill(keep, { mode: resolutionModeLabel(fromMode, text) }),
     applyLabel: fill(apply, { mode }),
     blocked: refusal ? modeChangeRunsMessage(refusal) : '',
   };

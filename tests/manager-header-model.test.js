@@ -25,10 +25,8 @@ import {
   isChecksRoute,
 } from '../src/ui/svelte/apps/manager/checks/checksNav.js';
 import { iterativeHeaderCopy } from '../src/ui/svelte/apps/manager/iterative/iterativeHeaderCopy.js';
-import {
-  recipeEditSubtitle,
-  resolutionModeLabel,
-} from '../src/ui/svelte/apps/manager/recipe/recipeEditSubtitle.js';
+import { recipeEditSubtitle } from '../src/ui/svelte/apps/manager/recipe/recipeEditSubtitle.js';
+import { resolutionModeLabel } from '../src/ui/svelte/apps/manager/resolutionModeOptions.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/headerModel.svelte.js';
 

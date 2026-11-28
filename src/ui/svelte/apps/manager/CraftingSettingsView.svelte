@@ -14,7 +14,8 @@
   Invariants:
   - A card the run refusal applies to states it while runs are active and stays pressable, so the
     block surfaces in the warning and at Save.
-  - Keep, and a Save that stays on the page, move focus to the saved card's radio.
+  - Keep, and a Save that stays on the page or whose write landed, move focus to the saved card's
+    radio.
 -->
 <script>
   import { tick } from 'svelte';
@@ -102,7 +103,8 @@
   async function apply() {
     const written = await settings.save({ openCounters: true });
     await tick();
-    if (written && resolutionSection?.isConnected) focusSavedRadio();
+    // A write that landed clears the selection, whatever Save answered.
+    if (resolutionSection?.isConnected && !settings.isDirty) focusSavedRadio();
     return written;
   }
 

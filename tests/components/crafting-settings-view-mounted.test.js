@@ -80,6 +80,7 @@ async function mountSettings({
   system: overrides = {},
   counts = {},
   resolutionModeResult = () => true,
+  lands = (answer) => answer === true,
   gate = null,
   summary = SUMMARY,
 } = {}) {
@@ -112,8 +113,8 @@ async function mountSettings({
       calls.push(['setResolutionMode', mode]);
       if (gate) await gate;
       const answer = resolutionModeResult(mode);
-      if (answer === true) live.set('system', { ...live.get('system'), resolutionMode: mode });
-      else notified.push(`refused ${mode}`);
+      if (lands(answer)) live.set('system', { ...live.get('system'), resolutionMode: mode });
+      if (answer !== true) notified.push(`refused ${mode}`);
       return answer;
     },
     setVisibilityMode: (mode) => {
@@ -153,6 +154,17 @@ const blockedOf = (root, value) =>
 const panel = (root) => root.querySelector('[data-crafting-mode-change]');
 const apply = (root) => root.querySelector('[data-crafting-mode-change-apply]');
 const writes = (calls) => calls.filter(([name]) => name === 'setResolutionMode');
+
+/** Save is readable but refused: `aria-disabled`, never `disabled`, described by `reason`. */
+function assertUnavailable(button, reason) {
+  assert.equal(button.disabled, false, 'never natively disabled, so it keeps focus');
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  assert.ok(button.classList.contains('is-unavailable'), button.className);
+  const described = (button.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => button.ownerDocument.querySelector(`[id="${id}"]`)?.textContent ?? '');
+  assert.ok(described.includes(reason), `described by "${reason}"`);
+}
 
 /** A pointer press on the card: its label, which checks and changes its radio. */
 async function press(root, value) {
@@ -364,15 +376,12 @@ describe('CraftingSettingsView (mounted)', () => {
       await press(root, 'simple');
       const notice = root.querySelector('[data-crafting-mode-change-blocked]');
       assert.ok(notice, 'the blocked notice renders');
-      assert.ok(
-        notice.classList.contains('is-danger') || notice.outerHTML.includes('danger'),
-        notice.className
-      );
+      assert.ok(notice.classList.contains('is-danger'), notice.className);
       assert.strictEqual(notice.textContent.trim(), blockedOf(root, 'simple'));
-      assert.equal(apply(root).disabled, true);
+      assertUnavailable(apply(root), blockedOf(root, 'simple'));
       apply(root).click();
       await flushRender();
-      assert.deepEqual(writes(calls), [], 'a disabled Save forwards nothing');
+      assert.deepEqual(writes(calls), [], 'an unavailable Save forwards nothing');
       root.querySelector('[data-crafting-mode-change-keep]').click();
       await flushRender();
       assert.ok(!panel(root));
@@ -394,8 +403,26 @@ describe('CraftingSettingsView (mounted)', () => {
       runCounts.set({ sys1: 1 });
       flushSync();
       await flushRender();
-      assert.equal(apply(root).disabled, true, 'the refreshed count blocks Save');
+      assertUnavailable(apply(root), blockedOf(root, 'iterative'));
+      assert.ok(document.activeElement === apply(root), 'the block keeps focus on Save');
       assert.ok(root.querySelector('[data-crafting-mode-change-blocked]'));
+    });
+
+    it('focuses the saved radio when a Save answers false after its write landed', async () => {
+      const { root, settings } = await mountSettings({
+        resolutionModeResult: () => false,
+        lands: () => true,
+      });
+      await press(root, 'progressive');
+      apply(root).focus();
+      apply(root).click();
+      await flushRender();
+      assert.equal(settings.isDirty, false, 'the landed write clears the selection');
+      assert.ok(!panel(root), 'the warning is gone');
+      assert.ok(
+        document.activeElement === radioOf(root, 'progressive'),
+        'focus moves to the saved radio rather than the page'
+      );
     });
   });
 

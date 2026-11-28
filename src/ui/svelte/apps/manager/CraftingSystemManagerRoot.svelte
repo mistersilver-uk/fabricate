@@ -83,7 +83,7 @@
   // The three component-scope sentences this shell owns (issue 1371, parity round 4): the two
   // header subtitles it renders, and the salvage-mode label all three of them name.
   import { componentRulesSubtitle } from './scoped/componentScoped.js';
-  import { salvageModeLabel } from './resolutionModeOptions.js';
+  import { resolutionModeLabel as modeLabelOf, salvageModeLabel } from './resolutionModeOptions.js';
   import ComponentBulkEditPanel from './components/ComponentBulkEditPanel.svelte';
   import BooksScrollsView from './BooksScrollsView.svelte';
   import KnowledgeView from './KnowledgeView.svelte';
@@ -136,10 +136,7 @@
   } from './gatheringDisplay.js';
   import RecipeEditView from './RecipeEditView.svelte';
   import { createRecipeStepHandlers } from './recipe/recipeStepHandlers.js';
-  import {
-    recipeEditSubtitle as composeRecipeEditSubtitle,
-    resolutionModeLabel as modeLabelOf,
-  } from './recipe/recipeEditSubtitle.js';
+  import { recipeEditSubtitle as composeRecipeEditSubtitle } from './recipe/recipeEditSubtitle.js';
   import { craftingEffect } from './crafting/craftingVisibility.js';
   import { isLearnedKnowledgeObservable } from '../../../../systems/learnedKnowledgeObservability.js';
   import SystemBrowserInspector from './SystemBrowserInspector.svelte';

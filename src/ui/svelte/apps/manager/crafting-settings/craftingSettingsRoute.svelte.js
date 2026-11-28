@@ -5,7 +5,7 @@
  */
 import { fromStore } from 'svelte/store';
 
-import { recipeModeLabel } from '../resolutionModeOptions.js';
+import { resolutionModeLabel } from '../resolutionModeOptions.js';
 
 import { modeChangeWarning } from './modeChangeWarning.js';
 
@@ -30,12 +30,10 @@ const exitGuardOf = ({ store, currentView, text, isDirty, stagedMode, save, disc
   active: () => currentView() === 'crafting-settings',
   isDirty,
   confirm: () =>
-    store()?.confirmDiscardDirtyResolutionModeDraft?.(recipeModeLabel(stagedMode(), text)),
+    store()?.confirmDiscardDirtyResolutionModeDraft?.(resolutionModeLabel(stagedMode(), text)),
   finish: async (action) => {
     if (action === 'save') return (await save()) !== false;
-    if (action !== 'discard') return false;
-    discard();
-    return true;
+    return action === 'discard' && discard();
   },
 });
 
@@ -85,19 +83,22 @@ export function createCraftingSettingsRoute({
     staged = mode === saved ? null : { systemId, mode };
   }
 
+  /** Clears the selection, answering whether it did: a save in flight refuses. */
   function discard() {
-    if (!saving) staged = null;
+    if (saving) return false;
+    staged = null;
+    return true;
   }
 
   /**
    * Writes the staged mode: `true` clears the selection and, when `openCounters` and the switch
-   * went into `iterative`, opens Counters; `false` keeps it, unless the write landed before a
-   * later failure.
+   * went into `iterative`, opens Counters while its system is still selected; `false` keeps it,
+   * unless the write landed before a later failure.
    */
   async function save({ openCounters = false } = {}) {
     if (saving) return false;
     if (!isDirty) return true;
-    const { mode } = staged;
+    const { mode, systemId: target } = staged;
     saving = true;
     // A rejecting store reads as a refusal; `saving` clears either way.
     const written = await Promise.resolve()
@@ -109,8 +110,9 @@ export function createCraftingSettingsRoute({
       .finally(() => {
         saving = false;
       });
-    if (written || selectedSystem()?.resolutionMode === mode) staged = null;
-    if (written && openCounters && mode === 'iterative') setView('iterative-counters');
+    const onTarget = selectedSystem()?.id === target;
+    if (written || (onTarget && selectedSystem()?.resolutionMode === mode)) staged = null;
+    if (written && openCounters && onTarget && mode === 'iterative') setView('iterative-counters');
     return written;
   }
 

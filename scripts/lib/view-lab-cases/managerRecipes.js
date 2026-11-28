@@ -954,7 +954,17 @@ export const CASES = Object.freeze([
     label: 'Manager — Crafting settings, switching out of Iterative',
     query: IRONWORKS,
     press: 'simple',
-    expectSelector: '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"]',
+    expectSelector:
+      '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"].is-success',
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-out-deletes',
+    label: 'Manager — Crafting settings, switching out of Iterative deletes a recipe',
+    query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
+    position: { width: 1280, height: 1000 },
+    press: 'simple',
+    expectSelector: '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply].is-danger',
+    expectCenterHit: '[data-crafting-mode-change-apply]',
   }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-blocked',
@@ -973,7 +983,8 @@ export const CASES = Object.freeze([
     position: { width: 880, height: 1000 },
     press: 'simple',
     scrollTo: '[data-crafting-mode-change-apply]',
-    expectSelector: '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply]:disabled',
+    expectSelector:
+      '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply][aria-disabled="true"]',
     expectContained: [
       {
         container: '.manager-crafting-settings-main',

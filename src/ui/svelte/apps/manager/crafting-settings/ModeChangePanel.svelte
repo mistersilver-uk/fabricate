@@ -14,7 +14,8 @@
   - `onApply()` — saves it, answering whether the write landed; a refusal returns focus to Save.
 
   Invariants:
-  - Save is disabled while `warning.blocked` is set, and `danger` while the migrate row deletes.
+  - Save is `unavailable` while `warning.blocked` is set, described by that sentence, and `danger`
+    while the migrate row deletes.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -60,30 +61,35 @@
         </li>
       {/each}
     </ul>
-    {#if warning.blocked}
-      <Notice
-        tone="danger"
-        icon="fas fa-lock"
-        title={warning.blocked}
-        data-crafting-mode-change-blocked=""
-      />
-    {/if}
     <div class="crafting-mode-change-actions">
-      <Button role="neutral" data-crafting-mode-change-keep="" onclick={() => onKeep()}>
-        {warning.keepLabel}
-      </Button>
-      <Button
-        role={deletes ? 'danger' : 'primary'}
-        disabled={Boolean(warning.blocked)}
-        busy={saving}
-        bind:element={applyElement}
-        data-crafting-mode-change-apply=""
-        onclick={apply}
-      >
-        {saving
-          ? text('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Switching', 'Switching…')
-          : warning.applyLabel}
-      </Button>
+      {#if warning.blocked}
+        <div class="crafting-mode-change-blocked">
+          <Notice
+            tone="danger"
+            icon="fas fa-lock"
+            title={warning.blocked}
+            data-crafting-mode-change-blocked=""
+          />
+        </div>
+      {/if}
+      <div class="crafting-mode-change-buttons">
+        <Button role="neutral" data-crafting-mode-change-keep="" onclick={() => onKeep()}>
+          {warning.keepLabel}
+        </Button>
+        <Button
+          role={deletes ? 'danger' : 'primary'}
+          unavailable={Boolean(warning.blocked)}
+          description={warning.blocked || ''}
+          busy={saving}
+          bind:element={applyElement}
+          data-crafting-mode-change-apply=""
+          onclick={apply}
+        >
+          {saving
+            ? text('FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.Switching', 'Switching…')
+            : warning.applyLabel}
+        </Button>
+      </div>
     </div>
   </div>
 </InspectorCard>
@@ -127,25 +133,36 @@
   }
 
   .crafting-mode-change-row.is-success > i {
-    color: var(--fab-success-text);
+    color: var(--fab-success);
   }
 
   .crafting-mode-change-row.is-warning > i {
-    color: var(--fab-warning-text);
+    color: var(--fab-warning);
   }
 
   .crafting-mode-change-row.is-danger > i {
-    color: var(--fab-danger-text);
+    color: var(--fab-danger);
   }
 
   .crafting-mode-change-row.is-info > i {
-    color: var(--fab-info-text);
+    color: var(--fab-info);
   }
 
   .crafting-mode-change-actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  .crafting-mode-change-blocked {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .crafting-mode-change-buttons {
+    display: flex;
+    gap: var(--fab-space-2);
+    margin-left: auto;
   }
 </style>

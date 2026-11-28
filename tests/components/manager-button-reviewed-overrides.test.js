@@ -46,7 +46,10 @@ const SHEET_OVERRIDES = Object.freeze([
     'ArmedDangerButton',
   ],
   ['.fabricate-manager .fab-bulk-edit-dock .fabricate-button.is-danger', 'ArmedDangerButton'],
-  ['.fabricate-button.fabricate-button.is-danger:not(:disabled)', 'ArmedDangerButton'],
+  [
+    '.fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable)',
+    'ArmedDangerButton',
+  ],
   ['.fabricate-button.fabricate-button.manager-checks-preview-actor-trigger', 'Button'],
   ['.fabricate-button.fabricate-button.manager-tool-replacement-component-trigger', 'Button'],
   [
@@ -60,8 +63,11 @@ const SHEET_OVERRIDES = Object.freeze([
     '.fabricate-manager[data-manager-view="components"] .fabricate-filter-bar .fabricate-button',
     'Button',
   ],
-  ['.fabricate-button.fabricate-button.is-warning-action:not(:disabled)', 'Button'],
-  ['.fabricate-button.fabricate-button.is-primary:not(:disabled)', 'Button'],
+  [
+    '.fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable)',
+    'Button',
+  ],
+  ['.fabricate-button.fabricate-button.is-primary:not(:disabled, .is-unavailable)', 'Button'],
   ['.fabricate-manager .manager-setup-links .fabricate-button', 'Button'],
 ]);
 

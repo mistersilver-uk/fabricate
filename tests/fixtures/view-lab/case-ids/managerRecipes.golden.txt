@@ -37,6 +37,7 @@ manager-books-scrolls-cap-filter-list
 manager-crafting-settings
 manager-crafting-settings-iterative-switch-in
 manager-crafting-settings-iterative-switch-out
+manager-crafting-settings-iterative-switch-out-deletes
 manager-crafting-settings-iterative-blocked
 manager-crafting-settings-iterative-narrow
 manager-recipe-item-overview

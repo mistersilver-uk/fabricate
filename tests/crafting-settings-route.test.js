@@ -209,6 +209,26 @@ describe('createCraftingSettingsRoute', () => {
     assert.equal(model.saving, false);
   });
 
+  it('refuses an exit-guard Discard while a save is in flight, and opens Counters on its system only', async () => {
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const { model, live, views } = open({ gate });
+    model.stage('iterative');
+    const pending = model.save({ openCounters: true });
+    assert.equal(
+      await model.exitGuard.finish('discard'),
+      false,
+      'the in-flight write is not discarded'
+    );
+    assert.deepEqual([model.isDirty, model.mode], [true, 'iterative']);
+    live.set('system', { id: 'sys2', name: 'Loom', resolutionMode: 'simple' });
+    release();
+    assert.equal(await pending, true);
+    assert.deepEqual(views, [], 'Counters never opens on the system swapped to');
+  });
+
   it('answers true from a clean Save with no write', async () => {
     const { model, writes } = open();
     assert.equal(await model.save(), true);

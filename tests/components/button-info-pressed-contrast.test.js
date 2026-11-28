@@ -30,9 +30,15 @@ const HOVER = ":not(:disabled, [aria-disabled='true']):hover";
 const INFO = '.fabricate-button.fabricate-button.is-info-action';
 const PRESSED = '.fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed';
 const FACES = Object.freeze([
-  [`${INFO}:not(:disabled)`, ['--fab-info-text', '--fab-info-soft', '--fab-info-border']],
+  [
+    `${INFO}:not(:disabled, .is-unavailable)`,
+    ['--fab-info-text', '--fab-info-soft', '--fab-info-border'],
+  ],
   [`${INFO}${HOVER}`, ['--fab-info-text', '--fab-info-soft', '--fab-info']],
-  [`${PRESSED}:not(:disabled)`, ['--fab-on-accent', '--fab-accent', '--fab-accent']],
+  [
+    `${PRESSED}:not(:disabled, .is-unavailable)`,
+    ['--fab-on-accent', '--fab-accent', '--fab-accent'],
+  ],
   [`${PRESSED}${HOVER}`, ['--fab-on-accent', '--fab-accent-hover', '--fab-accent-hover']],
 ]);
 
