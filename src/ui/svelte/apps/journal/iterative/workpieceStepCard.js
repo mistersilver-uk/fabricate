@@ -160,5 +160,29 @@ export function frozenIo({ stage, runStep, view, localize }) {
     .map((group) => ({ ...group, emptyText: localize(K.notRecorded) }));
 }
 
+/** A route yield as the Workpiece view's ladder draws it: its name, art and recorded quantity. */
+const journalYield = (item, localize) => ({
+  id: item.id,
+  name: item.name ?? '',
+  art: item.img ?? '',
+  quantity: quantityText(item.quantity, localize),
+});
+
+/** `OutcomeLadder` tiers over `routeViews`' tiers; `yieldOf(item)` draws one yield. */
+export function routeLadderTiers(
+  routes,
+  localize,
+  yieldOf = (item) => journalYield(item, localize)
+) {
+  return (routes?.tiers ?? []).map((tier) => ({
+    id: tier.id,
+    name: tier.name,
+    band: tier.band,
+    fail: tier.fail,
+    props: { title: tier.title },
+    yields: (tier.yields ?? []).map(yieldOf),
+  }));
+}
+
 /** The shipped past or future note under a frozen card. */
 export const frozenNote = (view, localize) => localize(view === 'past' ? K.pastNote : K.futureNote);

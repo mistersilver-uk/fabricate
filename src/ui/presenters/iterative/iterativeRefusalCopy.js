@@ -2,6 +2,7 @@
  * The words a refused Iterative Attempt reads (issue 3011, D-14). The reply's own `message` wins,
  * then a line interpolated from its `detail` and the pressed card, then C4's mapped sentence. A
  * counter this viewer may not see is never named, so such a refusal falls back to the mapped line.
+ * The `gm` audience says how to mend a setup fault instead of asking the GM.
  */
 import { journalRefusalMessage } from '../../svelte/util/journalRunReasons.js';
 import { journalCommandRefusal, spentDiceNotice } from '../additionalDicePrompt.js';
@@ -13,6 +14,8 @@ const K = Object.freeze({
   actionUnavailable: 'FABRICATE.App.Journal.Iterative.Refusal.ActionUnavailable',
   effectDice: 'FABRICATE.App.Journal.Iterative.Refusal.EffectDice',
   unspent: 'FABRICATE.App.Journal.Iterative.Refusal.Unspent',
+  askGm: 'FABRICATE.App.Journal.Iterative.Refusal.AskGm',
+  gmFix: 'FABRICATE.App.Journal.Iterative.Refusal.GmFix',
 });
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -53,13 +56,23 @@ function withoutUnspent(sentence, localize) {
   return clause && sentence.endsWith(clause) ? sentence.slice(0, -clause.length).trim() : sentence;
 }
 
+/** `sentence` with each localized "Ask your GM to review it." read as the GM's own fix. */
+function inVoice(sentence, audience, localize) {
+  const ask = audience === 'gm' ? clean(localize(K.askGm)) : '';
+  return ask ? sentence.split(ask).join(clean(localize(K.gmFix))) : sentence;
+}
+
 /**
  * The one sentence a refused `takeAction` reply reads. `card` is the pressed card (its
  * `requirements`, `costEntries` and `effectIds`), `counters` the viewer's `{ counterId: label }`,
  * and `generic` the caller's fallback. Bought dice are never refunded, so a refusal after a buy
- * drops the unspent clause and states the spend instead.
+ * drops the unspent clause and states the spend instead. `audience` is `player` or `gm`.
  */
-export function iterativeRefusalCopy(result, { card = null, counters = {}, localize, generic }) {
+export function iterativeRefusalCopy(result, { audience = 'player', ...context }) {
+  return inVoice(refusalSentence(result, context), audience, context.localize);
+}
+
+function refusalSentence(result, { card = null, counters = {}, localize, generic }) {
   if (result?.secret === true) {
     return journalRefusalMessage({ reason: 'operation-failed' }, localize, generic);
   }

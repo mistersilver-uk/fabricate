@@ -6,9 +6,9 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
-  import { quantityText } from '../runDetailPresentation.js';
   import ActionCard from './ActionCard.svelte';
   import CounterSection from './CounterSection.svelte';
+  import { routeLadderTiers } from './workpieceStepCard.js';
 
   const K = Object.freeze({
     saved: 'FABRICATE.App.Journal.Iterative.Workpiece.Saved',
@@ -30,21 +30,7 @@
       .filter(Boolean)
       .join(' ')
   );
-  const tiers = $derived(
-    (iterative.routes?.tiers ?? []).map((tier) => ({
-      id: tier.id,
-      name: tier.name,
-      band: tier.band,
-      fail: tier.fail,
-      props: { title: tier.title },
-      yields: (tier.yields ?? []).map((item) => ({
-        id: item.id,
-        name: item.name ?? '',
-        art: item.img ?? '',
-        quantity: quantityText(item.quantity, localize),
-      })),
-    }))
-  );
+  const tiers = $derived(routeLadderTiers(iterative.routes, localize));
 </script>
 
 <div class="workpiece-step">

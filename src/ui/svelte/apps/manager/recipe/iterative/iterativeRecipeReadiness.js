@@ -30,6 +30,9 @@ const RESULTS_CODES = new Set([
   'iterativeFinalStepProducesNothing',
 ]);
 
+/** The recipe editor tab whose controls fix an iterative issue of `code`. */
+export const iterativeIssueTab = (code) => (RESULTS_CODES.has(code) ? 'results' : 'overview');
+
 /** The step codes whose control is the step's allowed-actions picker. */
 const ACTION_CODES = new Set(['iterativeUnknownAction', 'iterativeNoAllowedActions']);
 
@@ -76,7 +79,7 @@ function mappedIssue(issue, owner, { steps, counterIds }) {
     ...(issue.message && { message: issue.message }),
     severity: issue.severity,
     ...(!library && issue.severity === 'critical' && { blocks: 'enable' }),
-    target: RESULTS_CODES.has(issue.code) ? 'results' : 'overview',
+    target: iterativeIssueTab(issue.code),
     ...(focusTarget && { focusTarget }),
     ...(library && { entityName: issue.entityName }),
     ...(issue.counterId && { counterId: issue.counterId, counterName: issue.counterName }),
