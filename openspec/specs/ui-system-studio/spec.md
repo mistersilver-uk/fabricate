@@ -1052,7 +1052,7 @@ The reserved `role: 'failure'` group — the failure output for plain `simple` r
 In a routed mode the list renders a failure-toned row for a result group assigned to a failure-marked outcome tier **when the system's `craftingCheck.failureResultPolicy` permits results on failure**, and renders none when it does not — matching what the engine will actually do.
 The successful-craft-makes-nothing warning still keys on the SUCCESS rows only: a recipe whose only group is a failure output still makes nothing when the craft succeeds, and says so.
 When the empty group belongs to a non-terminal step of a multi-step recipe, both this inspector pager and the recipe editor's result-group card render a neutral note that the step only advances the craft, without danger styling; the terminal-step and single-step cases keep the danger panel (issue 1907).
-The neutral tone additionally requires the step to DECLARE a result group: a step carrying none at all is an incomplete shell (`stepMissingResultGroup`), so the inspector keeps the danger note there rather than reporting an authored intent the recipe does not have (issue 1907).
+The neutral tone additionally requires the step to DECLARE a result group: a step carrying none at all is an incomplete shell (`stepMissingResultGroup`), so the inspector keeps the danger note there rather than reporting an authored intent the recipe does not have (issue 1907), except a step before the last of a recipe in an `iterative` system, which `resultGroupRequired` lets have none and which reads the neutral note.
 
 ## The On-failure section
 

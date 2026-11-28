@@ -3037,7 +3037,8 @@
           "IssueIngredientSetEssenceQuantity": "Ingredient set \"{set}\" has an invalid essence quantity",
           "IssueIngredientSetDisabledEssence": "Ingredient set \"{set}\" requires essence \"{essence}\", which is disabled in this system",
           "IssueIngredientGroupUnknownTag": "Ingredient group \"{group}\" references unknown tag \"{tag}\"",
-          "IssueIterativeNotReady": "Iterative setup has {count} blocking issue(s), listed on the recipe's Validation tab."
+          "IssueIterativeNotReadyOne": "Its iterative setup has 1 issue to fix before it can be enabled. The recipe's Validation tab lists it.",
+          "IssueIterativeNotReadyOther": "Its iterative setup has {count} issues to fix before it can be enabled. The recipe's Validation tab lists them."
         },
         "SystemOverview": {
           "Title": "System overview",

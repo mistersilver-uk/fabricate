@@ -187,7 +187,8 @@ No mode, legacy alias or unknown token is refused, and each normalizes as before
 An overwrite import that would move an existing system into or out of `iterative` while it has an active crafting run is refused by `updateSystem`, writes no system or recipe, and rethrows that refusal.
 The character-library and world-scope roster merges that precede the system write are kept.
 
-A recipe whose only activation issue is `iterativeNotReady` is imported, created or overwritten, with `enabled: false`.
+A recipe whose only activation issue is `iterativeNotReady` is imported, created or overwritten, with `enabled: false`, whatever the payload or the stored copy said; a recipe with any other activation issue keeps its existing skip or error.
+The import reports no extra notice, because the Recipes library row shows 'Disabled' beside its iterative status.
 
 ### Currency configuration merge on import
 

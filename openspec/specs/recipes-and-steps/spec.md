@@ -66,6 +66,7 @@ Validation rules differ between single-step and explicit multi-step recipes:
 - `steps` array MUST have at least one entry.
 - Each step MUST have at least one `ingredientSet` with at least one `ingredientGroup`.
 - Each step MUST have at least one `resultGroup`, except a step before the last of a recipe in an `iterative` system, which MAY have none and produces nothing when it ends.
+  It MAY still author groups, which are selected by `producedWhen`.
 `Recipe.validate({ iterative: true })`, the Manager's `hasResultGroup` check and its `noResultGroup` issue, and the system validation report apply this rule through one predicate, `resultGroupRequired` (`src/models/iterativeStepConfig.js`), so the editor, the report and the start gate agree.
 Every non-`failure` result group on the **terminal** step MUST contain at least one result.
 A result group on any earlier step MAY be empty, so an intermediate step can cost time, materials and a check while producing nothing (issue 1907); the run advances through it and awards nothing.

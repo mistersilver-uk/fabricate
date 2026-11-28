@@ -3,7 +3,7 @@ import { authoredCheckModifierIds } from '../utils/checkModifierPicks.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
 import { GENERAL_RECIPE_CATEGORY, normalizeRecipeCategory } from '../utils/recipeCategories.js';
 import { normalizeRoutedName, isReservedRoutedName } from '../utils/routedOutcomeKeywords.js';
-import { cloneJson } from '../utils/scalars.js';
+import { arrayOrEmpty, cloneJson } from '../utils/scalars.js';
 
 import { Ingredient } from './Ingredient.js';
 import { IngredientSet } from './IngredientSet.js';
@@ -325,14 +325,13 @@ export class Recipe {
 
   /** Each explicit step's time requirement and, when complete, its sets and the groups it requires. */
   _validateSteps(issues, { requireComplete, iterative }) {
-    const isEmpty = (list) => !Array.isArray(list) || list.length === 0;
     for (const [stepIndex, step] of this.steps.entries()) {
       const stepLabel = this._entityLabel(step, stepIndex);
-      if (requireComplete && isEmpty(step.ingredientSets)) {
+      if (requireComplete && arrayOrEmpty(step.ingredientSets).length === 0) {
         issues.push(buildRecipeActivationIssue('stepMissingIngredientSet', { step: stepLabel }));
       }
       const groupRequired = resultGroupRequired(stepIndex, this.steps.length, iterative);
-      if (requireComplete && groupRequired && isEmpty(step.resultGroups)) {
+      if (requireComplete && groupRequired && arrayOrEmpty(step.resultGroups).length === 0) {
         issues.push(buildRecipeActivationIssue('stepMissingResultGroup', { step: stepLabel }));
       }
       this._validateTimeRequirement(step.timeRequirement, `Step "${stepLabel}"`, issues);

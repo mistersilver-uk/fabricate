@@ -7,6 +7,7 @@ import {
 } from '../../lib/foundrySmokeSignal.js';
 import { captureAlchemyThemes } from '../pageOps/managerViews.mjs';
 import { assertNoScreenshotOverlays, closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
 import { runAdvantageChatCards } from './phase-e-advantage-chat-cards.mjs';
 import { runCraftExecutionAsserts, runFullProfileGatherAsserts } from './phase-e-asserts.mjs';
@@ -364,10 +365,7 @@ export async function runPhaseEAlchemyAndJournal(ctx, { appShell }) {
 
     // Re-open the shared Fabricate app via the same "Craft Item" sidebar
     // action used earlier in this phase.
-    const journalItemsTab = page.locator('#sidebar [data-tab="items"]').first();
-    await journalItemsTab.click({ force: true });
-    const journalCraftButton = page.locator('button[data-fabricate-action="craft"]').first();
-    await journalCraftButton.waitFor({ state: 'visible', timeout: 10_000 });
+    const journalCraftButton = await showItemsDirectoryAction(page, 'craft');
     await journalCraftButton.evaluate((button) => button.click());
 
     await appShell.waitFor({ state: 'visible', timeout: 10_000 });
