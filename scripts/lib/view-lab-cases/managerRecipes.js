@@ -21,6 +21,9 @@ const RECIPE_ITEM_MODEL_PATTERN =
   /^src\/ui\/svelte\/apps\/manager\/recipe-item\/recipeItemModel\.svelte\.js$/;
 /** A library row of the lab's authored Ironworks. */
 const ITERATIVE_ROW = (recipeId) => `.manager-recipe-row[data-recipe-id="${recipeId}"]`;
+/** That row's name, which ellipsizes only when it is longer than its own line. */
+const ITERATIVE_NAME = (recipeId) =>
+  `${ITERATIVE_ROW(recipeId)} .manager-recipe-name-row .manager-system-name`;
 /** That row's enable switch. */
 const ITERATIVE_TOGGLE = (recipeId) =>
   `${ITERATIVE_ROW(recipeId)} .manager-recipe-status .fabricate-toggle`;
@@ -87,6 +90,8 @@ export const CASES = Object.freeze([
       `${ITERATIVE_ROW('iw-r-blade')} .manager-recipe-identity:has([data-recipe-status="iterativeReady"])`,
       `${ITERATIVE_ROW('iw-r-ingot')} .manager-recipe-identity:has([data-recipe-status="iterativeSetup"])`,
     ],
+    // Two pills wrap below the name rather than squeezing it (issue 3012).
+    expectNoHorizontalOverflow: ['iw-r-ingot', 'iw-r-rivet', 'iw-r-sword'].map(ITERATIVE_NAME),
     kinds: ['manager', 'recipes', 'iterative'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
@@ -115,6 +120,8 @@ export const CASES = Object.freeze([
     allowedConsoleErrors: [/Fabricate \| Failed to toggle recipe enabled state/],
     expectContained: [{ container: '.manager-main', target: '[data-recipe-flash]' }],
     expectCenterHit: ITERATIVE_TOGGLE('iw-r-nail'),
+    // Nail's three pills wrap, so the row still names the recipe the alert names (issue 3012).
+    expectNoHorizontalOverflow: [ITERATIVE_NAME('iw-r-nail')],
     kinds: ['manager', 'recipes', 'iterative'],
     sourceMatches: [
       /^src\/systems\/iterative\/iterativeCraftGate\.js$/,
