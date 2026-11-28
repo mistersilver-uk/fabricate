@@ -155,7 +155,7 @@ When `features.multiStepRecipes` is disabled for a system that has multi-step re
    Turning the feature **on** needs no dialog.
    In `alchemy` the feature is always off (`resolution-modes` § Alchemy Mode), so the admin store refuses turning it on, with no write and no dialog.
 
-In an `iterative` system no recipe collapses: an explicit multi-step recipe keeps its steps and raises `iterativeMultiStepOff`, which refuses new starts and re-enabling and never blocks the system, and an active workpiece keeps working from its terms snapshot.
+In an `iterative` system no recipe collapses: a recipe with explicit steps keeps them and raises `iterativeMultiStepOff`, which refuses new starts and re-enabling and never blocks the system, and an active workpiece keeps working from its terms snapshot.
 The Journal keeps projecting such a run's authored steps (`multiStep` stays `true`).
 Its confirm dialog lists those recipes with their step counts in place of the collapse statement, and states that they cannot be started until multi-step recipes are turned back on.
 

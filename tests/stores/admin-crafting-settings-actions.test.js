@@ -21,6 +21,7 @@ before(() => {
 });
 
 const RECIPES = [{ id: 'r1', name: 'Blade', craftingSystemId: 'sys1', ingredientSets: [] }];
+const FOREIGN = { id: 'r9', name: 'Foreign', craftingSystemId: 'other', ingredientSets: [] };
 
 /** The actions over one `fromMode` system, counting every confirm, write, refresh and error. */
 function harness({
@@ -39,7 +40,13 @@ function harness({
         await update();
       },
     }),
-    getRecipeManager: () => ({ getRecipes: () => RECIPES }),
+    getRecipeManager: () => ({
+      getRecipes: (filter) =>
+        [...RECIPES, FOREIGN].filter(
+          (recipe) =>
+            !filter?.craftingSystemId || recipe.craftingSystemId === filter.craftingSystemId
+        ),
+    }),
     localize: () => '',
     confirmDialog: async () => {
       calls.confirm += 1;
@@ -215,5 +222,53 @@ describe('the store discard prompt for a staged mode switch', () => {
       );
     }
     assert.equal((await promptAnswering(null)).result, 'cancel', 'a dismissed dialog cancels');
+  });
+});
+
+describe('QE gap tests (A3)', () => {
+  it('setResolutionMode answers false with no write, confirm or refresh without a selected system', async () => {
+    for (const systemId of ['', 'gone']) {
+      const { actions, calls } = harness({ systemId });
+      assert.equal(await actions.setResolutionMode('iterative'), false, systemId);
+      assert.deepEqual(
+        [calls.confirm, calls.update.length, calls.refresh, calls.errors.length],
+        [0, 0, 0, 0],
+        systemId
+      );
+    }
+  });
+
+  it('notifies the fallback sentence for a failure with no message', async () => {
+    for (const thrown of [{ message: '' }, {}]) {
+      const { actions, calls } = harness({
+        update: async () => {
+          throw thrown;
+        },
+      });
+      assert.equal(await actions.setResolutionMode('iterative'), false);
+      assert.deepEqual(calls.errors, ['Failed to change the resolution mode']);
+      assert.equal(calls.refresh, 1);
+    }
+  });
+
+  it('previews only the selected system recipes', () => {
+    const { actions, system } = harness();
+    assert.deepEqual(
+      actions.previewResolutionModeChange('iterative').summary,
+      summarizeModeChange(RECIPES, 'simple', 'iterative', system)
+    );
+  });
+
+  it('trims the token, falls back to simple for a blank one, and reads a system with no saved mode as simple', () => {
+    const iterative = harness({ fromMode: 'iterative' });
+    assert.equal(iterative.actions.previewResolutionModeChange(' iterative '), null);
+    assert.equal(iterative.actions.previewResolutionModeChange('')?.toMode, 'simple');
+    const bare = harness();
+    bare.system.resolutionMode = undefined;
+    assert.equal(bare.actions.previewResolutionModeChange('iterative')?.fromMode, 'simple');
+    assert.equal(
+      harness().actions.previewResolutionModeChange(' routedByCheck ')?.toMode,
+      'routedByCheck'
+    );
   });
 });

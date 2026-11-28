@@ -209,6 +209,29 @@ describe('adminStore — disable multi-step confirm (issue 710)', () => {
     );
   });
 
+  it('lists a one-step recipe of an iterative system, which the start gate refuses once the feature is off', async () => {
+    const oneStep = { ...multiStepRecipe('r1'), steps: [multiStepRecipe('r1').steps[0]] };
+    const { store, confirmCalls } = buildStore({
+      recipes: [oneStep],
+      resolutionMode: 'iterative',
+      localize: english,
+    });
+    await store.selectSystem('sys-ms');
+    await store.toggleFeature('multiStepRecipes', false);
+    assert.equal(confirmCalls.length, 1, 'the only stepped recipe has one step and still asks');
+    assert.ok(
+      confirmCalls[0].content.endsWith('<li><strong>Layered r1</strong> · 1 step</li></ul>')
+    );
+  });
+
+  it('asks nothing for a one-step recipe outside an iterative system, where it does not collapse', async () => {
+    const oneStep = { ...multiStepRecipe('r1'), steps: [multiStepRecipe('r1').steps[0]] };
+    const { store, confirmCalls, updateCalls } = buildStore({ recipes: [oneStep] });
+    await store.selectSystem('sys-ms');
+    assert.equal(await store.toggleFeature('multiStepRecipes', false), true);
+    assert.deepEqual([confirmCalls.length, updateCalls.length], [0, 1]);
+  });
+
   it('counts a recipe multi-step only when it carries more than one step', () => {
     assert.equal(isMultiStepRecipe(multiStepRecipe('r1')), true);
     for (const steps of [[], [{ id: 'only' }], undefined, 'two']) {
@@ -235,5 +258,85 @@ describe('adminStore — disable multi-step confirm (issue 710)', () => {
       'turning it off still writes'
     );
     assert.equal(updateCalls.length, 1);
+  });
+
+  it('writes the enable in every mode but alchemy, asking nothing', async () => {
+    for (const resolutionMode of ['simple', 'routedByIngredients', 'routedByCheck', 'iterative']) {
+      const { store, updateCalls, confirmCalls } = buildStore({
+        recipes: [multiStepRecipe('r1')],
+        resolutionMode,
+      });
+      await store.selectSystem('sys-ms');
+      assert.equal(await store.toggleFeature('multiStepRecipes', true), true, resolutionMode);
+      assert.deepEqual([updateCalls.length, confirmCalls.length], [1, 0], resolutionMode);
+    }
+  });
+
+  it('keeps the collapse statement in every non-iterative mode, and counts only its own system recipes', async () => {
+    for (const resolutionMode of ['routedByIngredients', 'routedByCheck', 'alchemy']) {
+      const { store, confirmCalls } = buildStore({
+        recipes: [multiStepRecipe('r1')],
+        resolutionMode,
+        localize: english,
+      });
+      await store.selectSystem('sys-ms');
+      await store.toggleFeature('multiStepRecipes', false);
+      assert.match(
+        confirmCalls[0].content,
+        /^<p>Existing multi-step recipes will run as one combined action/,
+        resolutionMode
+      );
+      assert.doesNotMatch(confirmCalls[0].content, /<ul>/, resolutionMode);
+    }
+    const foreign = { ...multiStepRecipe('r9'), craftingSystemId: 'other' };
+    const own = { ...multiStepRecipe('r1'), steps: [] };
+    const { store, updateCalls, confirmCalls } = buildStore({ recipes: [own, foreign] });
+    await store.selectSystem('sys-ms');
+    assert.equal(await store.toggleFeature('multiStepRecipes', false), true);
+    assert.deepEqual(
+      [confirmCalls.length, updateCalls.length],
+      [0, 1],
+      'a foreign multi-step recipe is not counted'
+    );
+    const iterative = buildStore({
+      recipes: [multiStepRecipe('r1'), foreign],
+      resolutionMode: 'iterative',
+      localize: english,
+    });
+    await iterative.store.selectSystem('sys-ms');
+    await iterative.store.toggleFeature('multiStepRecipes', false);
+    assert.doesNotMatch(iterative.confirmCalls[0].content, /r9/, 'nor listed');
+  });
+
+  it('a dismissed dialog (null) refuses the disable and writes nothing', async () => {
+    const { store, services, updateCalls } = buildStore({ recipes: [multiStepRecipe('r1')] });
+    services.confirmDialog = async () => null;
+    await store.selectSystem('sys-ms');
+    assert.equal(await store.toggleFeature('multiStepRecipes', false), false);
+    assert.equal(updateCalls.length, 0);
+  });
+
+  it('falls back to the shipped English with no localization', async () => {
+    for (const resolutionMode of ['simple', 'iterative']) {
+      const { store, confirmCalls } = buildStore({
+        recipes: [multiStepRecipe('r1')],
+        resolutionMode,
+        localize: () => '',
+      });
+      await store.selectSystem('sys-ms');
+      await store.toggleFeature('multiStepRecipes', false);
+      const [dialog] = confirmCalls;
+      assert.deepEqual(
+        [dialog.title, dialog.yes.label, dialog.no.label],
+        ['Disable multi-step recipes?', 'Disable multi-step', 'Keep on'],
+        resolutionMode
+      );
+      const key =
+        resolutionMode === 'simple'
+          ? 'FABRICATE.Admin.Manager.DisableMultiStep.Body'
+          : 'FABRICATE.Admin.Manager.DisableMultiStep.BodyIterative';
+      assert.ok(dialog.content.startsWith('<p>' + LANG.localize(key) + '</p>'), resolutionMode);
+      if (resolutionMode === 'iterative') assert.ok(dialog.content.endsWith('· 2 steps</li></ul>'));
+    }
   });
 });

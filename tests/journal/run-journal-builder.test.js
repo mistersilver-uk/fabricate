@@ -4543,3 +4543,13 @@ test('3012: an active iterative run keeps its authored steps with Multi-step off
   }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0];
   assert.equal(collapsed.multiStep, false, 'outside iterative the run still collapses');
 });
+
+test('3012: only an iterative system keeps a live run authored steps with Multi-step off', () => {
+  for (const resolutionMode of ['simple', 'routedByIngredients', 'routedByCheck', 'alchemy']) {
+    const model = makeBuilder({
+      active: [activeCraftingRun()],
+      system: { ...SYSTEM, resolutionMode, features: { multiStepRecipes: false } },
+    }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0];
+    assert.equal(model.multiStep, false, resolutionMode);
+  }
+});

@@ -1,8 +1,9 @@
 /**
  * The confirm shown before Multi-step recipes is turned off (`destructive-changes-and-migrations`
- * § Disable Multi-step Feature). In an `iterative` system it lists the multi-step recipes, which
- * keep their steps but can't be started; elsewhere it states the collapse to one combined action.
+ * § Disable Multi-step Feature). In an `iterative` system it lists the recipes with explicit steps,
+ * which keep them but can't be started; elsewhere it states the collapse to one combined action.
  */
+import { hasExplicitSteps } from '../../../systems/iterative/iterativeReadiness.js';
 import { resolveResolutionModeAlias } from '../../../systems/resolutionModeAvailability.js';
 import { esc } from '../../presenters/htmlEscape.js';
 
@@ -12,11 +13,12 @@ export const isMultiStepRecipe = (recipe) =>
 function iterativeBody(recipes, localized) {
   const rows = recipes.map((recipe) => {
     const count = recipe.steps.length;
-    const steps = localized(
-      'FABRICATE.Admin.Manager.DisableMultiStep.StepCount',
-      `${count} steps`,
-      { count }
-    );
+    const steps =
+      count === 1
+        ? localized('FABRICATE.Admin.Manager.DisableMultiStep.StepCountOne', '1 step')
+        : localized('FABRICATE.Admin.Manager.DisableMultiStep.StepCount', `${count} steps`, {
+            count,
+          });
     return `<li><strong>${esc(recipe.name)}</strong> · ${steps}</li>`;
   });
   const intro = localized(
@@ -26,21 +28,22 @@ function iterativeBody(recipes, localized) {
   return `<p>${intro}</p><ul>${rows.join('')}</ul>`;
 }
 
-/** Answers `true` when the system has no multi-step recipe or the GM confirms, else `false`. */
+/** Answers `true` when the system has no recipe the disable affects or the GM confirms, else `false`. */
 export async function confirmDisableMultiStep({ services, systemId }) {
+  const system = services.getCraftingSystemManager?.()?.getSystem?.(systemId);
+  const iterative = system?.resolutionMode === 'iterative';
+  const affected = iterative ? hasExplicitSteps : isMultiStepRecipe;
   const recipes = (
     services.getRecipeManager?.()?.getRecipes?.({ craftingSystemId: systemId }) ?? []
-  ).filter(isMultiStepRecipe);
+  ).filter(affected);
   if (recipes.length === 0) return true;
   const localized = (key, fallback, ...data) => services.localize?.(key, ...data) || fallback;
-  const system = services.getCraftingSystemManager?.()?.getSystem?.(systemId);
-  const content =
-    system?.resolutionMode === 'iterative'
-      ? iterativeBody(recipes, localized)
-      : `<p>${localized(
-          'FABRICATE.Admin.Manager.DisableMultiStep.Body',
-          'Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.'
-        )}</p>`;
+  const content = iterative
+    ? iterativeBody(recipes, localized)
+    : `<p>${localized(
+        'FABRICATE.Admin.Manager.DisableMultiStep.Body',
+        'Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.'
+      )}</p>`;
   const confirmed = await services.confirmDialog?.({
     title: localized(
       'FABRICATE.Admin.Manager.DisableMultiStep.Title',
