@@ -128,6 +128,15 @@ export function registerCraftingSettingsCases() {
     assert.deepEqual(writes(calls), [['setResolutionMode', 'iterative']]);
   });
 
+  it('Crafting Settings: Save into Iterative from the warning lands on Counters with one write', async () => {
+    const calls = await openSettings(modeOf('routedByCheck'));
+    await stage('iterative');
+    target.querySelector('[data-crafting-mode-change-apply]').click();
+    await settleRouteExit();
+    assert.equal(managerView(), 'iterative-counters');
+    assert.deepEqual(writes(calls), [['setResolutionMode', 'iterative']]);
+  });
+
   it('Crafting Settings: a refused Save in the leave prompt stays', async () => {
     const calls = await openSettings({
       confirmDiscardResolutionModeResult: 'save',

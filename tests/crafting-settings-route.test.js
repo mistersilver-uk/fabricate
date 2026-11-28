@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 
+import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
@@ -59,7 +60,8 @@ describe('createCraftingSettingsRoute', () => {
     const store = {
       iterative: { activeRunCounts: { subscribe: runCounts.subscribe } },
       previewResolutionModeChange: (toMode) => {
-        const system = live.get('system');
+        // The real store reads `get(viewState)`, which no rune tracks; only the republish does.
+        const system = untrack(() => live.get('system'));
         calls.push(['previewResolutionModeChange', toMode, system.resolutionMode]);
         if (toMode === system.resolutionMode) return null;
         return {
@@ -267,6 +269,30 @@ describe('createCraftingSettingsRoute', () => {
     const { model, views } = open();
     model.openChecks();
     assert.deepEqual(views, ['checks']);
+  });
+
+  it('re-reads the preview on a republish that leaves the run count alone', () => {
+    const { model, live, calls } = open();
+    model.stage('iterative');
+    flushSync();
+    assert.equal(model.warning.title, 'Switch Forge to Iterative?');
+    const previews = () => calls.filter(([name]) => name === 'previewResolutionModeChange').length;
+    const before = previews();
+    live.set('system', { ...live.get('system'), name: 'Forge II' });
+    live.set('republish', live.get('republish') + 1);
+    flushSync();
+    assert.equal(model.warning.title, 'Switch Forge II to Iterative?');
+    assert.ok(previews() > before, 'asked again');
+    assert.deepEqual([model.isDirty, model.mode], [true, 'iterative']);
+  });
+
+  it('reads a system with no saved mode as simple', () => {
+    const { model } = open({ mode: '' });
+    assert.equal(model.saved, 'simple');
+    model.stage('simple');
+    assert.equal(model.isDirty, false);
+    model.stage('progressive');
+    assert.equal(model.isDirty, true);
   });
 
   describe('the route-exit guard', () => {

@@ -260,6 +260,33 @@ describe('a switch on neither side of Iterative', () => {
   });
 });
 
+describe('the remaining rows', () => {
+  it('reads zero counters and zero actions in the many form', () => {
+    const warning = warn('iterative', 'simple', { inertLibrary: { counters: 0, actions: 0 } });
+    assert.equal(rowOf(warning, 'library').head, '0 counters and 0 actions kept, unused.');
+  });
+
+  it('draws every out-of-Iterative row in its tone and icon', () => {
+    const warning = warn(
+      'iterative',
+      'progressive',
+      { migrated: 1, incompleteAfter: 1, droppedFailureSets: ['Fizzle'] },
+      2
+    );
+    assert.deepEqual(
+      warning.rows.map((row) => [row.id, row.tone, row.icon]),
+      [
+        ['library', 'info', 'fas fa-box-archive'],
+        ['stepFields', 'info', 'fas fa-box-archive'],
+        ['incomplete', 'warning', 'fas fa-flag'],
+        ['migrate', 'info', 'fas fa-arrow-right-arrow-left'],
+        ['droppedFailureSets', 'warning', 'fas fa-layer-group'],
+        ['runs', 'danger', 'fas fa-hourglass-half'],
+      ]
+    );
+  });
+});
+
 describe('the alchemy clamp', () => {
   it('carries the multi-step row into alchemy in either direction it can take', () => {
     for (const fromMode of ['simple', 'iterative']) {

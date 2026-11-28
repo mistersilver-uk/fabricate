@@ -54,6 +54,7 @@ export function createCraftingSettingsRoute({
   setView,
   text,
 }) {
+  // Kept, not cleared, while another system is viewed: every in-app swap passes the exit guard.
   let staged = $state(null);
   let saving = $state(false);
 

@@ -426,6 +426,56 @@ describe('CraftingSettingsView (mounted)', () => {
     });
   });
 
+  describe('the panel', () => {
+    it('is a status region on the accent card, with hidden icons and no head on shipped rows', async () => {
+      const { root } = await mountSettings({ summary: { ...SUMMARY, deleted: ['Iron Bar'] } });
+      await press(root, 'progressive');
+      const warningCard = panel(root);
+      assert.equal(warningCard.getAttribute('role'), 'status');
+      assert.ok(warningCard.classList.contains('is-tone-accent'), warningCard.className);
+      for (const icon of warningCard.querySelectorAll(
+        ':scope [data-crafting-mode-change-row] > i'
+      )) {
+        assert.equal(icon.getAttribute('aria-hidden'), 'true');
+      }
+      assert.ok(
+        !root.querySelector(':scope [data-crafting-mode-change-row="migrate"] strong'),
+        'a shipped sentence has no bold head'
+      );
+    });
+
+    it('draws Save primary, and not danger, unless the switch deletes recipes', async () => {
+      const plain = await mountSettings();
+      await press(plain.root, 'progressive');
+      assert.ok(apply(plain.root).classList.contains('is-primary'), apply(plain.root).className);
+      assert.ok(!apply(plain.root).classList.contains('is-danger'));
+      harness.remount();
+      const blocked = await mountSettings({
+        system: { resolutionMode: 'iterative' },
+        counts: { sys1: 2 },
+      });
+      await press(blocked.root, 'simple');
+      assert.ok(!apply(blocked.root).classList.contains('is-danger'), 'a run row is not a delete');
+    });
+
+    it('badges the saved card positive and the staged card accent', async () => {
+      const { root } = await mountSettings();
+      await press(root, 'progressive');
+      const chip = (value) => card(root, value).querySelector('[data-radio-card-badge]');
+      assert.ok(chip('simple').classList.contains('is-positive'), chip('simple').className);
+      assert.ok(chip('progressive').classList.contains('is-accent'), chip('progressive').className);
+    });
+
+    it('returns focus to Save after a refusal from a press that did not focus it', async () => {
+      const { root } = await mountSettings({ resolutionModeResult: () => false });
+      await press(root, 'progressive');
+      assert.ok(document.activeElement !== apply(root));
+      apply(root).click();
+      await flushRender();
+      assert.ok(document.activeElement === apply(root), 'focus is on Save');
+    });
+  });
+
   describe('the visibility card', () => {
     const activeVisibility = (root) =>
       root
