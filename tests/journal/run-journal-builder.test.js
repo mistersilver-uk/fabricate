@@ -4532,3 +4532,14 @@ test('3011: status counts include iterative rows, and the mode label reads Itera
   );
   assert.equal(journalModeLabelKey('iterative'), 'FABRICATE.App.Journal.Mode.Iterative');
 });
+
+test('3012: an active iterative run keeps its authored steps with Multi-step off', () => {
+  const off = { edit: (system) => (system.features = { ...system.features, multiStepRecipes: false }) };
+  assert.equal(iterativeModel('iterative-starting').multiStep, true);
+  assert.equal(iterativeModel('iterative-starting', off).multiStep, true, 'the workpiece keeps working');
+  const collapsed = makeBuilder({
+    active: [activeCraftingRun()],
+    system: { ...SYSTEM, features: { multiStepRecipes: false } },
+  }).buildListing({ actor: ACTOR, viewer: PLAYER }).activeRuns[0];
+  assert.equal(collapsed.multiStep, false, 'outside iterative the run still collapses');
+});

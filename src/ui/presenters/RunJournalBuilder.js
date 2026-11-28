@@ -606,12 +606,12 @@ export class RunJournalBuilder {
     });
 
     const derivedStatus = this._deriveCraftingStatus({ status, activeStep, worldTime, run });
-    // Active browsing follows the enabled multi-step feature. A terminal account
-    // follows actual recorded attempts, independently of later authoring changes.
-    const multiStepFeatureEnabled = system?.features?.multiStepRecipes === true;
+    // A live run follows the multi-step feature, except in iterative; a terminal one, its attempts.
+    const followsSteps =
+      system?.features?.multiStepRecipes === true || system?.resolutionMode === 'iterative';
     const multiStep = terminal
       ? steps.filter((step) => step.attempted).length > 1
-      : multiStepFeatureEnabled && Array.isArray(recipe?.steps) && recipe.steps.length > 1;
+      : followsSteps && Array.isArray(recipe?.steps) && recipe.steps.length > 1;
     const failureReason = redacted ? null : craftingFailureReason(runSteps, this.localize);
     // The step whose name annotates the label: the active step for a live run,
     // else the final step for a terminal run.
