@@ -28,6 +28,7 @@ const CASCADE = [
   'gathering-event-edit',
   'tool-edit',
   'checks',
+  'crafting-settings',
   'system-edit',
 ];
 
@@ -59,7 +60,7 @@ function inertRow(guard, calls) {
   };
 }
 
-/** The fourteen inert rows, with the named ones replaced by what a case is about. */
+/** The fifteen inert rows, with the named ones replaced by what a case is about. */
 function contextOf(overrides = {}, calls = []) {
   const context = {};
   for (const guard of ROUTE_EXIT_GUARDS) {
@@ -91,7 +92,7 @@ async function microtaskDepthOf(result) {
 }
 
 describe('the route-exit guard table', () => {
-  it('carries the fourteen guarded routes in the cascade order', () => {
+  it('carries the fifteen guarded routes in the cascade order', () => {
     const rows = buildRouteExitGuards(contextOf());
     assert.deepEqual(
       rows.map((row) => row.view),
@@ -99,6 +100,15 @@ describe('the route-exit guard table', () => {
       'the world entry editors are asked first and system-details last'
     );
     assert.equal(ROUTE_EXIT_GUARDS.length, CASCADE.length);
+  });
+
+  it('asks Crafting Settings immediately before System Overview, waiving nothing', () => {
+    const at = ROUTE_EXIT_GUARDS.findIndex((guard) => guard.view === 'crafting-settings');
+    assert.equal(ROUTE_EXIT_GUARDS[at + 1].view, 'system-edit');
+    assert.deepEqual(
+      { ...ROUTE_EXIT_GUARDS[at] },
+      { view: 'crafting-settings', skip: 'none', missing: 'cancel', finish: 'own' }
+    );
   });
 
   it('refuses to build a table a context has left a hole in', () => {
@@ -207,9 +217,14 @@ describe('the three skip shapes', () => {
     assert.equal(skip('systems', ''), false, 'leaving the family is guarded');
   });
 
-  it('gives the three issue-676 rows no skip at all', () => {
+  it('gives the three issue-676 rows and Crafting Settings no skip at all', () => {
     const rows = buildRouteExitGuards(contextOf());
-    for (const view of ['component-edit', 'gathering-task-edit', 'gathering-event-edit']) {
+    for (const view of [
+      'component-edit',
+      'gathering-task-edit',
+      'gathering-event-edit',
+      'crafting-settings',
+    ]) {
       assert.equal(rowFor(rows, view).skip, undefined, `${view} waives no navigation`);
     }
   });
@@ -223,6 +238,11 @@ describe('the three skip shapes', () => {
       return calls.map(([prompted]) => prompted);
     }
     assert.deepEqual(promptedOnReEntry('component-edit'), ['component-edit']);
+    assert.deepEqual(
+      promptedOnReEntry('crafting-settings'),
+      ['crafting-settings'],
+      'a scope swap keeps the Crafting Settings token, so its re-entry prompts'
+    );
     assert.deepEqual(promptedOnReEntry('recipe-edit'), [], 'the recipe editor waives its own');
   });
 });
@@ -251,7 +271,7 @@ describe('the prompt each row raises', () => {
       );
       seen.push([guard.view, guard.missing]);
     }
-    assert.equal(seen.length, 14);
+    assert.equal(seen.length, 15);
     assert.deepEqual(
       seen.filter(([, missing]) => missing === false).map(([view]) => view),
       [
@@ -263,11 +283,11 @@ describe('the prompt each row raises', () => {
         'gathering-task-edit',
         'gathering-event-edit',
       ],
-      'seven rows block on a missing helper and the other seven do not'
+      'seven rows block on a missing helper and the other eight do not'
     );
     assert.deepEqual(
       seen.filter(([, missing]) => missing === 'cancel').map(([view]) => view),
-      ['system-edit']
+      ['crafting-settings', 'system-edit']
     );
   });
 

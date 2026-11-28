@@ -1,16 +1,14 @@
 /**
- * The system-level mode writes of `createAdminStore`: the resolution mode (which confirms the
- * recipe migration it causes, and offers its dry run and route-exit prompt to Crafting Settings),
- * the visibility mode, and the salvage resolution mode.
+ * The system-level mode writes of `createAdminStore`: the resolution mode (whose dry run and
+ * route-exit prompt Crafting Settings reads, and which it writes on Save), the visibility mode,
+ * and the salvage resolution mode.
  */
 import { get } from 'svelte/store';
 
 import { summarizeModeChange } from '../../../systems/migrateRecipeForModeChange.js';
 import { modeChangeRefusal } from '../../../systems/resolutionModeAvailability.js';
 
-import { modeChangeConfirmOptions } from './modeChangeConfirm.js';
-
-/** The resolution-mode change: its dry run, its confirmed write and its route-exit prompt. */
+/** The resolution-mode change: its dry run, its write and its route-exit prompt. */
 function createResolutionModeActions({ services, selectedSystemId, refresh, confirmDiscardDirty }) {
   /** The selected system and the requested change, or `null` without a system. */
   function pendingModeChange(resolutionMode) {
@@ -36,23 +34,21 @@ function createResolutionModeActions({ services, selectedSystemId, refresh, conf
   }
 
   /**
-   * Confirms and writes a mode change. The saved mode answers `true` and an unknown token `false`,
-   * both with no write; a refused or failed write is notified and answers `false`. Every outcome
-   * of `updateSystem` refreshes, so a system write that landed before a later throw shows.
+   * Writes a mode change with no dialog: Crafting Settings' Save is its confirmation. The saved
+   * mode answers `true` and an unknown token `false`, both with no write; a refused or failed write
+   * is notified and answers `false`. Every outcome of `updateSystem` refreshes, so a system write
+   * that landed before a later throw shows.
    */
   async function setResolutionMode(resolutionMode) {
     const change = pendingModeChange(resolutionMode);
     if (!change) return false;
     if (change.toMode === change.fromMode) return true;
-    const preview = previewResolutionModeChange(resolutionMode);
-    if (!preview) return false;
-    const options = modeChangeConfirmOptions(preview.summary, preview.toMode, services.localize);
-    if (!(await services.confirmDialog(options))) return false;
+    if (modeChangeRefusal(change.toMode)) return false;
 
     try {
       await services
         .getCraftingSystemManager()
-        .updateSystem(change.sysId, { resolutionMode: preview.toMode });
+        .updateSystem(change.sysId, { resolutionMode: change.toMode });
       return true;
     } catch (error) {
       services.notify?.error?.(error?.message || 'Failed to change the resolution mode');

@@ -22,7 +22,6 @@ test('global shows nothing conditional', () => {
     showBooksScrolls: false,
     showLimitedUse: false,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryGlobal',
   });
 });
 
@@ -32,7 +31,6 @@ test('restricted shows only Access', () => {
     showBooksScrolls: false,
     showLimitedUse: false,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryRestricted',
   });
 });
 
@@ -42,7 +40,6 @@ test('item shows Books & Scrolls + Limited Use', () => {
     showBooksScrolls: true,
     showLimitedUse: true,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryItem',
   });
 });
 
@@ -52,7 +49,6 @@ test('knowledge shows Books & Scrolls + Learning Limits', () => {
     showBooksScrolls: true,
     showLimitedUse: false,
     showLearningLimits: true,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge',
   });
 });
 
@@ -63,11 +59,9 @@ test('an unknown mode falls back to the knowledge effect', () => {
   }
 });
 
-test('every declared mode resolves to a defined effect with a summary key', () => {
+test('every declared mode resolves to a defined effect', () => {
   for (const mode of VISIBILITY_MODES) {
     const effect = craftingEffect(mode);
-    assert.equal(typeof effect.summaryKey, 'string');
-    assert.ok(effect.summaryKey.length > 0);
     for (const flag of ['showAccess', 'showBooksScrolls', 'showLimitedUse', 'showLearningLimits']) {
       assert.equal(typeof effect[flag], 'boolean', `${mode}.${flag} is a boolean`);
     }

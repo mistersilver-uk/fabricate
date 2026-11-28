@@ -1541,11 +1541,6 @@ const STATE_TINTS = Object.freeze([
   ],
   // A flag that is on is a status reading, not a selection: `.k-status.on` (the `library.html` specimen rule).
   ...[
-    [
-      `${MANAGER}/CraftingEffectPanel.svelte`,
-      '.manager-crafting-effect-badge.is-on',
-      'success-soft',
-    ],
     [`${MANAGER}/PartyExpandedBody.svelte`, '.manager-party-enable-pill.is-on', 'success-soft'],
     [
       MODULE_SHEET,

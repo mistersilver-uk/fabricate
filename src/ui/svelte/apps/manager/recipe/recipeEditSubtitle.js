@@ -10,9 +10,10 @@ import {
 } from '../../../../../utils/recipeCategories.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { recipeCheckSubtitleSuffix } from '../../../../model/recipeBrowserModel.js';
-import { iterativeResolutionModeOption } from '../resolutionModeOptions.js';
+import { resolutionModeOptions } from '../resolutionModeOptions.js';
 
 const SIMPLE = ['FABRICATE.Admin.SystemSettings.ResolutionSimple', 'Simple'];
+const ITERATIVE = resolutionModeOptions.find((option) => option.value === 'iterative');
 
 const MODE_LABELS = Object.freeze({
   simple: SIMPLE,
@@ -23,7 +24,7 @@ const MODE_LABELS = Object.freeze({
   routedByCheck: ['FABRICATE.Admin.Manager.ResolutionRoutedByCheck', 'Routed by check'],
   progressive: ['FABRICATE.Admin.SystemSettings.ResolutionProgressive', 'Progressive'],
   alchemy: ['FABRICATE.Admin.SystemSettings.ResolutionAlchemy', 'Alchemy'],
-  iterative: [iterativeResolutionModeOption.labelKey, iterativeResolutionModeOption.fallback],
+  iterative: [ITERATIVE.labelKey, ITERATIVE.fallback],
 });
 
 /** The mode's word; an unknown mode reads as its own token, and an absent one as Simple. */

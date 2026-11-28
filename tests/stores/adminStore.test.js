@@ -1399,13 +1399,13 @@ describe('createAdminStore', () => {
       assert.equal(updateArgs.updates.enabled, false);
     });
 
-    it('setResolutionMode confirms and persists the new mode', async () => {
+    it('setResolutionMode persists the new mode with no confirm dialog', async () => {
       let confirmCalled = false;
       let updateArgs = null;
       const services = createMockServices({
         confirmDialog: async () => {
           confirmCalled = true;
-          return true;
+          return false;
         },
       });
       const origManager = services.getCraftingSystemManager();
@@ -1422,30 +1422,9 @@ describe('createAdminStore', () => {
       const result = await store.setResolutionMode('routed');
 
       assert.equal(result, true);
-      assert.equal(confirmCalled, true);
+      assert.equal(confirmCalled, false, 'Crafting Settings’ Save is the confirmation');
       assert.equal(updateArgs?.id, 'sys1');
       assert.equal(updateArgs?.updates?.resolutionMode, 'routed');
-    });
-
-    it('setResolutionMode leaves the system unchanged when the confirmation is declined', async () => {
-      let updateCalled = false;
-      const services = createMockServices({
-        confirmDialog: async () => false,
-      });
-      const origManager = services.getCraftingSystemManager();
-      services.getCraftingSystemManager = () => ({
-        ...origManager,
-        updateSystem: async () => {
-          updateCalled = true;
-        },
-      });
-
-      const store = createAdminStore(services);
-      await store.selectSystem('sys1');
-      const result = await store.setResolutionMode('routed');
-
-      assert.equal(result, false);
-      assert.equal(updateCalled, false);
     });
 
     /** A store over `systems`, counting every confirm and every system write. */
@@ -1471,14 +1450,14 @@ describe('createAdminStore', () => {
       return { store, calls };
     }
 
-    it('setResolutionMode confirms and writes iterative, and refuses an unknown token before the confirm', async () => {
+    it('setResolutionMode writes iterative with no confirm, and refuses an unknown token', async () => {
       const refused = await modeChangeHarness(null);
       assert.equal(await refused.store.setResolutionMode('bogus'), false);
       assert.deepEqual(refused.calls, { confirm: 0, update: 0 });
       for (const mode of ['iterative', 'routed']) {
         const { store, calls } = await modeChangeHarness(null);
         assert.equal(await store.setResolutionMode(mode), true, mode);
-        assert.deepEqual(calls, { confirm: 1, update: 1 }, mode);
+        assert.deepEqual(calls, { confirm: 0, update: 1 }, mode);
       }
     });
 
@@ -1524,63 +1503,6 @@ describe('createAdminStore', () => {
       ]);
       assert.equal(writes, 0);
       assert.equal(origManager.getSystem('sys1').resolutionMode, 'iterative');
-    });
-
-    /** The confirm `content` a mode change to `mode` shows, over `recipes` and English copy. */
-    async function resolutionModeConfirmContent(mode, recipes) {
-      let content = null;
-      const services = createMockServices({
-        localize: () => '',
-        confirmDialog: async (options) => {
-          content = options.content;
-          return false;
-        },
-      });
-      services._getRecipesMutable().splice(0, Infinity, ...recipes);
-      const store = createAdminStore(services);
-      await store.selectSystem('sys1');
-      await store.setResolutionMode(mode);
-      return content;
-    }
-
-    it('setResolutionMode names, escaped, the recipes losing their failure set into progressive', async () => {
-      const content = await resolutionModeConfirmContent('progressive', [
-        {
-          id: 'r-a',
-          name: '<b>A</b>',
-          craftingSystemId: 'sys1',
-          ingredientSets: [{ id: 's-1' }],
-          resultGroups: [
-            { id: 'g-1', name: 'Default', results: [] },
-            { id: 'g-f', name: '', role: 'failure', results: [] },
-          ],
-        },
-      ]);
-      assert.equal(
-        content,
-        '<p>1 recipe(s) will be migrated to progressive.</p>' +
-          '<p>1 recipe(s) will lose their failure result set, which progressive does not have: &lt;b&gt;A&lt;/b&gt;.</p>'
-      );
-    });
-
-    it('setResolutionMode names the ingredient set an alchemy collapse drops', async () => {
-      const content = await resolutionModeConfirmContent('alchemy', [
-        {
-          id: 'r-a',
-          name: 'Recipe A',
-          craftingSystemId: 'sys1',
-          ingredientSets: [{ id: 's-1', name: 'Iron route' }, { id: 's-2', name: 'Gold route' }],
-          resultGroups: [{ id: 'g-1', name: 'Default', results: [] }],
-        },
-      ]);
-      assert.ok(content.includes('these ingredient sets will be dropped: Recipe A (Gold route).'), content);
-    });
-
-    it('setResolutionMode with nothing dropped confirms with exactly one paragraph', async () => {
-      const content = await resolutionModeConfirmContent('routedByCheck', [
-        { id: 'r-a', name: 'Recipe A', craftingSystemId: 'sys1', ingredientSets: [{ id: 's-1' }] },
-      ]);
-      assert.equal(content, '<p>1 recipe(s) will be migrated to routedByCheck.</p>');
     });
 
     // Salvage mode change is non-destructive (updateSystem runs only the inline

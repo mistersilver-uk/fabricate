@@ -41,7 +41,6 @@ const SELECTED_SYSTEM_FIELDS = [
   'componentCategoryIcons',
   'componentTagOptions',
   'craftingCheck',
-  'craftingEffect',
   'description',
   'enabled',
   'essenceDefinitions',
@@ -1260,7 +1259,6 @@ describe('adminSystemInspectorProjection (direct, no store)', () => {
       true,
       'a legacy system missing the key refunds'
     );
-    assert.equal(view.craftingEffect !== undefined, true);
   });
 
   it('normalizes library tools through the model, coalescing the legacy uuid spellings', () => {

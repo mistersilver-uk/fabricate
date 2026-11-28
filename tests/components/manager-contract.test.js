@@ -184,6 +184,8 @@ const COMPONENTS_BROWSER = 'src/ui/svelte/apps/manager/ComponentsBrowserView.sve
 const COMPONENT_ROW = 'src/ui/svelte/apps/manager/components/ComponentRow.svelte';
 const COMPONENT_EDIT = 'src/ui/svelte/apps/manager/ComponentEditView.svelte';
 const CRAFTING_SETTINGS = 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte';
+const CRAFTING_SETTINGS_ROUTE =
+  'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
 const ESSENCE_BROWSER = 'src/ui/svelte/apps/manager/EssenceBrowserView.svelte';
 const ESSENCE_EDIT = 'src/ui/svelte/apps/manager/EssenceEditView.svelte';
 // The GM Essence Studio's own components, which sit under `essences/` (issue 1036).
@@ -1021,7 +1023,7 @@ describe('CraftingSystemManager source contract', () => {
   // what stays is the dead wiring's absence and the callbacks the root threads to the page.
   defineStructureContract('routes system Edit to the in-place v2 edit view', MANAGER_ROOT, {
     assigns: [['activeView', 'system-edit']],
-    reads: ['store.setResolutionMode', 'store.toggleFeature'],
+    reads: ['store.toggleFeature'],
     namesNo: ['openLegacySystemSettings'],
     readsNo: ['services.onEditSystem', 'store.toggleAdvancedOptions'],
     spellsNo: ['Edit details'],
@@ -1032,7 +1034,6 @@ describe('CraftingSystemManager source contract', () => {
   defineStructureContract('saves system details through the admin store', MANAGER_VIEWS, {
     spellsExactly: ['FABRICATE.Admin.Manager.EditNamed'],
     reads: ['store.saveSystemDetails'],
-    callsWith: [['setResolutionMode', 'nextMode']],
   });
 
   // The three legacy toggles are gone from the feature table, which is the only place a
@@ -1066,7 +1067,7 @@ describe('CraftingSystemManager source contract', () => {
   // The salvage card's own hooks, which reach `RadioCardGroup` as prop values since issue 1509
   // folded the `ResolutionModeCard` shim away.
   defineStructureContract('draws a salvage resolution card of its own', CRAFTING_SETTINGS, {
-    declaresProp: ['onSetSalvageResolutionMode'],
+    declaresProp: ['settings'],
     attributes: [
       ['cardId', 'manager-crafting-salvage-resolution-mode'],
       ['groupName', 'manager-crafting-salvage-resolution-mode'],
@@ -1111,9 +1112,25 @@ describe('CraftingSystemManager source contract', () => {
     { spellsExactlyNo: ['mapped', 'tiered'] }
   );
 
-  defineStructureContract('threads the salvage persistence callback', MANAGER_ROOT, {
-    reads: ['store.setSalvageResolutionMode'],
-    passesProps: [['CraftingSettingsView', 'onSetSalvageResolutionMode']],
+  // The page writes through its route model alone, which the root builds once and passes down.
+  defineStructureContract('passes Crafting Settings its route model', MANAGER_ROOT, {
+    calls: ['createCraftingSettingsRoute'],
+    passesProps: [['CraftingSettingsView', 'settings']],
+  });
+
+  defineStructureContract('writes no system from the Crafting Settings view', CRAFTING_SETTINGS, {
+    callsNo: ['getCraftingSystemManager', 'updateSystem', 'setResolutionMode'],
+  });
+
+  defineStructureContract('writes the page through the admin store', CRAFTING_SETTINGS_ROUTE, {
+    calls: [
+      'setResolutionMode',
+      'previewResolutionModeChange',
+      'confirmDiscardDirtyResolutionModeDraft',
+      'setSalvageResolutionMode',
+      'setVisibilityMode',
+    ],
+    callsNo: ['getCraftingSystemManager', 'updateSystem'],
   });
 
   // The task owns its resolution mode; the inert gathering economy offers no authoring selector

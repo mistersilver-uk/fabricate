@@ -90,10 +90,29 @@ export function registerSystemsCases() {
     return target;
   }
 
-  function mountCraftingSettingsView(props) {
+  /** The view over a still route-model double: `settings` overrides what a case is about. */
+  function mountCraftingSettingsView({ selectedSystem, settings = {} }) {
     target = document.createElement('div');
     document.body.appendChild(target);
-    mounted = mount(CraftingSettingsViewComponent, { target, props });
+    const saved = selectedSystem.resolutionMode || 'simple';
+    const model = {
+      saved,
+      mode: saved,
+      isDirty: false,
+      saving: false,
+      runCount: 0,
+      warning: null,
+      stage: () => {},
+      discard: () => {},
+      save: async () => true,
+      setVisibilityMode: () => {},
+      setSalvageResolutionMode: () => {},
+      ...settings,
+    };
+    mounted = mount(CraftingSettingsViewComponent, {
+      target,
+      props: { selectedSystem, settings: model },
+    });
     flushSync();
     return target;
   }
@@ -108,13 +127,6 @@ export function registerSystemsCases() {
       resolutionMode: 'simple',
       visibilityMode: 'knowledge',
       features: {},
-      craftingEffect: {
-        showAccess: false,
-        showBooksScrolls: true,
-        showLimitedUse: false,
-        showLearningLimits: true,
-        summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge',
-      },
     };
     mountCraftingSettingsView({ selectedSystem: baseSystem });
     assert.ok(
@@ -132,10 +144,10 @@ export function registerSystemsCases() {
     for (const mode of ['global', 'restricted', 'item', 'knowledge']) {
       assert.ok(visibilityOptions.includes(mode), `visibility option "${mode}" is offered`);
     }
-    // The effect panel reflects the active mode's conditional surface.
+    // One column: the Effect on this system aside is gone.
     assert.ok(
-      target.querySelector('[data-crafting-settings-context] [data-crafting-effect]'),
-      'the effect panel renders alongside the cards'
+      !target.querySelector('[data-crafting-settings-context], [data-crafting-effect]'),
+      'no effect panel renders beside the cards'
     );
   });
 
@@ -151,7 +163,6 @@ export function registerSystemsCases() {
         visibilityMode: 'knowledge',
         alchemy: { checkMode: 'none' },
         features: {},
-        craftingEffect: { summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge' },
       },
     });
     assert.ok(
@@ -1722,9 +1733,11 @@ export function registerSystemsCases() {
         recipeVisibility: { listMode: 'global' },
         showRecipeVisibilityKnowledgeOptions: false,
       },
-      onSetSalvageResolutionMode: (mode) => {
-        calls.push(['setSalvageResolutionMode', mode]);
-        return true;
+      settings: {
+        setSalvageResolutionMode: (mode) => {
+          calls.push(['setSalvageResolutionMode', mode]);
+          return true;
+        },
       },
     });
 
@@ -2515,27 +2528,24 @@ export function registerSystemsCases() {
     );
   });
 
-  it('CraftingSettingsView rolls back the resolution radio when the store rejects the change', async () => {
-    // The resolution-mode confirm-then-migrate flow can be cancelled (store returns
-    // false); the card must revert to the system's mode (issue 511).
+  it('CraftingSettingsView stages a pressed resolution mode and writes nothing', async () => {
+    const staged = [];
     mountCraftingSettingsView({
       selectedSystem: {
         id: 'sys1',
         name: 'Alchemy',
         resolutionMode: 'alchemy',
         features: {},
-        recipeVisibility: { listMode: 'global' },
-        showRecipeVisibilityKnowledgeOptions: false,
       },
-      onSetResolutionMode: async () => false,
+      settings: {
+        stage: (mode) => {
+          staged.push(mode);
+        },
+        save: async () => assert.fail('a press never saves'),
+      },
     });
 
     const modeCard = target.querySelector('#manager-crafting-resolution-mode');
-    const activeMode = () =>
-      modeCard.querySelector('.manager-resolution-option.is-active')?.dataset
-        .craftingResolutionModeOption;
-    assert.equal(activeMode(), 'alchemy');
-
     const progressiveRadio = modeCard.querySelector(
       '[data-crafting-resolution-mode-option="progressive"] input[type="radio"]'
     );
@@ -2545,12 +2555,12 @@ export function registerSystemsCases() {
     await tick();
     flushSync();
 
-    assert.equal(activeMode(), 'alchemy', 'a rejected change reverts to the system mode');
+    assert.deepEqual(staged, ['progressive'], 'the press stages the mode on the route model');
     assert.equal(
       modeCard.querySelector('input[type="radio"][name="manager-crafting-resolution-mode"]:checked')
         ?.value,
       'alchemy',
-      'the rejected change re-checks the previously-selected radio'
+      'a still model keeps the saved radio checked'
     );
   });
 }

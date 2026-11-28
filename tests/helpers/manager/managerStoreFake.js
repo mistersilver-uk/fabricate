@@ -135,6 +135,8 @@ function createIterativeFake({ calls, options, viewState, library }) {
       },
     }),
     getRecipeManager: () => ({ getRecipes: () => options.iterativeRecipes ?? [] }),
+    // A suite moves the counts, then calls `scheduleActiveRunsRefresh`, as an actor hook does.
+    getActiveRunCountsBySystem: () => options.activeRunCounts?.() ?? {},
   };
   const section = createIterativeLibrarySection({
     services,
@@ -147,6 +149,19 @@ function createIterativeFake({ calls, options, viewState, library }) {
   });
   return section;
 }
+
+/** An empty dry run over two kept recipes, as `summarizeModeChange` shapes it. */
+const modeChangeSummary = () => ({
+  migrated: 2,
+  deleted: [],
+  droppedIngredientSets: [],
+  droppedFailureSets: [],
+  inertTierLinks: 0,
+  needsSetup: 0,
+  inertLibrary: { counters: 0, actions: 0 },
+  incompleteAfter: 0,
+  multiStepOff: false,
+});
 
 function createStore(calls = [], options = {}) {
   const selectedFeatures = options.selectedFeatures || {
@@ -1189,9 +1204,28 @@ function createStore(calls = [], options = {}) {
       calls.push(['saveRecipeAccess', recipeId, grant]);
       return options.saveRecipeAccessResult ?? true;
     },
+    // A `true` lands the mode in the selected system, as the real store's refresh does.
     setResolutionMode: async (mode) => {
       calls.push(['setResolutionMode', mode]);
-      return options.resolutionModeResult ?? true;
+      const result = options.resolutionModeResult ?? true;
+      if (result === true) {
+        viewState.update((state) => ({
+          ...state,
+          selectedSystem: { ...state.selectedSystem, resolutionMode: mode },
+        }));
+      }
+      return result;
+    },
+    previewResolutionModeChange: (mode) => {
+      calls.push(['previewResolutionModeChange', mode]);
+      const system = get(viewState).selectedSystem;
+      const fromMode = system?.resolutionMode || 'simple';
+      if (!system || mode === fromMode) return null;
+      return { fromMode, toMode: mode, systemName: system.name, summary: modeChangeSummary() };
+    },
+    confirmDiscardDirtyResolutionModeDraft: (modeLabel) => {
+      calls.push(['confirmDiscardDirtyResolutionModeDraft', modeLabel]);
+      return options.confirmDiscardResolutionModeResult ?? 'discard';
     },
     setSalvageResolutionMode: async (mode) => {
       calls.push(['setSalvageResolutionMode', mode]);

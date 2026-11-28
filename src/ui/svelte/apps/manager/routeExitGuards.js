@@ -24,6 +24,8 @@ export const ROUTE_EXIT_GUARDS = Object.freeze(
     { view: 'gathering-event-edit', skip: 'none', missing: false, finish: 'own' },
     { view: 'tool-edit', skip: 'subject', missing: undefined, finish: 'own' },
     { view: 'checks', skip: 'family', missing: undefined, finish: 'own' },
+    // A scope-select swap keeps the `crafting-settings` token, so its staged mode waives nothing.
+    { view: 'crafting-settings', skip: 'none', missing: 'cancel', finish: 'own' },
     { view: 'system-edit', skip: 'same-view', missing: 'cancel', finish: 'own' },
   ].map((guard) => Object.freeze(guard))
 );
