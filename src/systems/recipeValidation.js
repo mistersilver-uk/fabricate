@@ -4,6 +4,7 @@
 import { resultGroupRequired } from '../models/iterativeStepConfig.js';
 import { getMatchHandler } from '../models/match/matchTypes.js';
 import { buildRecipeActivationIssue } from '../utils/recipeActivationMessages.js';
+import { arrayOrEmpty } from '../utils/scalars.js';
 
 import { iterativeActivationIssues } from './iterative/iterativeCraftGate.js';
 
@@ -21,14 +22,17 @@ export function onlyIterativeNotReady(activation) {
 /** The count-only reading of an incomplete shell under `mode`, for plain JSON with no model: a
  * scope missing its ingredient set or a result group it requires (`resultGroupRequired`). */
 export function isIncompleteByCounts(raw, mode) {
-  const isEmpty = (list) => !Array.isArray(list) || list.length === 0;
   const steps = Array.isArray(raw?.steps) ? raw.steps : [];
-  if (steps.length === 0) return isEmpty(raw?.ingredientSets) || isEmpty(raw?.resultGroups);
+  if (steps.length === 0)
+    return (
+      arrayOrEmpty(raw?.ingredientSets).length === 0 || arrayOrEmpty(raw?.resultGroups).length === 0
+    );
   const { iterative } = modeValidationFlags(mode);
   return steps.some(
     (step, index) =>
-      isEmpty(step?.ingredientSets) ||
-      (isEmpty(step?.resultGroups) && resultGroupRequired(index, steps.length, iterative))
+      arrayOrEmpty(step?.ingredientSets).length === 0 ||
+      (arrayOrEmpty(step?.resultGroups).length === 0 &&
+        resultGroupRequired(index, steps.length, iterative))
   );
 }
 

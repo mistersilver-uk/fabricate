@@ -193,6 +193,10 @@ test('manager recipe row collapses in the specified order and never drops its co
     nameBlock.includes('flex: 0 1 auto;') && nameBlock.includes('min-width: 0;'),
     'the name is what gives way, so the pills stay readable'
   );
+  assert.ok(
+    nameRowBlock.includes('flex-wrap: wrap;'),
+    'pills that do not fit wrap to their own line, so the name keeps its text (issue 3012)'
+  );
 });
 
 // Issue 1010 — the bulk selection column. It is APPENDED to the cluster template rather

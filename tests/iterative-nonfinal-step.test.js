@@ -15,7 +15,8 @@ installFoundryEnv();
 const { Recipe } = await import('../src/models/Recipe.js');
 const { resultGroupRequired } = await import('../src/models/iterativeStepConfig.js');
 const { migrateRecipeForModeChange } = await import('../src/systems/migrateRecipeForModeChange.js');
-const { isIncompleteByCounts } = await import('../src/systems/recipeValidation.js');
+const { isIncompleteByCounts, modeValidationFlags } =
+  await import('../src/systems/recipeValidation.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { evaluateSystemValidation, isRecipeIncomplete } =
   await import('../src/systems/systemValidation.js');
@@ -23,7 +24,8 @@ const { stripComponentsFromRecipes } = await import('../src/systems/manager/dele
 const { evaluateRecipeReadiness } =
   await import('../src/ui/svelte/apps/manager/recipe/recipeReadiness.js');
 const { buildRecipeList } = await import('../src/ui/svelte/stores/adminRecipeRowProjection.js');
-const { describeComponentDeleteImpact } = await import('../src/utils/recipeComponentReferences.js');
+const { describeComponentDeleteImpact, recipeLostItsShape } =
+  await import('../src/utils/recipeComponentReferences.js');
 
 /** The lab's Chain Link: step 1 has no result set, step 2 has one, and a stale recipe-level group. */
 function chainLink() {
@@ -31,7 +33,14 @@ function chainLink() {
   seedIterativeState(content, 'populated');
   seedIterativeRecipes(content, [], 'chain');
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  return { system, chain: content.recipes.find((entry) => entry.id === 'iw-r-chain') };
+  const chain = content.recipes.find((entry) => entry.id === 'iw-r-chain');
+  // The stale group is what makes a fallback to recipe-level groups visible below.
+  assert.deepEqual(
+    chain.resultGroups.map((group) => group.id),
+    ['rg-stale']
+  );
+  assert.deepEqual(chain.steps[0].resultGroups, []);
+  return { system, chain };
 }
 
 /** Chain Link with no result set on its last step either. */
@@ -57,6 +66,73 @@ describe('resultGroupRequired', () => {
       [true, true, true]
     );
     assert.equal(resultGroupRequired(0, 1, true), true, 'a single step is the last');
+  });
+});
+
+const MODES = ['simple', 'progressive', 'alchemy', 'routedByIngredients', 'routedByCheck'];
+const SET = [{ id: 's' }];
+const GROUP = [{ id: 'g' }];
+const stepOf = (ingredientSets, resultGroups) => ({ ingredientSets, resultGroups });
+
+describe('isIncompleteByCounts, each count on its own', () => {
+  const TABLE = [
+    ['flat, both present', { ingredientSets: SET, resultGroups: GROUP }, 'simple', false],
+    ['flat, no set', { ingredientSets: [], resultGroups: GROUP }, 'simple', true],
+    ['flat, no group', { ingredientSets: SET, resultGroups: [] }, 'simple', true],
+    ['flat, no group', { ingredientSets: SET, resultGroups: [] }, 'iterative', true],
+    ['flat, neither', {}, 'simple', true],
+    ['steps, all present', { steps: [stepOf(SET, GROUP), stepOf(SET, GROUP)] }, 'simple', false],
+    ['a step with no set', { steps: [stepOf(SET, GROUP), stepOf([], GROUP)] }, 'simple', true],
+    ['a step with no set', { steps: [stepOf([], GROUP), stepOf(SET, GROUP)] }, 'iterative', true],
+    ['a step with no group', { steps: [stepOf(SET, []), stepOf(SET, GROUP)] }, 'simple', true],
+    [
+      'a non-final step with no group',
+      { steps: [stepOf(SET, []), stepOf(SET, GROUP)] },
+      'iterative',
+      false,
+    ],
+    [
+      'the final step with no group',
+      { steps: [stepOf(SET, GROUP), stepOf(SET, [])] },
+      'iterative',
+      true,
+    ],
+    ['a lone step with no group', { steps: [stepOf(SET, [])] }, 'iterative', true],
+  ];
+  for (const [label, raw, mode, expected] of TABLE) {
+    it(`${label} under ${mode} is ${expected ? 'incomplete' : 'complete'}`, () => {
+      assert.equal(isIncompleteByCounts(raw, mode), expected);
+    });
+  }
+
+  it('a non-final step with no group is incomplete in every mode but iterative', () => {
+    const raw = { steps: [stepOf(SET, []), stepOf(SET, GROUP)] };
+    for (const mode of MODES) assert.equal(isIncompleteByCounts(raw, mode), true, mode);
+    assert.equal(isIncompleteByCounts(raw, 'iterative'), false);
+  });
+});
+
+describe('modeValidationFlags', () => {
+  it('raises exactly the flag of its own mode, and none for any other mode or none', () => {
+    for (const mode of [...MODES, 'iterative', undefined]) {
+      assert.deepEqual(
+        modeValidationFlags(mode),
+        { progressive: mode === 'progressive', iterative: mode === 'iterative' },
+        String(mode)
+      );
+    }
+  });
+});
+
+describe('recipeLostItsShape under a mode', () => {
+  it('a waived iterative step is not a lost shape, and every other gap still is', () => {
+    const chain = { steps: [stepOf(SET, []), stepOf(SET, GROUP)] };
+    assert.equal(recipeLostItsShape(chain, 'iterative'), false);
+    for (const mode of MODES) assert.equal(recipeLostItsShape(chain, mode), true, mode);
+    const lastEmpty = { steps: [stepOf(SET, GROUP), stepOf(SET, [])] };
+    assert.equal(recipeLostItsShape(lastEmpty, 'iterative'), true, 'the last step needs a group');
+    const noSet = { steps: [stepOf([], []), stepOf(SET, GROUP)] };
+    assert.equal(recipeLostItsShape(noSet, 'iterative'), true, 'a waived step needs a set');
   });
 });
 

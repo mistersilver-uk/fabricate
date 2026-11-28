@@ -208,10 +208,11 @@
   margin-left: auto;
 }
 
-/* The name row can carry THREE `white-space: nowrap` pills (Disabled + Locked + Can't enable) beside the name. */
+/* The name row carries the record's status pills beside the name. Pills that do not fit wrap onto a line of their own, so the name keeps its full text; a name longer than the row still ellipsizes on its own line. */
 .fabricate-manager .manager-recipe-name-row {
   display: flex;
-  gap: var(--fab-space-1);
+  flex-wrap: wrap;
+  gap: var(--fab-space-2xs) var(--fab-space-1);
   align-items: center;
   min-width: 0;
   overflow: hidden;
