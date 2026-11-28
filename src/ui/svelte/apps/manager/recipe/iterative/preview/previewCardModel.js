@@ -4,14 +4,20 @@
  * choosable check tier, each passing `refusingRollDie`, so building a card draws no die.
  */
 import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
-import { resolveAttempt } from '../../../../../../../systems/iterative/resolveAttempt.js';
+import {
+  applyingEffects,
+  resolveAttempt,
+} from '../../../../../../../systems/iterative/resolveAttempt.js';
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import {
   allowedActions,
   cardViews,
 } from '../../../../../../presenters/iterative/iterativeCards.js';
-import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
+import {
+  iterativeRefusalCopy,
+  withoutUnspent,
+} from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import { commaText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
 import { deltaChips } from '../../../../../../presenters/iterative/iterativeSessions.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
@@ -80,19 +86,26 @@ function noteOf(card, pressed, ctx) {
       generic,
       audience: 'gm',
     });
-    return { text: sentence, tone: 'muted' };
+    return { text: withoutUnspent(sentence, localize), tone: 'muted' };
   }
   return workingNote(card, pressed, ctx);
 }
 
-/** What one dry resolution of `action` at `check` changes, or its authored effects when refused. */
+/**
+ * What one dry resolution of `action` at `check` changes, or, when refused, the effects that
+ * would apply at that tier (every authored effect with no check).
+ */
 function tierReading(action, check, ctx) {
   const { state, library, rollData, labels, localize } = ctx;
   const input = { state, action, library, rollData, check, rollDie: refusingRollDie };
   const outcome = resolveAttempt(input);
   if (!outcome.ok) {
     const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);
-    const summaries = arrayOrEmpty(action.effects).map((effect) =>
+    const effects =
+      check === null
+        ? arrayOrEmpty(action.effects)
+        : applyingEffects({ state, action, library, check });
+    const summaries = effects.map((effect) =>
       effectSummary(effect, { counterLabel: labels.counter(effect?.target?.counterId) }, say)
     );
     const words = summaries.length > 0 ? commaText(summaries, localize) : localize(K.noChange);
@@ -108,17 +121,14 @@ function tierReading(action, check, ctx) {
 
 /** The one counter every tier changes alone, or `null`. */
 function singleCounter(readings) {
-  if (readings.some((reading) => reading.refused || reading.changed.length > 1)) return null;
+  if (readings.some((reading) => reading.refused)) return null;
   const ids = new Set(readings.flatMap((reading) => reading.changed.map((chip) => chip.counterId)));
   return ids.size === 1 ? [...ids][0] : null;
 }
 
 const signed = (delta) => (delta === 0 ? '0' : formatSigned(delta, { plus: true }));
 
-function effectLine(readings, { labels, localize }) {
-  const perTier = readings.map((reading) =>
-    localize(K.tier, { tier: reading.tier, changes: reading.text })
-  );
+function effectLine(readings, perTier, { labels, localize }) {
   if (new Set(readings.map((reading) => reading.text)).size === 1) return readings[0].text;
   const counterId = singleCounter(readings);
   if (!counterId) return perTier.join(' · ');
@@ -126,19 +136,18 @@ function effectLine(readings, { labels, localize }) {
   return localize(K.single, { counter: labels.counter(counterId), values });
 }
 
+const NO_CHECK_CASES = Object.freeze([{ tier: '', check: null }]);
+
 /** `{ line, detail }`: the collapsed effect line, and every tier's full reading. */
 function effectOf(action, ctx) {
-  const rolls = action.check === 'roll' && ctx.tiers.length > 0;
-  const cases = rolls
-    ? ctx.tiers.map((tier) => ({ tier: tier.name, check: chosenCheckSummary(ctx.plan, tier.id) }))
-    : [{ tier: '', check: null }];
+  const rolls = action.check === 'roll' && ctx.cases.length > 0;
+  const cases = rolls ? ctx.cases : NO_CHECK_CASES;
   const readings = cases.map(({ tier, check }) => ({ tier, ...tierReading(action, check, ctx) }));
-  const detail = rolls
-    ? readings
-        .map((reading) => ctx.localize(K.tier, { tier: reading.tier, changes: reading.text }))
-        .join('\n')
-    : readings[0].text;
-  return { line: effectLine(readings, ctx), detail };
+  const perTier = readings.map((reading) =>
+    ctx.localize(K.tier, { tier: reading.tier, changes: reading.text })
+  );
+  const detail = rolls ? perTier.join('\n') : readings[0].text;
+  return { line: effectLine(readings, perTier, ctx), detail };
 }
 
 function previewCard(card, ctx) {
@@ -167,7 +176,11 @@ export function previewCards(ctx) {
   const usable = previewCheckUsable(ctx.plan);
   const tiers = usable ? choosablePreviewOutcomes(ctx.plan) : [];
   const rollData = cloneRollData(ctx.actor);
-  const context = { ...ctx, rollData, tiers };
+  const cases = tiers.map((tier) => ({
+    tier: tier.name,
+    check: chosenCheckSummary(ctx.plan, tier.id),
+  }));
+  const context = { ...ctx, rollData, cases };
   const views = ctx.state
     ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
     : [];

@@ -158,6 +158,12 @@ function effectApplies(entry, ctx) {
   return whenHolds(entry.when, ctx.check, ctx.before);
 }
 
+/** The effects of `action` that would run against `state` at `check`, in authored order. */
+export function applyingEffects({ state, action, library, check = null }) {
+  const ctx = { step: stepOf(library), check, before: stateFacts(state) };
+  return arrayOrEmpty(action?.effects).filter((entry) => effectApplies(entry, ctx));
+}
+
 function applyEffect({ draft, changed }, { op, target }, amount) {
   const held = draft.counters.get(target.counterId);
   const delta = { add: amount, subtract: -amount, set: amount - held }[op];

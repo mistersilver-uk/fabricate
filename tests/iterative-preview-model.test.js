@@ -73,7 +73,14 @@ function library() {
         effect('chip', 'fuel', '1', { combine: 'all', success: false }, 'subtract'),
       ],
     }),
-    action('polish', { check: 'roll', effects: [effect('shine', 'heat', '2')] })
+    action('polish', { check: 'roll', effects: [effect('shine', 'heat', '2')] }),
+    action('flare', {
+      check: 'roll',
+      effects: [
+        effect('kindle', 'heat', '1d4', { combine: 'all', success: true }),
+        effect('ember', 'heat', '1', { combine: 'all', success: false }),
+      ],
+    })
   );
   return lib;
 }
@@ -153,6 +160,10 @@ describe('title, status and step chips', () => {
     assert.deepEqual(model(press(running, 'stoke')).status, { label: 'Session 2', tone: 'info' });
     const ended = pressUntil(running, 'stoke');
     assert.deepEqual(model(ended).status, { label: 'Succeeded', tone: 'positive' });
+    assert.deepEqual(
+      model(ended).steps.map(({ tone }) => tone),
+      ['positive', 'neutral']
+    );
     const second = model(nextDryRunStep(ended));
     assert.equal(second.title, 'Step 2 of 2: Forge 2');
     assert.deepEqual(
@@ -173,6 +184,13 @@ describe('title, status and step chips', () => {
     assert.deepEqual(ready.steps, []);
     const failed = model(pressUntil(startDryRunStep(dryRun), 'stoke'));
     assert.deepEqual(failed.status, { label: 'Failed', tone: 'danger' });
+  });
+
+  it('reads a multi-step recipe’s step description, and none on a single step', () => {
+    const multi = preview(twoSteps((json) => (json.steps[0].description = 'Heat the bar.')));
+    assert.equal(multi.model(multi.dryRun).description, 'Heat the bar.');
+    const single = preview(oneStep());
+    assert.equal(single.model(single.dryRun).description, '');
   });
 });
 
@@ -225,6 +243,25 @@ describe('the goal', () => {
       holds: false,
     });
     assert.equal(out.phase, 'running', 'heave cannot drain the last fuel');
+  });
+
+  it('marks a holding failure rule, and reads a non-counter rule in its own words', () => {
+    const holding = preview(
+      oneStep((json) => (json.iterative.step.failure = [atLeast('heat', 0)]))
+    );
+    assert.deepEqual(holding.model(holding.dryRun).goal.facts.at(-1), {
+      kind: 'failure',
+      icon: 'fas fa-circle-xmark',
+      label: 'Fails when',
+      value: 'Heat 0 · ends at ≥ 0 · holds now',
+      holds: true,
+    });
+    const sessions = preview(
+      oneStep(
+        (json) => (json.iterative.step.failure = [{ source: 'sessionCount', op: '>=', value: 3 }])
+      )
+    );
+    assert.equal(sessions.model(sessions.dryRun).goal.facts.at(-1).value, '3 or more sessions');
   });
 
   it('reads a missing kind, and an unresolved start as a dash that does not hold', () => {
@@ -347,15 +384,20 @@ describe('Start', () => {
     assert.equal(step.model(step.dryRun).start.disabled, true);
   });
 
-  it('carries a refused start in the GM voice', () => {
+  it('carries a refused start in the GM voice, naming the counter whose start fails', () => {
     const draft = oneStep(addEdge('@abilities.str.mod'));
     const { dryRun, model } = preview(draft, { actor: null });
     const refused = startDryRunStep(dryRun);
     assert.deepEqual(model(refused).start.refusal, {
-      title: 'Couldn’t start the step',
-      text: 'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system. Nothing was spent and the session wasn’t counted.',
+      title: 'Couldn’t start crafting',
+      text: 'Edge’s start value doesn’t work out for this character. Choose another character, or fix it in the recipe or the system.',
     });
     assert.equal(model(dryRun).start.refusal, null);
+    const multi = preview(twoSteps(addEdge('@abilities.str.mod')), { actor: null });
+    assert.equal(
+      multi.model(startDryRunStep(multi.dryRun)).start.refusal.title,
+      'Couldn’t start the step'
+    );
   });
 });
 
@@ -383,6 +425,7 @@ describe('the cards', () => {
       quench: ['Heat 0 is at or above 0: also Heat +1 · No cost · No check', 'danger'],
       chase: ['No cost · Rolls the check', 'muted'],
       polish: ['No cost · Rolls the check', 'muted'],
+      flare: ['No cost · Rolls the check', 'muted'],
     });
     const short = model(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
@@ -411,6 +454,10 @@ describe('the cards', () => {
       line: 'Miss: Fuel −1 · Hit: Heat +1',
       detail: 'Miss: Fuel −1\nHit: Heat +1',
     });
+    assert.deepEqual(effects.flare, {
+      line: 'Miss: Heat +1 · Hit: Increment Heat by 1d4 · when 1 condition holds',
+      detail: 'Miss: Heat +1\nHit: Increment Heat by 1d4 · when 1 condition holds',
+    });
     assert.equal(effects.grind.line, 'Increment Heat by 1d4 · every session');
     assert.equal(effects.warp.line, 'Increment Heat by 1 / 0 · every session');
     assert.equal(
@@ -421,6 +468,20 @@ describe('the cards', () => {
       ready: 'Take Stoke',
       busy: 'Take Stoke, working…',
     });
+  });
+
+  it('reads a setup fault in the GM voice, with nothing said about what was spent', () => {
+    const lib = library();
+    lib.actions.push(
+      action('bodge', {
+        costs: [{ id: 'botch', counterId: 'fuel', amount: '1 / 0', needsEnough: true }],
+      })
+    );
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    assert.equal(
+      card(model(startDryRunStep(dryRun)), 'bodge').note,
+      'The Fuel cost doesn’t work out. Fix it in the recipe or the system.'
+    );
   });
 
   it('draws no key with no usable check, and names a step that allows no actions', () => {
@@ -504,7 +565,9 @@ describe('the end', () => {
     const first = preview(
       twoSteps((json) => (json.steps[0].iterative.success = [atLeast('heat', 99)]))
     );
-    const early = first.model(pressUntil(startDryRunStep(first.dryRun), 'stoke')).end;
+    const earlyModel = first.model(pressUntil(startDryRunStep(first.dryRun), 'stoke'));
+    assert.equal(earlyModel.steps[0].tone, 'danger');
+    const early = earlyModel.end;
     assert.deepEqual(
       [early.title, early.produce, early.finish, early.next],
       [
@@ -531,27 +594,27 @@ describe('the end', () => {
   });
 });
 
-describe('Produced', () => {
-  const REWARDS = [
-    { kind: 'currency', unit: 'gp', quantity: 10 },
-    { kind: 'knowledge', recipeId: 'r-lore' },
-    { componentId: 'nail', quantity: 1, quantityFormula: '1d4' },
-    {
-      chooser: 'playerChooses',
-      awardStrategy: 'anyOne',
-      alternatives: [
-        { componentId: 'blade', quantity: 1 },
-        { componentId: 'axe', quantity: 1 },
-      ],
-    },
-    {
-      chooser: 'rolled',
-      awardStrategy: 'upTo',
-      awardCount: 2,
-      alternatives: [{ componentId: 'nail', quantity: 3 }],
-    },
-  ];
+const REWARDS = [
+  { kind: 'currency', unit: 'gp', quantity: 10 },
+  { kind: 'knowledge', recipeId: 'r-lore' },
+  { componentId: 'nail', quantity: 1, quantityFormula: '1d4' },
+  {
+    chooser: 'playerChooses',
+    awardStrategy: 'anyOne',
+    alternatives: [
+      { componentId: 'blade', quantity: 1 },
+      { componentId: 'axe', quantity: 1 },
+    ],
+  },
+  {
+    chooser: 'rolled',
+    awardStrategy: 'upTo',
+    awardCount: 2,
+    alternatives: [{ componentId: 'nail', quantity: 3 }],
+  },
+];
 
+describe('Produced', () => {
   it('lists each selected group as authored, once, by step', () => {
     const { dryRun, model } = preview(oneStep(() => {}, { rewards: REWARDS }));
     assert.deepEqual(model(dryRun).produced, {
@@ -619,6 +682,13 @@ describe('the route strip', () => {
     assert.equal(ended.reachedId, null);
   });
 
+  it('reads a reward by its amount and a choice group by its members', () => {
+    const { dryRun, model } = preview(oneStep(() => {}, { rewards: REWARDS }));
+    const ys = model(dryRun).produces.tiers.flatMap((tier) => tier.yields);
+    assert.equal(ys.find((item) => item.name === 'Gold').quantity, '10 Gold');
+    assert.equal(ys.find((item) => item.name === 'You choose one of…').detail, '1× Blade · 1× Axe');
+  });
+
   it('draws no tier when nothing is set to be produced', () => {
     const { dryRun, model } = preview(oneStep((json) => (json.resultGroups = [])));
     const produces = model(dryRun).produces;
@@ -640,12 +710,20 @@ describe('the dry run’s dice', () => {
     const terms = dryRunTerms(draft, sys);
     const plan = previewCheckPlan({ terms, system: sys, actor: IDRIN });
     const build = (dryRun) => iterativePreviewModel({ dryRun, draft, system: sys, plan, localize });
-    const ready = createDryRun({ terms, actor: IDRIN, seed: 7, Twister });
-    build(ready);
-    assert.equal(draws, 0, 'the ready face draws no start die');
-    const running = startDryRunStep(ready);
-    const started = draws;
-    build(running);
-    assert.equal(draws, started, 'the cards draw no effect die');
+    const previous = globalThis.CONFIG;
+    let uniform = 0;
+    Object.assign(globalThis, { CONFIG: { Dice: { randomUniform: () => (uniform += 1) && 0.5 } } });
+    try {
+      const ready = createDryRun({ terms, actor: IDRIN, seed: 7, Twister });
+      build(ready);
+      assert.equal(draws, 0, 'the ready face draws no start die');
+      const running = startDryRunStep(ready);
+      const started = draws;
+      build(running);
+      assert.equal(draws, started, 'the cards draw no effect die');
+    } finally {
+      Object.assign(globalThis, { CONFIG: previous });
+    }
+    assert.equal(uniform, 0, 'nor any die from Foundry’s own generator');
   });
 });

@@ -8,7 +8,8 @@
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
   import ActionCard from './ActionCard.svelte';
   import CounterSection from './CounterSection.svelte';
-  import { routeLadderTiers } from './workpieceStepCard.js';
+  import { routeLadderTiers } from '../../../../presenters/iterative/iterativeRoutes.js';
+  import { journalYield } from './workpieceStepCard.js';
 
   const K = Object.freeze({
     saved: 'FABRICATE.App.Journal.Iterative.Workpiece.Saved',
@@ -30,7 +31,9 @@
       .filter(Boolean)
       .join(' ')
   );
-  const tiers = $derived(routeLadderTiers(iterative.routes, localize));
+  const tiers = $derived(
+    routeLadderTiers(iterative.routes, (item) => journalYield(item, localize))
+  );
 </script>
 
 <div class="workpiece-step">

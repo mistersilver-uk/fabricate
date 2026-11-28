@@ -51,7 +51,7 @@ function lineFor(result, context) {
 }
 
 /** `sentence` without the trailing "Nothing was spent and the session wasn’t counted." */
-function withoutUnspent(sentence, localize) {
+export function withoutUnspent(sentence, localize) {
   const clause = clean(localize(K.unspent));
   return clause && sentence.endsWith(clause) ? sentence.slice(0, -clause.length).trim() : sentence;
 }

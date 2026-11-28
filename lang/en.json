@@ -3791,6 +3791,8 @@
               "StartBlockedRecipe": "This recipe has a blocking issue: {issue} Fix it on the {tab} tab first.",
               "StartBlockedStep": "Step {index} has a blocking issue: {issue} Fix it on the {tab} tab first.",
               "StartRefused": "Couldn’t start the step",
+              "StartRefusedRecipe": "Couldn’t start crafting",
+              "StartRefusedAmount": "{counter}’s start value doesn’t work out for this character. Choose another character, or fix it in the recipe or the system.",
               "NoActionsStep": "This step allows no actions, so it can’t be worked.",
               "NoActionsRecipe": "This recipe allows no actions, so it can’t be worked.",
               "CardShort": "{counter} is {value}, needs {amount}",

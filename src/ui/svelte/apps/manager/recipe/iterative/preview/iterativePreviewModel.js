@@ -29,6 +29,7 @@ import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterati
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import {
   NOTHING_TIER,
+  routeLadderTiers,
   routeViews,
 } from '../../../../../../presenters/iterative/iterativeRoutes.js';
 import {
@@ -43,7 +44,6 @@ import {
   outcomeNames,
 } from '../../../../../../presenters/iterative/iterativeSessions.js';
 import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.js';
-import { routeLadderTiers } from '../../../../journal/iterative/workpieceStepCard.js';
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 
@@ -76,6 +76,8 @@ const K = Object.freeze({
   blockedRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRecipe',
   blockedStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedStep',
   startRefused: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefused',
+  startRefusedRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedRecipe',
+  startAmount: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmount',
   noActionsStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsStep',
   noActionsRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsRecipe',
   stepSucceeded: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepSucceeded',
@@ -124,7 +126,7 @@ const GOAL_KINDS = Object.freeze({
   },
 });
 
-/** The Validation route labels a blocked Start names. */
+/** The recipe editor tab labels a blocked Start names. */
 const TAB_KEYS = Object.freeze({
   overview: 'FABRICATE.Admin.Manager.Recipe.Tabs.Overview',
   results: 'FABRICATE.Admin.Manager.Recipe.Tabs.Results',
@@ -330,7 +332,7 @@ function producesOf(ctx) {
   const nothing = routes.tiers.every((tier) => tier.id === NOTHING_TIER);
   return {
     label: localize(K.produces),
-    tiers: nothing ? [] : routeLadderTiers(routes, localize, (item) => ladderYield(item, localize)),
+    tiers: nothing ? [] : routeLadderTiers(routes, (item) => ladderYield(item, localize)),
     reachedId: routes.reachedId,
     reachedLabel: localize(K.now),
     emptyTierText: localize(K.noYield),
@@ -381,15 +383,22 @@ function blockedNote(blocker, localize) {
     : localize(K.blockedStep, { index: blocker.stepIndex + 1, issue, tab });
 }
 
-/** A refused Start's notice, worded by its code alone, as a workpiece's step start is. */
-function startRefusal({ dryRun, localize }) {
+/**
+ * A refused Start's notice: an unreadable start value names its counter, and any other refusal
+ * reads by its code alone, as a workpiece's step start does.
+ */
+function startRefusal({ dryRun, counterLabels, multi, localize }) {
   const refusal = dryRun.phase === 'ready' ? dryRun.last?.refusal : null;
   if (!refusal) return null;
-  const sentence = iterativeRefusalCopy(
-    { success: false, reason: refusal.reason },
-    { localize, generic: localize(K.generic), audience: 'gm' }
-  );
-  return { title: localize(K.startRefused), text: sentence };
+  const counter = counterLabels[refusal.detail?.entryId];
+  const sentence =
+    refusal.reason === 'expression-invalid' && counter
+      ? localize(K.startAmount, { counter })
+      : iterativeRefusalCopy(
+          { success: false, reason: refusal.reason },
+          { localize, generic: localize(K.generic), audience: 'gm' }
+        );
+  return { title: localize(multi ? K.startRefused : K.startRefusedRecipe), text: sentence };
 }
 
 function startOf(ctx) {

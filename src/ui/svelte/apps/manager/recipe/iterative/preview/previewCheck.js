@@ -70,7 +70,7 @@ function tierBands(plan) {
   });
 }
 
-/** A band's first value, or its last when it is open-ended below, where its first is the window's edge. */
+/** A band's first value, or its last when it is open-ended below, so a tier reads a total a roll can make. */
 const bandValue = (band) => (band.low === null ? band.to : band.from);
 
 /** A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. */
