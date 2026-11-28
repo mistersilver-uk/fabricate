@@ -10,6 +10,7 @@
     "expendRecipeItemUse": "function",
     "getAccessCharacterActors": "function",
     "getActiveIterativeRuns": "function",
+    "getActiveRunCountsBySystem": "function",
     "getActorOptions": "function",
     "getActorRollData": "function",
     "getActorUuidsInSceneRegion": "function",
@@ -104,6 +105,9 @@
         "recipeId": "recipe-alpha"
       }
     ],
+    "getActiveRunCountsBySystem": {
+      "sys-1": 2
+    },
     "getActorOptions": [
       {
         "id": "pc-arden",

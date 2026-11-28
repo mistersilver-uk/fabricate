@@ -109,26 +109,40 @@ const blankAction = () => ({
 });
 
 /**
- * The memo of active iterative runs, read by the editors' in-progress notes. It walks nothing
- * until an editor route watches it, and publishes only a list that differs from the last.
+ * The memo of active runs: the iterative runs the editors' in-progress notes read, and the
+ * per-system counts of every active run. It walks nothing until watched, and republishes each
+ * only when it differs from the last; a plain run moves only the counts.
  */
 function createActiveRunsMemo(services) {
   const activeRuns = writableStore([]);
+  const activeRunCounts = writableStore({});
   let watching = false;
   let runsRefreshQueued = false;
   let runsKey = '[]';
-  const keyOf = (runs) =>
+  let countsKey = '[]';
+  const runsKeyOf = (runs) =>
     JSON.stringify(runs.map((run) => [run?.recipeId, run?.craftingSystemId, run?.actionIds]));
+  const countsKeyOf = (counts) =>
+    JSON.stringify(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : Number(a > b))));
   function recomputeActiveRuns() {
     const runs = arrayOrEmpty(services.getActiveIterativeRuns?.());
-    const key = keyOf(runs);
-    if (key === runsKey) return;
-    runsKey = key;
-    activeRuns.set(runs);
+    const counts = services.getActiveRunCountsBySystem?.() ?? {};
+    const nextRunsKey = runsKeyOf(runs);
+    const nextCountsKey = countsKeyOf(counts);
+    if (nextRunsKey !== runsKey) {
+      runsKey = nextRunsKey;
+      activeRuns.set(runs);
+    }
+    if (nextCountsKey !== countsKey) {
+      countsKey = nextCountsKey;
+      activeRunCounts.set(counts);
+    }
   }
 
   return {
     activeIterativeRuns: { subscribe: activeRuns.subscribe },
+    /** `{ [systemId]: count }` over every active run, which a run-refused mode change reads. */
+    activeRunCounts: { subscribe: activeRunCounts.subscribe },
     /** Starts or stops keeping the memo; turning it on recomputes once. */
     watchActiveRuns(on) {
       watching = on === true;

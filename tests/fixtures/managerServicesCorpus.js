@@ -18,6 +18,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'expendRecipeItemUse',
   'getAccessCharacterActors',
   'getActiveIterativeRuns',
+  'getActiveRunCountsBySystem',
   'getActorOptions',
   'getActorRollData',
   'getActorUuidsInSceneRegion',

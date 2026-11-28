@@ -3186,6 +3186,7 @@
             "SettingsPlaceholderTitle": "Crafting settings"
           },
           "Settings": {
+            "DiscardDirtyContent": "The switch to {mode} isn't saved. Save it and continue, or discard it?",
             "ResolutionHeading": "Recipe resolution",
             "ResolutionIntro": "Choose how a crafting attempt is turned into a result. Applies to every recipe in the system.",
             "SalvageIntro": "Choose how a salvage attempt is turned into returned components.",

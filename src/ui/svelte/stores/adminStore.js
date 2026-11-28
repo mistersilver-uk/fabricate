@@ -1479,8 +1479,12 @@ export function createAdminStore(services) {
     onMicrotask: _onMicrotask,
     isDestroyed: () => destroyed,
   });
-  const { setResolutionMode, setVisibilityMode, setSalvageResolutionMode } =
-    createCraftingSettingsActions({ services, selectedSystemId, refresh });
+  const craftingSettings = createCraftingSettingsActions({
+    services,
+    selectedSystemId,
+    refresh,
+    confirmDiscardDirty: _confirmDiscardDirtyDraft,
+  });
   const iterative = createIterativeLibrarySection({
     services,
     selectedSystemId,
@@ -6683,9 +6687,7 @@ export function createAdminStore(services) {
     createSystem,
     deleteSystem,
     saveSystemDetails,
-    setResolutionMode,
-    setVisibilityMode,
-    setSalvageResolutionMode,
+    ...craftingSettings,
     setTab,
     selectEnvironment: environment.selectEnvironment,
     createEnvironmentDraft: environment.createEnvironmentDraft,

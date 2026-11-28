@@ -1,5 +1,5 @@
 /**
- * The admin store's public shape, pinned key by key (issue 1708). The 237-key set, each member's
+ * The admin store's public shape, pinned key by key (issue 1708). The 239-key set, each member's
  * kind and each action's function name are the contract the section split must preserve; a key
  * bound to the wrong section member changes neither the key set nor any kind, so the name
  * assertion is the only guard that sees it.
@@ -27,6 +27,8 @@ const ACTION_MEMBERS = [
   'deleteSystem',
   'saveSystemDetails',
   'setResolutionMode',
+  'previewResolutionModeChange',
+  'confirmDiscardDirtyResolutionModeDraft',
   'setVisibilityMode',
   'setSalvageResolutionMode',
   'setTab',
@@ -258,11 +260,11 @@ const ACTION_MEMBERS = [
 const RENAMED_ACTIONS = { randomID: '_randomID' };
 
 describe('adminStore public shape', () => {
-  it('exposes exactly 237 members, split into 8 stores and 229 actions', async () => {
+  it('exposes exactly 239 members, split into 8 stores and 231 actions', async () => {
     const harness = await createSectionHarness();
     try {
-      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 237);
-      assert.equal(Object.keys(harness.store).length, 237);
+      assert.equal(STORE_MEMBERS.length + ACTION_MEMBERS.length, 239);
+      assert.equal(Object.keys(harness.store).length, 239);
       assert.deepEqual(
         storeMemberKinds(harness.store),
         expectedMemberKinds({ stores: STORE_MEMBERS, methods: ACTION_MEMBERS })
