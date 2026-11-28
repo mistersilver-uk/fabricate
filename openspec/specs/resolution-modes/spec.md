@@ -1183,6 +1183,9 @@ The gate evaluates a candidate as though its activation had already landed, whet
   Paid deltas are negative, a `set` delta is taken against the draft at that point, and both are recorded before the clamp, per counter in first-touch order with zeros omitted.
 - Start values resolve once, in Counter Instance order, each clamped to its effective bounds.
   Each is recorded with its formula value, one dice total per term and whether it was clamped, and a plain start records no formula value and no dice.
+- The die source is injected, so the recipe editor's Preview resolves its step starts and Iterative Attempts through this resolution with a die drawn from its own seeded Mersenne Twister, mapped as the runtime source is.
+  It never reads, replaces or reseeds `CONFIG.Dice.randomUniform` for those dice.
+- The same seed, presses and check outcomes draw the same dice and reach the same states.
 
 ### Iterative Check Slot
 

@@ -1,0 +1,149 @@
+/**
+ * The recipe editor Preview's dry run (`ui-entity-editors` § Iterative Recipe Preview): the terms a
+ * workpiece of the staged draft would start with, stepped through the shipped step start and
+ * Iterative Attempt resolution. Every function returns a new dry run and mutates no input; the one
+ * twister a `createDryRun` builds is shared by every dry run derived from it.
+ */
+import { iterativeStepsOf } from '../../../../../../../models/iterativeStepConfig.js';
+import { Recipe } from '../../../../../../../models/Recipe.js';
+import {
+  buildAttemptLibrary,
+  stateFacts,
+} from '../../../../../../../systems/iterative/attemptLibrary.js';
+import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
+import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
+import {
+  preflightAttempt,
+  resolveAttempt,
+} from '../../../../../../../systems/iterative/resolveAttempt.js';
+import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
+import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
+import { cloneRollData } from '../../../checks/checkPreview.js';
+
+import { createPreviewRollDie } from './previewDice.js';
+
+/** A refusal in the Journal command reply's shape, which the refusal copy reads. */
+export const dryRunRefusal = (reason, detail = {}) => ({ success: false, reason, detail });
+
+/** `dryRun` with `refusal` as its latest outcome and nothing else changed. */
+export const refuseDryRun = (dryRun, refusal) => ({ ...dryRun, last: { refusal } });
+
+/** The terms a workpiece of `draft` would start with under the saved `system`. */
+export function dryRunTerms(draft, system) {
+  return snapshotRunTerms(Recipe.fromJSON(cloneJson(draft)), system);
+}
+
+/** A dry run before its first step starts; `actor` is `null` for No actor. */
+export function createDryRun({ terms, actor = null, seed, Twister }) {
+  return {
+    terms,
+    actor,
+    stepIndex: 0,
+    phase: 'ready',
+    state: null,
+    steps: [],
+    produced: [],
+    last: null,
+    ended: null,
+    requestCount: 0,
+    rollDie: createPreviewRollDie(seed, Twister),
+  };
+}
+
+const withStep = (steps, stepIndex, state) => {
+  const next = [...steps];
+  next[stepIndex] = { iterative: state };
+  return next;
+};
+
+/** Starts the ready step as a workpiece does: live starts on step 1, carried counters after it. */
+export function startDryRunStep(dryRun) {
+  if (dryRun.phase !== 'ready') return dryRun;
+  const { terms, steps, stepIndex, actor, rollDie } = dryRun;
+  const run = { termsSnapshot: terms, steps };
+  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie });
+  if (!prepared) return refuseDryRun(dryRun, dryRunRefusal('iterative-not-ready'));
+  if (prepared.refusal) return refuseDryRun(dryRun, prepared.refusal);
+  const { state } = prepared;
+  return {
+    ...dryRun,
+    phase: 'running',
+    state,
+    steps: withStep(steps, stepIndex, state),
+    last: null,
+  };
+}
+
+/**
+ * What a press of `actionId` reads, or `{ refusal }` before any check is decided: a step not
+ * started, an action outside the library, then preflight's own refusals.
+ */
+export function inspectDryRunAction(dryRun, actionId) {
+  if (dryRun.phase === 'ready') return { refusal: dryRunRefusal('step-not-started') };
+  const { terms, stepIndex, state, actor } = dryRun;
+  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
+  const action = library.actions.find((entry) => entry?.id === actionId);
+  if (!action) return { refusal: dryRunRefusal('action-not-found', { actionId }) };
+  const rollData = cloneRollData(actor);
+  const preflight = preflightAttempt({ state, action, library, rollData });
+  if (!preflight.ok) return { refusal: dryRunRefusal(preflight.reason, preflight.detail) };
+  return { action, library, rollData };
+}
+
+/** The rules that ended the step: every success rule, or the first failure rule that holds. */
+function endingRules(kind, library, state) {
+  const step = library.step ?? {};
+  if (kind === 'success') return cloneJson(arrayOrEmpty(step.success));
+  const facts = stateFacts(state);
+  const held = arrayOrEmpty(step.failure).find((rule) => evaluateCounterRule(rule, facts));
+  return held ? [cloneJson(held)] : [];
+}
+
+function endStep(dryRun, { kind, resultGroupId }, library) {
+  const group = library.resultGroups.find((entry) => entry?.id === resultGroupId);
+  const produced = group
+    ? [...dryRun.produced, { stepIndex: dryRun.stepIndex, group: cloneJson(group) }]
+    : dryRun.produced;
+  const rules = endingRules(kind, library, dryRun.state);
+  return { ...dryRun, phase: 'ended', ended: { kind, resultGroupId, rules }, produced };
+}
+
+/**
+ * One simulated Iterative Attempt with the decided `check` summary (`null` for no check). A
+ * refusal changes nothing but `last`; `checkResult` is how the check was decided, kept for display.
+ */
+export function takeDryRunAction(
+  dryRun,
+  actionId,
+  check = null,
+  { resolve = resolveAttempt, checkResult = null } = {}
+) {
+  const inspected = inspectDryRunAction(dryRun, actionId);
+  if (inspected.refusal) return refuseDryRun(dryRun, inspected.refusal);
+  const { action, library, rollData } = inspected;
+  const { state, rollDie, stepIndex } = dryRun;
+  const outcome = resolve({ state, action, library, rollData, check, rollDie });
+  if (!outcome.ok) return refuseDryRun(dryRun, dryRunRefusal(outcome.reason, outcome.detail));
+  const requestCount = dryRun.requestCount + 1;
+  const next = appendAttemptEntry(outcome.next, outcome.entry, `preview-${requestCount}`);
+  const recorded = {
+    ...dryRun,
+    state: next,
+    steps: withStep(dryRun.steps, stepIndex, next),
+    requestCount,
+    last: { entry: outcome.entry, checkResult },
+  };
+  return outcome.terminal ? endStep(recorded, outcome.terminal, library) : recorded;
+}
+
+/** The number of steps the terms' recipe runs. */
+export const dryRunStepCount = (dryRun) => iterativeStepsOf(dryRun.terms?.recipe).length;
+
+/** After a success on a non-final step, that next step's ready face; otherwise `dryRun` itself. */
+export function nextDryRunStep(dryRun) {
+  const finalStep = dryRun.stepIndex >= dryRunStepCount(dryRun) - 1;
+  if (dryRun.phase !== 'ended' || dryRun.ended?.kind !== 'success' || finalStep) return dryRun;
+  const stepIndex = dryRun.stepIndex + 1;
+  return { ...dryRun, stepIndex, phase: 'ready', state: null, ended: null, last: null };
+}
