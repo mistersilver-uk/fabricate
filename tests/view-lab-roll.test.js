@@ -30,7 +30,7 @@ import { stubInteractiveRollEnvironment, stubPromptSurface } from './helpers/rol
 import { installFoundryPropertyUtils } from './helpers/storedResourceActor.js';
 import { ADDITIONAL_DICE_PROMPT_STATES } from './view-lab/additionalDiceFixtures.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
-import { installLabRandom } from './view-lab/foundry/labRandom.js';
+import { installLabRandom, LabMersenneTwister, mulberry32 } from './view-lab/foundry/labRandom.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 import { seedRollPromptFixture } from './view-lab/rollPromptFixtures.js';
 import { buildLabActors } from './view-lab/world/labActors.js';
@@ -375,6 +375,52 @@ test('the same seed replays the same faces', async () => {
   // A different seed must actually differ, or "deterministic" is indistinguishable from "constant".
   const other = await new (makeRoll(1))('4d6 + 2').evaluate();
   assert.notDeepEqual(other.dice, first.dice, 'a different seed rolls differently');
+});
+
+const draws = (generator, count = 5) => Array.from({ length: count }, () => generator.random());
+
+test('two lab twisters on one seed agree, in [0, 1), and another seed differs', () => {
+  const first = draws(new LabMersenneTwister(7));
+  assert.deepEqual(draws(new LabMersenneTwister(7)), first);
+  assert.ok(first.every((u) => u >= 0 && u < 1), `draws outside [0, 1): ${first}`);
+  assert.notDeepEqual(draws(new LabMersenneTwister(8)), first, 'seed 8 draws another sequence');
+  const a = new LabMersenneTwister(7);
+  const b = new LabMersenneTwister(7);
+  a.random();
+  assert.equal(b.random(), first[0], 'each instance holds its own stream');
+  a.seed(7);
+  assert.deepEqual(draws(a), first, 'seed() restarts the stream');
+});
+
+test('mulberry32 is the stream installLabRandom installs', () => {
+  const lab = installLabRandom({ seed: 7 });
+  lab.restore();
+  assert.deepEqual(draws({ random: mulberry32(7) }), draws(lab));
+});
+
+test('a lab twister never draws from the shared stream the lab Roll reads', async () => {
+  const previous = { Roll: globalThis.Roll };
+  const rollAfter = async (drawTwister) => {
+    const shim = installFoundryShim({
+      seed: LIVE_SEED,
+      actorList: [],
+      scenes: [],
+      settings: new Map(),
+      i18n: { localize: (key) => key, format: (key) => key },
+      worldTime: 0,
+      documents: new Map(),
+    });
+    try {
+      assert.equal(globalThis.foundry.dice.MersenneTwister, LabMersenneTwister);
+      if (drawTwister) draws(new globalThis.foundry.dice.MersenneTwister(7), 10);
+      return [Math.random(), (await new globalThis.Roll('3d20').evaluate()).total];
+    } finally {
+      shim.restore();
+      // ratchet-exempt(lint): the shim installs the lab Roll as a Foundry global; this restores it.
+      globalThis.Roll = previous.Roll;
+    }
+  };
+  assert.deepEqual(await rollAfter(true), await rollAfter(false));
 });
 
 test('evaluate resolves to this, and is idempotent', async () => {

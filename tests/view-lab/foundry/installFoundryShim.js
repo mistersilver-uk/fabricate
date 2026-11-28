@@ -12,7 +12,7 @@ import {
   makeSetFlag,
 } from '../world/labFlags.js';
 
-import { installLabRandom } from './labRandom.js';
+import { installLabRandom, LabMersenneTwister } from './labRandom.js';
 import { createLabRoll } from './labRoll.js';
 import { LAB_TERM_CLASSES } from './labRollTerms.js';
 
@@ -661,7 +661,7 @@ export function installFoundryShim(world) {
     },
     documents: {},
     // Core's dice namespace, whose `terms.Die` the keep transform checks a term against (issue 2007).
-    dice: { Roll: globalThis.Roll, terms: LAB_TERM_CLASSES },
+    dice: { Roll: globalThis.Roll, terms: LAB_TERM_CLASSES, MersenneTwister: LabMersenneTwister },
     CONST: globalThis.CONST,
   };
 
