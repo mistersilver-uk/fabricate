@@ -150,17 +150,11 @@ test('overlay detection is diagnostic only — it can never fail a healthy run',
   const phaseE = harness.slice(harness.indexOf('Opening shared Fabricate app via "Craft Item"'));
   const block = phaseE.slice(0, phaseE.indexOf('const appShell'));
   assert.ok(
-    block.includes('await craftButton.waitFor'),
+    block.includes("await showItemsDirectoryAction(page, 'craft')"),
     'the craft button must remain the readiness signal'
   );
-  assert.ok(
-    block.includes('describeBlockingOverlay'),
-    'a timeout must be diagnosed for a blocking overlay before it is rethrown'
-  );
-  assert.ok(
-    block.includes('throw waitError'),
-    'with no overlay found, the original Playwright error must be rethrown unchanged'
-  );
+  // tests/foundry-smoke-sidebar-tabs.test.js proves the reveal's timeout names any blocker and
+  // keeps the original Playwright error as its cause.
 });
 
 test('describeBlockingOverlay is only ever called on a failure path', async () => {

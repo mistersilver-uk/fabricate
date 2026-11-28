@@ -25,6 +25,7 @@ import {
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
 const UNDER_FORGE = Object.freeze({
   name: 'Smoke Roll-Under Forge',
@@ -115,13 +116,7 @@ async function chatLogCardCount(page) {
  */
 async function showRefusalInCraftingTab(page, { recipeId, recipeName }) {
   await closeOpenApplications(page);
-  await page
-    .locator('#sidebar [data-tab="items"]')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  const craftItem = page.locator('button[data-fabricate-action="craft"]').first();
-  await craftItem.waitFor({ state: 'visible', timeout: 10_000 });
+  const craftItem = await showItemsDirectoryAction(page, 'craft');
   await craftItem.evaluate((button) => button.click());
   const app = page.locator('#fabricate-app').first();
   await app.waitFor({ state: 'visible', timeout: 10_000 });
