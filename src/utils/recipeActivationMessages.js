@@ -102,10 +102,24 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
   ],
   // ACTIVATION-only iterative blocker, counting the recipe's own critical readiness issues.
   iterativeNotReady: [
-    'IssueIterativeNotReady',
-    "Iterative setup has {count} blocking issue(s), listed on the recipe's Validation tab.",
+    'IssueIterativeNotReadyOther',
+    "Its iterative setup has {count} issues to fix before it can be enabled. The recipe's Validation tab lists them.",
   ],
 });
+
+/** The label a code reads when its `count` is exactly 1, where the table's entry is the plural. */
+const SINGULAR_ISSUE_LABELS = Object.freeze({
+  iterativeNotReady: [
+    'IssueIterativeNotReadyOne',
+    "Its iterative setup has 1 issue to fix before it can be enabled. The recipe's Validation tab lists it.",
+  ],
+});
+
+/** `[langKeySuffix, defaultEnglishTemplate]` for `code`, singular when `params.count === 1`. */
+function labelOf(code, params) {
+  const singular = params?.count === 1 ? SINGULAR_ISSUE_LABELS[code] : null;
+  return singular ?? RECIPE_ACTIVATION_ISSUE_LABELS[code] ?? null;
+}
 
 /**
  * Substitute `{placeholder}` tokens in a template from `params`, leaving unknown tokens untouched.
@@ -121,19 +135,19 @@ function interpolate(template, params = {}) {
  * 595).
  */
 export function buildRecipeActivationIssue(code, params = {}) {
-  const meta = RECIPE_ACTIVATION_ISSUE_LABELS[code];
+  const meta = labelOf(code, params);
   const template = meta ? meta[1] : '';
   return { code, params, message: interpolate(template, params) };
 }
 
 /** Localize a single activation issue. */
 export function localizeActivationIssue(issue, localizeFn) {
-  const meta = issue?.code ? RECIPE_ACTIVATION_ISSUE_LABELS[issue.code] : null;
+  const params = issue?.params || {};
+  const meta = issue?.code ? labelOf(issue.code, params) : null;
   if (!meta) return issue?.message || '';
 
   const [suffix, fallbackTemplate] = meta;
   const key = `${LANG_PREFIX}.${suffix}`;
-  const params = issue?.params || {};
   const localized = localizeFn?.(key, params);
   if (localized && localized !== key) return localized;
   return interpolate(fallbackTemplate, params);
