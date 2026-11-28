@@ -1195,6 +1195,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 - At a terminal outcome, the step's result groups are read in order, and the first with a `producedWhen` line for that outcome whose rules all hold is selected.
 - An empty rule list always holds, and nothing is selected when no line matches.
+- A step with no result group selects nothing, and a recipe with explicit steps never reads its recipe-level `resultGroups` in its place; a non-final step so ended advances the run and awards nothing.
 - A group with no `producedWhen` is never selected, and the failure group is selected only by its `producedWhen`, never by its role.
 - A counter rule reads a counter value, the session count or the previous action, and a rule that does not parse, or names a counter with no value, holds nothing.
 - The selected group settles exactly once, through one execution journal whose effects run in this order: `record-attempt`, `apply-tools` when the step has Tools, the versioned award effects (`award-results`, `award-rewards`) over the selected group only, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.

@@ -20,10 +20,12 @@ const { evaluateIterativeReadiness } =
 const { RecipeActivationError } = await import('../src/systems/RecipeActivationError.js');
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
-const { iterativeRecipeIssues } =
+const { iterativeReadinessInput, iterativeRecipeIssues } =
   await import('../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js');
+const { blocksEnable, evaluateRecipeReadiness } =
+  await import('../src/ui/svelte/apps/manager/recipe/recipeReadiness.js');
 const { buildLabContent, LAB_SYSTEM_IDS } = await import('./view-lab/world/labContent.js');
-const { seedIterativeRecipes, seedIterativeState } =
+const { LAB_ITERATIVE_STATES, seedIterativeRecipes, seedIterativeState } =
   await import('./view-lab/world/labIterative.js');
 const { buildIterativeAuthoringFixture, ITERATIVE_MULTI_RECIPE_ID } =
   await import('./helpers/iterativeAuthoringFixture.js');
@@ -123,7 +125,8 @@ describe('iterativeNotReady agrees with the editor', () => {
       {
         code: 'iterativeNotReady',
         params: { count: 2 },
-        message: "Iterative setup has 2 blocking issue(s), listed on the recipe's Validation tab.",
+        message:
+          "Its iterative setup has 2 issues to fix before it can be enabled. The recipe's Validation tab lists them.",
       },
     ]);
   });
@@ -155,6 +158,36 @@ describe('iterativeNotReady agrees with the editor', () => {
     const simple = { ...lab.system, resolutionMode: 'simple' };
     assert.deepEqual(iterativeActivationIssues(simple, recipeOf(lab, 'iw-r-ingot')), []);
   });
+});
+
+/** What the mounted editor reads: `RecipeEditView`'s readiness over the route model's input. */
+function editorReadiness(system, recipe) {
+  const issues = evaluateIterativeReadiness(system, [recipe]);
+  const input = iterativeReadinessInput(iterativeRecipeIssues(issues, recipe, system), recipe);
+  return evaluateRecipeReadiness(recipe, { iterative: input, iterativeMode: true });
+}
+
+// The editor's whole blocking count also holds non-iterative rows and critical library rows, so what
+// agrees is its iterative rows that block enabling, and whether its toggle refuses at all.
+describe('the live editor readiness agrees with activation, over every library and recipe state', () => {
+  for (const library of Object.keys(LAB_ITERATIVE_STATES)) {
+    for (const state of ['authoring', 'noLibrary', 'multiStepOff', 'chain']) {
+      it(`${library} library, ${state} recipes`, () => {
+        const lab = labWorld(state, library);
+        for (const id of lab.ids) {
+          const recipe = recipeOf(lab, id);
+          const { issues } = editorReadiness(lab.system, recipe);
+          const counted = issues.filter(
+            (issue) => issue.iterativeCode && issue.blocks === 'enable'
+          ).length;
+          const activation = lab.recipeManager.canActivateRecipe(recipe);
+          const where = `${library}/${state} ${id}`;
+          assert.equal(notReadyOf(activation)[0]?.params.count ?? 0, counted, `${where}: count`);
+          assert.equal(blocksEnable(issues), !activation.valid, `${where}: both refuse together`);
+        }
+      });
+    }
+  }
 });
 
 describe('every activation path refuses a not-ready recipe', () => {
@@ -276,6 +309,44 @@ describe('an import stores a not-ready recipe disabled', () => {
     const summary = await importerOf(fresh).importFromPackData(packOf(fresh, broken));
     assert.equal(summary.recipes.errors.length, 1);
     assert.equal(fresh.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID), null);
+  });
+
+  it('a payload refused for one other reason is refused, never stored disabled', async () => {
+    const one = shieldWorld({ mode: 'routedByCheck' });
+    const bare = structuredClone(one.shield);
+    bare.steps = [{ ...bare.steps[0] }];
+    bare.steps[0].resultGroups = bare.steps[0].resultGroups.map((group, index) =>
+      index === 0 ? { ...group, results: [] } : group
+    );
+    assert.deepEqual(
+      one.recipeManager.canActivateRecipe(bare).issues.map((issue) => issue.code),
+      ['resultGroupEmpty'],
+      'the premise: exactly one issue, and not iterativeNotReady'
+    );
+    const report = await one.recipeManager.importRecipes([bare]);
+    assert.deepEqual([report.imported, report.skipped], [0, 1]);
+    assert.equal(one.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID), null);
+
+    const fresh = shieldWorld({ mode: 'routedByCheck' });
+    fresh.manager.systems.clear();
+    const summary = await importerOf(fresh).importFromPackData(packOf(fresh, bare));
+    assert.equal(summary.recipes.errors.length, 1);
+    assert.equal(fresh.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID), null);
+  });
+
+  it('a payload the gate cannot read fails alone and the rest still import', async () => {
+    const fresh = shieldWorld();
+    fresh.manager.systems.clear();
+    const bad = { ...structuredClone(fresh.shield), id: 'recipe-bad', name: 'Bad', steps: [null] };
+    const pack = packOf(fresh);
+    pack.recipes.unshift(bad);
+    const summary = await importerOf(fresh).importFromPackData(pack);
+    assert.deepEqual(
+      summary.recipes.errors.map((entry) => entry.recipeId),
+      ['recipe-bad']
+    );
+    assert.equal(summary.recipes.imported, 1);
+    assert.equal(fresh.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID).enabled, false);
   });
 
   it('a ready recipe, and any recipe outside iterative, keeps its enabled flag', async () => {

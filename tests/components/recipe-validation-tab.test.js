@@ -809,6 +809,40 @@ describe('RecipeValidationTab (mounted)', () => {
       harness.remount();
     });
 
+    it('swaps only the result-set label, and only in an iterative system', async () => {
+      const recipe = {
+        name: 'Chain Link',
+        enabled: true,
+        steps: [
+          { id: 'a', name: 'A', ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'g1' }] },
+          { id: 'b', name: 'B', ingredientSets: [{ id: 's2' }], resultGroups: [{ id: 'g2' }] }
+        ]
+      };
+      const titles = (target) =>
+        Object.fromEntries(
+          [...target.querySelectorAll('[data-check]')]
+            .filter((row) => ['hasName', 'hasIngredientSet', 'hasResultGroup'].includes(row.dataset.check))
+            .map((row) => [row.dataset.check, row.querySelector('.manager-recipe-val-title').textContent])
+        );
+      const plain = await harness.mount({ recipe });
+      assert.deepEqual(titles(plain), {
+        hasName: 'Has a name',
+        hasIngredientSet: 'Every step has at least one ingredient set',
+        hasResultGroup: 'Every step has at least one result set'
+      });
+      harness.remount();
+      const iterative = await harness.mount({
+        recipe,
+        iterativeReadiness: { steps: [{ index: 0, id: 'a', name: 'A' }, { index: 1, id: 'b', name: 'B' }], issues: [] }
+      });
+      assert.deepEqual(titles(iterative), {
+        hasName: 'Has a name',
+        hasIngredientSet: 'Every step has at least one ingredient set',
+        hasResultGroup: 'The last step has at least one result set'
+      });
+      harness.remount();
+    });
+
     it('reads a ready single-step recipe as pass rows with nothing blocking', async () => {
       const target = await harness.mount({
         recipe: { name: 'Tempered Blade', enabled: true, ingredientSets: [{ id: 's1' }], resultGroups: [{ id: 'rg' }] },
