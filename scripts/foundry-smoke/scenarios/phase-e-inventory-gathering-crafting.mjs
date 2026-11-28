@@ -5,8 +5,8 @@ import {
   assertNoScreenshotOverlays,
   assertPointerTarget,
   closeOpenApplications,
-  describeBlockingOverlay,
 } from '../pageOps/pageLifecycle.mjs';
+import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 import { ensureSlotOpen } from '../pageOps/toolStudio.mjs';
 
 /**
@@ -30,25 +30,9 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   // window on the Gathering tab.
   process.stdout.write('  Opening shared Fabricate app via "Craft Item"...\n');
   await closeOpenApplications(page);
-  const sidebarItemsTab = page.locator('#sidebar [data-tab="items"]').first();
-  await sidebarItemsTab.click({ force: true });
   // The craft button is the readiness signal — it lives in the Items directory header, so it
   // can only be visible once that panel is active.
-  const craftButton = page.locator('button[data-fabricate-action="craft"]').first();
-  try {
-    await craftButton.waitFor({ state: 'visible', timeout: 10_000 });
-  } catch (waitError) {
-    const blocker = await describeBlockingOverlay(page);
-    if (blocker) {
-      throw new Error(
-        `The "Craft Item" sidebar action never became visible, and ${blocker} is on screen — ` +
-          'a modal overlay intercepts the sidebar click even with force:true. ' +
-          `Original error: ${waitError.message}`,
-        { cause: waitError }
-      );
-    }
-    throw waitError;
-  }
+  const craftButton = await showItemsDirectoryAction(page, 'craft');
   await craftButton.evaluate((button) => button.click());
 
   const appShell = page.locator('#fabricate-app').first();
@@ -80,8 +64,7 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
   }
 
   // "Gathering" focuses the SAME window and switches to the Gathering tab.
-  const gatheringButton = page.locator('button[data-fabricate-action="gathering"]').first();
-  await gatheringButton.waitFor({ state: 'visible', timeout: 10_000 });
+  const gatheringButton = await showItemsDirectoryAction(page, 'gathering');
   await gatheringButton.evaluate((button) => button.click());
 
   if ((await page.locator('#fabricate-app').count()) !== 1) {
