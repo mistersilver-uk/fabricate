@@ -13,12 +13,22 @@ Display list + detail editor for crafting systems.
 
 - Name
 - Description
-- Recipe resolution mode (`simple`, `routedByIngredients`, `routedByCheck`, `progressive`, `alchemy`)
+- Recipe resolution mode (`simple`, `routedByIngredients`, `routedByCheck`, `progressive`, `alchemy`, `iterative`)
 - Salvage resolution mode
 
 Recipe resolution mode and salvage resolution mode remain system fields, but their editor cards moved to the Crafting group's Settings page (`crafting-settings`).
 They are no longer edited on the System Overview page.
-Changing recipe resolution mode is destructive and must follow `destructive-changes-and-migrations/spec.md` confirmation/cleanup rules.
+Changing recipe resolution mode is destructive: Crafting Settings stages it and writes it only on Save, per `destructive-changes-and-migrations/spec.md`.
+
+### Recipe Resolution Mode Card
+
+Crafting Settings' "Recipe resolution mode" card offers the six modes as a `RadioCardGroup`, in the order simple, routed by ingredients, routed by check, progressive, alchemy, iterative.
+The saved mode carries a Current badge.
+Pressing another mode stages it with a Selected badge and shows, under the cards, a warning built from the migration dry run that states what the switch keeps, marks, drops and deletes; nothing is written until Save.
+Keep, or pressing the saved mode, discards the selection.
+Leaving the route with one asks to save, discard or stay, and a toggle on the page keeps it.
+While the system has crafting runs in progress, each card the run refusal applies to states "Blocked until the N workpieces in progress are finished or cancelled." ("crafting runs" into `iterative`), the warning repeats it, and Save is disabled.
+A Save into `iterative` opens Counters.
 
 ### Salvage Resolution Mode Card
 
@@ -538,7 +548,6 @@ It is no longer on the System Overview page, and it authors the flat `visibility
   A non-alchemy system renders "Restricted" with gating language.
   The STORED enum value is unchanged in both (`restricted` stays `restricted` — no new enum value and no migration), so the Access tab (shown for `visibilityMode === "restricted"`) stays reachable to author the per-recipe grant.
 - Selecting an option live-applies it through `setVisibilityMode(mode)`, which persists `visibilityMode` and refreshes; the change is non-destructive (migrates no recipes) and there is no separate save action.
-- A `CraftingEffectPanel` beside the selector summarizes the active mode's effect (from the projected `craftingEffect(visibilityMode)` matrix): whether the Access tab, Books & Scrolls, limited-use, and learning-limits surfaces are shown.
 - Per-recipe-item use and learn caps are NOT authored here — each recipe item's caps live on its own Books & Scrolls item page (see Books & Scrolls Surface).
 - Legacy note: the standalone `SystemRecipeVisibilityCard` that authored `listMode` / `knowledge.mode` / `dragDropEnabled` through `saveVisibilityConfig` is retired from the rendered UI; those legacy fields are now derived and read-only fallbacks (the runtime still honours `knowledge.learn.dragDropEnabled` where present).
 
