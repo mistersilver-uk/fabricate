@@ -136,6 +136,7 @@ import {
   emptyWorldCurrencyState,
 } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
+import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,
   enrichRecipeItemLibrary as _enrichRecipeItemLibrary,
@@ -1478,8 +1479,12 @@ export function createAdminStore(services) {
     onMicrotask: _onMicrotask,
     isDestroyed: () => destroyed,
   });
-  const { setResolutionMode, setVisibilityMode, setSalvageResolutionMode } =
-    createCraftingSettingsActions({ services, selectedSystemId, refresh });
+  const craftingSettings = createCraftingSettingsActions({
+    services,
+    selectedSystemId,
+    refresh,
+    confirmDiscardDirty: _confirmDiscardDirtyDraft,
+  });
   const iterative = createIterativeLibrarySection({
     services,
     selectedSystemId,
@@ -3963,39 +3968,6 @@ export function createAdminStore(services) {
 
   // --- Feature toggles ---
 
-  // Count a system's recipes carrying authored `steps[]` — those that collapse to a single atomic
-  // action when the multi-step feature is turned off (issue 710). Fails safe to 0, so a headless
-  // caller never blocks on a missing recipe manager.
-  function _countMultiStepRecipes(sysId) {
-    const recipeManager = services.getRecipeManager?.();
-    if (!recipeManager?.getRecipes) return 0;
-    const recipes = recipeManager.getRecipes({ craftingSystemId: sysId }) || [];
-    return recipes.filter((recipe) => Array.isArray(recipe?.steps) && recipe.steps.length > 1)
-      .length;
-  }
-
-  // Warning/confirm gate for turning the multi-step feature OFF while multi-step recipes exist
-  // (issue 710).
-  async function _confirmDisableMultiStep(sysId) {
-    const count = _countMultiStepRecipes(sysId);
-    if (count === 0) return true;
-    const confirmed = await services.confirmDialog?.({
-      title:
-        services.localize?.('FABRICATE.Admin.Manager.DisableMultiStep.Title') ||
-        'Disable multi-step recipes?',
-      content: `<p>${
-        services.localize?.('FABRICATE.Admin.Manager.DisableMultiStep.Body') ||
-        'Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.'
-      }</p>`,
-      yes: {
-        label: services.localize?.('FABRICATE.Admin.Manager.DisableMultiStep.Confirm') || 'Disable',
-        callback: () => true,
-      },
-      no: { callback: () => false },
-    });
-    return confirmed === true;
-  }
-
   async function toggleFeature(feature, enabled) {
     const systemManager = services.getCraftingSystemManager();
     const sysId = get(selectedSystemId);
@@ -4004,7 +3976,10 @@ export function createAdminStore(services) {
     if (!key) return;
     if (key === 'gathering' && enabled !== true && !(await environment.proceedAfterDirtyConfirm()))
       return false;
-    if (key === 'multiStepRecipes' && enabled !== true && !(await _confirmDisableMultiStep(sysId)))
+    if (
+      key === 'multiStepRecipes' &&
+      !(await multiStepToggleAllowed({ services, systemId: sysId, enabled }))
+    )
       return false;
     await systemManager.updateSystem(sysId, { features: { [key]: enabled } });
     await refresh();
@@ -6712,9 +6687,7 @@ export function createAdminStore(services) {
     createSystem,
     deleteSystem,
     saveSystemDetails,
-    setResolutionMode,
-    setVisibilityMode,
-    setSalvageResolutionMode,
+    ...craftingSettings,
     setTab,
     selectEnvironment: environment.selectEnvironment,
     createEnvironmentDraft: environment.createEnvironmentDraft,

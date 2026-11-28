@@ -292,6 +292,9 @@ function producedWhenEntries(group, references) {
 const producesOnSuccess = (groups) =>
   groups.some((group) => arrayOrEmpty(group.producedWhen).some((line) => line?.end === 'success'));
 
+/** Whether the recipe authors explicit steps, which an iterative start needs Multi-step on to run. */
+export const hasExplicitSteps = (recipe) => Array.isArray(recipe?.steps) && recipe.steps.length > 0;
+
 /**
  * The `{ code, stepIndex, counterId?, actionId? }` entries a recipe raises: a step's own faults
  * carry its position in `recipe.steps`, and recipe-wide ones, or any on a recipe with no explicit
@@ -304,7 +307,7 @@ function recipeEntries(recipe, system, context) {
     actionIds: context.libraryActionIds,
   };
   const views = iterativeStepsOf(recipe);
-  const multiStep = arrayOrEmpty(recipe?.steps).length > 0;
+  const multiStep = hasExplicitSteps(recipe);
   const entries = (list, stepIndex = null) => list.map((entry) => ({ ...entry, stepIndex }));
   const addressOf = (view) => (multiStep ? view.stepIndex : null);
   const finalView = views.at(-1);

@@ -13,6 +13,7 @@ import { getSetting, setSetting } from '../config/settings.js';
 import { getTokenSceneUuid } from '../gatheringBootstrapAdapters.js';
 import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
+import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange.js';
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
 
@@ -121,6 +122,8 @@ function worldStoreServices() {
     getRecipeManager: () => game?.fabricate?.getRecipeManager?.() ?? null,
     getActiveIterativeRuns: () =>
       activeIterativeRuns(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
+    getActiveRunCountsBySystem: () =>
+      activeRunCountsBySystem(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
     getGatheringEnvironmentStore: () => game?.fabricate?.getGatheringEnvironmentStore?.() ?? null,
     getGatheringPartyStore: () => game?.fabricate?.getGatheringPartyStore?.() ?? null,
     getCurrencyConfigStore: () => game?.fabricate?.getCurrencyConfigStore?.() ?? null,

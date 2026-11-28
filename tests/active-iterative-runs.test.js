@@ -236,6 +236,70 @@ describe('the section memo', () => {
     assert.equal(calls.walks, 1);
   });
 
+  it('publishes the per-system counts when only a plain run moves them', async () => {
+    let counts = {};
+    const section = createIterativeLibrarySection({
+      services: { getActiveIterativeRuns: () => [], getActiveRunCountsBySystem: () => counts },
+      selectedSystemId: writable('sys'),
+      refresh: async () => {},
+      confirmDiscardDirty: () => 'discard',
+    });
+    const seen = [];
+    let runsPublished = 0;
+    section.activeRunCounts.subscribe((value) => {
+      seen.push(value);
+    });
+    section.activeIterativeRuns.subscribe(() => (runsPublished += 1));
+    section.watchActiveRuns(true);
+    counts = { s1: 1 };
+    section.scheduleActiveRunsRefresh();
+    await tick();
+    counts = { s1: 2 };
+    section.scheduleActiveRunsRefresh();
+    await tick();
+    section.scheduleActiveRunsRefresh();
+    await tick();
+    assert.deepEqual(seen, [{}, { s1: 1 }, { s1: 2 }], 'each count once, an equal one never');
+    assert.equal(runsPublished, 1, 'the unchanged run list is not republished');
+  });
+
+  it('republishes each of the run list and the counts alone, whatever the key order', async () => {
+    let runs = [];
+    let counts = { a: 1, b: 2 };
+    const section = createIterativeLibrarySection({
+      services: { getActiveIterativeRuns: () => runs, getActiveRunCountsBySystem: () => counts },
+      selectedSystemId: writable('sys'),
+      refresh: async () => {},
+      confirmDiscardDirty: () => 'discard',
+    });
+    let countsPublished = 0;
+    let runsPublished = 0;
+    section.activeRunCounts.subscribe(() => (countsPublished += 1));
+    section.activeIterativeRuns.subscribe(() => (runsPublished += 1));
+    section.watchActiveRuns(true);
+    assert.deepEqual(
+      [countsPublished, runsPublished],
+      [2, 1],
+      'the first walk publishes the counts'
+    );
+    runs = [{ recipeId: 'blade', craftingSystemId: 'sys', actionIds: ['x'] }];
+    section.scheduleActiveRunsRefresh();
+    await tick();
+    assert.deepEqual(
+      [countsPublished, runsPublished],
+      [2, 2],
+      'a run list change leaves the counts'
+    );
+    counts = { b: 2, a: 1 };
+    section.scheduleActiveRunsRefresh();
+    await tick();
+    assert.deepEqual(
+      [countsPublished, runsPublished],
+      [2, 2],
+      'the same counts in another key order'
+    );
+  });
+
   it('is empty without the service', () => {
     const section = createIterativeLibrarySection({
       services: {},
@@ -249,6 +313,10 @@ describe('the section memo', () => {
       current = value;
     });
     assert.deepEqual(current, []);
+    section.activeRunCounts.subscribe((value) => {
+      current = value;
+    });
+    assert.deepEqual(current, {});
   });
 });
 

@@ -2842,7 +2842,11 @@
         "DisableMultiStep": {
           "Title": "Disable multi-step recipes?",
           "Body": "Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.",
-          "Confirm": "Disable"
+          "BodyIterative": "These recipes keep their steps but can't be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.",
+          "StepCount": "{count} steps",
+          "StepCountOne": "1 step",
+          "Confirm": "Disable multi-step",
+          "Cancel": "Keep on"
         },
         "DiscardDirtyTitle": "Discard unsaved changes?",
         "DiscardDirtyConfirm": "Discard Changes",
@@ -3184,6 +3188,7 @@
             "SettingsPlaceholderTitle": "Crafting settings"
           },
           "Settings": {
+            "DiscardDirtyContent": "The switch to {mode} isn't saved. Save it and continue, or discard it?",
             "ResolutionHeading": "Recipe resolution",
             "ResolutionIntro": "Choose how a crafting attempt is turned into a result. Applies to every recipe in the system.",
             "SalvageIntro": "Choose how a salvage attempt is turned into returned components.",

@@ -127,6 +127,7 @@ import {
   emptyWorldCurrencyState,
 } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
+import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,
   enrichRecipeItemLibrary as _enrichRecipeItemLibrary,

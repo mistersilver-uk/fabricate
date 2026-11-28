@@ -150,8 +150,14 @@ When `features.multiStepRecipes` is disabled for a system that has multi-step re
 7. **GM editing collapses too.** With the feature off, the recipe editor presents the recipe as single-step: step authoring (steps, per-step ingredients and tools) is shown read-only with an "enable multi-step recipes to edit steps" note, and the normal results surface edits the chain's **effective results — the final step's result groups — writing edits through to that final step**.
    The per-step data is never touched, so re-enabling the feature restores the full step editor with all steps intact.
 8. **Toggling the feature off is gated by a warning/confirm dialog** when the system has multi-step recipes: the dialog states that existing multi-step recipes will run as one combined action and show only their final results for editing, that their steps are kept and restored on re-enable, and that no recipe data is deleted.
+   In every system the dialog is titled "Disable multi-step recipes?", and its buttons read "Disable multi-step" and "Keep on".
    The toggle persists only on confirm; declining leaves everything untouched.
    Turning the feature **on** needs no dialog.
+   In `alchemy` the feature is always off (`resolution-modes` § Alchemy Mode), so the admin store refuses turning it on, with no write and no dialog.
+
+In an `iterative` system no recipe collapses: a recipe with explicit steps keeps them and raises `iterativeMultiStepOff`, which refuses new starts and re-enabling and never blocks the system, and an active workpiece keeps working from its terms snapshot.
+The Journal keeps projecting such a run's authored steps (`multiStep` stays `true`).
+Its confirm dialog lists those recipes with their step counts in place of the collapse statement, and states that they cannot be started until multi-step recipes are turned back on.
 
 The collapse behaviour is realized at the engine and editor seams (`CraftingEngine.craft` atomic-chain execution, the recipe editor's final-step results write-through, and the Journal projection), not only at the UI toggle, so every writer that produces a multi-step recipe under a feature-off system — including import, copy, and migration — collapses on the same invariant.
 

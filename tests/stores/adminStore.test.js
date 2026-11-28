@@ -4429,6 +4429,8 @@ describe('createAdminStore', () => {
         'setTab',
         'toggleSystemEnabled',
         'toggleFeature',
+        'previewResolutionModeChange',
+        'confirmDiscardDirtyResolutionModeDraft',
         'toggleRequirement',
         'addCategory',
         'removeCategory',
