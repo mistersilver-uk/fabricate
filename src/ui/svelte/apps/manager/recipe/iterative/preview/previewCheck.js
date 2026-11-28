@@ -1,14 +1,16 @@
 /**
  * The crafting check a dry run's press decides: the Checks Studio's outcome-preview plan over the
  * terms' routed check, rolled through the shipped runner, which posts nothing, or a chosen tier
- * taken at its band's first value. A press is inspected before any runner call.
+ * taken at its band's value. A press is inspected before any runner call.
  */
+import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
 import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
 import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
 import {
   buildPreviewCheckArgs,
   buildPreviewRecords,
+  previewRolls,
   runCheckPreview,
 } from '../../../checks/checkPreview.js';
 
@@ -37,11 +39,16 @@ export function previewCheckPlan({ terms, system, actor = null }) {
 
 /** Whether the plan has a tier to land on and a roll `runCheckPreview` would make. */
 export function previewCheckUsable(plan) {
-  if (!plan?.kind || routedOutcomeTierOptions(plan.args).length === 0) return false;
-  return plan.evaluation?.product === 'count' || String(plan.formula ?? '').trim() !== '';
+  return previewRolls(plan) && routedOutcomeTierOptions(plan.args).length > 0;
 }
 
-function tierBands({ evaluation, args, dc }) {
+/** The target shift the roll settles its picked modifiers to, so a band holds what a roll routes. */
+const settledTargetDelta = ({ formula, actor, args, evaluation }) =>
+  deriveCheckRoll(formula, actor, args.craftingModifier ?? null, undefined, evaluation).placement
+    .targetDelta;
+
+function tierBands(plan) {
+  const { evaluation, args, dc } = plan;
   const outcomes = args.type === 'fixed' ? args.fixedOutcomes : args.relativeOutcomes;
   if (evaluation.product === 'count') {
     return buildCountBands({
@@ -53,15 +60,25 @@ function tierBands({ evaluation, args, dc }) {
     });
   }
   const comparison = args.thresholdMode;
-  return buildRoutedBands({ evaluation, comparison, anchor: args.dc, type: args.type, outcomes });
+  return buildRoutedBands({
+    evaluation,
+    comparison,
+    anchor: args.dc,
+    targetDelta: settledTargetDelta(plan),
+    type: args.type,
+    outcomes,
+  });
 }
 
-/** A chosen tier's summary at the first value of its band in value order, or `null` with no band. */
+/** A band's first value, or its last when it is open-ended below, where its first is the window's edge. */
+const bandValue = (band) => (band.low === null ? band.to : band.from);
+
+/** A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. */
 export function chosenCheckSummary(plan, outcomeId) {
   const band = tierBands(plan).find(
-    (entry) => entry.id === outcomeId && Number.isFinite(entry.from)
+    (entry) => entry.id === outcomeId && Number.isFinite(bandValue(entry))
   );
-  return band ? { success: band.success === true, outcomeId, value: band.from } : null;
+  return band ? { success: band.success === true, outcomeId, value: bandValue(band) } : null;
 }
 
 /** The tiers Choose mode offers: every routed tier that has a band. */
@@ -71,8 +88,8 @@ export function choosablePreviewOutcomes(plan) {
 }
 
 /** Rolls the plan through the outcome-preview runner; the raw result is kept for its evidence. */
-export async function rollPreviewCheck(plan) {
-  const raw = await runCheckPreview(plan);
+export async function rollPreviewCheck(plan, { run = runCheckPreview } = {}) {
+  const raw = await run(plan);
   if (!raw || raw.misconfigured === true || raw.cancelled === true) {
     return rollUnavailable({ message: raw?.message ?? null });
   }

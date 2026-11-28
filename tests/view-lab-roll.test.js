@@ -416,8 +416,7 @@ test('a lab twister never draws from the shared stream the lab Roll reads', asyn
       return [Math.random(), (await new globalThis.Roll('3d20').evaluate()).total];
     } finally {
       shim.restore();
-      // ratchet-exempt(lint): the shim installs the lab Roll as a Foundry global; this restores it.
-      globalThis.Roll = previous.Roll;
+      Object.assign(globalThis, previous);
     }
   };
   assert.deepEqual(await rollAfter(true), await rollAfter(false));

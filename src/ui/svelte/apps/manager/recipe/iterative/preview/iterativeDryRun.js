@@ -4,7 +4,10 @@
  * Iterative Attempt resolution. Every function returns a new dry run and mutates no input; the one
  * twister a `createDryRun` builds is shared by every dry run derived from it.
  */
-import { iterativeStepsOf } from '../../../../../../../models/iterativeStepConfig.js';
+import {
+  authoredStepGroups,
+  iterativeStepsOf,
+} from '../../../../../../../models/iterativeStepConfig.js';
 import { Recipe } from '../../../../../../../models/Recipe.js';
 import {
   buildAttemptLibrary,
@@ -13,6 +16,7 @@ import {
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
+import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
   preflightAttempt,
   resolveAttempt,
@@ -93,7 +97,7 @@ export function inspectDryRunAction(dryRun, actionId) {
 
 /** The rules that ended the step: every success rule, or the first failure rule that holds. */
 function endingRules(kind, library, state) {
-  const step = library.step ?? {};
+  const step = stepOf(library);
   if (kind === 'success') return cloneJson(arrayOrEmpty(step.success));
   const facts = stateFacts(state);
   const held = arrayOrEmpty(step.failure).find((rule) => evaluateCounterRule(rule, facts));
@@ -101,7 +105,8 @@ function endingRules(kind, library, state) {
 }
 
 function endStep(dryRun, { kind, resultGroupId }, library) {
-  const group = library.resultGroups.find((entry) => entry?.id === resultGroupId);
+  const groups = authoredStepGroups(dryRun.terms.recipe, dryRun.stepIndex);
+  const group = groups.find((entry) => entry?.id === resultGroupId);
   const produced = group
     ? [...dryRun.produced, { stepIndex: dryRun.stepIndex, group: cloneJson(group) }]
     : dryRun.produced;
