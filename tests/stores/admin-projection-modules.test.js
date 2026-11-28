@@ -366,6 +366,54 @@ describe('adminRecipeRowProjection: the incomplete chip follows the resolution m
   });
 });
 
+describe('adminRecipeRowProjection: a step before the last may have no result set in iterative', () => {
+  const { Roll } = seededRollClass();
+  /** Two steps, each with one ingredient set; step 1 has no result set. */
+  const chainJson = (
+    lastGroups = [{ id: 'g', results: [{ id: 'r', componentId: 'c-1', quantity: 1 }] }]
+  ) => ({
+    id: 'r-chain',
+    name: 'Chain Link',
+    craftingSystemId: 'sys-1',
+    enabled: true,
+    steps: [
+      {
+        id: 's1',
+        name: 'Heat',
+        ingredientSets: [{ id: 'is1', ingredients: [] }],
+        resultGroups: [],
+      },
+      {
+        id: 's2',
+        name: 'Close',
+        ingredientSets: [{ id: 'is2', ingredients: [] }],
+        resultGroups: lastGroups,
+      },
+    ],
+  });
+  const chip = (recipe, resolutionMode) =>
+    withRoll(
+      Roll,
+      () =>
+        buildRecipeList(null, makeRecipeManager([recipe]), makeSystem({ resolutionMode }), '')
+          .recipes[0].incomplete
+    );
+
+  for (const [label, build] of [
+    ['model path', (json) => Recipe.fromJSON(json)],
+    ['count-only path', (json) => ({ ...json, toJSON: () => json })],
+  ]) {
+    it(`${label}: Chain Link is complete in iterative, incomplete elsewhere`, async () => {
+      assert.equal(await chip(build(chainJson()), 'iterative'), false);
+      assert.equal(await chip(build(chainJson()), 'routedByCheck'), true);
+    });
+
+    it(`${label}: an iterative last step with no result set is still incomplete`, async () => {
+      assert.equal(await chip(build(chainJson([])), 'iterative'), true);
+    });
+  }
+});
+
 describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
   it('projects rows carrying exactly the pinned allowlist of fields', () => {
     const recipes = [makeRecipe()];
