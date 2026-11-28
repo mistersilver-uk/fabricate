@@ -28,6 +28,7 @@ const OVERVIEW = `${MANAGER}/recipe/RecipeOverviewTab.svelte`;
 const ACCESS_TAB = `${MANAGER}/recipe/RecipeAccessTab.svelte`;
 const BOOKS_TAB = `${MANAGER}/recipe/RecipeBooksScrollsTab.svelte`;
 const TABS = `${MANAGER}/recipe/RecipeEditorTabs.svelte`;
+const EDIT_TABS = `${MANAGER}/recipe/recipeEditTabs.js`;
 const ROOT = `${MANAGER}/CraftingSystemManagerRoot.svelte`;
 // The header's heading block and its crafting action branches moved out of the root in issue 1720.
 const PAGE_HEADER = `${MANAGER}/ManagerPageHeader.svelte`;
@@ -317,18 +318,22 @@ describe('RecipeEditorTabs gates Access / Books & Scrolls on craftingEffect (iss
 
   // The gate is on the tab BUTTON, not just the panel.
   defineStructureContract(
-    'derives the editor TAB_IDS from the same visibilityEffect the strip reads',
-    { file: EDIT, constant: 'TAB_IDS' },
+    'derives the editor tab ids from the same visibilityEffect the strip reads',
+    { file: EDIT_TABS, fn: 'recipeTabIds' },
     {
       reads: ['visibilityEffect.showAccess', 'visibilityEffect.showBooksScrolls'],
-      spellsExactly: ['access', 'books-scrolls', 'overview'],
+      spellsExactly: ['access', 'books-scrolls', 'overview', 'preview', 'validation'],
     }
   );
 
   defineStructureContract(
     'and a mode change that retires the active tab falls back to Overview',
     EDIT,
-    { reads: ['TAB_IDS.includes'], assigns: [['activeTab', 'overview']] }
+    {
+      imports: ['./recipe/recipeEditTabs.js'],
+      reads: ['TAB_IDS.includes'],
+      assigns: [['activeTab', 'overview']],
+    }
   );
 });
 

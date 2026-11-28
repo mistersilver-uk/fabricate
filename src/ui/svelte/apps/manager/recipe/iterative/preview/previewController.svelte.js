@@ -1,0 +1,139 @@
+/**
+ * The recipe editor Preview's controller (`ui-entity-editors` § Iterative Recipe Preview): one per
+ * editor, so a dry run survives tab switches. It holds the dry run, its epoch, the pending press,
+ * the reset notice and the announcement. A reply started under an older epoch is dropped.
+ */
+import {
+  createDryRun,
+  nextDryRunStep,
+  refuseDryRun,
+  startDryRunStep,
+  takeDryRunAction,
+} from './iterativeDryRun.js';
+import { decideDryRunCheck, rollPreviewCheck } from './previewCheck.js';
+import { newPreviewSeed } from './previewDice.js';
+
+/**
+ * A dry run's key: what, changed, resets it. The fingerprint skips the recipe's `metadata`, which
+ * `Recipe.fromJSON` stamps with the clock when a draft carries none.
+ */
+const keyOf = ({ recipeId, actorId, terms }) => ({
+  recipeId: recipeId ?? null,
+  actorId: actorId ?? null,
+  fingerprint: JSON.stringify(
+    terms ? { ...terms, recipe: { ...terms.recipe, metadata: null } } : null
+  ),
+});
+
+class PreviewController {
+  dryRun = $state(null);
+  epoch = $state(0);
+  pending = $state(null);
+  resetNotice = $state(false);
+  announcement = $state('');
+  /** The chosen character id, or `null` before the GM picks one. */
+  actorId = $state(null);
+  // The inputs the dry run was built from; plain, so `sync` reads no state it writes.
+  #key = null;
+  #inputs = null;
+  #seams;
+
+  constructor(seams) {
+    this.#seams = seams;
+  }
+
+  #reset(notice) {
+    this.epoch += 1;
+    this.pending = null;
+    this.announcement = '';
+    this.resetNotice = notice;
+    const { terms, actor } = this.#inputs;
+    const { newSeed, Twister } = this.#seams;
+    this.dryRun = createDryRun({ terms, actor, seed: newSeed(), Twister });
+  }
+
+  /**
+   * Builds the dry run on first call, and again when the recipe, the character or the terms
+   * change. Answers `'created'`, `'actor'`, `'terms'` or `null` when nothing reset.
+   */
+  sync({ recipeId, actorId, actor = null, terms }) {
+    const next = keyOf({ recipeId, actorId, terms });
+    const previous = this.#key;
+    this.#inputs = { terms, actor };
+    this.#key = next;
+    if (!previous || previous.recipeId !== next.recipeId) {
+      this.#reset(false);
+      return 'created';
+    }
+    if (previous.actorId !== next.actorId) {
+      this.#reset(false);
+      return 'actor';
+    }
+    if (previous.fingerprint === next.fingerprint) return null;
+    this.#reset(true);
+    return 'terms';
+  }
+
+  /** Starts the ready step; answers whether it was refused. */
+  start() {
+    if (!this.dryRun || this.pending) return false;
+    this.dryRun = startDryRunStep(this.dryRun);
+    this.resetNotice = false;
+    return Boolean(this.dryRun.last?.refusal);
+  }
+
+  /**
+   * Decides the press's check, then takes the attempt; `{ dropped }` when a reset or `dispose`
+   * came first, else `{ ended }`. Only one press is in flight.
+   */
+  async press(actionId, { mode = 'roll', outcomeId = null, plan = null } = {}) {
+    if (!this.dryRun || this.pending) return { dropped: true };
+    const startedUnder = this.epoch;
+    this.pending = { actionId, epoch: startedUnder };
+    const { rollCheck } = this.#seams;
+    const decided = await decideDryRunCheck(this.dryRun, actionId, {
+      mode,
+      outcomeId,
+      plan,
+      rollCheck,
+    });
+    if (startedUnder !== this.epoch) return { dropped: true };
+    this.pending = null;
+    const { check, checkResult } = decided;
+    this.dryRun = decided.refusal
+      ? refuseDryRun(this.dryRun, decided.refusal)
+      : takeDryRunAction(this.dryRun, actionId, check, { checkResult });
+    return { dropped: false, ended: this.dryRun.phase === 'ended' };
+  }
+
+  next() {
+    if (this.dryRun && !this.pending) this.dryRun = nextDryRunStep(this.dryRun);
+  }
+
+  restart() {
+    if (this.#inputs) this.#reset(false);
+  }
+
+  chooseActor(id) {
+    this.actorId = id;
+  }
+
+  announce(sentence) {
+    this.announcement = sentence ?? '';
+  }
+
+  /** Drops every pending reply, as the editor closes. */
+  dispose() {
+    this.epoch += 1;
+    this.pending = null;
+  }
+}
+
+/** `newSeed` mints each dry run's seed, `Twister` its dice and `rollCheck` a Roll-mode check. */
+export function createPreviewController({
+  newSeed = newPreviewSeed,
+  Twister,
+  rollCheck = rollPreviewCheck,
+} = {}) {
+  return new PreviewController({ newSeed, Twister, rollCheck });
+}

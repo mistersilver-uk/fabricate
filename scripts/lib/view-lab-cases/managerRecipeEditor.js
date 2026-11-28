@@ -172,7 +172,7 @@ const STAGE_RESULT_GEOMETRY = Object.freeze({
 /** The Ironworks recipe editor (issue 3010): every case seeds its recipes and claims the editor. */
 const ITERATIVE_RECIPE_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
-  /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\//,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\/(?!preview\/)/,
   /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeOverviewTab\.svelte$/,
 ]);
 const COUNTERS_CARD = '[data-recipe-section="iterative-counters"]';

@@ -12,6 +12,7 @@
   - EVERY TAB PROP MUST ALSO BE FORWARDED HERE, or the control silently takes its default.
 -->
 <script>
+  import { onDestroy } from 'svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import Notice from '../../components/Notice.svelte';
   import { localize } from '../../util/foundryBridge.js';
@@ -26,6 +27,9 @@
   import RecipeBooksScrollsTab from './recipe/RecipeBooksScrollsTab.svelte';
   import RecipeValidationTab from './recipe/RecipeValidationTab.svelte';
   import IterativeMidRunBanner from './recipe/iterative/IterativeMidRunBanner.svelte';
+  import IterativePreviewTab from './recipe/iterative/preview/IterativePreviewTab.svelte';
+  import { createPreviewController } from './recipe/iterative/preview/previewController.svelte.js';
+  import { RECIPE_ISSUE_TABS, recipeTabIds, statesRunCount } from './recipe/recipeEditTabs.js';
   import { resultsProjection, scopeWrites } from './recipe/recipeRoutingEdits.js';
   import { routedMinimum } from './recipe/recipeRoutingModel.js';
   import { recipeTabCounts } from './recipe/recipeTabCounts.js';
@@ -125,7 +129,10 @@
     onDeleteStep = () => {},
     // The iterative route model in an iterative system, else `null`: Overview reads its library.
     iterative = null,
+    // One Preview controller per editor, so a dry run survives tab switches.
+    previewController = createPreviewController(),
   } = $props();
+  onDestroy(() => previewController.dispose());
 
   // Current single-step requirement scopes default to empty arrays so an unconfigured recipe still
   // renders the empty-state sections.
@@ -238,9 +245,9 @@
 
   let activeTab = $state('overview');
   let lastRecipeId = $state(null);
-  // The recipe's workpieces in progress, stated on every tab but Validation.
+  // The recipe's workpieces in progress, stated on every tab but Preview and Validation.
   const runCount = $derived(
-    iterative && activeTab !== 'validation' ? iterative.activeRunCount(recipe?.id) : 0
+    iterative && statesRunCount(activeTab) ? iterative.activeRunCount(recipe?.id) : 0
   );
 
   // Validation badges, read straight off the draft, which is the single source of truth.
@@ -301,35 +308,14 @@
     if (value) onUpdateRecipe({ img: value });
   }
 
-  // Derived from the SAME `visibilityEffect` the tab strip builds its buttons from, so a deep-link
-  // can never select a tab that does not exist in this system's mode.
-  const TAB_IDS = $derived([
-    'overview',
-    'ingredients',
-    'results',
-    'tools',
-    ...(visibilityEffect?.showAccess ? ['access'] : []),
-    ...(visibilityEffect?.showBooksScrolls ? ['books-scrolls'] : []),
-    'validation',
-  ]);
+  // The ids the tab strip draws, so a deep-link can never select a tab this system lacks.
+  const TAB_IDS = $derived(recipeTabIds(visibilityEffect, { preview: Boolean(iterative) }));
 
   // A mode change can retire the tab the GM is standing on, leaving a tabpanel whose
   // `aria-labelledby` points at a button that no longer exists.
   $effect(() => {
     if (!TAB_IDS.includes(activeTab)) activeTab = 'overview';
   });
-
-  // The four routes a validation row may address. Written once so the guard below and the
-  // announcement's own label lookup cannot disagree about which tabs are reachable.
-  const ISSUE_TABS = {
-    overview: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Overview', fallback: 'Overview' },
-    ingredients: {
-      key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Ingredients',
-      fallback: 'Ingredients',
-    },
-    results: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Results', fallback: 'Results' },
-    tools: { key: 'FABRICATE.Admin.Manager.Recipe.Tabs.Tools', fallback: 'Tools' },
-  };
 
   // The editor's own root, so `focusValidationTarget` resolves a `data-validation-target`
   // inside THIS editor rather than anywhere in the manager window.
@@ -347,11 +333,13 @@
   // the route is set synchronously and FIRST, so the destination panel exists by the time the focus
   // helper's `queueMicrotask` runs, and everything after that is `validationAnnouncement.js`'s.
   function selectIssue(targetTab, focusTarget) {
-    const route = Object.hasOwn(ISSUE_TABS, targetTab) ? targetTab : null;
+    const route = Object.hasOwn(RECIPE_ISSUE_TABS, targetTab) ? targetTab : null;
     if (route) activeTab = route;
     announceValidationOutcome({
       root: editorRoot,
-      routeLabel: route ? text(ISSUE_TABS[route].key, ISSUE_TABS[route].fallback) : '',
+      routeLabel: route
+        ? text(RECIPE_ISSUE_TABS[route].key, RECIPE_ISSUE_TABS[route].fallback)
+        : '',
       focus: () => focusValidationTarget(editorRoot, focusTarget),
       fallbackPanel: tabPanel,
       announce: (sentence) => {
@@ -386,6 +374,7 @@
         {activeTab}
         {badges}
         {visibilityEffect}
+        preview={Boolean(iterative)}
         onSelect={(tab) => {
           activeTab = tab;
         }}
@@ -546,6 +535,16 @@
             {onRemoveRecipeItem}
             {onOpenItem}
             {onOpenBooksScrolls}
+          />
+        {:else if activeTab === 'preview'}
+          <IterativePreviewTab
+            {recipe}
+            {iterative}
+            controller={previewController}
+            {componentOptions}
+            {currencyUnits}
+            {recipeOptions}
+            {text}
           />
         {:else if activeTab === 'validation'}
           <RecipeValidationTab

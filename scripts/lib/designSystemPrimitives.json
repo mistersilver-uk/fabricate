@@ -930,7 +930,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The preview-as picker that chooses whose value a preview resolves with, with two independent callers: the Checks Studio rail (`checks/ChecksRightMenu.svelte`) and the check overrides' Player sees block (`component/OverridePlayerSees.svelte`).",
+        "The preview-as picker that chooses whose value a preview resolves with, rendered by the Checks Studio rail (`checks/ChecksRightMenu.svelte`), the check overrides' Player sees block (`component/OverridePlayerSees.svelte`) and the recipe editor Preview's Setup card (`recipe/iterative/preview/PreviewSetupCard.svelte`).",
         "No library entry names it, and it is manager-only."
       ]
     },

@@ -4,6 +4,7 @@
  * Each state names how the seeded library differs from the populated one.
  */
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
 import { installLabRunStates } from './labRunStates.js';
 
@@ -437,6 +438,8 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
     const system = authoring(content);
     if (system) system.iterative = { ...system.iterative, counters: [], actions: [] };
   },
+  // Issue 3013: the recipe editor Preview's recipes, over the `workpiece` Ironworks.
+  ...LAB_PREVIEW_RECIPE_STATES,
 });
 
 /** Authors the Ironworks recipes for the named state; any other state, or no Ironworks, changes nothing. */

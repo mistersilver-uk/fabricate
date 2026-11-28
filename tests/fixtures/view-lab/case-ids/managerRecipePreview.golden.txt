@@ -1,0 +1,7 @@
+manager-recipe-edit-iterative-preview-ready
+manager-recipe-edit-iterative-preview-single
+manager-recipe-edit-iterative-preview-blocked
+manager-recipe-edit-iterative-preview-no-actor
+manager-recipe-edit-iterative-preview-start-refused
+manager-recipe-edit-iterative-preview-character
+manager-recipe-edit-iterative-preview-mid-run
