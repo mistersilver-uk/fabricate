@@ -34,7 +34,8 @@ In an `iterative` system the page lede reads "How crafting resolves in {system},
 ### Crafting Settings Check Summary
 
 In an `iterative` system, Crafting Settings renders a read-only Crafting check section after the Salvage resolution mode section.
-It carries an Open Checks button that routes to Checks, an intro saying that one check serves the whole system and each action either rolls it or doesn't, and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
+It carries an Open Checks button that routes to Checks, the intro "One check for the whole system.
+Each action either rolls it or doesn't.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
 It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
 
 ### Crafting Settings Features
@@ -47,7 +48,8 @@ While Multi-step is off, its sub-line counts the recipes the disable affects: th
 ### Salvage Resolution Mode Card
 
 The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, in every state.
-While `features.salvage` is not `true`, its option group is disabled and the section states that salvage is off for the system and is turned on in Features to choose a mode.
+While `features.salvage` is not `true`, its option group is disabled and the section states "Salvage is off for this system.
+Turn it on in Features to choose a mode."
 The card offers `simple` (the default), `progressive`, and `routed` (display name "Routed by check").
 Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy` does not apply: neither is offered.
 `simple` returns one result group with an optional pass/fail salvage check.
