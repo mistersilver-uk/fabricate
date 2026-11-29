@@ -1,7 +1,8 @@
 /**
  * Structural readiness for an `iterative` system (`resolution-modes` § Iterative Validation).
  * Recipe issues block enabling and never the system or its visibility; library issues block
- * nothing. Every rule and entry is judged by the same fault helpers the normalizers use.
+ * nothing. Every rule and entry is judged by the same fault helpers the normalizers use, and a
+ * material reference only against a component or currency basis that is known.
  */
 import {
   iterativeStepsOf,
@@ -15,11 +16,14 @@ import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js'
 import {
   ACTION_CHECKS,
   actionEntryFaults,
+  actionListsHold,
   COUNTER_LIMITS,
+  iterativeEntryFault,
   iterativeLibraryVersionUnsupported,
   RULE_COMBINES,
 } from '../normalize/iterativeLibrary.js';
 import { hasActiveCheck } from '../salvageCheckUsability.js';
+import { resolvedComponentsFor } from '../scopedEntityReads.js';
 
 import { effectiveBounds } from './attemptLibrary.js';
 import { counterRuleFault } from './counterRule.js';
@@ -56,6 +60,9 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeExpressionBoundUnset:
     'An expression reads a counter minimum, maximum or target that is not set.',
   iterativeCheckFactWithoutCheck: 'An action with no check reads a check result in an effect.',
+  iterativeUnknownMaterial: 'A material names a component or currency unit that does not exist.',
+  iterativeMaterialCurrencyOff:
+    "A material can be paid in currency while this system's currency is turned off.",
 });
 
 export const ITERATIVE_READINESS_CODES = Object.freeze(Object.keys(ITERATIVE_READINESS_MESSAGES));
@@ -66,6 +73,8 @@ const WARNING_CODES = new Set([
   'iterativeFinalStepProducesNothing',
   'iterativeCheckFactWithoutCheck',
 ]);
+
+const codeSeverity = (code) => (WARNING_CODES.has(code) ? 'warning' : 'critical');
 
 /** The derived "Needs iterative setup" tier; nothing about it is persisted. */
 export function needsIterativeSetup(issues) {
@@ -133,9 +142,8 @@ function actionCodes(action, context) {
     ...arrayOrEmpty(action.availability?.rules),
     ...effects.flatMap((effect) => arrayOrEmpty(effect?.when?.rules)),
   ];
-  const listsHold = [action.availability?.rules, action.costs, action.effects].every(Array.isArray);
   return [
-    ...(enumsHold && listsHold && actionEntryFaults(action).length === 0
+    ...(enumsHold && actionListsHold(action) && actionEntryFaults(action).length === 0
       ? []
       : ['iterativeInvalidEntry']),
     ...(targets.some((id) => typeof id === 'string' && !libraryCounterIds.has(id))
@@ -148,6 +156,46 @@ function actionCodes(action, context) {
     }).map((entry) => entry.code),
     ...libraryExpressionCodes(action, context),
   ];
+}
+
+const isCurrency = (option) => option.match.type === 'currency';
+
+/** Each material's options that parse; a material or option that does not is `iterativeInvalidEntry`'s. */
+function parsedMaterialOptions(action) {
+  if (!Array.isArray(action.materials)) return [];
+  return action.materials
+    .filter((material) => iterativeEntryFault('material', material) === null)
+    .map((material) =>
+      material.options.filter((option) => iterativeEntryFault('materialOption', option) === null)
+    )
+    .filter((options) => options.length > 0);
+}
+
+/** A component the basis lacks, or a unit the world ladder lacks; an unknown basis vouches for none. */
+export function unknownMaterialOption(option, { componentIds, unitIds }) {
+  if (isCurrency(option)) return unitIds !== null && !unitIds.has(option.match.unit);
+  return componentIds !== null && !componentIds.has(option.match.componentId);
+}
+
+/**
+ * The action's material issues as `{ code, severity }`: `iterativeUnknownMaterial`, and
+ * `iterativeMaterialCurrencyOff`, critical only when every option of one material is currency.
+ */
+function materialIssues(action, { materialBasis }) {
+  const materials = parsedMaterialOptions(action);
+  if (materials.length === 0) return [];
+  const issues = [];
+  if (materials.flat().some((option) => unknownMaterialOption(option, materialBasis))) {
+    issues.push({ code: 'iterativeUnknownMaterial', severity: 'critical' });
+  }
+  if (!materialBasis.currencyEnabled && materials.flat().some(isCurrency)) {
+    const blocking = materials.some((options) => options.every(isCurrency));
+    issues.push({
+      code: 'iterativeMaterialCurrencyOff',
+      severity: blocking ? 'critical' : 'warning',
+    });
+  }
+  return issues;
 }
 
 /** One issue per code, in first-raised order. */
@@ -164,13 +212,13 @@ function uniqueEntries(entries) {
 }
 
 /** `entityKind` is `'counter'`, `'action'`, or `'system'` for the library as a whole. */
-function libraryIssue(system, record, code, entityKind) {
+function libraryIssue(system, record, code, entityKind, severity = codeSeverity(code)) {
   return {
     kind: 'system',
     entityKind,
     entityId: record?.id ?? null,
     entityName: trimString(record?.label) || record?.id || trimString(system?.name) || 'system',
-    severity: WARNING_CODES.has(code) ? 'warning' : 'critical',
+    severity,
     blocks: undefined,
     code,
     message: ITERATIVE_READINESS_MESSAGES[code],
@@ -186,11 +234,14 @@ function libraryIssues(system, context) {
         libraryIssue(system, counter, code, 'counter')
       )
     ),
-    ...arrayOrEmpty(library.actions).flatMap((action) =>
-      uniqueCodes(actionCodes(action, context)).map((code) =>
+    ...arrayOrEmpty(library.actions).flatMap((action) => [
+      ...uniqueCodes(actionCodes(action, context)).map((code) =>
         libraryIssue(system, action, code, 'action')
-      )
-    ),
+      ),
+      ...materialIssues(action, context).map(({ code, severity }) =>
+        libraryIssue(system, action, code, 'action', severity)
+      ),
+    ]),
   ];
 }
 
@@ -351,7 +402,7 @@ function recipeEntries(recipe, system, context) {
 const nameOf = (byId, id) => trimString(byId.get(id)?.label) || id;
 
 function recipeIssue(recipe, { code, stepIndex, counterId, actionId }, context) {
-  const severity = WARNING_CODES.has(code) ? 'warning' : 'critical';
+  const severity = codeSeverity(code);
   return {
     stepId: stepIndex === null ? null : (recipe?.steps?.[stepIndex]?.id ?? null),
     stepIndex,
@@ -372,12 +423,38 @@ function recipeIssue(recipe, { code, stepIndex, counterId, actionId }, context) 
   };
 }
 
-function readinessContext(system) {
+/** The world currency ladder's units, or `null` when no currency store answers. */
+function worldCurrencyUnits() {
+  const units = globalThis.game?.fabricate?.getCurrencyConfigStore?.()?.get()?.units;
+  return Array.isArray(units) ? units : null;
+}
+
+const idSetOf = (records) => new Set(arrayOrEmpty(records).map((record) => record?.id));
+
+/**
+ * What a material may name: the given `components` and `currencyUnits`, else the system's read
+ * seam and the world ladder; a set is `null` when nothing vouches for it.
+ */
+export function materialBasisOf(system, { components, currencyUnits } = {}) {
+  const systemHolds = Array.isArray(system?.components); // ratchet-exempt(world-scope): guard
+  const catalogue = components ?? (systemHolds ? resolvedComponentsFor(system) : null);
+  const units = currencyUnits ?? worldCurrencyUnits();
+  return {
+    componentIds: catalogue ? idSetOf(catalogue) : null,
+    unitIds: units ? idSetOf(units) : null,
+    currencyEnabled: system?.requirements?.currency?.enabled === true,
+  };
+}
+
+function readinessContext(system, references) {
   const library = system?.iterative ?? {};
   const counters = arrayOrEmpty(library.counters);
   const routed = system?.craftingCheck?.routed;
   return {
     library,
+    materialBasis: arrayOrEmpty(library.actions).some((action) => Array.isArray(action?.materials))
+      ? materialBasisOf(system, references)
+      : null,
     countersById: new Map(counters.map((counter) => [counter.id, counter])),
     actionsById: new Map(arrayOrEmpty(library.actions).map((action) => [action.id, action])),
     libraryCounterIds: new Set(counters.map((counter) => counter.id)),
@@ -390,13 +467,14 @@ function readinessContext(system) {
 /**
  * Every structural readiness issue of an `iterative` system, as `SystemValidationIssue`s, and
  * none for any other mode. A library newer than this build reports only that it is unsupported.
+ * `references` may hold the `components` and `currencyUnits` materials are judged against.
  */
-export function evaluateIterativeReadiness(system, recipes) {
+export function evaluateIterativeReadiness(system, recipes, references = {}) {
   if (system?.resolutionMode !== 'iterative') return [];
   if (iterativeLibraryVersionUnsupported(system.iterative)) {
     return [libraryIssue(system, null, 'iterativeVersionUnsupported', 'system')];
   }
-  const context = readinessContext(system);
+  const context = readinessContext(system, references);
   return [
     ...libraryIssues(system, context),
     ...arrayOrEmpty(recipes).flatMap((recipe) =>

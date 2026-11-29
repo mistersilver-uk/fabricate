@@ -31,7 +31,7 @@ describe('an iterative run start', () => {
       { counterId: 'heat', value: 0, formulaValue: null, rolls: [], clamped: false },
       { counterId: 'fuel', value: 6, formulaValue: null, rolls: [], clamped: false },
     ]);
-    assert.equal(run.termsSnapshot.iterative.version, 1);
+    assert.equal(run.termsSnapshot.iterative.version, 2);
     assert.deepEqual(run.steps[0].resolutionSnapshot, { kind: 'none', mode: 'iterative' });
   });
 
@@ -152,6 +152,13 @@ describe('the start readiness gate', () => {
     'an unsupported library version': (world) => {
       world.system.iterative = { ...forgeLibrary(), version: 99 };
       return 'iterativeVersionUnsupported';
+    },
+    'a material naming a deleted component': (world) => {
+      const match = { type: 'component', componentId: 'deleted' };
+      world.system.iterative.actions[0].materials = [
+        { id: 'fuel', options: [{ id: 'coal', quantity: 1, match }] },
+      ];
+      return 'iterativeUnknownMaterial';
     },
   };
   for (const [name, arrange] of Object.entries(cases)) {

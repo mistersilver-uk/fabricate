@@ -2901,7 +2901,7 @@ describe('createAdminStore', () => {
       const services = createMockServices();
       const sys = services.getCraftingSystemManager().getSystem('sys1');
       sys.resolutionMode = 'iterative';
-      sys.iterative = { version: 1, counters: [], actions: [] };
+      sys.iterative = { version: 2, counters: [], actions: [] };
       const origManager = services.getRecipeManager();
       services.getRecipeManager = () => ({
         ...origManager,

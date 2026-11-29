@@ -29,7 +29,7 @@ const action = (id, label, extra = {}) => ({
   ...extra,
 });
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [
     counter('iron', 'Iron', { limit: 'global', min: 0, max: 9, description: 'Raw ore.' }),
     counter('heat', 'Heat', { limit: 'perRecipe', min: 1, max: 5 }),
@@ -234,7 +234,7 @@ describe('the Counters screen (issue 3009)', () => {
   it('draws the Duplicate name chip on a persisted duplicate and opens its row', async () => {
     await mountView({
       iterative: {
-        version: 1,
+        version: 2,
         counters: [counter('a', 'Heat'), counter('b', 'heat '), counter('c', 'Slag')],
         actions: [],
       },
@@ -336,7 +336,7 @@ describe('the Counters screen (issue 3009)', () => {
   });
 
   it('offers New counter from the empty state', async () => {
-    const { calls } = await mountView({ iterative: { version: 1, counters: [], actions: [] } });
+    const { calls } = await mountView({ iterative: { version: 2, counters: [], actions: [] } });
     assert.ok(Boolean(target.querySelector('.manager-empty, [data-iterative-add-counter]')));
     target.querySelector('[data-iterative-add-counter]').click();
     assert.equal(calls.added, 1);
@@ -407,7 +407,7 @@ describe('the Counters screen (issue 3009)', () => {
 
   it('announces deleting the last counter, and hands focus to the empty state’s adder', async () => {
     await mountView({
-      iterative: { version: 1, counters: [counter('slag', 'Slag')], actions: [] },
+      iterative: { version: 2, counters: [counter('slag', 'Slag')], actions: [] },
     });
     rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
     await settle();
@@ -422,7 +422,7 @@ describe('the Counters screen (issue 3009)', () => {
   });
 
   it('localizes the explainer’s example when there are no counters', async () => {
-    harness = makeHarness({ iterative: { version: 1, counters: [], actions: [] } });
+    harness = makeHarness({ iterative: { version: 2, counters: [], actions: [] } });
     target = document.createElement('div');
     target.className = 'fabricate-manager';
     document.body.appendChild(target);

@@ -1925,6 +1925,9 @@
           "IterativeStepNotStarted": "Begin this step before taking an action on it. Nothing was spent and the session wasn’t counted.",
           "IterativeStepTimePending": "This step is still waiting for its time to pass, so no action can be taken yet. Nothing was spent and the session wasn’t counted.",
           "IterativeToolsUnavailable": "This step needs a tool the character doesn’t hold. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialShort": "The character doesn’t hold enough of a material this action uses up. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialChoiceInvalid": "The material you picked can’t be used for this action. Choose another. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialUnavailable": "A material this action uses up isn’t set up in this system. Ask your GM to review it. Nothing was spent and the session wasn’t counted.",
           "IterativeNotReady": "This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent."
         },
         "Tips": {
@@ -2740,6 +2743,7 @@
           "recipeItem": "Book or scroll",
           "task": "Task",
           "event": "Event",
+          "action": "Crafting action",
           "unknown": "Record"
         }
       },
@@ -3126,6 +3130,8 @@
           "IssueIterativeExpressionBoundUnset": "An expression reads a counter minimum, maximum or target that is not set.",
           "IssueIterativeCheckFactWithoutCheck": "An action with no check reads a check result in an effect.",
           "IssueIterativeStartOutOfBounds": "A counter starts outside its minimum or maximum.",
+          "IssueIterativeUnknownMaterial": "A material names a component or currency unit that does not exist.",
+          "IssueIterativeMaterialCurrencyOff": "A material can be paid in currency while this system's currency is turned off.",
           "IssueIterativeUnknownCounterNamed": "{counter} is not a counter this recipe can use.",
           "IssueIterativeInvalidNumberNamed": "{counter} has a start, start formula, bound or target that cannot be read.",
           "IssueIterativeBoundsInvertedNamed": "The minimum of {counter} is above its maximum.",

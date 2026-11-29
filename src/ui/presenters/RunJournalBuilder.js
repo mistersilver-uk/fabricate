@@ -76,7 +76,7 @@ import {
   unchosenRouteAvailability,
 } from './runJournalChoiceAvailability.js';
 import { d100PreviewEntries } from './runJournalD100Preview.js';
-import { SAFE_EXECUTION_EFFECT_KINDS } from './runJournalEffectKinds.js';
+import { SAFE_EXECUTION_EFFECT_KINDS, effectReceiptRows } from './runJournalEffectKinds.js';
 import {
   ingredientNeed,
   ingredientOptionName,
@@ -2651,30 +2651,8 @@ export class RunJournalBuilder {
   }
 
   _safeEffectReceipt(effect, systemId) {
-    const receipt = effect?.receipt;
-    if (!receipt || typeof receipt !== 'object') return null;
-    let entries = [];
-    if (receipt.uncertain === true) entries = iterableToArray(receipt.confirmed);
-    else if (
-      [
-        'consumeIngredients',
-        'consumeAlchemyExtras',
-        'consumeItems',
-        'consumeAlchemyItems',
-      ].includes(effect.kind)
-    ) {
-      entries = iterableToArray(receipt.items);
-    } else if (['awardResults', 'awardItems'].includes(effect.kind)) {
-      entries = iterableToArray(receipt.results);
-    } else if (effect.kind === 'createGatheredResults') {
-      entries = iterableToArray(receipt);
-    } else if (['awardRewards', 'awardChoice'].includes(effect.kind)) {
-      entries = [receipt.createdResults, receipt.currencyCredits, receipt.knowledgeGrants].flatMap(
-        iterableToArray
-      );
-    }
-    const spends = effect.kind === 'spendCurrency' ? iterableToArray(receipt.settledSpends) : [];
-    return this._receiptProjection(entries, systemId, { spends });
+    const rows = effectReceiptRows(effect);
+    return rows && this._receiptProjection(rows.entries, systemId, { spends: rows.spends });
   }
 
   /** A receipt's rows by shape (issue 1773): Item receipts as items, a spend or a credit as a

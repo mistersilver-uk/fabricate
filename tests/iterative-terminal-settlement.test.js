@@ -300,18 +300,6 @@ describe('Tools at an iterative step end', () => {
 
 describe('cancelling an iterative run', () => {
   const oreCount = (world) => world.actor.items.filter((item) => item.name === 'ore').length;
-  const cancel = (world) =>
-    world.service.executeJournalRunCommand(
-      {
-        actorUuid: world.actor.uuid,
-        runType: 'crafting',
-        runId: world.runId,
-        expectedRevision: world.revision(),
-        action: 'cancel',
-        payload: { sourceActorUuids: [world.actor.uuid] },
-      },
-      { interactive: false }
-    );
 
   it('restores the current step inputs and trims and labels the step state', async () => {
     const world = iterativeCommandWorld();
@@ -320,7 +308,7 @@ describe('cancelling an iterative run', () => {
     assert.equal((await world.start()).success, true);
     assert.equal(oreCount(world), before - 1, 'the start spent one ore');
     await takeAll(world, ['stoke', 'rest']);
-    const cancelled = await cancel(world);
+    const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.refunded, true);
     assert.equal(cancelled.restoredCount, 1);
@@ -341,7 +329,7 @@ describe('cancelling an iterative run', () => {
     const before = oreCount(world);
     await world.start();
     await takeAll(world, ['stoke', 'rest']);
-    const cancelled = await cancel(world);
+    const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.refunded, false);
     assert.equal(cancelled.restoredCount, 0);
@@ -358,7 +346,7 @@ describe('cancelling an iterative run', () => {
     assert.equal(replies.at(-1).iterative.stepEnd.kind, 'success');
     assert.equal((await world.begin()).success, true);
     assert.equal(oreCount(world), before - 2, 'each step spent one ore');
-    const cancelled = await cancel(world);
+    const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.restoredCount, 1);
     assert.equal(oreCount(world), before - 1, "only step 1's ore returns");

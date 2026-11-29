@@ -117,6 +117,26 @@ function producedSystem() {
         ],
       },
     ],
+    // One material of each option kind: only the component option names a component.
+    iterative: {
+      version: 2,
+      counters: [],
+      actions: [
+        {
+          id: 'stoke',
+          label: 'Stoke',
+          materials: [
+            {
+              id: 'fuel',
+              options: [
+                { id: 'coal', quantity: 2, match: { type: 'component', componentId: 'comp-1' } },
+                { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
   });
 }
 
@@ -451,11 +471,13 @@ const NON_SITE_KEY_NAMES = new Set([
   'categories',
   'category',
   'chatOutput',
+  'check',
   'chooser',
   'checkBreakable',
   'checkTrigger',
   'cmp',
   'colorToken',
+  'combine',
   'complex',
   'consumeComponentOnFail',
   'consumeIngredientsOnFail',
@@ -551,6 +573,8 @@ const NON_SITE_KEY_NAMES = new Set([
   'to',
   'toolBreakagePolicy',
   'type',
+  'unit',
+  'usesSession',
   'value',
   'version',
   'visibility',

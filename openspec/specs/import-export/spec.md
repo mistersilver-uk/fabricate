@@ -408,8 +408,9 @@ Character-prerequisite and modifier-library entry identifiers are preserved for 
 Component **complication** identifiers join that preserve list: nothing outside the owning component references one, and every runtime key that names a complication pairs its id with a component id or a result id the component-id remap already rebinds on its own half.
 Keep-mode import MUST NOT regenerate component identifiers or any reference; under keep mode the map is the identity map and every one of the targets above is inert.
 
-Counter, action, cost and effect identifiers are local to their system, and copy mode preserves them.
-No remap rewrites any value under `iterative` or `producedWhen`, including a counter id that equals a component id the component remap re-keys.
+Counter, action, cost, effect, material and material-option identifiers are local to their system, and copy mode preserves them.
+No remap rewrites any value under `iterative` or `producedWhen`, including a counter id that equals a component id the component remap re-keys, except a component material option's `match.componentId`, which the component remap rewrites with every other component reference.
+A material option naming a component the payload does not carry is reported as a component link, owned by its Crafting Action.
 
 ### Environment persistence
 

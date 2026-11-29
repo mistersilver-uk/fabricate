@@ -1,17 +1,20 @@
 /**
- * The terminal Iterative Attempt's settlement (`resolution-modes` § Iterative Terminal Routing):
- * one execution journal that records the attempt, uses the step's Tools, awards the selected
- * result group at most once, completes the step, records recipe use and posts the craft card.
+ * The journalled Iterative Attempt's settlement (`resolution-modes` § Iterative Terminal Routing,
+ * `recipes-and-steps` § Action Materials on Iterative Attempts): one execution journal that uses up
+ * the attempt's materials and records it, then at a terminal uses the step's Tools, awards the
+ * selected result group at most once, completes the step, records recipe use and posts the card.
  */
 import { cloneJson } from '../../utils/scalars.js';
 import { checkDisplayForCard, rollTotalForCard, tierStepForCard } from '../craftCardFields.js';
 import { CraftingLifecycleExecutor } from '../CraftingLifecycleExecutor.js';
 import { craftingStepHistoryEvidence } from '../craftingStepHistoryEvidence.js';
 import { stageAwardHistory, versionedAwardEffects } from '../resultKindAward.js';
-import { mapConsumedIngredientRef } from '../runHistoryEvidence.js';
+import { isDefiniteEffectRefusal, mapConsumedIngredientRef } from '../runHistoryEvidence.js';
 import { effectiveToolBreakageAuthority } from '../toolBreakageAuthority.js';
 import { versionedTransitionResult } from '../versionedCommandResults.js';
 
+import { materialEffects } from './attemptMaterialEffects.js';
+import { ITERATIVE_MATERIAL_REFUSALS } from './attemptMaterials.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
 
@@ -182,21 +185,35 @@ function postChatEffect(engine, state, { actor, recipe, success, checkResult }) 
   };
 }
 
-function terminalOperation(engine, request) {
-  const { actor, runId, inspected, next, checked, trusted } = request;
-  const { recipe, stepIndex, prepared, tools } = inspected;
+/** The step-end effects after `record-attempt`: Tools, the award, the step, recipe use, the card. */
+function terminalEffects(engine, state, request) {
+  const { inspected, next, checked, trusted } = request;
   const { terminal } = next;
   const success = terminal.kind === 'success';
   const checkResult = checked ? trusted.resolvedCheckResult : null;
-  const state = settlementState(prepared, tools);
   const facts = { ...request, ...inspected, success, terminal, checkResult };
-  const effects = [
-    recordAttemptEffect(engine, { ...request, stepIndex }),
-    ...(state.toolPairs.length > 0 ? [applyToolsEffect(engine, state, { prepared, next })] : []),
+  return [
+    ...(state.toolPairs.length > 0
+      ? [applyToolsEffect(engine, state, { prepared: inspected.prepared, next })]
+      : []),
     ...awardEffects(engine, state, facts),
     finalizeEffect(engine, state, facts),
     ...(success ? recordRecipeUseEffect(facts) : []),
     postChatEffect(engine, state, facts),
+  ];
+}
+
+function journalledOperation(engine, request) {
+  const { actor, runId, inspected, next } = request;
+  const { recipe, stepIndex, prepared, tools, materials } = inspected;
+  const { terminal } = next;
+  const state = settlementState(prepared, tools);
+  const effects = [
+    ...(materials
+      ? materialEffects(engine, { actor, prepared, selection: materials.selection })
+      : []),
+    recordAttemptEffect(engine, { ...request, stepIndex }),
+    ...(terminal ? terminalEffects(engine, state, request) : []),
   ];
   return {
     intent: { stepIndex, recipeId: recipe.id, trigger: 'takeAction' },
@@ -204,32 +221,46 @@ function terminalOperation(engine, request) {
     hydrate: ({ receipts }) => engine._hydrateVersionedStageState(state, receipts),
     outcome: () => ({
       success: true,
-      createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
-      iterative: { attempt: next.log.at(-1), stepEnd: { ...terminal }, replayed: false },
+      ...(terminal && {
+        createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
+      }),
+      iterative: {
+        attempt: next.log.at(-1),
+        stepEnd: terminal ? { ...terminal } : null,
+        replayed: false,
+      },
     }),
   };
 }
 
 /**
- * Settles a terminal Iterative Attempt through the stage's execution journal, under the grant
- * the attempt already consumed. A success advances to the next step, unstarted, or completes the
- * run; a failure ends the step and the run `failed`.
+ * Settles an Iterative Attempt that uses materials or ends its step through the stage's execution
+ * journal, under the grant the attempt already consumed. A success advances to the next step,
+ * unstarted, or completes the run; a failure ends the step and the run `failed`. A material effect
+ * that dispatched nothing first discards the plan and answers `material-short`, never a throw.
  */
-export async function settleIterativeTerminal(engine, request) {
+export async function settleJournalledAttempt(engine, request) {
   const { actor, runId, expectedRevision, requestId, trusted } = request;
   const executor = new CraftingLifecycleExecutor({
     runManager: engine._craftingRunManager(),
     consumeExecutionGrant: () => trusted,
   });
-  const execution = await executor.execute({
-    actor,
-    runId,
-    expectedRevision,
-    requestId,
-    executionGrant: null,
-    lane: ITERATIVE_LANE,
-    operation: () => terminalOperation(engine, request),
-  });
+  let execution;
+  try {
+    execution = await executor.execute({
+      actor,
+      runId,
+      expectedRevision,
+      requestId,
+      executionGrant: null,
+      lane: ITERATIVE_LANE,
+      operation: () => journalledOperation(engine, request),
+    });
+  } catch (error) {
+    if (!isDefiniteEffectRefusal(error)) throw error;
+    const detail = { message: error.message };
+    return { success: false, reason: ITERATIVE_MATERIAL_REFUSALS.short, detail };
+  }
   return {
     ...versionedTransitionResult(execution.run, execution.outcome),
     iterative: execution.outcome.iterative,

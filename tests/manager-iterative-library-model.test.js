@@ -110,7 +110,7 @@ const counterRule = (counterId) => ({ source: 'counter', counterId, op: '>=', va
 const previous = (...actionIds) => ({ source: 'previousAction', actionIds });
 
 const LIBRARY = {
-  version: 1,
+  version: 2,
   counters: [
     { id: 'heat', label: 'Heat', limit: 'none' },
     { id: 'ember', label: 'Ember', limit: 'none' },
@@ -279,7 +279,7 @@ describe('actionIssueCounts', () => {
     resolutionMode: 'iterative',
     craftingCheck: {},
     iterative: {
-      version: 1,
+      version: 2,
       counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
       actions: [
         {

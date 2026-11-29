@@ -13,6 +13,7 @@ import {
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
+import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt, resolveStartedWith } from '../src/systems/iterative/resolveAttempt.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 
@@ -108,7 +109,9 @@ describe('the attempt log', () => {
       'rolls',
       'paid',
       'changed',
+      'used',
     ]);
+    assert.deepEqual(held.log[0].used, [], 'an action with no materials uses none');
   });
 
   it('keeps 25 entries after 1000 attempts and folds the rest so the totals still add up', () => {
@@ -149,12 +152,145 @@ describe('the attempt log', () => {
   });
 });
 
+/** Two materials: `fuel` paid by coal, then by coin, and `flux` always by sand. */
+const USES = [
+  {
+    materialId: 'fuel',
+    optionId: 'coal',
+    match: { type: 'component', componentId: 'c' },
+    quantity: 2,
+  },
+  {
+    materialId: 'flux',
+    optionId: 'sand',
+    match: { type: 'component', componentId: 's' },
+    quantity: 1,
+  },
+];
+const COIN = {
+  materialId: 'fuel',
+  optionId: 'coin',
+  match: { type: 'currency', unit: 'gp' },
+  quantity: 5,
+};
+
+/** `count` entries using `USES`, every third paying fuel in coin, appended under their Attempt ids. */
+function usedAttempts(count) {
+  let current = createStarted();
+  for (let n = 1; n <= count; n += 1) {
+    const used = n % 3 === 0 ? [COIN, USES[1]] : USES;
+    const entry = { attempt: n, sessionNumber: n, actionId: 'stoke', paid: [], changed: [], used };
+    current = appendAttemptEntry(current, entry, attemptIdOf(n));
+  }
+  return current;
+}
+
+/** Each option's total over `log` and `compacted.used`, keyed `materialId:optionId`. */
+function usedTotals(held) {
+  const totals = {};
+  const add = (row, amount) => {
+    const key = `${row.materialId}:${row.optionId}`;
+    totals[key] = (totals[key] ?? 0) + amount;
+  };
+  for (const row of held.compacted?.used ?? []) add(row, row.total);
+  for (const row of held.log.flatMap((entry) => entry.used)) add(row, row.quantity);
+  return totals;
+}
+
+describe('the material log', () => {
+  it('stamps each entry with its used rows and folds them per option in first-touch order', () => {
+    const held = usedAttempts(30);
+    assert.deepEqual(held.log.at(-1).used, [COIN, USES[1]]);
+    assert.deepEqual(
+      held.compacted.used.map(({ materialId, optionId, match }) => [materialId, optionId, match]),
+      [
+        ['fuel', 'coal', USES[0].match],
+        ['flux', 'sand', USES[1].match],
+        ['fuel', 'coin', COIN.match],
+      ]
+    );
+    assert.deepEqual(usedTotals(held), { 'fuel:coal': 40, 'flux:sand': 30, 'fuel:coin': 50 });
+  });
+
+  it('keeps the unbounded totals through the archive trim to 10', () => {
+    const run = {
+      termsSnapshot: { iterative: { version: 2, counters: [], actions: [] } },
+      steps: [{ iterative: usedAttempts(30) }],
+    };
+    archiveRunTerms(run);
+    const held = run.steps[0].iterative;
+    assert.equal(held.log.length, ITERATIVE_ARCHIVE_LOG_LIMIT);
+    assert.deepEqual(usedTotals(held), { 'fuel:coal': 40, 'flux:sand': 30, 'fuel:coin': 50 });
+  });
+
+  it('answers a replayed Attempt id with its used rows', () => {
+    const run = { steps: [{ iterative: usedAttempts(3) }] };
+    assert.deepEqual(findAttemptEntry(run, attemptIdOf(3)).attempt.used, [COIN, USES[1]]);
+  });
+});
+
+describe('a version-1 step state', () => {
+  const v1Entry = (attempt) => ({
+    attempt,
+    sessionNumber: attempt,
+    actionId: 'stoke',
+    requestId: attemptIdOf(attempt),
+    check: null,
+    rolls: [],
+    paid: [],
+    changed: [],
+  });
+  const v1State = (compacted) => ({
+    ...state(),
+    version: 1,
+    log: [v1Entry(1), v1Entry(2)],
+    compacted,
+  });
+
+  it('reads as this version with used on every entry, a null compacted kept null', () => {
+    const read = readIterativeStepState(v1State(null));
+    assert.equal(read.supported, true);
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.equal(ITERATIVE_STEP_STATE_VERSION, 2);
+    assert.deepEqual(
+      read.state.log.map((entry) => entry.used),
+      [[], []]
+    );
+    assert.equal(read.state.compacted, null);
+    assert.deepEqual(
+      readIterativeStepState(read.state).state,
+      read.state,
+      'a second read is equal'
+    );
+  });
+
+  it('adds used to a non-null compacted, and a second read changes nothing', () => {
+    const compacted = { attempts: 4, sessions: 4, paid: [], changed: [] };
+    const read = readIterativeStepState(v1State(compacted));
+    assert.deepEqual(read.state.compacted, { ...compacted, used: [] });
+    assert.deepEqual(readIterativeStepState(read.state).state, read.state);
+  });
+
+  it('is written at this version by the next attempt, and replays with used', () => {
+    const { state: next } = readIterativeStepState(v1State(null));
+    const entry = { attempt: 3, sessionNumber: 3, actionId: 'stoke', paid: [], changed: [] };
+    const written = appendAttemptEntry({ ...next, version: 1 }, entry, attemptIdOf(3));
+    assert.equal(written.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.deepEqual(
+      written.log.map((logged) => logged.used),
+      [[], [], []]
+    );
+    const run = { steps: [{ iterative: v1State(null) }] };
+    assert.deepEqual(findAttemptEntry(run, attemptIdOf(1)).attempt.used, []);
+  });
+});
+
 describe('readIterativeStepState', () => {
   it('drops unknown keys and keeps a newer version verbatim as unsupported', () => {
     const read = readIterativeStepState({ ...state(), stray: true });
     assert.equal(read.supported, true);
     assert.deepEqual(Object.keys(read.state), STATE_KEYS);
-    const future = { ...state(), version: 2, stray: true };
+    const future = { ...state(), version: 3, stray: true };
     assert.deepEqual(readIterativeStepState(future), { supported: false, state: future });
     assert.equal(readIterativeStepState(undefined), null);
   });
@@ -223,9 +359,9 @@ describe('the persisted flag', () => {
   });
 
   it('never trims or labels an unsupported state at archive', () => {
-    const future = { ...runAttempts(30).state, version: 2 };
+    const future = { ...runAttempts(30).state, version: 3 };
     const run = {
-      termsSnapshot: { iterative: { version: 1, counters: [], actions: [] } },
+      termsSnapshot: { iterative: { version: 2, counters: [], actions: [] } },
       steps: [{ iterative: structuredClone(future) }],
     };
     archiveRunTerms(run);
@@ -243,7 +379,7 @@ describe('the terms snapshot', () => {
     resolutionMode: mode,
     craftingCheck: null,
     iterative: {
-      version: 1,
+      version: 2,
       counters: [
         { id: 'heat', label: 'Heat', limit: 'none' },
         { id: 'fuel', label: 'Fuel', limit: 'none' },
@@ -268,7 +404,22 @@ describe('the terms snapshot', () => {
       terms.iterative.actions.map((entry) => entry.id),
       ['stoke']
     );
-    assert.equal(terms.iterative.version, 1);
+    assert.equal(terms.iterative.version, 2);
+  });
+
+  it('copies an action whole, so a begun workpiece keeps the materials it started with', () => {
+    const materials = [
+      {
+        id: 'fuel',
+        options: [{ id: 'coal', quantity: 1, match: { type: 'component', componentId: 'c' } }],
+      },
+    ];
+    const withMaterials = system('iterative');
+    withMaterials.iterative.actions[0].materials = materials;
+    const only = { actions: { mode: 'only', actionIds: ['stoke'] } };
+    const terms = snapshotRunTerms(recipe(only), withMaterials);
+    materials[0].options[0].quantity = 9;
+    assert.equal(terms.iterative.actions[0].materials[0].options[0].quantity, 1);
   });
 
   it('reaches every action of a step that allows them all', () => {

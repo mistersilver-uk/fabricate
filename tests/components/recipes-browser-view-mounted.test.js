@@ -80,6 +80,17 @@ const RECIPE_RAW_MODULES = [
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  // ... which reads the components a material may name through the shared read seam.
+  'src/systems/scopedEntityReads.js',
+  'src/utils/sourceReferenceUnion.js',
+  'src/systems/worldScopeEntityGrouping.js',
+  'src/systems/SettingsBackedStore.js',
+  'src/systems/scopedDefinitionStore.js',
+  'src/systems/scopedDefinitions.js',
+  'src/systems/toolScope.js',
+  'src/systems/essenceScope.js',
+  'src/systems/componentScope.js',
+  'src/utils/definitionIndex.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/expressionReadiness.js',

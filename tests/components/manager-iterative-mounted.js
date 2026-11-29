@@ -42,7 +42,7 @@ const { mountManager } = createManagerMounts({
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [counter('heat', 'Heat'), counter('ember', 'Ember')],
   actions: [
     {
@@ -255,7 +255,7 @@ export function registerIterativeCases() {
   it('refuses every write while the library was made by a newer version', async () => {
     const calls = await openIterativeRoute(
       'Counters',
-      iterative({ version: 2, counters: [], actions: [] })
+      iterative({ version: 3, counters: [], actions: [] })
     );
     assert.equal(target.querySelector('[data-iterative-new-counter]').disabled, true);
     assert.ok(target.querySelector('[data-iterative-unsupported]'));
@@ -267,7 +267,7 @@ export function registerIterativeCases() {
     useShippedLocalization();
     const calls = await openIterativeRoute(
       'Actions',
-      iterative({ version: 1, counters: [], actions: [] })
+      iterative({ version: 2, counters: [], actions: [] })
     );
     const button = target.querySelector('[data-iterative-new-action]');
     assert.equal(button.disabled, true);

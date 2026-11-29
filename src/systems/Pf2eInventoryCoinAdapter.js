@@ -19,21 +19,20 @@ export class Pf2eInventoryCoinAdapter {
     };
   }
 
-  /** Spend one denomination's count; `removeCoins` makes its own change. */
+  /**
+   * Spend one denomination's count; `removeCoins` makes its own change. Each refusal wrote nothing:
+   * pf2e's `removeCurrency` answers `false` only before its first write.
+   */
   async spend(actor, { unit, amount } = {}) {
     const denomination = String(unit?.denomination || unit?.id || '').trim();
-    if (!denomination) {
-      return { valid: false, message: 'Currency unit has no pf2e denomination.' };
-    }
+    if (!denomination) return wroteNothing('Currency unit has no pf2e denomination.');
     const count = Math.trunc(Number(amount) || 0);
     if (count <= 0) return { valid: true };
     if (typeof actor?.inventory?.removeCoins !== 'function') {
-      return { valid: false, message: 'Currency is not available on this actor.' };
+      return wroteNothing('Currency is not available on this actor.');
     }
     const removed = await actor.inventory.removeCoins({ [denomination]: count });
-    if (removed === false) {
-      return { valid: false, message: 'Insufficient currency.' };
-    }
+    if (removed === false) return wroteNothing('Insufficient currency.');
     return { valid: true };
   }
 
@@ -54,4 +53,9 @@ export class Pf2eInventoryCoinAdapter {
     await actor.inventory.addCoins({ [denomination]: count });
     return { valid: true };
   }
+}
+
+/** A spend refused before any write. */
+function wroteNothing(message) {
+  return { valid: false, wroteNothing: true, message };
 }
