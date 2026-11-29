@@ -29,10 +29,25 @@ Keep, or pressing the saved mode, discards the selection.
 Leaving the route with one asks to save, discard or stay, and a toggle on the page keeps it.
 While the system has crafting runs in progress, each card the run refusal applies to states "Blocked until the N workpieces in progress are finished or cancelled." ("crafting runs" into `iterative`), the warning repeats it, and Save is disabled.
 A Save into `iterative` opens Counters.
+In an `iterative` system the page lede reads "How crafting resolves in {system}, who can see recipes, how salvage works, and which features it uses."
+
+### Crafting Settings Check Summary
+
+In an `iterative` system, Crafting Settings renders a read-only Crafting check section after the Salvage resolution mode section.
+It carries an Open Checks button that routes to Checks, an intro saying that one check serves the whole system and each action either rolls it or doesn't, and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
+It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
+
+### Crafting Settings Features
+
+Crafting Settings ends with a Features section of three toggle cards, Multi-step recipes, Salvage and Property macros, each shown while the system carries the feature key.
+Each writes its field through the admin store's `toggleFeature`, the action System Overview's Optional features tiles call, so both controls of one field share one label, one confirmation and one refusal path.
+The page has no Effect on this system panel.
+While Multi-step is off, its sub-line counts the recipes the disable affects: those with two or more steps, which run as one combined step, or in an `iterative` system every recipe with explicit steps, a one-step recipe included, which can't be started.
 
 ### Salvage Resolution Mode Card
 
-The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, and only when `features.salvage === true`.
+The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, in every state.
+While `features.salvage` is not `true`, its option group is disabled and the section states that salvage is off for the system and is turned on in Features to choose a mode.
 The card offers `simple` (the default), `progressive`, and `routed` (display name "Routed by check").
 Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy` does not apply: neither is offered.
 `simple` returns one result group with an optional pass/fail salvage check.
@@ -51,7 +66,7 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
 ### Feature Toggles
 
 - Gathering: persists `features.gathering` and makes the selected system's gated `Environments` tab reachable when enabled.
-- Salvage (`features.salvage`): GM toggle, default on — an absent key defaults true, a present key must be exactly true; gates the salvage subsystem (the `checks-salvage` route, resolution-mode card, component editor, validation, runtime, and player salvage panel).
+- Salvage (`features.salvage`): GM toggle, default on — an absent key defaults true, a present key must be exactly true; gates the salvage subsystem: the `checks-salvage` route, whether the resolution-mode card can be operated, the component editor, validation, runtime and the player salvage panel.
 - Chat output (`features.chatOutput`): GM toggle, default on; hint "Posts a summary chat card after crafting and gathering attempts." — gates the crafting, salvage, and gathering result chat cards.
 
 ### Feature Controls
@@ -78,14 +93,15 @@ Routed keeps its multi-group list and Add result set; progressive is unchanged.
   The storage rule itself stays case-preserving, and reconciling it is issue 1411's.
 - Item tag list editor
 - Essences toggle (`features.essences`)
-- Property macros toggle (`features.propertyMacros`)
+- Property macros toggle (`features.propertyMacros`), also on Crafting Settings › Features
 - Effect transfer toggle (`features.effectTransfer`)
 - Time requirements toggle (`requirements.time.enabled`): GM toggle, default on — an absent key defaults true, a present key must be exactly `false` to disable.
   It renders as a tile in the System Settings Optional features section (beside the currency toggle) and gates the recipe Duration surfaces (the single-step Duration card and the per-step duration editor) and the application of recipe/step durations at craft time.
 - Currency requirements toggle (`requirements.currency.enabled`) — the system's ONLY currency control; the unit profile is world scope and is authored under World > Currency
-- Multi-step recipes toggle (`features.multiStepRecipes`)
+- Multi-step recipes toggle (`features.multiStepRecipes`), also on Crafting Settings › Features.
+  In `alchemy` it reads Locked off on both surfaces and cannot be turned on: the switch stays focusable, announces itself unavailable and refuses the press, and its description states why.
 - Gathering toggle (`features.gathering`)
-- Salvage toggle (`features.salvage`, default on)
+- Salvage toggle (`features.salvage`, default on), also on Crafting Settings › Features
 - Chat output toggle (`features.chatOutput`, default on)
 
 ### GM Checks Studio
