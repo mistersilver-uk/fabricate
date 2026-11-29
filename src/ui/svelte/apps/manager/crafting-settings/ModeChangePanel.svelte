@@ -122,7 +122,7 @@
 
   .crafting-mode-change-row > i {
     flex: 0 0 14px;
-    margin-top: 3px;
+    line-height: inherit;
     font-size: 11px;
     text-align: center;
   }
