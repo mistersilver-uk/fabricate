@@ -12,6 +12,7 @@ import { evaluateIterativeReadiness } from '../src/systems/iterative/iterativeRe
 import { impactSentences } from '../src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js';
 import { materialFaults } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
 import { withMaterialOptionIds } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
+import { missingFace } from '../src/ui/svelte/components/pickerRowKinds.js';
 import { componentDeleteDialogContent } from '../src/ui/svelte/stores/componentDeleteDialogCopy.js';
 
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
@@ -249,6 +250,16 @@ describe('materialFaults', () => {
 });
 
 describe('the English the material screens fall back on reads as lang/en.json does', () => {
+  it('PickerRow’s missing face, per kind', () => {
+    for (const kind of ['component', 'currency', 'knowledge']) {
+      for (const [key, english] of Object.values(missingFace(kind))) {
+        assert.equal(lookup(key), english, `${key} reads differently in lang`);
+      }
+    }
+    assert.equal(missingFace('tags'), null);
+    assert.equal(missingFace('constructor'), null);
+  });
+
   const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';
   const BULK = 'FABRICATE.Admin.Manager.Component.BulkEdit';
   const CONFIRM = 'FABRICATE.Admin.Manager.Component.DeleteConfirm';

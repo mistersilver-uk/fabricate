@@ -362,6 +362,33 @@ describe('Action Materials in the action editor (issue 3070)', () => {
     assert.deepEqual([...uncatalogued.actionBlocking], [], 'no catalogue carried, none lacking');
     assert.deepEqual(uncatalogued.componentOptions, []);
   });
+
+  it('draws an option the catalogue lacks as missing, its id read-only beside the tag', async () => {
+    const MISSING = [
+      [component('gone', 'gone'), 'gone', 'Missing component', /no longer in this system/],
+      [coin('zz', 'zz'), 'zz', 'Unknown currency', /isn’t one of this system’s units/],
+    ];
+    for (const [option, id, tag, hint] of MISSING) {
+      const { route } = await editor.open('normalise', currencyOn());
+      route.editAction(setBed(option));
+      await settle();
+      const row = $(`${MATERIAL('bed')} [data-recipe-option]`);
+      const face = row.querySelector(`[data-recipe-option-missing="${id}"]`);
+      assert.ok(Boolean(face), `${id} draws the missing face`);
+      assert.ok(!row.querySelector('[data-recipe-option-search]'), 'never the empty search');
+      assert.ok(!face.hasAttribute('data-recipe-option-knowledge'), 'not the knowledge face');
+      assert.equal(face.querySelector('.is-readonly').textContent, id);
+      const marker = face.querySelector('.manager-recipe-req-tag.is-disabled');
+      assert.equal(marker.textContent, tag);
+      assert.match(marker.title, hint);
+      assert.ok(!row.querySelector('.manager-recipe-option-lead.is-empty'), 'its plate resolves');
+      const kind = row.querySelector('[data-recipe-option-kind]');
+      const hintId = kind.getAttribute('aria-describedby');
+      assert.match(document.getElementById(hintId).textContent, hint);
+      assert.ok(Boolean(row.querySelector('[data-recipe-remove]')), 'and it can be removed');
+      await editor.close();
+    }
+  });
 });
 
 describe('the Actions browser the route draws (issue 3070)', () => {

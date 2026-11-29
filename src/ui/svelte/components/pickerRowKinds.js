@@ -143,6 +143,38 @@ export const READONLY_FACES = Object.freeze({
   }),
 });
 
+/**
+ * The disabled tag and hint of a row whose `value.id` names a subject its catalogue no longer
+ * holds, per kind; a component or currency row draws that id beside the tag, a knowledge row not.
+ */
+const MISSING_FACES = Object.freeze({
+  component: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingComponent', 'Missing component'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingComponentHint',
+      'The component this row names is no longer in this system. Remove this row and choose another.',
+    ],
+  }),
+  currency: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.UnknownCurrency', 'Unknown currency'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.UnknownCurrencyHint',
+      'This currency isn’t one of this system’s units. Remove this row and choose another.',
+    ],
+  }),
+  knowledge: Object.freeze({
+    tag: ['FABRICATE.Admin.Manager.Recipe.MissingRecipe', 'Missing recipe'],
+    hint: [
+      'FABRICATE.Admin.Manager.Recipe.MissingRecipeHint',
+      'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.',
+    ],
+  }),
+});
+
+/** `kind`'s missing face, `null` for a kind that has none. */
+export const missingFace = (kind) =>
+  Object.hasOwn(MISSING_FACES, kind) ? MISSING_FACES[kind] : null;
+
 /** Whether this table names `kind`; a row draws any other as a misconfiguration. */
 export const isKnownKind = (kind) => Object.hasOwn(KIND_META, kind);
 

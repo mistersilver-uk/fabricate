@@ -338,7 +338,7 @@ A stage row moves its DC and Edit below rather than squeeze its name under the n
 The lead plate, the subject plate's mark and each suggestion's take one colour per kind — component, tag, essence, currency and knowledge are five distinct hues — so a mixed list reads as one list with a mark per kind in it.
 The tint is on the MARK and never on the lead plate, the subject plate or the subject cell, which would make four rows of four kinds read as four differently-coloured cards; a tag row's own edge is the one row-level treatment, stated below.
 - **An unnamed row's lead plate is untinted.**
-Until a value resolves — a named subject, or a tag row's first tag — the lead plate is a dashed neutral outline around a subtle glyph, so a row still waiting for its value reads as unfinished; a missing recipe and a misconfigured row keep their own faces.
+Until a value resolves — a named subject, or a tag row's first tag — the lead plate is a dashed neutral outline around a subtle glyph, so a row still waiting for its value reads as unfinished; a missing recipe, a missing component or currency, and a misconfigured row keep their own faces.
 - **No row carries a `REQUIRED` badge.**
 A choice group states OR in its own `ANY ONE OF` pill, so every row OUTSIDE a group is AND-required by position and a per-row badge restates what the absence of the group already says.
 - **The kind is the shared select,** rendered through `components/Select.svelte` at its `inline` rung and never a native `<select>` (issue 1510), carrying the kinds the kind menu offers plus whichever kind the row already IS, so an authored requirement always reads back as what it is even where its kind is no longer offered.

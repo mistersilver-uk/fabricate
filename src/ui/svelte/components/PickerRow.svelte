@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `{ kind, id, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face. |
+  | `value` | `{ kind, id, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency or knowledge `id` no `catalogue` entry holds, the missing face. |
   | `kinds` | kinds | the four match types | What the kind select offers; the row's own kind is always listed too. |
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
@@ -15,7 +15,7 @@
   | `invalid` | `{ amount?: string }` | `{}` | Marks the amount control invalid and describes it with the message. |
   | `amount` | `false` \| `{ min, max, unit, inputProps, ariaLabel, … }` | `{}` | `false` draws no amount, and a `knowledge` row never draws one; the object's keys, which carry the amount slot's localized copy, are stated in `PickerRowAmount.svelte`. |
   | `rollable` / `removable` | booleans | `false` / `true` | The Fixed \| Rolled toggle on a `component` or `currency` row; and the remove button. |
-  | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. A knowledge row naming a recipe absent from `catalogue` draws the missing face. |
+  | `reward` | boolean | `false` | A result surface's row: a named currency row opens its naming body and a knowledge row its help line, `PickerRowRewardBody.svelte`, beneath it. |
   | `allowAny` | boolean | `false` | The `or…` kind menu, `PickerRowKindMenu.svelte`, after the amount, offering `kinds`. |
   | `menuHeading` / `menuHint` | localized strings | `''` | That menu's eyebrow and its trigger's tooltip; empty reads the ingredient side's. |
   | `clearable` / `removeHook` | boolean / string | `true` / `'alternative'` | The subject cell's clear; and the remove's `data-recipe-remove` value. The remove is `Remove {name}` and the kind select `Kind of {name}`, `{name}` being the subject's or, unnamed, the kind's. |
@@ -74,6 +74,7 @@
     isKnownKind,
     kindMeta,
     kindWord as wordOfKind,
+    missingFace,
     subjectName as nameOfSubject,
   } from './pickerRowKinds.js';
 
@@ -125,8 +126,8 @@
     value?.id ? entries.find((entry) => entry.id === value.id) || null : null
   );
   const subjectName = $derived(nameOfSubject(value, catalogue, localizeOr));
-  // A taught recipe its system no longer holds: named as missing rather than drawn unnamed.
-  const missing = $derived(!readonly && matchType === 'knowledge' && Boolean(value?.id) && !chosen);
+  // A subject its system no longer holds: named as missing rather than drawn unnamed.
+  const missing = $derived(!readonly && value?.id && !chosen ? missingFace(matchType) : null);
 
   const hashed = (tag) => `#${tag}`;
   const countWord = (count) =>
@@ -257,12 +258,7 @@
       { kind: matchType }
     )
   );
-  const missingHint = $derived(
-    localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.MissingRecipeHint',
-      'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.'
-    )
-  );
+  const missingHint = $derived(missing ? faceWord(missing.hint) : '');
   const kindLabel = $derived(
     forSubject('FABRICATE.Admin.Manager.Recipe.KindFor', 'Kind of {name}')
   );
@@ -417,8 +413,7 @@
       <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{unknownHint}</span>
     </span>
   {:else if face}
-    <!-- A kind its system cannot honour: a static label rather than a searchable field, flagged
-         inert, with the value still visible so nothing the recipe holds is hidden. -->
+    <!-- A kind its system cannot honour: an inert static label, its value still visible. -->
     <span class="manager-recipe-option-name-field" {...face.field}>
       <span class="manager-recipe-currency-unit is-readonly" {...face.subject}
         >{chosen?.label || value?.id || faceWord(face.fallback)}</span
@@ -427,14 +422,22 @@
         >{faceWord(face.tag)}</span
       >
     </span>
-  {:else if missing}
+  {:else if missing && matchType === 'knowledge'}
     <span
       class="manager-recipe-option-name-field"
       data-recipe-option-knowledge
       data-recipe-option-missing={value.id}
     >
       <span class="manager-recipe-req-tag is-disabled" title={missingHint}
-        >{localizeOr('FABRICATE.Admin.Manager.Recipe.MissingRecipe', 'Missing recipe')}</span
+        >{faceWord(missing.tag)}</span
+      >
+      <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{missingHint}</span>
+    </span>
+  {:else if missing}
+    <span class="manager-recipe-option-name-field" data-recipe-option-missing={value.id}>
+      <span class="manager-recipe-currency-unit is-readonly">{value.id}</span>
+      <span class="manager-recipe-req-tag is-disabled" title={missingHint}
+        >{faceWord(missing.tag)}</span
       >
       <span id={`picker-row-unknown-${tagMatchGroupId}`} hidden>{missingHint}</span>
     </span>

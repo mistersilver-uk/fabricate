@@ -102,7 +102,7 @@ function materialCases() {
       state: 'materialsFault',
       open: 'normalise',
       steps: [toMaterial('bed')],
-      expectSelector: `[data-iterative-blocking-notice] ~ ${MATERIAL('bed')} [data-issue-code="iterativeUnknownMaterial"]`,
+      expectSelector: `[data-iterative-blocking-notice] ~ ${MATERIAL('bed')}:has([data-recipe-option-missing="iw-gone"]) [data-issue-code="iterativeUnknownMaterial"]`,
     }),
     editor('-currency-off', 'material paid in currency while it is off', {
       state: 'materialsCurrencyOff',
