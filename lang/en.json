@@ -3905,6 +3905,10 @@
           "UnknownKindHint": "Fabricate does not recognise the kind \"{kind}\". Remove this row or correct the data.",
           "MissingRecipe": "Missing recipe",
           "MissingRecipeHint": "The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.",
+          "MissingComponent": "Missing component",
+          "MissingComponentHint": "The component this row names is no longer in this system. Remove this row and choose another.",
+          "UnknownCurrency": "Unknown currency",
+          "UnknownCurrencyHint": "This currency isn’t one of this system’s units. Remove this row and choose another.",
           "IngredientsHeadingFlat": "Ingredients",
           "IngredientsHeadingMultiStep": "Steps & ingredients",
           "IngredientsHeadingSets": "Ingredient sets",
@@ -4647,7 +4651,9 @@
             "Content": "Delete component {name}? {recipes} recipe(s) will be rewritten, and {disabled} of those recipes are enabled today and will be disabled. Deleting is permanent — a component you recreate is a new component.",
             "ContentDisabledOne": "Delete component {name}? {recipes} recipe(s) will be rewritten, and 1 of those recipes is enabled today and will be disabled. Deleting is permanent — a component you recreate is a new component.",
             "ContentRecipes": "Delete component {name}? {recipes} recipe(s) will be rewritten. Deleting is permanent — a component you recreate is a new component.",
-            "ContentPlain": "Delete component {name}? Deleting is permanent — a component you recreate is a new component."
+            "ContentPlain": "Delete component {name}? Deleting is permanent — a component you recreate is a new component.",
+            "ContentActionsOne": "1 crafting action uses it as a material: {actions} will need another component. Workpieces in progress keep the materials they started with.",
+            "ContentActions": "{count} crafting actions use it as a material: {actions} will need another component. Workpieces in progress keep the materials they started with."
           },
           "EditNamed": "Edit {name}",
           "DeleteNamed": "Delete {name}",
@@ -4772,7 +4778,9 @@
             "ImpactDisabled": "{count} of those recipes are enabled today and will be disabled.",
             "ImpactDisabledOne": "1 of those recipes is enabled today and will be disabled.",
             "Deleted": "Deleted {count} component(s) and rewrote {recipes} recipe(s).",
-            "DeletedWithDisabled": "Deleted {count} component(s) and rewrote {recipes} recipe(s), disabling {disabled} of them."
+            "DeletedWithDisabled": "Deleted {count} component(s) and rewrote {recipes} recipe(s), disabling {disabled} of them.",
+            "ImpactActionsOne": "1 crafting action keeps a material naming them.",
+            "ImpactActions": "{count} crafting actions keep a material naming them."
           },
           "Back": "Back",
           "Category": {
@@ -9194,7 +9202,21 @@
           "FaultInvalidRule": "This rule is incomplete.",
           "FaultInvalidEntry": "This setting cannot be read. Choose it again.",
           "FaultUnknownCheckOutcome": "This effect names an outcome the crafting check does not have.",
-          "FaultCheckFactWithoutCheck": "This effect reads the check, but this action rolls no check. It will never apply as written."
+          "FaultCheckFactWithoutCheck": "This effect reads the check, but this action rolls no check. It will never apply as written.",
+          "Materials": "Materials",
+          "MaterialsLead": "Used up from the character’s inventory. If they don’t carry enough, they can’t take the action.",
+          "MaterialsEmpty": "No materials.",
+          "MaterialAdder": "Material",
+          "MaterialGroup": "Material {n}",
+          "AddMaterial": "Add a material",
+          "MaterialAnyOneOfHint": "the character uses whichever one they carry",
+          "MaterialOrHint": "Add an alternative (any one of)",
+          "MaterialChip": "{component} ×{quantity}",
+          "FaultMaterialChooseComponent": "Material {n}: choose a component.",
+          "FaultMaterialChooseCurrency": "Material {n}: choose a currency.",
+          "FaultMaterialUnknownComponent": "Material {n}: “{name}” isn’t in the component catalogue.",
+          "FaultMaterialUnknownCurrency": "Material {n}: “{name}” isn’t one of this system’s currencies.",
+          "FaultMaterialCurrencyOff": "Material {n}: currency is turned off for this system."
         },
         "Knowledge": {
           "Actions": "Knowledge actions",

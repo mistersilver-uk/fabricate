@@ -87,11 +87,24 @@ function addressedIds(viewCase) {
   return found;
 }
 
+/** The components a frame naming `query.iterative` seeds, which only its own selectors may name. */
+function iterativeComponents(state) {
+  if (!state) return new Set();
+  const seeded = buildLabContent();
+  seedIterativeState(seeded, state);
+  return ids(seeded.components);
+}
+
+/** Whether the world `viewCase` opens holds `id` under `attribute`. */
+const holds = (viewCase, { attribute, id }) =>
+  COLLECTION_BY_ATTRIBUTE[attribute].has(id) ||
+  (attribute === 'data-component-select' && iterativeComponents(viewCase.query?.iterative).has(id));
+
 /** The addressed ids of the given cases that the lab world does not hold. */
 const drifted = (cases) =>
   cases.flatMap((viewCase) =>
     addressedIds(viewCase)
-      .filter(({ attribute, id }) => !COLLECTION_BY_ATTRIBUTE[attribute].has(id))
+      .filter((pin) => !holds(viewCase, pin))
       .map(({ attribute, id }) => `${viewCase.id}: [${attribute}="${id}"]`)
   );
 

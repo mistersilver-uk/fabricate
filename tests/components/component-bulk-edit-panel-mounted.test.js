@@ -32,6 +32,8 @@ const panel = createMountedComponentHarness({
     // The add-new essence offer projection (issue 1036).
     'src/ui/model/essenceValidation.js',
     'src/utils/scalars.js',
+    // The impact note's copy builder (issue 3070).
+    'src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
@@ -609,6 +611,28 @@ describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
       'Removing them drops their rules in Mythwright Forge only. Their catalogue entries and every other system are untouched.'
     );
     assert.doesNotMatch(removeNote(root).textContent, /\b0 /);
+  });
+
+  it('counts the Crafting Actions whose materials keep naming the components, after the recipes (issue 3070)', async () => {
+    const actions = [
+      { id: 'stoke', label: 'Stoke' },
+      { id: 'bank', label: 'Bank' },
+    ];
+    const { root } = await mountPanel({ deleteImpact: impactOf({ recipesRewritten: 2, actions }) });
+    assert.match(
+      removeNote(root).textContent.trim(),
+      /untouched\. 2 recipes will be rewritten\. 2 crafting actions keep a material naming them\.$/
+    );
+    await panel.setProps({ deleteImpact: impactOf({ actions: actions.slice(0, 1) }) });
+    flushSync();
+    assert.match(removeNote(root).textContent, /1 crafting action keeps a material naming them\.$/);
+    await panel.setProps({ deleteImpact: impactOf({ actions: undefined }) });
+    flushSync();
+    assert.doesNotMatch(
+      removeNote(root).textContent,
+      /crafting action/,
+      'an impact with no actions says none'
+    );
   });
 
   it('never says the reference’s broken-ingredient sentence, which this store does not perform', async () => {

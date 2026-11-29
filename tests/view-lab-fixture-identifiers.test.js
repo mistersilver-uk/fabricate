@@ -152,6 +152,17 @@ const SEEDED_IRONWORKS_SOURCES = Object.freeze(
   )
 );
 
+/** Per `query.iterative` state, the components only a frame seeding it holds (issue 3070). */
+const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
+  Object.fromEntries(
+    Object.keys(LAB_ITERATIVE_STATES).map((state) => {
+      const seeded = buildLabContent();
+      seedIterativeState(seeded, state);
+      return [state, { 'data-component-select': new Set(seeded.components.map((c) => c.id)) }];
+    })
+  )
+);
+
 /** Attribute name -> the set of values the lab world actually contains. */
 const IDENTITY_SOURCES = {
   'data-component-id': new Set(content.components.map((entry) => entry.id)),
@@ -263,10 +274,13 @@ function attributePairs(selector) {
 /**
  * The identifier pins in a selector that `IDENTITY_SOURCES` recognises, each marked with whether
  * its value exists in the lab world `viewCase` opens, which holds the Ironworks recipes only when
- * the case seeds them (issue 3010).
+ * the case seeds them (issue 3010), and an iterative state's components only when it names it.
  */
 function identifierPins(selector, viewCase) {
-  const seeded = SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes] ?? {};
+  const seeded = {
+    ...SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes],
+    ...SEEDED_ITERATIVE_COMPONENTS[viewCase?.query?.iterative],
+  };
   const pins = [];
   for (const { name, value } of attributePairs(selector)) {
     const source = IDENTITY_SOURCES[name] ?? seeded[name];

@@ -49,6 +49,105 @@ const editorCase = ({ state, open = 'strike', steps = [], ...entry }) =>
     ...entry,
   });
 
+const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-material="${id}"]`;
+const toMaterial = (id) => ({ selector: MATERIAL(id), scroll: true });
+
+/** The Costs card's Materials in the editor, and their chips and faults in the Actions browser. */
+function materialCases() {
+  const editor = (suffix, label, entry) =>
+    editorCase({
+      id: `manager-iterative-action-edit-materials${suffix}`,
+      label: `Manager — Iterative action editor, ${label}`,
+      ...entry,
+    });
+  return [
+    editor('', 'materials, a choice group', {
+      state: 'materials',
+      open: 'stoke',
+      steps: [toMaterial('fuel')],
+      expectSelector: `${MATERIAL('fuel')} [data-recipe-any-one-of]`,
+      expectCenterHit: `${MATERIAL('fuel')} [data-recipe-add="alternative"]`,
+    }),
+    editor('-single', 'materials, one option', {
+      state: 'materials',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: `${MATERIAL('bed')}:not(:has([data-recipe-any-one-of]))`,
+      expectCenterHit: `${MATERIAL('bed')} .manager-recipe-or-trigger`,
+    }),
+    editor('-none', 'no materials', {
+      state: 'materials',
+      open: 'hammer',
+      steps: [{ selector: '[data-iterative-materials-empty]', scroll: true }],
+      expectSelector: '[data-iterative-section="costs"] [data-iterative-materials-empty]',
+    }),
+    editor('-kinds', 'material adder offering component and currency', {
+      state: 'materialsCurrency',
+      open: 'stoke',
+      steps: [
+        { selector: '[data-recipe-add="material"]', scroll: true },
+        { selector: '[data-recipe-add="material"]' },
+      ],
+      expectSelector:
+        '[data-iterative-section="costs"] [data-recipe-add="material"][aria-expanded="true"]',
+      expectCenterHit: ['[data-recipe-add="material"]', '[data-recipe-add="material-currency"]'],
+    }),
+    editor('-currency', 'material with a currency option', {
+      state: 'materialsCurrency',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: '[data-iterative-material="bed"] [data-recipe-option-currency]',
+    }),
+    editor('-fault', 'material naming a missing component', {
+      state: 'materialsFault',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector: `[data-iterative-blocking-notice] ~ ${MATERIAL('bed')}:has([data-recipe-option-missing="iw-gone"]) [data-issue-code="iterativeUnknownMaterial"]`,
+    }),
+    editor('-currency-off', 'material paid in currency while it is off', {
+      state: 'materialsCurrencyOff',
+      open: 'normalise',
+      steps: [toMaterial('bed')],
+      expectSelector:
+        '[data-iterative-material="bed"] [data-issue-code="iterativeMaterialCurrencyOff"]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-actions-materials',
+      label: 'Manager — Iterative Actions, material chips',
+      state: 'materials',
+      steps: ACTIONS_STEPS,
+      expectView: 'iterative-actions',
+      expectSelector: '[data-iterative-action="stoke"] [data-iterative-action-materials]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-actions-materials-fault',
+      label: 'Manager — Iterative Actions, a material fault blocks the row',
+      state: 'materialsFault',
+      steps: ACTIONS_STEPS,
+      expectView: 'iterative-actions',
+      expectSelector: '[data-iterative-action="normalise"][data-iterative-action-blocking]',
+    }),
+    // The bulk remove note counting the actions whose materials name Charcoal: stoke and normalise.
+    iterativeCase({
+      id: 'manager-iterative-components-bulk-delete-materials',
+      label: 'Manager — Components bulk delete, actions keeping a material',
+      state: 'materials',
+      steps: [
+        { selector: '#manager-nav-component-rules' },
+        { selector: 'label:has(input[data-component-select="iw-charcoal"])' },
+        { selector: '[data-component-bulk-remove]', scroll: true },
+      ],
+      expectView: 'components',
+      expectSelector:
+        '.fabricate-manager [data-component-bulk-remove-note="proceed"][data-component-bulk-remove-actions="2"]',
+      sourceMatches: [
+        ITERATIVE_SOURCES,
+        /^src\/ui\/svelte\/apps\/manager\/components\/(ComponentBulkEditPanel\.svelte|componentDeleteImpactCopy\.js)$/,
+      ],
+    }),
+  ];
+}
+
 const VALIDATION_STEPS = ['System Overview', { selector: '#system-tab-validation' }];
 const OVERVIEW_SOURCES = [
   ITERATIVE_SOURCES,
@@ -392,6 +491,8 @@ export const CASES = Object.freeze([
     width: 880,
     expectSelector: '[data-iterative-editor] [data-iterative-section="identity"]',
   }),
+  // Issue 3070: Action Materials over the workpiece library (`labIterativeMaterials.js`).
+  ...materialCases(),
   iterativeCase({
     id: 'manager-system-edit-validation-iterative-ready',
     label: 'Manager — System edit validation tab, iterative ready',

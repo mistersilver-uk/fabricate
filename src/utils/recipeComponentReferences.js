@@ -8,6 +8,7 @@
  */
 
 import { getIngredientComponentId } from '../models/match/matchTypes.js';
+import { actionsNamingComponents } from '../systems/iterativeMaterialReferences.js';
 import { isIncompleteByCounts } from '../systems/recipeValidation.js';
 
 /** A result's component-bearing rows: itself, or a choice group's members (issue 1773). */
@@ -154,9 +155,10 @@ export function stripComponentsFromRecipeJson(recipe, componentIds) {
 
 /**
  * What a delete of the selected components would actually do — the impact statement the bulk panel
- * renders BEFORE the GM arms the control, for a system resolving under `mode`.
+ * renders BEFORE the GM arms the control, for a system resolving under `mode` — and the Crafting
+ * Actions of `system` whose materials keep naming them, as `actions: [{ id, label }]`.
  */
-export function describeComponentDeleteImpact(componentIds, recipes, mode) {
+export function describeComponentDeleteImpact(componentIds, recipes, mode, { system } = {}) {
   const ids = new Set(Array.from(componentIds || [], String).filter(Boolean));
   const rows = Array.isArray(recipes) ? recipes : [];
 
@@ -179,5 +181,6 @@ export function describeComponentDeleteImpact(componentIds, recipes, mode) {
     deletableIds: [...ids],
     recipesRewritten,
     recipesDisabled,
+    actions: ids.size > 0 ? actionsNamingComponents(system, ids) : [],
   };
 }

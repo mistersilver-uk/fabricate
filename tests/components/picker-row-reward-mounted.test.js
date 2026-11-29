@@ -210,6 +210,16 @@ describe('PickerRow: a knowledge result its system cannot honour', () => {
     );
     assert.ok(!target.querySelector('[data-recipe-option-search]'), 'never an unnamed search');
     assert.ok(target.querySelector('[data-recipe-remove="result-item"]'), 'and it can be removed');
+    const hint =
+      'The recipe this row teaches is no longer in this system, so no craft can award it. Remove this row.';
+    assert.equal(
+      face.outerHTML.replace(/picker-row-unknown-\d+/, 'picker-row-unknown-N'),
+      '<span class="manager-recipe-option-name-field" data-recipe-option-knowledge="" ' +
+        'data-recipe-option-missing="r-gone"><span class="manager-recipe-req-tag is-disabled" ' +
+        `title="${hint}">Missing recipe</span> <span hidden="" id="picker-row-unknown-N">${hint}` +
+        '</span></span>',
+      'the knowledge face draws as it did before component and currency gained theirs'
+    );
   });
 });
 
