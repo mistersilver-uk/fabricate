@@ -2740,6 +2740,7 @@
           "recipeItem": "Book or scroll",
           "task": "Task",
           "event": "Event",
+          "action": "Crafting action",
           "unknown": "Record"
         }
       },
@@ -3126,6 +3127,8 @@
           "IssueIterativeExpressionBoundUnset": "An expression reads a counter minimum, maximum or target that is not set.",
           "IssueIterativeCheckFactWithoutCheck": "An action with no check reads a check result in an effect.",
           "IssueIterativeStartOutOfBounds": "A counter starts outside its minimum or maximum.",
+          "IssueIterativeUnknownMaterial": "A material names a component or currency unit that does not exist.",
+          "IssueIterativeMaterialCurrencyOff": "A material can be paid in currency while this system's currency is turned off.",
           "IssueIterativeUnknownCounterNamed": "{counter} is not a counter this recipe can use.",
           "IssueIterativeInvalidNumberNamed": "{counter} has a start, start formula, bound or target that cannot be read.",
           "IssueIterativeBoundsInvertedNamed": "The minimum of {counter} is above its maximum.",

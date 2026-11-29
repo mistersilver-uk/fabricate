@@ -118,6 +118,17 @@ function assertRaisedOn(edit, code, scope) {
 }
 
 const step = (recipe) => recipe.iterative.step;
+const componentOption = (componentId, id = 'part') => ({
+  id,
+  quantity: 1,
+  match: { type: 'component', componentId },
+});
+const currencyOption = (unit, id = 'coin') => ({
+  id,
+  quantity: 1,
+  match: { type: 'currency', unit, amount: 5 },
+});
+const material = (...options) => ({ id: 'fuel', options });
 const cost = (library) => library.actions[0].costs[0];
 
 /** Each code with one minimal edit that raises it. */
@@ -175,6 +186,13 @@ const FIRES = {
     library.actions[0].effects[0].when.checkOutcomeIds = ['crit'];
   },
   iterativeVersionUnsupported: () => ({ iterative: { version: 3, counters: 'opaque' } }),
+  iterativeUnknownMaterial: ({ library }) => {
+    library.actions[0].materials = [material(componentOption('ghost'))];
+    return { components: [{ id: 'coal' }] };
+  },
+  iterativeMaterialCurrencyOff: ({ library }) => {
+    library.actions[0].materials = [material(currencyOption('gp'))];
+  },
 };
 
 describe('each readiness code fires on its minimal input and not on its corrected twin', () => {
@@ -1026,5 +1044,119 @@ describe('counter and action addresses (#3038)', () => {
       };
     }, 'iterativeInvalidNumber');
     assert.equal(issue.counterName, 'Heat');
+  });
+});
+
+describe('Action Materials', () => {
+  const COMPONENTS = [{ id: 'coal' }, { id: 'sand' }];
+  const UNITS = [{ id: 'gp' }];
+
+  /** The material issues on `stoke` with `materials`, against the given basis and currency. */
+  function materialIssues(
+    materials,
+    { components = COMPONENTS, units = UNITS, currency = true } = {}
+  ) {
+    const library = clone(LIBRARY);
+    library.actions[0].materials = materials;
+    const sys = {
+      ...system({ library }),
+      ...(components && { components }),
+      requirements: { currency: { enabled: currency } },
+    };
+    const references = units ? { currencyUnits: units } : {};
+    return evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))], references).filter(
+      (issue) =>
+        issue.code === 'iterativeUnknownMaterial' || issue.code === 'iterativeMaterialCurrencyOff'
+    );
+  }
+  const severities = (issues) => issues.map((issue) => [issue.code, issue.severity]);
+
+  it('raises nothing for materials the system and the world ladder hold', () => {
+    const materials = [
+      material(componentOption('coal'), currencyOption('gp')),
+      material(componentOption('sand')),
+    ];
+    materials[1].id = 'flux';
+    assert.deepEqual(materialIssues(materials), []);
+  });
+
+  it('raises a critical iterativeUnknownMaterial on the action for a deleted component', () => {
+    const issues = materialIssues([
+      material(componentOption('coal'), componentOption('gone', 'other')),
+    ]);
+    assert.deepEqual(severities(issues), [['iterativeUnknownMaterial', 'critical']]);
+    assert.deepEqual(
+      { kind: issues[0].kind, entityKind: issues[0].entityKind, entityId: issues[0].entityId },
+      ON_STOKE
+    );
+    assert.equal(issues[0].blocks, undefined, 'never blocks the system');
+  });
+
+  it('raises iterativeUnknownMaterial for a currency unit the world ladder lacks', () => {
+    const issues = materialIssues([material(currencyOption('zz'))]);
+    assert.deepEqual(severities(issues), [['iterativeUnknownMaterial', 'critical']]);
+  });
+
+  it('judges no reference whose basis nothing vouches for', () => {
+    const materials = [material(componentOption('ghost'), currencyOption('zz'))];
+    assert.deepEqual(materialIssues(materials, { components: null, units: null }), []);
+  });
+
+  it('reads the world ladder from the currency store when no units are given', () => {
+    const fabricate = globalThis.game.fabricate;
+    globalThis.game.fabricate = {
+      ...fabricate,
+      getCurrencyConfigStore: () => ({ get: () => ({ units: [{ id: 'sp' }] }) }),
+    };
+    try {
+      const issues = materialIssues([material(currencyOption('gp'))], { units: null });
+      assert.deepEqual(severities(issues), [['iterativeUnknownMaterial', 'critical']]);
+      assert.deepEqual(materialIssues([material(currencyOption('sp'))], { units: null }), []);
+    } finally {
+      globalThis.game.fabricate = fabricate;
+    }
+  });
+
+  it('raises iterativeMaterialCurrencyOff, critical only when every option of a material is currency', () => {
+    const mixed = [material(componentOption('coal'), currencyOption('gp'))];
+    assert.deepEqual(severities(materialIssues(mixed, { currency: false })), [
+      ['iterativeMaterialCurrencyOff', 'warning'],
+    ]);
+    const onlyCurrency = [mixed[0], { id: 'flux', options: [currencyOption('gp')] }];
+    assert.deepEqual(severities(materialIssues(onlyCurrency, { currency: false })), [
+      ['iterativeMaterialCurrencyOff', 'critical'],
+    ]);
+    assert.deepEqual(materialIssues(onlyCurrency, { currency: true }), []);
+  });
+
+  it('refuses a new start whenever a step allows the action, and not otherwise', () => {
+    const library = clone(LIBRARY);
+    library.actions[0].materials = [material(componentOption('gone'))];
+    library.actions.push({
+      id: 'idle',
+      label: 'Idle',
+      materials: [material(currencyOption('gp'))],
+    });
+    const sys = { ...system({ library }), components: COMPONENTS };
+    const recipe = new Recipe(clone(RECIPE));
+    const issues = evaluateIterativeReadiness(sys, [recipe], { currencyUnits: UNITS });
+    const blockers = iterativeStartBlockers(issues, recipe, sys);
+    assert.deepEqual(
+      blockers.map((issue) => `${issue.code}@${issue.entityId}`),
+      ['iterativeUnknownMaterial@stoke'],
+      'idle, which no step allows, blocks nothing however critical'
+    );
+    assert.ok(
+      issues.some(
+        (issue) => issue.code === 'iterativeMaterialCurrencyOff' && issue.entityId === 'idle'
+      )
+    );
+  });
+
+  it('leaves a material that does not parse to iterativeInvalidEntry alone', () => {
+    const issues = materialIssues([
+      { id: 'fuel', options: [{ id: 'bad', match: { type: 'component' } }] },
+    ]);
+    assert.deepEqual(issues, []);
   });
 });

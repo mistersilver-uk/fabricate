@@ -241,6 +241,13 @@ For systems in `alchemy` mode:
 4. Active workpieces are unaffected.
 5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Crafting Action created later whose derived id equals it satisfies every reference that still names it.
 
+### Delete Component and Action Materials
+
+1. Deleting a component runs the cascade of `data-models/spec.md` § Component scope requirement 5, which does not rewrite a Crafting Action's material options.
+2. Deletion is WARNED, not BLOCKED.
+   Each remaining option raises the blocking `iterativeUnknownMaterial` on its action, never `blocks: 'system'`.
+3. An active workpiece's attempt whose material can then be covered only through that option refuses `material-unavailable`.
+
 ## Clean-up Rules
 
 ### Runs Clean-up

@@ -51,6 +51,15 @@ function iterativeLibrary() {
         },
         costs: [{ id: 'stoke', counterId: 'ember', amount: '1', needsEnough: true }],
         check: 'roll',
+        materials: [
+          {
+            id: 'fuel',
+            options: [
+              { id: 'ember', quantity: 2, match: { type: 'component', componentId: 'ember' } },
+              { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } },
+            ],
+          },
+        ],
         effects: [
           {
             id: 'shape',

@@ -7,6 +7,8 @@
 
 import { isPlainObject } from '../utils/scalars.js';
 
+import { rewriteIterativeMaterialReferences } from './iterativeMaterialReferences.js';
+
 /**
  * Every leaf position the walk rewrites, with array indices collapsed to `[]`. A HAND-MAINTAINED
  * MIRROR, guarded both ways by `tests/world-scope-reference-walk.test.js` against a corpus built by
@@ -27,6 +29,7 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'systems[].tools[].repairRequirements[].options[].match.componentId',
   'systems[].tools[].repairRequirements[].options[].alternatives[].componentId',
   'systems[].tools[].repairRequirements[].options[].alternatives[].match.componentId',
+  'systems[].iterative.actions[].materials[].options[].match.componentId',
   // --- recipes[] ---
   'recipes[].toolIds[]',
   'recipes[].ingredientSets[].toolIds[]',
@@ -425,6 +428,7 @@ export function rewriteSystemReferences(
   for (const tool of arrayOf(system.tools)) {
     rewriteToolReferences(tool, { remapComponent, remapEssence });
   }
+  rewriteIterativeMaterialReferences(system, remapComponent);
 }
 
 /**

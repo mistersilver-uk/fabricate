@@ -10,6 +10,7 @@
 
 import { randomBase36 } from '../utils/randomId.js';
 
+import { reportIterativeMaterialReferences } from './iterativeMaterialReferences.js';
 import { sourceReferencesOf, toolSourceReferences } from './worldScopeEntityGrouping.js';
 import {
   keyedRemapper,
@@ -677,7 +678,13 @@ function collectBrokenInternalReferences(payload, out) {
       reportIngredientRef(catalyst, component, 'component');
   }
 
-  // Essence `sourceComponentId`, falling back to the legacy `associatedSystemItemId`.
+  reportEssenceSourceLinks(system, componentIds, push);
+  reportIterativeMaterialReferences(system, componentIds, push);
+  reportRecipeItemLinks(payload, { recipeIds, recipeItemIds }, push);
+}
+
+/** Essence `sourceComponentId`, falling back to the legacy `associatedSystemItemId`. */
+function reportEssenceSourceLinks(system, componentIds, push) {
   // ratchet-exempt(world-scope): import
   for (const def of arrayOf(system.essenceDefinitions)) {
     const sourceComponentId = def?.sourceComponentId ?? def?.associatedSystemItemId;
@@ -685,8 +692,6 @@ function collectBrokenInternalReferences(payload, out) {
       push(REFERENCE_KINDS.COMPONENT_LINK, 'essence', def, sourceComponentId);
     }
   }
-
-  reportRecipeItemLinks(payload, { recipeIds, recipeItemIds }, push);
 }
 
 /** Book-to-recipe links in both directions, reported where either end is absent. */

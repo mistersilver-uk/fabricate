@@ -153,6 +153,13 @@ describe('the start readiness gate', () => {
       world.system.iterative = { ...forgeLibrary(), version: 99 };
       return 'iterativeVersionUnsupported';
     },
+    'a material naming a deleted component': (world) => {
+      const match = { type: 'component', componentId: 'deleted' };
+      world.system.iterative.actions[0].materials = [
+        { id: 'fuel', options: [{ id: 'coal', quantity: 1, match }] },
+      ];
+      return 'iterativeUnknownMaterial';
+    },
   };
   for (const [name, arrange] of Object.entries(cases)) {
     it(`refuses ${name} with nothing spent and no run`, async () => {
