@@ -1,0 +1,129 @@
+/**
+ * A GM realm and a player realm, each composed through `createJournalCommandsForFabricate` and the
+ * default `createJournalAuthorityForFabricate`, joined by a socket relay. Each realm reads its own
+ * `game` from an AsyncLocalStorage, so the GM's command runs as the GM while the player waits.
+ * `startVersionedRun` stands in for the crafting engine the GM's `start` operation calls.
+ */
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOperations.js';
+import { JOURNAL_RUN_SOCKET_KIND } from '../../src/systems/journalRunCommands.js';
+import { installUpdateSemantics, makeGetFlag } from '../view-lab/world/labFlags.js';
+
+const GLOBALS = ['game', 'foundry', 'Hooks', 'fromUuid', 'ui'];
+
+/** The run-authority JournalEntry whose fixed-id claim page the Foundry adapter creates. */
+function authorityLedger() {
+  const pages = new Map();
+  const ledger = installUpdateSemantics({
+    id: 'ledger',
+    flags: { fabricate: { journalRunAuthorityLedger: true } },
+    pages,
+  });
+  ledger.getFlag = makeGetFlag(ledger);
+  ledger.createEmbeddedDocuments = async (_type, sources) =>
+    sources
+      .filter((source) => !pages.has(source._id))
+      .map((source) => {
+        const page = Object.assign(structuredClone(source), { id: source._id });
+        page.getFlag = makeGetFlag(page);
+        pages.set(page.id, page);
+        return page;
+      });
+  ledger.deleteEmbeddedDocuments = async (_type, ids) =>
+    ids.map((id) => [id, pages.get(id)]).flatMap(([id, page]) => (pages.delete(id) ? [page] : []));
+  return ledger;
+}
+
+function installGlobals(values) {
+  const saved = GLOBALS.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  for (const [key, descriptor] of Object.entries(values)) {
+    const writable = Object.hasOwn(descriptor, 'value');
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      ...descriptor,
+      ...(writable && { writable }),
+    });
+  }
+  return () => {
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  };
+}
+
+/**
+ * @returns {{traffic: Array, notices: Array, start: Function, handled: Function, restore: Function}}
+ *   `traffic` lists each GM message as `[kind, acceptedByPlayer]`; `start()` sends the player's
+ *   `start` command; `handled()` resolves once the GM has answered it.
+ */
+export function bootstrapJournalRealms({ startVersionedRun }) {
+  const store = new AsyncLocalStorage();
+  const player = { id: 'player', isGM: false };
+  const gm = { id: 'gm', isGM: true };
+  const users = { activeGM: gm, get: (id) => [player, gm].find((user) => user.id === id) ?? null };
+  const actor = {
+    uuid: 'Actor.a',
+    id: 'a',
+    testUserPermission: (user, level) => level === 'OWNER' && user?.id === player.id,
+  };
+  const traffic = [];
+  const notices = [];
+  const services = {};
+  let handled = Promise.resolve(null);
+  const socket = {
+    emit(_channel, message) {
+      const senderId = (store.getStore() ?? realms.player).user.id;
+      if (message.kind === JOURNAL_RUN_SOCKET_KIND.REQUEST) {
+        handled = store.run(realms.gm, () => services.gm.handleSocketMessage(message, senderId));
+        return;
+      }
+      const accepted = store.run(realms.player, () =>
+        services.player.acceptReply(message, senderId)
+      );
+      traffic.push([message.kind, accepted]);
+    },
+  };
+  const i18n = { localize: (key) => key };
+  const realms = {
+    player: { user: player, users, socket, i18n, journal: [] },
+    gm: { user: gm, users, socket, i18n, journal: [authorityLedger()] },
+  };
+  let ids = 0;
+  const notify = (level) => (text) => {
+    notices.push([level, text]);
+  };
+  const restore = installGlobals({
+    game: { get: () => store.getStore() ?? realms.player },
+    foundry: { value: { utils: { randomID: () => `id-${++ids}` } } },
+    Hooks: { value: { callAll: () => true } },
+    fromUuid: { value: async (uuid) => (uuid === actor.uuid ? actor : null) },
+    ui: { value: { notifications: { info: notify('info'), warn: notify('warn') } } },
+  });
+  services.player = createJournalCommandsForFabricate({
+    craftingEngine: { installVersionedRunAuthority: () => {} },
+  });
+  // Composed last, so the run-write progress sink is the GM's, as on the GM's own client.
+  const nothingToReconstruct = { reconstructVersionedExecutions: async () => ({ success: true }) };
+  const gmFabricate = {
+    craftingEngine: { installVersionedRunAuthority: () => {}, startVersionedRun },
+    craftingRunManager: nothingToReconstruct,
+    gatheringRunManager: nothingToReconstruct,
+  };
+  services.gm = store.run(realms.gm, () => createJournalCommandsForFabricate(gmFabricate));
+  gmFabricate.journalRunCommands = services.gm;
+  const start = () =>
+    services.player.executeJournalRunCommand(
+      {
+        actorUuid: actor.uuid,
+        runType: 'crafting',
+        runId: '',
+        expectedRevision: 0,
+        action: 'start',
+        payload: { recipeId: 'recipe-1' },
+      },
+      { interactive: false }
+    );
+  return { traffic, notices, start, handled: () => handled, restore };
+}

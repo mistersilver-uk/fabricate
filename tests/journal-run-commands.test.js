@@ -9,6 +9,11 @@ import { publicAdvantageOffer } from '../src/systems/checkAdvantage.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import {
+  createJournalEffectSequence,
+  setJournalWriteProgressSink,
+} from '../src/systems/journalEffectSequence.js';
+import { JOURNAL_RUN_PROGRESS_INTERVAL_MS } from '../src/systems/journalRunReplyWaiter.js';
 import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
 import { resolveRunRecipe, snapshotRunTerms } from '../src/systems/runTerms.js';
 import { engineWithStationPresence } from '../src/systems/stationPresence.js';
@@ -23,6 +28,7 @@ import {
 } from '../src/bootstrap/journalOperations.js';
 import { createJournalRunAuthority } from '../src/systems/journalRunAuthority.js';
 import { evaluatePreparedRunCheck } from '../src/systems/checkRoll.js';
+import { bootstrapJournalRealms } from './helpers/bootstrapJournalRealms.js';
 import { installCountDice } from './helpers/countEngineDice.js';
 import { preparedCountCheck } from './helpers/countFixtures.js';
 import { mergeHistoryFlag } from './helpers/journal-fixtures.js';
@@ -31,6 +37,7 @@ import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority
 import { UNDER_DATA } from './helpers/checkEvidenceFixtures.js';
 
 import {
+  JOURNAL_RUN_COMMAND_TIMEOUT_MS,
   JOURNAL_RUN_SOCKET_KIND,
   createJournalExecutionReconstructor,
   createManagerMutation,
@@ -1867,6 +1874,7 @@ describe('journal run command protocol', () => {
         assert.deepEqual(response, { success: false, reason: 'roll-unavailable', message }, runType);
       }
     } finally {
+      setJournalWriteProgressSink(null);
       setGatheringEngine(null);
       Object.assign(globalThis, { game, foundry, Hooks, fromUuid });
     }
@@ -3152,6 +3160,7 @@ describe('journal run liveness progress and late replies', () => {
 
   it('emits progress on claim and on the interval, to the sender only, and never after the reply', async () => {
     setup();
+    const cleared = mock.method(globalThis, 'clearInterval');
     try {
       const holder = {};
       const gm = heldGm(holder);
@@ -3168,9 +3177,11 @@ describe('journal run liveness progress and late replies', () => {
       gm.release();
       const reply = await handled;
       assert.equal(harness.emitted.at(-1), reply);
-      mock.timers.tick(20000);
+      mock.timers.tick(20_000);
       assert.equal(harness.emitted.length, 3, 'nothing is emitted after the reply');
+      assert.equal(cleared.mock.calls.filter((call) => call.arguments[0] != null).length, 1);
     } finally {
+      cleared.mock.restore();
       mock.timers.reset();
     }
   });
@@ -3212,7 +3223,7 @@ describe('journal run liveness progress and late replies', () => {
         authority: { availability: () => ({ available: true }), run: async () => ({ success: false, reason: 'claim-held' }) },
       });
       assert.equal(await harness.service.handleSocketMessage(socketRequest(), 'player'), null);
-      mock.timers.tick(20000);
+      mock.timers.tick(20_000);
       assert.deepEqual(harness.emitted, []);
     } finally {
       mock.timers.reset();
@@ -3222,7 +3233,7 @@ describe('journal run liveness progress and late replies', () => {
   it('accepts progress only under the attested GM, recipient and session', async () => {
     setup();
     try {
-      const { service, emitted } = commandHarness({ timeoutMs: 15000 });
+      const { service, emitted } = commandHarness({ timeoutMs: 15_000 });
       const outcome = service.executeJournalRunCommand(command);
       let settled = null;
       outcome.then((value) => { settled = value; });
@@ -3234,9 +3245,10 @@ describe('journal run liveness progress and late replies', () => {
         [{ ...good, sessionId: 'elsewhere' }, 'gm'],
         [{ ...good, requestId: 'unknown' }, 'gm'],
       ]) {
-        mock.timers.tick(10000);
+        mock.timers.tick(3000);
         assert.equal(service.acceptReply(payload, sender), false);
       }
+      mock.timers.tick(3000);
       await flush();
       assert.deepEqual(settled, { success: false, reason: 'command-timeout' });
       assert.equal(service.acceptReply(good, 'gm'), false, 'a timed-out request is not revived');
@@ -3250,11 +3262,14 @@ describe('journal run liveness progress and late replies', () => {
     try {
       const late = [];
       const { service, emitted } = commandHarness({
-        timeoutMs: 15000, onLateReply: (cmd, response) => late.push([cmd.action, response]),
+        timeoutMs: 15_000,
+        onLateReply: (cmd, response) => {
+          late.push([cmd.action, response]);
+        },
       });
       const outcome = service.executeJournalRunCommand(command);
       const { requestId, sessionId } = emitted[0];
-      mock.timers.tick(15000);
+      mock.timers.tick(15_000);
       assert.equal((await outcome).reason, 'command-timeout');
       const reply = {
         kind: JOURNAL_RUN_SOCKET_KIND.REPLY, recipientId: 'player', sessionId, requestId, ...command,
@@ -3267,9 +3282,10 @@ describe('journal run liveness progress and late replies', () => {
 
       const check = service.executeJournalRunCommand(command);
       const second = emitted.at(-1);
-      mock.timers.tick(15000);
+      mock.timers.tick(15_000);
       await check;
-      service.acceptReply({ ...reply, requestId: second.requestId, response: { checkRequired: true } }, 'gm');
+      const checkReply = { ...reply, requestId: second.requestId, response: { checkRequired: true } };
+      assert.equal(service.acceptReply(checkReply, 'gm'), true, 'a late check is consumed silently');
       assert.equal(late.length, 1);
     } finally {
       mock.timers.reset();
@@ -3277,17 +3293,69 @@ describe('journal run liveness progress and late replies', () => {
   });
 });
 
+describe('the bootstrap composition relays liveness between a GM and a player realm', () => {
+  const { PROGRESS, REPLY } = JOURNAL_RUN_SOCKET_KIND;
+  const compose = (t, duringStart) => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    const realms = bootstrapJournalRealms({
+      startVersionedRun: async ({ requestId }) => {
+        await duringStart(requestId, realms);
+        return { success: true, runId: 'run-1', status: 'waiting', runRevision: 1 };
+      },
+    });
+    t.after(() => {
+      setJournalWriteProgressSink(null);
+      realms.restore();
+      mock.timers.reset();
+    });
+    return realms;
+  };
+
+  it('relays the progress the GM reports on its claim to the waiting player', async (t) => {
+    let atStart;
+    const realms = compose(t, async () => {
+      atStart = [...realms.traffic];
+    });
+    const reply = await realms.start();
+    assert.deepEqual(atStart, [[PROGRESS, true]]);
+    assert.equal(reply.success, true);
+    assert.deepEqual(realms.traffic.at(-1), [REPLY, true]);
+  });
+
+  it('relays a landed run write as progress once the interval has passed', async (t) => {
+    const realms = compose(t, async (requestId) => {
+      const persist = async () => ({ executionJournal: { requestId } });
+      const write = () => createJournalEffectSequence({ persist }).commit({});
+      await write();
+      mock.timers.tick(JOURNAL_RUN_PROGRESS_INTERVAL_MS);
+      await write();
+    });
+    await realms.start();
+    assert.deepEqual(realms.traffic, [[PROGRESS, true], [PROGRESS, true], [REPLY, true]]);
+  });
+
+  it('tells the player a reply that outlived the wait was applied', async (t) => {
+    const realms = compose(t, async () => {
+      mock.timers.tick(JOURNAL_RUN_COMMAND_TIMEOUT_MS);
+    });
+    assert.equal((await realms.start()).reason, 'command-timeout');
+    await realms.handled();
+    assert.deepEqual(realms.traffic.at(-1), [REPLY, true]);
+    assert.deepEqual(realms.notices, [['info', 'FABRICATE.App.Journal.LateReplyApplied']]);
+  });
+});
+
 describe('journalLateReplyNotifier', () => {
   const stage = (localize = (key) => key) => {
     const calls = [];
     const saved = { ui: globalThis.ui, game: globalThis.game };
-    globalThis.ui = {
-      notifications: {
-        info: (text) => calls.push(['info', text]),
-        warn: (text) => calls.push(['warn', text]),
-      },
+    const record = (level) => (text) => {
+      calls.push([level, text]);
     };
-    globalThis.game = { i18n: { localize } };
+    Object.assign(globalThis, {
+      ui: { notifications: { info: record('info'), warn: record('warn') } },
+      game: { i18n: { localize } },
+    });
     return { calls, restore: () => Object.assign(globalThis, saved) };
   };
 
@@ -3295,7 +3363,9 @@ describe('journalLateReplyNotifier', () => {
     const { calls, restore } = stage();
     const posted = [];
     try {
-      await journalLateReplyNotifier((handoff) => posted.push(handoff))(
+      await journalLateReplyNotifier((handoff) => {
+        posted.push(handoff);
+      })(
         { action: 'execute' },
         { success: true, rollHandoff: { id: 'roll' } }
       );
