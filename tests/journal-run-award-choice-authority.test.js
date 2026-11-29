@@ -13,6 +13,7 @@ import { JOURNAL_RUN_REQUEST_RETENTION_MS } from '../src/systems/journalRunLedge
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import { craftWithGroup, interrupt, pickGroup } from './helpers/choiceGroupWorld.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 const GM = Object.freeze({ id: 'gm', isGM: true });
@@ -123,7 +124,7 @@ function projected(world) {
 }
 
 const atEffect = (effectId) => (transition) =>
-  transition.type === 'effectApplying' && transition.effectId === effectId;
+  hasJournalStep(transition, 'effectApplying', effectId);
 
 test('1773 PR4: a settle interrupted before it applied anything is reconciled into a fresh settle, from a reloaded page', async () => {
   const outcome = await craftWithGroup(pickGroup(), {

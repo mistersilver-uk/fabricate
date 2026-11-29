@@ -16,15 +16,28 @@ export class GatheringDocumentActor extends FakeActor {
     super(name, { ownerIds });
     this.documentName = 'Actor';
     this.items = [];
+    /** Every embedded create and update call, in order, for call-count assertions. */
+    this.itemCalls = [];
   }
 
-  async createEmbeddedDocuments(_type, data) {
-    return data.map((source) => this.items[this.items.push(embeddedItem(this, source)) - 1]);
+  async createEmbeddedDocuments(_type, data, { keepId = false } = {}) {
+    this.itemCalls.push({ call: 'create', count: data.length });
+    return data.map(
+      (source) => this.items[this.items.push(embeddedItem(this, source, keepId)) - 1]
+    );
+  }
+
+  /** The batched stack write: each `{ _id, ...patch }` updates the owned Item with that id. */
+  async updateEmbeddedDocuments(_type, updates) {
+    this.itemCalls.push({ call: 'update', count: updates.length });
+    return Promise.all(
+      updates.map(({ _id, ...patch }) => this.items.find((item) => item.id === _id)?.update(patch))
+    );
   }
 }
 
-function embeddedItem(actor, source) {
-  const id = `item-${actor.items.length}`;
+function embeddedItem(actor, source, keepId = false) {
+  const id = keepId && source._id ? source._id : `item-${actor.items.length}`;
   return {
     ...structuredClone(source),
     id,
@@ -240,6 +253,14 @@ export async function runRealGatheringAttempt({
     getActors: () => [actor],
   });
   recordRunManagerCalls(runManager, runManagerCalls, stageJournal);
+  // Every actor flag write, in order: each is one whole-container round trip on a hosted server.
+  const flagWrites = [];
+  const writeFlag = actor.setFlag.bind(actor);
+  actor.setFlag = (namespace, key, value) => {
+    flagWrites.push(`${namespace}.${key}`);
+    return writeFlag(namespace, key, value);
+  };
+  let flagWritesAtStart = 0;
   try {
     globalThis.game = {
       user: viewer,
@@ -303,6 +324,7 @@ export async function runRealGatheringAttempt({
     let maturedResult;
     try {
       response = versioned ? await engine.startVersionedRun(args) : await engine.startAttempt(args);
+      flagWritesAtStart = flagWrites.length;
       if (matureWorldTime != null) {
         now = matureWorldTime;
         if (typeof beforeMature === 'function')
@@ -351,6 +373,9 @@ export async function runRealGatheringAttempt({
       publications,
       stageJournal,
       runManagerCalls,
+      flagWrites,
+      flagWritesAtStart,
+      engine,
       history: fresh.getRunHistory(actor),
       record: fresh.getRunHistory(actor)[0],
       project: ({ projectionViewer = viewer, ...builder } = {}) =>

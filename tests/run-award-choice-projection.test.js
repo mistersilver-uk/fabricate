@@ -19,6 +19,7 @@ import {
   pickGroup,
   unclaimableGroup,
 } from './helpers/choiceGroupWorld.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 /**
  * The listing `journalFacade` builds, wiring the engine's own claimability, for `viewer`, with the
@@ -158,7 +159,7 @@ test('1773 PR4 hand-off 4: an interrupted settle surfaces as recovery and may be
       interrupt(
         world.manager,
         (transition) =>
-          transition.type === 'effectApplied' && transition.effectId === 'award-choice'
+          hasJournalStep(transition, 'effectApplied', 'award-choice')
       );
       await assert.rejects(world.settle(['coin']));
       return { built: listing(world) };

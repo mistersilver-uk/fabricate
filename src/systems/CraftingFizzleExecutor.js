@@ -1,6 +1,7 @@
 import { cloneJson } from '../utils/scalars.js';
 
 import { CraftingLifecycleExecutionError } from './CraftingLifecycleExecutor.js';
+import { createJournalEffectSequence } from './journalEffectSequence.js';
 import { getCommittedExecutionOutcome, observeExecutionJournal } from './runExecutionJournal.js';
 
 /**
@@ -39,10 +40,13 @@ export class CraftingFizzleExecutor {
     }
     const resolvedEffects = typeof effects === 'function' ? await effects({ trusted }) : effects;
     const normalized = normalizeEffects(resolvedEffects);
-    let run = await this.runManager.planVersionedFizzle(actor, {
+    // A fresh plan carries its first effect's `applying`; nothing fallible sits between them.
+    const beginFirstEffect = !existing;
+    const run = await this.runManager.planVersionedFizzle(actor, {
       ...details,
       operationId: trusted.operationId,
       requestId,
+      beginFirstEffect,
       effects: normalized.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
     });
     const committed = getCommittedExecutionOutcome(run.executionJournal, requestId);
@@ -54,9 +58,10 @@ export class CraftingFizzleExecutor {
         'OPERATION_MISMATCH'
       );
     }
+    const carried = beginFirstEffect && isFreshlyBegun(observed);
     if (
       observed.status === 'recoveryRequired' ||
-      observed.effects.some((effect) => effect.phase === 'applying')
+      (!carried && observed.effects.some((effect) => effect.phase === 'applying'))
     ) {
       await this._recover(actor, run);
       throw executionError('The alchemy fizzle requires recovery', 'RECOVERY_REQUIRED');
@@ -67,15 +72,39 @@ export class CraftingFizzleExecutor {
         .filter((effect) => effect.phase === 'applied')
         .map((effect) => [effect.effectId, effect.receipt])
     );
+    return this._runEffects({ actor, run, trusted, normalized, receipts, outcome, carried });
+  }
+
+  /** Apply the effects not yet applied, each receipt riding with the next write. */
+  async _runEffects({ actor, run: planned, trusted, normalized, receipts, outcome, carried }) {
+    let run = planned;
+    let rereadBeforeWrite = false;
+    const sequence = createJournalEffectSequence({
+      persist: async (transitions) => {
+        if (rereadBeforeWrite) run = this._current(actor, run.id);
+        rereadBeforeWrite = false;
+        run = await this._transition(
+          actor,
+          run,
+          transitions.length === 1 ? transitions[0] : transitions
+        );
+        return run;
+      },
+      recoveryError: (effectId, cause) =>
+        new CraftingLifecycleExecutionError(
+          `Alchemy fizzle effect "${effectId}" receipt could not be persisted`,
+          'RECOVERY_REQUIRED',
+          cause
+        ),
+    });
+    let first = carried;
     for (const effect of normalized) {
       const persisted = observeExecutionJournal(run.executionJournal).effects.find(
         (entry) => entry.effectId === effect.effectId
       );
       if (persisted?.phase === 'applied') continue;
-      run = await this._transition(actor, run, {
-        type: 'effectApplying',
-        effectId: effect.effectId,
-      });
+      if (first) first = false;
+      else await sequence.begin(effect.effectId);
       let receipt;
       try {
         receipt = await effect.apply({ actor, trusted, receipts: { ...receipts } });
@@ -88,24 +117,16 @@ export class CraftingFizzleExecutor {
         );
       }
       receipts[effect.effectId] = receipt ?? null;
-      run = this._current(actor, run.id);
-      try {
-        run = await this._transition(actor, run, {
-          type: 'effectApplied',
-          effectId: effect.effectId,
-          receipt: receipts[effect.effectId],
-        });
-      } catch (error) {
-        await this._recover(actor, run);
-        throw new CraftingLifecycleExecutionError(
-          `Alchemy fizzle effect "${effect.effectId}" receipt could not be persisted`,
-          'RECOVERY_REQUIRED',
-          error
-        );
-      }
+      rereadBeforeWrite = true;
+      sequence.applied(effect.effectId, receipts[effect.effectId]);
     }
-    const result = typeof outcome === 'function' ? await outcome({ receipts }) : outcome;
-    run = await this._transition(actor, run, { type: 'commit', outcome: result });
+    let result;
+    try {
+      result = typeof outcome === 'function' ? await outcome({ receipts }) : outcome;
+    } catch (error) {
+      throw await sequence.salvage(error);
+    }
+    await sequence.commit(result);
     return { run, outcome: result };
   }
 
@@ -148,6 +169,12 @@ export class CraftingFizzleExecutor {
       // The persisted applying phase still proves ambiguity when recovery persistence fails.
     }
   }
+}
+
+/** Whether only the first effect is `applying`, as a plan written with its first marker leaves it. */
+function isFreshlyBegun(observed) {
+  const [first, ...rest] = observed.effects;
+  return first?.phase === 'applying' && rest.every((effect) => effect.phase === 'planned');
 }
 
 function normalizeEffects(effects) {

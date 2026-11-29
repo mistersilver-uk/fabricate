@@ -4,6 +4,7 @@ import { incrementRunRevision, RunLifecycleError } from './runLifecycleState.js'
 
 const JOURNAL_STATUSES = new Set(['planned', 'committed', 'recoveryRequired']);
 const EFFECT_PHASES = new Set(['planned', 'applying', 'applied']);
+const BATCHABLE_TRANSITIONS = new Set(['plan', 'effectApplying', 'effectApplied', 'commit']);
 
 /** Invalid journal data or transition, identified by a stable `code`. */
 export class RunExecutionJournalError extends Error {
@@ -45,12 +46,38 @@ export function getCommittedExecutionOutcome(journal, requestId) {
  * Interrupted applying effects require recovery, never replay or observing-client reconstruction.
  * `abandonPlan` answers `null` for a plan no effect of which applied, discarding it.
  * Plans supply operation/request/revision/intent/effects; applying names an ID and applied adds a receipt.
+ * An ordered array applies each step in turn with the same validation and yields the final journal.
+ * Only `plan` (first), `effectApplying`, `effectApplied` and `commit` may share an array of more than
+ * one step; `abandonPlan`, `recoveryRequired` and `reconstructAfterReload` always travel alone.
  * @param {object|null} journal Null only when creating the first plan.
- * @param {object} [transition]
+ * @param {object|object[]} [transitions] One transition, or an ordered batch.
  * @returns {object} A new journal, not an atomic transaction or rollback instruction.
  * @throws {RunExecutionJournalError}
  */
-export function transitionExecutionJournal(journal, transition = {}) {
+export function transitionExecutionJournal(journal, transitions = {}) {
+  if (!Array.isArray(transitions)) return transitionOnce(journal, transitions);
+  assertBatchable(transitions);
+  let next = journal;
+  for (const transition of transitions) next = transitionOnce(next, transition);
+  return next;
+}
+
+function assertBatchable(transitions) {
+  if (transitions.length === 0) {
+    throw journalError('An empty transition batch is invalid', 'INVALID_JOURNAL_TRANSITION');
+  }
+  if (transitions.length === 1) return;
+  for (const [index, transition] of transitions.entries()) {
+    if (!BATCHABLE_TRANSITIONS.has(transition?.type) || (transition.type === 'plan' && index > 0)) {
+      throw journalError(
+        'This transition cannot be batched with others',
+        'INVALID_JOURNAL_TRANSITION'
+      );
+    }
+  }
+}
+
+function transitionOnce(journal, transition = {}) {
   if (transition.type === 'plan') return createPlan(journal, transition.plan);
 
   const current = normalizeJournal(journal);
@@ -76,23 +103,41 @@ export function transitionExecutionJournal(journal, transition = {}) {
 }
 
 /**
+ * The plan transition for run options, optionally carrying the first effect's `applying` marker so
+ * the plan and that marker persist in one write.
+ * @param {{executionPlan: object, beginFirstEffect?: boolean}} options
+ * @returns {object|object[]}
+ */
+export function planTransition({ executionPlan, beginFirstEffect = false }) {
+  const plan = { type: 'plan', plan: executionPlan };
+  const first = beginFirstEffect ? executionPlan?.effects?.[0]?.effectId : null;
+  return first ? [plan, { type: 'effectApplying', effectId: first }] : plan;
+}
+
+/** The first journal of a run: {@link planTransition} applied to no journal. */
+export function planExecutionJournal(options) {
+  return transitionExecutionJournal(null, planTransition(options));
+}
+
+/**
  * Validate a manager-owned versioned run, apply one evidence transition and persist its revision.
  * An identical journal is a no-op. A new plan must match the run's current revision.
  * @param {object|null} location Supplies `run`, `assertMutation` and async `persist`.
- * @param {object} transition See {@link transitionExecutionJournal}.
+ * @param {object|object[]} transitions See {@link transitionExecutionJournal}; a batch persists as
+ *   one write with one revision increment, and a leading `plan` is checked against the run revision.
  * @param {{expectedRevision?: number, journal?: string}} [options] `journal` is the run key the
  *   transition lands on: `executionJournal`, or the award choice's `awardChoiceJournal`.
  * @returns {Promise<object|null>} The run, or null when its location is absent.
  */
 export async function persistExecutionJournalTransition(
   location,
-  transition,
+  transitions,
   { journal = 'executionJournal', ...options } = {}
 ) {
   if (!location) return null;
   location.assertMutation({ ...options, currentOnly: true, allowExecutionJournal: true });
-  assertPlanRevision(location.run, transition);
-  const nextJournal = transitionExecutionJournal(location.run[journal], transition);
+  assertPlanRevision(location.run, Array.isArray(transitions) ? transitions[0] : transitions);
+  const nextJournal = transitionExecutionJournal(location.run[journal], transitions);
   if (
     nextJournal !== null &&
     JSON.stringify(nextJournal) === JSON.stringify(location.run[journal])

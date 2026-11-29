@@ -3428,7 +3428,9 @@ Paused runs retain their selections and completion preference and never mature t
 Resume reanchors readiness at the new world time plus the frozen remainder and accumulates paused duration.
 4. Manual and automatic execution refuse paused runs; cancellation remains available while paused.
 Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay.
-5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` afterward.
+5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` no later than the write that marks the next effect `applying` or commits the journal.
+Consecutive transitions with no world write and no fallible step between them are persisted as one write: the plan with the first effect's `applying` marker, one effect's receipt with the next effect's `applying` marker, and the last receipt with the commit.
+A no-op effect, whose seam is proven from state resolved before that write to write nothing, is recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
 A normal observing-client refresh during live execution does not itself trigger recovery.
@@ -3436,6 +3438,7 @@ Committed requests return their recorded outcome.
 A resumed versioned crafting stage rebuilds its Tool pairs from the plan in Tool order: each planned Tool item pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the virtual station Tool (§ Session-Scoped Active Canvas Tool).
 Until the Tool effect is applied, a missing or unmatched planned item refuses the resume with `STAGE_RECONSTRUCTION_FAILED`, rather than lending its usage or breakage to another Tool; once applied, the replay from the receipt does not refuse.
 7. Gathering persists its terminal record with the planned execution journal before effects and updates receipts in that same history record by run ID.
+That planned journal may already carry its first effect's `applying` marker.
 It does not delay terminal history until effects finish.
 8. Intent, effect plans, receipts and outcomes retain existing secret and blind-run redaction.
 Authority request deduplication and safe prepare-token metadata live in the GM-owned authority ledger; the run record retains effect evidence.
@@ -4765,7 +4768,7 @@ The spend payload is the read payload plus `dice`, the dice bought for this roll
 The spend macro returns a truthy value once it has deducted.
 A falsy result or a throw aborts that roll before its main dice (`spendRefused`).
 Whatever the macro already changed stands, and Fabricate never refunds or retries.
-On a prepared check it must settle within the 15-second command budget; the executor itself enforces no timeout.
+On a prepared check it must settle within the caller's maximum wait for a reply (_Authority Ledger and Recovery Boundary_); the executor itself enforces no timeout.
 
 ### Crafting Check Macro Contract (Removed in 1.8.0)
 

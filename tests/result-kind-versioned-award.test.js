@@ -8,6 +8,7 @@ import test from 'node:test';
 
 import { rewardableCrafter as rewardable } from './helpers/companionRewardWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 const rewards = (recipeId) => [
   { id: 'coin', kind: 'currency', unit: 'gp', quantity: 2, label: 'Fee', reason: 'For the work' },
@@ -103,7 +104,7 @@ test('1773 V&A 14: a resume after award-results applied hydrates the plan and aw
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'award-rewards') {
+        if (hasJournalStep(args[2], 'effectApplying', 'award-rewards')) {
           throw new Error('stopped between effects');
         }
         return update(...args);
@@ -126,7 +127,7 @@ test('1773 V&A 3: an interrupted award-rewards requires recovery and is never re
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplied' && args[2].effectId === 'award-rewards') {
+        if (hasJournalStep(args[2], 'effectApplied', 'award-rewards')) {
           throw new Error('receipt lost');
         }
         return update(...args);
@@ -171,7 +172,7 @@ test('1773 V&A 14: a resume after award-rewards applied credits nothing again an
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'finalize-stage') {
+        if (hasJournalStep(args[2], 'effectApplying', 'finalize-stage')) {
           throw new Error('stopped before finalizing');
         }
         return update(...args);
@@ -197,7 +198,7 @@ test('1773 V&A 14: a component-only journal planned as before resumes without a 
       const runs = manager();
       const update = runs.updateExecutionJournal.bind(runs);
       runs.updateExecutionJournal = async (...args) => {
-        if (args[2].type === 'effectApplying' && args[2].effectId === 'award-results') {
+        if (hasJournalStep(args[2], 'effectApplying', 'award-results')) {
           throw new Error('stopped before awarding');
         }
         return update(...args);

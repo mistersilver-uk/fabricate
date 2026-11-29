@@ -9,7 +9,7 @@ import { findRunLocation, RunContainerManagerBase } from './runContainerStore.js
 import {
   observeExecutionJournal,
   persistExecutionJournalTransition,
-  transitionExecutionJournal,
+  planExecutionJournal,
 } from './runExecutionJournal.js';
 import {
   historyEvidenceFields,
@@ -448,6 +448,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       componentSourceActorUuids = [],
       operationId,
       requestId,
+      beginFirstEffect = false,
       effects = [],
     } = {}
   ) {
@@ -479,9 +480,9 @@ export class CraftingRunManager extends RunContainerManagerBase {
       componentSourceActorUuids: [...componentSourceActorUuids],
       ...buildNewRunLifecycleFields({ lifecycleVersion: 1, completionMode: 'manual' }),
     };
-    entry.executionJournal = transitionExecutionJournal(undefined, {
-      type: 'plan',
-      plan: {
+    entry.executionJournal = planExecutionJournal({
+      beginFirstEffect,
+      executionPlan: {
         operationId,
         requestId,
         baseRunRevision: entry.runRevision,
@@ -489,8 +490,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
         effects,
       },
     });
-    container.history.unshift(entry);
-    container.history = trimRunHistory(container.history, HISTORY_LIMIT);
+    container.history = trimRunHistory([entry, ...container.history], HISTORY_LIMIT);
     await this._persist(actor, container);
     return entry;
   }
