@@ -2667,8 +2667,6 @@ export function registerGatheringCases() {
     const title = kind === 'task' ? 'Task' : 'Event';
     const storeOptions = {
       gatheringRealmsEnabled: true,
-      // The `downtime` destination below is experimental-gated (issue 1257).
-      experimentalFeaturesEnabled: true,
       [`confirmDiscardGathering${title}Result`]: outcome.action,
     };
     if (outcome.saveResult === false) {

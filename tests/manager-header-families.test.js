@@ -355,7 +355,7 @@ describe('the manager page header routes every view to one action family', () =>
     const shown = (advert) =>
       routeTokens().filter((view) => headerFor(view, advert).premiumIconsAdVisible);
     assert.deepEqual(shown(true), ['components', 'world-components']);
-    assert.deepEqual(shown(false), [], 'the advert shows beside an installed Premium surface');
+    assert.deepEqual(shown(false), [], 'the advert is hidden beside an installed Premium surface');
   });
 
   it('opens the world Component catalogue group for the advert alone', () => {

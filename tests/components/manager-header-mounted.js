@@ -286,7 +286,7 @@ async function mountCompanionDowntime() {
 const NEVER_SETTLES = () => new Promise(() => {});
 
 /** The advert needs no experimental setting, so its cases mount with it off. */
-const ADVERT_GATE_OPEN = Object.freeze({ experimentalFeaturesEnabled: false });
+const ADVERT_SETTING_OFF = Object.freeze({ experimentalFeaturesEnabled: false });
 const DISMISSED_WORLD = Object.freeze({
   getSetting: (key) => key === 'premiumIconsAdDismissed',
   setSetting: async () => {},
@@ -710,7 +710,7 @@ const CENSUS_STATES = {
   'Component Rules with the Premium crafting-icons advert leading its group': {
     view: 'components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       navButton('Component Rules').click();
       await settleHeader();
     },
@@ -719,7 +719,7 @@ const CENSUS_STATES = {
   'the world Component catalogue, whose group opens for the advert alone': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       await openWorldComponentCatalogue();
     },
     prove: () => hook('[data-premium-icons-ad]', 'the advert did not render'),
@@ -727,7 +727,7 @@ const CENSUS_STATES = {
   'the world Component catalogue with the gate on and the advert dismissed: no group': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN, DISMISSED_WORLD);
+      mountManager([], ADVERT_SETTING_OFF, DISMISSED_WORLD);
       await openWorldComponentCatalogue();
     },
     prove: () =>
@@ -2235,7 +2235,7 @@ const headerActions = () => target.querySelector('.manager-header-actions');
 /** Mount with the advert's gates open over `services`, on Component Rules. */
 async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
   useShippedLocalization();
-  mountManager([], ADVERT_GATE_OPEN, services, rootProps);
+  mountManager([], ADVERT_SETTING_OFF, services, rootProps);
   navButton('Component Rules').click();
   await settleHeader();
 }
@@ -2294,7 +2294,7 @@ function registerPremiumIconsAdCases() {
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN);
+    mountManager([], ADVERT_SETTING_OFF);
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
     const group = headerActions();
@@ -2322,7 +2322,7 @@ function registerPremiumIconsAdCases() {
   it('moves focus into the catalogue when the advert was alone in its group', async () => {
     const { services } = recordingSettings();
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN, services);
+    mountManager([], ADVERT_SETTING_OFF, services);
     await openWorldComponentCatalogue();
     advert().querySelector('[data-premium-icons-ad-dismiss]').click();
     await settleHeader();

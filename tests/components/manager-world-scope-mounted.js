@@ -320,8 +320,6 @@ export function registerWorldScopeCases() {
       props: {
         store: createStore(calls, {
           gatheringRealmsEnabled: true,
-          // The World nav's Downtime entry is experimental-gated (issue 1257).
-          experimentalFeaturesEnabled: true,
         }),
         services: { openCurrentAdmin: () => {} },
       },
@@ -334,10 +332,9 @@ export function registerWorldScopeCases() {
     assert.equal(world.querySelector('#manager-world-scope').textContent.trim(), 'every system');
     assert.deepEqual(
       Array.from(world.querySelectorAll('[data-world-nav-item]')).map((item) => item.id),
-      // Parties, Travel and Rules & Resources are all permanent World entries (issues 1182, 1278,
-      // 1282, 1311); Downtime is the experimental-gated one. Currency is no longer a top-level
-      // entry — it is the first destination inside the Rules & Resources group, beside the two
-      // character libraries.
+      // Parties, Travel, Rules & Resources and Downtime are all permanent World entries. Currency
+      // is no longer a top-level entry — it is the first destination inside the Rules & Resources
+      // group, beside the two character libraries.
       [
         // The four scoped-entity leaves (issue 1362), above Parties in the prototype's order.
         'manager-world-nav-component-catalogue',
