@@ -4,6 +4,9 @@
  * reads as one unit.
  */
 
+/** Fixed embedded-page ID used for arbitration, distinct from the claim's random `claimId`. */
+export const JOURNAL_RUN_CLAIM_PAGE_ID = 'FabRunAuthority1';
+
 /**
  * The server's copy of one ledger, in the one shape the operation store reads: never a cached
  * collection, and never a throw, so an unanswered read is only ever `unavailable`.
@@ -96,6 +99,16 @@ export function createFoundryLedgerReads(authoritativeEntries) {
       if (server === null) return null;
       // A ledger the server no longer has carries nothing left to lose.
       return server !== false && pageCount(server) !== 0;
+    },
+    /** One ledger's claim page as the SERVER holds it, `{present, claimId}`, or `null` unread. */
+    readServerClaim: async (ledgerId) => {
+      if (!ledgerId) return null;
+      const entry = await serverEntry(ledgerId);
+      if (entry === null) return null;
+      // A ledger the server no longer has holds no claim either: absent, not unreadable.
+      const page = entry ? (entry.pages?.get?.(JOURNAL_RUN_CLAIM_PAGE_ID) ?? null) : null;
+      if (!page) return { present: false, claimId: null };
+      return { present: true, claimId: page.getFlag?.('fabricate', 'journalRunClaimId') ?? null };
     },
   };
 }
