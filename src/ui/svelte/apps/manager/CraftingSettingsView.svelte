@@ -1,15 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Crafting > Settings: the system's recipe resolution mode, recipe visibility and salvage resolution
-  mode, in one column. Pressing a resolution mode stages it and draws the warning under the cards;
-  nothing is written until the warning's Save. Visibility applies each press at once, and salvage
-  keeps the store's own confirm.
+  Crafting > Settings: the system's recipe resolution mode, recipe visibility, salvage resolution
+  mode, its crafting check in an `iterative` system, and its features, in one column. Pressing a
+  resolution mode stages it and draws the warning under the cards; nothing is written until the
+  warning's Save. Visibility and the features apply each press at once, and salvage keeps the
+  store's own confirm.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `selectedSystem` | the projected system | `null` | Its `name`, `resolutionMode`, `salvageResolutionMode`, `visibilityMode` and `features`. |
-  | `settings` | `createCraftingSettingsRoute`'s model | — | The staged mode, its warning and Save, the run count and every write. |
+  | `settings` | `createCraftingSettingsRoute`'s model | — | The staged mode, its warning and Save, the run count, the recipes and routed check it reads, and every write. |
 
   Invariants:
   - A card the run refusal applies to states it while runs are active and stays pressable, so the
@@ -28,6 +29,8 @@
   import RadioCardGroup from '../../components/RadioCardGroup.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { localizeOptions, localizeOr } from '../../util/localizeOr.js';
+  import CraftingSettingsCheck from './crafting-settings/CraftingSettingsCheck.svelte';
+  import CraftingSettingsFeatures from './crafting-settings/CraftingSettingsFeatures.svelte';
   import ModeChangePanel from './crafting-settings/ModeChangePanel.svelte';
   import {
     alchemyVisibilityModeOptions,
@@ -43,6 +46,7 @@
   }
 
   const isAlchemy = $derived(selectedSystem?.resolutionMode === 'alchemy');
+  const salvageOff = $derived(selectedSystem?.features?.salvage !== true);
   const visibilityModeOptions = $derived(
     isAlchemy ? alchemyVisibilityModeOptions : craftingVisibilityModeOptions
   );
@@ -233,42 +237,64 @@
           />
         </section>
 
-        {#if selectedSystem.features?.salvage === true}
-          <section class="crafting-settings-section is-compact" data-crafting-salvage-section>
-            <div class="crafting-settings-section-head">
-              <i class="fas fa-recycle" aria-hidden="true"></i>
-              <h3 class="crafting-settings-section-title">
-                {text(
-                  'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
-                  'Salvage resolution mode'
-                )}
-              </h3>
-            </div>
-            <p class="crafting-settings-section-intro">
+        <section class="crafting-settings-section is-compact" data-crafting-salvage-section>
+          <div class="crafting-settings-section-head">
+            <i class="fas fa-recycle" aria-hidden="true"></i>
+            <h3 class="crafting-settings-section-title">
               {text(
-                'FABRICATE.Admin.Manager.Crafting.Settings.SalvageIntro',
-                'Choose how a salvage attempt is turned into returned components.'
-              )}
-            </p>
-            <RadioCardGroup
-              cardId="manager-crafting-salvage-resolution-mode"
-              legend={localizeOr(
                 'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
                 'Salvage resolution mode'
               )}
-              hint={localizeOr(
-                'FABRICATE.Admin.SystemSettings.SalvageResolutionModeHint',
-                'Salvage has one ingredient, so only progressive and routed-by-check apply. Components incompatible with the new salvage mode will have salvage disabled.'
+            </h3>
+          </div>
+          <p class="crafting-settings-section-intro">
+            {text(
+              'FABRICATE.Admin.Manager.Crafting.Settings.SalvageIntro',
+              'Choose how a salvage attempt is turned into returned components.'
+            )}
+          </p>
+          {#if salvageOff}
+            <p class="crafting-settings-section-intro" data-crafting-salvage-off>
+              {text(
+                'FABRICATE.Admin.Manager.Crafting.Settings.SalvageOff',
+                'Salvage is off for this system. Turn it on in Features to choose a mode.'
               )}
-              options={localizeOptions(salvageResolutionModeOptions)}
-              value={systemSalvageResolutionModeValue}
-              groupName="manager-crafting-salvage-resolution-mode"
-              data-crafting-salvage-resolution-mode
-              optionDataAttr="data-crafting-salvage-resolution-mode-option"
-              onChange={handleSalvageResolutionModeChange}
-            />
-          </section>
+            </p>
+          {/if}
+          <RadioCardGroup
+            cardId="manager-crafting-salvage-resolution-mode"
+            legend={localizeOr(
+              'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
+              'Salvage resolution mode'
+            )}
+            hint={localizeOr(
+              'FABRICATE.Admin.SystemSettings.SalvageResolutionModeHint',
+              'Salvage has one ingredient, so only progressive and routed-by-check apply. Components incompatible with the new salvage mode will have salvage disabled.'
+            )}
+            options={localizeOptions(salvageResolutionModeOptions)}
+            value={systemSalvageResolutionModeValue}
+            disabled={salvageOff}
+            groupName="manager-crafting-salvage-resolution-mode"
+            data-crafting-salvage-resolution-mode
+            optionDataAttr="data-crafting-salvage-resolution-mode-option"
+            onChange={handleSalvageResolutionModeChange}
+          />
+        </section>
+
+        {#if settings.saved === 'iterative'}
+          <CraftingSettingsCheck
+            routed={settings.routedCheck}
+            {text}
+            onOpenChecks={settings.openChecks}
+          />
         {/if}
+
+        <CraftingSettingsFeatures
+          {selectedSystem}
+          recipes={settings.recipes}
+          {text}
+          onToggle={settings.toggleFeature}
+        />
       </div>
     </div>
   </main>
@@ -291,31 +317,35 @@
     min-width: 0;
   }
 
-  .crafting-settings-section {
+  /* The section frame is shared with the Crafting check and Features sections, which are their own
+     components, so these rules reach into them from the page body. */
+  .crafting-settings-body :global(.crafting-settings-section) {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
   }
 
-  .crafting-settings-section:not(:last-child) {
+  .crafting-settings-body :global(.crafting-settings-section:not(:last-child)) {
     padding-bottom: var(--fab-space-5);
     border-bottom: 1px solid var(--fab-border);
   }
 
-  .crafting-settings-section-head {
+  .crafting-settings-body :global(.crafting-settings-section-head) {
     display: flex;
     align-items: center;
     gap: var(--fab-space-2);
     min-width: 0;
   }
 
-  .crafting-settings-section-head > i {
+  .crafting-settings-body :global(.crafting-settings-section-head > i) {
     color: var(--fab-accent);
     font-size: 0.85rem;
   }
 
-  .crafting-settings-section-title {
+  .crafting-settings-body :global(.crafting-settings-section-title) {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     font-family: var(--font-body, var(--font-primary, sans-serif));
     font-size: 1rem;
@@ -323,7 +353,7 @@
     color: var(--fab-text);
   }
 
-  .crafting-settings-section-intro {
+  .crafting-settings-body :global(.crafting-settings-section-intro) {
     margin: 0;
     font-size: 0.78rem;
     line-height: 1.55;

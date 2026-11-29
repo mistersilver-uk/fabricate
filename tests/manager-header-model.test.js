@@ -679,13 +679,34 @@ describe('headerModel', () => {
       headingVariant: 'default',
     });
     for (const view of Object.keys(ROUTES)) {
-      if (view === 'recipes') continue;
+      if (view === 'recipes' || view === 'crafting-settings') continue;
       assert.deepEqual(
         answersOf(openModel(view, { selectedSystem: iterativeSystem }).model),
         answersOf(openModel(view).model),
         `${view} says the same in an iterative system`
       );
     }
+  });
+
+  it('heads Crafting Settings in an iterative system with its lede alone', () => {
+    const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
+    const { model } = openModel('crafting-settings', { selectedSystem: iterativeSystem });
+    assert.deepEqual(answersOf(model), {
+      ...ROUTES['crafting-settings'],
+      subtitle: 'FABRICATE.Admin.Manager.Iterative.CraftingSettingsSubtitle',
+      headingVariant: 'default',
+    });
+    const copy = (resolutionMode) =>
+      iterativeHeaderCopy({
+        currentView: 'crafting-settings',
+        selectedSystem: { name: 'Ironworks', resolutionMode },
+        text: (key, fallback) => fallback,
+      });
+    assert.deepEqual(copy('iterative'), {
+      subtitle:
+        'How crafting resolves in Ironworks, who can see recipes, how salvage works, and which features it uses.',
+    });
+    assert.equal(copy('simple'), null, 'another mode keeps the shipped lede');
   });
 
   it('words the iterative Recipes lede with the system’s name', () => {

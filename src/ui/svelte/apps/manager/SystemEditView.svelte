@@ -23,6 +23,11 @@
   import { localize } from '../../util/foundryBridge.js';
   import SystemEditorTabs from './system/SystemEditorTabs.svelte';
   import SystemOverviewView from './SystemOverviewView.svelte';
+  import {
+    hasFeatureKey,
+    isMultiStepLocked,
+    SYSTEM_FEATURE_DEFINITIONS,
+  } from './systemFeatureDefinitions.js';
 
   let {
     selectedSystem = null,
@@ -170,73 +175,6 @@
     onDirtyChange(detailsDirty);
   });
 
-  const featureDefinitions = [
-    {
-      systemKey: 'gathering',
-      storeKey: 'gathering',
-      icon: 'fas fa-wheat-awn',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.Gathering',
-      fallback: 'Gathering',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.Gathering',
-      hintFallback: 'Shows gathering environments and player gathering flows for this system.',
-    },
-    {
-      systemKey: 'salvage',
-      storeKey: 'salvage',
-      icon: 'fas fa-recycle',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.Salvage',
-      fallback: 'Salvage',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.Salvage',
-      hintFallback:
-        'Enables component salvage and the salvage check configuration for this system.',
-    },
-    {
-      systemKey: 'essences',
-      storeKey: 'essences',
-      icon: 'fas fa-flask',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.Essences',
-      fallback: 'Essences',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.Essences',
-      hintFallback: 'Enables essence definitions and essence requirements.',
-    },
-    {
-      systemKey: 'multiStepRecipes',
-      storeKey: 'multiStepRecipes',
-      icon: 'fas fa-diagram-project',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.MultiStepRecipes',
-      fallback: 'Multi-step recipes',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.MultiStepRecipes',
-      hintFallback: 'Enables explicit recipe steps and step-level requirements.',
-    },
-    {
-      systemKey: 'propertyMacros',
-      storeKey: 'propertyMacros',
-      icon: 'fas fa-code',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.PropertyMacros',
-      fallback: 'Property macros',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.PropertyMacros',
-      hintFallback: 'Allows macro-backed component property behavior.',
-    },
-    {
-      systemKey: 'effectTransfer',
-      storeKey: 'effectTransfer',
-      icon: 'fas fa-wand-sparkles',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.EffectTransfer',
-      fallback: 'Effect transfer',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.EffectTransfer',
-      hintFallback: 'Allows crafted results to inherit effects from source components.',
-    },
-    {
-      systemKey: 'chatOutput',
-      storeKey: 'chatOutput',
-      icon: 'fas fa-comment',
-      labelKey: 'FABRICATE.Admin.Manager.Feature.ChatOutput',
-      fallback: 'Chat output',
-      hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.ChatOutput',
-      hintFallback: 'Posts a summary chat card after crafting and gathering attempts.',
-    },
-  ];
-
   // Refund-on-player-cancel is authored NEXT TO Time requirements (rendered after it)
   // and only applies to a TIMED craft — a player can only cancel an in-progress timed
   // run — so its toggle is disabled while Time requirements is off (issue 848 follow-up).
@@ -250,16 +188,13 @@
   const refundOnCancelEnabled = $derived(selectedSystem?.features?.refundOnPlayerCancel === true);
 
   const visibleFeatures = $derived(
-    featureDefinitions.filter((feature) => hasFeatureKey(selectedSystem, feature.systemKey))
+    SYSTEM_FEATURE_DEFINITIONS.filter((feature) => hasFeatureKey(selectedSystem, feature.systemKey))
   );
+  const multiStepLocked = $derived(isMultiStepLocked(selectedSystem));
 
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
-  }
-
-  function hasFeatureKey(system, featureKey) {
-    return Object.prototype.hasOwnProperty.call(system?.features || {}, featureKey);
   }
 
   function handleSubmit(event) {
@@ -370,24 +305,37 @@
                 </h3>
                 <div class="manager-toggle-list">
                   {#each visibleFeatures as feature (feature.systemKey)}
-                    <div class="manager-feature-tile" data-feature-key={feature.systemKey}>
+                    {@const on = selectedSystem.features?.[feature.systemKey] === true}
+                    {@const locked = feature.systemKey === 'multiStepRecipes' && multiStepLocked}
+                    {@const hintId = `manager-feature-hint-${feature.systemKey}`}
+                    <div
+                      class="manager-feature-tile"
+                      class:is-feature-disabled={locked}
+                      data-feature-key={feature.systemKey}
+                    >
                       <span
-                        class={`manager-feature-tile-icon ${selectedSystem.features?.[feature.systemKey] === true ? 'is-on' : 'is-off'}`}
+                        class={`manager-feature-tile-icon ${on ? 'is-on' : 'is-off'}`}
                         aria-hidden="true"><i class={feature.icon}></i></span
                       >
                       <div class="manager-feature-tile-body">
                         <div class="manager-feature-tile-head">
                           <strong>{text(feature.labelKey, feature.fallback)}</strong>
                           <StatusToggle
-                            on={selectedSystem.features?.[feature.systemKey] === true}
-                            label={selectedSystem.features?.[feature.systemKey] === true
+                            {on}
+                            label={on
                               ? text('FABRICATE.Admin.Manager.SystemEdit.FeatureOn', 'On')
                               : text('FABRICATE.Admin.Manager.SystemEdit.FeatureOff', 'Off')}
                             ariaLabel={text(feature.labelKey, feature.fallback)}
+                            unavailable={locked}
+                            aria-describedby={locked ? hintId : undefined}
                             onclick={() => handleToggleFeature(feature)}
                           />
                         </div>
-                        <small>{text(feature.hintKey, feature.hintFallback)}</small>
+                        <small id={hintId}
+                          >{locked
+                            ? text(feature.lockedHintKey, feature.lockedHintFallback)
+                            : text(feature.hintKey, feature.hintFallback)}</small
+                        >
                       </div>
                     </div>
                   {/each}

@@ -194,6 +194,11 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/UnsupportedLibraryNotice.svelte': 1 },
   ],
   [
+    "a composition of the InfoStrip member over the routed check's four facts, shared by the " +
+      "Crafting Action editor's Check card and Crafting Settings rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte': 1 },
+  ],
+  [
     'a composition of the Medallion member and two text runs, shared by the crafting ' +
       "detail's two award lists rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': 1 },

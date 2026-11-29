@@ -10,6 +10,10 @@ import { esc } from '../../presenters/htmlEscape.js';
 export const isMultiStepRecipe = (recipe) =>
   Array.isArray(recipe?.steps) && recipe.steps.length > 1;
 
+/** The recipes turning Multi-step off affects in `resolutionMode`: explicit steps in `iterative`. */
+export const multiStepDisableAffects = (resolutionMode) =>
+  resolutionMode === 'iterative' ? hasExplicitSteps : isMultiStepRecipe;
+
 function iterativeBody(recipes, localized) {
   const rows = recipes.map((recipe) => {
     const count = recipe.steps.length;
@@ -32,7 +36,7 @@ function iterativeBody(recipes, localized) {
 export async function confirmDisableMultiStep({ services, systemId }) {
   const system = services.getCraftingSystemManager?.()?.getSystem?.(systemId);
   const iterative = system?.resolutionMode === 'iterative';
-  const affected = iterative ? hasExplicitSteps : isMultiStepRecipe;
+  const affected = multiStepDisableAffects(system?.resolutionMode);
   const recipes = (
     services.getRecipeManager?.()?.getRecipes?.({ craftingSystemId: systemId }) ?? []
   ).filter(affected);

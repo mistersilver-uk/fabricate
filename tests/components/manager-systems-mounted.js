@@ -42,13 +42,8 @@ let target;
 
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
-const {
-  assertHeaderBackIsGhost,
-  craftingParent,
-  gatheringSubitem,
-  navButton,
-  runRowMenuCommand,
-} = queries;
+const { assertHeaderBackIsGhost, craftingParent, gatheringSubitem, navButton, runRowMenuCommand } =
+  queries;
 const { mountCurrencyEditor, mountSystemOverviewPage, mountSystemSettings } = createManagerMounts({
   queries,
   component: () => Component,
@@ -62,11 +57,8 @@ const { mountCurrencyEditor, mountSystemOverviewPage, mountSystemSettings } = cr
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
 export function registerSystemsCases() {
   before(async () => {
-    ({
-      Component,
-      SystemEditViewComponent,
-      CraftingSettingsViewComponent,
-    } = await managerComponents());
+    ({ Component, SystemEditViewComponent, CraftingSettingsViewComponent } =
+      await managerComponents());
   });
 
   afterEach(async () => {
@@ -80,7 +72,6 @@ export function registerSystemsCases() {
     await settleBetweenTests();
     assertNoTitledIconButton(titled);
   });
-
 
   function mountSystemEditView(props) {
     target = document.createElement('div');
@@ -201,6 +192,48 @@ export function registerSystemsCases() {
       timeTile.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING,
       'the refund tile is rendered AFTER the Time requirements tile'
     );
+  });
+
+  it('SystemEditView: Multi-step is Locked off under saved alchemy, and a press forwards nothing', async () => {
+    const toggles = [];
+    const mountIn = (resolutionMode) =>
+      mountSystemEditView({
+        selectedSystem: {
+          id: 'sys1',
+          name: 'System One',
+          resolutionMode,
+          features: { multiStepRecipes: false },
+        },
+        onToggleFeature: async (...args) => {
+          toggles.push(args);
+          return true;
+        },
+      });
+    mountIn('alchemy');
+    const tile = target.querySelector('[data-feature-key="multiStepRecipes"]');
+    const toggle = tile.querySelector('.fabricate-toggle');
+    assert.ok(tile.classList.contains('is-feature-disabled'), 'the tile is greyed');
+    assert.equal(toggle.disabled, false, 'never natively disabled, so it keeps focus');
+    assert.equal(toggle.getAttribute('aria-disabled'), 'true');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(toggle.textContent.trim(), 'Off', 'the capped reading stays On or Off');
+    const reason = target.querySelector(`[id="${toggle.getAttribute('aria-describedby')}"]`);
+    assert.equal(
+      reason?.textContent.trim(),
+      "Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can't have steps."
+    );
+    toggle.click();
+    await tick();
+    assert.deepEqual(toggles, [], 'the locked switch forwards nothing');
+    unmount(mounted);
+    target.remove();
+
+    mountIn('simple');
+    const live = target.querySelector('[data-feature-key="multiStepRecipes"]');
+    assert.ok(!live.classList.contains('is-feature-disabled'));
+    live.querySelector('.fabricate-toggle').click();
+    await tick();
+    assert.deepEqual(toggles, [['multiStepRecipes', true]], 'outside alchemy the press writes');
   });
 
   it('SystemEditView: refund-on-player-cancel is interactive when Time requirements is on (issue 848)', () => {
@@ -659,7 +692,11 @@ export function registerSystemsCases() {
     assert.ok(scopeCard, 'selected system scope card should render');
     const scopeSelect = scopeCard.querySelector('[data-manager-scope-select]');
     assert.ok(scopeSelect, 'the rail card should expose a system select');
-    assert.equal(scopeSelect.getAttribute('role'), 'combobox', 'it is the shared Select (issue 1777)');
+    assert.equal(
+      scopeSelect.getAttribute('role'),
+      'combobox',
+      'it is the shared Select (issue 1777)'
+    );
     assert.equal(
       assertSelectHasResolvedName(target, '[data-manager-scope-select]'),
       'Select a system',
@@ -1331,7 +1368,6 @@ export function registerSystemsCases() {
     return name;
   }
 
-
   it('keeps the dirty system details chip lit when the same system re-publishes', async () => {
     const { store } = await mountSystemEditForDirtyGuard();
     typeSystemName('Greater Alchemy');
@@ -1943,7 +1979,9 @@ export function registerSystemsCases() {
       'every drop zone lives inside the single-row container'
     );
     assert.deepEqual(
-      [...dropzones].map((zone) => zone.getAttribute('data-world-currency-macro-dropzone')).sort(compareStrings),
+      [...dropzones]
+        .map((zone) => zone.getAttribute('data-world-currency-macro-dropzone'))
+        .sort(compareStrings),
       [...CURRENCY_MACRO_KEYS].sort(compareStrings),
       'and each zone is bound to a declared slot'
     );

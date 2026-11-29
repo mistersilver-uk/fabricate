@@ -1,7 +1,8 @@
 /**
- * What the page header says on the three iterative library routes, and on Recipes in an iterative
- * system: its title, its lede and the name of its action group. `null` for any other route, so the
- * header model asks this first.
+ * What the page header says on the three iterative library routes, and on Recipes and Crafting
+ * Settings in an iterative system: its title, its lede and the name of its action group, where
+ * Crafting Settings answers its lede alone. `null` for any other route, so the header model asks
+ * this first.
  * Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { interpolate } from '../checks/checksCopy.js';
@@ -50,11 +51,29 @@ function recipesCopy(text, system) {
   };
 }
 
-/** @returns {{ title: string, subtitle: string, actionsLabel: string } | null} */
+/** Crafting Settings' lede in an iterative system; its title and action group stay the shipped ones. */
+const craftingSettingsCopy = (text, system) => ({
+  subtitle: interpolate(
+    text(
+      'FABRICATE.Admin.Manager.Iterative.CraftingSettingsSubtitle',
+      'How crafting resolves in {system}, who can see recipes, how salvage works, and which features it uses.'
+    ),
+    { system }
+  ),
+});
+
+const SYSTEM_ROUTE_COPY = Object.freeze({
+  recipes: recipesCopy,
+  'crafting-settings': craftingSettingsCopy,
+});
+
+/** @returns {{ title?: string, subtitle: string, actionsLabel?: string } | null} */
 export function iterativeHeaderCopy({ currentView, selectedSystem, text, iterativeRoute }) {
   const system = selectedSystem?.name || '';
-  if (currentView === 'recipes') {
-    return selectedSystem?.resolutionMode === 'iterative' ? recipesCopy(text, system) : null;
+  if (Object.hasOwn(SYSTEM_ROUTE_COPY, currentView)) {
+    return selectedSystem?.resolutionMode === 'iterative'
+      ? SYSTEM_ROUTE_COPY[currentView](text, system)
+      : null;
   }
   const actionsLabel = () =>
     text('FABRICATE.Admin.Manager.Iterative.HeaderActions', 'Counter and action actions');
