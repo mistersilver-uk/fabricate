@@ -621,10 +621,11 @@ export async function exerciseManagerEnvironmentPointerTargets(page) {
 /** Dismiss global Foundry notifications that can cover screenshot targets. */
 export async function dismissFoundryNotifications(page) {
   // `installNotificationHidingCss()` hides notifications at world load, so this is defensive:
-  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS.
+  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS. A chat
+  // message also pops out into `#chat-notifications` (v13 and v14) while the sidebar is shut.
   await page.evaluate(() => {
     const notifications = document.querySelectorAll(
-      '#notifications .notification, body > .notification, .notification'
+      '#notifications .notification, body > .notification, .notification, #chat-notifications .chat-log > li'
     );
     for (const notification of notifications) {
       try {
