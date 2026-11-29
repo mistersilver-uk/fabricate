@@ -379,7 +379,7 @@ describe('1505 Notice — the API the library states', () => {
     );
   });
 
-  it('declares flex-start rather than inheriting it, and keeps the detail neutral', () => {
+  it('declares flex-start rather than inheriting it, and keeps the detail secondary', () => {
     const root = ruleBody('.fab-notice');
     assert.match(
       root,
@@ -391,7 +391,7 @@ describe('1505 Notice — the API the library states', () => {
     assert.match(root, /gap:\s*var\(--fab-space-3\)/);
 
     const detail = ruleBody('.fab-notice-detail');
-    assert.match(detail, /color:\s*var\(--fab-text-muted\)/, 'the detail is neutral at every tone');
+    assert.match(detail, /color:\s*var\(--fab-text-secondary\)/, 'the detail is secondary at every tone');
     assert.match(
       detail,
       /font-variant-numeric:\s*tabular-nums/,

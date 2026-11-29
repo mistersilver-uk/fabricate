@@ -156,6 +156,26 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'manager-recipes-iterative-setup-notice',
+    label: 'Manager — Recipes iterative setup notice',
+    // `beyond`: the smoke walk never builds an iterative system.
+    reaches: 'beyond',
+    smokeLabels: [],
+    // Ingot and Sword need setup, so the notice counts two recipes.
+    query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
+    steps: ['Crafting'],
+    expectView: 'recipes',
+    expectSelector: '.manager-recipe-notice [data-iterative-setup-notice]',
+    expectCenterHit: '.manager-recipe-notice [data-iterative-setup-notice]',
+    kinds: ['manager', 'recipes', 'iterative'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeBrowserLabels\.js$/,
+      /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,
+      /^src\/ui\/svelte\/stores\/adminRecipeRowProjection\.js$/,
+    ],
+  }),
+  managerCase({
     id: 'manager-recipes-iterative-enable-refused',
     label: 'Manager — Recipes iterative enable refused, setup not ready',
     // `beyond`: the smoke walk never builds an iterative system.

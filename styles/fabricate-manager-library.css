@@ -1185,8 +1185,11 @@
   font-weight: 600;
 }
 
-/* The blocked-enable notice's SLOT. The strip itself is `<Notice>`, which paints its own edge, fill, corner and type and declares `margin: 0` because separation from what sits beneath a notice is the caller's layout — so what is left here is the caller's layout and nothing else (issue 1515). */
+/* The blocked-enable notice's SLOT. The strip itself is `<Notice>`, which paints its own edge, fill, corner and type and declares `margin: 0` because separation from what sits beneath a notice is the caller's layout — so what is left here is the caller's layout and nothing else (issue 1515); the flash and the iterative setup notice stack in it. */
 .fabricate-manager .manager-recipe-notice:has(.fab-notice) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fab-space-2);
   padding: var(--fab-space-3) var(--fab-space-3) 0;
 }
 

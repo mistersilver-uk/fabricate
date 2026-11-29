@@ -16,6 +16,8 @@ A recipe whose ingredients or results are still empty is a persistable _incomple
 In an `iterative` system the browse row also shows "Needs iterative setup", or "N blocking", which counts the blocking iterative issues the editor's Validation tab lists.
 It shows "Ready" when it has neither and no structural gap blocks enabling, so "Ready" never sits beside `Incomplete` or `Can't enable`.
 The Recipes page lede then says that every recipe in the system resolves as Iterative.
+While recipes of an `iterative` system need iterative setup, the Recipes page shows one warning notice, above the filter bar, that counts them over the system (a search does not shrink the count) and states that a recipe switched in kept its ingredients, tools, time and result sets, and that counters, end rules and routes are not guessed, so it cannot be crafted until set up.
+It is absent at zero.
 
 ### Resolution-mode callout
 

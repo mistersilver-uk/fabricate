@@ -575,8 +575,7 @@
   // Every routed tier with its bounds, the check's evaluation and its gaps; the library inspector
   // resolves a routed-by-check result group's checkOutcomeIds to these tier NAMES.
   const recipeRoutedCheck = $derived(routedCheckFacts(selectedSystem?.craftingCheck?.routed));
-  // Whether this system's crafting failure-result policy permits results on a failed check (issue
-  // 1098).
+  // Whether the failure-result policy permits results on a failed check (issue 1098).
   const recipeFailureResultsAllowed = $derived(
     permitsFailureResults(selectedSystem?.craftingCheck?.failureResultPolicy)
   );
@@ -4794,6 +4793,7 @@
         {selectedSystemId}
         {showRecipeCategories}
         resolutionMode={selectedSystem?.resolutionMode || 'simple'}
+        iterativeSetupCount={$viewState.iterativeSetupCount || 0}
         checkEvaluation={recipeCheckTierEvaluation}
         bind:browserState={recipeBrowserState}
         onSearchChange={(term) => store.setRecipeSearch?.(term)}
