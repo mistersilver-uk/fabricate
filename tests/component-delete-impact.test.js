@@ -451,6 +451,20 @@ test('the single-component confirmation states how many Crafting Actions and nam
     'ContentPlain|0 ContentActions|2',
     'a localized sentence stands in for the English one, recipes then actions'
   );
+  assert.match(
+    componentDeleteDialogContent('<b>Coal</b>', { recipesRewritten: 1 }, { localize, escape }),
+    /^Delete component &lt;b&gt;Coal&lt;\/b&gt;\? 1 recipe\(s\) will be rewritten\./,
+    'the component name is escaped as the action names are'
+  );
+  assert.equal(
+    componentDeleteDialogContent(
+      '<b>Coal</b>',
+      {},
+      { localize: (_key, data) => data.name, escape }
+    ),
+    '&lt;b&gt;Coal&lt;/b&gt;',
+    'and reaches the localized sentence escaped'
+  );
   assert.doesNotMatch(
     componentDeleteDialogContent(
       'Iron',

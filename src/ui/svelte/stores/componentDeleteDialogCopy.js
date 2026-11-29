@@ -1,8 +1,8 @@
 /**
  * The singular component delete dialog's sentence (issues 1156, 1129, 3070): one of three branches
  * over the recipes it rewrites and disables, then, when Crafting Actions keep a material naming the
- * component, how many and which. The content is HTML, so each action name passes the caller's
- * `escape`; every other value is a number or the component's name, as the branches always took it.
+ * component, how many and which. The content is HTML, so each name passes the caller's `escape`;
+ * every other value is a number.
  */
 import { formatList } from '../util/foundryLocalize.js';
 
@@ -58,9 +58,10 @@ export function componentDeleteDialogContent(name, impact, { localize, escape })
     const localized = localize?.(key, data);
     return localized && localized !== key ? localized : fallback;
   };
+  const safe = escape(name);
   const recipes = Number(impact?.recipesRewritten) || 0;
   const disabled = Number(impact?.recipesDisabled) || 0;
-  const sentences = [say(recipeBranch(name, recipes, disabled), { name, recipes, disabled })];
+  const sentences = [say(recipeBranch(safe, recipes, disabled), { name: safe, recipes, disabled })];
   const named = Array.isArray(impact?.actions) ? impact.actions : [];
   const actions = formatList(named.map((action) => escape(action.label)));
   const branch = actionsBranch(named.length, actions);
