@@ -406,6 +406,21 @@ describe('the Actions browser (issue 3009)', () => {
     assert.deepEqual(chipsOf('polish'), ['None']);
   });
 
+  it('reads an option with no quantity as one, and joins three options with “or”', async () => {
+    const options = [
+      { id: 'a', match: { type: 'component', componentId: 'coal' } },
+      option('b', { type: 'component', componentId: 'char' }, 2),
+      option('c', { type: 'currency', unit: 'gp', amount: 5 }),
+    ];
+    mountView({
+      ...MATERIAL_PROPS,
+      actions: [action('mix', 'Mix', { materials: [{ id: 'm', options }] })],
+    });
+    const [chip, ...rest] = chipsOf('mix');
+    assert.match(chip, /^Coal ×1, Charcoal ×2,? or 5 gp$/);
+    assert.equal(rest.length, 0, 'one chip for the one material');
+  });
+
   it('marks a row blocking when a material names what the system lacks', async () => {
     const system = {
       resolutionMode: 'iterative',

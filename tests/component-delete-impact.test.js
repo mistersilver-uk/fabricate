@@ -376,6 +376,20 @@ test('describeComponentDeleteImpact names each Crafting Action with a material o
   );
 });
 
+test('an action with no label is named by its id', () => {
+  const unlabelled = {
+    ...forge,
+    iterative: {
+      ...forge.iterative,
+      actions: [actionOf('stoke', '', [materialOf('fuel', 'coal')])],
+    },
+  };
+  assert.deepEqual(
+    describeComponentDeleteImpact(['coal'], [], 'iterative', { system: unlabelled }).actions,
+    [{ id: 'stoke', label: 'stoke' }]
+  );
+});
+
 test('the bulk impact note counts the Crafting Actions as it counts recipes', async () => {
   const { impactSentences } =
     await import('../src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js');
@@ -427,6 +441,15 @@ test('the single-component confirmation states how many Crafting Actions and nam
   assert.match(
     componentDeleteDialogContent('Charcoal', one, { localize, escape }),
     /1 crafting action uses it as a material: Stoke &lt;the&gt; forge will need another component\./
+  );
+  const translated = componentDeleteDialogContent('Coal', impact, {
+    localize: (key, data) => `${key.split('.').at(-1)}|${data.count ?? data.recipes}`,
+    escape,
+  });
+  assert.equal(
+    translated,
+    'ContentPlain|0 ContentActions|2',
+    'a localized sentence stands in for the English one, recipes then actions'
   );
   assert.doesNotMatch(
     componentDeleteDialogContent(

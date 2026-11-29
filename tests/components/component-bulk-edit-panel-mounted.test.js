@@ -613,6 +613,28 @@ describe('ComponentBulkEditPanel remove leg (issue 1371 r16-list)', () => {
     assert.doesNotMatch(removeNote(root).textContent, /\b0 /);
   });
 
+  it('counts the Crafting Actions whose materials keep naming the components, after the recipes (issue 3070)', async () => {
+    const actions = [
+      { id: 'stoke', label: 'Stoke' },
+      { id: 'bank', label: 'Bank' },
+    ];
+    const { root } = await mountPanel({ deleteImpact: impactOf({ recipesRewritten: 2, actions }) });
+    assert.match(
+      removeNote(root).textContent.trim(),
+      /untouched\. 2 recipes will be rewritten\. 2 crafting actions keep a material naming them\.$/
+    );
+    await panel.setProps({ deleteImpact: impactOf({ actions: actions.slice(0, 1) }) });
+    flushSync();
+    assert.match(removeNote(root).textContent, /1 crafting action keeps a material naming them\.$/);
+    await panel.setProps({ deleteImpact: impactOf({ actions: undefined }) });
+    flushSync();
+    assert.doesNotMatch(
+      removeNote(root).textContent,
+      /crafting action/,
+      'an impact with no actions says none'
+    );
+  });
+
   it('never says the reference’s broken-ingredient sentence, which this store does not perform', async () => {
     const { root } = await mountPanel({ deleteImpact: impactOf({ recipesRewritten: 4 }) });
     assert.doesNotMatch(root.textContent, /broken ingredient/i);

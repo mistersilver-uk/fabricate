@@ -268,6 +268,164 @@ describe('Action Materials in the action editor (issue 3070)', () => {
     );
     assert.ok(!$(`${MATERIAL('fuel')} [data-issue-code]`));
   });
+
+  it('names each option’s component from the catalogue the route reads', async () => {
+    const { route } = await editor.open('stoke', currencyOn());
+    assert.deepEqual(
+      $$(`${MATERIAL('fuel')} .manager-recipe-option-chosen-name`).map((name) => name.textContent),
+      ['Coal', 'Charcoal']
+    );
+    assert.deepEqual(route.componentOptions, CATALOGUE);
+    assert.deepEqual(route.currencyUnits, WORLD_CURRENCY.units);
+    assert.equal(route.currencyEnabled, true);
+    assert.equal(editor.route(currencyOn(false)).route.currencyEnabled, false);
+  });
+
+  it('offers no currency alternative while currency is off', async () => {
+    await editor.open('normalise', currencyOn(false));
+    await press(`${MATERIAL('bed')} .manager-recipe-or-trigger`);
+    assert.deepEqual(menuItems(), ['alternative-component']);
+    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    await settle();
+    assert.deepEqual(
+      draftMaterials()[0].options.map((option) => [option.id, option.match.type]),
+      [
+        ['charcoal', 'component'],
+        ['option1', 'component'],
+      ]
+    );
+  });
+
+  it('adds each further material under an id of its own', async () => {
+    await editor.open('stoke', currencyOn(false));
+    await press('[data-recipe-add="material"]');
+    await press('[data-recipe-add="material"]');
+    assert.deepEqual(
+      draftMaterials().map((material) => material.id),
+      ['fuel', 'material', 'material2']
+    );
+  });
+
+  it('edits and drops the material it is asked to, leaving the others as they were', async () => {
+    const { route } = await editor.open('stoke', currencyOn());
+    route.editAction((draft) => {
+      draft.materials.push({ id: 'ash', options: [component('ash', 'coal')] });
+    });
+    await settle();
+    const fuel = draftMaterials()[0];
+    await press(`${MATERIAL('ash')} .manager-recipe-or-trigger`);
+    document.querySelector('[data-recipe-add="alternative-component"]').click();
+    await settle();
+    assert.deepEqual(
+      draftMaterials().map((material) => material.options.map((option) => option.id)),
+      [
+        ['coal', 'charcoal'],
+        ['ash', 'option1'],
+      ]
+    );
+    assert.deepEqual(draftMaterials()[0], fuel, 'the first material is as it was');
+    await press(`${MATERIAL('ash')} [data-recipe-option]:first-child [data-recipe-remove]`);
+    await press(`${MATERIAL('ash')} [data-recipe-remove]`);
+    assert.deepEqual(draftMaterials(), [fuel], 'the second material went, not the first');
+  });
+
+  it('marks a materials list that is not a list under the card, and counts it', async () => {
+    const { route } = await editor.open('hammer', currencyOn());
+    route.editAction((draft) => {
+      draft.materials = 'coal';
+    });
+    await settle();
+    const lines = $$(
+      '[data-iterative-section="costs"] .manager-iterative-materials > [data-issue-code]'
+    );
+    assert.deepEqual(
+      lines.map((line) => [line.dataset.issueCode, line.textContent.trim()]),
+      [['iterativeInvalidEntry', 'This setting cannot be read. Choose it again.']]
+    );
+    assert.equal(Number($('[data-iterative-blocking-notice]').dataset.issueCount), 1);
+  });
+
+  it('counts blocking actions against the catalogue, and judges nothing it does not carry', () => {
+    const lacking = editor.route({
+      system: { managedItemOptions: [{ id: 'coal', name: 'Coal' }] },
+      worldCurrency: WORLD_CURRENCY,
+    }).route;
+    assert.deepEqual(
+      [...lacking.actionBlocking],
+      [
+        ['stoke', 1],
+        ['normalise', 1],
+      ]
+    );
+    assert.deepEqual([...editor.route(currencyOn()).route.actionBlocking], []);
+    const uncatalogued = editor.route({}).route;
+    assert.deepEqual([...uncatalogued.actionBlocking], [], 'no catalogue carried, none lacking');
+    assert.deepEqual(uncatalogued.componentOptions, []);
+  });
+});
+
+describe('the Actions browser the route draws (issue 3070)', () => {
+  let Route;
+  let host;
+  let mounted;
+
+  before(async () => {
+    await editor.load();
+    Route = await managerComponent(
+      'src/ui/svelte/apps/manager/iterative/IterativeLibraryRoute.svelte'
+    );
+  });
+  afterEach(() => {
+    if (mounted) unmount(mounted);
+    mounted = null;
+    host?.remove();
+  });
+
+  function draw(options) {
+    const { route } = editor.route(options);
+    host = document.createElement('div');
+    host.className = 'fabricate-manager';
+    document.body.appendChild(host);
+    mounted = mount(Route, {
+      target: host,
+      props: { route, currentView: 'iterative-actions', text: (_key, fallback) => fallback },
+    });
+    flushSync();
+  }
+  const row = (id) => host.querySelector(`[data-iterative-action="${id}"]`);
+
+  it('names each material’s component, and marks the action the catalogue lacks one for', () => {
+    draw(currencyOn());
+    assert.equal(
+      row('stoke').querySelector('[data-iterative-action-materials="fuel"]').textContent.trim(),
+      'Coal ×1 or Charcoal ×2'
+    );
+    assert.equal(row('stoke').dataset.iterativeActionBlocking, undefined);
+  });
+
+  it('names a currency option by the world ladder’s abbreviation', () => {
+    draw({
+      ...currencyOn(),
+      library: {
+        ...LIBRARY,
+        actions: [action('fee', 'Pay the fee', [{ id: 'toll', options: [coin('coin', 'gp', 5)] }])],
+      },
+      worldCurrency: { units: [{ id: 'gp', label: 'Gold', abbreviation: 'Au' }] },
+    });
+    assert.equal(
+      row('fee').querySelector('[data-iterative-action-materials="toll"]').textContent.trim(),
+      '5 Au'
+    );
+  });
+
+  it('marks an action whose material names a component the catalogue lacks', () => {
+    draw({
+      system: { managedItemOptions: [{ id: 'coal', name: 'Coal' }] },
+      worldCurrency: WORLD_CURRENCY,
+    });
+    assert.equal(row('normalise').dataset.iterativeActionBlocking, '1');
+    assert.equal(row('hammer').dataset.iterativeActionBlocking, undefined);
+  });
 });
 
 describe('ChoiceGroup’s kindsAllowed and orHint (issue 3070)', () => {
