@@ -1925,6 +1925,9 @@
           "IterativeStepNotStarted": "Begin this step before taking an action on it. Nothing was spent and the session wasn’t counted.",
           "IterativeStepTimePending": "This step is still waiting for its time to pass, so no action can be taken yet. Nothing was spent and the session wasn’t counted.",
           "IterativeToolsUnavailable": "This step needs a tool the character doesn’t hold. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialShort": "The character doesn’t hold enough of a material this action uses up. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialChoiceInvalid": "The material you picked can’t be used for this action. Choose another. Nothing was spent and the session wasn’t counted.",
+          "IterativeMaterialUnavailable": "A material this action uses up isn’t set up in this system. Ask your GM to review it. Nothing was spent and the session wasn’t counted.",
           "IterativeNotReady": "This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent."
         },
         "Tips": {

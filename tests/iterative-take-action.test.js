@@ -7,7 +7,7 @@ import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { settlePromptedCheck } from '../src/systems/journalCheckPrompt.js';
 
-import { iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import { forgeLibrary, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 async function startedWorld(options = {}) {
@@ -18,6 +18,10 @@ async function startedWorld(options = {}) {
 }
 
 const heat = (world) => world.stepState().counters.find((row) => row.counterId === 'heat').value;
+
+const option = (id) => ({ id, quantity: 1, match: { type: 'component', componentId: id } });
+const COAL = option('coal');
+const CHARCOAL = option('charcoal');
 
 /** One raw request through the GM's handler, as a socket delivery would carry it. */
 let raw = 0;
@@ -36,11 +40,12 @@ function request(world, action, payload, extra = {}) {
   };
 }
 
-/** The run's flag before and after `act`, and what `act` answered. */
+/** What `act` answered, asserting the run flag, every Item quantity and the purse unchanged. */
 async function unchangedBy(world, act) {
-  const before = world.flag();
+  const before = { flag: world.flag(), holdings: world.holdings() };
   const reply = await act();
-  assert.deepEqual(world.flag(), before, `the refusal ${reply?.reason} wrote nothing`);
+  assert.deepEqual(world.holdings(), before.holdings, `the refusal ${reply?.reason} spent nothing`);
+  assert.deepEqual(world.flag(), before.flag, `the refusal ${reply?.reason} wrote nothing`);
   return reply;
 }
 
@@ -197,6 +202,32 @@ describe('a non-terminal Iterative Attempt', () => {
       'gm'
     );
     assert.equal(longest.success, true, JSON.stringify(longest));
+  });
+
+  it('refuses ill-formed materialChoices as invalid-command before any describe', async () => {
+    const world = await startedWorld();
+    const choice = (materialId, optionId = 'coal') => ({ materialId, optionId });
+    const many = (count) => Array.from({ length: count }, (_, n) => choice(`m${n}`));
+    for (const materialChoices of [
+      [choice('fuel'), choice('fuel', 'charcoal')],
+      many(33),
+      [{ materialId: 5, optionId: 'coal' }],
+      [{ materialId: 'fuel', optionId: null }],
+      [choice('Fuel')],
+      'coal',
+      null,
+    ]) {
+      const payload = { actionId: 'rest', attemptId: 'choices', materialChoices };
+      const reply = await unchangedBy(world, () =>
+        world.service.handleRequest(request(world, 'takeAction', payload), 'gm')
+      );
+      assert.equal(reply.reason, 'invalid-command', JSON.stringify(materialChoices));
+    }
+    const payload = { actionId: 'rest', attemptId: 'choices', materialChoices: many(32) };
+    const named = await unchangedBy(world, () =>
+      world.service.handleRequest(request(world, 'takeAction', payload), 'gm')
+    );
+    assert.equal(named.reason, 'material-choice-invalid', 'well-formed, naming no material');
   });
 
   it('refuses a takeAction for any run type but crafting before any describe', async () => {
@@ -624,6 +655,18 @@ describe('Fabricate#takeCraftingAction', () => {
     assert.equal(again.runRevision, expectedRevision + 1);
     assert.equal(world.revision(), expectedRevision + 1);
     assert.equal(fuel(), spent, 'the retry paid nothing');
+  });
+
+  it('forwards materialChoices, so the named option is the one used up', async () => {
+    const library = forgeLibrary();
+    library.actions.find((action) => action.id === 'rest').materials = [
+      { id: 'fuel', options: [CHARCOAL, COAL] },
+    ];
+    const { take } = await facadeWorld({ library, stocks: { charcoal: 2, coal: 2 } });
+    const materialChoices = [{ materialId: 'fuel', optionId: 'coal' }];
+    const reply = await take('rest', { materialChoices });
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(reply.iterative.attempt.used[0].optionId, 'coal');
   });
 
   it('refuses a supplied attemptId without its revision, and an ill-formed one', async () => {

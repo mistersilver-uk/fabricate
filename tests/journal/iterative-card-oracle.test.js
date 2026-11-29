@@ -7,12 +7,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
 
-const PREFLIGHT_REASONS = new Set(Object.values(ITERATIVE_ATTEMPT_REFUSALS));
+const PREFLIGHT_REASONS = new Set([
+  ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+  ...Object.values(ITERATIVE_MATERIAL_REFUSALS),
+]);
 const PLAYER = { id: 'player', isGM: false };
 
 /** The forge library plus one action gated on heat and one whose cost names an untracked counter. */

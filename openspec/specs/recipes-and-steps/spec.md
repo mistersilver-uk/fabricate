@@ -256,10 +256,11 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
-  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence and preflight, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
+  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence and preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
 - A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
-- A non-terminal Iterative Attempt is one run write that advances `runRevision` by one.
-- A refused Iterative Attempt changes no counter, count, Tool or item.
+- A non-terminal Iterative Attempt whose action uses no material is one run write that advances `runRevision` by one.
+- A refused Iterative Attempt changes no counter, count, Tool, item or currency.
+  An attempt whose material consumption or spend leaves the run requiring recovery is not a refusal, and what its receipts confirm stands.
   A refusal found after the check is evaluated returns no `check` and no `rollHandoff`, so the player posts no roll, and a secret check's GM-only roll, which the authority posts at evaluation, still stands as the record of a roll that changed nothing.
 - A committed checked Iterative Attempt whose visible roll does not ride the craft card answers a `rollHandoff`, which the requesting client posts once, and `takeCraftingAction` with `interactive: false` posts it itself.
   Effect dice post no roll.
@@ -269,6 +270,23 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
 - Tools are used and broken once per step, at its end, whether it succeeded or failed.
 - Under `checkDriven`, a `checkBreakage` trigger on any checked Iterative Attempt latches `toolBreakOwed`, which breaks the Tools at the step's end.
+
+### Action Materials on Iterative Attempts
+
+- An Iterative Attempt of an action with materials uses up one option of each material from the run's component sources and the crafting actor's currency.
+- The option is the attempt's `materialChoices` entry for that material, else the first option, in authored order and whatever its kind, that the sources cover once the action's earlier materials have taken their picks.
+- A material never uses up an Item that serves as one of the step's Tools.
+- Preflight refuses with nothing spent, before any check is prepared, the first of these, material by material in authored order: a choice naming no material or option of the action (`material-choice-invalid`); the chosen option, or with no choice every option, names a component the system lacks, an unconfigured currency unit, or currency while it is off (`material-unavailable`); no option the sources cover (`material-short`); a chosen option the sources do not cover while another does (`material-choice-invalid`).
+- Such an attempt runs through the run's execution journal, planned at the revision the command asserted.
+  It uses up the items, then spends the currency, then records the attempt, and each consumption and spend counts only once its receipt confirms all of it: an item consumption is confirmed from each Item's persisted state, and a currency spend whose settlement is not valid or falls short is refused, definitely when nothing was written.
+  A terminal attempt then settles in the same journal as any terminal attempt.
+- Such an attempt advances `runRevision` once per journal write, not by one.
+- A stale revision refuses the attempt with nothing written.
+  A consumption or spend that changed nothing, with nothing applied before it, refuses the attempt and discards the plan.
+  Any other failed, partial or unconfirmed consumption or spend leaves the run requiring recovery.
+- A replayed Attempt id uses up nothing.
+- Materials an Iterative Attempt used up are never returned: not by a later refusal, a terminal failure, a cancel or `refundOnPlayerCancel`.
+  The step's history and craft card list only the inputs it consumed at its start.
 
 ### Captured Execution Evidence
 

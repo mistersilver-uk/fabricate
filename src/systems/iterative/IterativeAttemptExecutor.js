@@ -1,7 +1,8 @@
 /**
  * Takes one Iterative Attempt under the authority's claim (`recipes-and-steps` § Iterative Step
- * Lifecycle): re-reads and re-checks the run, resolves the attempt, and persists a non-terminal
- * one as one revision-checked run write. Every throw before a plan is written is a refusal.
+ * Lifecycle): re-reads and re-checks the run, resolves the attempt, and persists a material-free
+ * non-terminal one as one revision-checked run write; the rest settle through the run's execution
+ * journal. Every throw before a plan is written is a refusal.
  */
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
 import { applyGuardedRunMutation, assertRunLifecycleMutation } from '../runLifecycleState.js';
@@ -86,7 +87,7 @@ async function persistAttempt(engine, { actor, run, inspected, next, checked, ex
   return outcome.run;
 }
 
-async function resolveAndPersist(engine, request, settleTerminal) {
+async function resolveAndPersist(engine, request, settleJournalled) {
   const claimed = claimedRun(engine, request);
   if (claimed.refusal) return claimed.refusal;
   const { run } = claimed;
@@ -101,7 +102,8 @@ async function resolveAndPersist(engine, request, settleTerminal) {
   const resolved = resolveAttempt({ ...inspected, check, rollDie: engine.rollDie });
   if (!resolved.ok) return failure(resolved.reason, { detail: resolved.detail });
   const checked = check !== null;
-  const entry = { ...resolved.entry, requestId: request.attemptId };
+  const used = inspected.materials?.used ?? [];
+  const entry = { ...resolved.entry, requestId: request.attemptId, used };
   const appended = appendAttemptEntry(resolved.next, entry, request.attemptId);
   const next = latchToolBreak(engine, {
     next: appended,
@@ -110,8 +112,8 @@ async function resolveAndPersist(engine, request, settleTerminal) {
     trusted: request.trusted,
     checked,
   });
-  if (resolved.terminal) {
-    return settleTerminal(engine, { ...request, run, inspected, next, entry, checked });
+  if (resolved.terminal || inspected.materials) {
+    return settleJournalled(engine, { ...request, run, inspected, next, entry, checked });
   }
   const saved = await persistAttempt(engine, { ...request, run, inspected, next, checked });
   if (saved?.success === false) return saved;
@@ -126,7 +128,7 @@ async function resolveAndPersist(engine, request, settleTerminal) {
  * attempt answers `success: true` with `iterative: { attempt, stepEnd, replayed: false }`, even
  * when its step failed; `success: false` is always a refusal.
  */
-export async function takeIterativeAttempt(engine, request, { settleTerminal }) {
+export async function takeIterativeAttempt(engine, request, { settleJournalled }) {
   const { actor, runId, expectedRevision, requestId, executionGrant } = request;
   let trusted;
   try {
@@ -142,7 +144,7 @@ export async function takeIterativeAttempt(engine, request, { settleTerminal }) 
     throw error;
   }
   try {
-    return await resolveAndPersist(engine, { ...request, trusted }, settleTerminal);
+    return await resolveAndPersist(engine, { ...request, trusted }, settleJournalled);
   } catch (error) {
     const refusal = prePlanRefusal(error ?? {});
     if (refusal) return refusal;

@@ -172,7 +172,7 @@ function parsedMaterialOptions(action) {
 }
 
 /** A component the basis lacks, or a unit the world ladder lacks; an unknown basis vouches for none. */
-function unknownMaterialOption(option, { componentIds, unitIds }) {
+export function unknownMaterialOption(option, { componentIds, unitIds }) {
   if (isCurrency(option)) return unitIds !== null && !unitIds.has(option.match.unit);
   return componentIds !== null && !componentIds.has(option.match.componentId);
 }
@@ -435,7 +435,7 @@ const idSetOf = (records) => new Set(arrayOrEmpty(records).map((record) => recor
  * What a material may name: the given `components` and `currencyUnits`, else the system's read
  * seam and the world ladder; a set is `null` when nothing vouches for it.
  */
-function materialBasisOf(system, { components, currencyUnits } = {}) {
+export function materialBasisOf(system, { components, currencyUnits } = {}) {
   const systemHolds = Array.isArray(system?.components); // ratchet-exempt(world-scope): guard
   const catalogue = components ?? (systemHolds ? resolvedComponentsFor(system) : null);
   const units = currencyUnits ?? worldCurrencyUnits();

@@ -331,6 +331,7 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
         runId: run.id,
         selectionPlan: payload.selectionPlan,
         actionId: payload.actionId,
+        materialChoices: payload.materialChoices,
         preparationGrant,
         requestId,
       });
