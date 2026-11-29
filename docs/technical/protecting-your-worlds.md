@@ -124,8 +124,17 @@ A few more everyday safeguards are worth calling out.
 When an action in the Crafting System Manager would discard unsaved edits or delete something, Fabricate asks you to confirm first through a standard Foundry confirmation dialog.
 The one known exception is a recipe item you have open for editing in Books & Scrolls — despite the name, that surface manages every recipe item regardless of its Foundry item type, not just books and scrolls.
 If another connected GM changes this system's visibility mode away from Item or Knowledge mode while you have unsaved edits open there, Fabricate can navigate you away and discard those edits without asking first.
-Changing the visibility mode yourself does not trigger this, because that setting lives on the Crafting Settings screen, and leaving unsaved changes there always asks first.
+Changing the visibility mode yourself does not trigger this, because that setting applies as soon as you pick it.
 Save your changes promptly to avoid losing them this way.
+
+**A recipe resolution mode change is staged, not applied.**
+Switching a system's recipe resolution mode can migrate or delete recipes, so Crafting Settings shows a warning of what it keeps, marks, drops and deletes, and writes nothing until you press its Save button.
+Leaving the page with a mode selected asks whether to save, discard or keep editing.
+Fabricate also refuses a switch into or out of Iterative mode while the system has crafting runs in progress, so no workpiece is stranded under a mode that cannot continue it.
+
+**An older version does not know Iterative mode.**
+It reads an Iterative system as a Simple one.
+Switch the system out of Iterative mode, and back up your world, before you move it to an older version.
 
 **Malformed data is repaired or ignored, not crashed on.**
 Whenever Fabricate reads your stored configuration, it validates and cleans it up as it loads.

@@ -302,6 +302,23 @@ Automatic crafting does not begin a stage, and so does not spend anything, when 
 Choosing materials in advance does not authorize automatic material spending.
 The preference is retained when blocked, and eligible stages needing no further input can complete automatically.
 
+## Iterative workpieces
+
+A crafting run in an Iterative system is a **workpiece**, and the Journal lists it with an **Iterative** mode label.
+Start it from the **Crafting** tab with **Start crafting**, which takes the first step's inputs once, then continue it here.
+Its detail shows a progress bar and, for a multi-step recipe, a step navigator, so you can look at a finished or later step with **Previous step** and **Next step** and return with **Return to current step**.
+The current step shows its counters, **Results** that say what the step would give if it ended now, and **Choose an action** with a card for each action.
+A card shows whether the action rolls the check and what it costs, and says why it cannot be taken yet when that is so.
+Choosing a card takes one session, which the GM's client saves before anything changes, and a notice above the workpiece reports the session, the action and its check outcome.
+A **Sessions** table below lists every action taken.
+
+A later step has its own **Start step** button, which takes that step's inputs.
+An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
+You can still cancel it, and the confirmation says whether the inputs taken so far are returned.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) for what each part means.
+
+{% include screenshot.html case="player-journal-iterative-idle" caption="A workpiece in the Journal." %}
+
 ## GM authority and recovery
 
 Current-lifecycle run changes require an active GM and a single private authority ledger.

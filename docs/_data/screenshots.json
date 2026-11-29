@@ -474,6 +474,31 @@
       "case": "player-alchemy-known-recipe",
       "alt": "The Alchemy workbench with a known recipe loaded: three components on the bench with their signature and essence chips, and a banner naming the recipe and saying it is ready to brew above the item it produces.",
       "sha256": "37f4725b371044e403030f82a219e2f6b64cb5d8aea4f3aeeef291b4b1eb07fc"
+    },
+    {
+      "case": "manager-crafting-settings-iterative-switch-out-deletes",
+      "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Save button because a recipe would be deleted.",
+      "sha256": "c949782f116a38313084dbf8123073ca2c9173a14e6fd0b5ca2b4c5b470e8e8f"
+    },
+    {
+      "case": "manager-crafting-settings-iterative-narrow-features",
+      "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Property macros switches.",
+      "sha256": "df17df8234946871f1c62c1786e7ccc01eb5f0122ed9a2c85684ed4d24583c19"
+    },
+    {
+      "case": "manager-iterative-actions-narrow",
+      "alt": "The Actions screen of an Iterative crafting system, listing each action with its costs and its number of effects.",
+      "sha256": "d50faf4ae337401f7a16e410a65333806adf09ef46cae457ad27650eb06f5475"
+    },
+    {
+      "case": "manager-recipe-edit-iterative-multistep",
+      "alt": "The recipe editor of a multi-step Iterative recipe, showing a step with its counters that can be hidden from players or locked, and the success and failure rules that decide when the step ends.",
+      "sha256": "d4ca631a8f0dd229172e773d46c15bcdec8b3c94e7910c56d12a7acfd6fa3f1c"
+    },
+    {
+      "case": "player-journal-iterative-idle",
+      "alt": "The Journal showing an iterative workpiece, with its progress, its counters, a card for each action the player can take, and the Sessions table.",
+      "sha256": "799f8e2d1c3583b959effefc5617fc0c5e091a68a3832a64a23dc7f3ee6fd2aa"
     }
   ]
 }

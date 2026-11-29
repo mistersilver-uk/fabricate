@@ -80,12 +80,13 @@ Most optional features are off by default and must be explicitly enabled by a GM
 | Essences            | Off     | Enable the essences system for abstract ingredient properties                                                                                             |
 | Property macros     | Off     | Allow result items to have their properties set by a macro. With essences also enabled, each contributing essence can carry its own property macro too   |
 | Effect transfer     | Off     | Transfer active effects from essence source items to crafted results                                                                                      |
-| Multi-step recipes  | Off     | Allow recipes with multiple sequential steps. Turning it off keeps any multi-step recipes you have authored and collapses each one into a single combined action that produces its final results, until you turn it back on |
+| Multi-step recipes  | Off     | Allow recipes with multiple sequential steps. Turning it off keeps any multi-step recipes you have authored and collapses each one into a single combined action that produces its final results, until you turn it back on. In an Iterative system the recipes keep their steps but cannot be started until you turn it back on. In Alchemy mode it is locked off and cannot be turned on |
 | Gathering           | Off     | Show the Gathering group for authoring gathering environments, tasks, and events. Any enabled system also exposes the player Gathering action in the Items Directory |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
 Toggle optional features in the **Features** card on the System tab of the Crafting Admin panel.
+Multi-step recipes, Salvage and Property macros are also on the **Features** section of **Crafting** > **Settings**, and both places share one switch for each.
 Each toggle takes effect immediately for all future crafting attempts in that system.
 
 You set the recipe and salvage resolution modes on the **Settings** page of the **Crafting** menu, not on the main System settings page.
@@ -94,18 +95,26 @@ See [The Crafting Menu]({% link crafting/index.md %}).
 
 Changing the **recipe resolution mode** migrates your recipes to the new mode wherever it can, instead of deleting them all.
 Fabricate reshapes each recipe so it fits the new mode, and only removes a recipe when its structure cannot be made to fit.
-You will be asked to confirm before anything changes.
+On **Crafting** > **Settings**, pressing a mode stages it and shows a warning under the mode cards, and nothing changes until you press the warning's Save button.
+There is no separate confirmation dialog.
 
 {: .note }
-> The confirmation runs a dry run first and reports accurate counts: how many recipes will be migrated to the new mode and, only when some cannot be migrated, how many will be deleted and their names.
-When no recipe needs deleting, the confirmation does not mention deletion at all.
-When a recipe that is kept loses part of its shape, the confirmation names what is lost.
-It lists each ingredient set dropped when a recipe is collapsed into Alchemy mode, with the recipe it came from.
+> The warning is built from a dry run and reports accurate counts: how many recipes will be migrated to the new mode and, only when some cannot be migrated, how many will be deleted and their names.
+When no recipe needs deleting, the warning does not mention deletion at all.
+When a recipe that is kept loses part of its shape, the warning names what is lost.
+It lists each ingredient set dropped when a recipe is collapsed into Alchemy mode or Iterative mode, with the recipe it came from.
 It also lists each recipe that loses its failure result set when you move into Progressive mode.
-It mentions neither when nothing is lost.
+It mentions none of these when nothing is lost.
+Into Iterative mode it also reports how many recipes are marked **Needs iterative setup**, and into Alchemy it reports that Multi-step recipes are turned off.
+Out of Iterative mode it reports the counters and actions kept unused and how many recipes become **Incomplete**.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode).
+
+A switch into or out of Iterative mode is refused while the system has crafting runs in progress.
+Crafting Settings says so on each card the block applies to, and disables Save, until the runs are finished or cancelled.
 
 A recipe is only deleted when its shape cannot fit the new mode.
-This happens in two cases: narrowing into Simple or Progressive mode (which each expect exactly one ingredient set and one result set) from a recipe that has more than one of either, and moving a multi-step recipe into Alchemy mode (which does not support multi-step recipes).
+This happens in two cases: narrowing into Simple or Progressive mode (which each expect exactly one ingredient set and one result set, and no steps) from a recipe that has more than one of either or that has steps, and moving a multi-step recipe into Alchemy mode (which does not support multi-step recipes).
+Moving into Iterative mode deletes no recipe.
 A failure result set does not count toward that limit, so a recipe with one success set and one failure set is kept.
 Every other recipe is kept and adjusted to suit the new mode.
 
@@ -119,6 +128,7 @@ The system's Alchemy check starts switched off, and you can turn it on and choos
 Fabricate also re-checks recipe ingredient signatures so any overlap that would make alchemy attempts ambiguous is surfaced rather than silently broken.
 
 After the change, Fabricate shows a summary of how many recipes were migrated, and a separate warning listing any recipes it had to delete.
+Switching a system into Alchemy turns its Multi-step recipes feature off, and the feature stays locked off while the system is in Alchemy mode.
 
 Changing the **salvage resolution mode** is not destructive to recipes or runs.
 No recipes or runs are deleted.
