@@ -46,6 +46,7 @@ manager-iterative-action-edit-materials-fault
 manager-iterative-action-edit-materials-currency-off
 manager-iterative-actions-materials
 manager-iterative-actions-materials-fault
+manager-iterative-components-bulk-delete-materials
 manager-system-edit-validation-iterative-ready
 manager-system-edit-validation-iterative
 manager-iterative-checks-crafting

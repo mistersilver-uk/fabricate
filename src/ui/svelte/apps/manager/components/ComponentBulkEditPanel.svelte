@@ -825,6 +825,7 @@
       class="fab-component-bulk-note"
       id="component-bulk-remove-note"
       data-component-bulk-remove-note={removeRefused ? 'refused' : 'proceed'}
+      data-component-bulk-remove-actions={impact.actions || undefined}
     >
       {removeNote}
     </p>

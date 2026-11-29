@@ -127,6 +127,24 @@ function materialCases() {
       expectView: 'iterative-actions',
       expectSelector: '[data-iterative-action="normalise"][data-iterative-action-blocking]',
     }),
+    // The bulk remove note counting the actions whose materials name Charcoal: stoke and normalise.
+    iterativeCase({
+      id: 'manager-iterative-components-bulk-delete-materials',
+      label: 'Manager — Components bulk delete, actions keeping a material',
+      state: 'materials',
+      steps: [
+        { selector: '#manager-nav-component-rules' },
+        { selector: 'label:has(input[data-component-select="iw-charcoal"])' },
+        { selector: '[data-component-bulk-remove]', scroll: true },
+      ],
+      expectView: 'components',
+      expectSelector:
+        '.fabricate-manager [data-component-bulk-remove-note="proceed"][data-component-bulk-remove-actions="2"]',
+      sourceMatches: [
+        ITERATIVE_SOURCES,
+        /^src\/ui\/svelte\/apps\/manager\/components\/(ComponentBulkEditPanel\.svelte|componentDeleteImpactCopy\.js)$/,
+      ],
+    }),
   ];
 }
 
