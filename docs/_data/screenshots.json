@@ -28,7 +28,7 @@
     {
       "case": "manager-crafting-settings",
       "alt": "The Crafting settings page for a system, where the recipe resolution mode is chosen and recipe visibility is set.",
-      "sha256": "c10d72788d030f3db6ef2e311dd76b90ceaafb4b43fd964242a96f65ad2ef8f2"
+      "sha256": "70747461ac9d15f107895116dead1b4521c93eab26e9f4307e8ef9312af0eed0"
     },
     {
       "case": "manager-checks-crafting-modifiers",
@@ -478,17 +478,17 @@
     {
       "case": "manager-crafting-settings-iterative-switch-in-docs",
       "alt": "The Crafting Settings page of a system with the Iterative mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, and what to do next.",
-      "sha256": "0c2243ce06571d38563e6f1c14e08bde12742726d2921b383f2fec5532770464"
+      "sha256": "5e19ce95a143de49503020d86c2ca84c936555c04535a6e388550887c3bdaa2d"
     },
     {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
       "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Save button because a recipe would be deleted.",
-      "sha256": "ee5aa0d93958cf6d41acb471b8db552bf468b40fc8730404c2a89dabfb90198c"
+      "sha256": "992e94642a82af1b4210da964126c61cd23a1e601cef445d38554a6a553e07f7"
     },
     {
       "case": "manager-crafting-settings-iterative-narrow-features",
       "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Property macros switches.",
-      "sha256": "8179ce1d0216d87a2f5442794aa21108619b1c51bedfaa8f18a77aed80b39146"
+      "sha256": "d8cfe4cd5eaf861038d53f0dae5baa3e1eb17dbdbfdaa18535ca697f664e157b"
     },
     {
       "case": "manager-iterative-actions-narrow",
