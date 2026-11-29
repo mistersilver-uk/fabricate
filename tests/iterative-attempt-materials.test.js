@@ -252,4 +252,15 @@ describe('materialIngredientSet', () => {
       ['grip']
     );
   });
+
+  it('excludes a Tool by uuid, so a re-resolved copy of the Item is never planned', () => {
+    const tongs = item('tongs-0', 'tongs');
+    const action = actionWith({ id: 'grip', options: [component('tongs')] });
+    const set = materialIngredientSet(action, { excludedItems: [{ ...tongs }, { id: 'bare' }] });
+    const selection = set.resolveIngredientSelection([tongs], matcher);
+    assert.equal(selection.success, false, 'the held tongs share the excluded uuid');
+    const bare = { ...tongs, uuid: undefined };
+    const open = set.resolveIngredientSelection([bare], matcher);
+    assert.equal(open.success, true, 'an Item with no uuid is never excluded by another');
+  });
 });

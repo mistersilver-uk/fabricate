@@ -87,15 +87,18 @@ export function materialUse(picks) {
   }));
 }
 
-/** A material set whose selection never plans an `excludedItems` Item, such as a step's Tool. */
+/** A material set whose selection never plans an `excludedItems` Item, matched by uuid. */
 class MaterialIngredientSet extends IngredientSet {
   constructor(data, excludedItems) {
     super(data);
-    this.excludedItems = new Set(excludedItems);
+    const uuids = arrayOrEmpty(excludedItems).map((item) => item?.uuid);
+    this.excludedUuids = new Set(uuids.filter(Boolean));
   }
 
   resolveIngredientSelection(availableItems, matcher = null, options = {}) {
-    const items = arrayOrEmpty(availableItems).filter((item) => !this.excludedItems.has(item));
+    const items = arrayOrEmpty(availableItems).filter(
+      (item) => !this.excludedUuids.has(item?.uuid)
+    );
     return super.resolveIngredientSelection(items, matcher, options);
   }
 }

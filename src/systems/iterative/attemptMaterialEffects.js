@@ -41,8 +41,9 @@ function selectionOf(engine, context, picks) {
   );
 }
 
-/** Whether the sources cover `option` once the earlier `picks` have taken theirs. */
+/** Whether the sources and the purse cover `option` once the earlier `picks` have taken theirs. */
 function coverOf(engine, context) {
+  const { actor, prepared } = context;
   return (material, option, picks) => {
     const index = material.options.indexOf(option);
     const selection = selectionOf(engine, context, [...picks, { material, option, index }]);
@@ -50,6 +51,11 @@ function coverOf(engine, context) {
       (entry) => entry?.group?.id === material.id
     );
     if (missing) return { covers: false, held: Number(missing.have) || 0 };
+    const seams = engine._currencySeams();
+    const spends = selection.currencySpends;
+    if (!affordsCurrencySpends(actor, prepared.executionRecipe, spends, seams)) {
+      return { covers: false, held: 0 };
+    }
     return { covers: true, held: isCurrency(option) ? option.match.amount : option.quantity };
   };
 }
@@ -62,13 +68,12 @@ function availableOf(engine, recipe) {
     !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
 }
 
-/** `material-short` for the first currency material the purse cannot pay beside the earlier ones. */
+/** `material-short` for the first currency material the spender refuses beside earlier ones. */
 async function currencyShort(engine, context, { picks, spends, cover }) {
   if (spends.length === 0) return null;
   const { actor, prepared } = context;
   const seams = engine._currencySeams();
   const affords = async (list) =>
-    affordsCurrencySpends(actor, prepared.executionRecipe, list, seams) &&
     (await checkCurrencySpends(actor, prepared.executionRecipe, list, seams)).valid === true;
   if (await affords(spends)) return null;
   const paying = picks.filter(({ option }) => isCurrency(option));

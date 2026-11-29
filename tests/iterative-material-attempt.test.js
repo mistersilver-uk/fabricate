@@ -231,7 +231,41 @@ describe('which option a material uses', () => {
     });
     const reply = await unchangedBy(world, () => world.take('rest'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
-    assert.equal(reply.detail.materialId, 'toll');
+    assert.deepEqual(
+      reply.detail,
+      { materialId: 'toll', held: [{ optionId: 'silver', held: 0 }] },
+      'the purse holds nothing toward toll once fee has taken its pick'
+    );
+  });
+
+  /** `toll` pays 6 sp first, so of `fee`'s options only the 1 sp one fits the 10 sp purse. */
+  const tollThenFee = [
+    { id: 'toll', options: [silver('six', 6)] },
+    { id: 'fee', options: [silver('six', 6), silver('one', 1)] },
+  ];
+
+  it('defaults to the currency option the purse covers after the earlier picks', async () => {
+    const world = await materialWorld({ materials: tollThenFee, currency: true });
+    const reply = await world.take('rest');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    const used = world.stepState().log.at(-1).used;
+    assert.deepEqual(
+      used.map(({ materialId, optionId }) => [materialId, optionId]),
+      [
+        ['toll', 'six'],
+        ['fee', 'one'],
+      ]
+    );
+    const { gp, sp } = purse(world);
+    assert.equal(gp * 10 + sp, 3, 'seven silver of the ten were spent');
+  });
+
+  it('refuses a currency choice the earlier picks leave short while another covers', async () => {
+    const world = await materialWorld({ materials: tollThenFee, currency: true });
+    const payload = { materialChoices: [{ materialId: 'fee', optionId: 'six' }] };
+    const reply = await unchangedBy(world, () => world.take('rest', { payload }));
+    assert.equal(reply.reason, 'material-choice-invalid', JSON.stringify(reply));
+    assert.deepEqual(reply.detail, { materialId: 'fee', optionId: 'six' });
   });
 
   it('refuses when the spender check refuses, although the coins read affordable', async () => {
