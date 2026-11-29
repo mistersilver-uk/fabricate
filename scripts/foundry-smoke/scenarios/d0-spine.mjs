@@ -1,7 +1,7 @@
 /**
  * Phase D0's spine owns the phase's one try/catch/finally, its single `screenshot-manager` step,
  * the world-scoped `experimentalFeatures` flip its `finally` restores, and the issue-#807 signals
- * phase E reads; its nine children run in order inside that `try`. `phase` is null because the
+ * phase E reads; its ten children run in order inside that `try`. `phase` is null because the
  * skipped branch opens a differently-named phase.
  */
 
@@ -35,6 +35,7 @@ import {
 import d0ComponentsChecks from './d0-components-checks.mjs';
 import d0Gathering from './d0-gathering.mjs';
 import d0ImportAlchemyExperimental from './d0-import-alchemy-experimental.mjs';
+import d0Iterative from './d0-iterative.mjs';
 import d0Knowledge from './d0-knowledge.mjs';
 import d0OverviewInteractables from './d0-overview-interactables.mjs';
 import d0Recipes from './d0-recipes.mjs';
@@ -305,6 +306,7 @@ export default {
     d0Knowledge,
     d0OverviewInteractables,
     d0ImportAlchemyExperimental,
+    d0Iterative,
   ],
   publishes: ['d0TeardownTolerated', 'd0RequiredCapturesComplete'],
   consumes: ['cleanup', 'craftingSetup', 'd0RequiredCapturesComplete'],
@@ -948,7 +950,7 @@ export default {
 
         await runChildren();
 
-        // A scoped `screenshots` run may skip the experimental-off milestone capture, so mark the
+        // A scoped `screenshots` run may skip the iterative section's milestone capture, so mark the
         // required captures complete here: every targeted section has run, which makes a later
         // renderer teardown the tolerable post-milestone class.
         if (SCREENSHOT_SCOPING_ACTIVE) {

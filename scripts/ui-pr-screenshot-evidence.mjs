@@ -179,6 +179,16 @@ const WORLD_NAVIGATION_MATCHES = [
   /^src\/ui\/svelte\/apps\/manager\/Gathering(Parties|Realms|MapLinks)Tab\.svelte$/,
 ];
 
+// The iterative frames (issue 3046), each one same-named label over the sources that draw it.
+const CRAFTING_SETTINGS_MATCHES = [
+  /^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/crafting-settings\//,
+];
+const singleLabelFrame = (matches) => (id, label) => ({ id, label, smokeLabels: [id], matches });
+const craftingSettingsFrame = singleLabelFrame(CRAFTING_SETTINGS_MATCHES);
+const iterativeLibraryFrame = singleLabelFrame([/^src\/ui\/svelte\/apps\/manager\/iterative\//]);
+const iterativeRecipeEditFrame = singleLabelFrame([/^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\//]);
+
 // All live-smoke states are independently publishable. A multi-label recipe would collect only its
 // first filename-sorted candidate and silently discard the disclosure/child/width evidence.
 const worldNavigationFrame = (id, label) => ({
@@ -754,6 +764,25 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['manager-experimental-off'],
     matches: [...PAGE_HEADER_MATCHES, /^src\/ui\/svelte\/apps\/manager\/CraftingSystemManagerRoot\.svelte$/],
   },
+  craftingSettingsFrame('manager-crafting-settings-iterative-switch-in', 'Manager Crafting → Settings — the warning for a switch into Iterative'),
+  craftingSettingsFrame('manager-crafting-settings-iterative', 'Manager Crafting → Settings of an iterative system — crafting check and features'),
+  recipesBrowserFrame('manager-recipes-iterative-setup-notice', 'Manager Recipes — the notice counting recipes that need iterative setup', [
+    /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeBrowserLabels\.js$/,
+    /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,
+  ]),
+  iterativeLibraryFrame('manager-iterative-counters', 'Manager Iterative — Counters'),
+  iterativeLibraryFrame('manager-iterative-actions', 'Manager Iterative — Actions'),
+  iterativeLibraryFrame('manager-iterative-action-edit', 'Manager Iterative — action editor'),
+  iterativeRecipeEditFrame('manager-recipe-edit-iterative', 'Manager recipe editor — iterative Overview counters'),
+  iterativeRecipeEditFrame('manager-recipe-edit-iterative-results', 'Manager recipe editor — iterative Results, produced when'),
+  {
+    id: 'manager-crafting-settings-iterative-multistep-disable-confirm',
+    label: 'Manager Crafting → Settings — disable multi-step recipes confirm, iterative',
+    smokeLabels: ['manager-crafting-settings-iterative-multistep-disable-confirm'],
+    matches: [...CRAFTING_SETTINGS_MATCHES, /^src\/ui\/svelte\/stores\/multiStepDisableConfirm\.js$/],
+  },
+  craftingSettingsFrame('manager-crafting-settings-iterative-blocked', 'Manager Crafting → Settings — a switch out of Iterative blocked by a workpiece in progress'),
+  craftingSettingsFrame('manager-crafting-settings-iterative-switch-out', 'Manager Crafting → Settings — the warning for a switch out of Iterative'),
   // The recipe editor publishes twelve distinct frames (overview/identity, ingredients, validation
   // tab, multi-step durations, the four Results-tab modes — routed-by-check, multi-step,
   // progressive, alchemy — tools, the restricted-visibility Access tab, and the Books & Scrolls tab
@@ -997,6 +1026,9 @@ export const VIEW_RECIPES = Object.freeze([
     smokeLabels: ['fabricate-journal-craft-detail'],
     matches: [/^src\/ui\/svelte\/apps\/journal\//],
   },
+  // Issue 3046: the player's workpiece after the iterative attempts, in the Journal and Crafting.
+  singleLabelFrame([/^src\/ui\/svelte\/apps\/journal\/iterative\//])('player-journal-iterative-cards', 'Player Journal — iterative workpiece action cards'),
+  singleLabelFrame([/^src\/ui\/svelte\/apps\/crafting\/detail\/IterativeRecipeBody\.svelte$/])('player-crafting-iterative-in-progress', 'Player crafting — iterative recipe in progress'),
   {
     id: 'player-inventory',
     label: 'Player Inventory tab',

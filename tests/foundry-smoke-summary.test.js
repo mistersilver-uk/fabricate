@@ -15,6 +15,7 @@ import {
   TRANSIENT_TEARDOWN_SKIP_PREFIX,
 } from '../scripts/lib/foundrySmokeSignal.js';
 import { attachConsoleCapture } from '../scripts/foundry-smoke/pageOps/pageLifecycle.mjs';
+import { D0_SKIPPABLE_SECTIONS } from '../scripts/lib/screenshotCaptureMap.js';
 import {
   SMOKE_SOURCE,
   SMOKE_SOURCE_FILES,
@@ -419,7 +420,7 @@ test('source: smoke-world cleanup removes stale chat cards before stale document
 
 // Issue #807: transient D0 renderer-teardown tolerance. Walk-order note (reconciled against the
 // real D0 walk): the motivating essence-edit interaction is the `manager-essence-edit-first-state`
-// capture, which runs BEFORE the `manager-experimental-off` milestone (several captures upstream).
+// capture, which runs BEFORE the D0 milestone, the iterative section's last capture.
 
 test('shouldTolerateSmokeTeardown: truth table (teardown class AND required captures complete)', () => {
   const teardown = 'locator.click: Target page, context or browser has been closed';
@@ -554,26 +555,32 @@ test('source: the D0 screenshot-manager catch tolerates WITHOUT rethrowing', asy
 });
 
 test('source: d0RequiredCapturesComplete flips true AFTER the last capture, BEFORE the screenshot-manager pass push (not hoisted)', async () => {
-  const source = SMOKE_SOURCE;
+  const assign = 'ctx.shared.d0RequiredCapturesComplete = true';
+  // The last D0 section's last label, which the walk captures last (issue 3046).
+  const lastLabel = D0_SKIPPABLE_SECTIONS.at(-1).labels.at(-1);
+  assert.equal(lastLabel, 'manager-crafting-settings-iterative-switch-out');
+  const section = smokeModule('d0-iterative.mjs');
+  const screenshotAnchor = section.indexOf(`screenshot(page, '${lastLabel}')`);
+  assert.ok(screenshotAnchor > 0, `expected the ${lastLabel} milestone capture`);
+  // Pin against hoisting: the section's ONLY `= true` assignment follows its last capture.
+  assert.ok(section.indexOf(assign) > screenshotAnchor, 'milestone flag must be set AFTER the last capture');
+  assert.equal(section.indexOf(assign), section.lastIndexOf(assign), 'the section sets the flag once');
 
-  const screenshotAnchor = source.indexOf("screenshot(page, 'manager-experimental-off')");
-  assert.ok(screenshotAnchor > 0, 'expected the manager-experimental-off milestone capture');
-
-  const milestoneAssign = source.indexOf('ctx.shared.d0RequiredCapturesComplete = true', screenshotAnchor);
-  assert.ok(milestoneAssign > screenshotAnchor, 'milestone flag must be set AFTER the last capture');
-
-  // The success push {step:'screenshot-manager', passed:true} (single line, no skipped).
-  const managerPassPush = source.indexOf("step: 'screenshot-manager', passed: true }", screenshotAnchor);
-  assert.ok(managerPassPush > milestoneAssign, 'milestone flag must be set BEFORE the screenshot-manager pass push');
-
-  // Pin against hoisting: the ONLY `= true` assignment is the post-milestone one.
-  assert.equal(
-    source.indexOf('ctx.shared.d0RequiredCapturesComplete = true'),
-    milestoneAssign,
-    'd0RequiredCapturesComplete must not be assigned true anywhere before the milestone'
+  // No other section sets it; the spine's own scoped assignment follows its children.
+  const spine = smokeModule('d0-spine.mjs');
+  for (const [index, file] of SMOKE_SOURCE_FILES.entries()) {
+    if (/d0-(?:iterative|spine)\.mjs$/.test(file)) continue;
+    assert.ok(!SMOKE_SOURCE_SEGMENTS[index].includes(assign), `${file} sets the D0 milestone`);
+  }
+  const children = spine.indexOf('await runChildren();');
+  assert.ok(spine.indexOf(assign) > children, 'the spine marks the milestone only after its children');
+  // The success push {step:'screenshot-manager', passed:true} follows every section.
+  assert.ok(
+    spine.indexOf("step: 'screenshot-manager', passed: true }") > children,
+    'milestone flag must be set BEFORE the screenshot-manager pass push'
   );
   // And it is initialised false on the shared channel to begin with.
-  assert.match(source, /d0RequiredCapturesComplete: false,/);
+  assert.match(SMOKE_SOURCE, /d0RequiredCapturesComplete: false,/);
 });
 
 test('runSmokeCleanup assigns results.degraded and results.rendererCrashed after the cleanup phase, before summary.json', () => {

@@ -1,4 +1,4 @@
-/** Phase D0's import-report, alchemy and experimental-features section; it publishes `d0RequiredCapturesComplete`, the milestone the phase's tolerate-or-fail `catch` reads. */
+/** Phase D0's import-report, alchemy and experimental-features section. */
 
 import { railSelector } from '../../lib/managerRailEntries.js';
 import {
@@ -22,7 +22,7 @@ export default {
   id: 'import-alchemy-experimental',
   phase: 'phase-D0',
   section: 'import-alchemy-experimental',
-  publishes: ['d0RequiredCapturesComplete'],
+  publishes: [],
   consumes: ['craftingSetup', 'alchemyFixtures'],
   async run(ctx) {
     const { page, results, screenshot } = ctx;
@@ -430,10 +430,6 @@ export default {
       await assertManagerLayoutStable(page, 'experimental off');
       await assertNoScreenshotOverlays(page);
       await screenshot(page, 'manager-experimental-off');
-      // Milestone (issue #807): the last load-bearing D0 capture has landed. A renderer
-      // teardown AFTER this point is tolerable infra flake; before it is not (later frames
-      // would be genuinely missing).
-      ctx.shared.d0RequiredCapturesComplete = true;
       process.stdout.write('  D0: experimental-off rail screenshotted\n');
       await closeOpenApplications(page);
       results.steps.push({ step: 'manager-experimental-off', passed: true });
