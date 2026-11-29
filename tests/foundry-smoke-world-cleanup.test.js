@@ -25,14 +25,15 @@ async function batchesFor(cleanupData, worldItemIds) {
   const batches = [];
   const world = new Set(worldItemIds);
   const saved = { game: globalThis.game, Item: globalThis.Item };
-  globalThis.game = { items: { has: (id) => world.has(id) } };
-  globalThis.Item = {
+  // `Reflect.set`: the cleanup is written to run inside a page, so the test supplies its globals.
+  Reflect.set(globalThis, 'game', { items: { has: (id) => world.has(id) } });
+  Reflect.set(globalThis, 'Item', {
     deleteDocuments: async (ids) => {
       // Foundry's strict pre-delete: a missing id throws before anything is deleted.
       if (ids.some((id) => !world.has(id))) throw new Error('does not exist');
       batches.push([...ids]);
     },
-  };
+  });
   try {
     await deleteSmokeWorldDocuments({ evaluate: (fn, data) => fn(data) }, cleanupData);
   } finally {

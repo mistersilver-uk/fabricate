@@ -5,6 +5,11 @@
  */
 
 import {
+  ITERATIVE_SMOKE_LIBRARY,
+  ITERATIVE_SMOKE_RECIPE,
+  ROUTED_D20_CHECK,
+} from '../fixtures/iterativeLibrary.mjs';
+import {
   assertManagerLayoutStable,
   openManagerCraftingSection,
   openManagerRecipeEditor,
@@ -18,11 +23,6 @@ import {
   setManagerWindowSize,
   softClick,
 } from '../pageOps/pageLifecycle.mjs';
-import {
-  ITERATIVE_SMOKE_LIBRARY,
-  ITERATIVE_SMOKE_RECIPE,
-  ROUTED_D20_CHECK,
-} from '../fixtures/iterativeLibrary.mjs';
 
 const STUDIO = Object.freeze({
   name: 'Smoke Iterative Studio',
