@@ -1,8 +1,8 @@
 /** The Recipes notice slot stacks the refused-enable flash and the iterative setup notice (issue 3046). */
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
 
 const SHEET = readFileSync(
   resolve(import.meta.dirname, '../styles/fabricate-manager-library.css'),
