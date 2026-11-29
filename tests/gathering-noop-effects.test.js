@@ -13,7 +13,10 @@ const { GatheringEngine } = await import('../src/systems/GatheringEngine.js');
 const TOOL = { id: 'hammer', name: 'Hammer', enabled: true };
 
 function contextFor({ opaqueBlind = false, task = {}, checkResult = {}, library = [] } = {}) {
-  const environment = { id: 'env', __libraryTools: new Map(library.map((tool) => [tool.id, tool])) };
+  const environment = {
+    id: 'env',
+    __libraryTools: new Map(library.map((tool) => [tool.id, tool])),
+  };
   return {
     viewer: { id: 'u1' },
     actor: { id: 'a1', uuid: 'Actor.a1' },
@@ -93,7 +96,8 @@ for (const opaqueBlind of bothModes) {
 
   test(`events: an event on the check must run (${mode})`, async () => {
     const applied = [];
-    const engine = engineWith({ eventSceneTrigger: {
+    const engine = engineWith({
+      eventSceneTrigger: {
         apply: (args) => {
           applied.push(args);
         },
@@ -129,7 +133,9 @@ for (const opaqueBlind of bothModes) {
   test(`reservation: no stored record is a no-op equal to the seam's receipt (${mode})`, async () => {
     const engine = engineWith({ reserved: false });
     const context = contextFor({ opaqueBlind });
-    const effect = engine._versionedGatheringEffects(context).find((e) => e.effectId === 'reservation');
+    const effect = engine
+      ._versionedGatheringEffects(context)
+      .find((e) => e.effectId === 'reservation');
 
     assert.deepEqual(effect.noop(), { released: false });
     assert.deepEqual(await effect.apply(), { released: false });

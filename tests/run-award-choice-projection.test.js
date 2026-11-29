@@ -156,10 +156,8 @@ test('1773 PR4 hand-off 4: an interrupted settle surfaces as recovery and may be
   const { built } = await craftWithGroup(pickGroup(), {
     act: async (world) => {
       await world.execute();
-      interrupt(
-        world.manager,
-        (transition) =>
-          hasJournalStep(transition, 'effectApplied', 'award-choice')
+      interrupt(world.manager, (transition) =>
+        hasJournalStep(transition, 'effectApplied', 'award-choice')
       );
       await assert.rejects(world.settle(['coin']));
       return { built: listing(world) };

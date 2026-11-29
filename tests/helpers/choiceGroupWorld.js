@@ -55,7 +55,9 @@ export function interrupt(manager, stopAt) {
   runs.updateExecutionJournal = async (...args) => {
     if (stopAt(args[2], args[3])) {
       const steps = journalSteps(args[2]);
-      throw new Error(`stopped at ${steps.findLast((step) => step.effectId)?.effectId ?? steps[0]?.type}`);
+      throw new Error(
+        `stopped at ${steps.findLast((step) => step.effectId)?.effectId ?? steps[0]?.type}`
+      );
     }
     return update(...args);
   };
