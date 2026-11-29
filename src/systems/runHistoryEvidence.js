@@ -5,6 +5,8 @@ import {
   itemStackQuantityPath,
   readStackQuantity,
   readStoredStackQuantity,
+  StackQuantityPathRefusal,
+  stackQuantityUpdate,
   updateStackQuantity,
 } from './itemStackQuantity.js';
 import { getRunLifecycleContract, incrementRunRevision } from './runLifecycleState.js';
@@ -360,7 +362,7 @@ export async function writeItemAward({
       existing,
       await updateStackQuantity(existing, before + quantity, path, { throwOnRefusal: true })
     );
-    const after = sourceItemQuantity(existing, { path, absentDefault: null });
+    const after = observedQuantity(existing, path);
     if (after === null || after < before) throw unconfirmedHistoryError('Unknown awarded delta');
     receiptCollector?.record(existing, after - before, receiptIdentity);
     if (after - before !== quantity) throw unconfirmedHistoryError('Partial awarded delta');
@@ -385,6 +387,110 @@ export async function writeItemAward({
   receiptCollector?.record(item, actual, receiptIdentity);
   if (actual !== requested) throw unconfirmedHistoryError('Partial created quantity');
   return item;
+}
+
+/** A written Item's stored quantity, `null` when the field is absent: never assumed. */
+function observedQuantity(item, path) {
+  return sourceItemQuantity(item, { path, absentDefault: null });
+}
+
+/**
+ * Record a target's confirmed delta: each award at its own quantity when the delta is the whole
+ * the awards asked for, else one receipt for the delta actually observed.
+ */
+function recordTargetDelta(collector, item, delta, target) {
+  const [first] = target.awards;
+  if (target.awards.length > 1 && delta === target.quantity) {
+    for (const award of target.awards) collector?.record(item, award.quantity, award.identity);
+  } else {
+    collector?.record(item, delta, first.identity);
+  }
+}
+
+/** Create every new item in one call, matching each result to its target by the assigned `_id`. */
+async function createAwardTargets(actor, targets, requested, path, collector) {
+  const created = await actor.createEmbeddedDocuments(
+    'Item',
+    targets.map((target) => target.itemData),
+    { keepId: true }
+  );
+  const documents = Array.isArray(created) ? created : [];
+  let failure = null;
+  for (const [index, target] of targets.entries()) {
+    const item = documents.find((doc) => doc?.id === target.itemData._id);
+    if (!item?.uuid?.startsWith(`${actor.uuid}.Item.`) || item.parent !== actor) {
+      failure ??= 'Item creation was not acknowledged';
+      continue;
+    }
+    const actual = sourceItemQuantity(item, { path });
+    if (actual === null) {
+      failure ??= 'Unknown created quantity';
+      continue;
+    }
+    recordTargetDelta(collector, item, actual, target);
+    if (actual !== requested[index]) failure ??= 'Partial created quantity';
+  }
+  if (failure) throw unconfirmedHistoryError(failure);
+}
+
+/** Update every existing stack in one call and confirm each from the document's own state. */
+async function updateAwardTargets(actor, updates, path, collector) {
+  const returned = await actor.updateEmbeddedDocuments(
+    'Item',
+    updates.map((update) => update.patch)
+  );
+  const acknowledged = Array.isArray(returned) ? returned : [];
+  let failure = null;
+  for (const { target, before } of updates) {
+    const { existing } = target;
+    if (!acknowledged.includes(existing)) {
+      failure ??= 'The matching document did not acknowledge its write';
+      continue;
+    }
+    const after = observedQuantity(existing, path);
+    if (after === null || after < before) {
+      failure ??= 'Unknown awarded delta';
+      continue;
+    }
+    recordTargetDelta(collector, existing, after - before, target);
+    if (after - before !== target.quantity) failure ??= 'Partial awarded delta';
+  }
+  if (failure) throw unconfirmedHistoryError(failure);
+}
+
+/**
+ * Write a gathering's resolved award targets, `{ existing, itemData, quantity, awards }`, in at most
+ * one `createEmbeddedDocuments` and one `updateEmbeddedDocuments` call. Every payload, and so the
+ * stack-quantity path check, is settled before the first write, so a refusal is definite and
+ * records no receipt. `absentDefault` is what an existing stack without the field counts as. New items carry assigned `_id`s and are created with `keepId`.
+ */
+export async function writeItemAwards({
+  actor,
+  targets,
+  path = itemStackQuantityPath(),
+  absentDefault,
+  receiptCollector = null,
+}) {
+  const fresh = targets.filter((target) => !target.existing);
+  const updates = targets
+    .filter((target) => target.existing)
+    .map((target) => {
+      const before = sourceItemQuantity(target.existing, { path, absentDefault });
+      if (before === null) throw unconfirmedHistoryError('Unknown source stack quantity');
+      const patch = stackQuantityUpdate(target.existing, before + target.quantity, path);
+      if (!patch) throw new StackQuantityPathRefusal(path);
+      return { target, before, patch: { _id: target.existing.id, ...patch } };
+    });
+  const requested = fresh.map((target) =>
+    sourceItemQuantity(target.itemData, { path, absentDefault: target.quantity })
+  );
+  if (requested.includes(null)) throw unconfirmedHistoryError('Invalid creation quantity');
+  if (fresh.length > 0 && typeof actor?.createEmbeddedDocuments !== 'function')
+    throw unconfirmedHistoryError('Item creation unavailable');
+  if (updates.length > 0 && typeof actor?.updateEmbeddedDocuments !== 'function')
+    throw unconfirmedHistoryError('Item update unavailable');
+  if (fresh.length > 0) await createAwardTargets(actor, fresh, requested, path, receiptCollector);
+  if (updates.length > 0) await updateAwardTargets(actor, updates, path, receiptCollector);
 }
 
 /** One invocation owns its receipts, including repeated awards onto one document. */

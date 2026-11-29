@@ -4,8 +4,8 @@
  * the write lands.
  */
 
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
 // The `foundry.utils` path helpers are wired from the repo's own shared walker rather than
 // re-hand-rolled here for a fourth time.
@@ -71,12 +71,15 @@ function capturingActor(items = []) {
       return payloads.map((payload, index) => ({
         ...payload,
         documentName: 'Item',
-        id: `created-${index}`,
+        id: payload._id,
         uuid: `${this.uuid}.Item.created-${index}`,
         parent: this,
         _source: structuredClone(payload),
       }));
     },
+    updateEmbeddedDocuments: async (_type, updates) => Promise.all(
+        updates.map(({ _id, ...patch }) => items.find((item) => item.id === _id)?.update(patch))
+      ),
   };
 }
 

@@ -145,7 +145,7 @@ test('A10 - award: a fresh award is NOT folded into an owned stack that resolves
     async createEmbeddedDocuments(_type, data) {
       const made = data.map((d, i) => ({
         ...d,
-        id: `new-${i}`,
+        id: d._id,
         uuid: `Actor.a.Item.new-${i}`,
         parent: actor,
         _source: structuredClone(d),
