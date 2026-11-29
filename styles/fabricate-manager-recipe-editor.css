@@ -1603,9 +1603,9 @@
   background: var(--fab-surface);
 }
 
-/* A feature toggle that is inapplicable in the current config (issue 848: refund on player cancel requires Time requirements). */
+/* A feature toggle that is inapplicable in the current config (issue 848: refund on player cancel requires Time requirements). The glyph and name dim; the switch keeps its own disabled face, so the two never multiply. */
 .fabricate-manager .manager-feature-tile.is-feature-disabled .manager-feature-tile-icon,
-.fabricate-manager .manager-feature-tile.is-feature-disabled .manager-feature-tile-head {
+.fabricate-manager .manager-feature-tile.is-feature-disabled .manager-feature-tile-head > strong {
   opacity: 0.55;
 }
 

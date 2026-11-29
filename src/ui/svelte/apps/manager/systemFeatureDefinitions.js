@@ -1,7 +1,8 @@
 /**
  * The system's optional features as System Overview and Crafting Settings both draw them: each
  * feature's field, the store key its switch writes through `toggleFeature`, its glyph, its name,
- * System Overview's hint and, for a feature a saved mode locks, the hint that says so. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
+ * System Overview's hint and, for a feature a saved mode locks, the hint that says so.
+ * Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { resolveResolutionModeAlias } from '../../../../systems/resolutionModeAvailability.js';
 
@@ -36,7 +37,7 @@ export const SYSTEM_FEATURE_DEFINITIONS = Object.freeze([
   {
     systemKey: 'multiStepRecipes',
     storeKey: 'multiStepRecipes',
-    icon: 'fas fa-diagram-project',
+    icon: 'fas fa-list-ol',
     labelKey: 'FABRICATE.Admin.Manager.Feature.MultiStepRecipes',
     fallback: 'Multi-step recipes',
     hintKey: 'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.MultiStepRecipes',
