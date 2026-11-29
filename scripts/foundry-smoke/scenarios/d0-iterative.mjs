@@ -475,6 +475,31 @@ async function removeStudio(page, studio) {
   }, studio);
 }
 
+/** Nothing of the studio is left for phase E: no system, recipe, world item, copy or run. */
+async function assertStudioGone(page, studio) {
+  const left = await page.evaluate(({ systemId, recipeIds, itemIds, ingotUuid }) => {
+    const runs = game.fabricate.getCraftingRunManager();
+    const copies = [...game.actors].flatMap((actor) =>
+      actor.items.filter(
+        (item) =>
+          item._stats?.compendiumSource === ingotUuid || item.flags?.core?.sourceId === ingotUuid
+      )
+    );
+    return {
+      system: Boolean(game.fabricate.getCraftingSystemManager().getSystem(systemId)),
+      recipes: recipeIds.filter((id) => game.fabricate.getRecipeManager().getRecipe(id)).length,
+      items: itemIds.filter((id) => game.items.has(id)).length,
+      copies: copies.length,
+      runs: [...game.actors].flatMap((actor) =>
+        (runs.getActiveRuns(actor) ?? []).filter((run) => run?.craftingSystemId === systemId)
+      ).length,
+    };
+  }, studio);
+  if (left.system || left.recipes || left.items || left.copies || left.runs) {
+    throw new Error(`The studio outlived its section: ${JSON.stringify(left)}`);
+  }
+}
+
 /** One step: `body` runs only once `ready` holds, and a failure is recorded, never thrown. */
 async function runStep(ctx, step, ready, body) {
   try {
@@ -546,6 +571,7 @@ export default {
     } finally {
       await closeOpenApplications(page).catch(() => {});
       await removeStudio(page, studio).catch(() => {});
+      await runStep(ctx, 'iterative-studio-removed', true, () => assertStudioGone(page, studio));
     }
   },
 };
