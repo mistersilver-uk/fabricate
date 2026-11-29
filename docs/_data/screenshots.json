@@ -478,37 +478,37 @@
     {
       "case": "manager-crafting-settings-iterative-switch-in-docs",
       "alt": "The Crafting Settings page of a system with the Iterative mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, and what to do next.",
-      "sha256": "0225b44ef79b995b5341dc3ade065b08884c7e99a1396a570539052bff1dc509"
+      "sha256": "0c2243ce06571d38563e6f1c14e08bde12742726d2921b383f2fec5532770464"
     },
     {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
       "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Save button because a recipe would be deleted.",
-      "sha256": "c949782f116a38313084dbf8123073ca2c9173a14e6fd0b5ca2b4c5b470e8e8f"
+      "sha256": "ee5aa0d93958cf6d41acb471b8db552bf468b40fc8730404c2a89dabfb90198c"
     },
     {
       "case": "manager-crafting-settings-iterative-narrow-features",
       "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Property macros switches.",
-      "sha256": "df17df8234946871f1c62c1786e7ccc01eb5f0122ed9a2c85684ed4d24583c19"
+      "sha256": "8179ce1d0216d87a2f5442794aa21108619b1c51bedfaa8f18a77aed80b39146"
     },
     {
       "case": "manager-iterative-actions-narrow",
       "alt": "The Actions screen of an Iterative crafting system, listing each action with its costs and its number of effects.",
-      "sha256": "d50faf4ae337401f7a16e410a65333806adf09ef46cae457ad27650eb06f5475"
+      "sha256": "8533e0ebd891f57b17f5638e422cd77e37513122731f5d1cf5f8eb07f068f305"
     },
     {
       "case": "manager-recipe-edit-iterative-docs",
       "alt": "The Overview of an Iterative recipe, with its Counters card listing each counter with its start value, minimum, maximum and target and a switch that hides it from players.",
-      "sha256": "74dbc03513574f54db432a7657e40a47debdce3e41d5a9d801eb5d6a3bea365b"
+      "sha256": "ad7e3c8b3d41bd0fca6c2125e3f9551d7ea09091455d7cb7feb5eeacfbbfc052"
     },
     {
       "case": "manager-recipe-edit-iterative-multistep",
       "alt": "The recipe editor of a multi-step Iterative recipe, showing a step with its counters that can be hidden from players or locked, and the success and failure rules that decide when the step ends.",
-      "sha256": "d4ca631a8f0dd229172e773d46c15bcdec8b3c94e7910c56d12a7acfd6fa3f1c"
+      "sha256": "d93a50ad4dbcdb6873ae05cddfe4f2f4dcd88ddcac336b76737f5aeac7fa3610"
     },
     {
       "case": "player-journal-iterative-cards-docs",
       "alt": "The Journal showing an iterative workpiece, with a card for each action the player can take and its cost.",
-      "sha256": "6609d015bba48d8579a0383ec6390cfd1f4b531019cf926e7d95a4409470dbc4"
+      "sha256": "ce31eabe4424432b4d270e285232cd9d345f007c767e570ad7abe571162ed368"
     }
   ]
 }
