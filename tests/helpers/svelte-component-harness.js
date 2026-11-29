@@ -439,6 +439,7 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
   'src/ui/svelte/stores/journalLegacyCommands.js',
   'src/ui/presenters/iterative/iterativeFocusTarget.js',
+  'src/ui/presenters/iterative/iterativeMaterials.js',
   'src/ui/presenters/iterative/iterativeNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
@@ -455,6 +456,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/ui/presenters/iterative/iterativeMaterials.js',
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
@@ -463,6 +465,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/workpieceStepCard.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
+  // An action card's material choice (issue 3070).
+  'src/ui/svelte/components/ChoiceOptionList.svelte',
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',
   'src/ui/svelte/components/Pagination.svelte',

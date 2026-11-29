@@ -27,6 +27,7 @@ import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
 import { buildDocumentIndex, buildLabActors } from './view-lab/world/labActors.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
 import { seedIterativeState } from './view-lab/world/labIterative.js';
+import { isWorkpieceState } from './view-lab/world/labIterativeMaterials.js';
 import {
   HIDDEN_COUNTER,
   ITERATIVE_SCENARIOS,
@@ -80,18 +81,20 @@ const MATRIX_STATES = Object.freeze([
   'redacted',
   'sessions',
   'narrow',
+  // Issue 3070: a material refused under the claim.
+  'refusal-material-short',
 ]);
 
 const USER = 'user-lab-player';
 
-const workpieceContent = () => {
+const workpieceContent = (iterative = 'workpiece') => {
   const content = buildLabContent();
-  seedIterativeState(content, 'workpiece');
+  seedIterativeState(content, iterative);
   return content;
 };
 
-function boot(state, { content = workpieceContent() } = {}) {
-  const actor = { uuid: 'Actor.lab-workpiece', id: 'lab-workpiece', flags: {} };
+function boot(state, { content = workpieceContent(), items = [] } = {}) {
+  const actor = { uuid: 'Actor.lab-workpiece', id: 'lab-workpiece', flags: {}, items };
   const containers = buildLabRunStates({
     actor,
     userId: USER,
@@ -99,6 +102,7 @@ function boot(state, { content = workpieceContent() } = {}) {
     environments: content.environments,
     tasks: content.gatheringConfig.tasks,
     journalCaseState: state,
+    systems: content.systems,
   });
   const persisted = [];
   const controller = createLabJournalCaseController({
@@ -156,7 +160,7 @@ test('every iterative Journal case names a tabled state and the workpiece world'
   const cases = VIEW_LAB_CASES.filter((entry) => entry.id.startsWith('player-journal-iterative-'));
   assert.ok(cases.length > 0, 'the workbench registers at least one frame');
   for (const viewCase of cases) {
-    assert.equal(viewCase.query.iterative, 'workpiece', viewCase.id);
+    assert.ok(isWorkpieceState(viewCase.query.iterative), viewCase.id);
     assert.ok(Object.hasOwn(ITERATIVE_SCENARIOS, viewCase.query.journalCaseState), viewCase.id);
     // The action cards are the one state the smoke's player also reaches (issue 3046).
     const paired = viewCase.id === 'player-journal-iterative-cards';
@@ -258,6 +262,21 @@ test('the journey seed edits nothing outside its own world, and stocks the bar o
 
   seedWorkpieceJourney(content, actors, 'workpiece', 'iterative-cancel');
   assert.equal(system.features.refundOnPlayerCancel, false);
+});
+
+test('a material state stocks exactly its holdings, setting aside same-named stacks', () => {
+  const content = workpieceContent('materialsOneShort');
+  const actors = buildLabActors(content);
+  assert.ok(actors.some((actor) => actor.items.some((item) => item.name === 'Coal')));
+  seedWorkpieceJourney(content, actors, 'materialsOneShort', 'iterative-cards');
+  for (const actor of actors) {
+    const named = (name) => actor.items.filter((item) => item.name === name);
+    assert.deepEqual(named('Coal'), [], 'Coal 0 stocks nothing, and Smithing Coal is set aside');
+    assert.deepEqual(
+      named('Charcoal').map((item) => item.system.quantity),
+      [4]
+    );
+  }
 });
 
 /** The listing a non-GM viewer reads, built by the real builder over a state's run containers. */
@@ -366,6 +385,60 @@ test('two fresh controllers answer the same press the same way', async () => {
   assert.deepEqual(replies[0], replies[1]);
   assert.deepEqual(a.containers, b.containers);
   assert.equal(replies[0].iterative.attempt.check, null, 'an unchecked action rolls nothing');
+});
+
+/** A crafter's stacks as `stockComponent` seeds them: one `item-<componentId>-<n>` per entry. */
+const stacks = (holdings) =>
+  Object.entries(holdings).map(([componentId, quantity], index) => ({
+    id: `item-${componentId}-${index}`,
+    system: { quantity },
+  }));
+
+test('a material press writes what it used: the choice sent, else the first covered option', async () => {
+  const content = workpieceContent('materials');
+  const items = stacks({ 'iw-coal': 0, 'iw-charcoal': 3 });
+  const defaulted = boot('iterative-result-nocheck', { content, items });
+  assert.deepEqual(
+    defaulted.run().termsSnapshot.iterative.actions.find((entry) => entry.id === 'stoke')
+      .materials[0].id,
+    'fuel',
+    'the begun workpiece takes the seeded library'
+  );
+  const first = await defaulted.press('stoke', 'default');
+  assert.equal(first.success, true, JSON.stringify(first));
+  assert.deepEqual(first.iterative.attempt.used, [
+    {
+      materialId: 'fuel',
+      optionId: 'charcoal',
+      match: { type: 'component', componentId: 'iw-charcoal' },
+      quantity: 2,
+    },
+  ]);
+  const chosen = boot('iterative-result-nocheck', {
+    content,
+    items: stacks({ 'iw-coal': 2, 'iw-charcoal': 3 }),
+  });
+  const payload = {
+    actionId: 'stoke',
+    attemptId: 'picked',
+    materialChoices: [{ materialId: 'fuel', optionId: 'charcoal' }],
+  };
+  const picked = await chosen.controller.execute(chosen.command('takeAction', { payload }));
+  assert.equal(picked.iterative.attempt.used[0].optionId, 'charcoal');
+  const short = boot('iterative-result-nocheck', { content, items: [] });
+  const refused = await short.press('stoke', 'short');
+  assert.equal(refused.reason, 'material-short');
+});
+
+test('the material refusal state answers material-short naming fuel, and writes nothing', async () => {
+  const world = boot('iterative-refusal-material-short', {
+    content: workpieceContent('materials'),
+  });
+  const settled = structuredClone(world.containers);
+  const reply = await world.press('stoke', 'claimed');
+  assert.equal(reply.reason, 'material-short');
+  assert.equal(reply.detail.materialId, 'fuel');
+  assert.deepEqual(world.containers, settled);
 });
 
 test('a repeat press at the same revision is stale-run and changes nothing', async () => {

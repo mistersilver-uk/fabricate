@@ -1247,6 +1247,7 @@
             "Aria": "Cancel this workpiece",
             "Confirm": "Cancel workpiece",
             "Keep": "Keep working",
+            "MaterialsStaySpent": "Materials already used up stay spent.",
             "StopPiece": "Stop working this piece? Inputs already taken stay spent.",
             "StopPieceRefund": "Stop working this piece? Its inputs are returned, and its progress is lost.",
             "StopStep": "Stop at step {index}? Inputs already taken stay spent.",
@@ -1262,6 +1263,8 @@
             "HazardAtMost": "{counter} {value} is at or below {threshold}: also {effects}",
             "HazardBelow": "{counter} {value} is below {threshold}: also {effects}",
             "HazardExactly": "{counter} {value} is at {threshold}: also {effects}",
+            "Materials": "Needs {alternatives}; {actor} carries {holdings}",
+            "MaterialsHidden": "{actor} doesn’t carry what this action uses up",
             "Needs": "Needs {requirements}",
             "NeedsHidden": "Its requirements aren’t met yet",
             "NoCheck": "No check",
@@ -1301,12 +1304,25 @@
             "Check": "Check",
             "CheckPrivate": "Rolled privately by the GM",
             "Nothing": "Nothing",
-            "Paid": "Paid"
+            "Paid": "Paid",
+            "Used": "Used up"
           },
           "List": {
             "And": "{first} and {last}",
             "Comma": "{first}, {next}",
             "Or": "{first} or {last}"
+          },
+          "Material": {
+            "Chip": "{option} · {count} held",
+            "Currency": "{amount} {unit}",
+            "Held": "{count} held",
+            "Holding": "{count} {component}",
+            "HoldingCurrency": "not enough {unit}",
+            "NotEnough": "Not enough",
+            "NotEnoughHeld": "Not enough held",
+            "Option": "{component} ×{quantity}",
+            "Which": "Which to use for {action}",
+            "WhichOf": "Which to use for {action} ({index} of {count})"
           },
           "Meta": {
             "HiddenMany": "{count} counters are hidden by the GM.",
@@ -1366,6 +1382,8 @@
             "EffectDice": "The dice for one of this action’s effects couldn’t be rolled. Choose the action again.",
             "ExpressionInvalid": "The {counter} cost doesn’t work out. Ask your GM to review it.",
             "GmFix": "Fix it in the recipe or the system.",
+            "MaterialChoiceInvalid": "The material you picked isn’t held any more.",
+            "MaterialShort": "Needs {alternatives}; {actor} carries {holdings}.",
             "UnknownCounter": "This action uses {counter}, which isn’t tracked here. Ask your GM to review it.",
             "Unspent": "Nothing was spent and the session wasn’t counted."
           },

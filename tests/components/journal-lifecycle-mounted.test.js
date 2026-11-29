@@ -104,6 +104,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/stores/browseListing.svelte.js',
     'src/ui/svelte/stores/iterativeAttempt.svelte.js',
     'src/ui/svelte/stores/iterativeAttemptMemory.svelte.js',
+    'src/ui/svelte/stores/iterativeMaterialPicks.svelte.js',
     'src/ui/svelte/stores/journalStore.svelte.js',
   ],
   compiledModules: [

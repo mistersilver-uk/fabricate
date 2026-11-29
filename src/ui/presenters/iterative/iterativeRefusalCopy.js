@@ -7,12 +7,16 @@
 import { journalRefusalMessage } from '../../svelte/util/journalRunReasons.js';
 import { journalCommandRefusal, spentDiceNotice } from '../additionalDicePrompt.js';
 
+import { materialNeeds } from './iterativeMaterials.js';
+
 const K = Object.freeze({
   unknownCounter: 'FABRICATE.App.Journal.Iterative.Refusal.UnknownCounter',
   expressionInvalid: 'FABRICATE.App.Journal.Iterative.Refusal.ExpressionInvalid',
   costUnaffordable: 'FABRICATE.App.Journal.Iterative.Refusal.CostUnaffordable',
   actionUnavailable: 'FABRICATE.App.Journal.Iterative.Refusal.ActionUnavailable',
   effectDice: 'FABRICATE.App.Journal.Iterative.Refusal.EffectDice',
+  materialShort: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialShort',
+  choiceInvalid: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialChoiceInvalid',
   unspent: 'FABRICATE.App.Journal.Iterative.Refusal.Unspent',
   askGm: 'FABRICATE.App.Journal.Iterative.Refusal.AskGm',
   gmFix: 'FABRICATE.App.Journal.Iterative.Refusal.GmFix',
@@ -22,6 +26,19 @@ const clean = (value) => (typeof value === 'string' ? value.trim() : '');
 
 /** A counter's name when the viewer may see it, else `null`. */
 const nameOf = (counters, id) => (typeof id === 'string' ? (counters?.[id] ?? null) : null);
+
+/** The card's needs sentence for the one short material `detail` names, from what it holds. */
+function materialShortLine({ detail, card, localize }) {
+  const material = card?.materials?.find((entry) => entry.id === detail.materialId);
+  if (!material || !Array.isArray(detail.held)) return null;
+  const held = new Map(detail.held.map((entry) => [entry?.optionId, Number(entry?.held)]));
+  return materialNeeds(material, {
+    heldOf: (optionId) => held.get(optionId),
+    actor: card.actorName,
+    key: K.materialShort,
+    localize,
+  });
+}
 
 /** The line each interpolated reason reads, or `null` when its facts are hidden or missing. */
 const LINES = Object.freeze({
@@ -43,6 +60,16 @@ const LINES = Object.freeze({
     clean(card?.requirements) && localize(K.actionUnavailable, { requirements: card.requirements }),
   'roll-unavailable': ({ detail, localize }) =>
     typeof detail.entryId === 'string' && detail.entryId !== '' ? localize(K.effectDice) : null,
+  'material-short': materialShortLine,
+  // Only a pick of the card's own option went short; a choice naming nothing reads the mapped line.
+  'material-choice-invalid': ({ detail, card, localize }) =>
+    card?.materials?.some(
+      (material) =>
+        material.id === detail.materialId &&
+        material.options.some((option) => option.id === detail.optionId)
+    )
+      ? localize(K.choiceInvalid)
+      : null,
 });
 
 function lineFor(result, context) {
@@ -64,7 +91,7 @@ function inVoice(sentence, audience, localize) {
 
 /**
  * The one sentence a refused `takeAction` reply reads. `card` is the pressed card (its
- * `requirements`, `costEntries` and `effectIds`), `counters` the viewer's `{ counterId: label }`,
+ * `requirements`, `costEntries`, `effectIds`, named `materials` and `actorName`), `counters` the viewer's `{ counterId: label }`,
  * and `generic` the caller's fallback. Bought dice are never refunded, so a refusal after a buy
  * drops the unspent clause and states the spend instead. `audience` is `player` or `gm`.
  */

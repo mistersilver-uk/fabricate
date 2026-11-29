@@ -12,7 +12,9 @@
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner (issue 2851).
      `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
-     keeps the button's description while Foundry's tooltip rewrites it (issue 3013). -->
+     keeps the button's description while Foundry's tooltip rewrites it (issue 3013).
+     `asideControls` lifts the aside's own controls above the open control, so they take their own
+     clicks while its other content still opens the row (issue 3070); unpublished. -->
 <script>
   import { getContext } from 'svelte';
 
@@ -66,6 +68,7 @@
     onOpen = null,
     openProps = null,
     tooltip = '',
+    asideControls = false,
     nameClass = '',
     leading = null,
     badges = null,
@@ -102,6 +105,7 @@
       'is-accent': tone === 'accent',
       'is-selected-face': selected === true && !onOpen,
       'is-busy': Boolean(busy),
+      'is-aside-controls': asideControls === true && Boolean(aside),
     },
   ]);
   const mark = $derived(MARK_SIZES.has(markSize) ? markSize : 22);

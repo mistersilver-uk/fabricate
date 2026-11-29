@@ -502,6 +502,7 @@ A second lives outside `components/`, under `apps/crafting/detail/`: `CheckEvide
 `CheckEvidenceRows` passes it for a counting check's `Count`, `Pool` and `Result` rows.
 Two more live under `apps/crafting/detail/`: `ProgressiveStageRow.svelte` and `ProgressiveStageBand.svelte`, the player progressive stage row's content and its complication band, which the crafting and salvage bodies both render inside `SortableList`.
 Three live under `apps/journal/iterative/`: `ActionCard.svelte`, `SessionsTable.svelte` and `AttemptLedger.svelte`, an Iterative Attempt's action card, an iterative step's sessions table and one Iterative Attempt's check, paid and changed ledger, which the Journal's Workpiece view and the recipe editor's Preview both render.
+`ActionCard` draws an action's materials in its aside, as chips or a `ChoiceOptionList`.
 The library's routing rule decides WHICH primitive an adoption wants; the deferral decides only WHEN the move happens, and the two answers are recorded separately.
 The player application's `<Select size="inline">`s render with no `label`, `hint` or `error`, so `Select` computes `labelled` false and its `<Field as="label">` never renders.
 That CHAIN, rather than the importer list alone, is what makes the new `.fabricate-field` floor and chrome unreachable in the player application today.
@@ -2435,6 +2436,8 @@ On the ingredient side it is exactly that OR: the crafter spends one alternative
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
+`<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.
+`<ListRow>` takes `asideControls`, under which the aside's own controls sit above the open control and take their own clicks while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
 In an ingredient set it is the crafter deciding what to spend.
 In a result set it is the REWARD being selected — by the player, or by the roll, as the requirement "A result-side choice group states who chooses and how many it awards" specifies.

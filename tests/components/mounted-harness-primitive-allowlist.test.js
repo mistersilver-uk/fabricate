@@ -181,6 +181,9 @@ const SHARED_PRIMITIVES = [
   'src/ui/svelte/components/OutcomeLadder.svelte',
   // The dense row (issue 1644): the yield scale, the recipe list and the Journal draw it.
   'src/ui/svelte/components/ListRow.svelte',
+  // The single-choice candidates (issue 3070): the crafting stack picker and the Journal's action
+  // card draw it, and that card is the recipe editor Preview's too, so the manager tree holds it.
+  'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The cross-reference list over it (issue 2321): the inventory inspector draws it in the player
   // window, and the recipe-item preview carries that inspector into the manager tree.
   'src/ui/svelte/components/XrefList.svelte',

@@ -73,6 +73,8 @@ const BARE_INPUT_RULES = Object.freeze([
 /** The classes under which a rule redraws a bare `input`; no extension target sits in one. */
 const BARE_INPUT_ANCESTORS = new Set([
   'bonus-field',
+  // ListRow's unpublished `asideControls` (issue 3070): no published seam writes it.
+  'is-aside-controls',
   'checkbox-label',
   'fabricate-color-picker-popover',
   'fabricate-field',

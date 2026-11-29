@@ -2,13 +2,22 @@
  * The iterative cards against the authority (issue 3011, D-1 and D-9): each card the Journal
  * projects is drawn from a real run, then pressed through the real `takeAction` command in a
  * fresh world at the same state. An enabled card is never refused for a preflight reason, and a
- * disabled one is refused for exactly the reason its note states.
+ * disabled one is refused for exactly the reason its note states; a material card is pressed with
+ * the choices it shows (issue 3070).
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import {
+  affordsCurrencySpends,
+  buildCurrencyAffordProbe,
+} from '../../src/systems/currencyAffordance.js';
 import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
+import {
+  materialChoices,
+  materialViews,
+} from '../../src/ui/presenters/iterative/iterativeMaterials.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
@@ -153,4 +162,119 @@ describe('each run-level cause disables every card, and the authority refuses ea
       }
     });
   }
+});
+
+describe('every material card agrees with the authority (issue 3070)', () => {
+  const coal = (id = 'coal', quantity = 1, componentId = 'coal') => ({
+    id,
+    quantity,
+    match: { type: 'component', componentId },
+  });
+  const silver = (id, amount) => ({
+    id,
+    quantity: 1,
+    match: { type: 'currency', unit: 'sp', amount },
+  });
+
+  /** The forge with `materials` on `rest`, started; `stocks` and `currency` seat the sources. */
+  async function materialWorld(materials, options = {}) {
+    const library = forgeLibrary();
+    library.actions.find((action) => action.id === 'rest').materials = structuredClone(materials);
+    const world = iterativeCommandWorld({ library, ...options });
+    const started = await world.start();
+    assert.equal(started.success, true, JSON.stringify(started));
+    return world;
+  }
+
+  /** The `rest` card as the player's Journal draws it, reading the run's real sources and purse. */
+  function restCard(world) {
+    const seams = () => world.engine._currencySeams();
+    const builder = new RunJournalBuilder({
+      craftingRunManager: world.manager,
+      recipeManager: {
+        ...world.recipeManager,
+        _resolveNormalizedCurrencyUnits: () => world.currencyConfigStore.get().units,
+      },
+      resolutionModeService: world.modes,
+      recipeVisibility: world.visibility,
+      getSystem: world.systems.getSystem,
+      localize: workpieceLocalize,
+      nowWorldTime: () => globalThis.game.time.worldTime,
+      getComponentSourceActors: () => [world.actor],
+      resolveComponentForItem: (item, components) =>
+        components.find((entry) => entry.id === item?.componentId) ?? null,
+      affordCurrency: ({ actor, recipe, match }) =>
+        buildCurrencyAffordProbe(actor, recipe, seams())(match),
+      affordCurrencySpends: ({ actor, recipe, currencySpends }) =>
+        affordsCurrencySpends(actor, recipe, currencySpends, seams()),
+    });
+    const run = builder.buildListing({ actor: world.actor, viewer: PLAYER }).activeRuns[0];
+    const card = run.iterative.cards.find((entry) => entry.actionId === 'rest');
+    return { card, judge: run.iterative.materialJudge };
+  }
+
+  const ROWS = {
+    covered: { materials: [{ id: 'fuel', options: [coal()] }], stocks: { coal: 3 }, ok: true },
+    short: { materials: [{ id: 'fuel', options: [coal()] }], stocks: { coal: 0 }, ok: false },
+    'one option short': {
+      materials: [{ id: 'fuel', options: [coal(), coal('charcoal', 2, 'charcoal')] }],
+      stocks: { coal: 0, charcoal: 4 },
+      ok: true,
+    },
+    currency: {
+      materials: [{ id: 'fee', options: [silver('silver', 2)] }],
+      options: { currency: true },
+      ok: true,
+    },
+    'two materials sharing stock for one': {
+      materials: [
+        { id: 'one', options: [coal()] },
+        { id: 'two', options: [coal()] },
+      ],
+      stocks: { coal: 1 },
+      ok: false,
+    },
+    'two currency materials affordable singly, not together': {
+      materials: [
+        { id: 'fee', options: [silver('silver', 6)] },
+        { id: 'toll', options: [silver('silver', 6)] },
+      ],
+      options: { currency: true },
+      ok: false,
+    },
+  };
+
+  for (const [name, { materials, stocks = {}, options = {}, ok }] of Object.entries(ROWS)) {
+    test(name, async () => {
+      const world = await materialWorld(materials, { stocks, ...options });
+      const { card, judge } = restCard(world);
+      assert.equal(card.enabled, ok, `${name}: ${card.note} ${card.noteText}`);
+      if (!ok) assert.deepEqual([card.note, card.reason], ['materials', 'material-short']);
+      const choices = materialChoices(card.materials, judge);
+      const reply = await world.take('rest', { payload: { materialChoices: choices } });
+      if (ok) assert.equal(reply.success, true, JSON.stringify(reply));
+      else assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
+    });
+  }
+
+  test('a currency option affordable alone but not beside the other pick is disabled', async () => {
+    const world = await materialWorld(
+      [
+        { id: 'fee', options: [silver('dear', 6)] },
+        { id: 'toll', options: [silver('dear', 6), silver('cheap', 2)] },
+      ],
+      { currency: true }
+    );
+    const { card, judge } = restCard(world);
+    assert.equal(card.enabled, true);
+    const views = materialViews({ card, judge, localize: workpieceLocalize });
+    const toll = views.find((entry) => entry.id === 'toll');
+    const reading = (id) => toll.options.find((entry) => entry.id === id);
+    assert.deepEqual([reading('dear').disabled, reading('dear').reason], [true, 'Not enough']);
+    assert.equal(reading('cheap').disabled, false);
+    const reply = await world.take('rest', {
+      payload: { materialChoices: materialChoices(card.materials, judge) },
+    });
+    assert.equal(reply.success, true, JSON.stringify(reply));
+  });
 });

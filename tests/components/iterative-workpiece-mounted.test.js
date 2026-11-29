@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
 import { iterativeFocusTarget } from '../../src/ui/presenters/iterative/iterativeFocusTarget.js';
+import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   busyNotice,
   resultNotice,
@@ -15,6 +16,7 @@ import {
 import {
   WORKPIECE_GM,
   installWorkpieceEnv,
+  workpieceActor,
   workpieceLocalize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
@@ -37,8 +39,11 @@ const harness = createMountedComponentHarness({
 });
 
 /** A journal whose iterative store records what the view asks of it. */
-function journalFor(run, { notice = null, pressed = null, busy = false, settled = null } = {}) {
-  const calls = { takeAction: [], beginStep: [], cancel: [] };
+function journalFor(
+  run,
+  { notice = null, pressed = null, busy = false, settled = null, picks = {} } = {}
+) {
+  const calls = { takeAction: [], beginStep: [], cancel: [], chooseMaterial: [] };
   return {
     calls,
     busyRunKey: busy ? run.key : '',
@@ -59,6 +64,10 @@ function journalFor(run, { notice = null, pressed = null, busy = false, settled 
       },
       isOtherWindow: (_target, row) => row.requestId === 'foreign',
       focusTarget: iterativeFocusTarget,
+      materialPicks: (_target, actionId) => picks[actionId] ?? {},
+      chooseMaterial: (_target, ...pick) => {
+        calls.chooseMaterial.push(pick);
+      },
     },
   };
 }
@@ -623,5 +632,159 @@ describe('The Workpiece sessions', () => {
       new RegExp(K('Sessions.OtherWindow'))
     );
     assert.doesNotMatch(rowsOf(root)[1].querySelector('th').textContent, /OtherWindow/);
+  });
+});
+
+describe('The Workpiece materials (issue 3070)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const STOCKED = { 'iw-coal': 2, 'iw-charcoal': 3 };
+  const materialRun = (state, iterative, holdings = STOCKED, extra = {}) =>
+    workpieceModel(state, { iterative, actor: workpieceActor(holdings), ...extra });
+  const fuel = (root) => query(card(root, 'stoke'), '[data-iterative-material-choice="fuel"]');
+  const radio = (root, id) => query(fuel(root), `[data-choice-id="${id}"]`);
+
+  it('draws a choice named for its action, with no visible heading, and a one-option chip', async () => {
+    const run = materialRun('iterative-cards', 'materials');
+    const root = await mount(run);
+    const group = query(fuel(root), '[role="radiogroup"]');
+    assert.equal(
+      group.getAttribute('aria-label'),
+      K('Material.Which:{"action":"Stoke the forge"}')
+    );
+    assert.ok(!query(fuel(root), '.fab-kicker'), 'ariaLabel draws no Kicker');
+    assert.equal(radio(root, 'coal').getAttribute('aria-checked'), 'true');
+    assert.ok(card(root, 'stoke').classList.contains('is-aside-controls'));
+    assert.ok(!card(root, 'hammer').classList.contains('is-aside-controls'), 'no choice, no lift');
+    const bed = query(card(root, 'normalise'), '[data-iterative-material="bed"]');
+    assert.match(bed.textContent, /Material\.Chip/);
+    assert.ok(!bed.classList.contains('is-danger'));
+    assert.doesNotMatch(card(root, 'stoke').textContent, /Card\.NoCost/);
+  });
+
+  it('records a pick without pressing the card, and draws the pick it is given', async () => {
+    const run = materialRun('iterative-cards', 'materials');
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    await click(radio(root, 'charcoal'));
+    assert.deepEqual(journal.calls.chooseMaterial, [['stoke', 'fuel', 'charcoal']]);
+    assert.deepEqual(journal.calls.takeAction, [], 'a radio takes its own click');
+    harness.remount();
+    const picked = await mount(run, journalFor(run, { picks: { stoke: { fuel: 'charcoal' } } }));
+    assert.equal(radio(picked, 'charcoal').getAttribute('aria-checked'), 'true');
+    assert.equal(radio(picked, 'coal').getAttribute('aria-checked'), 'false');
+  });
+
+  it('disables a short option, and a card no option covers shows no choice', async () => {
+    const oneShort = await mount(
+      materialRun('iterative-cards', 'materialsOneShort', { 'iw-charcoal': 4 })
+    );
+    assert.equal(radio(oneShort, 'coal').disabled, true);
+    assert.equal(radio(oneShort, 'charcoal').getAttribute('aria-checked'), 'true');
+    harness.remount();
+    const short = await mount(materialRun('iterative-cards', 'materialsShort', {}));
+    assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-note'), 'materials');
+    assert.equal(card(short, 'stoke').getAttribute('data-iterative-card-state'), 'disabled');
+    assert.ok(!query(fuel(short), '[aria-checked="true"]'));
+    assert.ok(all(fuel(short), '[role="radio"]').every((option) => option.disabled));
+    const bed = query(card(short, 'normalise'), '[data-iterative-material="bed"]');
+    assert.ok(bed.classList.contains('is-danger'), 'a short chip is danger');
+  });
+
+  it('disables every option while the card saves', async () => {
+    const run = materialRun('iterative-busy', 'materials');
+    const pressed = { runKey: run.key, actionId: 'stoke', sessionNumber: 2 };
+    const root = await mount(run, journalFor(run, { pressed, busy: true }));
+    assert.equal(card(root, 'stoke').getAttribute('data-iterative-card-state'), 'busy');
+    assert.ok(all(fuel(root), '[role="radio"]').every((option) => option.disabled));
+  });
+
+  it('draws a currency option held once while affordable, and disabled when not', async () => {
+    const run = materialRun('iterative-cards', 'materials');
+    const stoke = run.iterative.cards.find((entry) => entry.actionId === 'stoke');
+    const gold = {
+      id: 'gold',
+      match: { type: 'currency', unit: 'gp', amount: 5 },
+      quantity: 1,
+      needed: 1,
+      name: 'gp',
+      label: '5 gp',
+      art: '',
+      icon: 'fas fa-coins',
+    };
+    stoke.materials = [{ id: 'fuel', options: [stoke.materials[0].options[0], gold] }];
+    const judge = (purse) =>
+      materialJudge(
+        {
+          held: () => 0,
+          affords: (spends) => spends.reduce((sum, spend) => sum + spend.amount, 0) <= purse,
+        },
+        { componentIds: null, unitIds: null, currencyEnabled: true }
+      );
+    run.iterative.materialJudge = judge(5);
+    const root = await mount(run);
+    const option = radio(root, 'gold');
+    assert.equal(option.disabled, false);
+    assert.ok(!option.classList.contains('is-short'));
+    assert.equal(query(option, '.fab-choice-option-reading').textContent, '');
+    harness.remount();
+    run.iterative.materialJudge = judge(4);
+    const poor = await mount(run);
+    const unaffordable = radio(poor, 'gold');
+    assert.equal(unaffordable.disabled, true);
+    assert.equal(unaffordable.getAttribute('title'), K('Material.NotEnough'));
+    assert.equal(
+      query(unaffordable, '.fab-choice-option-reading').textContent,
+      K('Material.NotEnough')
+    );
+  });
+
+  it('draws the Used up row last in a result ledger, keyed by material', async () => {
+    const run = materialRun('iterative-result-nocheck', 'materials');
+    const row = { ...run.iterative.sessions[0], used: [{ materialId: 'fuel', label: 'Coal ×1' }] };
+    const notice = resultNotice({
+      reason: 'no-check',
+      row,
+      fallback: { action: row.action, session: row.sessionNumber },
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+    const root = await mount(run, journalFor(run, { notice }));
+    const rows = all(root, '[data-iterative-ledger] [data-journal-fact]');
+    assert.equal(rows.length, 4);
+    assert.match(rows[3].textContent, new RegExp(K('Ledger.Used')));
+    const used = query(rows[3], '[data-iterative-ledger-used]');
+    assert.equal(used.textContent.trim(), 'Coal ×1');
+    assert.equal(
+      all(root, '[data-iterative-ledger-used]').length,
+      1,
+      'only the used row is hooked'
+    );
+  });
+
+  it('tells a refunded cancel that materials already used up stay spent', async () => {
+    for (const [usedMaterials, refund, says] of [
+      [true, true, true],
+      [true, false, false],
+      [false, true, false],
+    ]) {
+      const run = workpieceModel('iterative-cancel');
+      run.refundOnCancel = refund;
+      run.iterative.usedMaterials = usedMaterials;
+      const root = await mount(run);
+      await click(query(root, '[data-run-action="cancel-arm"]'));
+      const prompt = query(root, '[data-run-cancel-prompt]').textContent;
+      assert.equal(
+        prompt.includes(K('Cancel.MaterialsStaySpent')),
+        says,
+        `${usedMaterials}/${refund}`
+      );
+      harness.remount();
+    }
   });
 });

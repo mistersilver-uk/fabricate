@@ -133,6 +133,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-refusal-cost-unaffordable': 'iw-run-longsword',
   'iterative-refusal-action-unavailable': 'iw-run-longsword',
   'iterative-refusal-unknown-counter': 'iw-run-longsword',
+  'iterative-refusal-material-short': 'iw-run-longsword',
   'iterative-step-done': 'iw-run-longsword',
   'iterative-starting': 'iw-run-boundary',
   'iterative-begin-stale': 'iw-run-boundary',
@@ -334,6 +335,7 @@ export function buildLabBlindRunSecret({ actor, environments, tasks }) {
  * @param {object[]} options.environments Real gathering environments, for the blind run below.
  * @param {object[]} [options.tasks] Real gathering tasks.
  * @param {string|null} [options.journalCaseState] Focused persisted state selected by View Lab.
+ * @param {object[]} [options.systems] The seeded systems, whose iterative library a workpiece's terms take.
  * @returns {{craftingRuns: object, salvageRuns: object, gatheringRuns: object}} Flag containers.
  */
 export function buildLabRunStates({
@@ -343,6 +345,7 @@ export function buildLabRunStates({
   environments,
   tasks = [],
   journalCaseState = null,
+  systems = [],
 }) {
   const actorUuid = actor.uuid;
   const multiStep = recipes.find((recipe) => (recipe.steps?.length ?? 0) > 1) ?? recipes[0];
@@ -367,6 +370,7 @@ export function buildLabRunStates({
       recipes,
       environments,
       tasks,
+      systems,
       defaults: null,
     });
   }
@@ -542,6 +546,7 @@ export function buildLabRunStates({
     recipes,
     environments,
     tasks,
+    systems,
     defaults,
   });
 }
@@ -553,6 +558,7 @@ function buildJournalCaseContainers({
   recipes,
   environments,
   tasks,
+  systems,
   defaults,
 }) {
   if (!Object.hasOwn(LAB_JOURNAL_CASE_STATE_RUN_IDS, state)) {
@@ -572,7 +578,7 @@ function buildJournalCaseContainers({
   }
   if (state === 'no-actor-empty') return emptyRunContainers();
 
-  const context = { actor, actorUuid: actor.uuid, userId, recipes, environments, tasks };
+  const context = { actor, actorUuid: actor.uuid, userId, recipes, environments, tasks, systems };
   const factories = journalCaseFactories(context);
   const factory = factories[state];
   if (!factory) throw new Error(`labRunStates: journalCaseState "${state}" has no fixture factory`);
@@ -770,6 +776,8 @@ function journalCaseFactories(context) {
       seedIterativeWorkpieces(context, 'iterative-refusal-action-unavailable'),
     'iterative-refusal-unknown-counter': () =>
       seedIterativeWorkpieces(context, 'iterative-refusal-unknown-counter'),
+    'iterative-refusal-material-short': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-material-short'),
     'iterative-step-done': () => seedIterativeWorkpieces(context, 'iterative-step-done'),
     'iterative-starting': () => seedIterativeWorkpieces(context, 'iterative-starting'),
     'iterative-begin-stale': () => seedIterativeWorkpieces(context, 'iterative-begin-stale'),

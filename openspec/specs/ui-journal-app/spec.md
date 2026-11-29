@@ -194,12 +194,18 @@ A past or future step's card is frozen: what it consumed and produced, or will c
 A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser; its progress still reads the goal's counter and threshold, which its counter card already shows.
 
 A card commits on press, so no card is a primary and the pane offers neither a primary nor a pause while a step is worked; at a step's successful end with a later step, "Start step N" is its only primary.
-A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives, else "No cost" unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended; its time has not passed ("Waiting until" the world time); its setup needs the GM; its unmet requirements; a cost the workpiece cannot pay; a hazard that already holds; whether it rolls the check.
+A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended; its time has not passed ("Waiting until" the world time); its setup needs the GM; its unmet requirements; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
+A material with one option is a chip stating its quantity and, for a component, how many the run's sources hold.
+A material with several options is a single-choice group, named for its action, offering each option with what is held.
+An option the sources cannot cover, counting what the action's earlier materials take, cannot be chosen.
+The choice starts at the first option the sources cover, keeps the player's pick while it stays covered, is not persisted, and is disabled while any attempt saves and while its card cannot be taken.
+Pressing the card sends the choice shown.
 A cost whose formula cannot be read is a setup fault found while pricing, so it is named only once the requirements are met.
 While an Iterative Attempt saves, the pressed card is busy, every other card and the cancel control are disabled, and the pane states which session is saving; once it settles, focus returns to the pressed card while it is enabled, else to the begin control, else to the first enabled card, and a step's start settles the same way.
-A committed attempt's notice carries what it checked, paid and changed, each as a chip, and a step's verdict carries what it gives.
+A committed attempt's notice carries what it checked, paid and changed, and what it used up when it used any, each as a chip, and a step's verdict carries what it gives.
 Sessions lists the focus step's Iterative Attempts newest first, five a page with the pager shown past five, marks another window's entries "(other window)", returns to the first page on a new session or a change of run or step, and states how many earlier attempts are not listed.
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
+With refunds on, the cancel prompt of a step that used any material adds that materials already used up stay spent.
 
 ##### Iterative notice precedence
 

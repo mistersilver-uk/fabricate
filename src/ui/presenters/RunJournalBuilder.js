@@ -45,6 +45,7 @@ import { cloneJson } from '../../utils/scalars.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
+import { materialStock } from './iterative/iterativeMaterialStock.js';
 import { iterativeRunFields } from './iterative/iterativeRunPresentation.js';
 import {
   activeModeLabelKey,
@@ -85,6 +86,7 @@ import {
 } from './runJournalIngredientOptions.js';
 import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
 import { craftingStageModels } from './runJournalRedactedStage.js';
+import { normalizePauseState, normalizeRevision } from './runRevisionFields.js';
 import { craftingFailureReason, stepFailureText } from './stepFailureText.js';
 
 const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
@@ -757,6 +759,14 @@ export class RunJournalBuilder {
       localize,
       checkLabel: this._checkLabel({ system, recipe }),
       mapResult: (result) => this._mapResult(result, stringOrNull(run.craftingSystemId)),
+      currencyUnits,
+      materialStock: materialStock({
+        snapshot: () => this._stageAvailability({ ...args, fallback: args.snapshot }).snapshot,
+        system,
+        affords: (match) => this._affordCurrency?.({ actor, recipe, match }) === true,
+        affordsTogether: (spends) =>
+          this._affordsCurrencySpends({ actor, recipe, selection: { currencySpends: spends } }),
+      }),
     });
     return { ...model, ...fields, completesAsTimePasses: bolt, ...iterative };
   }
@@ -2682,18 +2692,6 @@ function passthroughTimes(run, runType) {
     updatedAt: laxNumberOrNull(gathering ? run.updatedAtWorldTime : run.updatedAt),
     finishedAt: laxNumberOrNull(gathering ? run.completedAtWorldTime : run.finishedAt),
   };
-}
-
-function normalizeRevision(value) {
-  const revision = Number(value);
-  return Number.isSafeInteger(revision) && revision >= 0 ? revision : 0;
-}
-
-function normalizePauseState(value) {
-  const pausedAt = Number(value?.pausedAt);
-  const remainingSeconds = Number(value?.remainingSeconds);
-  if (!Number.isFinite(pausedAt) || !Number.isFinite(remainingSeconds)) return null;
-  return { pausedAt, remainingSeconds: Math.max(0, remainingSeconds) };
 }
 
 function safePrimitive(value) {

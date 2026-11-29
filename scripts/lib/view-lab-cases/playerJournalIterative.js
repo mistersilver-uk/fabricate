@@ -6,7 +6,10 @@
 import { JOURNAL_SOURCES } from './caseConstants.js';
 import { playerCase, responsiveLayout } from './caseFactories.js';
 
-/** The world every frame here renders: Ironworks as `workpiece`, in one of the `iterative-*` run states. */
+/**
+ * The world every frame here renders: Ironworks as `workpiece`, or a material state over it
+ * through `extra.iterative` (issue 3070), in one of the `iterative-*` run states.
+ */
 const workpiece = (state, extra = {}) => ({
   tab: 'journal',
   iterative: 'workpiece',
@@ -29,6 +32,10 @@ const press = (action) => ({ selector: `[data-iterative-action="${action}"] butt
 const BEGIN = { selector: '[data-run-action="begin"]' };
 const ARM_CANCEL = { selector: '[data-run-action="cancel-arm"]' };
 const openRecord = (runId) => ({ selector: `[data-history-run-id="${runId}"]` });
+const FUEL = '[data-iterative-material-choice="fuel"]';
+const STOKE = '[data-iterative-action="stoke"]';
+// The second row of cards, so the stoke card's whole picker stands in the frame above it.
+const toStoke = { selector: '[data-iterative-action="normalise"]', scroll: true };
 
 /** One Workpiece frame, `beyond` unless it names the one state the smoke's player reaches. */
 const workpieceCase = (entry) =>
@@ -343,6 +350,70 @@ export const CASES = Object.freeze([
     steps: [{ selector: '[data-iterative-sessions][data-iterative-rows="8"]', scroll: true }],
     expectSelector: '[data-iterative-sessions][data-iterative-rows="8"]',
     expectCenterHit: '[data-iterative-sessions] [data-pagination-next]',
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials',
+    label: 'Player Journal — workpiece materials, a chip and a choice',
+    query: workpiece('cards', { iterative: 'materials' }),
+    steps: [toStoke],
+    expectSelector: `${STOKE} ${FUEL} [data-choice-id="coal"][aria-checked="true"]`,
+    expectCenterHit: `${FUEL} [data-choice-id="charcoal"]`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-one-short',
+    label: 'Player Journal — workpiece material with one option short',
+    query: workpiece('cards', { iterative: 'materialsOneShort' }),
+    steps: [toStoke],
+    expectSelector: `${FUEL}:has([data-choice-id="charcoal"][aria-checked="true"]) [data-choice-id="coal"]:disabled`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-picked',
+    label: 'Player Journal — workpiece material picked by the player',
+    query: workpiece('cards', { iterative: 'materials' }),
+    steps: [toStoke, { selector: `${FUEL} [data-choice-id="charcoal"]` }],
+    expectSelector: `${FUEL} [data-choice-id="charcoal"][aria-checked="true"]`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-short',
+    label: 'Player Journal — workpiece material no option covers',
+    query: workpiece('cards', { iterative: 'materialsShort' }),
+    steps: [toStoke],
+    expectSelector: `${card('stoke', 'materials')}[data-iterative-card-state="disabled"] ${FUEL}:not(:has([aria-checked="true"]))`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-chip-short',
+    label: 'Player Journal — workpiece one-option material short',
+    query: workpiece('cards', { iterative: 'materialsShort' }),
+    steps: [{ selector: '[data-iterative-action="normalise"]', scroll: true }],
+    expectSelector: '[data-iterative-action="normalise"] [data-iterative-material="bed"].is-danger',
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-unavailable',
+    label: 'Player Journal — workpiece material the system lacks',
+    query: workpiece('cards', { iterative: 'materialsGone' }),
+    steps: [toStoke],
+    expectSelector: `${card('stoke', 'setup')}[data-iterative-card-state="disabled"]`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-used',
+    label: 'Player Journal — workpiece result, what it used up',
+    query: workpiece('result-nocheck', { iterative: 'materials' }),
+    steps: [press('stoke'), { selector: notice('result', 'no-check'), scroll: true }],
+    expectSelector: `${notice('result', 'no-check')} [data-iterative-ledger-used]`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-refused',
+    label: 'Player Journal — workpiece refused for a material under the claim',
+    query: workpiece('refusal-material-short', { iterative: 'materials' }),
+    steps: [press('stoke'), { selector: notice('refusal', 'material-short'), scroll: true }],
+    expectSelector: notice('refusal', 'material-short'),
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-busy',
+    label: 'Player Journal — workpiece material choice while saving',
+    query: workpiece('busy', { iterative: 'materials' }),
+    steps: [press('stoke'), toStoke],
+    expectSelector: `${STOKE}[data-iterative-card-state="busy"] ${FUEL} [role="radio"]:disabled`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-narrow',

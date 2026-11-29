@@ -2,10 +2,12 @@
  * The Journal's Iterative Attempt store (issue 3011, D-3): the press that takes one Crafting Action
  * through `takeAction`, the answer it leaves in the pane, and what an unknown or stale answer keeps.
  * It shares the journal's one busy key, so no other command runs while a press saves. It holds
- * rendered copy and ids only: the ledger of a result comes from the reloaded session row.
+ * rendered copy and ids only: the ledger of a result comes from the reloaded session row. A press
+ * sends the material choices its card shows, and a resend the first press's (issue 3070).
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { iterativeFocusTarget } from '../../presenters/iterative/iterativeFocusTarget.js';
+import { materialChoices } from '../../presenters/iterative/iterativeMaterials.js';
 import {
   busyNotice,
   checkNotice,
@@ -22,6 +24,7 @@ import {
 import { iterativeStepEndVerdict } from '../../presenters/iterative/iterativeVerdict.js';
 
 import { attemptCountOf, createAttemptMemory, rowsOf } from './iterativeAttemptMemory.svelte.js';
+import { createIterativeMaterialPicks } from './iterativeMaterialPicks.svelte.js';
 
 const ID_LIMIT = 64;
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
@@ -90,8 +93,17 @@ function classify(reply, thrown) {
   return { kind: 'refusal' };
 }
 
+/** The choices a card shows for its materials, or `undefined` for a card drawing none. */
+function shownChoices(run, card, picks) {
+  const materials = arrayOrEmpty(card.materials);
+  const judge = run.iterative.materialJudge;
+  return materials.length > 0 && judge ? materialChoices(materials, judge, picks) : undefined;
+}
+
+const withChoices = (materialChoices) => (materialChoices ? { materialChoices } : {});
+
 /** What a press records of itself: the card it pressed, the session it takes, the state it was drawn from. */
-function pressOf(run, key, card) {
+function pressOf(run, key, card, picks) {
   return {
     runKey: key,
     actionId: card.actionId,
@@ -100,6 +112,7 @@ function pressOf(run, key, card) {
     sessionNumber: card.free === true ? null : (run.iterative.nextSession ?? null),
     runRevision: normalizeRevision(run.runRevision),
     attemptCount: attemptCountOf(run),
+    ...withChoices(shownChoices(run, card, picks)),
   };
 }
 
@@ -128,6 +141,7 @@ class IterativeAttemptStore {
   constructor(options) {
     this.#o = { ...options, newAttemptId: options.newAttemptId ?? options.services?.newAttemptId };
     this.#memory = createAttemptMemory(this.#localize);
+    this.materials = createIterativeMaterialPicks();
   }
 
   #localize = (key, data) => this.#o.services?.localize?.(key, data) ?? key;
@@ -140,7 +154,13 @@ class IterativeAttemptStore {
 
   verdictFor = (run) => this.#memory.verdictOf(this.#o.runKeyOf(run));
   focusTarget = (run, actionId) => iterativeFocusTarget(run, actionId);
-  onSelect = (key) => this.#memory.select(key);
+  onSelect = (key) => {
+    this.materials.select(key);
+    this.#memory.select(key);
+  };
+  materialPicks = (run, actionId) => this.materials.of(run?.id, actionId);
+  chooseMaterial = (run, actionId, materialId, optionId) =>
+    this.materials.choose(run?.id, actionId, materialId, optionId);
   isOtherWindow = (run, row) => this.#memory.isOtherWindow(this.#o.runKeyOf(run), run, row);
 
   /** The one notice this workpiece shows: the highest-ranked state it is in, or `null`. */
@@ -164,6 +184,7 @@ class IterativeAttemptStore {
   reconcile = (next) => {
     this.#listing = next;
     if (!next) return;
+    this.materials.reconcile(next.activeRuns);
     const active = new Map();
     for (const run of arrayOrEmpty(next.activeRuns)) {
       if (run?.iterative) active.set(this.#o.runKeyOf(run), run);
@@ -209,7 +230,11 @@ class IterativeAttemptStore {
       runId: run.id,
       action: 'takeAction',
       expectedRevision: press.runRevision,
-      payload: { actionId: press.actionId, attemptId },
+      payload: {
+        actionId: press.actionId,
+        attemptId,
+        ...(press.materialChoices && { materialChoices: press.materialChoices }),
+      },
     };
     try {
       return { reply: await this.#o.services?.executeJournalRunCommand?.(command), thrown: false };
@@ -250,7 +275,7 @@ class IterativeAttemptStore {
     const key = press.runKey;
     const localize = this.#localize;
     if (outcome.kind === 'unanswered') {
-      const { actionId, name, attemptCount, runRevision } = press;
+      const { actionId, name, attemptCount, runRevision, materialChoices } = press;
       const { reason } = outcome;
       const expectedRevision = runRevision;
       this.pending = {
@@ -261,6 +286,7 @@ class IterativeAttemptStore {
         attemptCount,
         expectedRevision,
         reason,
+        ...withChoices(materialChoices),
       };
       return this.#o.reload();
     }
@@ -284,14 +310,21 @@ class IterativeAttemptStore {
     return this.#memory.note(key, refusalNotice(reply, context));
   }
 
-  /** The id this press sends: the pending one it resends, else a freshly minted one (or `null`). */
+  /**
+   * The id this press sends: the pending one it resends, its choices the first press's, else a
+   * freshly minted one (or `null`).
+   */
   #attemptIdFor(press) {
     const held = this.pending;
     const resend =
       held?.runKey === press.runKey &&
       held.actionId === press.actionId &&
       held.expectedRevision === press.runRevision;
-    if (resend) return held.attemptId;
+    if (resend) {
+      delete press.materialChoices;
+      Object.assign(press, withChoices(held.materialChoices));
+      return held.attemptId;
+    }
     this.pending = null;
     return mintedId(this.#o.newAttemptId);
   }
@@ -306,7 +339,7 @@ class IterativeAttemptStore {
     const release = this.#o.claimBusy(key, run.id);
     if (!release) return;
     this.#memory.forget(key);
-    const press = pressOf(run, key, card);
+    const press = pressOf(run, key, card, this.materials.of(run.id, actionId));
     this.pressed = press;
     try {
       const attemptId = this.#attemptIdFor(press);

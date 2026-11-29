@@ -47,26 +47,47 @@ export function installWorkpieceEnv() {
   Object.assign(globalThis, { game: globalThis.game ?? {} });
 }
 
-/** The lab content with the `workpiece` Ironworks seeded, and its Ironworks system. */
-export function workpieceContent() {
+/** The lab content with the `workpiece` Ironworks, or a material state over it, and its system. */
+export function workpieceContent(iterative = 'workpiece') {
   const content = buildLabContent();
-  seedIterativeState(content, 'workpiece');
+  seedIterativeState(content, iterative);
   const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
   return { content, system };
 }
 
 /** The run containers a matrix state persists, `{ craftingRuns: { active, history } }`. */
-export function workpieceRuns(state) {
+export function workpieceRuns(state, systems = []) {
   return ITERATIVE_SCENARIOS[state].build({
     actorUuid: WORKPIECE_ACTOR.uuid,
     userId: WORKPIECE_PLAYER.id,
+    systems,
   }).craftingRuns;
 }
+
+/** The actor carrying `holdings`, `{ componentId: quantity }`, beside its iron bars. */
+export function workpieceActor(holdings = {}) {
+  const stacks = Object.entries(holdings).map(([componentId, quantity]) => ({
+    id: `lab-${componentId}`,
+    uuid: `${WORKPIECE_ACTOR.uuid}.Item.lab-${componentId}`,
+    name: componentId,
+    componentId,
+    system: { quantity },
+  }));
+  return { ...WORKPIECE_ACTOR, items: [...WORKPIECE_ACTOR.items, ...stacks] };
+}
+
+/** The builder's reads of a material state: the actor's stock by `componentId`, and no purse. */
+const MATERIAL_READS = Object.freeze({
+  getComponentSourceActors: ({ actor }) => [actor],
+  resolveComponentForItem: (item, components) =>
+    components.find((entry) => entry.id === item?.componentId) ?? null,
+});
 
 /**
  * The listing for `active` and `history` runs. `hidden` names the recipes the viewer may not see,
  * `missing` the ones that no longer resolve, `toolMissing` gives every stage one Tool the actor
- * lacks, and `edit(system)` changes Ironworks before the build.
+ * lacks, `edit(system)` changes Ironworks before the build, and `iterative` names the lab state
+ * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given.
  */
 export function workpieceListing({
   active = [],
@@ -79,8 +100,10 @@ export function workpieceListing({
   authority = null,
   now = WORKPIECE_NOW,
   edit = () => {},
+  iterative = 'workpiece',
+  reads = {},
 } = {}) {
-  const { content, system } = workpieceContent();
+  const { content, system } = workpieceContent(iterative);
   edit(system);
   const recipes = content.recipes
     .filter((entry) => !missing.includes(entry.id))
@@ -107,13 +130,16 @@ export function workpieceListing({
     getJournalActionAvailability: authority ? () => authority : null,
     localize: workpieceLocalize,
     nowWorldTime: () => now,
+    ...(iterative !== 'workpiece' && MATERIAL_READS),
+    ...reads,
   });
   return builder.buildListing({ actor, viewer });
 }
 
 /** The model of a state's selected run, after `mutate(run)` edits the persisted run. */
 export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
-  const { active, history } = workpieceRuns(state);
+  const { content } = workpieceContent(options.iterative ?? 'workpiece');
+  const { active, history } = workpieceRuns(state, content.systems);
   const runId = ITERATIVE_SCENARIOS[state].runId;
   const run = active[runId] ?? history.find((entry) => entry.id === runId);
   mutate(run);

@@ -23,8 +23,16 @@
     none: 'FABRICATE.App.Journal.Yields.None',
   });
 
-  /** `saving` while this run's press saves; `cardState(card)` and `onPress` belong to the view. */
-  let { iterative, saving = false, services = null, cardState, onPress } = $props();
+  /** `saving` while this run's press saves; the card callbacks belong to the view. */
+  let {
+    iterative,
+    saving = false,
+    services = null,
+    cardState,
+    materialsOf = () => [],
+    onPress,
+    onChooseMaterial = () => {},
+  } = $props();
 
   const caption = $derived(
     [iterative.meta?.startedWith, iterative.meta?.hidden, localize(saving ? K.saving : K.saved)]
@@ -57,7 +65,14 @@
     </div>
     <div class="workpiece-cards">
       {#each iterative.cards ?? [] as card (card.actionId)}
-        <ActionCard {card} state={cardState(card)} {services} {onPress} />
+        <ActionCard
+          {card}
+          state={cardState(card)}
+          {services}
+          {onPress}
+          materials={materialsOf(card)}
+          {onChooseMaterial}
+        />
       {/each}
     </div>
   </section>
