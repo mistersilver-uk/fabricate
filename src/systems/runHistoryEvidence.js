@@ -462,7 +462,8 @@ async function updateAwardTargets(actor, updates, path, collector) {
  * Write a gathering's resolved award targets, `{ existing, itemData, quantity, awards }`, in at most
  * one `createEmbeddedDocuments` and one `updateEmbeddedDocuments` call. Every payload, and so the
  * stack-quantity path check, is settled before the first write, so a refusal is definite and
- * records no receipt. `absentDefault` is what an existing stack without the field counts as. New items carry assigned `_id`s and are created with `keepId`.
+ * records no receipt. `absentDefault` is what an existing stack without the field counts as.
+ * New items carry assigned `_id`s and are created with `keepId`.
  */
 export async function writeItemAwards({
   actor,

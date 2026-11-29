@@ -83,11 +83,17 @@ export class CraftingFizzleExecutor {
       persist: async (transitions) => {
         if (rereadBeforeWrite) run = this._current(actor, run.id);
         rereadBeforeWrite = false;
-        run = await this._transition(
-          actor,
-          run,
-          transitions.length === 1 ? transitions[0] : transitions
-        );
+        try {
+          run = await this._transition(
+            actor,
+            run,
+            transitions.length === 1 ? transitions[0] : transitions
+          );
+        } catch (error) {
+          // A rejected write may have raced the stored run, so the salvage writes re-read it.
+          rereadBeforeWrite = true;
+          throw error;
+        }
         return run;
       },
       recoveryError: (effectId, cause) =>

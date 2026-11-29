@@ -151,12 +151,18 @@ export class CraftingLifecycleExecutor {
       persist: async (transitions) => {
         if (rereadBeforeWrite) current = this._currentRunAnyStatus(actor, runId);
         rereadBeforeWrite = false;
-        current = await this._transition(
-          lane,
-          actor,
-          current,
-          transitions.length === 1 ? transitions[0] : transitions
-        );
+        try {
+          current = await this._transition(
+            lane,
+            actor,
+            current,
+            transitions.length === 1 ? transitions[0] : transitions
+          );
+        } catch (error) {
+          // A rejected write may have raced the stored run, so the salvage writes re-read it.
+          rereadBeforeWrite = true;
+          throw error;
+        }
         return current;
       },
       recoveryError: (effectId, cause) =>
