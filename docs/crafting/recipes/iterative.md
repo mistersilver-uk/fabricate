@@ -1,0 +1,336 @@
+---
+layout: default
+title: Iterative Mode
+parent: Recipes
+nav_order: 6
+grand_parent: Crafting
+---
+
+# Iterative Mode
+
+In Iterative mode a crafter works a piece over many sessions.
+Each session the player chooses an action, such as stoking a fire or hammering a blade.
+Each action spends and changes **counters** you define, and rules you set decide when the work is finished and what it produces.
+
+{: .gm }
+> Only a GM can switch a system into Iterative mode and author its counters, actions and recipes.
+
+---
+
+## Rules
+
+- Every step of a recipe has exactly one set of ingredients.
+- The numbers a piece carries are counters, such as how finished it is or how much heat is left.
+  Fabricate gives no counter a special meaning.
+  What a counter does is set by the actions and recipe steps that use it.
+- Players choose from actions, and each action says what it costs, whether it rolls the system's crafting check, and what it changes.
+- Each step ends by its own success and failure rules, which are checked after every session.
+- The result sets a step produces are chosen by the **Produced when** lines you give them.
+- One crafting check serves the whole system, and each action either rolls it or does not.
+
+While a player is working a recipe, the work in progress is called a **workpiece**.
+
+---
+
+## Choosing the Mode
+
+Open **Crafting** > **Settings** and look at the **Recipe resolution mode** card.
+It offers six modes, with **Iterative** last, and a **Current** badge marks the saved one.
+
+Pressing another mode does not change anything yet.
+It marks that card **Selected** and shows a warning under the cards that says what the switch keeps, marks, drops and deletes.
+Nothing is written until you press the warning's Save button, which reads **Switch to Iterative** when you are moving into Iterative mode.
+Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
+
+If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
+Turning a feature on or off on the same page keeps your selection and does not ask whether to save it.
+
+When the switch into Iterative mode succeeds, Fabricate opens **Counters**, because counters are the first thing a new Iterative system needs.
+
+### Switching Into Iterative
+
+The warning is headed **Switch {system} to Iterative?** and says that Fabricate does not guess an iterative setup.
+Recipes keep everything Iterative mode can use and are flagged until you finish them.
+Its rows report:
+
+- How many recipes are kept, with their steps, ingredients, tools, time gates and result sets.
+- How many recipes are marked **Needs iterative setup**, or that every recipe is.
+  A recipe cannot be crafted until it has counters and each of its steps has a success rule.
+- Each recipe that keeps only its first ingredient set, with the sets it drops.
+  Iterative mode takes one ingredient set per step.
+- How many outcome-tier assignments are kept but unused.
+  The links from check tiers to result sets stay in the recipe, and the result sets themselves are not touched.
+- How many crafting runs are in progress, when there are any.
+- What to do next, which is to add counters, then actions, then set up each recipe step.
+
+Switching into Iterative mode deletes no recipe.
+A failure result set a recipe already has is set up to be produced when a step fails.
+
+{% include screenshot.html case="manager-crafting-settings-iterative-switch-in-docs" caption="The warning for a switch into Iterative mode, with its Switch to Iterative button." %}
+
+### Switching Out of Iterative
+
+The warning is headed **Switch {system} to {mode}?** and says that switching back restores the iterative setup.
+Its rows report:
+
+- The counters and actions that are kept but unused, and that return if you switch back to Iterative.
+- That each step's counters, end rules and routes are kept but unused, while its ingredients, tools, time gates and result sets carry over to the new mode.
+- How many recipes are marked **Incomplete** for the new mode until they have what that mode needs.
+- How many recipes are migrated, and any that cannot be and will be deleted, by name.
+- How many workpieces are in progress, or that there are none.
+
+A recipe is deleted only when its shape cannot fit the new mode.
+Simple and Progressive keep one ingredient set and one result set with no steps, so a recipe with steps, or with several ingredient sets or success result sets, is deleted when you switch to either.
+Alchemy has no steps, so a recipe with more than one step is deleted when you switch to it.
+When a recipe would be deleted, the Save button turns red and the warning lists each recipe by name.
+
+{% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
+
+Switching into Alchemy also turns Multi-step recipes off when they are on, and the warning says so.
+The switch stays off if you later leave Alchemy.
+
+### When Workpieces Are in Progress
+
+Fabricate does not move a system into or out of Iterative mode while any of its crafting runs are in progress.
+While there are any, each card the block applies to says so.
+Into Iterative mode it reads **Blocked until the crafting run in progress is finished or cancelled.** for one run, or **Blocked until the 3 crafting runs in progress are finished or cancelled.** for three.
+Out of Iterative mode it reads the same with **workpiece** or **workpieces** in place of crafting runs.
+The warning repeats the sentence in a red notice, and its Save button is unavailable.
+You can still select a mode, so the warning stays readable, but you cannot save it.
+
+Switching between two modes that are not Iterative is never blocked.
+
+---
+
+## Counters
+
+Open **Crafting** > **Counters** to define the numbers every workpiece in the system can track.
+Recipes then choose which of them they use.
+
+- **Add counter** creates a counter.
+  Give it a name, which must not be empty and must not repeat another counter's name in the system.
+- **Description** is for GMs only.
+- **Limits** decide how the minimum and maximum are read.
+  **No limit** reads no bounds.
+  **Per recipe** uses the minimum and maximum as defaults each recipe can override.
+  **Global** uses one minimum and maximum for every recipe.
+  The minimum and maximum are kept if you switch the limit, so switching back restores them.
+- A counter shows where it is used, or **Not used yet**.
+
+The screen saves as you go, so there is no Save button.
+A minimum above a maximum is shown as an error and is a blocking issue until you fix it.
+You can search the list.
+
+Deleting a counter asks first and names every action and recipe step that uses it.
+Each of those will need another counter, because Fabricate does not rewrite them.
+Workpieces already in progress are not affected.
+
+---
+
+## Actions
+
+Open **Crafting** > **Actions** to author the choices players make at the workbench.
+Every action is offered in every session of the system, subject to its prerequisites.
+The screen lists actions as a list or a grid, with a search box and filters for **Rolls check**, **No check**, **Has issues** and category.
+Each row shows its costs and its number of effects, and a count of blocking issues when it has any.
+
+**New action** needs counters, because an action spends and changes them.
+When the system has none, the empty state says to add counters first.
+
+The action editor has one card for each part of an action.
+
+- **Identity** holds the action's label, the description players read, its icon and its categories.
+- **How it is taken** says whether taking the action **Uses a session**, and when it can be taken.
+  A free action does not use a session, so nothing counts down.
+  You can add rules over counters, the session number, or the previous action, and choose whether **All must hold** or **Any one** is enough.
+  With no rules, the action is allowed in every session.
+- **Costs** are paid every session and before the check, whatever it rolls.
+  Each cost takes an amount from a counter.
+  With **Needs enough** on, the action cannot be taken while that counter is too low.
+  With it off, the action pays what is left.
+- **Check** is either **Roll the crafting check** or **No check**.
+  A failed check still uses up the session, because its costs are paid and any effects that match a failure apply.
+- **Effects** are applied after the check, from top to bottom.
+  Each one increments, decrements or sets a counter by an amount.
+  **Applies when** limits it to chosen outcomes, to a check that succeeded or failed, to a check total, or to rules over the workpiece.
+  Leave it empty to apply every session.
+
+An amount can be a number, a formula with dice, character data, or the value of a counter.
+A cost cannot roll dice.
+The **Insert a value** menu on an amount lists the counters, the session count and, in an effect, the check total.
+
+{% include screenshot.html case="manager-iterative-actions-narrow" caption="The Actions screen, with each action's costs and effects." %}
+
+Press **Save action** to keep your changes.
+An **Unsaved** chip shows while you have changes, and leaving the editor asks first.
+**Duplicate** copies a saved action.
+Deleting an action asks first and names each recipe step and rule that uses it.
+Workpieces already in progress keep the version of the action they started with.
+An action with a blocking issue still saves, but players cannot take it until you fix it.
+
+---
+
+## The Crafting Check
+
+An Iterative system has one crafting check for the whole system.
+Set it up in **Checks** > **Crafting**, which shows the routed check editor with a note that one check serves the whole system and each action either rolls it or does not.
+See [Crafting Checks]({% link checks/crafting.md %}) for how checks work.
+
+An action that rolls the check cannot be taken while the check has no roll formula.
+The action editor then says that the system has no crafting check set up and points you to Checks, or to choosing **No check**.
+
+**Crafting** > **Settings** shows the check's facts in a read-only **Crafting check** section, with an **Open Checks** button.
+It edits nothing, and it appears only while the saved mode is Iterative.
+When the check has no usable roll, it reads **Not set up.**
+
+---
+
+## Authoring a Recipe
+
+In an Iterative system every recipe resolves as Iterative.
+The Recipes page lede says so, and the recipe editor offers the iterative parts below.
+
+**Overview** holds the recipe's **Counters** card.
+Add the counters the recipe uses, and give each a **Start** value, a **Min**, a **Max** and a **Target**.
+The max and the target are optional.
+A start can be a number, or a formula whose dice roll once, when the step starts.
+**Player sees** hides a counter from players.
+A recipe needs at least one counter, and **Add all {count} counters** adds every counter in the system that the recipe does not use yet.
+
+{% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
+
+A recipe is either a single step or several steps, and **Overview** switches between them.
+Steps are worked in order.
+Each starts when the one before succeeds, and counters carry on between steps.
+Collapsing a multi-step recipe to one step keeps step 1 and removes the others with their result sets, so Fabricate asks first.
+
+Each step, or the single piece of work, sets up three things.
+
+- **Actions** lets players use **All actions**, including actions you add later, or **Only these**.
+  A step that allows no actions cannot be worked.
+- **Counters in this step** can **Hide from players** or **Lock** each counter.
+  A locked counter does not change in this step.
+- **Ends when** holds **Success** and **Failure** rules over counters, the session number or the previous action.
+  Success needs all of its rules to hold, and failure needs any one of them.
+  They are checked after every session, and success is checked first.
+  A step with no success rule can never finish.
+
+{% include screenshot.html case="manager-recipe-edit-iterative-multistep" caption="A multi-step recipe, where each step hides or locks counters and sets when it ends." %}
+
+The recipe's **Tools** and its time requirement apply to each step as in other modes.
+A step that needs a Tool cannot be worked while the character does not hold it, and the Tools are used when the step ends.
+A step with a time requirement cannot be worked until that time has passed.
+
+### Produced When
+
+On the **Results** tab each result set carries one or more **Produced when** lines.
+A line names **Success or failure** and, optionally, **Conditions** over counters.
+When a step ends, its result sets are checked from top to bottom and the first one with a matching line is produced.
+If none match, nothing is produced.
+A result set that has no line is never produced.
+A recipe's failure result set is produced only by its own **Produced when** line.
+
+A step before the last needs no result set, because its work carries into the next step.
+The last step should produce something on success, and the editor warns when it does not.
+It also warns when the failure result set is set to be produced on success.
+
+When the last step succeeds the workpiece is finished and the run completes.
+When any step fails the whole run fails, the inputs already taken stay spent, and only a result set with a failure line is produced.
+
+---
+
+## Checking a Recipe
+
+A recipe in an Iterative system carries one of three statuses in the recipe editor's header and in the Recipes library.
+
+- **Needs iterative setup** means the recipe has no counters, or a step has no success rule.
+- **N blocking** means the recipe has issues that stop it being started.
+- **Ready** means the iterative setup is finished and the recipe can be started.
+  It is not shown while another gap, such as a missing ingredient set, still stops the recipe being enabled.
+
+The recipe's **Validation** tab lists every check and issue.
+A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
+An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
+The system's own iterative issues are also grouped under **Counters** and **Actions** in the system's Validation tab, and none of them hides the system from players.
+
+While recipes in the system still need iterative setup, the Recipes library shows a warning above its filters.
+It reads **{n} recipes need iterative setup.** and explains that recipes which came across in a mode switch kept their ingredients, tools, time and result sets.
+Counters, end rules and routes are not guessed, so a recipe cannot be crafted until you set it up.
+The count covers every recipe in the system, not only the ones a search leaves showing, and the notice goes away when no recipe needs setup.
+
+When workpieces of a recipe are in progress, the editor says how many, and that they keep the counters, rules and routes they started with.
+Your changes apply to workpieces started after you save.
+
+{: .note }
+> A recipe imported into an Iterative system that still needs setup arrives disabled, whether the import creates it or overwrites an existing one.
+> See [Import & Export]({% link crafting-systems/import-export.md %}).
+
+---
+
+## Multi-Step Recipes in Iterative Mode
+
+A recipe can have several steps only while **Multi-step recipes** is on in the system's features.
+It is switched on and off in **Crafting** > **Settings** > **Features**, and on the System Overview.
+
+Turning it off in an Iterative system keeps every recipe's steps, but a recipe with steps cannot be started until you turn it back on.
+Fabricate asks first with **Disable multi-step recipes?**, lists the affected recipes by name and step count, and notes that workpieces already in progress keep working.
+Choose **Disable multi-step** to continue or **Keep on** to leave it.
+
+---
+
+## What Players See
+
+In the **Crafting** tab an Iterative recipe shows its requirements and a strip headed **What this recipe works toward**, which says what it **Succeeds when**, **Fails when** and **Produces**.
+**Start crafting** creates the workpiece and takes the first step's inputs once.
+After that the button reads **Continue in Journal**, and the recipe shows **In progress** with the step.
+
+The **Journal** opens the workpiece.
+
+- A progress bar and, for a multi-step recipe, a step navigator.
+  You can look back at a finished step or ahead at a later one without changing the step being worked.
+- The workpiece's counters, with the target each is working toward.
+  Counters you hide are not shown, and a note says how many are hidden.
+- **Results**, which lists what the step would give if it ended now.
+- **Choose an action**, with a card for each action.
+  A card names the action, shows whether it rolls the check and what it costs, and says why it cannot be taken yet when that is the case.
+  Costs are paid even if the check fails.
+- **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
+
+Choosing an action saves it before anything changes, and the GM's client applies it.
+The result appears above the workpiece, naming the session, the action and the check outcome.
+Each later step starts from a **Start step N** button, where N is the step number, which takes that step's inputs.
+
+A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
+Whether cancelling returns the inputs taken depends on the system's cancellation setting.
+See [Journal]({% link player-app/journal.md %}) for the rest of the Journal.
+
+---
+
+## Features and the Alchemy Lock
+
+**Crafting** > **Settings** ends with a **Features** section, in every mode, with the same switches the System Overview offers for Multi-step recipes, Salvage and Property macros.
+Each is shown while the system carries that feature.
+While the saved mode is Alchemy, Multi-step recipes reads off, with a note that begins **Locked off.**, because Alchemy has no steps.
+Selecting Alchemy without saving does not lock it.
+See [Crafting Settings]({% link crafting/settings.md %}#features).
+
+{% include screenshot.html case="manager-crafting-settings-iterative-narrow-features" caption="Crafting Settings for an Iterative system, showing the Crafting check section and the Features." %}
+
+---
+
+## Moving a World Back to an Older Version
+
+{: .warning }
+> An older version of Fabricate does not know Iterative mode.
+> It reads an Iterative system as a Simple one, so its recipes would no longer behave as you set them up.
+> Switch the system out of Iterative mode before you move a world back, and back up your world first.
+
+---
+
+## See Also
+
+- [Recipes overview]({% link crafting/recipes/index.md %}): compare all resolution modes side by side.
+- [Crafting Settings]({% link crafting/settings.md %}): the mode, visibility and feature controls.
+- [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}): how steps work in the other modes.
+- [Crafting Checks]({% link checks/crafting.md %}): configure the check that actions roll.
+- [Journal]({% link player-app/journal.md %}): where players work a workpiece.

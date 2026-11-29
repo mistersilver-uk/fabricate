@@ -19,10 +19,14 @@ Whenever a crafting system is selected, the panel's left menu shows an expandabl
 Expand it to reveal its sections.
 **Settings** and **Recipes** are always present, and the system's [visibility mode]({% link crafting/settings.md %}#recipe-visibility) decides which of the other sections appear, with **Knowledge** also depending on the system's resolution mode.
 
-- **Settings** hosts the system-level crafting rules: the recipe resolution mode, the salvage resolution mode, and the **Recipe Visibility** card.
+- **Settings** hosts the system-level crafting rules: the recipe resolution mode, the recipe visibility card, the salvage resolution mode, a read-only crafting check summary for an Iterative system, and the **Features** switches.
   These cards used to live on the System settings page and moved here.
   They are reachable for every crafting system.
+  See [Crafting Settings]({% link crafting/settings.md %}).
 - **Recipes** is the existing recipe browser and editor.
+- **Counters** and **Actions** appear after **Recipes** only while the system's recipe resolution mode is Iterative.
+  **Counters** defines the numbers a workpiece carries, and **Actions** defines the choices players make each session.
+  See [Iterative Mode]({% link crafting/recipes/iterative.md %}).
 - **Access** appears only in **Restricted** visibility mode.
   It is where you grant individual recipes to specific characters and players.
   See [Restricted Mode]({% link crafting/access.md %}).

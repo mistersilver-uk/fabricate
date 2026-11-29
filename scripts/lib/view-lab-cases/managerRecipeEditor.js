@@ -2379,6 +2379,22 @@ export const CASES = Object.freeze([
     ],
     expectLayout: { containerSelector: COUNTERS_CARD, oneLineRows: FIXED_START },
   }),
+  // The documentation's twin of the window case above: the same state, as a frame the docs may show.
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-docs',
+    label: 'Manager — Recipe edit iterative counters (documentation frame)',
+    recipeId: 'iw-r-blade',
+    expectSelector:
+      '.fabricate-manager:has([data-recipe-mode-callout="iterative"])' +
+      `:has(${COUNTER_ROW('heat')} [data-iterative-counter-start="heat"]) ` +
+      '[data-recipe-edit-heading] [data-recipe-edit-status="ready"]',
+    expectCenterHit: [
+      STEP_MODE_OPTION,
+      `${COUNTER_ROW('heat')} [data-iterative-counter-visible]`,
+      `${COUNTER_ROW('heat')} [data-iterative-counter-remove]`,
+      '[data-recipe-edit-heading] [data-recipe-edit-status="ready"]',
+    ],
+  }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-counters-empty',
     label: 'Manager — Recipe edit iterative counters empty',

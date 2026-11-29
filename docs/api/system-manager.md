@@ -283,7 +283,32 @@ Hooks.once('fabricate.ready', async () => {
 ```
 
 {: .warning }
-> Changing `resolutionMode` is destructive and deletes all recipes in the system.
+> Changing `resolutionMode` is destructive.
+> It migrates each recipe to the new mode and deletes any recipe whose structure cannot fit it.
+> The Crafting Settings page shows a dry-run warning and writes only on its Save button, but `updateSystem` writes at once and asks nothing.
+
+`resolutionMode` accepts `"simple"`, `"routedByIngredients"`, `"routedByCheck"`, `"progressive"`, `"alchemy"` and `"iterative"`.
+An unknown token normalizes to `"simple"`.
+
+A change into or out of `"iterative"` is refused while the system has active crafting runs.
+`updateSystem` rejects with an `Error` before it writes anything, whose message reads `Blocked until the 2 crafting runs in progress are finished or cancelled.` into `"iterative"` and `Blocked until the 2 workpieces in progress are finished or cancelled.` out of it.
+The error also carries `reason: 'modeChangeRunsActive'`, `count` and `direction`, which is `'into'` or `'out'`.
+The count reads the active runs of the world's actors and does not count a run whose start is still in flight.
+A change between two modes that are not `"iterative"` is never refused.
+Switching `"routedByIngredients"` into `"routedByCheck"` or `"iterative"` copies an authored `craftingCheck.simple` onto `craftingCheck.routed` when the routed check has no roll formula.
+While a system's `resolutionMode` is `"alchemy"`, its `features.multiStepRecipes` always reads `false`, whatever you pass.
+
+```javascript
+Hooks.once('fabricate.ready', async () => {
+  const mgr = game.fabricate.getCraftingSystemManager();
+  try {
+    await mgr.updateSystem('blacksmithing-system-id', { resolutionMode: 'iterative' });
+  } catch (error) {
+    if (error.reason === 'modeChangeRunsActive') console.warn(error.message, error.count);
+    else throw error;
+  }
+});
+```
 
 ### deleteSystem(systemId)
 

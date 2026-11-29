@@ -25,7 +25,7 @@ The existing global, player, and knowledge modes continue to work unchanged when
 ## How Teaser Mode Works
 
 1. The GM sets the crafting system to teaser mode through the API (`CraftingSystemManager` / `saveVisibilityConfig`).
-   The Recipe Visibility card on the System settings tab covers global, player, and knowledge modes; a teaser option in that card is planned.
+   The Recipe visibility card on the System settings tab covers global, player, and knowledge modes; a teaser option in that card is planned.
 2. For each recipe, the GM chooses which details to hide, how much discovery progress is needed to unlock the recipe fully, and an optional teaser description shown to players before unlock.
 3. Players see the recipe with only the permitted details revealed.
 4. When a player's discovery progress for a recipe reaches the required amount, the recipe becomes fully visible and craftable.
@@ -50,7 +50,7 @@ You choose how players build up discovery progress for the system.
 
 ## System Configuration
 
-Set the system to teaser mode through the API (the Recipe Visibility card does not yet offer teaser as a mode).
+Set the system to teaser mode through the API (the Recipe visibility card does not yet offer teaser as a mode).
 Teaser mode reveals a **Teaser Config** section where you can:
 
 - Turn teaser mode on, which must be on for teaser recipes to appear as teasers rather than being hidden.
@@ -97,7 +97,7 @@ Simply receiving the item is enough to trigger discovery.
 
 When the discovery method is manual or both, GMs can set discovery progress for each player and recipe using the **Teaser Progress Editor**:
 
-1. Open the **Recipe Visibility** card in the Crafting Admin panel.
+1. Open the **Recipe visibility** card in the Crafting Admin panel.
 2. Select a recipe in teaser mode and click **Manage Progress**.
 3. The Teaser Progress Editor shows a list of actors with their current discovery progress.
 4. Edit the progress value and save.

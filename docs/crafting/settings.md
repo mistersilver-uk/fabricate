@@ -8,12 +8,39 @@ has_children: true
 
 # Crafting Settings
 
-**Crafting > Settings** holds the system-level crafting rules: the recipe resolution mode, the salvage resolution mode, and the **Recipe Visibility** card.
-These cards are reachable for every crafting system, whether or not any recipes exist yet.
+**Crafting > Settings** holds the system-level crafting rules, in one column.
+In order, they are the **Recipe resolution mode** card, the **Recipe visibility** card, the **Salvage resolution mode** card, a **Crafting check** summary for an Iterative system, and the **Features** switches.
+These sections are reachable for every crafting system, whether or not any recipes exist yet.
 
 For the recipe resolution modes themselves, see [Recipes]({% link crafting/recipes/index.md %}#resolution-modes).
 For the salvage resolution mode, see [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
-The rest of this page covers the **Recipe Visibility** card.
+The rest of this page covers how to change the recipe resolution mode, the **Recipe visibility** card, the Crafting check and the Features.
+
+---
+
+## Recipe Resolution Mode
+
+The **Recipe resolution mode** card offers six modes: **Simple**, **Routed by ingredients**, **Routed by check**, **Progressive**, **Alchemy** and **Iterative**.
+A **Current** badge marks the saved mode.
+
+Changing the mode is destructive, so it takes two steps.
+Pressing a different mode does not change anything.
+It marks that card **Selected** and shows a warning under the cards.
+The warning is built from a dry run, and it states what the switch keeps, marks, drops and deletes, with accurate counts and names.
+It mentions deletion only when a recipe would be deleted.
+
+Nothing is written until you press the warning's Save button, which reads **Switch to** followed by the mode.
+The button turns red when the switch deletes recipes.
+Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
+If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
+Turning a feature on or off on this page keeps your selection, and the leave-page prompt does not appear.
+Recipes are migrated to the new mode wherever they can be, and one is deleted only when its shape cannot fit.
+See [Crafting Systems]({% link crafting-systems/index.md %}#feature-toggles) for the details of a migration.
+
+While any crafting runs are in progress in the system, a switch into or out of Iterative mode is blocked.
+Each card the block applies to says so, the warning repeats it, and Save is unavailable until the runs are finished or cancelled.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode) for the warning's rows and the block.
+Changing the salvage resolution mode keeps its own confirmation dialog.
 
 ---
 
@@ -28,11 +55,11 @@ Picture a campaign where novice adventurers know only basic recipes, such as a h
 Fabricate's visibility system lets you control which recipes each player can see and when new ones become available.
 You might make every recipe visible from the start for a casual game, grant recipes to hand-picked characters for tighter narrative control, or gate crafting behind owning an in-world "recipe scroll" that a player finds in a dragon's hoard.
 
-Choose the visibility mode in the **Recipe Visibility** card, below the resolution-mode card on this page.
+Choose the visibility mode in the **Recipe visibility** card, below the resolution-mode card on this page.
 The card offers four modes: **Global**, **Restricted**, **Item**, and **Knowledge**.
 Exactly one mode is active for the whole system.
 Selecting a mode applies at once, so there is no separate save step, and switching modes never deletes or rewrites your recipes.
-A panel beside the selector summarises what the chosen mode turns on, such as the Access tab or the Books & Scrolls limits.
+Each card describes its mode, including what it asks of a character.
 You can also set the visibility mode through the API.
 Teaser mode is a separate discovery layer on top of these modes and is not one of the card's choices.
 See [Teaser Mode]({% link crafting/teaser-mode.md %}) for how to turn it on.
@@ -141,6 +168,37 @@ Before starting, resuming, or advancing a crafting run, Fabricate re-evaluates:
 
 If any guard fails, the action is blocked with a notification explaining why.
 
+## Salvage Resolution Mode
+
+The **Salvage resolution mode** card always appears.
+While Salvage is off for the system, its cards are disabled and the section tells you to turn Salvage on in Features to choose a mode.
+See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode) for what each mode does.
+
+## Crafting Check
+
+While the saved mode is Iterative, a read-only **Crafting check** section follows the salvage card.
+It says that one check serves the whole system and that each action either rolls it or does not, and it shows the same facts the action editor's Check card shows.
+When the check has no usable roll, it reads **Not set up.**
+Its **Open Checks** button takes you to **Checks**.
+Selecting Iterative without saving does not draw it, because it reads the saved mode.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#the-crafting-check).
+
+## Features
+
+The page ends with a **Features** section of switch cards for **Multi-step recipes**, **Salvage** and **Property macros**.
+It appears in every mode, and a card is shown only while the system carries that feature.
+Each switch does the same thing as the matching switch on the System Overview, so both share one name, one confirmation and one refusal.
+Features apply at once, and they keep a resolution mode you have selected but not saved.
+
+Multi-step recipes counts the recipes that turning it off would affect.
+Outside Iterative mode it reads that those recipes keep their steps but run as one combined step until the feature is turned back on.
+In an Iterative system it reads that they keep their steps but cannot be started until then.
+Turning it off asks first whenever recipes would be affected.
+
+While the saved mode is Alchemy, Multi-step recipes reads off, with a note that begins **Locked off.** and explains that Alchemy recipes cannot have steps.
+It cannot be turned on there, on this page or on the System Overview.
+Selecting Alchemy without saving does not lock it, and the mode-change warning says that Multi-step recipes will be turned off when they are on.
+
 ## Configuring via the API
 
 You can set visibility programmatically.
@@ -163,5 +221,7 @@ Audit and correct what each character actually carries and has learned.
 Reveal recipes gradually with fragment-based or threshold-based discovery.
 - [Recipes]({% link crafting/recipes/index.md %}).
 Create and edit recipes, including visibility configuration in the recipe editor.
+- [Iterative Mode]({% link crafting/recipes/iterative.md %}).
+Choose the mode, then author counters, actions and recipes.
 - [Recipe Visibility Service API]({% link api/visibility-service.md %}).
 Automate visibility and knowledge workflows programmatically.

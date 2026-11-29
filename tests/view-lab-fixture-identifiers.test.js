@@ -363,6 +363,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipes-iterative-enable-refused',
   'manager-recipes-iterative-chain-step-empty',
   'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-docs',
   'manager-recipe-edit-iterative-counters-empty',
   'manager-recipe-edit-iterative-counters-no-library',
   'manager-recipe-edit-iterative-counters-bounds',

@@ -995,6 +995,18 @@ export const CASES = Object.freeze([
     expectSelector: '[data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]',
     expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
   }),
+  // The documentation's twin of the window case above: the same state, as a frame the docs may show.
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-in-docs',
+    label: 'Manager — Crafting settings, switching into Iterative (documentation frame)',
+    query: { system: 'lab-herbalism' },
+    position: { width: 1280, height: 1000 },
+    press: 'iterative',
+    expectSelector:
+      '[data-crafting-mode-change="into"]:has([data-crafting-mode-change-row="next"])' +
+      ' [data-crafting-mode-change-apply]',
+    expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
+  }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-switch-out',
     label: 'Manager — Crafting settings, switching out of Iterative',

@@ -4,6 +4,7 @@ player-journal-iterative-resume
 player-journal-iterative-idle
 player-journal-iterative-fresh
 player-journal-iterative-cards
+player-journal-iterative-cards-docs
 player-journal-iterative-no-action
 player-journal-iterative-result
 player-journal-iterative-result-nocheck
