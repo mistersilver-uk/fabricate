@@ -3366,6 +3366,34 @@ describe('createAdminStore', () => {
       assert.deepEqual(call.data, { name: 'Iron', recipes: 1, disabled: 1 });
     });
 
+    it('deleteComponent names the Crafting Actions whose materials keep naming it (issue 3070)', async () => {
+      const { services, localizations } = servicesWithComponentAndRecipes(
+        [makeItem({ id: 'iron', name: 'Iron' })],
+        []
+      );
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      const option = {
+        id: 'option1',
+        quantity: 1,
+        match: { type: 'component', componentId: 'iron' },
+      };
+      sys.iterative = {
+        version: 2,
+        counters: [],
+        actions: [{ id: 'temper', label: 'Temper', materials: [{ id: 'rod', options: [option] }] }],
+      };
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      assert.deepEqual(store.describeComponentDelete(['iron']).actions, [
+        { id: 'temper', label: 'Temper' },
+      ]);
+      await store.deleteComponent('iron');
+      const call = localizations.find(
+        (entry) => entry.key === 'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActionsOne'
+      );
+      assert.deepEqual(call?.data, { count: 1, actions: 'Temper' });
+    });
+
     // The set delete (issue 1129). The store half is a passthrough with NO confirmDialog: the panel
     // arms beside an impact statement, which carries strictly more information than a modal.
 
@@ -3554,14 +3582,14 @@ describe('createAdminStore', () => {
       recipeless.getRecipeManager = null;
       assert.deepEqual(
         degrading.describeComponentDelete(['comp-1']),
-        { ...zero, deletable: 1, deletableIds: ['comp-1'] },
+        { ...zero, deletable: 1, deletableIds: ['comp-1'], actions: [] },
         'no recipe manager still yields a countable component impact'
       );
 
       recipeless.getRecipeManager = () => ({ getRecipes: () => undefined });
       assert.deepEqual(
         degrading.describeComponentDelete(['comp-1']),
-        { ...zero, deletable: 1, deletableIds: ['comp-1'] },
+        { ...zero, deletable: 1, deletableIds: ['comp-1'], actions: [] },
         'a recipe manager returning no list yields the same countable impact, not a throw'
       );
     });

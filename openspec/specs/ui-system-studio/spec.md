@@ -1586,7 +1586,7 @@ Global edits fixed bounds, Per recipe edits default bounds a recipe may override
 ## Actions Screen
 
 The Actions screen lists the system's Crafting Actions as rows or as cards, with search, the filter toggles "Rolls check", "No check" and "Has issues", and a category filter.
-Each entry shows its icon, label, description, Counter costs, whether it rolls the crafting check, its effect count, and a blocking count when it has blocking issues.
+Each entry shows its icon, label, description, Counter costs, materials, whether it rolls the crafting check, its effect count, and a blocking count when it has blocking issues.
 The blocking count counts only critical readiness issues, while "Has issues" matches an entry with any readiness issue, a warning included.
 Opening an entry opens the Crafting Action editor.
 
@@ -1610,6 +1610,8 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Creating a category refuses an exact case-insensitive duplicate and suggests a near match.
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
 - Costs edit an amount expression, the Counter it is paid from, and "Needs enough", and an amount may not roll dice or read the check.
+- Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
+  A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
 - Check chooses between rolling the system's routed crafting check and no check.
   Choosing no check clears every effect's outcome tiers, check success and check-value comparison in the unsaved edit, which discarding it restores.
 - While the Crafting Action rolls, Check shows the routed check read-only with a link to Checks, and warns when that check has no usable roll.

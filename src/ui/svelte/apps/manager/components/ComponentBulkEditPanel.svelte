@@ -70,6 +70,7 @@
     toggleBulkDifficultyStaged,
     toggleBulkEssencesStaged,
   } from '../../../../model/componentBulkEditModel.js';
+  import { impactSentences } from './componentDeleteImpactCopy.js';
 
   let {
     count = 0,
@@ -328,6 +329,7 @@
     deletableIds: Array.isArray(deleteImpact?.deletableIds) ? deleteImpact.deletableIds : [],
     recipesRewritten: Number(deleteImpact?.recipesRewritten) || 0,
     recipesDisabled: Number(deleteImpact?.recipesDisabled) || 0,
+    actions: Array.isArray(deleteImpact?.actions) ? deleteImpact.actions.length : 0,
   });
   const removeRefused = $derived(impact.deletable === 0);
 
@@ -367,30 +369,8 @@
         'Removing them drops their rules in {system} only. Their catalogue entries and every other system are untouched.',
         { system }
       ),
+      ...impactSentences(impact, format),
     ];
-    if (impact.recipesRewritten > 0) {
-      sentences.push(
-        impact.recipesRewritten === 1
-          ? text(`${KEY}.ImpactRecipesOne`, '1 recipe will be rewritten.')
-          : format(`${KEY}.ImpactRecipes`, '{count} recipes will be rewritten.', {
-              count: impact.recipesRewritten,
-            })
-      );
-    }
-    if (impact.recipesDisabled > 0) {
-      sentences.push(
-        impact.recipesDisabled === 1
-          ? text(
-              `${KEY}.ImpactDisabledOne`,
-              '1 of those recipes is enabled today and will be disabled.'
-            )
-          : format(
-              `${KEY}.ImpactDisabled`,
-              '{count} of those recipes are enabled today and will be disabled.',
-              { count: impact.recipesDisabled }
-            )
-      );
-    }
     return sentences.join(' ');
   });
   const removeBusyLabel = $derived(text(`${KEY}.RemoveBusy`, 'Removing…'));
@@ -845,6 +825,7 @@
       class="fab-component-bulk-note"
       id="component-bulk-remove-note"
       data-component-bulk-remove-note={removeRefused ? 'refused' : 'proceed'}
+      data-component-bulk-remove-actions={impact.actions || undefined}
     >
       {removeNote}
     </p>

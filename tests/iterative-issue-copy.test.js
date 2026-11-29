@@ -190,3 +190,36 @@ test('a named key that resolves to a non-string reads the unnamed message', () =
     'headless'
   );
 });
+
+test('each material mark reads its lang sentence, its place and its subject (issue 3070)', async () => {
+  const { faultSentence } =
+    await import('../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js');
+  const shipped = (key, fallback) => {
+    assert.equal(lookup(key), fallback, `${key} reads differently in lang/en.json`);
+    return lookup(key);
+  };
+  const MARKS = [
+    [{ code: 'iterativeInvalidEntry', reason: 'componentId' }, 'Material 2: choose a component.'],
+    [{ code: 'iterativeInvalidEntry', reason: 'unit' }, 'Material 2: choose a currency.'],
+    [
+      { code: 'iterativeUnknownMaterial', reason: 'component', name: 'iw-gone' },
+      'Material 2: “iw-gone” isn’t in the component catalogue.',
+    ],
+    [
+      { code: 'iterativeUnknownMaterial', reason: 'currency', name: 'zz' },
+      'Material 2: “zz” isn’t one of this system’s currencies.',
+    ],
+    [
+      { code: 'iterativeMaterialCurrencyOff' },
+      'Material 2: currency is turned off for this system.',
+    ],
+  ];
+  for (const [mark, sentence] of MARKS) {
+    assert.equal(faultSentence({ ...mark, material: 2 }, shipped), sentence);
+  }
+  assert.equal(
+    faultSentence({ code: 'iterativeInvalidEntry', reason: 'componentId' }, shipped),
+    'This setting cannot be read. Choose it again.',
+    'a mark on no material keeps the shared sentence'
+  );
+});

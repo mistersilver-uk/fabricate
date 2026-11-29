@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   One Crafting Action in the Actions browser, as a `ListRow` row or card from one component, so the
-  grid carries the same state as the list: its icon, name, description, Counter costs, whether it
-  rolls the crafting check, its effect count and, when it has blocking issues, how many.
+  grid carries the same state as the list: its icon, name, description, Counter costs, materials,
+  whether it rolls the crafting check, its effect count and, when it has blocking issues, how many.
 
   Props:
   | prop | values | default | contract |
@@ -10,6 +10,7 @@
   | `action` | a library Crafting Action | — | the persisted action |
   | `variant` | `'row'` \| `'grid'` | `'row'` | `grid` draws `ListRow`'s card layout |
   | `counterLabels` | `Map` of Counter id to label | empty | names each cost's Counter |
+  | `componentNames` / `currencyUnits` | `Map` of component id to name / the world ladder | empty | name each material's options |
   | `blockingCount` | number | `0` | issues Validation reports on this action |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onOpen(id)` | function | no-op | opens the Crafting Action editor |
@@ -18,12 +19,17 @@
   import Chip from '../../../components/Chip.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import ListRow from '../../../components/ListRow.svelte';
+  import { formatList } from '../../../util/foundryBridge.js';
+  import { formatCurrencyRequirement } from '../../../util/recipeCurrency.js';
+  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   let {
     action,
     variant = 'row',
     counterLabels = new Map(),
+    componentNames = new Map(),
+    currencyUnits = [],
     blockingCount = 0,
     text = (_key, fallback) => fallback,
     onOpen = () => {},
@@ -32,6 +38,28 @@
   const isCard = $derived(variant === 'grid');
   const rolls = $derived(action.check === 'roll');
   const costs = $derived(Array.isArray(action.costs) ? action.costs : []);
+  const optionText = ({ quantity, match }) =>
+    match?.type === 'currency'
+      ? formatCurrencyRequirement(match, currencyUnits)
+      : interpolate(
+          text('FABRICATE.Admin.Manager.Iterative.MaterialChip', '{component} ×{quantity}'),
+          {
+            component: componentNames.get(match?.componentId) ?? match?.componentId,
+            quantity: quantity ?? 1,
+          }
+        );
+  // Each material as its named options joined by "or"; an option or material naming nothing is left out.
+  const materials = $derived(
+    arrayOrEmpty(action.materials).flatMap((material) => {
+      const named = arrayOrEmpty(material?.options).filter(
+        (option) => option?.match?.componentId || option?.match?.unit
+      );
+      const disjunction = { style: 'long', type: 'disjunction' };
+      return named.length > 0
+        ? [{ id: material.id, text: formatList(named.map(optionText), disjunction) }]
+        : [];
+    })
+  );
   const effectCount = $derived(Array.isArray(action.effects) ? action.effects.length : 0);
   const description = $derived(
     action.description || text('FABRICATE.Admin.Manager.NoDescription', 'No description')
@@ -83,11 +111,15 @@
     </Kicker>
     {#each costs as cost, index (index)}
       <Chip mono>{costText(cost)}</Chip>
-    {:else}
+    {/each}
+    {#each materials as material, index (index)}
+      <Chip data-iterative-action-materials={material.id}>{material.text}</Chip>
+    {/each}
+    {#if costs.length === 0 && materials.length === 0}
       <span class="manager-iterative-action-none">
         {text('FABRICATE.Admin.Manager.Iterative.CostsNone', 'None')}
       </span>
-    {/each}
+    {/if}
   </span>
   <Chip
     tone={rolls ? 'info' : 'neutral'}

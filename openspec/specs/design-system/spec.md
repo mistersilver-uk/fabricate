@@ -2302,6 +2302,7 @@ The persisted shape of an amount is out of scope for this capability: it is `qua
 A row with a kind but no value MUST render the catalogue search IN PLACE OF the subject cell, at the cell's 34px height and 180px minimum and edged in the accent border at rest, and that search is the only element in the row permitted to stretch, because it is the one thing the row is waiting for.
 The lead chip stays untinted — a dashed neutral outline around a subtle glyph — until a value resolves, a named subject or a tag row's first tag, and the quantity and convert controls remain live so a GM can set an amount before choosing the thing.
 When a value is picked the search is replaced by the subject cell at the same 34px height and 180px minimum, so the row does not jump once it is complete.
+A row whose value names a subject its catalogue no longer holds has a value: it draws the missing face, a disabled Missing tag, beside the id it holds read-only on a component or currency row, with its kind, amount and remove, never the search; over an empty catalogue a component or currency row keeps the empty-catalogue field instead, since nothing is offered in its place.
 
 The control that converts a standalone row into a choice group and the control that adds an alternative to an existing group MUST open the SAME menu, with the same options in the same order, because both answer the same question: what kind is the next alternative.
 That menu lists the offered kinds for the row’s context, each with its kind tint, and choosing one appends an EMPTY ROW OF THAT KIND rather than a blank the GM has to interpret.
@@ -2433,6 +2434,7 @@ It ships as `ChoiceGroup` in both forms, the result-side form adding the award h
 On the ingredient side it is exactly that OR: the crafter spends one alternative and the rest are untouched.
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
+`<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
 In an ingredient set it is the crafter deciding what to spend.
 In a result set it is the REWARD being selected — by the player, or by the roll, as the requirement "A result-side choice group states who chooses and how many it awards" specifies.

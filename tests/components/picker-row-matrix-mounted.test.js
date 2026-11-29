@@ -294,6 +294,21 @@ describe('PickerRow: every reachable cell acts', () => {
       assert.equal(changes.length, 0, 'and looking at it forwards nothing');
     });
 
+    if (kind === 'component' || kind === 'currency') {
+      it(`${surface} × ${kind}: a named id over an empty catalogue keeps the degraded field`, async () => {
+        const { target } = await mountRow(
+          config,
+          { ...unnamed(kind), id: 'gone' },
+          {
+            catalogue: EMPTY_CATALOGUE,
+          }
+        );
+        assert.ok(!target.querySelector('[data-recipe-option-missing]'), 'not the missing face');
+        const search = target.querySelector('.manager-recipe-option-search');
+        assert.ok(search?.hasAttribute('data-recipe-option-empty-catalogue'), 'the degraded face');
+      });
+    }
+
     it(`${surface} × ${kind}: choosing forwards the subject and names the row`, async () => {
       const start = unnamed(kind);
       const { target, applied } = await mountRow(config, start);

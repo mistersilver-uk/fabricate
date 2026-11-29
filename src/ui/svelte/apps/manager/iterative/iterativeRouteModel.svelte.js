@@ -3,6 +3,7 @@
  * stages with its route-exit guard, and what the recipe and action editors read about the recipe's
  * issues and the active runs. Every input is a thunk read at call time.
  */
+import { materialBasisOf } from '../../../../../systems/iterative/iterativeReadiness.js';
 import { iterativeLibraryVersionUnsupported } from '../../../../../systems/normalize/iterativeLibrary.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { createActionsBrowserState } from '../../../../model/managerBrowserViewState.js';
@@ -58,6 +59,32 @@ const stagedReads = (staged) => ({
 });
 
 /**
+ * What a material may name: the projection's components and the shell's world ladder, each only
+ * when it is carried, so readiness and the editor's marks judge one basis (`materialBasisOf`).
+ */
+function createMaterialReads({ selectedSystem, viewState }) {
+  const components = $derived(selectedSystem()?.managedItemOptions);
+  const units = $derived(viewState()?.worldCurrency?.units);
+  const references = $derived({
+    components: Array.isArray(components) ? components : undefined,
+    currencyUnits: Array.isArray(units) ? units : undefined,
+  });
+  const basis = $derived(materialBasisOf(selectedSystem(), references));
+  return {
+    get references() {
+      return references;
+    },
+    // The route's own reads: the choice group's catalogues and the basis its marks judge against.
+    reads: {
+      componentOptions: () => references.components ?? [],
+      currencyUnits: () => references.currencyUnits ?? [],
+      currencyEnabled: () => basis.currencyEnabled,
+      materialBasis: () => basis,
+    },
+  };
+}
+
+/**
  * @param {object} seams
  * @param {() => object} seams.store The admin store, whose `iterative` member does every write.
  * @param {() => object|null} seams.selectedSystem The projected system.
@@ -89,15 +116,17 @@ export function createIterativeRouteModel({
     viewState();
     return section()?.systemRecipes?.() ?? [];
   });
+  const materials = createMaterialReads({ selectedSystem, viewState });
   const issueCounts = $derived(
     unsupported || !selectedSystem()
       ? { blocking: new Map(), all: new Map() }
-      : actionIssueCounts(selectedSystem(), recipes)
+      : actionIssueCounts(selectedSystem(), recipes, materials.references)
   );
   const staged = createIterativeActionDraft({
     selectedSystem,
     library: () => (unsupported ? null : library),
     actions: () => actions,
+    references: () => materials.references,
     section,
   });
 
@@ -159,6 +188,7 @@ export function createIterativeRouteModel({
       actionBlocking: () => issueCounts.blocking,
       actionIssueTotals: () => issueCounts.all,
       routedCheck: () => selectedSystem()?.craftingCheck?.routed ?? null,
+      ...materials.reads,
       ...stagedReads(staged),
     })
   );
