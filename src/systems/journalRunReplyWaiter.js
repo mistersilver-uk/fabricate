@@ -4,12 +4,12 @@
  * a reply that outlives both is handed to `onLateReply` once inside a late window.
  */
 
+import { JOURNAL_RUN_LATE_REPLY_WINDOW_MS } from './journalRunLedgerRetention.js';
+
 /** How often the handling GM tells the requester it is still working. */
 export const JOURNAL_RUN_PROGRESS_INTERVAL_MS = 5000;
 /** Below `JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS` so a waiting caller never outlives its claim. */
 export const JOURNAL_RUN_COMMAND_MAX_WAIT_MS = 45_000;
-/** Must equal the ledger's late-reply window in `journalRunLedgerRetention.js`. */
-export const JOURNAL_RUN_LATE_REPLY_WINDOW_MS = 120_000;
 
 const SILENT_LATE_ACTIONS = new Set(['releaseCheck']);
 
@@ -158,3 +158,5 @@ export function createJournalRunProgress({
     notify: (request) => beacons.get(request?.requestId)?.(),
   };
 }
+
+export { JOURNAL_RUN_LATE_REPLY_WINDOW_MS } from './journalRunLedgerRetention.js';
