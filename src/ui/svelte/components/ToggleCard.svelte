@@ -10,7 +10,7 @@
   | `tone` | `'neutral'` \| `'enabled'` \| `'locked'` \| `'info'` | `'neutral'` | A CLOSED set naming the tint an ON card wears: `enabled` the success family, `locked` the accent family and `info` the info family, each as the `is-enabled`, `is-locked` and `is-info` class of `variant`. An off card and any other value draw the resting face. The switch and its `aria-pressed` or `aria-checked`, never the tint, carry the state. |
   | `icon` | Font Awesome classes | `'fas fa-circle'` | `''` renders NO glyph slot at all: a slot holding an empty `<i>` still reserves its column and left-indents the copy away from the cards around it. |
   | `title` / `sub` / `toggleLabel` | pre-localized strings | `''` | The heading, its second line, which describes the switch while non-blank, and the switch's accessible name, which falls back to the visible title. |
-  | `on` / `disabled` | booleans | `false` | The switch's state and whether it is operable. |
+  | `on` / `disabled` / `unavailable` | booleans | `false` | The switch's state, whether it is operable, and `StatusToggle`'s readable disabled form, which keeps the switch focusable and its sub-line heard while it refuses the press. |
   | `semantics` | `'pressed'` \| `'switch'` | `'pressed'` | Handed to the switch unchanged: what its button announces, per `StatusToggle`. |
   | `toggleTitle` | pre-localized string | `''` | A tooltip for the SWITCH rather than the card, and often the only explanation of why the switch is disabled. Emitted as `\|\| undefined`, because an empty string renders a present-but-blank tooltip. |
   | `section` / `field` / `subDataAttr` / `toggleDataAttr` | attribute names | `''` | Hooks on the card, the switch's field name, the sub-line and the switch. Each is absent when unset, and each is rendered with an empty-string value per the `data-*` spelling rule in `openspec/specs/design-system/spec.md`. |
@@ -38,6 +38,7 @@
     sub = '',
     on = false,
     disabled = false,
+    unavailable = false,
     toggleLabel = '',
     toggleTitle = '',
     section = '',
@@ -91,6 +92,7 @@
   <StatusToggle
     {on}
     {disabled}
+    {unavailable}
     {semantics}
     ariaLabel={toggleLabel || title}
     data-recipe-field={field || undefined}
