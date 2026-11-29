@@ -182,9 +182,13 @@ test('every iterative frame is claimed by exactly one recipe, over each source t
 test('the crafting check strip re-captures the iterative settings frame, and no other library file does', () => {
   const strip = `${MANAGER}/iterative/RoutedCheckStrip.svelte`;
   assert.ok(idsFor(strip).includes(CS), `${strip} must select ${CS}`);
-  for (const file of filesIn(`${MANAGER}/iterative`).filter((name) => name !== strip)) {
-    assert.ok(!idsFor(file).includes(CS), `${file} selects ${CS}`);
-  }
+  const others = filesIn(`${MANAGER}/iterative`).filter((name) => name !== strip);
+  assert.ok(others.length > 0);
+  assert.deepEqual(
+    others.filter((file) => idsFor(file).includes(CS)),
+    [],
+    `only the strip selects ${CS}`
+  );
 });
 
 test("the manager library and the recipe editor select their own iterative frames, not each other's", () => {
