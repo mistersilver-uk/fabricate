@@ -505,9 +505,32 @@ Its View on an issue under "Counters are set up" whose address is one of the rec
 On an iterative counter fault under a step's check, its View focuses that step's configuration (`iterative-step-<address>`).
 It lists the library issues that refuse the recipe's start, using the copy the system Validation tab uses.
 A library issue counts as blocking on the Validation tab and in the status, because it refuses the recipe's start, but it does not block enabling the recipe.
-While active workpieces of the recipe exist in the system, every tab except Validation states how many there are, and that they keep the terms they started with.
+While active workpieces of the recipe exist in the system, every tab except Preview and Validation states how many there are, and that they keep the terms they started with.
 The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the same rule as the library row, and while Ready is withheld it shows the row's own "Incomplete" or "Can't enable"; its subline names the Iterative mode and a multi-step recipe's step count.
-The Preview tab is not offered.
+
+### Iterative Recipe Preview
+
+In an `iterative` system the recipe editor offers a Preview tab, before Validation, that simulates the recipe for one character as a dry run.
+The dry run holds the terms a workpiece of the staged draft would start with, and it saves nothing, posts nothing to chat and changes no document.
+It starts over on Restart, and when the recipe, the character or those terms change, a rename and a crafting check edit included.
+A terms change says so.
+It survives switching tabs.
+The character is one of the world's player characters, or No actor, which has no character values: its check reads each as 0, and a start, cost or effect amount that reads one refuses.
+Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
+A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
+Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
+While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
+A card states its costs, whether it rolls the check, and what it changes for each outcome.
+A checked action's check is rolled for the character, or takes the outcome the GM chooses.
+A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
+Effect and start dice come from a generator the Preview owns, so a dry run never changes Foundry's dice.
+A simulated Iterative Attempt is resolved as a workpiece's is, and a refused start or attempt changes nothing and is not listed.
+The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid and changed.
+Recent sessions lists the step's Iterative Attempts newest first, five per page.
+When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
+After a success on a non-final step it offers the next step.
+Produced lists, by step, what each ended step's selected result set produces.
+A choice between rewards, a rolled amount, a currency amount and a taught recipe read as authored, and the dry run resolves none of them.
 
 ## Component Studio
 

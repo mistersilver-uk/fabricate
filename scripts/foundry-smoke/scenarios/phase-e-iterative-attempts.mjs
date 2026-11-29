@@ -383,6 +383,59 @@ async function provePlayerAttempts(ctx, staged, forge) {
   }
 }
 
+/**
+ * Foundry's dice contract the Preview relies on, read on the GM page alone: a seeded twister is
+ * deterministic and bounded, the die mapping is stated inline (the smoke cannot import module
+ * source), and a twister draw never reaches `CONFIG.Dice.randomUniform`, which a `Roll` does.
+ */
+async function proveDiceContract(page) {
+  const facts = await page.evaluate(async () => {
+    const FACES = 20;
+    const draw = (seed, count) => {
+      const twister = new foundry.dice.MersenneTwister(seed);
+      return Array.from({ length: count }, () => twister.random());
+    };
+    const face = (u) => Math.ceil((1 - u) * FACES);
+    const json = (values) => JSON.stringify(values);
+    const [first, again, other] = [draw(7, 5), draw(7, 5), draw(8, 5)];
+    const original = CONFIG.Dice.randomUniform;
+    let calls = 0;
+    CONFIG.Dice.randomUniform = (...args) => {
+      calls += 1;
+      return original.apply(CONFIG.Dice, args);
+    };
+    let counted;
+    try {
+      await new Roll('1d20').evaluate({ allowInteractive: false });
+      const afterRoll = calls;
+      draw(7, 10);
+      counted = { afterRoll, afterDraws: calls };
+    } finally {
+      CONFIG.Dice.randomUniform = original;
+    }
+    return {
+      same: json(first) === json(again),
+      inRange: [...first, ...other].every((u) => u >= 0 && u < 1),
+      otherDiffers: json(first) !== json(other),
+      facesSame: json(first.map(face)) === json(again.map(face)),
+      facesInRange: first.every((u) => face(u) >= 1 && face(u) <= FACES),
+      ...counted,
+      restored: CONFIG.Dice.randomUniform === original,
+    };
+  });
+  const ok =
+    facts.same &&
+    facts.inRange &&
+    facts.otherDiffers &&
+    facts.facesSame &&
+    facts.facesInRange &&
+    facts.afterRoll === 1 &&
+    facts.afterDraws === 1 &&
+    facts.restored;
+  if (!ok) throw new Error(`the dice contract read ${JSON.stringify(facts)}`);
+  return facts;
+}
+
 export async function runIterativeAttempts(ctx) {
   const { page } = ctx;
   const { cleanup } = ctx.shared;
@@ -416,6 +469,7 @@ export async function runIterativeAttempts(ctx) {
       if (!staged) throw new Error('the iterative run never started');
       return provePlayerAttempts(ctx, staged, forge);
     });
+    await runStep(ctx, 'iterative-preview-dice', () => proveDiceContract(page));
   } finally {
     await closeOpenApplications(page).catch(() => {});
     await awaitPageResponsive(page).catch((error) => {

@@ -1,0 +1,58 @@
+<!-- Svelte 5 runes mode -->
+<!--
+  The Preview's "Last session" (`ui-entity-editors` § Iterative Recipe Preview): an idle line
+  before the first press, then one polite `Notice` that serves every Result and Refusal after it.
+  A Result's evidence is the rolled check's rows or the chosen outcome, then its ledger.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `last` | `previewLast` output | required | The latest press as the running face reads it. |
+
+  Invariants:
+  - The idle line is not a live region, and the `Notice` stays mounted from the first press on,
+    with no `{#key}`, so each later press updates it in place.
+-->
+<script>
+  import { executedCheckDisplay } from '../../../../../../presenters/checkDisplay.js';
+  import EmptyState from '../../../../../components/EmptyState.svelte';
+  import Notice from '../../../../../components/Notice.svelte';
+  import CheckEvidenceRows from '../../../../crafting/detail/CheckEvidenceRows.svelte';
+  import AttemptLedger from '../../../../journal/iterative/AttemptLedger.svelte';
+
+  let { last } = $props();
+
+  const display = $derived(last.raw ? executedCheckDisplay(last.raw) : null);
+</script>
+
+{#snippet evidence()}
+  {#if display}<CheckEvidenceRows check={display} />{/if}
+  {#if last.chosen}<p class="iterative-preview-chosen">{last.chosen}</p>{/if}
+  {#if last.ledger}<AttemptLedger row={last.ledger} />{/if}
+{/snippet}
+
+{#if last.state === 'idle'}
+  <EmptyState
+    inline
+    icon="fas fa-hand-pointer"
+    hint={last.text}
+    data-iterative-preview-last="idle"
+    data-iterative-preview-check="none"
+  />
+{:else}
+  <Notice
+    tone={last.tone}
+    icon={last.icon}
+    title={last.title}
+    detail={last.detail}
+    evidence={last.state === 'result' ? evidence : null}
+    data-iterative-preview-last={last.state}
+    data-iterative-preview-check={last.check}
+  />
+{/if}
+
+<style>
+  .iterative-preview-chosen {
+    margin: 0;
+  }
+</style>

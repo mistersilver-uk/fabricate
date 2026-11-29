@@ -1,7 +1,11 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of the ListRow and Chip members, shared by the live workpiece and the recipe Preview rather than offered as a vocabulary member -->
 <!-- One Crafting Action of the live step (issue 3011, D-9): a card `ListRow` whose press takes one
      Iterative Attempt. It names the action, whether it rolls, what it does, the one note that says
-     why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives. -->
+     why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives.
+     The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
+     note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
+     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
@@ -16,19 +20,40 @@
   });
 
   /** `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt. */
-  let { card, state = 'disabled', services = null, onPress = () => {} } = $props();
+  let {
+    card,
+    state = 'disabled',
+    services = null,
+    onPress = () => {},
+    note: noteOverride = '',
+    ariaLabel = '',
+    effect = null,
+  } = $props();
 
   const busy = $derived(state === 'busy');
   const note = $derived(busy ? 'working' : card.note);
   const noteText = $derived.by(() => {
     if (busy) return card.busyNote;
+    if (noteOverride) return noteOverride;
     if (card.note !== 'waiting') return card.noteText ?? '';
     const at = Number(card.availableAt);
     const components = Number.isFinite(at) ? services?.getWorldTimeComponents?.(at) : null;
     return localize(K.waiting, { time: worldTimeLabel(components ?? null, { localize }) });
   });
   const ink = $derived(busy ? 'info' : card.noteTone === 'danger' ? 'danger' : 'muted');
+  const name = $derived(busy ? localize(K.busy, { action: card.name }) : card.name);
 </script>
+
+{#snippet plainBody()}
+  <span class={['workpiece-action-note', `is-${ink}`]}>{noteText}</span>
+{/snippet}
+
+{#snippet effectBody()}
+  <span class={['workpiece-action-note', `is-${ink}`]}>{noteText}</span>
+  <span class="workpiece-action-effect">{effect.line}</span>
+  <span class="visually-hidden workpiece-action-detail">{effect.detail.split('\n').join('; ')}</span
+  >
+{/snippet}
 
 <ListRow
   layout="card"
@@ -37,17 +62,21 @@
   {busy}
   disabled={state === 'disabled'}
   onOpen={(event) => onPress(card.actionId, event)}
-  openProps={{ 'aria-label': busy ? localize(K.busy, { action: card.name }) : card.name }}
+  openProps={{
+    'aria-label': ariaLabel || name,
+    'data-tooltip-class': effect?.detail ? 'workpiece-action-tooltip' : undefined,
+  }}
+  tooltip={effect?.detail ?? ''}
   class="workpiece-action"
   data-iterative-action={card.actionId}
   data-iterative-card-state={state}
   data-iterative-card-note={note}
+  children={effect ? effectBody : plainBody}
 >
   {#snippet badges()}
     {#if card.check}<Chip density="row" icon="fas fa-dice-d20">{localize(K.check)}</Chip>{/if}
   {/snippet}
   {#snippet meta()}{card.description}{/snippet}
-  <span class={['workpiece-action-note', `is-${ink}`]}>{noteText}</span>
   {#snippet aside()}
     <span class="workpiece-action-costs">
       {#each card.costs ?? [] as cost (cost.costId)}
@@ -67,8 +96,10 @@
     font-size: 10px;
     line-height: 1.4;
   }
-  .workpiece-action-note.is-muted {
-    color: var(--fab-text-muted);
+  /* Secondary, not muted: muted measures under 4.5:1 on the card's hover fill. */
+  .workpiece-action-note.is-muted,
+  .workpiece-action-free {
+    color: var(--fab-text-secondary);
   }
   .workpiece-action-note.is-info {
     color: var(--fab-info-text);
@@ -76,6 +107,16 @@
   .workpiece-action-note.is-danger {
     color: var(--fab-danger-text);
     font-weight: 600;
+  }
+  .workpiece-action-effect {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--fab-text-secondary);
+  }
+  :global(#tooltip.workpiece-action-tooltip) {
+    white-space: pre-line;
   }
   .workpiece-action-costs {
     display: flex;
@@ -85,6 +126,5 @@
   }
   .workpiece-action-free {
     font-size: 10px;
-    color: var(--fab-text-muted);
   }
 </style>

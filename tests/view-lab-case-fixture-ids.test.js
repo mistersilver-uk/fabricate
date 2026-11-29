@@ -29,16 +29,21 @@ function withIronworksRecipes(state = 'authoring') {
   return seeded.recipes;
 }
 
-/** The recipes a frame reaches once `query.iterative` names the `workpiece` state (issue 3011). */
-function withWorkpieceRecipes() {
+/**
+ * The recipes a frame reaches once `query.iterative` names the `workpiece` state (issue 3011), and
+ * the Preview's recipes over it (issue 3013).
+ */
+function withWorkpieceRecipes(recipeState = null) {
   const seeded = buildLabContent();
   seedIterativeState(seeded, 'workpiece');
+  seedIterativeRecipes(seeded, [], recipeState);
   return seeded.recipes;
 }
 const SEEDED_RECIPE_IDS = ids([
   ...withIronworksRecipes(),
   ...withIronworksRecipes('chain'),
   ...withWorkpieceRecipes(),
+  ...withWorkpieceRecipes('preview'),
 ]);
 
 /** The fixture collection each id-bearing attribute addresses. */

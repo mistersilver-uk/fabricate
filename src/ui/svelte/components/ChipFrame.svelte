@@ -95,7 +95,10 @@
     opacity: 0.6;
   }
 
+  /* Foundry's `ul li` gives every list item but the last a 0.25rem bottom margin, which made a
+     flex row of chips stretch the last one taller than the rest. */
   li.manager-chip {
+    margin: 0;
     list-style: none;
   }
 

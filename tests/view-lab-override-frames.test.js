@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { measureImporters } from '../scripts/lib/componentImporters.js';
 import {
   BROAD_SIGNAL_CASE_OVERRIDES,
+  BROAD_SIGNAL_PATTERN,
   mapChangedFilesToCases,
 } from '../scripts/lib/viewLabCases.js';
 
@@ -49,6 +50,13 @@ function unreachedOverrides(overrides, graph = GRAPH, select = mapChangedFilesTo
       return caseIds.filter((id) => !reached.has(id)).map((id) => `${file} -> ${id}`);
     });
 }
+
+test('every override key is a broad signal, so its frames are the only route to its state', () => {
+  const narrow = Object.keys(BROAD_SIGNAL_CASE_OVERRIDES).filter(
+    (file) => !BROAD_SIGNAL_PATTERN.test(file)
+  );
+  assert.deepEqual(narrow, [], 'a narrow file already selects its own frames');
+});
 
 test('the override scan walks a populated table and a populated import graph', () => {
   assert.ok(Object.keys(BROAD_SIGNAL_CASE_OVERRIDES).length >= 40, 'the override table is thin');

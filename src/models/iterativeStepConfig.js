@@ -132,6 +132,12 @@ const stepGroups = (groups) =>
     ...(group?.producedWhen && { producedWhen: group.producedWhen }),
   }));
 
+/** Step `stepIndex`'s result groups as authored, names and results included. */
+export function authoredStepGroups(recipeLike, stepIndex) {
+  const steps = arrayOrEmpty(recipeLike?.steps);
+  return arrayOrEmpty(steps.length > 0 ? steps[stepIndex]?.resultGroups : recipeLike?.resultGroups);
+}
+
 /**
  * One `IterativeStepView` per execution step, for a `Recipe` or its plain JSON alike: each
  * explicit step's own configuration and groups, else the implicit step's `Recipe.iterative.step`

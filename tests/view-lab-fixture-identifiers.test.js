@@ -3,7 +3,9 @@
  * substring: `sm-longsword` must BE an id in the world, not merely appear somewhere in the file.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
@@ -26,6 +28,7 @@ import { getCompendiumSourceUuid, getItemSourceReferences } from '../src/utils/s
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { SMOKE_SOURCE } from './helpers/interactablesSmokeLocators.js';
+import { repoRoot } from './helpers/sourceScan.js';
 import {
   buildLabActors,
   buildDocumentIndex,
@@ -40,6 +43,7 @@ import {
   seedIterativeRecipes,
   seedIterativeState,
 } from './view-lab/world/labIterative.js';
+import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import {
   JOURNAL_PROTOTYPE_BINDINGS,
@@ -113,22 +117,40 @@ function modifierLibraryIds() {
   );
 }
 
-/** The Ironworks recipe ids a frame seeds through `query.iterativeRecipes`, which a step may open. */
-function ironworksRecipeIds() {
-  return Object.keys(LAB_ITERATIVE_RECIPE_STATES).flatMap((state) => {
-    const seeded = buildLabContent();
-    seedIterativeState(seeded, 'populated');
-    seedIterativeRecipes(seeded, buildLabActors(seeded), state);
-    return seeded.recipes.map((entry) => entry.id);
-  });
-}
-const IRONWORKS_RECIPE_IDS = ironworksRecipeIds();
+/** The Ironworks state a recipe state is seeded over: the Preview's are over the `workpiece` one. */
+const recipeStateBase = (state) =>
+  Object.hasOwn(LAB_PREVIEW_RECIPE_STATES, state) ? 'workpiece' : 'populated';
 
-/** The ids only a frame that seeds `query.iterativeRecipes` holds, so only such a case may name them. */
-const SEEDED_IRONWORKS_SOURCES = Object.freeze({
-  'data-recipe-id': new Set(IRONWORKS_RECIPE_IDS),
-  'data-recipe-edit': new Set(IRONWORKS_RECIPE_IDS),
-});
+/** The world a frame naming `query.iterativeRecipes: state` opens, and its Ironworks. */
+function seededIronworks(state) {
+  const seeded = buildLabContent();
+  seedIterativeState(seeded, recipeStateBase(state));
+  seedIterativeRecipes(seeded, buildLabActors(seeded), state);
+  const system = seeded.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+  return { content: seeded, system };
+}
+
+/**
+ * Per recipe state, the ids only a frame seeding it holds, so a `preview`-only id is unknown to an
+ * `authoring` case: its recipes, and the Preview's action and counter hooks over its library.
+ */
+const SEEDED_IRONWORKS_SOURCES = Object.freeze(
+  Object.fromEntries(
+    Object.keys(LAB_ITERATIVE_RECIPE_STATES).map((state) => {
+      const { content: seeded, system } = seededIronworks(state);
+      const recipeIds = new Set(seeded.recipes.map((entry) => entry.id));
+      return [
+        state,
+        {
+          'data-recipe-id': recipeIds,
+          'data-recipe-edit': recipeIds,
+          'data-iterative-action': new Set(system.iterative.actions.map((a) => a.id)),
+          'data-iterative-preview-counter': new Set(system.iterative.counters.map((c) => c.id)),
+        },
+      ];
+    })
+  )
+);
 
 /** Attribute name -> the set of values the lab world actually contains. */
 const IDENTITY_SOURCES = {
@@ -244,12 +266,12 @@ function attributePairs(selector) {
  * the case seeds them (issue 3010).
  */
 function identifierPins(selector, viewCase) {
-  const seeded = Boolean(viewCase?.query?.iterativeRecipes);
+  const seeded = SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes] ?? {};
   const pins = [];
   for (const { name, value } of attributePairs(selector)) {
-    const source = IDENTITY_SOURCES[name];
+    const source = IDENTITY_SOURCES[name] ?? seeded[name];
     if (!source || value === '') continue;
-    const known = source.has(value) || (seeded && SEEDED_IRONWORKS_SOURCES[name]?.has(value));
+    const known = source.has(value) || seeded[name]?.has(value);
     pins.push({ name, value, known: Boolean(known) });
   }
   return pins;
@@ -406,9 +428,45 @@ const SMOKE_PAIRED_IDS = new Set([
   'manager-crafting-settings-iterative-blocked',
 ]);
 
+/** Issue 3013's reachable-state matrix, one case per row, written out by hand. */
+const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
+  [
+    'ready',
+    'single',
+    'blocked',
+    'no-actor',
+    'start-refused',
+    'character',
+    'mid-run',
+    'running',
+    'cards',
+    'no-actions',
+    'no-check',
+    'result',
+    'rolled',
+    'choose',
+    'many-tiers',
+    'busy',
+    'refusal',
+    'sessions',
+    'step-done',
+    'next-ready',
+    'finished',
+    'failed',
+    'reset',
+    'focus',
+    'long-names',
+    'long-names-actions',
+    'narrow',
+  ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
+);
+const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
+
 test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {
   const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
-  const seeding = VIEW_LAB_CASES.filter((viewCase) => viewCase.query?.iterativeRecipes);
+  const seeding = VIEW_LAB_CASES.filter(
+    (viewCase) => viewCase.query?.iterativeRecipes && !isPreviewCase(viewCase.id)
+  );
   assert.deepEqual(
     seeding.map((viewCase) => viewCase.id).sort(byCodePoint),
     [...ITERATIVE_RECIPE_CASE_IDS].sort(byCodePoint)
@@ -431,6 +489,68 @@ test('every iterative recipe matrix row has its own case, and no other case seed
   }
 });
 
+test('every Preview matrix row has its own case, beyond the smoke walk, with its own state', () => {
+  const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
+  assert.deepEqual(VIEW_LAB_CASES.map((viewCase) => viewCase.id).filter(isPreviewCase), [
+    ...ITERATIVE_PREVIEW_CASE_IDS,
+  ]);
+  for (const id of ITERATIVE_PREVIEW_CASE_IDS) {
+    const viewCase = byId.get(id);
+    assert.equal(viewCase.reaches, 'beyond', id);
+    assert.deepEqual(viewCase.smokeLabels, [], id);
+    assert.equal(viewCase.expectView, 'recipe-edit', id);
+    assert.ok(viewCase.query.iterativeRecipes, `${id} seeds its recipes`);
+  }
+});
+
+const PREVIEW_FOLDER = 'src/ui/svelte/apps/manager/recipe/iterative/preview/';
+/** The Preview's components: tracked, and in the working tree, so a new one is claimed before it lands. */
+function previewComponents() {
+  const tracked = execFileSync('git', ['ls-files', PREVIEW_FOLDER], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+    .split(/\r?\n/)
+    .filter(Boolean);
+  const present = readdirSync(join(repoRoot, PREVIEW_FOLDER)).map(
+    (name) => `${PREVIEW_FOLDER}${name}`
+  );
+  return [...new Set([...tracked, ...present])].filter((path) => path.endsWith('.svelte'));
+}
+const claims = (viewCase, path) =>
+  (viewCase.sourceMatches ?? []).some((pattern) => pattern.test(path));
+
+test('every Preview component is claimed by a Preview case and by no recipe editor case', () => {
+  const components = previewComponents();
+  assert.ok(components.length >= 3, 'the sweep found no Preview component');
+  const previewCases = VIEW_LAB_CASES.filter((viewCase) => isPreviewCase(viewCase.id));
+  const editorCases = VIEW_LAB_CASES.filter(
+    (viewCase) =>
+      viewCase.id.startsWith('manager-recipe-edit-iterative') && !isPreviewCase(viewCase.id)
+  );
+  for (const path of components) {
+    assert.ok(
+      previewCases.some((viewCase) => claims(viewCase, path)),
+      `${path} is claimed`
+    );
+    assert.deepEqual(
+      editorCases.filter((viewCase) => claims(viewCase, path)).map((viewCase) => viewCase.id),
+      [],
+      `${path} is claimed only by the Preview`
+    );
+  }
+  const ready = 'manager-recipe-edit-iterative-preview-ready';
+  for (const path of [
+    'src/ui/svelte/apps/manager/recipe/RecipeEditorTabs.svelte',
+    'src/ui/svelte/apps/manager/recipe/recipeEditTabs.js',
+  ]) {
+    for (const id of [ready, 'manager-recipe-edit-normal']) {
+      const viewCase = VIEW_LAB_CASES.find((entry) => entry.id === id);
+      assert.ok(claims(viewCase, path), `${id} claims ${path}`);
+    }
+  }
+});
+
 test('the iterative recipe states leave every other world as it was', () => {
   const base = buildLabContent();
   const seeded = () => {
@@ -449,39 +569,77 @@ test('the iterative recipe states leave every other world as it was', () => {
   assert.deepEqual(bare, base, 'a world with no Ironworks has nothing to author');
 });
 
+const AUTHORED_IDS = [
+  'iw-r-blade',
+  'iw-r-hinge',
+  'iw-r-ingot',
+  'iw-r-nail',
+  'iw-r-rivet',
+  'iw-r-sword',
+];
+const AUTHORED_ACTIONS = ['quench', 'stoke', 'strike'];
+const PREVIEW_IDS = [
+  'iw-r-dagger',
+  'iw-r-hook',
+  'iw-r-longsword',
+  'iw-r-rivet',
+  'iw-r-spear',
+  'iw-r-tongs',
+  'iw-r-veiled',
+];
+const PREVIEW_ACTIONS = ['fitHilt', 'grind', 'hammer', 'normalise', 'planish', 'stoke', 'warp'];
+/** Per recipe state: the Ironworks state it is seeded over, its recipe ids and its action ids. */
+const RECIPE_STATE_EXPECTATIONS = Object.freeze({
+  authoring: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  multiStepOff: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  midRun: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  chain: {
+    base: 'populated',
+    recipeIds: [...AUTHORED_IDS, 'iw-r-chain'],
+    actionIds: AUTHORED_ACTIONS,
+  },
+  noLibrary: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: [] },
+  preview: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewNoCheck: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },
+  previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewLongNames: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: [...PREVIEW_ACTIONS, 'longName'],
+  },
+});
+
 test('each iterative recipe state authors the Ironworks recipes once, by id', () => {
-  const expectedIds = [
-    'iw-r-blade',
-    'iw-r-hinge',
-    'iw-r-ingot',
-    'iw-r-nail',
-    'iw-r-rivet',
-    'iw-r-sword',
-  ];
-  for (const state of Object.keys(LAB_ITERATIVE_RECIPE_STATES)) {
-    const content = buildLabContent();
-    seedIterativeState(content, 'populated');
-    const actors = buildLabActors(content);
-    seedIterativeRecipes(content, actors, state);
+  assert.deepEqual(
+    Object.keys(LAB_ITERATIVE_RECIPE_STATES).sort(byCodePoint),
+    Object.keys(RECIPE_STATE_EXPECTATIONS).sort(byCodePoint),
+    'every recipe state states its expectations'
+  );
+  for (const [state, { base, recipeIds, actionIds }] of Object.entries(RECIPE_STATE_EXPECTATIONS)) {
+    assert.equal(recipeStateBase(state), base, state);
+    const { content, system } = seededIronworks(state);
     const ids = content.recipes
       .filter((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS)
       .map((entry) => entry.id);
-    const added = state === 'chain' ? ['iw-r-chain'] : [];
+    assert.deepEqual([...ids].sort(byCodePoint), [...recipeIds].sort(byCodePoint), state);
     assert.deepEqual(
-      [...ids].sort(byCodePoint),
-      [...expectedIds, ...added].sort(byCodePoint),
+      system.iterative.actions.map((entry) => entry.id).sort(byCodePoint),
+      [...actionIds].sort(byCodePoint),
       state
     );
     assert.equal(new Set(content.recipes.map((entry) => entry.id)).size, content.recipes.length);
-    const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-    const held = new Set(system.components.map((entry) => entry.id));
-    assert.deepEqual([...held].sort(byCodePoint), ['iw-iron-bar', 'iw-steel-blade'], state);
-    for (const entry of held) {
-      assert.equal(content.components.filter((c) => c.id === entry).length, 1, `${state} ${entry}`);
+    for (const entry of system.components) {
+      const copies = content.components.filter((c) => c.id === entry.id).length;
+      assert.equal(copies, 1, `${state} ${entry.id}`);
     }
     assert.equal(system.features.multiStepRecipes, state !== 'multiStepOff', state);
     assert.equal(system.iterative.counters.length === 0, state === 'noLibrary', state);
   }
+  const held = seededIronworks('authoring').system.components.map((entry) => entry.id);
+  assert.deepEqual(held.sort(byCodePoint), ['iw-iron-bar', 'iw-steel-blade']);
+  const usable = (state) => seededIronworks(state).system.craftingCheck.routed.rollFormula;
+  assert.deepEqual([usable('preview'), usable('previewNoCheck')], ['1d20', '']);
 });
 
 test('every iterative case asserts a selector of its own', () => {

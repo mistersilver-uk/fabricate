@@ -1,0 +1,570 @@
+/**
+ * The recipe editor Preview's dry run and its dice (issue 3013, D-1 and D-2). The C4 oracle script
+ * presses no Tool-breaking action, because a dry run holds no Tool.
+ */
+import assert from 'node:assert/strict';
+import { describe, it, mock } from 'node:test';
+
+import { Recipe } from '../src/models/Recipe.js';
+import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
+import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
+import { appendAttemptEntry } from '../src/systems/iterative/iterativeStepState.js';
+import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { snapshotRunTerms } from '../src/systems/runTerms.js';
+import {
+  createDryRun,
+  dryRunTerms,
+  nextDryRunStep,
+  startDryRunStep,
+  takeDryRunAction,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
+import {
+  createPreviewRollDie,
+  newPreviewSeed,
+  refusingRollDie,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
+
+import { atLeast, deepFreeze } from './helpers/iterativeAttemptFixtures.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  iterativeCommandWorld,
+  ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
+
+const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 15 });
+
+/** Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat. */
+function daggerLibrary() {
+  const library = forgeLibrary();
+  library.counters.push({ id: 'edge', label: 'Edge', limit: 'none' });
+  library.actions.push({
+    id: 'grind',
+    label: 'Grind',
+    categories: [],
+    usesSession: true,
+    availability: { combine: 'all', rules: [] },
+    costs: [],
+    check: 'none',
+    effects: [
+      {
+        id: 'shape',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'add',
+        amount: '1d4',
+      },
+    ],
+  });
+  return library;
+}
+
+/** Two forge steps ending at 10 heat, with an `edge` counter starting at `5 + 1d6`. */
+function daggerJson({ edge = '5 + 1d6' } = {}) {
+  const json = forgeRecipe({ steps: 2 }).toJSON();
+  json.iterative.counters.push({ counterId: 'edge', startFormula: edge, visible: true });
+  for (const step of json.steps) step.iterative.success = [atLeast('heat', 10)];
+  return json;
+}
+
+const system = (library = daggerLibrary()) => ({
+  id: 'forge',
+  resolutionMode: 'iterative',
+  craftingCheck: { routed: structuredClone(ROUTED_CHECK), consumption: {} },
+  iterative: library,
+});
+
+/** A Twister answering a fixed stream per seed, counting instances and draws. */
+function scriptedTwister() {
+  const made = [];
+  class Twister {
+    constructor(seed) {
+      this.seedValue = seed;
+      this.draws = 0;
+      made.push(this);
+    }
+
+    random() {
+      this.draws += 1;
+      return ((this.seedValue * 331 + this.draws * 104_729) % 1000) / 1000;
+    }
+  }
+  return { Twister, made };
+}
+
+const IDRIN = deepFreeze({
+  id: 'idrin',
+  name: 'Idrin',
+  rollData: { abilities: { str: { mod: 3 } } },
+  getRollData() {
+    return this.rollData;
+  },
+});
+
+function dagger({
+  seed = 7,
+  actor = IDRIN,
+  json = daggerJson(),
+  sys = system(),
+  Twister = scriptedTwister().Twister,
+} = {}) {
+  const terms = deepFreeze(dryRunTerms(json, sys));
+  return createDryRun({ terms, actor, seed, Twister });
+}
+
+const SCRIPT = ['stoke', 'grind', 'hammer'];
+const checkOf = (actionId) => (actionId === 'hammer' ? HIT : null);
+
+/** Every dry run the script passes through: Start, the cycle to the step's end, Next, again. */
+function runScript(dryRun) {
+  const trail = [dryRun];
+  let current = dryRun;
+  const push = (next) => {
+    current = next;
+    trail.push(next);
+  };
+  for (let step = 0; step < 2; step += 1) {
+    push(startDryRunStep(current));
+    for (let press = 0; current.phase === 'running' && press < 30; press += 1) {
+      const actionId = SCRIPT[press % SCRIPT.length];
+      push(takeDryRunAction(current, actionId, checkOf(actionId)));
+    }
+    push(nextDryRunStep(current));
+  }
+  return trail;
+}
+
+const withoutDie = ({ rollDie: _rollDie, ...rest }) => rest;
+const counters = (state) => Object.fromEntries(state.counters.map((r) => [r.counterId, r.value]));
+
+describe('createPreviewRollDie', () => {
+  const dieOver = (values) => {
+    const stream = [...values];
+    class Twister {
+      random() {
+        return stream.shift();
+      }
+    }
+    return createPreviewRollDie(7, Twister);
+  };
+
+  it('maps u as the runtime die does', () => {
+    const rollDie = dieOver([0, 0.5, 0.999999]);
+    assert.deepEqual([rollDie(6), rollDie(6), rollDie(6)], [6, 3, 1]);
+  });
+
+  it('throws for u = 1, NaN and no Twister, so a dice amount refuses as roll-unavailable', () => {
+    assert.throws(() => dieOver([1])(6), RangeError);
+    assert.throws(() => dieOver([NaN])(6), RangeError);
+    const missing = createPreviewRollDie(7, undefined);
+    assert.throws(() => missing(6), TypeError);
+    const started = startDryRunStep(dagger({ Twister: null }));
+    assert.equal(started.phase, 'ready');
+    assert.equal(started.last.refusal.reason, 'roll-unavailable');
+  });
+
+  it('starts a recipe with no dice without a Twister', () => {
+    const plain = createDryRun({
+      terms: dryRunTerms(daggerJson({ edge: '5' }), system()),
+      seed: 7,
+      Twister: undefined,
+    });
+    assert.equal(startDryRunStep(plain).phase, 'running');
+  });
+
+  it('builds its Twister on the first draw, from the seed', () => {
+    const { Twister, made } = scriptedTwister();
+    const rollDie = createPreviewRollDie(9, Twister);
+    assert.equal(made.length, 0, 'creation draws and builds nothing');
+    rollDie(6);
+    rollDie(6);
+    assert.deepEqual([made.length, made[0].seedValue, made[0].draws], [1, 9, 2]);
+  });
+
+  it('defaults to the Foundry Mersenne Twister, and mints a 32-bit seed from the clock', () => {
+    const { Twister, made } = scriptedTwister();
+    const previous = { foundry: globalThis.foundry };
+    Object.assign(globalThis, { foundry: { dice: { MersenneTwister: Twister } } });
+    try {
+      createPreviewRollDie(9)(6);
+    } finally {
+      Object.assign(globalThis, previous);
+    }
+    assert.equal(made[0].seedValue, 9);
+    mock.method(Date, 'now', () => 2 ** 32 + 7);
+    try {
+      assert.equal(newPreviewSeed(), 7);
+    } finally {
+      mock.restoreAll();
+    }
+  });
+
+  it('refusingRollDie draws nothing', () => {
+    assert.throws(() => refusingRollDie(6));
+  });
+});
+
+describe('the dry run', () => {
+  it('holds the terms a workpiece of the draft would start with', () => {
+    const json = deepFreeze(daggerJson());
+    const sys = deepFreeze(system());
+    assert.deepEqual(dryRunTerms(json, sys), snapshotRunTerms(Recipe.fromJSON(json), sys));
+  });
+
+  it('replays the same seed to the same states, and another seed starts differently', () => {
+    const first = runScript(dagger()).map(withoutDie);
+    const second = runScript(dagger()).map(withoutDie);
+    assert.deepEqual(second, first);
+    const rolls = (trail) => trail[1].state.startedWith.find((r) => r.counterId === 'edge').rolls;
+    assert.notDeepEqual(rolls(runScript(dagger({ seed: 8 })).map(withoutDie)), rolls(first));
+    assert.equal(first.at(-1).phase, 'ended', 'the script reaches the last step end');
+    assert.equal(first.at(-1).stepIndex, 1);
+  });
+
+  it('draws one stream from one twister: start dice, then effect dice, and nothing else', () => {
+    const { Twister, made } = scriptedTwister();
+    const faces = [];
+    const base = dagger({ Twister });
+    const recorded = {
+      ...base,
+      rollDie: (n) => {
+        const face = base.rollDie(n);
+        faces.push([n, face]);
+        return face;
+      },
+    };
+    const trail = runScript(recorded);
+    assert.equal(made.length, 1, 'one twister across every press and Next');
+    const grinds = trail.slice(1).filter((dry) => dry.last?.entry?.actionId === 'grind').length;
+    assert.equal(made[0].draws, 1 + grinds, 'the d6 start, then one d4 per grind');
+    assert.equal(faces[0][0], 6, 'the start formula draws first');
+    assert.ok(
+      faces.slice(1).every(([n]) => n === 4),
+      'then only grind draws'
+    );
+    const { Twister: Reference } = scriptedTwister();
+    const stream = new Reference(7);
+    const expected = faces.map(([n]) => Math.ceil((1 - stream.random()) * n));
+    assert.deepEqual(
+      faces.map(([, face]) => face),
+      expected
+    );
+  });
+
+  it('never reads CONFIG.Dice.randomUniform', () => {
+    const previous = globalThis.CONFIG;
+    let reads = 0;
+    const randomUniform = () => {
+      reads += 1;
+      return 0.5;
+    };
+    Object.assign(globalThis, { CONFIG: { Dice: { randomUniform } } });
+    try {
+      runScript(dagger());
+      assert.equal(globalThis.CONFIG.Dice.randomUniform, randomUniform, 'never replaced');
+    } finally {
+      Object.assign(globalThis, { CONFIG: previous });
+    }
+    assert.equal(reads, 0);
+  });
+
+  it('passes the resolver exactly the attempt inputs, and records what it resolves', () => {
+    const calls = [];
+    const spy = (input) => {
+      calls.push(input);
+      return resolveAttempt(input);
+    };
+    let dry = startDryRunStep(dagger());
+    for (const actionId of SCRIPT) {
+      const before = dry;
+      dry = takeDryRunAction(before, actionId, checkOf(actionId), { resolve: spy });
+      const input = calls.at(-1);
+      assert.deepEqual(
+        new Set(Object.keys(input)),
+        new Set(['state', 'action', 'library', 'rollData', 'check', 'rollDie'])
+      );
+      assert.equal(input.state, before.state);
+      assert.equal(input.action.id, actionId);
+      assert.equal(input.check, checkOf(actionId));
+      assert.equal(input.rollDie, before.rollDie);
+      assert.deepEqual(input.rollData, IDRIN.rollData);
+      assert.notEqual(input.rollData, IDRIN.rollData, 'a copy, never the live roll data');
+    }
+    assert.equal(calls.length, SCRIPT.length);
+  });
+
+  it('equals the shipped step start, resolver and log append, press by press', () => {
+    const { Twister } = scriptedTwister();
+    let dry = startDryRunStep(dagger({ Twister }));
+    const rollDie = createPreviewRollDie(7, Twister);
+    const run = { termsSnapshot: dry.terms, steps: [] };
+    let state = prepareIterativeStepStart({ run, stepIndex: 0, actor: IDRIN, rollDie }).state;
+    assert.deepEqual(dry.state, state);
+    const library = buildAttemptLibrary(dry.terms.iterative, dry.terms.recipe, 0);
+    for (const [n, actionId] of [...SCRIPT, ...SCRIPT].entries()) {
+      dry = takeDryRunAction(dry, actionId, checkOf(actionId));
+      const action = library.actions.find((entry) => entry.id === actionId);
+      const check = checkOf(actionId);
+      const outcome = resolveAttempt({
+        state,
+        action,
+        library,
+        rollData: IDRIN.rollData,
+        check,
+        rollDie,
+      });
+      state = appendAttemptEntry(outcome.next, outcome.entry, `preview-${n + 1}`);
+      assert.deepEqual(dry.state, state, `press ${n + 1}`);
+      assert.deepEqual(dry.steps, [{ iterative: state }]);
+      assert.deepEqual(dry.last, { entry: outcome.entry, checkResult: null });
+      if (dry.phase === 'ended') break;
+    }
+  });
+});
+
+const withoutLast = ({ last: _last, rollDie: _rollDie, ...rest }) => rest;
+
+/** Presses `actionId` until the step ends, at most `limit` times. */
+function pressUntilEnded(dryRun, actionId, limit = 20) {
+  let current = dryRun;
+  for (let n = 0; current.phase === 'running' && n < limit; n += 1) {
+    current = takeDryRunAction(current, actionId, checkOf(actionId));
+  }
+  return current;
+}
+
+describe('a step end', () => {
+  it('records the rules met and the selected group once, then Next readies the carried step', () => {
+    const trail = runScript(dagger());
+    const ended = trail.findLast((dry) => dry.phase === 'ended' && dry.stepIndex === 0);
+    assert.deepEqual(ended.ended, {
+      kind: 'success',
+      resultGroupId: 's0-fine',
+      rules: [atLeast('heat', 10)],
+    });
+    assert.deepEqual(ended.steps[0], { iterative: ended.state });
+    assert.deepEqual(
+      ended.produced.map(({ stepIndex, group }) => [stepIndex, group.id]),
+      [[0, 's0-fine']]
+    );
+    assert.deepEqual(
+      ended.produced[0].group,
+      ended.terms.recipe.steps[0].resultGroups[0],
+      'the group as authored, with its name and results'
+    );
+    const next = nextDryRunStep(ended);
+    assert.deepEqual(
+      [next.stepIndex, next.phase, next.state, next.ended, next.last],
+      [1, 'ready', null, null, null]
+    );
+    const started = startDryRunStep(next);
+    const carried = prepareIterativeStepStart({
+      run: { termsSnapshot: ended.terms, steps: ended.steps },
+      stepIndex: 1,
+      actor: IDRIN,
+      rollDie: refusingRollDie,
+    }).state;
+    assert.deepEqual(started.state, carried);
+    assert.deepEqual(counters(started.state), counters(ended.state));
+    assert.deepEqual([started.state.attemptCount, started.state.sessionCount], [0, 0]);
+    const finished = trail.at(-1);
+    assert.equal(finished.state.log[0].requestId, `preview-${ended.requestCount + 1}`);
+    assert.deepEqual(
+      finished.produced.map(({ stepIndex, group }) => [stepIndex, group.id]),
+      [
+        [0, 's0-fine'],
+        [1, 's1-fine'],
+      ]
+    );
+    assert.equal(nextDryRunStep(finished), finished, 'no Next after the final step');
+  });
+
+  it('names the failure rule that holds, and a step with no matching group produces nothing', () => {
+    const failed = pressUntilEnded(startDryRunStep(dagger()), 'stoke');
+    assert.deepEqual(failed.ended, {
+      kind: 'failure',
+      resultGroupId: null,
+      rules: [{ source: 'counter', counterId: 'fuel', op: '<=', value: 0 }],
+    });
+    assert.deepEqual(failed.produced, []);
+    assert.equal(nextDryRunStep(failed), failed, 'no Next after a failure');
+  });
+
+  it('names only the first failure rule that holds', () => {
+    const json = daggerJson();
+    const fuelOut = { source: 'counter', counterId: 'fuel', op: '<=', value: 0 };
+    json.steps[0].iterative.failure = [atLeast('heat', 99), fuelOut];
+    const failed = pressUntilEnded(startDryRunStep(dagger({ json })), 'stoke');
+    assert.deepEqual(failed.ended.rules, [fuelOut]);
+  });
+
+  it('offers Next only from an ended success', () => {
+    const ready = dagger();
+    const running = startDryRunStep(ready);
+    assert.equal(nextDryRunStep(ready), ready);
+    assert.equal(nextDryRunStep(running), running);
+    assert.equal(startDryRunStep(running), running, 'Start runs only from the ready face');
+  });
+});
+
+describe('a step start', () => {
+  it('records the started state as the step, and clears a refused start', () => {
+    const started = startDryRunStep(dagger());
+    assert.deepEqual(started.steps, [{ iterative: started.state }]);
+    const json = daggerJson({ edge: '@abilities.str.mod' });
+    const refused = startDryRunStep(dagger({ json, actor: null }));
+    assert.equal(refused.last.refusal.reason, 'expression-invalid');
+    assert.equal(startDryRunStep({ ...refused, actor: IDRIN }).last, null);
+  });
+});
+
+describe('a refused press', () => {
+  const onlyStoke = () => {
+    const json = daggerJson();
+    json.steps[0].iterative.actions = { mode: 'only', actionIds: ['stoke'] };
+    return json;
+  };
+  const twoStokes = () => pressUntilEnded(startDryRunStep(dagger()), 'stoke', 2);
+  const CASES = [
+    ['step-not-started', () => dagger(), 'stoke', null],
+    ['action-not-found', () => startDryRunStep(dagger()), 'nope', null],
+    ['action-not-allowed', () => startDryRunStep(dagger({ json: onlyStoke() })), 'rest', null],
+    ['step-ended', () => pressUntilEnded(startDryRunStep(dagger()), 'stoke'), 'rest', null],
+    ['check-mismatch', () => startDryRunStep(dagger()), 'stoke', HIT],
+    ['cost-unaffordable', twoStokes, 'heave', null],
+  ];
+  const DETAILS = {
+    'action-not-found': { actionId: 'nope' },
+    'check-mismatch': { actionId: 'stoke' },
+  };
+  for (const [reason, build, actionId, check] of CASES) {
+    it(`${reason} changes nothing but the latest outcome, and is not logged`, () => {
+      const before = build();
+      const after = takeDryRunAction(before, actionId, check);
+      assert.equal(after.last.refusal.reason, reason);
+      assert.equal(after.last.refusal.success, false);
+      if (DETAILS[reason]) assert.deepEqual(after.last.refusal.detail, DETAILS[reason]);
+      assert.deepEqual(withoutLast(after), withoutLast(before));
+      assert.equal(after.rollDie, before.rollDie);
+    });
+  }
+});
+
+describe('No actor', () => {
+  const tempered = () => {
+    const library = daggerLibrary();
+    library.actions.push({
+      id: 'temper',
+      label: 'Temper',
+      categories: [],
+      usesSession: true,
+      availability: { combine: 'all', rules: [] },
+      costs: [],
+      check: 'none',
+      effects: [
+        {
+          id: 'strength',
+          when: { combine: 'all' },
+          target: { kind: 'counter', counterId: 'edge' },
+          op: 'add',
+          amount: '@abilities.str.mod',
+        },
+      ],
+    });
+    return system(library);
+  };
+
+  it('refuses an effect that reads a character value, changing nothing', () => {
+    const sys = tempered();
+    const withActor = takeDryRunAction(startDryRunStep(dagger({ sys })), 'temper');
+    assert.equal(withActor.last.entry.changed[0].delta, 3);
+    const before = startDryRunStep(dagger({ sys, actor: null }));
+    const after = takeDryRunAction(before, 'temper');
+    assert.equal(after.last.refusal.reason, 'expression-invalid');
+    assert.deepEqual(withoutLast(after), withoutLast(before));
+  });
+
+  it('refuses a start formula that reads a character value', () => {
+    const json = daggerJson({ edge: '@abilities.str.mod' });
+    assert.equal(startDryRunStep(dagger({ json })).phase, 'running');
+    const refused = startDryRunStep(dagger({ json, actor: null }));
+    assert.equal(refused.phase, 'ready');
+    assert.equal(refused.state, null);
+    assert.equal(refused.last.refusal.reason, 'expression-invalid');
+  });
+
+  it('refuses a start with no iterative library in the terms', () => {
+    const refused = startDryRunStep(dagger({ sys: { ...system(), resolutionMode: 'simple' } }));
+    assert.equal(refused.last.refusal.reason, 'iterative-not-ready');
+    assert.equal(refused.phase, 'ready');
+  });
+});
+
+describe('isolation', () => {
+  it('mutates no dry run, terms, draft or actor it is given', () => {
+    const json = deepFreeze(daggerJson());
+    const sys = deepFreeze(system());
+    let current = createDryRun({
+      terms: dryRunTerms(json, sys),
+      actor: IDRIN,
+      seed: 7,
+      Twister: scriptedTwister().Twister,
+    });
+    for (let step = 0; step < 2; step += 1) {
+      current = startDryRunStep(deepFreeze(current));
+      for (let press = 0; current.phase === 'running' && press < 30; press += 1) {
+        const actionId = SCRIPT[press % SCRIPT.length];
+        current = takeDryRunAction(deepFreeze(current), actionId, checkOf(actionId));
+      }
+      current = nextDryRunStep(deepFreeze(current));
+    }
+    assert.equal(current.phase, 'ended');
+  });
+});
+
+describe('the C4 oracle', () => {
+  const finalState = (world) => world.manager.getRunHistory(world.actor)[0].steps[1].iterative;
+
+  it('ends each step with the counters, sessions, terminal and log a workpiece reaches', async () => {
+    const faces = [];
+    const base = dagger();
+    const recorded = {
+      ...base,
+      rollDie: (n) => {
+        const face = base.rollDie(n);
+        faces.push(face);
+        return face;
+      },
+    };
+    const trail = runScript(recorded);
+    const ends = [0, 1].map((index) =>
+      trail.findLast((dry) => dry.phase === 'ended' && dry.stepIndex === index)
+    );
+    const world = iterativeCommandWorld({
+      library: daggerLibrary(),
+      recipe: new Recipe(daggerJson()),
+      rolls: faces,
+    });
+    assert.equal((await world.start()).success, true);
+    const workpiece = [];
+    for (let step = 0; step < 2; step += 1) {
+      if (step > 0) assert.equal((await world.begin()).success, true);
+      for (let press = 0; press < ends[step].state.log.length; press += 1) {
+        const reply = await world.take(SCRIPT[press % SCRIPT.length]);
+        assert.equal(reply.success, true, JSON.stringify(reply));
+      }
+      workpiece.push(step === 0 ? world.stepState(0) : finalState(world));
+    }
+    world.die.assertDrained();
+    const comparable = ({ counters: rows, sessionCount, terminal, log }) => ({
+      counters: rows,
+      sessionCount,
+      terminal,
+      log: log.map(({ requestId: _requestId, ...entry }) => entry),
+    });
+    assert.deepEqual(
+      workpiece.map(comparable),
+      ends.map((dry) => comparable(dry.state))
+    );
+  });
+});

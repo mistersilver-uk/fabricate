@@ -215,3 +215,72 @@ describe('ranking', () => {
     }
   });
 });
+
+describe('the audience', () => {
+  const FIX = 'Fix it in the recipe or the system.';
+  const gm = (result, extra = {}) => copy(result, { audience: 'gm', ...extra });
+
+  test('a GM reads the fix instead of being asked to review it', () => {
+    const detail = { counterId: 'fuel' };
+    const result = { success: false, reason: 'unknown-counter', detail };
+    assert.equal(
+      copy(result),
+      `This action uses Fuel, which isn’t tracked here. Ask your GM to review it. ${UNSPENT}`
+    );
+    assert.equal(gm(result), `This action uses Fuel, which isn’t tracked here. ${FIX} ${UNSPENT}`);
+    assert.equal(copy(result, { audience: 'player' }), copy(result), 'player is the default');
+  });
+
+  test('no reason a GM reads asks the GM, and the rest read as a player reads them', () => {
+    const reasons = [
+      ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+      'action-not-found',
+      'step-not-started',
+      'iterative-not-ready',
+    ];
+    for (const reason of reasons) {
+      const result = { success: false, reason, detail: {} };
+      const player = copy(result, { card: null });
+      const voiced = gm(result, { card: null });
+      assert.ok(!voiced.includes('Ask your GM'), `${reason}: ${voiced}`);
+      assert.equal(voiced, player.split('Ask your GM to review it.').join(FIX), reason);
+    }
+  });
+
+  describe('the start refusal codes, read by their code alone', () => {
+    const table = [
+      [
+        'version-unsupported',
+        'This run was created by an unsupported Fabricate version and remains available as a record.',
+        'This run was created by an unsupported Fabricate version and remains available as a record.',
+      ],
+      [
+        'invalid-entry',
+        `This action’s setup can’t be read. Ask your GM to review it. ${UNSPENT}`,
+        `This action’s setup can’t be read. ${FIX} ${UNSPENT}`,
+      ],
+      [
+        'expression-invalid',
+        `One of this action’s amounts doesn’t work out. Ask your GM to review it. ${UNSPENT}`,
+        `One of this action’s amounts doesn’t work out. ${FIX} ${UNSPENT}`,
+      ],
+      [
+        'roll-unavailable',
+        'The roll could not be resolved. Start the run change again.',
+        'The roll could not be resolved. Start the run change again.',
+      ],
+      [
+        'iterative-not-ready',
+        'This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent.',
+        `This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. ${FIX} Nothing was spent.`,
+      ],
+    ];
+    for (const [reason, player, voiced] of table) {
+      test(reason, () => {
+        const result = { success: false, reason };
+        assert.equal(copy(result, { card: null }), player);
+        assert.equal(gm(result, { card: null }), voiced);
+      });
+    }
+  });
+});
