@@ -3430,7 +3430,7 @@ Resume reanchors readiness at the new world time plus the frozen remainder and a
 Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay.
 5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` no later than the write that marks the next effect `applying` or commits the journal.
 Consecutive transitions with no world write and no fallible step between them are persisted as one write: the plan with the first effect's `applying` marker, one effect's receipt with the next effect's `applying` marker, and the last receipt with the commit.
-A no-op effect, whose seam is proven from state resolved before that write to write nothing, is recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is not invoked.
+A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
 A normal observing-client refresh during live execution does not itself trigger recovery.
@@ -3506,6 +3506,7 @@ The ledger MUST stay bounded.
 A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
 A record or token with no finite settlement or expiry stamp is never removed.
 A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
+The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record.
 Removal rides on a command's settled-state write, never on a recovery-required one, and MUST NOT add a server round trip.
 
 Releasing a claim MUST confirm it server-side before dispatching the delete, through the same authoritative read the ledger arbitration uses, scoped to the one ledger.

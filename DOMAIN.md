@@ -75,7 +75,7 @@ The reserved component category present in every crafting system.
 #### Component
 
 A curated library entry in a crafting system that references a Foundry Item via `originItemUuid` and may carry a **Component Category**, tags, essences, difficulty, fallback item IDs, and optional salvage configuration.
-**TWO of those are WORLD-SCOPED SECTIONS rather than the system's own answer** — the category since `1.30.0` and the essence quantities since `1.32.0` (issue 1371, maintainer ruling M31): each is authored once on the world record and resolved by every system that has rules for the component unless that system OVERRIDES it, in which case the in-system value below is what resolves.
+**TWO of those are WORLD-SCOPED SECTIONS rather than the system's own answer** — the category since `1.30.0` and the essence quantities since `1.32.0`: each is authored once on the world record and resolved by every system that has rules for the component unless that system OVERRIDES it, in which case the in-system value below is what resolves.
 
 [Notes](docs/domain/records.md#component)
 
@@ -160,7 +160,7 @@ The single actor a salvage actually runs against, projected onto a component's i
 
 #### Inventory Card / System Participation
 
-The player Inventory tab renders **one card per unified physical stack**, not one per crafting system (issue 766).
+The player Inventory tab renders **one card per unified physical stack**, not one per crafting system.
 A **participation** is one system's within-system aggregate of a component across every owned document and source actor; a physical document that backs a component in several systems contributes a participation to each.
 
 [Notes](docs/domain/records.md#inventory-card--system-participation)
@@ -325,7 +325,7 @@ The Manager rail's trailing-track marker vocabulary is one FAMILY, not four unre
 #### World Component / World Essence / World Tool
 
 The world-scoped record holding one entity's IDENTITY — name, description, icon, colour and source item link — exactly once for the whole world, never editable from a crafting system; the world entity owns identity, its **System Membership Record** owns enablement and overrides.
-A system REGISTERS what it HOLDS — every imported component (issue 2218) and, at the save chokepoint and the `1.36.0` Scoped Identity Reconciliation, every Essence and Tool row (issue 2554) — by CREATING the world entity under the row's own id or ADOPTING the one that already answers for it, plus its `(entity, system)` membership; a row whose id or source another entity already owns, whose essence id is retired, or whose empty override no membership can express is CONFLICTING (a Tool matching several, AMBIGUOUS), stays UNREGISTERED and is reported.
+A system REGISTERS what it HOLDS — every imported component and, at the save chokepoint and the `1.36.0` Scoped Identity Reconciliation, every Essence and Tool row — by CREATING the world entity under the row's own id or ADOPTING the one that already answers for it, plus its `(entity, system)` membership; a row whose id or source another entity already owns, whose essence id is retired, or whose empty override no membership can express is CONFLICTING (a Tool matching several, AMBIGUOUS), stays UNREGISTERED and is reported.
 An entity whose system holds no such pair is "a component (essence, tool) with no World Component (Essence, Tool)", never "record-less" and never "orphaned", both of which name other states.
 
 [Notes](docs/domain/records.md#world-component--world-essence--world-tool)
@@ -339,14 +339,14 @@ The second layer of `## Scoped Entity Definitions`: the behaviour every crafting
 
 #### World Vocabulary
 
-ONE world setting, `fabricate.worldVocabulary`, holding THREE INDEPENDENT vocabularies — `componentCategories`, `componentTags` and `recipeCategories` — authored ONCE for the world instead of once per crafting system (issue 1392, epic 1357, PR 7a).
+ONE world setting, `fabricate.worldVocabulary`, holding THREE INDEPENDENT vocabularies — `componentCategories`, `componentTags` and `recipeCategories` — authored ONCE for the world instead of once per crafting system.
 
 [Notes](docs/domain/records.md#world-vocabulary)
 
 #### System Membership Record
 
-**LIVE** (modelled at issue 1358, persisted at issue 1359, written by the `1.30.0` migration of issue 1363, read through the **Scoped Entity Read Seam** since issue 1370, and deciding which layer answers a section since issue 1372): its presence is the membership filter, and its `inherit` map selects the world default or the in-system record per section.
-HOW A RECORD IS WRITTEN DECIDES WHAT IT INHERITS: the migration writes each one so that no resolved value moves, while add-from-catalogue, a component import (issue 2218) and Essence or Tool registration CREATING its entity (issue 2554) write one that inherits every section, the import with the two exceptions its notes state, and registration ADOPTING an entity overrides only the sections whose world default would change the row; a record whose `systemId` names no current system is a membership of a deleted system (`orphanedSystemMemberships`), reported by the `1.36.0` pass and never deleted by it, while `deleteSystem` removes the records naming the system it deletes, so only records that predate it remain.
+**LIVE**: its presence is the membership filter, and its `inherit` map selects the world default or the in-system record per section.
+HOW A RECORD IS WRITTEN DECIDES WHAT IT INHERITS: the migration writes each one so that no resolved value moves, while add-from-catalogue, a component import and Essence or Tool registration CREATING its entity write one that inherits every section, the import with the two exceptions its notes state, and registration ADOPTING an entity overrides only the sections whose world default would change the row; a record whose `systemId` names no current system is a membership of a deleted system (`orphanedSystemMemberships`), reported by the `1.36.0` pass and never deleted by it, while `deleteSystem` removes the records naming the system it deletes, so only records that predate it remain.
 The third layer of `## Scoped Entity Definitions`: one record per `(entity, system)` carrying `{ entityId, systemId, inherit, <overrides>, enabled? }`.
 
 [Notes](docs/domain/records.md#system-membership-record)
@@ -365,20 +365,20 @@ How a relocated record is READ while a world-scope move is only half done: the W
 
 #### Scoped Entity Read Seam
 
-The ONE door every non-UI reader of a crafting system's `components`, `essenceDefinitions` or `tools` enters through (issue 1370, epic 1357 PR 8a).
+The ONE door every non-UI reader of a crafting system's `components`, `essenceDefinitions` or `tools` enters through.
 
 [Notes](docs/domain/records.md#scoped-entity-read-seam)
 
 #### World Identity Snapshot
 
-The WORLD copy of an entity's identity, taken from the in-system record by the `1.30.0` migration, for a component by the import that registers it (issue 2218), and for an Essence or Tool by the registration that creates it, a component-backed Tool's completed from its component (issue 2554).
+The WORLD copy of an entity's identity, taken from the in-system record by the `1.30.0` migration, for a component by the import that registers it, and for an Essence or Tool by the registration that creates it, a component-backed Tool's completed from its component.
 **IT HAS A WRITER AS OF ISSUE 1371** — the three world entry editors, which write onto the world record itself — so it is no longer a copy nothing touches, and divergence is reachable from BOTH directions: an in-system edit the snapshot has not seen, or a world-catalogue edit no crafting system reads.
 
 [Notes](docs/domain/records.md#world-identity-snapshot)
 
 #### Equivalent World Essence Merge / Survivor / Retired Id / Tombstone / Merge Refusal / Declined / Orphaned / Merge Map
 
-The `1.34.0` lifecycle (issue 1654) that takes the world from one world essence per SYSTEM'S COPY to one per essence BEHAVIOUR, and the vocabulary it introduces.
+The `1.34.0` lifecycle that takes the world from one world essence per SYSTEM'S COPY to one per essence BEHAVIOUR, and the vocabulary it introduces.
 
 [Notes](docs/domain/records.md#equivalent-world-essence-merge--survivor--retired-id--tombstone--merge-refusal--declined--orphaned--merge-map)
 
@@ -489,7 +489,7 @@ A RESULT amount authored as a roll expression instead of a fixed integer, resolv
 
 #### Contention Component
 
-The unit an ingredient set's assignment is resolved in (issue 1083).
+The unit an ingredient set's assignment is resolved in.
 Two ingredient groups _contend_ when some held stack could satisfy an option in both; a contention component is a maximal set of groups joined by that relation, with the set's **Essence Block** as one further member, contending in TWO ways — by membership (every group carrying a still-fundable essence option may add a requirement to the shared block) and by draw (every group whose candidate stacks include a block carrier).
 
 [Notes](docs/domain/terms.md#contention-component)
@@ -509,7 +509,7 @@ Unrelated to a published component's **content slot**.
 
 #### Tier Stepping
 
-The THIRD effect a **Check Breakage** trigger carries (`tierStep`, issue 975), superseding the retired check-wide `natStepping` boolean.
+The THIRD effect a **Check Breakage** trigger carries (`tierStep`), superseding the retired check-wide `natStepping` boolean.
 Three active modes — `target` a named tier id, step `up` N tiers, step `down` N tiers (`none` is inert) — authored PER TRIGGER and available on EVERY routed check (crafting, salvage AND gathering) in both the `relative` and `fixed` tier types; it is not gated on **Tool-Breakage Authority** the way `breakTools` is.
 
 [Notes](docs/domain/terms.md#tier-stepping)
@@ -528,7 +528,7 @@ The per-system switch (`CraftingSystem.toolBreakage.authority`, default `toolSpe
 
 #### Section Inheritance
 
-**LIVE AND CONSUMED** (issue 1358, wired by issue 1370, armed by issue 1372 and first AUTHORED at component scope by issue 1371).
+**LIVE AND CONSUMED**.
 The resolution rule of `## Scoped Entity Definitions`: a SECTION is the unit of the inherit decision AND the unit of the answer, so resolution is **per section, never per field**.
 
 [Notes](docs/domain/terms.md#section-inheritance)
@@ -585,7 +585,7 @@ A named, system-scoped coin-adapter bundle selected under the `actorInventory` s
 
 #### Custom Currency Macro Strategy
 
-The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement}`, persisted as the WORLD `fabricate.currencyConfig` setting since issue #1278, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
+The peer top-level `macro` spend strategy, where the GM supplies their own currency macros (`CurrencyConfig.macros.{canAfford, increment, decrement}`, persisted as the WORLD `fabricate.currencyConfig` setting, not the stale per-system `requirements.currency.macros`) by drag-dropping them from the Foundry Macro Directory onto editor drop zones.
 
 [Notes](docs/domain/terms.md#custom-currency-macro-strategy)
 
@@ -867,7 +867,7 @@ A system-level compatibility field carried on the per-system gathering economy b
 
 #### Result Selection Provider
 
-The per-recipe routing-basis choice (`ingredientSet` or `check`; the 1.6.0 provider enum — the legacy `macroOutcome`/`rollTableOutcome` providers and the `rollTableUuid` field were removed) that, after the routed split (issue 470) narrowed it to `alchemy` and issue 554 **fully retired** it, is **no longer a live routing basis for any mode**.
+The per-recipe routing-basis choice (`ingredientSet` or `check`; the 1.6.0 provider enum — the legacy `macroOutcome`/`rollTableOutcome` providers and the `rollTableUuid` field were removed) that, after the routed split narrowed it to `alchemy` and issue 554 **fully retired** it, is **no longer a live routing basis for any mode**.
 
 [Notes](docs/domain/terms.md#result-selection-provider)
 
@@ -942,13 +942,13 @@ The peer of **Required Tool Display State**: the per-group `{ groupId, descripti
 
 #### No-Image Sentinel
 
-Foundry's generic `'icons/svg/item-bag.svg'` on a material tile means "no image": `materialImg()` maps it (and any empty/whitespace image) to `null` so the tile draws its glyph instead of the bag artwork (issue 917).
+Foundry's generic `'icons/svg/item-bag.svg'` on a material tile means "no image": `materialImg()` maps it (and any empty/whitespace image) to `null` so the tile draws its glyph instead of the bag artwork.
 
 [Notes](docs/domain/terms.md#no-image-sentinel)
 
 #### Inventory Broken Verdict
 
-The per-row, read-only `broken` flag on a component's player inventory row (issue 675), driving the card's dimmed artwork, danger wash/border, the **"Broken" pip that REPLACES the quantity pip**, and the inspector banner.
+The per-row, read-only `broken` flag on a component's player inventory row, driving the card's dimmed artwork, danger wash/border, the **"Broken" pip that REPLACES the quantity pip**, and the inspector banner.
 
 [Notes](docs/domain/terms.md#inventory-broken-verdict)
 
@@ -1022,7 +1022,7 @@ The single player-facing status each projected recipe carries on the Crafting ta
 
 #### Summary Projection
 
-The cheap, serializable row shape a browse surface pages, filters, sorts and counts BEFORE hydrating any expensive detail (issue 1091, under the performance programme #1070).
+The cheap, serializable row shape a browse surface pages, filters, sorts and counts BEFORE hydrating any expensive detail.
 
 [Notes](docs/domain/terms.md#summary-projection)
 
@@ -1034,7 +1034,7 @@ Which contract a **Summary Projection** row was built under — `gm` or `player`
 
 #### Cheap Availability Projection
 
-The ONE rule answering “does this actor plausibly have the materials for this recipe?”, defined once by issue 1077 and consumed by every browse surface through `projectSummaryAvailability` (issue 1091) rather than re-derived per surface.
+The ONE rule answering “does this actor plausibly have the materials for this recipe?”, defined once and consumed by every browse surface through `projectSummaryAvailability` rather than re-derived per surface.
 
 [Notes](docs/domain/terms.md#cheap-availability-projection)
 
@@ -1046,31 +1046,31 @@ The `{ redacted, hiddenFields }` verdict a player-audience **Summary Projection*
 
 #### Crafting Read Phases
 
-The player crafting read is TWO phases rather than one projection (issue 1075, under the performance programme #1070).
+The player crafting read is TWO phases rather than one projection.
 
 [Notes](docs/domain/terms.md#crafting-read-phases)
 
 #### Projection Tier (`summary` / `detail`)
 
-The cost split a paged browse surface makes over ONE projected row or card (issue 1081): which fields are computed for every entity in the filtered cohort, and which are computed only for the entities a reader actually touches.
+The cost split a paged browse surface makes over ONE projected row or card: which fields are computed for every entity in the filtered cohort, and which are computed only for the entities a reader actually touches.
 
 [Notes](docs/domain/terms.md#projection-tier-summary--detail)
 
 #### Card Hydration
 
-The asynchronous half of the component card’s **Projection Tier** split, and the ONE lifecycle by which a page-scoped async correction becomes visible (issue 1081).
+The asynchronous half of the component card’s **Projection Tier** split, and the ONE lifecycle by which a page-scoped async correction becomes visible.
 
 [Notes](docs/domain/terms.md#card-hydration)
 
 #### Visibility Mode
 
-The canonical, flat system-level recipe-visibility strategy (issue 511, PR-B): one enum `global` | `restricted` | `item` | `knowledge` that supersedes the compound `listMode` + `knowledge.mode` pair and is the single knob gating the whole Crafting authoring surface (nav group, Settings effect panel, Books & Scrolls, limited-use, learning limits) and the player book affordances.
+The canonical, flat system-level recipe-visibility strategy: one enum `global` | `restricted` | `item` | `knowledge` that supersedes the compound `listMode` + `knowledge.mode` pair and is the single knob gating the whole Crafting authoring surface (nav group, Settings effect panel, Books & Scrolls, limited-use, learning limits) and the player book affordances.
 
 [Notes](docs/domain/terms.md#visibility-mode)
 
 #### List Mode
 
-**Legacy** system-wide recipe visibility strategy (`global`, `player`, or `knowledge`), superseded by the flat **Visibility Mode** enum (issue 511, PR-B).
+**Legacy** system-wide recipe visibility strategy (`global`, `player`, or `knowledge`), superseded by the flat **Visibility Mode** enum.
 
 [Notes](docs/domain/terms.md#list-mode)
 
@@ -1143,13 +1143,13 @@ The GM Manager rail entry (`knowledge`, inside the Crafting group) that audits a
 
 #### Character Prerequisite
 
-A **world-scoped**, reusable pass/fail condition (issue 544, moved to world scope by issue 1308) that gates **who may learn** a recipe from a given book/scroll and **who may wield** a Tool, evaluated against the acting actor's prepared roll data.
+A **world-scoped**, reusable pass/fail condition that gates **who may learn** a recipe from a given book/scroll and **who may wield** a Tool, evaluated against the acting actor's prepared roll data.
 
 [Notes](docs/domain/terms.md#character-prerequisite)
 
 #### Recipe Access Grant
 
-The per-recipe grant for `restricted` visibility mode (issue 511, PR-B): `Recipe.access = { characterIds, playerIds }`, authored on the **Access** tab (`AccessTabView` list + `GrantAccessInspector` two-roster editor, persisted via `adminStore.saveRecipeAccess` as a full snapshot; the Characters roster comes from `getPcRoster`).
+The per-recipe grant for `restricted` visibility mode: `Recipe.access = { characterIds, playerIds }`, authored on the **Access** tab (`AccessTabView` list + `GrantAccessInspector` two-roster editor, persisted via `adminStore.saveRecipeAccess` as a full snapshot; the Characters roster comes from `getPcRoster`).
 
 [Notes](docs/domain/terms.md#recipe-access-grant)
 
@@ -1161,25 +1161,25 @@ The result of knowledge access evaluation for a viewer.
 
 #### Knowledge Grant
 
-A GM-only, unbounded write of one learned recipe entry to one actor (`game.fabricate.grantRecipeKnowledge({ actorId, recipeId, grantedBy })`, issue 1289), requiring **no owned book and no prerequisite** — not book membership, not a matched non-exhausted owned copy, not Required Knowledge, not a Character Prerequisite.
+A GM-only, unbounded write of one learned recipe entry to one actor (`game.fabricate.grantRecipeKnowledge({ actorId, recipeId, grantedBy })`), requiring **no owned book and no prerequisite** — not book membership, not a matched non-exhausted owned copy, not Required Knowledge, not a Character Prerequisite.
 
 [Notes](docs/domain/terms.md#knowledge-grant)
 
 #### Learned-Knowledge Observability
 
-Whether **any** reveal path on a crafting system reads `learnedRecipes` — i.e. whether a learned entry written for a character can ever become visible to them (`RecipeVisibilityService.isLearnedKnowledgeObservable(system)`, issue 1289, D4).
+Whether **any** reveal path on a crafting system reads `learnedRecipes` — i.e. whether a learned entry written for a character can ever become visible to them (`RecipeVisibilityService.isLearnedKnowledgeObservable(system)`).
 
 [Notes](docs/domain/terms.md#learned-knowledge-observability)
 
 #### Component Award
 
-The GM-only, NON-idempotent placement of one or more **Components** onto one actor's sheet, published as `game.fabricate.awardComponents({ actorId, callSite, systemId, awards })` (issue 1301).
+The GM-only, NON-idempotent placement of one or more **Components** onto one actor's sheet, published as `game.fabricate.awardComponents({ actorId, callSite, systemId, awards })`.
 
 [Notes](docs/domain/terms.md#component-award)
 
 #### Currency Credit
 
-The GM-only, NON-idempotent credit of one denomination of the WORLD coin ladder to one actor, published as `game.fabricate.creditCurrency({ actorId, callSite, unitId, amount })` (issue 1301).
+The GM-only, NON-idempotent credit of one denomination of the WORLD coin ladder to one actor, published as `game.fabricate.creditCurrency({ actorId, callSite, unitId, amount })`.
 
 [Notes](docs/domain/terms.md#currency-credit)
 
@@ -1240,7 +1240,7 @@ The selected acting actor for a gathering attempt.
 
 #### Player Character
 
-A CONCEPT governing which actor document types count as player characters, GM-configurable per world (issue 1024) rather than a fixed dnd5e/pf2e assumption.
+A CONCEPT governing which actor document types count as player characters, GM-configurable per world rather than a fixed dnd5e/pf2e assumption.
 
 [Notes](docs/domain/terms.md#player-character)
 
@@ -1557,7 +1557,7 @@ The id sets a destructive pass derives from the live corpus before pruning anyth
 
 #### Invalidation Domain
 
-A CLASS OF FACT a crafting-data change can belong to, and the unit read-model refresh is routed by (issue 1078).
+A CLASS OF FACT a crafting-data change can belong to, and the unit read-model refresh is routed by.
 
 [Notes](docs/domain/terms.md#invalidation-domain)
 
@@ -1578,6 +1578,34 @@ What history KNOWS about one fact, decided per row and per field.
 How a recorded gathering yield's rolls are known: `shared` (an explicit valid root roll, presented as ONE d100 cut), `perRow` (each row carries its own recorded roll and no global cut is drawn), or `unknown` (neither).
 
 [Notes](docs/domain/terms.md#recorded-roll-model)
+
+#### No-Op Effect
+
+An execution-journal effect proven, from state resolved before the journal's next write, to write nothing.
+That write records it `applying` then `applied` with the exact receipt its seam would return, without invoking the seam.
+
+[Notes](docs/domain/terms.md#no-op-effect)
+
+#### Progress Acknowledgement
+
+The handling GM's `fabricate.journalRun.progress` message telling a command's sender it holds the command's claim and is still working.
+It is never a reply and settles nothing.
+
+[Notes](docs/domain/terms.md#progress-acknowledgement)
+
+#### Liveness Wait / Maximum Wait / Late Reply
+
+A caller's wait for a reply ends after a silence longer than the command timeout, which a Progress Acknowledgement restarts, or at the maximum wait, leaving the outcome unknown.
+A correlated reply after that, inside the late-reply window, is a late reply, reported to the player once.
+
+[Notes](docs/domain/terms.md#liveness-wait--maximum-wait--late-reply)
+
+#### Ledger Retention
+
+The Run Authority Ledger's bound: a command's settled-state write also removes old settled requests and spent prepare tokens.
+Unfinished, uncertain, reconciled and abandoned requests, active tokens and the request that write settles are kept.
+
+[Notes](docs/domain/terms.md#ledger-retention)
 
 #### Visual Style
 
@@ -1894,7 +1922,6 @@ The active GM may close an uncertain legacy run by **Native Reconciliation**; it
 Native gathering persists terminal history first with pending awards, runs its existing effects in their existing order, and settles the actual receipts into that same record by run id; the response, chat card and completion publication then report the settlement rather than the plan.
 No persistence path may append a second terminal record, lose concurrently written history, or overwrite settled evidence with a stale pending copy.
 The Terminal Attempt Resolution pipeline's `commit` stage answers `commitReceipt`, a commit receipt distinct from and unrelated to this persisted enum; the name exists to keep the two apart.
-Of the engine's own local `settlement` variables an earlier revision of that pipeline cited, only the one inside `_commitMaturedTerminal` survives; the immediate path's commit result is not locally named at all.
 
 **Recorded Gathering Yield** is history's own account of an attempt, distinct from the authored preview, and is read per row and per field.
 Its Recorded Roll Model decides whether one shared cut or each row's own roll is shown, and rows carry their recorded raw roll, effective roll, threshold, cleared or missed outcome and attributable quantity.
@@ -1915,6 +1942,7 @@ Public crafting preserves one-call execution when the stage is ready and all cho
 
 **Execution Journal** is durable evidence of an ordered operation, not an atomic transaction or a promise of rollback.
 Its effects distinguish `planned`, `applying` and `applied`: confirmed effects form a prefix, followed by at most one uncertain applying effect and then unstarted effects.
+A receipt rides with the journal's next write, and a **No-Op Effect** never runs its seam.
 An ambiguous effect or an unpersisted receipt requires manual recovery; it is never replayed automatically.
 Versioned and native ingredient consumption is confirmed from the consumed Item's live post-write state, never from the returned object's identity, before recording spending or allowing awards; a Definite Effect Refusal (nothing written, or a write Foundry answered without changing the Item, with nothing earlier in the batch consumed) settles nothing uncertain and stays retryable, while a partially applied batch remains uncertain.
 Gathering persists terminal history with the planned journal before terminal side effects and records receipts in that same history entry.
@@ -2065,7 +2093,7 @@ The gathering implementation checkpoints are in [the domain history](docs/domain
 - World and client scope boundaries
 - Module-wide toggles and preferences
 - Canonical home for `chatOutput`, not `CraftingSystem.features`
-- The three WORLD records no crafting system owns — `currencyConfig`, `travelConfig`, and (since issue 1308) `characterLibraries`, which carries the character-prerequisite library and the modifier library
+- The three WORLD records no crafting system owns — `currencyConfig`, `travelConfig`, and `characterLibraries`, which carries the character-prerequisite library and the modifier library
 - Unlike the first two, `characterLibraries` leaves NO participation flag on the crafting system, because an unreferenced entry already costs nothing
 
 ### 2. Crafting Configuration (GM Domain)
