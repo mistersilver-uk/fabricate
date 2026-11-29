@@ -2484,6 +2484,35 @@ Canonical mapping: `gatheringHistoryEvidence()` → `gatheringYield.rollModel`; 
 
 Spec reference: openspec/specs/ui-journal-app/spec.md, openspec/specs/design-system/spec.md
 
+## No-Op Effect
+
+The proof is a synchronous `noop()` on the effect definition, evaluated when the sequence reaches the effect and never at plan time; it answers the receipt, or `undefined` when the seam must run.
+An effect whose `applying` marker already rides on the plan write runs its seam.
+
+Canonical mapping: `noop()` effect definitions in `GatheringEngine.js`, `createJournalEffectSequence().recordNoop` (`src/systems/journalEffectSequence.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Progress Acknowledgement
+
+It is sent once the GM holds the execution claim, then at a fixed interval and as the command's ledger and run writes resolve, and never after the reply or a silent end.
+
+Canonical mapping: `JOURNAL_RUN_SOCKET_KIND.PROGRESS`, `createJournalRunProgress` (`src/systems/journalRunReplyWaiter.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
+## Liveness Wait / Maximum Wait / Late Reply
+
+Canonical mapping: `createJournalRunReplyWaiter`, `JOURNAL_RUN_COMMAND_MAX_WAIT_MS`, `JOURNAL_RUN_LATE_REPLY_WINDOW_MS`, `journalLateReplyNotifier`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Ledger Retention
+
+Canonical mapping: `pruneJournalRunAuthorityState` (`src/systems/journalRunLedgerRetention.js`)
+
+Spec reference: openspec/specs/data-models/spec.md
+
 ## Visual Style
 
 Normative for every screen and owned by no one screen, which is why it is a domain rather than a section of one.
