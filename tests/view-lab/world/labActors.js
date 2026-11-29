@@ -388,6 +388,13 @@ export function buildCastActors(content, { definitions, inventories }) {
         items.push(...created);
         return created;
       },
+      /** The batched stack write: each `{ _id, ...patch }` updates the owned Item with that id. */
+      async updateEmbeddedDocuments(type, updates = []) {
+        if (type !== 'Item') return [];
+        return Promise.all(
+          updates.map(({ _id, ...patch }) => items.find((item) => item.id === _id)?.update(patch))
+        );
+      },
       async deleteEmbeddedDocuments(type, ids = []) {
         if (type !== 'Item') return [];
         const removed = items.filter((item) => ids.includes(item.id));

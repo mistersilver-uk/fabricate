@@ -446,7 +446,11 @@ export async function createPersistedGatheringHistory({ mode = 'straight', timed
     return saveFlag.call(this, namespace, key, value);
   };
   const create = actor.createEmbeddedDocuments;
-  actor.createEmbeddedDocuments = async function(...args) { creates++; return creates === refuseAt ? [] : create.apply(this, args); };
+  // `refuseAt` vetoes the nth created Item: the batch call answers the rest, as a hook veto would.
+  actor.createEmbeddedDocuments = async function(type, data, options) {
+    const accepted = data.filter(() => ++creates !== refuseAt);
+    return accepted.length > 0 ? create.call(this, type, accepted, options) : [];
+  };
   const outputs = [2, 1].map((quantity, index) => ({ id: `row-${index}`, componentId: `output-${index}`, quantity }));
   const task = { id: 'gathering-task', name: 'Gathering', enabled: true, resolutionMode: mode, toolIds: [],
     timeRequirement: timed ? { minutes: 1 } : null,
@@ -610,9 +614,12 @@ function historyActor(id) {
       this.flags[namespace][key] = mergeHistoryFlag(this.flags[namespace][key], value);
       return this;
     },
-    async createEmbeddedDocuments(_type, data) {
+    async updateEmbeddedDocuments(_type, updates) {
+      return Promise.all(updates.map(({ _id, ...patch }) => this.items.find((item) => item.id === _id)?.update(patch)));
+    },
+    async createEmbeddedDocuments(_type, data, { keepId = false } = {}) {
       return data.map((source) => {
-        const item = { ...structuredClone(source), id: `award-${this.items.length}`, documentName: 'Item', parent: this,
+        const item = { ...structuredClone(source), id: keepId && source._id ? source._id : `award-${this.items.length}`, documentName: 'Item', parent: this,
           _source: structuredClone(source), getFlag(namespace, key) { return this.flags?.[namespace]?.[key]; },
           async update(patch) { for (const [path, value] of Object.entries(patch)) { const parts = path.split('.'); let target = this._source; for (const part of parts.slice(0, -1)) target = target[part]; target[parts.at(-1)] = value; } this.system = structuredClone(this._source.system); return this; },
         };

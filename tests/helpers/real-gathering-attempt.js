@@ -256,10 +256,14 @@ export async function runRealGatheringAttempt({
   // Every actor flag write, in order: each is one whole-container round trip on a hosted server.
   const flagWrites = [];
   const writeFlag = actor.setFlag.bind(actor);
-  actor.setFlag = (namespace, key, value) => {
-    flagWrites.push(`${namespace}.${key}`);
-    return writeFlag(namespace, key, value);
-  };
+  // Not enumerable: a hook payload carrying the actor is structured-cloned, which refuses functions.
+  Object.defineProperty(actor, 'setFlag', {
+    configurable: true,
+    value: (namespace, key, value) => {
+      flagWrites.push(`${namespace}.${key}`);
+      return writeFlag(namespace, key, value);
+    },
+  });
   let flagWritesAtStart = 0;
   try {
     globalThis.game = {
