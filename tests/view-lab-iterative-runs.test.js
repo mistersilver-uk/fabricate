@@ -15,6 +15,7 @@ import {
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { classifyCheckTotal } from '../src/systems/checkRouting.js';
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
@@ -30,6 +31,7 @@ import {
   HIDDEN_COUNTER,
   ITERATIVE_SCENARIOS,
   seedWorkpieceJourney,
+  WORKPIECE_CHECK,
 } from './view-lab/world/labIterativeRuns.js';
 import {
   LAB_JOURNAL_CASE_STATE_RUN_IDS,
@@ -537,4 +539,23 @@ test('the authority state starts without a ledger, and no other iterative state 
     /\['authority-unavailable', 'iterative-authority'\]\.includes\(journalCaseState\)/
   );
   assert.match(source, /seedWorkpieceJourney\(content, actors, iterative, journalCaseState\)/);
+});
+
+test('the workpiece check routes every face of its d20 to one tier, as the Checks Studio writes it', () => {
+  const route = (total) =>
+    classifyCheckTotal({
+      type: 'fixed',
+      total,
+      dc: 0,
+      comparison: 'meet',
+      relativeOutcomes: [],
+      fixedOutcomes: WORKPIECE_CHECK.fixedOutcomes,
+      triggers: [],
+    }).matched?.id ?? null;
+  const faces = Array.from({ length: 20 }, (_, index) => route(index + 1));
+  assert.deepEqual(
+    [faces[0], faces[8], faces[9], faces[18], faces[19]],
+    ['failure', 'failure', 'success', 'success', 'greatSuccess']
+  );
+  assert.equal(faces.filter((id) => id === null).length, 0, 'no face routes to no tier');
 });
