@@ -23,6 +23,28 @@ const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-crafting-settings-',
   rawModules: [
+    'src/systems/expressionReader.js',
+    'src/utils/failureResultPolicy.js',
+    'src/systems/normalize/checkEvaluation.js',
+    'src/systems/iterative/expression.js',
+    'src/systems/checkEvaluation.js',
+    'src/utils/routedOutcomeKeywords.js',
+    'src/utils/recipeActivationMessages.js',
+    'src/utils/craftingCheckExpression.js',
+    'src/ui/svelte/apps/manager/checks/checkRangeGaps.js',
+    'src/systems/normalize/iterativeLibrary.js',
+    'src/systems/iterative/iterativeTerms.js',
+    'src/systems/iterative/expressionReadiness.js',
+    'src/systems/iterative/counterRule.js',
+    'src/systems/iterative/attemptLibrary.js',
+    'src/systems/checkTarget.js',
+    'src/models/iterativeStepConfig.js',
+    'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
+    'src/ui/svelte/apps/manager/checks/checksCopy.js',
+    'src/ui/presenters/htmlEscape.js',
+    'src/systems/salvageCheckUsability.js',
+    'src/systems/resolutionModeAvailability.js',
+    'src/systems/iterative/iterativeReadiness.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
@@ -31,6 +53,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js',
     'src/systems/manager/resolutionModeChange.js',
     'src/utils/fillPlaceholders.js',
+    'src/utils/scalars.js',
+    'src/ui/svelte/apps/manager/systemFeatureDefinitions.js',
+    'src/ui/svelte/stores/multiStepDisableConfirm.js',
   ],
   runeModules: [ROUTE_MODEL],
   compiledModules: [
@@ -42,6 +67,13 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/InspectorCard.svelte',
     'src/ui/svelte/components/Notice.svelte',
     'src/ui/svelte/apps/manager/crafting-settings/ModeChangePanel.svelte',
+    'src/ui/svelte/components/InfoStrip.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/StatusToggle.svelte',
+    'src/ui/svelte/components/ToggleCard.svelte',
+    'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte',
+    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsCheck.svelte',
+    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsFeatures.svelte',
     'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
   ],
   componentPath: 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
@@ -83,6 +115,7 @@ async function mountSettings({
   lands = (answer) => answer === true,
   gate = null,
   summary = SUMMARY,
+  recipes = [],
 } = {}) {
   const live = new SvelteMap([
     [
@@ -125,12 +158,16 @@ async function mountSettings({
       calls.push(['setSalvageResolutionMode', mode]);
       return true;
     },
+    toggleFeature: (key, next) => {
+      calls.push(['toggleFeature', key, next]);
+      return true;
+    },
   };
   const settings = createCraftingSettingsRoute({
     store: () => store,
     selectedSystem: () => live.get('system'),
     currentView: () => 'crafting-settings',
-    viewState: () => live.get('system'),
+    viewState: () => ({ selectedSystem: live.get('system'), recipes }),
     setView: (view) => {
       views.push(view);
     },
@@ -552,8 +589,9 @@ describe('CraftingSettingsView (mounted)', () => {
     });
   });
 
-  it('shows the salvage card only when the salvage feature is enabled, and routes its press', async () => {
+  it('routes a salvage press while salvage is on, and disables the group with a note while it is off', async () => {
     const withSalvage = await mountSettings({ system: { features: { salvage: true } } });
+    assert.ok(!withSalvage.root.querySelector('[data-crafting-salvage-off]'), 'no note while on');
     withSalvage.root
       .querySelector('[data-crafting-salvage-resolution-mode-option="routed"]')
       .click();
@@ -565,6 +603,223 @@ describe('CraftingSettingsView (mounted)', () => {
     harness.remount();
 
     const withoutSalvage = await mountSettings({ system: { features: { salvage: false } } });
-    assert.ok(!withoutSalvage.root.querySelector('[data-crafting-salvage-resolution-mode]'));
+    const group = withoutSalvage.root.querySelector('[data-crafting-salvage-resolution-mode]');
+    assert.ok(group, 'the salvage card still renders');
+    assert.equal(group.disabled, true, 'its group is disabled');
+    assert.equal(
+      withoutSalvage.root.querySelector('[data-crafting-salvage-off]').textContent.trim(),
+      'Salvage is off for this system. Turn it on in Features to choose a mode.'
+    );
+  });
+
+  describe('the Crafting check', () => {
+    const ROUTED = {
+      type: 'fixed',
+      rollFormula: '1d20 + 3',
+      fixedOutcomes: [
+        { id: 'hit', name: 'Hit', success: true, start: 10 },
+        { id: 'crit', name: 'Crit', success: true, start: 20 },
+      ],
+    };
+    const OTHER_MODES = [
+      'simple',
+      'routedByIngredients',
+      'routedByCheck',
+      'progressive',
+      'alchemy',
+    ];
+    const section = (root) => root.querySelector('[data-crafting-check-section]');
+    const fact = (root, name) =>
+      root.querySelector(`[data-iterative-check-fact="${name}"]`)?.textContent ?? '';
+
+    it('is absent in the five other saved modes, and while Iterative is only staged', async () => {
+      for (const mode of OTHER_MODES) {
+        const { root } = await mountSettings({
+          system: { resolutionMode: mode, craftingCheck: { routed: ROUTED } },
+        });
+        assert.ok(!section(root), `no check section under ${mode}`);
+        if (mode === 'simple') {
+          await press(root, 'iterative');
+          assert.ok(panel(root), 'Iterative is staged');
+          assert.ok(!section(root), 'a staged Iterative draws no check section');
+        }
+        harness.remount();
+      }
+    });
+
+    it('draws the routed check’s facts after the salvage section in saved Iterative', async () => {
+      const { root } = await mountSettings({
+        system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
+      });
+      const sections = [...root.querySelectorAll('.crafting-settings-section')];
+      const salvage = root.querySelector('[data-crafting-salvage-section]');
+      assert.equal(sections.indexOf(section(root)), sections.indexOf(salvage) + 1);
+      assert.ok(fact(root, 'formula').includes('1d20 + 3'), fact(root, 'formula'));
+      assert.ok(fact(root, 'outcomes').includes('2 outcome tiers'), fact(root, 'outcomes'));
+      assert.ok(fact(root, 'direction').includes('Higher is better'), fact(root, 'direction'));
+      assert.ok(!root.querySelector('[data-crafting-check-missing]'));
+      assert.equal(
+        section(root).querySelector('.crafting-settings-section-intro').textContent.trim(),
+        "One check for the whole system. Each action either rolls it or doesn't."
+      );
+    });
+
+    it('reads Not set up with no usable roll', async () => {
+      for (const routed of [null, { ...ROUTED, rollFormula: '  ' }]) {
+        const { root } = await mountSettings({
+          system: { resolutionMode: 'iterative', craftingCheck: { routed } },
+        });
+        assert.equal(
+          root.querySelector('[data-crafting-check-missing]').textContent.trim(),
+          'Not set up.'
+        );
+        assert.ok(!root.querySelector('[data-iterative-check-facts]'), 'no strip');
+        harness.remount();
+      }
+    });
+
+    it('opens Checks and edits nothing', async () => {
+      const { root, views, calls } = await mountSettings({
+        system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
+      });
+      root.querySelector('[data-crafting-open-checks]').click();
+      await flushRender();
+      assert.deepEqual(views, ['checks']);
+      assert.deepEqual(calls, []);
+    });
+  });
+
+  describe('the Features', () => {
+    const FEATURES = { multiStepRecipes: true, salvage: true, propertyMacros: false };
+    const ALL_MODES = [
+      'simple',
+      'routedByIngredients',
+      'routedByCheck',
+      'progressive',
+      'alchemy',
+      'iterative',
+    ];
+    const LOCKED =
+      "Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can't have steps.";
+    const PLAIN = 'Recipes can split work into steps, each with its own inputs and results.';
+    const switchOf = (root, key) => root.querySelector(`[data-crafting-feature-${key}]`);
+    const subOf = (root, key) =>
+      switchOf(root, key)
+        ?.closest('.fabricate-toggle-card')
+        .querySelector('.manager-recipe-status-sub')
+        .textContent.trim() ?? '';
+    const toggles = (calls) => calls.filter(([name]) => name === 'toggleFeature');
+    const steps = (count) => Array.from({ length: count }, (_, index) => ({ id: `s${index}` }));
+
+    it('forwards each switch’s next state through toggleFeature', async () => {
+      const { root, calls } = await mountSettings({ system: { features: FEATURES } });
+      for (const key of ['multi-step-recipes', 'salvage', 'property-macros']) {
+        switchOf(root, key).click();
+      }
+      await flushRender();
+      assert.deepEqual(toggles(calls), [
+        ['toggleFeature', 'multiStepRecipes', false],
+        ['toggleFeature', 'salvage', false],
+        ['toggleFeature', 'propertyMacros', true],
+      ]);
+      assert.equal(
+        subOf(root, 'salvage'),
+        'Let characters break components down into other components, using the salvage resolution mode above.'
+      );
+      assert.equal(
+        subOf(root, 'property-macros'),
+        'Let each recipe step run a script macro on every item it produces.'
+      );
+    });
+
+    it('renders in every saved mode, and draws no switch for an absent key', async () => {
+      for (const mode of ALL_MODES) {
+        const { root } = await mountSettings({
+          system: { resolutionMode: mode, features: { salvage: true } },
+        });
+        assert.ok(root.querySelector('[data-crafting-features-section]'), mode);
+        assert.ok(switchOf(root, 'salvage'), `${mode} draws Salvage`);
+        assert.ok(!switchOf(root, 'multi-step-recipes'), `${mode} has no Multi-step key`);
+        assert.ok(!switchOf(root, 'property-macros'), `${mode} has no Property macros key`);
+        harness.remount();
+      }
+    });
+
+    it('locks Multi-step off under saved alchemy, with or without a staged mode', async () => {
+      const { root, calls } = await mountSettings({
+        system: { resolutionMode: 'alchemy', features: FEATURES },
+      });
+      for (const staged of [false, true]) {
+        if (staged) await press(root, 'simple');
+        const multiStep = switchOf(root, 'multi-step-recipes');
+        assert.equal(multiStep.disabled, false, 'never natively disabled, so it keeps focus');
+        assert.equal(multiStep.getAttribute('aria-disabled'), 'true');
+        assert.equal(multiStep.getAttribute('aria-pressed'), 'false');
+        assert.ok(multiStep.classList.contains('is-disabled'), multiStep.className);
+        assert.equal(subOf(root, 'multi-step-recipes'), LOCKED);
+        const describedBy = multiStep.getAttribute('aria-describedby');
+        assert.equal(root.querySelector(`[id="${describedBy}"]`)?.textContent.trim(), LOCKED);
+        multiStep.click();
+        await flushRender();
+        assert.deepEqual(toggles(calls), [], `a click forwards nothing (staged: ${staged})`);
+      }
+      assert.ok(panel(root), 'the staged mode is still selected');
+    });
+
+    it('keeps the switch live with Alchemy staged over saved Simple, and the warning discloses it', async () => {
+      const { root, calls } = await mountSettings({
+        system: { resolutionMode: 'simple', features: FEATURES },
+        summary: { ...SUMMARY, multiStepOff: true },
+      });
+      await press(root, 'alchemy');
+      assert.ok(root.querySelector('[data-crafting-mode-change-row="multiStep"]'));
+      const multiStep = switchOf(root, 'multi-step-recipes');
+      assert.ok(!multiStep.hasAttribute('aria-disabled'), 'the switch stays live');
+      assert.equal(multiStep.getAttribute('aria-pressed'), 'true');
+      assert.equal(subOf(root, 'multi-step-recipes'), PLAIN);
+      multiStep.click();
+      await flushRender();
+      assert.deepEqual(toggles(calls), [['toggleFeature', 'multiStepRecipes', false]]);
+      assert.ok(panel(root), 'the toggle keeps the selection');
+    });
+
+    it('counts the recipes turning it off changes: two or more steps, or any steps in Iterative', async () => {
+      const recipes = [
+        { id: 'one', steps: steps(1) },
+        { id: 'two', steps: steps(2) },
+        { id: 'three', steps: steps(3) },
+        { id: 'none', steps: [] },
+        { id: 'bare' },
+      ];
+      const off = { ...FEATURES, multiStepRecipes: false };
+      const sub = async (resolutionMode, list = recipes, features = off) => {
+        const { root } = await mountSettings({
+          system: { resolutionMode, features },
+          recipes: list,
+        });
+        const line = subOf(root, 'multi-step-recipes');
+        harness.remount();
+        return line;
+      };
+      assert.equal(
+        await sub('routedByCheck'),
+        '2 recipes keep their steps but run as one combined step until this is turned back on.'
+      );
+      assert.equal(
+        await sub('iterative'),
+        "3 recipes keep their steps but can't be started until this is turned back on.",
+        'a one-step recipe counts in Iterative'
+      );
+      assert.equal(
+        await sub('simple', recipes.slice(1, 2)),
+        '1 recipe keeps its steps but runs as one combined step until this is turned back on.'
+      );
+      assert.equal(
+        await sub('iterative', recipes.slice(0, 1)),
+        "1 recipe keeps its steps but can't be started until this is turned back on."
+      );
+      assert.equal(await sub('simple', recipes.slice(0, 1)), PLAIN, 'one step is one step');
+      assert.equal(await sub('simple', recipes, FEATURES), PLAIN, 'on');
+    });
   });
 });
