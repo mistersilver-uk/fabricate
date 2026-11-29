@@ -472,6 +472,9 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'long-names',
     'long-names-actions',
     'narrow',
+    'materials',
+    'materials-cards',
+    'used',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');

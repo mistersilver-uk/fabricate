@@ -88,10 +88,13 @@ class PreviewController {
   }
 
   /**
-   * Decides the press's check, then takes the attempt; `{ dropped }` when a reset or `dispose`
-   * came first, else `{ ended }`. Only one press is in flight.
+   * Decides the press's check, then takes the attempt, its materials judged by `materialBasis`;
+   * `{ dropped }` when a reset or `dispose` came first, else `{ ended }`. One press is in flight.
    */
-  async press(actionId, { mode = 'roll', outcomeId = null, plan = null } = {}) {
+  async press(
+    actionId,
+    { mode = 'roll', outcomeId = null, plan = null, materialBasis = null } = {}
+  ) {
     if (!this.dryRun || this.pending) return { dropped: true };
     const startedUnder = this.epoch;
     this.pending = { actionId };
@@ -107,7 +110,7 @@ class PreviewController {
     const { check, checkResult } = decided;
     this.dryRun = decided.refusal
       ? refuseDryRun(this.dryRun, decided.refusal)
-      : takeDryRunAction(this.dryRun, actionId, check, { checkResult });
+      : takeDryRunAction(this.dryRun, actionId, check, { checkResult, materialBasis });
     return { dropped: false, ended: this.dryRun.phase === 'ended' };
   }
 

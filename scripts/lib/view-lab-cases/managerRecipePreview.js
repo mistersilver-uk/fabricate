@@ -1,6 +1,7 @@
 /**
  * System scope: the iterative recipe editor's Preview tab (issue 3013), a dry run of the staged
- * draft over the `workpiece` Ironworks and its Preview recipes.
+ * draft over the `workpiece` Ironworks and its Preview recipes, or its `materials` state, whose
+ * `stoke` and `normalise` use up Action Materials (issue 3070).
  */
 
 import { managerCase, previewAsActor } from './caseFactories.js';
@@ -19,6 +20,11 @@ const RUN_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
   /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|SessionsTable|AttemptLedger)\.svelte$/,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/CheckEvidenceRows\.svelte$/,
+]);
+/** The cards and the ledger a material case draws (issue 3070), claimed without the check's rows. */
+const MATERIAL_SOURCES = Object.freeze([
+  ...PREVIEW_SOURCES,
+  /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|AttemptLedger)\.svelte$/,
 ]);
 /** The tab strip that offers the Preview, and the tab ids it shares with the editor. */
 const PREVIEW_TAB_SOURCES = Object.freeze([
@@ -49,6 +55,11 @@ const ACTIONS_FIT = Object.freeze([
   `${PREVIEW} .iterative-preview-actions-row`,
   `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
 ]);
+/** Back up to the Used up strip, so `-used` shows the total over the last session's ledger. */
+const TO_USED = Object.freeze({
+  selector: `${PREVIEW} [data-iterative-preview-used]`,
+  scroll: true,
+});
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
 
 const id = (row) => `manager-recipe-edit-iterative-preview-${row}`;
@@ -71,6 +82,7 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('finished')]: [HIT, HIT, 'next', HIT, HIT],
   [id('failed')]: [MISS, MISS, MISS],
   [id('narrow')]: [HIT, HIT, 'next', HIT],
+  [id('used')]: [{ action: 'stoke' }, { action: 'stoke' }],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -364,5 +376,31 @@ export const CASES = Object.freeze([
     expectCenterHit: [MODE('roll'), MODE('choose'), OUTCOME('success')],
     expectNoHorizontalOverflow: ACTIONS_FIT,
     expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-materials',
+    label: 'Manager — Recipe edit iterative preview, nothing used up yet',
+    recipeId: 'iw-r-longsword',
+    iterative: 'materials',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ready"] [data-iterative-preview-used="none"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-materials-cards',
+    label: 'Manager — Recipe edit iterative preview, cards say what they use',
+    recipeId: 'iw-r-longsword',
+    iterative: 'materials',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action="stoke"] [data-iterative-preview-uses]`,
+    expectCenterHit: [CARD('stoke')],
+    sourceMatches: MATERIAL_SOURCES,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-used',
+    steps: script('used', [TO_USED]),
+    label: 'Manager — Recipe edit iterative preview, used up totals',
+    recipeId: 'iw-r-longsword',
+    iterative: 'materials',
+    expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
+    sourceMatches: MATERIAL_SOURCES,
   }),
 ]);

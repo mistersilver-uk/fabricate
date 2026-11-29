@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Preview's step card: the step's title and status, its goal and what it would produce, then
-  per face Start and its note, the step's counters, the latest press with the action cards, or the
+  The Preview's step card: the step's title and status, its goal, what it would produce and what
+  it has used up, then per face Start and its note, the step's counters, the latest press with the action cards, or the
   end with what it produces and Next, and the step's recent sessions on every face.
 
   Props:
@@ -126,6 +126,11 @@
       successLabel={produces.successLabel}
       failureLabel={produces.failureLabel}
     />
+    <InfoStrip
+      ariaLabel={model.used.ariaLabel}
+      facts={model.used.facts}
+      data-iterative-preview-used={model.used.none ? 'none' : 'counted'}
+    />
     {#if model.phase === 'ready'}
       <div class="iterative-preview-start">
         <Button
@@ -228,6 +233,7 @@
               note={entry.note}
               ariaLabel={state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready}
               effect={entry.effect}
+              materials={entry.materials}
               onPress={(actionId) => onPress(actionId)}
             />
           {/each}

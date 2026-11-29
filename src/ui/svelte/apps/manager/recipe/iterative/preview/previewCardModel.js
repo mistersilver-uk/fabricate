@@ -1,7 +1,8 @@
 /**
  * The Preview's action cards (`ui-entity-editors` § Iterative Recipe Preview): C7's card for each
- * allowed action, with the GM's sub-line and an effect line read from dry resolutions, one per
- * choosable check tier, each passing `refusingRollDie`, so building a card draws no die.
+ * allowed action, with the GM's sub-line, an effect line read from dry resolutions, one per
+ * choosable check tier, each passing `refusingRollDie`, so building a card draws no die, and the
+ * materials it uses up, every one counted as held (issue 3070).
  */
 import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
@@ -14,6 +15,7 @@ import {
   allowedActions,
   cardViews,
 } from '../../../../../../presenters/iterative/iterativeCards.js';
+import { namedMaterials } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import {
   iterativeRefusalCopy,
   withoutUnspent,
@@ -40,6 +42,8 @@ const K = Object.freeze({
   tier: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectTier',
   single: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectSingle',
   fxKey: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FxKey',
+  uses: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Uses',
+  or: 'FABRICATE.App.Journal.Iterative.List.Or',
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
 });
 
@@ -132,6 +136,21 @@ function effectOf(action, ctx) {
   return { line: effectLine(readings, perTier, ctx), detail };
 }
 
+/**
+ * The card's one "Uses {materials}" chip in ActionCard's `options: null` form, the materials
+ * comma-joined and each one's options "or"-joined (`proto:5230`), so no material reads as two.
+ */
+function usesOf(action, { names, localize }) {
+  const alternatives = (labels) =>
+    labels.slice(1).reduce((first, last) => localize(K.or, { first, last }), labels[0] ?? '');
+  const materials = namedMaterials(action, names, localize).map((material) =>
+    alternatives(material.options.map((option) => option.label))
+  );
+  if (materials.length === 0) return [];
+  const label = localize(K.uses, { materials: commaText(materials, localize) });
+  return [{ id: 'uses', label, options: null }];
+}
+
 function previewCard(card, ctx) {
   const action = ctx.library.actions.find((entry) => entry?.id === card.actionId);
   const { state, library, rollData, localize } = ctx;
@@ -143,6 +162,7 @@ function previewCard(card, ctx) {
     card: { ...card, noteTone: note.tone, busyNote: localize(K.rolling) },
     note: note.text,
     effect: effectOf(action, ctx),
+    materials: usesOf(action, ctx),
     ariaLabel: {
       ready: localize(K.take, { action: card.name }),
       busy: localize(K.takeBusy, { action: card.name }),
@@ -153,7 +173,8 @@ function previewCard(card, ctx) {
 /**
  * `{ cards, allowed, fxKey }` of the running step `state`: one card per allowed action, how many
  * the step allows, and the key to the tier amounts, `''` with no usable check. `ctx` holds the
- * dry run's `state`, `library`, `actor`, the GM's `labels`, `counterLabels`, `plan` and `localize`.
+ * dry run's `state`, `library`, `actor`, the GM's `labels`, `counterLabels`, `plan`, the
+ * material `names` and `localize`.
  */
 export function previewCards(ctx) {
   const usable = previewCheckUsable(ctx.plan);

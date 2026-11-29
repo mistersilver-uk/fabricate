@@ -51,13 +51,16 @@ export function materialNames({ mapResult, currencyUnits, localize }) {
   };
 }
 
+/** Whether an option names what `basis` holds: a known component, or a unit with currency on. */
+export const materialAvailable = (basis) => (option) =>
+  !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
+
 /**
  * The authority's two questions over `stock`: whether an option names something that exists,
  * and whether it is covered once the `picks` beside it have taken theirs (`{ covers, held }`).
  */
 export function materialJudge(stock, basis) {
-  const available = (option) =>
-    !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
+  const available = materialAvailable(basis);
   const cover = (material, option, picks) => {
     const others = picks.map((pick) => pick.option);
     if (isCurrency(option)) {

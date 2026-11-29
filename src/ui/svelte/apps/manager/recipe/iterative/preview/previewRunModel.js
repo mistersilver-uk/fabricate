@@ -51,11 +51,15 @@ export function previewCheckControls({ plan, actor, actorName, localize }) {
   };
 }
 
-/** The step's Iterative Attempts newest first, as `JI/SessionsTable` reads them. */
-export function previewSessions({ dryRun, library, labels, terms, localize }) {
+/**
+ * The step's Iterative Attempts newest first, as `JI/SessionsTable` reads them, with `names`
+ * naming what each used up.
+ */
+export function previewSessions({ dryRun, library, labels, terms, names, localize }) {
   const rolls = new Map(arrayOrEmpty(library.actions).map((entry) => [entry?.id, entry?.check]));
   const rows = sessionRows(dryRun.state, {
     labels,
+    names,
     localize,
     actionRolls: (id) => rolls.get(id) === 'roll',
     outcomes: outcomeNames(terms.craftingCheck),

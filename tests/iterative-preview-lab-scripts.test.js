@@ -104,6 +104,13 @@ const EXPECTED = Object.freeze({
   },
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
   narrow: (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['running', 1]),
+  used: (dry) => {
+    assert.equal(dry.phase, 'running');
+    const used = dry.state.log.flatMap((entry) => entry.used);
+    const coal = { type: 'component', componentId: 'iw-coal' };
+    const row = { materialId: 'fuel', optionId: 'coal', match: coal, quantity: 1 };
+    assert.deepEqual(used, [row, row], 'each stoke uses up fuel’s first option');
+  },
 });
 
 const pressCases = () =>
