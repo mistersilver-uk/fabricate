@@ -529,7 +529,9 @@ describe('the Crafting Action editor (issue 3009)', () => {
     const facts = $('[data-iterative-check-facts]');
     assert.equal(facts.dataset.iterativeCheckProduct, 'sum');
     assert.equal(facts.dataset.iterativeCheckDirection, 'over');
-    const named = facts.ownerDocument.getElementById(facts.getAttribute('aria-labelledby'));
+    const named = facts.ownerDocument.querySelector(
+      `[id="${facts.getAttribute('aria-labelledby')}"]`
+    );
     assert.equal(named?.textContent.trim(), 'Crafting check', 'its own kicker names the strip');
     assert.ok(facts.contains(named), 'the kicker is drawn inside the strip');
     assert.equal(
