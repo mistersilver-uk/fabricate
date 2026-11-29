@@ -172,8 +172,10 @@ async function openStudioSettings(page, systemId, size = SETTINGS_SIZE) {
   });
   await page.locator(M).first().waitFor({ state: 'visible', timeout: 10_000 });
   await setManagerWindowSize(page, size);
-  // The manager reopens on the system last selected, whose rail has no library rows.
+  // The manager reopens on the system last selected, and the library pages ten systems at a time,
+  // so the studio is found by name.
   if (await returnToSystemLibrary(page)) await settleManagerNav(page);
+  await page.locator(`${M} .manager-main input[type="search"]`).first().fill(STUDIO.name);
   await selectSmokeSystemInManager(page, systemId);
   await showStudioSettings(page);
 }
