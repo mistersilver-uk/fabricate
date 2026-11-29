@@ -4,7 +4,7 @@
  * whose id is missing, malformed or repeated is dropped; a cost, effect, material or material
  * option that does not parse is kept with only its known keys, and a present non-array
  * `availability.rules`, `costs`, `effects` or `materials` is kept as authored. A block whose
- * `version` is above this build's is kept verbatim; a version-1 block reads with no materials.
+ * `version` is above this build's is kept verbatim; a version-1 block needs no migration.
  */
 import {
   arrayOrEmpty,

@@ -1243,7 +1243,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
     The name is the library label, else the stored id, and the address is the first-raised offender of that code and step address, so an issue names one offender at a time.
     Expression roots are read in counter, min, max, target order, and an offender with no readable id leaves the issue unaddressed.
   - Library issues carry neither `stepId`/`stepIndex` nor an address, and no severity, `blocks`, message, `nav` or issue count depends on an address.
-- Library codes are `kind: 'system'` and `severity: 'critical'` with no `blocks`, named by the counter's or action's label, else its id.
+- Library codes are `kind: 'system'` with no `blocks`, and `severity: 'critical'` unless their bullet says otherwise, named by the counter's or action's label, else its id.
   Each carries `entityKind: 'counter'` or `'action'` for the record it names:
   - `iterativeUnknownCounter`, `iterativeUnknownAction` and `iterativeInvalidRule` over availability rules, effect `when` rules, cost counters and effect targets.
   - `iterativeInvalidNumber`: a counter's `null` `min` or `max`.

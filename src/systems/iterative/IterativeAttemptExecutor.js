@@ -126,7 +126,7 @@ async function resolveAndPersist(engine, request, settleJournalled) {
 /**
  * One Iterative Attempt of `actionId` under `executionGrant`, recorded as `attemptId`. A committed
  * attempt answers `success: true` with `iterative: { attempt, stepEnd, replayed: false }`, even
- * when its step failed; `success: false` is always a refusal.
+ * when its step failed; `success: false` is a refusal unless it carries `recoveryRequired: true`.
  */
 export async function takeIterativeAttempt(engine, request, { settleJournalled }) {
   const { actor, runId, expectedRevision, requestId, executionGrant } = request;

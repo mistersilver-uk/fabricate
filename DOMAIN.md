@@ -761,9 +761,16 @@ Removing one also drops its id from every step's hide and lock lists.
 
 #### Crafting Action
 
-A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, optional check and counter effects.
+A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, materials, optional check and counter effects.
 
 [Notes](docs/domain/terms.md#crafting-action)
+
+#### Action Material
+
+One entry of a Crafting Action's `materials`: Items or currency each Iterative Attempt of the action uses up through any one of its options.
+It is an attempt cost, never refunded, unlike an ingredient, which a step consumes once at its start.
+
+[Notes](docs/domain/terms.md#action-material)
 
 #### Iterative Step State
 
@@ -780,7 +787,7 @@ It is always written in full, because a bare "attempt" already names gathering a
 
 #### Attempt Entry
 
-The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals and counter deltas.
+The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals, counter deltas and the material options it used up.
 
 [Notes](docs/domain/terms.md#attempt-entry)
 

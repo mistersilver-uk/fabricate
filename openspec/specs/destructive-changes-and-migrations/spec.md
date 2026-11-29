@@ -246,7 +246,7 @@ For systems in `alchemy` mode:
 1. Deleting a component runs the cascade of `data-models/spec.md` § Component scope requirement 5, which does not rewrite a Crafting Action's material options.
 2. Deletion is WARNED, not BLOCKED.
    Each remaining option raises the blocking `iterativeUnknownMaterial` on its action, never `blocks: 'system'`.
-3. An active workpiece's attempt whose material can then be covered only through that option refuses `material-unavailable`.
+3. An active workpiece's attempt refuses `material-unavailable` when it chooses that option, or when every option of a material names a missing component, an unconfigured currency unit or currency while it is off; otherwise the option never covers, so a material whose other options the sources do not cover refuses `material-short` (`recipes-and-steps` § Action Materials on Iterative Attempts).
 
 ## Clean-up Rules
 

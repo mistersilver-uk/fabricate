@@ -733,14 +733,14 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 
 ## Crafting Action
 
-An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects }`, and its id follows the Counter id rules.
+An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`, and its id follows the Counter id rules.
 `usesSession` defaults to `true`, and an action with `usesSession: false` is a free action.
 `availability` is `{ combine, rules }` over Counter Rules, defaulting to `{ combine: 'all', rules: [] }`.
 A cost is `{ id, counterId, amount, needsEnough }`, with `needsEnough` defaulting to `true`.
 `check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so an allowed one raises `iterativeCheckUnavailable` when that check has no active roll.
 An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcome tiers, the check's success, a rolled value and Counter Rules.
 A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
-A cost or effect that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
+A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
 The term is always written in full, because a bare "action" already names UI and run-control actions.
 The GM-facing screens shorten it to "action" inside the Actions screen and the Crafting Action editor, where the context removes the collision, and still say "Crafting Action" wherever it could be mistaken for a UI action.
 An action's and its cost's and effect's ids are minted once, at creation, by the same rule as a Counter's and are never rewritten.
@@ -754,6 +754,23 @@ Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFEC
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
+## Action Material
+
+A material is `{ id, options }` in a Crafting Action's `materials`, which is emitted only when non-empty, and a material past the 32nd does not parse and is kept as authored.
+An option is a component and a positive whole quantity, `{ id, quantity, match: { type: 'component', componentId } }`, or a currency amount, `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`.
+Each Iterative Attempt of the action uses up one option of every material from the run's component sources and the crafting actor's currency, and never an Item serving as one of the step's Tools.
+The option is the attempt's `materialChoices` entry, else the first option in authored order, whatever its kind, that the sources and the purse cover once earlier materials have taken their picks, so materials naming one component or paying one purse share it.
+Preflight decides materials before any check is prepared and refuses, material by material: `material-choice-invalid` for a choice naming nothing or a short pick while another option covers, `material-unavailable` for a chosen option, or with no choice every option, naming a missing component, an unconfigured unit or currency while it is off, and `material-short` when no option covers.
+A material attempt settles through the run's execution journal as `consume-materials`, then `spend-materials`, then `record-attempt`, and an uncertain consumption or spend leaves the run requiring recovery.
+Each Attempt Entry's `used` rows name the option, its `match` and its quantity, which for currency is its amount.
+It is an attempt cost, distinct from an ingredient, which a step consumes once at its start, and from a counter cost, which an action pays from a counter; it is never refunded, by a cancel, `refundOnPlayerCancel` or a terminal failure.
+Deleting a component leaves each option naming it as the blocking `iterativeUnknownMaterial`, never a cascade, and copy-mode import and every world-scope rekey remap its `componentId`.
+Bare "materials" elsewhere, such as the `missingMaterials` status and the stage `material` blocker, still means a recipe's inputs.
+
+Canonical mapping: `CraftingSystem.iterative.actions[].materials`, `ACTION_MATERIAL_LIMIT` and `iterativeEntryFault` (`src/systems/normalize/iterativeLibrary.js`), `ITERATIVE_MATERIAL_REFUSALS`, `chooseMaterialOptions`, `materialUse` and `materialIngredientSet` (`src/systems/iterative/attemptMaterials.js`), `resolveAttemptMaterials` and `materialEffects` (`src/systems/iterative/attemptMaterialEffects.js`), `rewriteIterativeMaterialReferences` and `reportIterativeMaterialReferences` (`src/systems/iterativeMaterialReferences.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
 ## Iterative Step State
 
 It is `{ version, counters, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal }`, present only on a started step of an iterative run.
@@ -763,10 +780,11 @@ A later step carries the previous step's final counter values verbatim, records 
 Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal` and `terminal.resultGroupId` are explicit `null` when empty.
 Foundry's flag merge replaces the `steps` array whole, so a key the writer drops is never resurrected.
 `readIterativeStepState` drops unknown keys, and a state whose `version` is above the build's is kept verbatim, never trimmed, and refuses every Iterative Attempt.
+A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
 `toolBreakOwed` is `{ attempt }` from the first checked Iterative Attempt whose `checkBreakage` trigger fires under `checkDriven`, and it never moves, so the Tools break once, at the step's end.
 Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
-**Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed }`.
-`sessions` counts the folded entries whose `sessionNumber` is not `null`, and `paid` and `changed` sum per counter in first-touch order, so `log` and `compacted` together equal the unbounded totals.
+**Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed, used }`.
+`sessions` counts the folded entries whose `sessionNumber` is not `null`, `paid` and `changed` sum per counter in first-touch order, and `used` sums per material option the same way, so `log` and `compacted` together equal the unbounded totals.
 At archive each supported state is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot, which the archive then deletes.
 Each Iterative Attempt's flag write resends the whole `steps` array, so one write carries up to about 8 KiB per started step.
 A `previousAction` rule reads the newest log entry, which compaction always retains.
@@ -779,13 +797,13 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 **Attempt pipeline.** An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and `Fabricate#takeCraftingAction` sends the same command.
 The authority first answers a replayed Attempt id from the run's log, active or archived, once none of the run's execution journals is uncommitted, and otherwise refuses `recoveryRequired`.
-It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence and preflight, and rolls the routed check only for an action with `check: 'roll'`.
+It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence, preflight and the action's materials, and rolls the routed check only for an action with `check: 'roll'`.
 A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
 The attempt library comes from the run's `termsSnapshot.iterative` and its recipe terms, while actor roll data is read live at every attempt.
 `resolveAttempt` is a pure, synchronous function of the step state, the action, the attempt library, the actor roll data, the check summary and an injected die source, and it never rolls the check or mutates an input.
-A non-terminal attempt is one guarded run write that advances `runRevision` by one, and a terminal attempt settles once through one execution journal.
-A refused attempt changes no counter, count, Tool or item, and a refusal found after the check is evaluated returns no roll for the player to post.
-A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is always a refusal.
+A non-terminal attempt whose action uses no material is one guarded run write that advances `runRevision` by one; an attempt that uses materials, and every terminal attempt, settles once through one execution journal, advancing `runRevision` once per journal write.
+A refused attempt changes no counter, count, Tool, item or currency, and a refusal found after the check is evaluated returns no roll for the player to post.
+A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is a refusal, except an answer carrying `recoveryRequired: true`, whose confirmed consumption or spend stands.
 **Evaluation order.** `ATTEMPT_PHASES` freezes the phases: preflight, check, costs, effects, clamp, terminal, every-session effects, reclamp, countdown and routing.
 Preflight, costs and effects read the step state as it stood when the attempt began, and the terminal check and later phases read the post-clamp draft, whose `sessionCount` already counts this Crafting Session.
 Preflight prices every cost before any check is prepared, so a negative, invalid or unaffordable cost refuses with nothing spent.
@@ -802,7 +820,7 @@ A cost reads no dice and no `@check`, a start formula rolls once and reads only 
 A dice term of more than 1000 dice, or one whose explosions would pass 1000 results, refuses as `explode-limit`.
 At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
 **Terminal routing.** At a step end the step's result groups are read in order, and the first with a **Produced When** line for that end whose rules all hold is selected, otherwise none.
-The selected group settles once, in the order `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+The selected group settles once, in the order `consume-materials` and `spend-materials` when the action uses materials, `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
 A terminal success advances the run to its next step, unstarted, or completes it `succeeded`.
 A terminal failure ends the step and the run `failed` with `failureReason: 'iterativeFailure'`, keeps the inputs consumed, awards only a matching failure group, and never advances.
 No complication fires, because component complications are progressive-only.
@@ -814,12 +832,13 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-
 
 ## Attempt Entry
 
-An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed }`.
+An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed, used }`.
 `attempt` restarts at 1 on each step, and `sessionNumber` is `null` for a free action.
 `requestId` is the Attempt id, which the command and `takeCraftingAction` call `attemptId`, so a retry with the same id is answered from the log and never pays twice.
 The stored `check` is `null` or the check summary `{ success, outcomeId, value }`, and a reply hides it as `null` from a sender who cannot see a secret check's recipe.
 `rolls` holds one `{ effectId, total }` per effect whose amount drew dice, and the individual dice are not kept.
 `paid` and `changed` are per-counter deltas taken before the clamp, in first-touch order with zeros omitted, and a paid delta is negative.
+`used` holds one `{ materialId, optionId, match, quantity }` per Action Material the attempt used up, its quantity a currency option's amount, and is `[]` for an action with none; each row carries its `match`, so a closed run still names the component or unit.
 The resolver builds the entry without `requestId`, and the executor stamps it and appends it to the log.
 
 Canonical mapping: `AttemptEntry`, `appendAttemptEntry` and `findAttemptEntry` (`src/systems/iterative/iterativeStepState.js`), `ATTEMPT_ID_MAX_LENGTH` (`src/systems/iterative/iterativeJournalOperation.js`)
