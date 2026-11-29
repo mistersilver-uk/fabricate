@@ -46,7 +46,7 @@ describe('a switch into Iterative', () => {
     assert.equal(warning.title, 'Switch Forge to Iterative?');
     assert.equal(
       warning.body,
-      "Fabricate doesn't guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them."
+      'Fabricate doesn’t guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them.'
     );
     assert.deepEqual(
       [warning.keepLabel, warning.applyLabel],
@@ -65,7 +65,7 @@ describe('a switch into Iterative', () => {
     );
     assert.deepEqual(warning.rows.map(line), [
       '3 recipes kept with their steps, ingredients, tools, time gates and result sets.',
-      "Every recipe is marked Needs iterative setup. A recipe can't be crafted until it has counters and each step has a success rule.",
+      'Every recipe is marked Needs iterative setup. A recipe can’t be crafted until it has counters and each step has a success rule.',
       '1 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Multi, step 2 (b2).',
       'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets. The result sets themselves stay.',
       'Next: add counters, then actions, then set up each recipe step.',
@@ -101,7 +101,7 @@ describe('a switch into Iterative', () => {
       [
         'danger',
         'fas fa-hourglass-half',
-        "2 crafting runs are in progress. They can't continue under Iterative.",
+        '2 crafting runs are in progress. They can’t continue under Iterative.',
       ]
     );
     assert.equal(
@@ -111,7 +111,7 @@ describe('a switch into Iterative', () => {
     const one = warn('simple', 'iterative', { migrated: 1 }, 1);
     assert.equal(
       line(rowOf(one, 'runs')),
-      "1 crafting run is in progress. It can't continue under Iterative."
+      '1 crafting run is in progress. It can’t continue under Iterative.'
     );
     assert.equal(
       one.blocked,
@@ -137,7 +137,7 @@ describe('a switch out of Iterative', () => {
     assert.deepEqual(rowIds(warning), ['library', 'stepFields', 'incomplete', 'migrate', 'runs']);
     assert.deepEqual(warning.rows.map(line), [
       '3 counters and 5 actions kept, unused. They return if you switch back to Iterative.',
-      "Each step's counters, end rules and routes kept, unused. Ingredients, tools, time gates and result sets carry over to Simple.",
+      'Each step’s counters, end rules and routes kept, unused. Ingredients, tools, time gates and result sets carry over to Simple.',
       '2 recipes marked Incomplete for Simple until they have what that mode needs.',
       '4 recipe(s) will be migrated to Simple.',
       'No workpieces in progress.',
@@ -196,7 +196,7 @@ describe('a switch out of Iterative', () => {
     );
     assert.equal(
       line(rowOf(warning, 'runs')),
-      "2 workpieces are in progress. They can't continue under another mode."
+      '2 workpieces are in progress. They can’t continue under another mode.'
     );
     assert.equal(
       warning.blocked,
@@ -205,7 +205,7 @@ describe('a switch out of Iterative', () => {
     const one = warn('iterative', 'simple', {}, 1);
     assert.equal(
       line(rowOf(one, 'runs')),
-      "1 workpiece is in progress. It can't continue under another mode."
+      '1 workpiece is in progress. It can’t continue under another mode.'
     );
     assert.equal(one.blocked, 'Blocked until the workpiece in progress is finished or cancelled.');
   });

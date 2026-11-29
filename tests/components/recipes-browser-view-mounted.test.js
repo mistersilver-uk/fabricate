@@ -904,7 +904,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
 describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
   const NOTICE = '.manager-recipe-notice [data-iterative-setup-notice]';
   const DETAIL =
-    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren't guessed, so a recipe can't be crafted until you set it up.";
+    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.";
   const mountIterative = (props) =>
     browser.mount({ recipes: [makeRecipe({ id: 'r1' })], resolutionMode: 'iterative', ...props });
 

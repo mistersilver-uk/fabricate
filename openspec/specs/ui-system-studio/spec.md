@@ -35,7 +35,7 @@ In an `iterative` system the page lede reads "How crafting resolves in {system},
 
 In an `iterative` system, Crafting Settings renders a read-only Crafting check section after the Salvage resolution mode section.
 It carries an Open Checks button that routes to Checks, the intro "One check for the whole system.
-Each action either rolls it or doesn't.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
+Each action either rolls it or doesn’t.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
 It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
 
 ### Crafting Settings Features

@@ -30,7 +30,7 @@
   {headingId}
   intro={text(
     'FABRICATE.Admin.Manager.Crafting.Settings.CheckIntro',
-    "One check for the whole system. Each action either rolls it or doesn't."
+    'One check for the whole system. Each action either rolls it or doesn’t.'
   )}
   note={usable ? '' : text('FABRICATE.Admin.Manager.Crafting.Settings.CheckMissing', 'Not set up.')}
   noteHook="data-crafting-check-missing"
