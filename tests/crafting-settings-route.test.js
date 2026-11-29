@@ -54,6 +54,7 @@ describe('createCraftingSettingsRoute', () => {
       ['system', { id: 'sys1', name: 'Forge', resolutionMode: mode }],
       ['view', 'crafting-settings'],
       ['republish', 0],
+      ['recipes', []],
     ]);
     const runCounts = writable(counts);
     const calls = [];
@@ -100,7 +101,7 @@ describe('createCraftingSettingsRoute', () => {
       store: () => store,
       selectedSystem: () => live.get('system'),
       currentView: () => live.get('view'),
-      viewState: () => live.get('republish'),
+      viewState: () => ({ revision: live.get('republish'), recipes: live.get('recipes') }),
       setView: (view) => {
         views.push(view);
       },
@@ -110,6 +111,20 @@ describe('createCraftingSettingsRoute', () => {
       calls.filter(([name]) => name === 'setResolutionMode' || name === 'updateSystem');
     return { model, live, calls, writes, views, runCounts };
   }
+
+  it('reads the published recipes and the system’s routed check, live', () => {
+    const { model, live } = open();
+    assert.deepEqual([model.recipes, model.routedCheck], [[], null]);
+    const routed = { type: 'fixed', rollFormula: '1d20' };
+    const recipes = [{ id: 'r1', steps: [] }];
+    live.set('recipes', recipes);
+    live.set('system', { ...live.get('system'), craftingCheck: { routed } });
+    flushSync();
+    assert.ok(model.recipes === recipes, 'the published list itself');
+    assert.ok(model.routedCheck === routed, 'the saved routed check');
+    live.set('recipes', null);
+    assert.deepEqual(model.recipes, [], 'a missing list reads empty');
+  });
 
   it('stages a mode with no write, and pressing the saved mode clears it', () => {
     const { model, writes } = open();

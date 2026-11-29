@@ -195,11 +195,16 @@ Keep it at **single root-class** specificity (`.fabricate button:focus-visible`,
 Do not add scoped focus CSS in components — it duplicates the module block and needs a Svelte rebuild, whereas `styles/fabricate.css` is served directly.
 A new top-level app surface inherits that paired block automatically; write a per-area block only where a surface deliberately needs a different treatment, and say why.
 See the "Foundry vs Fabricate CSS overrides" section in `CONTRIBUTING.md`.
-- **`flags.core.sourceId` is a legacy key core migrates away, so read provenance through `getCompendiumSourceUuid` (`src/utils/sourceUuid.js`), never the flag.**
-On V13 and V14 `DocumentStatsField._migrateData` moves `flags.core.sourceId` into `_stats.compendiumSource` and deletes the old key, and no compatibility shim reads it back (the shims cover `exportSource`).
-Gathering result creation (`src/gatheringResultCreation.js`) and Tool replacement (`src/toolBreakageRuntime.js`) still stamp the flag, so the stamp never survives as a flag and reaches readers only through `_stats.compendiumSource`.
+- **`flags.core.sourceId` is a legacy key whose handling differs by generation, so read provenance through `getCompendiumSourceUuid` (`src/utils/sourceUuid.js`), never the flag alone.**
+On V13 `DocumentStatsField._migrateData` moves `flags.core.sourceId` into `_stats.compendiumSource` and deletes the old key (13.351 `common/data/fields.mjs`).
+V14 dropped that migration: 14.365's `_migrateData` migrates only `flags.exportSource`, so a stamped `flags.core.sourceId` survives as a plain flag and `_stats.compendiumSource` stays null.
+`getCompendiumSourceUuid` reads `_stats.compendiumSource` and falls back to the flag, and any other reader of a stamped copy (a smoke filter, say) must test both.
+Gathering result creation (`src/gatheringResultCreation.js`) and Tool replacement (`src/toolBreakageRuntime.js`) still stamp the flag.
 That field and `_stats.duplicateSource` are evidence of descent, not identity, as the provenance rules below say.
-Read from the 13.346 and 14.370 API typings and release notes, not core source.
+Verified against the 13.351 and 14.365 core source.
+- **A batch `deleteDocuments(ids)` naming an id that is already gone throws and deletes none of them.**
+Both 13.351 and 14.365 resolve every id in `ClientDatabaseBackend#preDeleteDocumentArray` through a strict collection `get`, before the request is built.
+A cleanup that may meet ids another step already deleted filters them first, for example `ids.filter((id) => game.items.has(id))`, as the smoke's `deleteSmokeWorldDocuments` does.
 - Fabricate runs configured macros through `MacroExecutor.run(uuid, payload)` (`src/utils/MacroExecutor.js`), **not** `Macro#execute`.
 Foundry V13.351 `client/documents/macro.mjs` gates `Macro#execute(scope)` on the current user's Macro permission and requires LIMITED permission.
 Fabricate evaluates the configured command directly so player-initiated crafting can run GM-selected automation; this bypasses only that client-side Macro document gate and grants the current player no additional server or document authority.

@@ -381,9 +381,11 @@ test('every query.iterativeRecipes names a recipe state the lab seeds, beside an
 /** Issue 3010's reachable-state matrix, one case per row, written out by hand. */
 const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipes-iterative',
+  'manager-recipes-iterative-setup-notice',
   'manager-recipes-iterative-enable-refused',
   'manager-recipes-iterative-chain-step-empty',
   'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-docs',
   'manager-recipe-edit-iterative-counters-empty',
   'manager-recipe-edit-iterative-counters-no-library',
   'manager-recipe-edit-iterative-counters-bounds',
@@ -415,6 +417,15 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-switch-out-deletes',
   'manager-crafting-settings-iterative-blocked',
   'manager-crafting-settings-iterative-narrow',
+  'manager-crafting-settings-iterative-multistep-off',
+]);
+
+/** The rows the smoke's iterative section also photographs, each under its own id (issue 3046). */
+const SMOKE_PAIRED_IDS = new Set([
+  'manager-recipes-iterative-setup-notice',
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-results',
+  'manager-crafting-settings-iterative-blocked',
 ]);
 
 /** Issue 3013's reachable-state matrix, one case per row, written out by hand. */
@@ -462,8 +473,9 @@ test('every iterative recipe matrix row has its own case, and no other case seed
   );
   for (const id of ITERATIVE_RECIPE_CASE_IDS) {
     const viewCase = byId.get(id);
-    assert.equal(viewCase.reaches, 'beyond', `${id} is beyond the smoke walk`);
-    assert.deepEqual(viewCase.smokeLabels, [], id);
+    const paired = SMOKE_PAIRED_IDS.has(id);
+    assert.equal(viewCase.reaches, paired ? 'window' : 'beyond', `${id} reaches as the smoke does`);
+    assert.deepEqual(viewCase.smokeLabels, paired ? [id] : [], id);
     assert.ok(viewCase.expectView && viewCase.expectSelector, `${id} states its view and state`);
   }
   const selectors = ITERATIVE_RECIPE_CASE_IDS.map((id) => byId.get(id).expectSelector);

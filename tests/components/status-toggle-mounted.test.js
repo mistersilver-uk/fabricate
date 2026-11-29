@@ -200,3 +200,58 @@ describe('the switch declares itself focused to Foundry, on the host that needs 
     assert.equal(label.textContent, 'Override?', 'the label displays the provided text');
   });
 });
+
+describe('the switch reads unavailable on the button host alone', () => {
+  it('draws the disabled face and aria-disabled, never a native disabled, and swallows the press', async () => {
+    const presses = [];
+    const target = await harness.mount({
+      as: 'button',
+      on: true,
+      ariaLabel: 'Locked',
+      unavailable: true,
+      onclick: () => {
+        presses.push('press');
+      },
+    });
+    const button = target.querySelector('button');
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
+    assert.equal(button.disabled, false, 'it keeps its tab stop');
+    assert.equal(emittedClasses(button), 'fabricate-toggle is-disabled is-on');
+    button.click();
+    assert.deepEqual(presses, [], 'the press is swallowed');
+  });
+
+  it('keeps the switch announcement under semantics="switch" and still swallows the press', async () => {
+    const presses = [];
+    const target = await harness.mount({
+      as: 'button',
+      semantics: 'switch',
+      on: false,
+      ariaLabel: 'Locked',
+      unavailable: true,
+      onclick: () => {
+        presses.push('press');
+      },
+    });
+    const button = target.querySelector('button');
+    assert.equal(button.getAttribute('role'), 'switch');
+    assert.equal(button.getAttribute('aria-checked'), 'false');
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
+    button.click();
+    assert.deepEqual(presses, []);
+  });
+
+  for (const host of ['indicator', 'checkbox']) {
+    it(`leaves the ${host} host as it was: no disabled face and no aria-disabled`, async () => {
+      const target = await harness.mount({
+        as: host,
+        on: true,
+        ariaLabel: 'Locked',
+        unavailable: true,
+      });
+      const root = target.querySelector(host === 'indicator' ? 'span[role="img"]' : 'label');
+      assert.ok(!root.classList.contains('is-disabled'), emittedClasses(root));
+      assert.equal(target.querySelectorAll('[aria-disabled]').length, 0);
+    });
+  }
+});

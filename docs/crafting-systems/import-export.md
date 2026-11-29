@@ -22,6 +22,7 @@ Fabricate saves all of a system's recipes together in a single write at the end 
 A system export carries every supported GM-authored record type for that system:
 
 - The crafting system itself: metadata, feature flags, components (with categories, tags, difficulty, and source-item references), essences, recipe-item definitions, tools, and item tags.
+  An Iterative system also carries its counters and actions.
 - Its recipes: identity, steps, ingredients (including grouped and alternative options), outputs, checks, tools, and outcomes.
 - Its gathering environments: identity, enabled state, selection and composition mode, scene gate, realm membership, biomes, danger, the manual include list and the automatic exclude and force lists, and local adjustments.
   An automatic environment's force list survives an export and import unchanged; a manual one is folded into its include list on the way in, because manual composition is that list and has no force add.
@@ -73,6 +74,18 @@ When you import a system you choose how to handle an existing system with the sa
 Copy mode regenerates the system, environment, and recipe identifiers while preserving realm, Gathering Task, event, and modifier identifiers, so the environment-to-library links keep working in the copy.
 Realm identifiers are deliberately left alone: realms are world-level and shared, and regenerating them would give the destination two records for one place and break every environment, party override and discovery flag that names it.
 Recipe book membership is carried across to the regenerated recipe identifiers, so every book in the copy still lists the same recipes.
+
+### Recipes in an Iterative system
+
+A recipe whose iterative setup is not finished cannot be enabled.
+When you import such a recipe into an Iterative system, Fabricate stores it disabled instead of refusing it, whatever its enabled switch said in the file.
+This holds whether the import creates the recipe or overwrites an existing one.
+A recipe refused for any other reason is still skipped and reported.
+Finish the recipe's setup, then enable it.
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#checking-a-recipe).
+
+An export written by a newer version of Fabricate, whose iterative counters and actions this version cannot read, is refused with a message that says so.
+Update Fabricate to import it.
 
 ### Essences and Tools on import
 

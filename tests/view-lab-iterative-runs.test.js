@@ -158,8 +158,10 @@ test('every iterative Journal case names a tabled state and the workpiece world'
   for (const viewCase of cases) {
     assert.equal(viewCase.query.iterative, 'workpiece', viewCase.id);
     assert.ok(Object.hasOwn(ITERATIVE_SCENARIOS, viewCase.query.journalCaseState), viewCase.id);
-    assert.equal(viewCase.reaches, 'beyond', viewCase.id);
-    assert.deepEqual(viewCase.smokeLabels, [], viewCase.id);
+    // The action cards are the one state the smoke's player also reaches (issue 3046).
+    const paired = viewCase.id === 'player-journal-iterative-cards';
+    assert.equal(viewCase.reaches, paired ? 'window' : 'beyond', viewCase.id);
+    assert.deepEqual(viewCase.smokeLabels, paired ? [viewCase.id] : [], viewCase.id);
   }
 });
 

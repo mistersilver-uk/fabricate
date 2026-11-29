@@ -20,7 +20,7 @@ Validates recipes against their resolution mode rules and resolves which result 
 Returns the resolution mode for a recipe (derived from its crafting system).
 
 **Returns:** `string`.
-One of "simple", "routedByIngredients", "routedByCheck", "progressive", or "alchemy".
+One of "simple", "routedByIngredients", "routedByCheck", "progressive", "alchemy", or "iterative".
 
 {: .note }
 > The legacy modes "mapped" and "tiered" are normalised on load.

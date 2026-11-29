@@ -740,7 +740,7 @@ Blind ingredient submission with signature matching and optional learn-on-craft 
 #### Iterative
 
 The resolution mode in which a player applies Crafting Actions that move a step's Counters until a success or failure rule holds.
-It persists but is not yet selectable, its recipe editor states each recipe as Needs iterative setup, N blocking or Ready, and its run starts through the versioned run start and moves one Iterative Attempt at a time.
+A GM selects it on Crafting Settings, its recipe editor states each recipe as Needs iterative setup, N blocking or Ready, and its run starts through the versioned run start and moves one Iterative Attempt at a time.
 
 [Notes](docs/domain/terms.md#iterative)
 
@@ -793,7 +793,7 @@ It is distinct from a client session, and an Iterative Attempt that is not a Cra
 
 #### Workpiece
 
-The player and GM copy word for an active iterative Crafting Run, with no record or persisted name of its own.
+The UI word for an active iterative Crafting Run, with no record or persisted name of its own.
 It is distinct from the alchemy **Workbench**.
 
 [Notes](docs/domain/terms.md#workpiece)
@@ -831,7 +831,7 @@ A **pure, derived/computed** system-wide validity report — NOT persisted, no n
 
 #### Recipe Activation Gate (`enableBlocked`)
 
-The single predicate answering whether ENABLING a recipe would be refused: the full completeness contract plus the alchemy signature scan, evaluated against a CLONE of the recipe carrying `enabled: true`.
+The single predicate answering whether ENABLING a recipe would be refused: the full completeness contract plus the alchemy signature scan and iterative readiness, evaluated against a CLONE of the recipe carrying `enabled: true`.
 
 [Notes](docs/domain/terms.md#recipe-activation-gate-enableblocked)
 

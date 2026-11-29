@@ -33,6 +33,8 @@ export const CLASS_A_LABELS = Object.freeze(
     'chat-craft-card-advantage-off',
     'fabricate-journal',
     'fabricate-journal-craft-detail',
+    'player-journal-iterative-cards',
+    'player-crafting-iterative-in-progress',
   ])
 );
 
@@ -61,6 +63,11 @@ export const CLASS_B_LABELS = Object.freeze(
     'interactables-manager-promote',
     'interactables-manager-empty',
     'manager-tool-stress-invalid-validation',
+    // A staged resolution mode and its dialog live in the manager's store (issue 3046).
+    'manager-crafting-settings-iterative-switch-in',
+    'manager-crafting-settings-iterative-multistep-disable-confirm',
+    'manager-crafting-settings-iterative-blocked',
+    'manager-crafting-settings-iterative-switch-out',
   ])
 );
 
@@ -182,6 +189,18 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'manager-import-folder-mapping',
   'manager-alchemy-settings',
   'manager-experimental-off',
+  // Issue 3046: a routed-by-check studio switched into Iterative, its library and its editors.
+  'manager-crafting-settings-iterative-switch-in',
+  'manager-crafting-settings-iterative',
+  'manager-recipes-iterative-setup-notice',
+  'manager-iterative-counters',
+  'manager-iterative-actions',
+  'manager-iterative-action-edit',
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-results',
+  'manager-crafting-settings-iterative-multistep-disable-confirm',
+  'manager-crafting-settings-iterative-blocked',
+  'manager-crafting-settings-iterative-switch-out',
   // ── phase-E: player apps + persisted-state craft/journal frames ─────
   'player-gathering-environments',
   'fabricate-app-shell',
@@ -249,6 +268,9 @@ export const SCREENSHOT_CAPTURE_ORDER = Object.freeze([
   'chat-craft-card-advantage-off',
   'fabricate-journal',
   'fabricate-journal-craft-detail',
+  // Issue 3046: the player's workpiece, after the iterative attempts.
+  'player-journal-iterative-cards',
+  'player-crafting-iterative-in-progress',
 ]);
 
 const CAPTURE_ORDER_INDEX = new Map(SCREENSHOT_CAPTURE_ORDER.map((label, index) => [label, index]));
@@ -357,6 +379,12 @@ const D0_SECTION_SPANS = [
     name: 'import-alchemy-experimental',
     from: 'manager-import-report',
     to: 'manager-experimental-off',
+  },
+  {
+    // The walk's last section, so it publishes the D0 milestone (issue 3046).
+    name: 'iterative',
+    from: 'manager-crafting-settings-iterative-switch-in',
+    to: 'manager-crafting-settings-iterative-switch-out',
   },
 ];
 

@@ -1337,7 +1337,13 @@ const POPOVER_CONTROLS = [
     styles: 'height: 24px',
   },
 ];
+const LOCKED_MULTI_STEP = '[data-feature-key="multiStepRecipes"]';
 const BASE_NON_VERB_CONTROLS = Object.freeze({
+  // The locked tile dims its glyph and name only, so the switch keeps its own disabled face.
+  'manager-system-edit-alchemy-locked': [
+    { selector: `${LOCKED_MULTI_STEP} .manager-feature-tile-head`, styles: 'opacity: 1' },
+    { selector: `${LOCKED_MULTI_STEP} .fabricate-toggle`, styles: 'opacity: 0.45' },
+  ],
   'manager-recipes-normal': [
     navGroupBox('.manager-nav-group:has(#manager-crafting-submenu)'),
     ...toolbarSelects('[data-recipe-category-filter]'),
@@ -1632,7 +1638,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
     { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-muted)' },
+    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
     // The selected published list row's accent edge and active fill (issue 2784).
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",

@@ -1,5 +1,6 @@
 manager-recipes-normal
 manager-recipes-iterative
+manager-recipes-iterative-setup-notice
 manager-recipes-iterative-enable-refused
 manager-recipes-iterative-chain-step-empty
 manager-recipes-blocked-enable-flash
@@ -36,10 +37,17 @@ manager-books-scrolls-item
 manager-books-scrolls-cap-filter-list
 manager-crafting-settings
 manager-crafting-settings-iterative-switch-in
+manager-crafting-settings-iterative-switch-in-docs
 manager-crafting-settings-iterative-switch-out
 manager-crafting-settings-iterative-switch-out-deletes
 manager-crafting-settings-iterative-blocked
 manager-crafting-settings-iterative-narrow
+manager-crafting-settings-iterative
+manager-crafting-settings-iterative-narrow-features
+manager-crafting-settings-iterative-check-missing
+manager-crafting-settings-iterative-multistep-off
+manager-crafting-settings-alchemy
+manager-crafting-settings-salvage-off
 manager-recipe-item-overview
 manager-recipe-item-save-failed
 manager-recipe-item-contents

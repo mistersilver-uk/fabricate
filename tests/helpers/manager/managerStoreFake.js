@@ -1037,6 +1037,8 @@ function createStore(calls = [], options = {}) {
     ...state,
     recipeRoster:
       options.recipeRoster ?? state.recipes.map(({ id, name, img }) => ({ id, name, img })),
+    // The roster's count of recipes needing iterative setup, which no search narrows (issue 3046).
+    iterativeSetupCount: options.iterativeSetupCount ?? 0,
   }));
 
   function applySelectedSystem(id) {

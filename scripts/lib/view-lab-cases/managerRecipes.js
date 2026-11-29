@@ -28,6 +28,31 @@ const CRAFTING_SETTINGS_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/crafting-settings\//,
 ]);
 const IRONWORKS = Object.freeze({ system: 'lab-ironworks', iterative: 'populated' });
+const FEATURES_SECTION = '[data-crafting-features-section]';
+const FEATURE_SWITCHES = Object.freeze(
+  ['multi-step-recipes', 'salvage', 'property-macros'].map(
+    (key) => `[data-crafting-feature-${key}]`
+  )
+);
+// The page's own sources and the switch and strip it composes.
+const CRAFTING_SETTINGS_PAGE_SOURCES = Object.freeze([
+  ...CRAFTING_SETTINGS_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/systemFeatureDefinitions\.js$/,
+  /^src\/ui\/svelte\/apps\/manager\/iterative\/RoutedCheckStrip\.svelte$/,
+]);
+
+/** Crafting Settings as saved, scrolled to `scrollTo`: no mode is staged. */
+const craftingSettingsAtRest = ({ scrollTo, steps = [], query, ...entry }) =>
+  managerCase({
+    reaches: 'beyond',
+    smokeLabels: [],
+    query,
+    steps: [...CRAFTING_SETTINGS_STEPS, ...steps, { selector: scrollTo, scroll: true }],
+    expectView: 'crafting-settings',
+    kinds: ['manager', 'crafting-settings'],
+    sourceMatches: CRAFTING_SETTINGS_PAGE_SOURCES,
+    ...entry,
+  });
 
 /** A staged switch on Crafting Settings: the `press`ed mode's card chosen, scrolled to `scrollTo`. */
 const craftingSettingsCase = ({ press, scrollTo = null, query = {}, ...entry }) =>
@@ -94,7 +119,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative',
     label: 'Manager — Recipes iterative status',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-ironworks', iterative: 'populated', iterativeRecipes: 'authoring' },
@@ -131,9 +156,28 @@ export const CASES = Object.freeze([
     ],
   }),
   managerCase({
+    id: 'manager-recipes-iterative-setup-notice',
+    label: 'Manager — Recipes iterative setup notice',
+    reaches: 'window',
+    smokeLabels: ['manager-recipes-iterative-setup-notice'],
+    // Ingot and Sword need setup, so the notice counts two recipes.
+    query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
+    steps: ['Crafting'],
+    expectView: 'recipes',
+    expectSelector: '.manager-recipe-notice [data-iterative-setup-notice]',
+    expectCenterHit: '.manager-recipe-notice [data-iterative-setup-notice]',
+    kinds: ['manager', 'recipes', 'iterative'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeBrowserLabels\.js$/,
+      /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,
+      /^src\/ui\/svelte\/stores\/adminRecipeRowProjection\.js$/,
+    ],
+  }),
+  managerCase({
     id: 'manager-recipes-iterative-enable-refused',
     label: 'Manager — Recipes iterative enable refused, setup not ready',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     // Bent Nail is off with two blocking iterative issues, so its switch refuses.
@@ -159,7 +203,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative-chain-step-empty',
     label: 'Manager — Recipes inspector on an iterative step with no result set',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-ironworks', iterative: 'populated', iterativeRecipes: 'chain' },
@@ -946,7 +990,21 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     position: { width: 1280, height: 1000 },
     press: 'iterative',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-switch-in'],
     expectSelector: '[data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]',
+    expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
+  }),
+  // The documentation's twin of the window case above: the same state, as a frame the docs may show.
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-in-docs',
+    label: 'Manager — Crafting settings, switching into Iterative (documentation frame)',
+    query: { system: 'lab-herbalism' },
+    position: { width: 1280, height: 1000 },
+    press: 'iterative',
+    expectSelector:
+      '[data-crafting-mode-change="into"]:has([data-crafting-mode-change-row="next"])' +
+      ' [data-crafting-mode-change-apply]',
     expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
   }),
   craftingSettingsCase({
@@ -954,6 +1012,8 @@ export const CASES = Object.freeze([
     label: 'Manager — Crafting settings, switching out of Iterative',
     query: IRONWORKS,
     press: 'simple',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-switch-out'],
     expectSelector:
       '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"].is-success',
   }),
@@ -973,6 +1033,8 @@ export const CASES = Object.freeze([
     // Tall enough to hold the blocked cards and the warning's Save in one frame.
     position: { width: 1280, height: 1000 },
     press: 'simple',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-blocked'],
     expectSelector: '[data-crafting-mode-change-blocked]',
     expectCenterHit: '[data-crafting-resolution-mode-option="simple"] [data-crafting-mode-blocked]',
   }),
@@ -996,6 +1058,63 @@ export const CASES = Object.freeze([
       '[data-crafting-resolution-mode-option="iterative"]',
       '[data-crafting-mode-change-apply]',
     ],
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative',
+    label: 'Manager — Crafting settings, iterative: lede, crafting check and features',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative'],
+    query: IRONWORKS,
+    // Tall enough to hold the check and the three switches in one frame.
+    position: { width: 1280, height: 1000 },
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '[data-crafting-check-section] [data-iterative-check-facts]',
+    expectCenterHit: ['[data-crafting-open-checks]', ...FEATURE_SWITCHES],
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-narrow-features',
+    label: 'Manager — Crafting settings, iterative check and features at 880px',
+    query: IRONWORKS,
+    position: { width: 880, height: 1000 },
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '[data-crafting-features-section] [data-crafting-feature-property-macros]',
+    expectContained: ['[data-crafting-open-checks]', ...FEATURE_SWITCHES].map((target) => ({
+      container: '.manager-crafting-settings-main',
+      target,
+    })),
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-check-missing',
+    label: 'Manager — Crafting settings, iterative with no crafting check set up',
+    query: { system: 'lab-ironworks', iterative: 'noCheck' },
+    scrollTo: '[data-crafting-check-section]',
+    expectSelector: '[data-crafting-check-section] [data-crafting-check-missing]',
+    expectCenterHit: '[data-crafting-open-checks]',
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-multistep-off',
+    label: 'Manager — Crafting settings, iterative with multi-step recipes off',
+    query: { ...IRONWORKS, iterativeRecipes: 'multiStepOff' },
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '[data-crafting-feature-multi-step-recipes][aria-pressed="false"]',
+    expectCenterHit: '[data-crafting-feature-multi-step-recipes]',
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-alchemy',
+    label: 'Manager — Crafting settings, alchemy: multi-step locked off',
+    query: { system: 'lab-alchemy' },
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '[data-crafting-feature-multi-step-recipes][aria-disabled="true"]',
+    expectCenterHit: '[data-crafting-feature-multi-step-recipes]',
+  }),
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-salvage-off',
+    label: 'Manager — Crafting settings, salvage turned off in Features',
+    query: { system: 'lab-herbalism' },
+    steps: [{ selector: '[data-crafting-feature-salvage]' }],
+    scrollTo: '[data-crafting-salvage-section]',
+    expectSelector: '[data-crafting-salvage-section] [data-crafting-salvage-off]',
+    expectCenterHit: '[data-crafting-salvage-off]',
   }),
   managerCase({
     id: 'manager-recipe-item-overview',

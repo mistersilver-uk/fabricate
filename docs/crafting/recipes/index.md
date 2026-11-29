@@ -194,6 +194,7 @@ The roll-budget strip in the Results tab says so, and a stage has no **or…** c
 > An older version expects every result to name a component, so a recipe carrying any of them fails its validation there and cannot be crafted until you remove that result.
 > An older version also ignores a craft's record of a reward still waiting for the player's choice, so that reward can no longer be claimed.
 > Back up your world before moving it to an older version, and settle any waiting rewards first.
+> An older version also does not know [Iterative mode]({% link crafting/recipes/iterative.md %}#moving-a-world-back-to-an-older-version), so switch any Iterative system out of it first.
 
 ## Enabling and Disabling Recipes
 
@@ -275,8 +276,13 @@ The resolution mode determines how ingredients map to results:
 | [Routed by check]({% link crafting/recipes/routed.md %})               | 1+   | 1+            | **Yes**        | A skill-check outcome selects the result                    |
 | [Progressive]({% link crafting/recipes/progressive.md %})              | 1    | 1 (ordered)   | **Yes**        | Skill check value "buys" results in order                   |
 | [Alchemy]({% link crafting/recipes/alchemy.md %})                      | 1    | 1+            | Set by check mode | Players experiment with ingredients. Recipe names are hidden |
+| [Iterative]({% link crafting/recipes/iterative.md %})                  | 1 per step | 1+      | Optional, per action | Crafters work a piece over many sessions, and counters decide when it is finished |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+You choose the mode on **Crafting** > **Settings**, where pressing a mode stages it and a warning states what the switch will keep, mark, drop and delete before you save it.
+See [Crafting Settings]({% link crafting/settings.md %}#recipe-resolution-mode).
+Iterative mode is the one mode that adds Counters and Actions to the Crafting menu, because its recipes are worked over many sessions.
 
 ## Multi-Step Recipes
 

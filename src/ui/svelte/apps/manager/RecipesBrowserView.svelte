@@ -39,6 +39,11 @@
     deriveRecipeIo,
   } from '../../../model/recipeBrowserModel.js';
   import { statusPills } from './recipes/recipeStatusPills.js';
+  import {
+    filterChipLabel,
+    iterativeSetupNotice,
+    sortLabelOf,
+  } from './recipes/recipeBrowserLabels.js';
   import IconButton from '../../components/IconButton.svelte';
   import Notice from '../../components/Notice.svelte';
   import SearchField from '../../components/SearchField.svelte';
@@ -53,6 +58,7 @@
     selectedSystemId = '',
     showRecipeCategories = false,
     resolutionMode = 'simple',
+    iterativeSetupCount = 0,
     // The system's crafting-check evaluation, which names the check sort key with no rows.
     checkEvaluation = null,
     onSearchChange = () => {},
@@ -198,33 +204,18 @@
     { value: 'locked', label: text('FABRICATE.Admin.Manager.Recipe.LockedLabel', 'Locked') },
   ]);
 
-  const SORT_LABELS = {
-    name: ['FABRICATE.Admin.Manager.Recipe.SortName', 'Name'],
-    attention: ['FABRICATE.Admin.Manager.Recipe.SortAttention', 'Needs attention'],
-    ingredients: ['FABRICATE.Admin.Manager.Recipe.SortIngredients', 'Ingredients'],
-    results: ['FABRICATE.Admin.Manager.Recipe.SortResults', 'Results'],
-  };
-
-  const FILTER_CHIP_LABELS = {
-    status: ['FABRICATE.Admin.Manager.Recipe.ChipStatus', 'Status: {value}'],
-    lock: ['FABRICATE.Admin.Manager.Recipe.ChipLock', 'Lock: {value}'],
-    category: ['FABRICATE.Admin.Manager.Recipe.ChipCategory', 'Category: {value}'],
-    search: ['FABRICATE.Admin.Manager.Recipe.ChipSearch', 'Search: {value}'],
-  };
-
   function sortLabel(key) {
     // A roll-under or character-value check sorts by its Target, never a DC (issue 2005).
     if (key === 'dc') return recipeCheckSortLabel(recipes, text, checkEvaluation);
-    const [labelKey, fallback] = SORT_LABELS[key] || SORT_LABELS.name;
-    return text(labelKey, fallback);
+    return sortLabelOf(key, text);
   }
 
-  function chipLabel(chip) {
-    const [labelKey, fallback] = FILTER_CHIP_LABELS[chip.id];
-    const value =
-      chip.id === 'category' ? getRecipeCategoryLabel(chip.value, localize) : chip.value;
-    return format(labelKey, fallback, { value });
-  }
+  const chipLabel = (chip) => filterChipLabel(chip, format, categoryLabel);
+
+  // Counted over the system's roster by the store, so a search does not shrink it.
+  const setupNotice = $derived(
+    resolutionMode === 'iterative' ? iterativeSetupNotice(iterativeSetupCount, text, format) : null
+  );
 
   function clearChip(chipId) {
     if (chipId === 'status') ui.statusFilter = 'all';
@@ -360,6 +351,15 @@
         />
       {/if}
     {/key}
+    {#if setupNotice}
+      <Notice
+        tone="warning"
+        icon="fas fa-flag"
+        title={setupNotice.title}
+        detail={setupNotice.detail}
+        data-iterative-setup-notice=""
+      />
+    {/if}
   </div>
 
   <!-- `tabindex="-1"` makes this landmark a FOCUS TARGET without making it a tab stop (issue

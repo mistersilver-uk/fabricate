@@ -470,6 +470,7 @@ describe('what the published ToggleCard refuses', () => {
     'toggleLabel',
     'toggleTitle',
     'disabled',
+    'unavailable',
     'section',
     'field',
     'subDataAttr',
