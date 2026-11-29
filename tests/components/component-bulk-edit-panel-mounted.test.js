@@ -32,6 +32,8 @@ const panel = createMountedComponentHarness({
     // The add-new essence offer projection (issue 1036).
     'src/ui/model/essenceValidation.js',
     'src/utils/scalars.js',
+    // The impact note's copy builder (issue 3070).
+    'src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js',
   ],
   compiledModules: [
     'src/ui/svelte/components/Chip.svelte',
