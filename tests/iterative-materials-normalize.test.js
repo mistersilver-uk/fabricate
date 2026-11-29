@@ -153,6 +153,23 @@ describe('a material or option that does not parse', () => {
     ]);
   });
 
+  it('normalizes the parsing options of a material that is itself kept as authored', () => {
+    const authored = [fuel([{ ...coal(), junk: 1, quantity: undefined }, coin()], 'Fuel')];
+    assert.deepEqual(normalizedMaterials(authored), [
+      fuel([coal({ quantity: 1 }), coin()], 'Fuel'),
+    ]);
+  });
+
+  it('raises iterativeInvalidEntry for an infinite amount, never a finite one', () => {
+    const infinite = coin({ match: { type: 'currency', unit: 'gp', amount: Infinity } });
+    const authored = [fuel([infinite])];
+    assert.deepEqual(
+      actionEntryFaults({ materials: authored }).map(({ kind, fault }) => [kind, fault]),
+      [['materialOption', 'amount']]
+    );
+    assert.ok(actionCodes(authored).includes('iterativeInvalidEntry'));
+  });
+
   it('keeps the 33rd material with its known keys and raises iterativeInvalidEntry', () => {
     const many = Array.from({ length: ACTION_MATERIAL_LIMIT + 1 }, (_, n) =>
       fuel([coal()], `m${n}`)

@@ -1159,4 +1159,12 @@ describe('Action Materials', () => {
     ]);
     assert.deepEqual(issues, []);
   });
+
+  it('leaves a material or option with a malformed id to iterativeInvalidEntry alone', () => {
+    const issues = materialIssues([
+      { id: 'Bad id', options: [componentOption('ghost')] },
+      { id: 'fuel', options: [{ ...componentOption('ghost'), id: 'Bad id' }] },
+    ]);
+    assert.deepEqual(issues, []);
+  });
 });

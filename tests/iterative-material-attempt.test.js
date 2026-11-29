@@ -629,3 +629,158 @@ describe('the recovery panel', () => {
     assert.ok(SAFE_EXECUTION_EFFECT_KINDS.has('finalizeIterativeStep'));
   });
 });
+
+describe('what the journal records of a material attempt', () => {
+  it('plans the Item refs and spend it applies, and keeps their confirmed receipts', async () => {
+    const world = await materialWorld({
+      materials: [
+        { id: 'fuel', options: [coal()] },
+        { id: 'fee', options: [silver()] },
+      ],
+      currency: true,
+    });
+    assert.equal((await world.take('rest')).success, true);
+    const [consume, spend] = world.run().executionJournal.effects;
+    assert.deepEqual(consume.planned, [
+      {
+        actorUuid: 'Actor.smith',
+        itemUuid: 'Actor.smith.Item.coal-0',
+        quantity: 1,
+        ingredient: {
+          match: { type: 'component', componentId: 'coal' },
+          componentId: 'coal',
+          quantity: 1,
+        },
+      },
+    ]);
+    assert.deepEqual(consume.receipt, {
+      items: [
+        {
+          actorUuid: 'Actor.smith',
+          itemUuid: 'Actor.smith.Item.coal-0',
+          name: 'coal',
+          img: 'icons/commodities/metal/ingot-iron.webp',
+          quantity: 1,
+        },
+      ],
+    });
+    const planned = [
+      {
+        unit: 'sp',
+        amount: 2,
+        ingredient: { match: { type: 'currency', unit: 'sp', amount: 2 }, quantity: 1 },
+      },
+    ];
+    assert.deepEqual(spend.planned, planned);
+    assert.deepEqual(spend.receipt.settledSpends, planned, 'the receipt confirms the whole plan');
+    assert.equal(spend.receipt.valid, true);
+  });
+});
+
+describe('what a refusing material reports it holds', () => {
+  it('names what the sources hold toward a short component option', async () => {
+    const world = await materialWorld({
+      materials: [{ id: 'fuel', options: [coal('coal', 2)] }],
+      stocks: { coal: 1 },
+    });
+    const reply = await unchangedBy(world, () => world.take('rest'));
+    assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
+    assert.deepEqual(reply.detail, { materialId: 'fuel', held: [{ optionId: 'coal', held: 1 }] });
+  });
+
+  it('judges each option of a vetoed currency material after the earlier picks', async () => {
+    const world = await materialWorld({
+      materials: [
+        { id: 'fuel', options: [coal()] },
+        { id: 'toll', options: [coal('burn'), silver()] },
+      ],
+      stocks: { coal: 1 },
+      currency: true,
+    });
+    world.engine.actorPropertyCoinSpender.check = () => ({ valid: false, message: 'Vetoed.' });
+    const payload = { materialChoices: [{ materialId: 'toll', optionId: 'silver' }] };
+    const reply = await unchangedBy(world, () => world.take('rest', { payload }));
+    assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
+    assert.deepEqual(reply.detail, {
+      materialId: 'toll',
+      held: [
+        { optionId: 'burn', held: 0 },
+        { optionId: 'silver', held: 2 },
+      ],
+    });
+  });
+});
+
+describe('the currency gates before any write', () => {
+  it('refuses a purse short of every currency material together, whatever the spender reads', async () => {
+    const world = await materialWorld({
+      materials: [
+        { id: 'fee', options: [silver('silver', 6)] },
+        { id: 'toll', options: [silver('silver', 6)] },
+      ],
+      currency: true,
+    });
+    world.engine.actorPropertyCoinSpender.check = () => ({ valid: true });
+    const reply = await unchangedBy(world, () => world.take('rest'));
+    assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
+    assert.equal(reply.detail.materialId, 'toll');
+  });
+});
+
+describe('a currency spend that is not confirmed in full', () => {
+  /** A world whose spend answers `settle(spends)` instead of writing the purse. */
+  async function spendingWorld(settle) {
+    const world = await materialWorld({
+      materials: [{ id: 'fee', options: [silver()] }],
+      currency: true,
+    });
+    world.engine._spendCraftCurrencyVersioned = async (_actor, _recipe, spends) => settle(spends);
+    return world;
+  }
+
+  it('never commits over a valid settlement that settled less than the plan', async () => {
+    const world = await spendingWorld(() => ({
+      valid: true,
+      groups: [{ attempted: true, settled: false }],
+      settledSpends: [],
+    }));
+    const logged = world.stepState().log.length;
+    const reply = await world.take('rest');
+    assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
+    assert.equal(world.run().executionJournal.status, 'recoveryRequired');
+    assert.equal(world.stepState().log.length, logged, 'the attempt was not recorded');
+  });
+
+  it('never commits over a settlement that covers the plan but is not valid', async () => {
+    const world = await spendingWorld((spends) => ({
+      valid: false,
+      message: 'Half spent.',
+      groups: [],
+      settledSpends: spends,
+    }));
+    const logged = world.stepState().log.length;
+    const reply = await world.take('rest');
+    assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
+    assert.equal(world.run().executionJournal.status, 'recoveryRequired');
+    assert.equal(world.stepState().log.length, logged, 'the attempt was not recorded');
+  });
+
+  it('answers material-short when every group was unattempted or wrote nothing', async () => {
+    const world = await materialWorld({
+      materials: [
+        { id: 'fee', options: [silver('silver', 2)] },
+        { id: 'tithe', options: [silver('shard', 2, 'shard')] },
+      ],
+      currency: true,
+      currencyUnits: TWO_TERMINAL_CURRENCY_UNITS,
+      purse: { gp: 1, sp: 0, gem: 1, shard: 0 },
+    });
+    world.actor.update = async () => undefined;
+    const before = { progress: progress(world), holdings: world.holdings() };
+    const reply = await world.take('rest');
+    assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
+    assert.deepEqual(progress(world), before.progress);
+    assert.deepEqual(world.holdings(), before.holdings);
+    assert.equal(world.run().executionJournal, null, 'the plan was discarded');
+  });
+});

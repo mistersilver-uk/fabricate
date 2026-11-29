@@ -65,10 +65,15 @@ test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund d
   assert.equal(vetoed.wroteNothing, true);
   assert.match(vetoed.message, /accepted no change when spending 2 sp/);
 
+  answer = null;
+  const nulled = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(nulled.valid, false, 'a null answer wrote nothing, as an undefined one did');
+  assert.equal(nulled.wroteNothing, true);
+
   const short = await spender.spend(actor, { unit: { id: 'gp' }, amount: 5 }, { profile });
   assert.equal(short.valid, false);
   assert.equal(short.wroteNothing, true, 'a refused spend never writes');
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
 });
 
 test('ActorInventoryCoinSpender.check reports affordability and missing adapter', () => {

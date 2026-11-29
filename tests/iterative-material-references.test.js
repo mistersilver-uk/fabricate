@@ -61,6 +61,28 @@ describe('rewriteIterativeMaterialReferences', () => {
     assert.deepEqual(optionsOf(sys), [part('ingot', 'ore'), coin('ore')]);
   });
 
+  it('reaches every option of every material of every action', () => {
+    const sys = system();
+    sys.iterative.actions.push({
+      id: 'quench',
+      label: 'Quench',
+      materials: [
+        { id: 'water', options: [part('ore', 'well')] },
+        { id: 'brine', options: [coin('ore'), part('ore', 'salt'), part('ore', 'sea')] },
+      ],
+    });
+    rewriteIterativeMaterialReferences(sys, keyedRemapper({ ore: 'ingot' }));
+    const moved = sys.iterative.actions.flatMap((action) =>
+      action.materials.flatMap((material) =>
+        material.options.filter((option) => option.match.type === 'component')
+      )
+    );
+    assert.deepEqual(
+      moved.map((option) => option.match.componentId),
+      ['ingot', 'ingot', 'ingot', 'ingot']
+    );
+  });
+
   it('leaves a library newer than this build verbatim', () => {
     const sys = system({ version: 3 });
     const before = structuredClone(sys.iterative);
@@ -83,6 +105,27 @@ describe('the import report', () => {
         referenceValue: 'ore',
         disposition: 'reported',
       },
+    ]);
+  });
+
+  it('reports each dangling option of each material of each action, and never an empty id', () => {
+    const sys = system({ componentIds: ['ingot'] });
+    sys.iterative.actions.push({
+      id: 'quench',
+      label: 'Quench',
+      materials: [
+        { id: 'water', options: [part('well', 'well'), part('', 'blank')] },
+        { id: 'brine', options: [part('ingot', 'salt'), part('sea', 'sea')] },
+      ],
+    });
+    const pushed = [];
+    reportIterativeMaterialReferences(sys, new Set(['ingot']), (...args) => {
+      pushed.push(args);
+    });
+    assert.deepEqual(pushed, [
+      ['componentLink', 'action', { id: 'ore', name: 'Smelt' }, 'ore'],
+      ['componentLink', 'action', { id: 'quench', name: 'Quench' }, 'well'],
+      ['componentLink', 'action', { id: 'quench', name: 'Quench' }, 'sea'],
     ]);
   });
 

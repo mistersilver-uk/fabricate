@@ -115,6 +115,21 @@ describe('the precedence, material by material in authored order', () => {
       },
     ],
     [
+      'a short material reports an option naming nothing as held 0, never asking the sources',
+      undefined,
+      { covered: ['lime'], unavailable: ['charcoal'], held: { coal: 2, charcoal: 9 } },
+      {
+        reason: 'material-short',
+        detail: {
+          materialId: 'fuel',
+          held: [
+            { optionId: 'coal', held: 2 },
+            { optionId: 'charcoal', held: 0 },
+          ],
+        },
+      },
+    ],
+    [
       'a short pick while another option covers refuses material-choice-invalid',
       [{ materialId: 'fuel', optionId: 'charcoal' }],
       { covered: ['coal', 'lime'] },
