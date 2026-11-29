@@ -9,7 +9,10 @@ import { esc } from '../../presenters/htmlEscape.js';
 export const isMultiStepRecipe = (recipe) =>
   Array.isArray(recipe?.steps) && recipe.steps.length > 1;
 
-/** A row's summary-tier `explicitStepCount`, else a model's own `steps`. */
+/**
+ * A projected row's summary-tier `explicitStepCount`, which spares building its detail tier
+ * (`adminRecipeRowProjection.js`), else a model's own `steps`.
+ */
 const explicitStepCount = (recipe) => {
   if (Number.isInteger(recipe?.explicitStepCount)) return recipe.explicitStepCount;
   return Array.isArray(recipe?.steps) ? recipe.steps.length : 0;
