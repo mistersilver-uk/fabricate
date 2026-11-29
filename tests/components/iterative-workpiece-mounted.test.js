@@ -704,7 +704,7 @@ describe('The Workpiece materials (issue 3070)', () => {
     assert.ok(all(fuel(root), '[role="radio"]').every((option) => option.disabled));
   });
 
-  it('draws a currency option held once while affordable, and disabled when not', async () => {
+  it('draws a currency option held once while affordable, and refused short when not', async () => {
     const run = materialRun('iterative-cards', 'materials');
     const stoke = run.iterative.cards.find((entry) => entry.actionId === 'stoke');
     const gold = {
@@ -737,6 +737,7 @@ describe('The Workpiece materials (issue 3070)', () => {
     const poor = await mount(run);
     const unaffordable = radio(poor, 'gold');
     assert.equal(unaffordable.disabled, true);
+    assert.ok(unaffordable.classList.contains('is-short'), 'a refused short option keeps its face');
     assert.equal(unaffordable.getAttribute('title'), K('Material.NotEnough'));
     assert.equal(
       query(unaffordable, '.fab-choice-option-reading').textContent,

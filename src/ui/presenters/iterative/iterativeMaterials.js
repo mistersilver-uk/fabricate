@@ -103,8 +103,14 @@ export function materialNeeds(material, { heldOf, actor, key, localize }) {
   });
 }
 
-/** A one-option material as its chip reads: "{component} ×{quantity} · {n} held", or the amount. */
+/**
+ * A one-option material as its chip reads: "{component} ×{quantity} · {n} held", or the amount.
+ * An option the system lacks reads its label alone, never short, since none can be fetched.
+ */
 function chipOf(material, option, { judge, others, localize }) {
+  if (!judge.available(option)) {
+    return { id: material.id, label: option.label, short: false, selectedId: '' };
+  }
   const covered = judge.cover(material, option, others).covers;
   const label = isCurrency(option)
     ? option.label

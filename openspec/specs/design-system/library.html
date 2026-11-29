@@ -9774,7 +9774,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>SlotTile:</b> <b>label</b> · <b>ariaLabel</b> · <b>art</b> / <b>icon</b> (the open face defaults to the empty ring <code>fa-regular fa-circle</code>) / <b>tint</b> · <b>state</b> met | partial | short | open · <b>pip</b> caller-formatted · <b>pipKind</b> ratio | candidate · <b>affordance</b> · <b>interactive</b> · <b>pressed</b> · <b>disabled</b> · <b>onActivate</b></li>
         <li><b>ChoiceOptionList:</b> <b>slotId</b> · <b>options</b> each <code>{id, label, art?, icon?, tint?, needed?, disabled?, reason?}</code> · <b>needed</b> the slot-level amount · <b>selectedId</b> · <b>held</b> (id) → count · <b>claimed</b> (id) → count · <b>onChoose</b> (slotId, id, how) &mdash; <code>how</code> is <code>{via: 'arrow'}</code> for an arrow, Home or End, so <code>SlotRow</code> keeps its list open and closes it onto the slot&rsquo;s tile only on activation · <b>label</b> the kicker that also names the group · <b>ariaLabel</b>, default <code>''</code>, which names the group without drawing the kicker, <code>label</code> naming it when absent · <b>summary</b> · <b>candidateReading</b> ({option, held, claimed, spare, needed})
           · <b>emptyText</b> · <b>class</b> plus a rest spread on the root for a caller&rsquo;s hooks.
-          <b>disabled</b> on an option is the caller&rsquo;s own refusal, such as a pending command.</li>
+          <b>disabled</b> on an option is the caller&rsquo;s own refusal, such as a pending command or a material its stock cannot cover; a refused short option keeps the short face.</li>
       </ul>
       </div>
     </div>

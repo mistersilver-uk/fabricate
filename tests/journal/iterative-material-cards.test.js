@@ -196,6 +196,16 @@ describe('a material with one option is a chip', () => {
     assert.equal(views([BED], judgeOf({ charcoal: 0 }))[0].short, true);
   });
 
+  test('a component the system lacks reads its label alone, never short', () => {
+    const judge = materialJudge(
+      { held: () => 0, affords: () => true },
+      { ...BASIS, componentIds: new Set(['coal']) }
+    );
+    assert.deepEqual(views([BED], judge), [
+      { id: 'bed', label: 'charcoal ×1', short: false, selectedId: '' },
+    ]);
+  });
+
   test('a currency chip reads its amount alone', () => {
     const [fee] = views([{ id: 'fee', options: [coins('gold', 5)] }], judgeOf({}, 5));
     assert.equal(fee.label, '5 Gold');
