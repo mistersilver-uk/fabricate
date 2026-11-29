@@ -624,3 +624,61 @@ test('a stack-quantity path refusal is definite and dispatches nothing, not even
   );
   assert.deepEqual(actor.calls, [], 'no create and no update was dispatched');
 });
+
+test('a folded create that lands short records one receipt at the observed delta, then throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const createDocuments = actor.createEmbeddedDocuments.bind(actor);
+  actor.createEmbeddedDocuments = async (...args) =>
+    (await createDocuments(...args)).map((item) => {
+      item.system = { ...item.system, quantity: 4 };
+      item._source.system.quantity = 4;
+      return item;
+    });
+
+  await assert.rejects(
+    create(actor, system, [row(REGISTERED_COMPONENT.id, 2, 'row-0'), row(REGISTERED_COMPONENT.id, 3, 'row-1')]),
+    (error) =>
+      error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
+      error.receipts.map((entry) => `${entry.resultRowId}:${entry.quantity}`).join(',') === 'row-0:4'
+  );
+});
+
+test('two components resolving to one source item never fold onto one new item', async () => {
+  // A second component that names REGISTERED_COMPONENT's source item as an alias, its own
+  // registered source unresolvable, so its award is the component itself.
+  const twin = {
+    ...REGISTERED_COMPONENT,
+    id: 'comp-twin',
+    name: 'Twin Hide',
+    registeredItemUuid: 'Item.twin-missing',
+    aliasItemUuids: [REGISTERED_SOURCE_ITEM.uuid],
+  };
+  const system = { ...batchSystem(), components: [...batchSystem().components, twin] };
+  sourcesResolve();
+  const actor = capturingActor();
+
+  const receipts = await create(actor, system, [row(REGISTERED_COMPONENT.id, 3, 'hide'), row(twin.id, 2, 'twin')]);
+
+  assert.deepEqual(actor.calls.map((call) => [call.call, call.count]), [['create', 2]]);
+  assert.notEqual(receipts[0].itemUuid, receipts[1].itemUuid);
+});
+
+test('a vetoed stack update records no receipt and throws uncertain', async () => {
+  const system = batchSystem();
+  sourcesResolve();
+  const actor = capturingActor();
+  const stack = ownedStack(actor, 5);
+  actor.items.push(stack);
+  actor.updateEmbeddedDocuments = async () => [];
+
+  await assert.rejects(
+    create(actor, system, [row(REGISTERED_COMPONENT.id, 2, 'hide')]),
+    (error) =>
+      error.code === 'HISTORY_EFFECT_UNCERTAIN' &&
+      /did not acknowledge/.test(error.cause?.message) &&
+      error.receipts.length === 0
+  );
+  assert.equal(stack._source.system.quantity, 5);
+});
