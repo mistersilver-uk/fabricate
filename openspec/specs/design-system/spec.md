@@ -2437,7 +2437,7 @@ On the RESULT side the bundle is not always exclusive — its award strategy sta
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
 `<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.
-`<ListRow>` takes `asideControls`, under which the aside's own controls sit above the open control and take their own clicks while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.
+`<ListRow>` takes `asideControls`, under which the aside's own controls, and the whole box of a `radiogroup`, sit above the open control and take their own clicks, so a click between two radios presses neither, while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
 In an ingredient set it is the crafter deciding what to spend.
 In a result set it is the REWARD being selected — by the player, or by the roll, as the requirement "A result-side choice group states who chooses and how many it awards" specifies.

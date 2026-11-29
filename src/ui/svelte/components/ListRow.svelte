@@ -13,8 +13,9 @@
      button, else on the root, and `busy` swaps the mark or `leading` for a spinner (issue 2851).
      `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
      keeps the button's description while Foundry's tooltip rewrites it (issue 3013).
-     `asideControls` lifts the aside's own controls above the open control, so they take their own
-     clicks while its other content still opens the row (issue 3070); unpublished. -->
+     `asideControls` lifts the aside's own controls, and the whole box of a radiogroup, above the
+     open control, so a click between two radios presses neither while the rest of the aside still
+     opens the row (issue 3070); unpublished. -->
 <script>
   import { getContext } from 'svelte';
 

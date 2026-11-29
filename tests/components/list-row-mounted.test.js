@@ -703,14 +703,14 @@ describe('ListRow asideControls (issue 3070)', () => {
   const ASIDE = '.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside';
   const layer = (rule) => Number(rule.get('z-index'));
 
-  it('lifts the aside’s own controls above the overlay, and leaves its other content beneath', () => {
+  it('lifts the aside’s controls and a radiogroup’s whole box above the overlay, and leaves the rest beneath', () => {
     const overlay = declarationsFor('.fabricate-list-row > button.fabricate-list-row-open::after');
     const aside = declarationsFor(ASIDE);
     const controls = declarationsFor(`${ASIDE} button`);
     assert.equal(aside.get('z-index'), 'auto', 'the aside is no stacking context of its own');
     assert.equal(controls.get('position'), 'relative');
     assert.ok(layer(controls) > layer(overlay), 'a radio in the aside takes its own click');
-    for (const control of ['input', 'select', 'a[href]']) {
+    for (const control of ['input', 'a[href]', "[role='radiogroup']"]) {
       assert.deepEqual(declarationsFor(`${ASIDE} ${control}`), controls, control);
     }
     assert.equal(controls.get('pointer-events'), 'auto');

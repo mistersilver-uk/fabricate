@@ -372,6 +372,8 @@ export const CASES = Object.freeze([
     query: workpiece('cards', { iterative: 'materials' }),
     steps: [toStoke, { selector: `${FUEL} [data-choice-id="charcoal"]` }],
     expectSelector: `${FUEL} [data-choice-id="charcoal"][aria-checked="true"]`,
+    // The group's centre falls between its two options, where a click must open nothing.
+    expectCenterHit: `${FUEL} [role="radiogroup"]`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-short',
