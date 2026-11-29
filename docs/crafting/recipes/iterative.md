@@ -43,7 +43,7 @@ Nothing is written until you press the warning's Save button, which reads **Swit
 Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
 
 If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
-Turning a feature on or off on the same page does not ask, and keeps your selection.
+Turning a feature on or off on the same page keeps your selection and does not ask whether to save it.
 
 When the switch into Iterative mode succeeds, Fabricate opens **Counters**, because counters are the first thing a new Iterative system needs.
 
@@ -82,11 +82,11 @@ Its rows report:
 A recipe is deleted only when its shape cannot fit the new mode.
 Simple and Progressive keep one ingredient set and one result set with no steps, so a recipe with steps, or with several ingredient sets or success result sets, is deleted when you switch to either.
 Alchemy has no steps, so a recipe with more than one step is deleted when you switch to it.
-When a recipe would be deleted, the Save button turns red and lists each recipe by name.
+When a recipe would be deleted, the Save button turns red and the warning lists each recipe by name.
 
 {% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
 
-Switching into Alchemy also turns Multi-step recipes off, and the warning says so.
+Switching into Alchemy also turns Multi-step recipes off when they are on, and the warning says so.
 The switch stays off if you later leave Alchemy.
 
 ### When Workpieces Are in Progress
@@ -195,7 +195,7 @@ Add the counters the recipe uses, and give each a **Start** value, a **Min**, a 
 The max and the target are optional.
 A start can be a number, or a formula whose dice roll once, when the step starts.
 **Player sees** hides a counter from players.
-A recipe needs at least one counter, and **Add all** adds every counter in the system.
+A recipe needs at least one counter, and **Add all {count} counters** adds every counter in the system that the recipe does not use yet.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
 
@@ -245,7 +245,8 @@ A recipe in an Iterative system carries one of three statuses in the recipe edit
 
 - **Needs iterative setup** means the recipe has no counters, or a step has no success rule.
 - **N blocking** means the recipe has issues that stop it being started.
-- **Ready** means the recipe can be started.
+- **Ready** means the iterative setup is finished and the recipe can be started.
+  It is not shown while another gap, such as a missing ingredient set, still stops the recipe being enabled.
 
 The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
@@ -297,7 +298,7 @@ The **Journal** opens the workpiece.
 
 Choosing an action saves it before anything changes, and the GM's client applies it.
 The result appears above the workpiece, naming the session, the action and the check outcome.
-Each later step starts from a **Start step** button, which takes that step's inputs.
+Each later step starts from a **Start step N** button, where N is the step number, which takes that step's inputs.
 
 A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
 Whether cancelling returns the inputs taken depends on the system's cancellation setting.
@@ -309,7 +310,7 @@ See [Journal]({% link player-app/journal.md %}) for the rest of the Journal.
 
 **Crafting** > **Settings** ends with a **Features** section, in every mode, with the same switches the System Overview offers for Multi-step recipes, Salvage and Property macros.
 Each is shown while the system carries that feature.
-While the saved mode is Alchemy, Multi-step recipes reads **Locked off**, because Alchemy has no steps.
+While the saved mode is Alchemy, Multi-step recipes reads off, with a note that begins **Locked off.**, because Alchemy has no steps.
 Selecting Alchemy without saving does not lock it.
 See [Crafting Settings]({% link crafting/settings.md %}#features).
 

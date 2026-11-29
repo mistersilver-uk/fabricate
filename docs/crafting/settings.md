@@ -14,7 +14,7 @@ These sections are reachable for every crafting system, whether or not any recip
 
 For the recipe resolution modes themselves, see [Recipes]({% link crafting/recipes/index.md %}#resolution-modes).
 For the salvage resolution mode, see [Salvage]({% link components/salvage.md %}#salvage-resolution-mode).
-The rest of this page covers how to change the recipe resolution mode, the **Recipe Visibility** card, the Crafting check and the Features.
+The rest of this page covers how to change the recipe resolution mode, the **Recipe visibility** card, the Crafting check and the Features.
 
 ---
 
@@ -33,7 +33,7 @@ Nothing is written until you press the warning's Save button, which reads **Swit
 The button turns red when the switch deletes recipes.
 Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
 If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
-Turning a feature on or off on this page keeps your selection and does not ask.
+Turning a feature on or off on this page keeps your selection, and the leave-page prompt does not appear.
 Recipes are migrated to the new mode wherever they can be, and one is deleted only when its shape cannot fit.
 See [Crafting Systems]({% link crafting-systems/index.md %}#feature-toggles) for the details of a migration.
 

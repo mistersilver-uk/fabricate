@@ -306,13 +306,13 @@ The preference is retained when blocked, and eligible stages needing no further 
 
 A crafting run in an Iterative system is a **workpiece**, and the Journal lists it with an **Iterative** mode label.
 Start it from the **Crafting** tab with **Start crafting**, which takes the first step's inputs once, then continue it here.
-Its detail shows a progress bar and, for a multi-step recipe, a step navigator, so you can look at a finished or later step with **Previous step** and **Next step** and return with **Return to current step**.
+Its detail shows a progress bar and, for a multi-step recipe, a step navigator, so you can look at a finished or later step with **Previous step** and **Next step** and return with **Return to current step N**.
 The current step shows its counters, **Results** that say what the step would give if it ended now, and **Choose an action** with a card for each action.
 A card shows whether the action rolls the check and what it costs, and says why it cannot be taken yet when that is so.
 Choosing a card takes one session, which the GM's client saves before anything changes, and a notice above the workpiece reports the session, the action and its check outcome.
 A **Sessions** table below lists every action taken.
 
-A later step has its own **Start step** button, which takes that step's inputs.
+A later step has its own **Start step N** button, where N is the step number, which takes that step's inputs.
 An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
 You can still cancel it, and the confirmation says whether the inputs taken so far are returned.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) for what each part means.
