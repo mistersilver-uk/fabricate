@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import { setGatheringEngine } from '../src/bootstrap/gatheringRuntime.js';
@@ -16,6 +16,7 @@ import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { resolveAlchemySubmissions } from '../src/utils/alchemySubmissions.js';
 import { resolvedComponentsFor } from '../src/systems/scopedEntityReads.js';
 import {
+  journalLateReplyNotifier,
   promptJournalStageCheck,
   withUnrollableCheckRefusal,
   createJournalCommandsForFabricate,
@@ -55,6 +56,7 @@ function commandHarness({
   authority = null,
   now = undefined,
   relay = null,
+  onLateReply = null,
 } = {}) {
   const emitted = [];
   const emissionOptions = [];
@@ -103,6 +105,7 @@ function commandHarness({
     setDismissals,
     promptCheck,
     postRollHandoff,
+    onLateReply,
   });
   return { service, emitted, emissionOptions, actor };
 }
@@ -3119,4 +3122,200 @@ describe('journal run pause lifecycle at the real command boundary', () => {
       );
     })
   );
+});
+
+describe('journal run liveness progress and late replies', () => {
+  const command = {
+    actorUuid: 'Actor.a', runType: 'crafting', runId: 'run-1', expectedRevision: 3,
+    action: 'execute', payload: {},
+  };
+  const setup = () => mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const heldGm = (holder, onClaim = true) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const authority = {
+      availability: () => ({ available: true, reason: null }),
+      run: async (request) => {
+        if (onClaim) holder.service.notifyProgress(request);
+        await held;
+        return { success: true };
+      },
+    };
+    return { authority, release: () => release() };
+  };
+  const socketRequest = (id = 'r1') => ({
+    kind: JOURNAL_RUN_SOCKET_KIND.REQUEST, requestId: id, sessionId: 's1', ...command,
+  });
+  const progressKinds = (emitted) =>
+    emitted.filter((m) => m.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS);
+
+  it('emits progress on claim and on the interval, to the sender only, and never after the reply', async () => {
+    setup();
+    try {
+      const holder = {};
+      const gm = heldGm(holder);
+      const harness = commandHarness({ currentUserId: 'gm', authority: gm.authority });
+      holder.service = harness.service;
+      const handled = harness.service.handleSocketMessage(socketRequest(), 'player');
+      await flush();
+      assert.deepEqual(harness.emitted, [
+        { kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, recipientId: 'player', sessionId: 's1', requestId: 'r1' },
+      ]);
+      assert.deepEqual(harness.emissionOptions[0], { recipients: ['player'] });
+      mock.timers.tick(5000);
+      assert.equal(progressKinds(harness.emitted).length, 2);
+      gm.release();
+      const reply = await handled;
+      assert.equal(harness.emitted.at(-1), reply);
+      mock.timers.tick(20000);
+      assert.equal(harness.emitted.length, 3, 'nothing is emitted after the reply');
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('throttles a notify to once per interval and survives an emit that throws', async () => {
+    setup();
+    try {
+      const holder = {};
+      const gm = heldGm(holder);
+      const harness = commandHarness({
+        currentUserId: 'gm',
+        authority: gm.authority,
+        relay: (message) => {
+          if (message.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS) throw new Error('socket down');
+        },
+      });
+      holder.service = harness.service;
+      const handled = harness.service.handleSocketMessage(socketRequest(), 'player');
+      await flush();
+      harness.service.notifyProgress(socketRequest());
+      mock.timers.tick(4999);
+      harness.service.notifyProgress(socketRequest());
+      assert.equal(progressKinds(harness.emitted).length, 1);
+      mock.timers.tick(1);
+      assert.equal(progressKinds(harness.emitted).length, 2);
+      gm.release();
+      const reply = await handled;
+      assert.equal(reply.response.success, true, 'a throwing emit never fails the command');
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('emits no progress for a tab that never acquired the claim', async () => {
+    setup();
+    try {
+      const harness = commandHarness({
+        currentUserId: 'gm',
+        authority: { availability: () => ({ available: true }), run: async () => ({ success: false, reason: 'claim-held' }) },
+      });
+      assert.equal(await harness.service.handleSocketMessage(socketRequest(), 'player'), null);
+      mock.timers.tick(20000);
+      assert.deepEqual(harness.emitted, []);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('accepts progress only under the attested GM, recipient and session', async () => {
+    setup();
+    try {
+      const { service, emitted } = commandHarness({ timeoutMs: 15000 });
+      const outcome = service.executeJournalRunCommand(command);
+      let settled = null;
+      outcome.then((value) => { settled = value; });
+      const { requestId, sessionId } = emitted[0];
+      const good = { kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, recipientId: 'player', sessionId, requestId };
+      for (const [payload, sender] of [
+        [good, 'other'],
+        [{ ...good, recipientId: 'other' }, 'gm'],
+        [{ ...good, sessionId: 'elsewhere' }, 'gm'],
+        [{ ...good, requestId: 'unknown' }, 'gm'],
+      ]) {
+        mock.timers.tick(10000);
+        assert.equal(service.acceptReply(payload, sender), false);
+      }
+      await flush();
+      assert.deepEqual(settled, { success: false, reason: 'command-timeout' });
+      assert.equal(service.acceptReply(good, 'gm'), false, 'a timed-out request is not revived');
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it('hands a correlated late reply to onLateReply once and stays silent for a check', async () => {
+    setup();
+    try {
+      const late = [];
+      const { service, emitted } = commandHarness({
+        timeoutMs: 15000, onLateReply: (cmd, response) => late.push([cmd.action, response]),
+      });
+      const outcome = service.executeJournalRunCommand(command);
+      const { requestId, sessionId } = emitted[0];
+      mock.timers.tick(15000);
+      assert.equal((await outcome).reason, 'command-timeout');
+      const reply = {
+        kind: JOURNAL_RUN_SOCKET_KIND.REPLY, recipientId: 'player', sessionId, requestId, ...command,
+        response: { success: true },
+      };
+      assert.equal(service.acceptReply({ ...reply, runId: 'other' }, 'gm'), false);
+      assert.equal(service.acceptReply(reply, 'gm'), true);
+      assert.equal(service.acceptReply(reply, 'gm'), false);
+      assert.deepEqual(late, [['execute', { success: true }]]);
+
+      const check = service.executeJournalRunCommand(command);
+      const second = emitted.at(-1);
+      mock.timers.tick(15000);
+      await check;
+      service.acceptReply({ ...reply, requestId: second.requestId, response: { checkRequired: true } }, 'gm');
+      assert.equal(late.length, 1);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+});
+
+describe('journalLateReplyNotifier', () => {
+  const stage = (localize = (key) => key) => {
+    const calls = [];
+    const saved = { ui: globalThis.ui, game: globalThis.game };
+    globalThis.ui = {
+      notifications: {
+        info: (text) => calls.push(['info', text]),
+        warn: (text) => calls.push(['warn', text]),
+      },
+    };
+    globalThis.game = { i18n: { localize } };
+    return { calls, restore: () => Object.assign(globalThis, saved) };
+  };
+
+  it('tells the player a late success landed and posts its roll handoff once', async () => {
+    const { calls, restore } = stage();
+    const posted = [];
+    try {
+      await journalLateReplyNotifier((handoff) => posted.push(handoff))(
+        { action: 'execute' },
+        { success: true, rollHandoff: { id: 'roll' } }
+      );
+    } finally {
+      restore();
+    }
+    assert.deepEqual(calls, [['info', 'FABRICATE.App.Journal.LateReplyApplied']]);
+    assert.deepEqual(posted, [{ id: 'roll' }]);
+  });
+
+  it('warns with the shared refusal wording on a late failure', async () => {
+    const { calls, restore } = stage();
+    try {
+      await journalLateReplyNotifier(() => assert.fail('no handoff on a refusal'))(
+        { action: 'execute' },
+        { success: false, message: 'Not enough comfrey.' }
+      );
+    } finally {
+      restore();
+    }
+    assert.deepEqual(calls, [['warn', 'Not enough comfrey.']]);
+  });
 });
