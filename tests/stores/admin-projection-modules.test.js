@@ -86,6 +86,7 @@ const RECIPE_ROW_FIELDS = [
   'description',
   'enableBlocked',
   'enabled',
+  'explicitStepCount',
   'id',
   'img',
   'incomplete',

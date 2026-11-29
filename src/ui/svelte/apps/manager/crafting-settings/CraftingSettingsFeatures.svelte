@@ -26,6 +26,8 @@
     systemFeatureDefinition,
   } from '../systemFeatureDefinitions.js';
 
+  import CraftingSettingsSection from './CraftingSettingsSection.svelte';
+
   let {
     selectedSystem,
     recipes = [],
@@ -36,7 +38,7 @@
   const mode = $derived(selectedSystem?.resolutionMode);
   const locked = $derived(isMultiStepLocked(selectedSystem));
   const isOn = (key) => selectedSystem?.features?.[key] === true;
-  // The recipes turning Multi-step off keeps but changes, as its confirm lists them.
+  // The recipes turning Multi-step off would change, as its confirm lists them.
   const affected = $derived(recipes.filter(multiStepDisableAffects(mode)).length);
 
   /** The Multi-step sub-line for its state, mode and affected count. */
@@ -111,13 +113,10 @@
   );
 </script>
 
-<section class="crafting-settings-section" data-crafting-features-section>
-  <div class="crafting-settings-section-head">
-    <i class="fas fa-sliders" aria-hidden="true"></i>
-    <h3 class="crafting-settings-section-title">
-      {text('FABRICATE.Admin.Manager.Crafting.Settings.FeaturesHeading', 'Features')}
-    </h3>
-  </div>
+<CraftingSettingsSection
+  title={text('FABRICATE.Admin.Manager.Crafting.Settings.FeaturesHeading', 'Features')}
+  data-crafting-features-section
+>
   {#each cards as card (card.key)}
     <ToggleCard
       icon={card.definition.icon}
@@ -130,4 +129,4 @@
       onToggle={(next) => onToggle(card.definition.storeKey, next)}
     />
   {/each}
-</section>
+</CraftingSettingsSection>

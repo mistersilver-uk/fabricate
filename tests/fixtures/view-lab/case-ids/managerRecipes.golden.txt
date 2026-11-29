@@ -41,6 +41,7 @@ manager-crafting-settings-iterative-switch-out-deletes
 manager-crafting-settings-iterative-blocked
 manager-crafting-settings-iterative-narrow
 manager-crafting-settings-iterative
+manager-crafting-settings-iterative-narrow-features
 manager-crafting-settings-iterative-check-missing
 manager-crafting-settings-iterative-multistep-off
 manager-crafting-settings-alchemy

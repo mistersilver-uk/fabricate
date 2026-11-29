@@ -31,6 +31,7 @@
   import { localizeOptions, localizeOr } from '../../util/localizeOr.js';
   import CraftingSettingsCheck from './crafting-settings/CraftingSettingsCheck.svelte';
   import CraftingSettingsFeatures from './crafting-settings/CraftingSettingsFeatures.svelte';
+  import CraftingSettingsSection from './crafting-settings/CraftingSettingsSection.svelte';
   import ModeChangePanel from './crafting-settings/ModeChangePanel.svelte';
   import {
     alchemyVisibilityModeOptions,
@@ -92,9 +93,9 @@
     return refusal ? modeChangeRunsMessage(refusal) : '';
   }
 
-  let resolutionSection = $state(null);
+  let body = $state(null);
   const focusSavedRadio = () =>
-    resolutionSection
+    body
       ?.querySelector(`[data-crafting-resolution-mode-option="${settings.saved}"] input`)
       ?.focus();
 
@@ -108,7 +109,7 @@
     const written = await settings.save({ openCounters: true });
     await tick();
     // A write that landed clears the selection, whatever Save answered.
-    if (resolutionSection?.isConnected && !settings.isDirty) focusSavedRadio();
+    if (body?.isConnected && !settings.isDirty) focusSavedRadio();
     return written;
   }
 
@@ -161,30 +162,22 @@
     )}
   >
     <div class="crafting-settings-content">
-      <div class="crafting-settings-body">
-        <section
-          class="crafting-settings-section"
+      <div class="crafting-settings-body" bind:this={body}>
+        <CraftingSettingsSection
+          icon="fas fa-diagram-project"
+          title={text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.ResolutionHeading',
+            'Recipe resolution mode'
+          )}
+          intro={fill(
+            text(
+              'FABRICATE.Admin.Manager.Crafting.Settings.ResolutionIntro',
+              "Set once for the whole system. Every recipe in {system} resolves this way; recipes and steps can't override it."
+            ),
+            { system: selectedSystem.name ?? '' }
+          )}
           data-crafting-resolution-section
-          bind:this={resolutionSection}
         >
-          <div class="crafting-settings-section-head">
-            <i class="fas fa-diagram-project" aria-hidden="true"></i>
-            <h3 class="crafting-settings-section-title">
-              {text(
-                'FABRICATE.Admin.Manager.Crafting.Settings.ResolutionHeading',
-                'Recipe resolution mode'
-              )}
-            </h3>
-          </div>
-          <p class="crafting-settings-section-intro">
-            {fill(
-              text(
-                'FABRICATE.Admin.Manager.Crafting.Settings.ResolutionIntro',
-                "Set once for the whole system. Every recipe in {system} resolves this way; recipes and steps can't override it."
-              ),
-              { system: selectedSystem.name ?? '' }
-            )}
-          </p>
           <RadioCardGroup
             cardId="manager-crafting-resolution-mode"
             legend={localizeOr(
@@ -209,19 +202,17 @@
               onApply={apply}
             />
           {/if}
-        </section>
+        </CraftingSettingsSection>
 
-        <section class="crafting-settings-section" data-crafting-visibility-section>
-          <div class="crafting-settings-section-head">
-            <i class="fas fa-eye" aria-hidden="true"></i>
-            <h3 class="crafting-settings-section-title">
-              {text(
-                'FABRICATE.Admin.Manager.Crafting.Settings.VisibilityHeading',
-                'Recipe visibility'
-              )}
-            </h3>
-          </div>
-          <p class="crafting-settings-section-intro">{visibilityIntro}</p>
+        <CraftingSettingsSection
+          icon="fas fa-eye"
+          title={text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.VisibilityHeading',
+            'Recipe visibility'
+          )}
+          intro={visibilityIntro}
+          data-crafting-visibility-section
+        >
           <RadioCardGroup
             cardId="manager-crafting-visibility-mode"
             legend={localizeOr(
@@ -235,32 +226,28 @@
             optionDataAttr="data-crafting-visibility-mode-option"
             onChange={handleVisibilityModeChange}
           />
-        </section>
+        </CraftingSettingsSection>
 
-        <section class="crafting-settings-section is-compact" data-crafting-salvage-section>
-          <div class="crafting-settings-section-head">
-            <i class="fas fa-recycle" aria-hidden="true"></i>
-            <h3 class="crafting-settings-section-title">
-              {text(
-                'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
-                'Salvage resolution mode'
-              )}
-            </h3>
-          </div>
-          <p class="crafting-settings-section-intro">
-            {text(
-              'FABRICATE.Admin.Manager.Crafting.Settings.SalvageIntro',
-              'Choose how a salvage attempt is turned into returned components.'
-            )}
-          </p>
-          {#if salvageOff}
-            <p class="crafting-settings-section-intro" data-crafting-salvage-off>
-              {text(
+        <CraftingSettingsSection
+          icon="fas fa-recycle"
+          compact
+          title={text(
+            'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
+            'Salvage resolution mode'
+          )}
+          intro={text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.SalvageIntro',
+            'Choose how a salvage attempt is turned into returned components.'
+          )}
+          note={salvageOff
+            ? text(
                 'FABRICATE.Admin.Manager.Crafting.Settings.SalvageOff',
                 'Salvage is off for this system. Turn it on in Features to choose a mode.'
-              )}
-            </p>
-          {/if}
+              )
+            : ''}
+          noteHook="data-crafting-salvage-off"
+          data-crafting-salvage-section
+        >
           <RadioCardGroup
             cardId="manager-crafting-salvage-resolution-mode"
             legend={localizeOr(
@@ -279,7 +266,7 @@
             optionDataAttr="data-crafting-salvage-resolution-mode-option"
             onChange={handleSalvageResolutionModeChange}
           />
-        </section>
+        </CraftingSettingsSection>
 
         {#if settings.saved === 'iterative'}
           <CraftingSettingsCheck
@@ -317,72 +304,10 @@
     min-width: 0;
   }
 
-  /* The section frame is shared with the Crafting check and Features sections, which are their own
-     components, so these rules reach into them from the page body. */
-  .crafting-settings-body :global(.crafting-settings-section) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-3);
-    min-width: 0;
-  }
-
-  .crafting-settings-body :global(.crafting-settings-section:not(:last-child)) {
-    padding-bottom: var(--fab-space-5);
-    border-bottom: 1px solid var(--fab-border);
-  }
-
-  .crafting-settings-body :global(.crafting-settings-section-head) {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .crafting-settings-body :global(.crafting-settings-section-head > i) {
-    color: var(--fab-accent);
-    font-size: 0.85rem;
-  }
-
-  .crafting-settings-body :global(.crafting-settings-section-title) {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--fab-text);
-  }
-
-  .crafting-settings-body :global(.crafting-settings-section-intro) {
-    margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.55;
-    color: var(--fab-text-muted);
-  }
-
-  .crafting-settings-section.is-compact .crafting-settings-section-title {
-    font-size: 0.9rem;
-  }
-
   .crafting-settings-blocked {
     font-size: 10.5px;
     font-weight: 500;
     line-height: 1.45;
     color: var(--fab-danger-text);
-  }
-
-  /* The shared RadioCardGroup always renders a <legend> for its accessible
-     name; here the visible heading is the section <h3> above it, so the legend is
-     collapsed to a screen-reader-only label to avoid a doubled title. */
-  .crafting-settings-section :global(.manager-resolution-mode-legend) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
   }
 </style>

@@ -202,7 +202,8 @@ export function registerSystemsCases() {
           id: 'sys1',
           name: 'System One',
           resolutionMode,
-          features: { multiStepRecipes: false },
+          // A flag the clamp would have turned off still reads off while locked.
+          features: { multiStepRecipes: resolutionMode === 'alchemy' },
         },
         onToggleFeature: async (...args) => {
           toggles.push(args);

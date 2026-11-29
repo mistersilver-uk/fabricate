@@ -15,17 +15,28 @@
   import { hasActiveCheck } from '../../../../../systems/salvageCheckUsability.js';
   import RoutedCheckStrip from '../iterative/RoutedCheckStrip.svelte';
 
+  import CraftingSettingsSection from './CraftingSettingsSection.svelte';
+
   let { routed = null, text = (_key, fallback) => fallback, onOpenChecks = () => {} } = $props();
 
   const usable = $derived(hasActiveCheck(routed));
+  // The heading names the strip, which then draws no kicker repeating it.
+  const uid = $props.id();
+  const headingId = `${uid}-heading`;
 </script>
 
-<section class="crafting-settings-section" data-crafting-check-section>
-  <div class="crafting-settings-section-head">
-    <i class="fas fa-dice-d20" aria-hidden="true"></i>
-    <h3 class="crafting-settings-section-title">
-      {text('FABRICATE.Admin.Manager.Crafting.Settings.CheckHeading', 'Crafting check')}
-    </h3>
+<CraftingSettingsSection
+  title={text('FABRICATE.Admin.Manager.Crafting.Settings.CheckHeading', 'Crafting check')}
+  {headingId}
+  intro={text(
+    'FABRICATE.Admin.Manager.Crafting.Settings.CheckIntro',
+    "One check for the whole system. Each action either rolls it or doesn't."
+  )}
+  note={usable ? '' : text('FABRICATE.Admin.Manager.Crafting.Settings.CheckMissing', 'Not set up.')}
+  noteHook="data-crafting-check-missing"
+  data-crafting-check-section
+>
+  {#snippet actions()}
     <Button
       role="ghost"
       icon="fas fa-arrow-up-right-from-square"
@@ -34,18 +45,8 @@
     >
       {text('FABRICATE.Admin.Manager.Iterative.OpenChecks', 'Open Checks')}
     </Button>
-  </div>
-  <p class="crafting-settings-section-intro">
-    {text(
-      'FABRICATE.Admin.Manager.Crafting.Settings.CheckIntro',
-      "One check for the whole system. Each action either rolls it or doesn't."
-    )}
-  </p>
+  {/snippet}
   {#if usable}
-    <RoutedCheckStrip {routed} {text} />
-  {:else}
-    <p class="crafting-settings-section-intro" data-crafting-check-missing>
-      {text('FABRICATE.Admin.Manager.Crafting.Settings.CheckMissing', 'Not set up.')}
-    </p>
+    <RoutedCheckStrip {routed} {text} ariaLabelledBy={headingId} />
   {/if}
-</section>
+</CraftingSettingsSection>

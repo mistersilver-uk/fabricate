@@ -10,13 +10,14 @@
   | --- | --- | --- | --- |
   | `routed` | the system's `craftingCheck.routed` | `null` | the facts the strip shows |
   | `text` | the shell's localizer | — | `(key, fallback)` |
+  | `ariaLabelledBy` | element id | `''` | names the strip by a visible heading, which then draws no kicker |
 -->
 <script>
   import InfoStrip from '../../../components/InfoStrip.svelte';
   import { interpolate } from '../checks/checksCopy.js';
   import { routedCheckFacts } from '../recipe/routedCheckFacts.js';
 
-  let { routed = null, text = (_key, fallback) => fallback } = $props();
+  let { routed = null, text = (_key, fallback) => fallback, ariaLabelledBy = '' } = $props();
 
   const facts = $derived(routedCheckFacts(routed));
 
@@ -64,7 +65,10 @@
 </script>
 
 <InfoStrip
-  label={text('FABRICATE.Admin.Manager.Iterative.CheckStripLabel', 'Crafting check')}
+  label={ariaLabelledBy
+    ? ''
+    : text('FABRICATE.Admin.Manager.Iterative.CheckStripLabel', 'Crafting check')}
+  {ariaLabelledBy}
   facts={strip}
   data-iterative-check-facts
   data-iterative-check-product={facts.evaluation.product}

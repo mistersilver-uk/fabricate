@@ -305,8 +305,8 @@
                 </h3>
                 <div class="manager-toggle-list">
                   {#each visibleFeatures as feature (feature.systemKey)}
-                    {@const on = selectedSystem.features?.[feature.systemKey] === true}
                     {@const locked = feature.systemKey === 'multiStepRecipes' && multiStepLocked}
+                    {@const on = selectedSystem.features?.[feature.systemKey] === true && !locked}
                     {@const hintId = `manager-feature-hint-${feature.systemKey}`}
                     <div
                       class="manager-feature-tile"

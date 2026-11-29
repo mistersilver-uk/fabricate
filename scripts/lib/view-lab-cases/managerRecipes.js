@@ -1033,6 +1033,18 @@ export const CASES = Object.freeze([
     expectCenterHit: ['[data-crafting-open-checks]', ...FEATURE_SWITCHES],
   }),
   craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-narrow-features',
+    label: 'Manager — Crafting settings, iterative check and features at 880px',
+    query: IRONWORKS,
+    position: { width: 880, height: 1000 },
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '[data-crafting-features-section] [data-crafting-feature-property-macros]',
+    expectContained: ['[data-crafting-open-checks]', ...FEATURE_SWITCHES].map((target) => ({
+      container: '.manager-crafting-settings-main',
+      target,
+    })),
+  }),
+  craftingSettingsAtRest({
     id: 'manager-crafting-settings-iterative-check-missing',
     label: 'Manager — Crafting settings, iterative with no crafting check set up',
     query: { system: 'lab-ironworks', iterative: 'noCheck' },

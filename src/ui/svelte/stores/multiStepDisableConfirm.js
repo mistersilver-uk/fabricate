@@ -3,16 +3,24 @@
  * § Disable Multi-step Feature). In an `iterative` system it lists the recipes with explicit steps,
  * which keep them but can't be started; elsewhere it states the collapse to one combined action.
  */
-import { hasExplicitSteps } from '../../../systems/iterative/iterativeReadiness.js';
 import { resolveResolutionModeAlias } from '../../../systems/resolutionModeAvailability.js';
 import { esc } from '../../presenters/htmlEscape.js';
 
 export const isMultiStepRecipe = (recipe) =>
   Array.isArray(recipe?.steps) && recipe.steps.length > 1;
 
-/** The recipes turning Multi-step off affects in `resolutionMode`: explicit steps in `iterative`. */
-export const multiStepDisableAffects = (resolutionMode) =>
-  resolutionMode === 'iterative' ? hasExplicitSteps : isMultiStepRecipe;
+/** A row's summary-tier `explicitStepCount`, else a model's own `steps`. */
+const explicitStepCount = (recipe) => {
+  if (Number.isInteger(recipe?.explicitStepCount)) return recipe.explicitStepCount;
+  return Array.isArray(recipe?.steps) ? recipe.steps.length : 0;
+};
+
+/**
+ * The recipes turning Multi-step off affects in `resolutionMode`: any explicit steps in
+ * `iterative` (`hasExplicitSteps`), two or more elsewhere (`isMultiStepRecipe`).
+ */
+export const multiStepDisableAffects = (resolutionMode) => (recipe) =>
+  explicitStepCount(recipe) > (resolutionMode === 'iterative' ? 0 : 1);
 
 function iterativeBody(recipes, localized) {
   const rows = recipes.map((recipe) => {

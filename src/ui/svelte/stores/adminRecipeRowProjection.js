@@ -557,6 +557,9 @@ function _createRecipeRow(recipe, context) {
     // `results` sort keys, and `resultGroupCount` is the other half of the row's I/O
     // readout (`deriveRecipeIo`). Folded arithmetically — see `_recipeStructureCounts`.
     stepCount: counts.stepCount,
+    // SUMMARY tier: the authored steps, which `multiStepDisableAffects` counts without
+    // reading the detail tier's `steps`.
+    explicitStepCount: Array.isArray(recipe?.steps) ? recipe.steps.length : 0,
     ingredientCount: counts.ingredientCount,
     resultGroupCount: counts.resultGroupCount,
     resultItemCount: counts.resultItemCount,

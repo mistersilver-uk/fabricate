@@ -26,25 +26,18 @@ const harness = createMountedComponentHarness({
     'src/systems/expressionReader.js',
     'src/utils/failureResultPolicy.js',
     'src/systems/normalize/checkEvaluation.js',
-    'src/systems/iterative/expression.js',
+    'src/systems/iterative/counterRule.js',
     'src/systems/checkEvaluation.js',
     'src/utils/routedOutcomeKeywords.js',
-    'src/utils/recipeActivationMessages.js',
     'src/utils/craftingCheckExpression.js',
     'src/ui/svelte/apps/manager/checks/checkRangeGaps.js',
     'src/systems/normalize/iterativeLibrary.js',
-    'src/systems/iterative/iterativeTerms.js',
-    'src/systems/iterative/expressionReadiness.js',
-    'src/systems/iterative/counterRule.js',
-    'src/systems/iterative/attemptLibrary.js',
     'src/systems/checkTarget.js',
-    'src/models/iterativeStepConfig.js',
     'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
     'src/ui/presenters/htmlEscape.js',
     'src/systems/salvageCheckUsability.js',
     'src/systems/resolutionModeAvailability.js',
-    'src/systems/iterative/iterativeReadiness.js',
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     ...LOCALIZE_OR_RAW_MODULES,
     'src/ui/svelte/util/listReorderAnnouncement.js',
@@ -59,6 +52,7 @@ const harness = createMountedComponentHarness({
   ],
   runeModules: [ROUTE_MODEL],
   compiledModules: [
+    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte',
     'src/ui/svelte/components/Field.svelte',
     'src/ui/svelte/components/Chip.svelte',
     'src/ui/svelte/components/RadioCardGroup.svelte',
@@ -658,6 +652,14 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.ok(fact(root, 'outcomes').includes('2 outcome tiers'), fact(root, 'outcomes'));
       assert.ok(fact(root, 'direction').includes('Higher is better'), fact(root, 'direction'));
       assert.ok(!root.querySelector('[data-crafting-check-missing]'));
+      const strip = section(root).querySelector('[data-iterative-check-facts]');
+      assert.ok(
+        !strip.querySelector('.fabricate-info-strip-head'),
+        'no kicker repeats the heading'
+      );
+      const named = root.querySelector(`[id="${strip.getAttribute('aria-labelledby')}"]`);
+      assert.equal(named?.tagName, 'H3', 'the section heading names the strip');
+      assert.equal(named.textContent.trim(), 'Crafting check');
       assert.equal(
         section(root).querySelector('.crafting-settings-section-intro').textContent.trim(),
         "One check for the whole system. Each action either rolls it or doesn't."
@@ -745,9 +747,16 @@ describe('CraftingSettingsView (mounted)', () => {
       }
     });
 
-    it('locks Multi-step off under saved alchemy, with or without a staged mode', async () => {
+    for (const saved of ['alchemy', 'cauldron']) {
+      it(`locks Multi-step off under saved ${saved}, with or without a staged mode`, async () => {
+        await assertLockedUnder(saved);
+      });
+    }
+
+    /** The locked switch under `saved`, then under a staged Simple over it. */
+    async function assertLockedUnder(saved) {
       const { root, calls } = await mountSettings({
-        system: { resolutionMode: 'alchemy', features: FEATURES },
+        system: { resolutionMode: saved, features: FEATURES },
       });
       for (const staged of [false, true]) {
         if (staged) await press(root, 'simple');
@@ -764,7 +773,7 @@ describe('CraftingSettingsView (mounted)', () => {
         assert.deepEqual(toggles(calls), [], `a click forwards nothing (staged: ${staged})`);
       }
       assert.ok(panel(root), 'the staged mode is still selected');
-    });
+    }
 
     it('keeps the switch live with Alchemy staged over saved Simple, and the warning discloses it', async () => {
       const { root, calls } = await mountSettings({
@@ -819,6 +828,17 @@ describe('CraftingSettingsView (mounted)', () => {
         "1 recipe keeps its steps but can't be started until this is turned back on."
       );
       assert.equal(await sub('simple', recipes.slice(0, 1)), PLAIN, 'one step is one step');
+      // A projected row: its lazy detail-tier `steps` throws if read; the summary count serves.
+      const row = { id: 'row', explicitStepCount: 2 };
+      Object.defineProperty(row, 'steps', {
+        get() {
+          throw new Error('the detail tier was built');
+        },
+      });
+      assert.equal(
+        await sub('routedByCheck', [row]),
+        '1 recipe keeps its steps but runs as one combined step until this is turned back on.'
+      );
       assert.equal(await sub('simple', recipes, FEATURES), PLAIN, 'on');
     });
   });
