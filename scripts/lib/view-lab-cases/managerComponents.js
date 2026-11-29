@@ -136,7 +136,7 @@ export const CASES = Object.freeze([
     query: {},
     steps: [{ selector: '#manager-nav-component-rules' }],
     expectView: 'components',
-    // The lab world opts into experimental features, so the Premium advert leads the header,
+    // The lab world registers no Premium provider, so the Premium advert leads the header,
     // compact at 1280: the full face waits for the 1320 rung.
     expectSelector: `${COMPONENT_RULES_ACTIONS} > [data-premium-icons-ad]:first-child`,
     expectVisible: '[data-premium-icons-ad]',

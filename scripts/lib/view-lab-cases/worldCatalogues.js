@@ -217,7 +217,7 @@ export const CASES = Object.freeze([
     ],
     expectView: 'world-components',
     // The page's own hook, so a route that fell back to the systems library fails rather than publishing the wrong screen,
-    // and the Premium advert alone in the header group, since the lab world opts into experimental features (issue 2220).
+    // and the Premium advert alone in the header group, since the lab world registers no Premium provider (issue 2220).
     expectSelector:
       '.fabricate-manager:has([data-scoped-page="world-components"]) .manager-header-actions > [data-premium-icons-ad]:only-child',
     // Compact at 1280: the advert's full face waits for the 1320 rung.

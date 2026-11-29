@@ -60,13 +60,11 @@ Selected-system navigation:
   The only experimental-gated selected-system rail item is `Graph`: it renders as a disabled planned rail item with the `Soon` treatment **only** while `fabricate.experimentalFeatures` is enabled, and cannot become the active route until its v2 route content is implemented (#442).
   There is no `Recipes` placeholder rail item and no `Rules` rail item; the deferred-placeholder set is `graph` alone, shown only under the experimental toggle.
   The top-level `Checks` rail item — an expandable nav GROUP whose Crafting / Salvage / Gathering / Validation entries are rail CHILDREN owning the routes `CHECKS_VIEWS` declares, not tabs inside one view — and the `Tags & Categories` rail item are fully implemented and **not** experimental-gated.
-  The one other experimental-gated rail entry is the world `Downtime` group, which is not a selected-system entry at all; see `ui-extension-points/spec.md` §Downtime Preview and Premium Extension, Experimental gate.
   "Sub-tab" names the five SECTIONS inside an activity route and must not be reused for these children.
   When `Recipes` is the active route, its `recipe-edit` subroute is treated as part of the Recipes route for navigation, breadcrumb (`Crafting` then `Recipes` then `Edit recipe`), and left-nav active-state purposes — the same sibling-subroute relationship the Essences route has with `essence-edit`.
 - Every collapsible rail group — `Crafting`, `Checks`, `Gathering`, world `Travel`, and world `Downtime` — obeys ONE disclosure rule, and no group's disclosure depends on any other group's state.
   World Travel and World Parties own SEPARATE tab state, and neither can move the other's selection.
   One variable served both while Travel was a selected-system route, which is why opening Parties used to reach into the Gathering route's own active tab.
-  The rule governs a group that renders; whether the world `Downtime` group renders at all is the separate experimental gate below.
   A group is expanded when the GM expanded it OR when the current view belongs to that group, and a group owning the current view is LOCKED open, because collapsing it would hide the screen the GM is standing on.
   That lock is the only exception to "any group collapses in any state", and it is stated on the control rather than enforced silently: a locked disclosure renders genuinely `disabled`, carries `aria-disabled`, and carries a tooltip saying the section stays open while the GM is on one of its pages.
   A control that accepts the click and does nothing is forbidden — that behaviour is indistinguishable from a broken chevron.
@@ -120,7 +118,7 @@ Selected-system navigation:
   always exposes a localized `WORLD` / `every system` presentation group containing a direct
   `Parties` destination with the total world-party count, and directly beneath it a direct
   `Currency` destination with the configured world currency-unit count.
-  Both are UNGATED: neither is hidden by a feature flag, by the experimental gate, or by any
+  Both are UNGATED: neither is hidden by a feature flag or by any
   crafting system's own toggles, and `Currency` in particular stays reachable when every system
   has currency switched off, because a GM authors the world's coins before a system opts in.
   World remains available with no system
