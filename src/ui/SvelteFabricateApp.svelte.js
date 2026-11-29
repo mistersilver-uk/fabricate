@@ -8,22 +8,12 @@ import {
   buildRouteKey,
   deriveExtensionSurfaces,
   isCoreTabId,
-  isPlayerSurfaceAvailable,
   parseRouteKey,
   resolveActiveTab,
 } from './playerNavModel.js';
-import { getSetting, SETTING_KEYS } from '../config/settings.js';
 
 const CORE_TABS = new Set(['crafting', 'alchemy', 'gathering', 'journal', 'inventory']);
 const DEFAULT_TAB = 'crafting';
-
-// Read LIVE at every gate decision, and handed to `playerNavModel.js` as a boolean, which is what
-// keeps that module the UI-free leaf it is documented to be. Not cached: the derivations below run
-// on every window open and registry publication anyway, and a cached value would leave a world
-// whose setting changed mid-session wrong until reload.
-function isExperimentalFeaturesEnabled() {
-  return getSetting(SETTING_KEYS.EXPERIMENTAL_FEATURES) === true;
-}
 
 // A LIVE predicate rather than a frozen set (issue 1198), because the answer changes when a
 // companion registers. `isCoreTabId` is STRUCTURAL — true of any non-empty string that is not a
@@ -34,16 +24,6 @@ function isOfferedTab(tab) {
   if (isCoreTabId(tab)) return CORE_TABS.has(tab);
   const route = parseRouteKey(tab);
   if (!route) return false;
-  // The gate is repeated HERE because this is the one route test reading the REGISTRY rather than
-  // the derived snapshot: without it a gated surface would be missing from the rail and still
-  // reachable programmatically — unlinked rather than unreachable.
-  if (
-    !isPlayerSurfaceAvailable(route.surfaceId, {
-      experimentalFeaturesEnabled: isExperimentalFeaturesEnabled(),
-    })
-  ) {
-    return false;
-  }
   const provider = playerExtensions.getPlayerNavProvider(route.surfaceId);
   return Boolean(provider?.tabs?.some((providerTab) => providerTab.id === route.tabId));
 }
@@ -207,9 +187,7 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
       // register during your own `init` — would otherwise have no tabs on first open and, if it
       // never re-registers, none at all. DERIVED rather than read off a field, because a key
       // present here is re-assigned over the reactive props on every re-render.
-      extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {
-        experimentalFeaturesEnabled: isExperimentalFeaturesEnabled(),
-      }),
+      extensionSurfaces: deriveExtensionSurfaces(playerExtensions),
       playerExtensions
     };
   }
@@ -234,14 +212,11 @@ export class SvelteFabricateApp extends SvelteApplicationMixin(
     this.updateProps({ showAlchemy, activeTab: this._activeTab });
   }
 
-  // Called on every registry publication, which is also when a changed `experimentalFeatures`
-  // setting first reaches an already-open window, because the gate is read at derivation rather
-  // than pushed. The active route falls back to the default Core tab when the new set no longer
-  // offers it, which is why an unregistered companion leaves the user on Crafting (issue 1198).
+  // Called on every registry publication. The active route falls back to the default Core tab when
+  // the new set no longer offers it, which is why an unregistered companion leaves the user on
+  // Crafting (issue 1198).
   _refreshExtensionSurfaces() {
-    const extensionSurfaces = deriveExtensionSurfaces(playerExtensions, {
-      experimentalFeaturesEnabled: isExperimentalFeaturesEnabled(),
-    });
+    const extensionSurfaces = deriveExtensionSurfaces(playerExtensions);
     this._activeTab = resolveActiveTab(
       this._activeTab,
       offeredRoutes(extensionSurfaces),

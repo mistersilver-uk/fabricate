@@ -11,7 +11,7 @@ World always exposes `Rules & Resources` beside `Parties` and `Travel`, includin
 It is the ONE place the three world-scoped libraries are authored: the coin ladder, spend strategy, provider and GM macro set (`data-models/spec.md` -> CurrencyConfig), the character prerequisite library, and the modifier library (`data-models/spec.md` -> CharacterLibraries).
 A crafting system's Settings tab keeps only the currency participation toggle; it carries neither library and offers no authoring surface for one.
 
-- **Every route in the group is UNGATED**, like Parties and Travel and unlike experimental-gated Downtime.
+- **Every route in the group is UNGATED**, like Parties, Travel and Downtime.
   Each is reachable with no crafting system selected, with every system's currency toggle off, and with `fabricate.experimentalFeatures` disabled, because a GM must be able to author these libraries BEFORE any system references them — gating an authoring surface on a participation flag would make it unauthorable from a standing start.
 - The group is a rail GROUP, not a leaf, following the shipped Travel and Downtime groups: a parent row, a disclosure toggle and a submenu.
   The parent carries the stable id `manager-world-nav-rules` and the hook `data-world-nav-item="rules"`, uses the `fa-scale-balanced` icon and a localized accessible name, and surfaces the total entry count across all three libraries on `.manager-nav-count`.
@@ -73,7 +73,7 @@ The World Vocabulary is deliberately NOT part of this requirement — see `## GM
 It holds the category and tag vocabularies these entities draw FROM, and folding the two together would be the first place in this corpus to lose the boundary `data-models` draws in terms.
 
 1. **FOUR world rail leaves, ABOVE `Parties`, in the prototype's authored order:** `Component catalogue`, `Tags & Categories`, `Essence Catalogue`, `Tools Catalogue`.
-   Each is UNGATED and reachable with no crafting system selected, like `Parties`, `Travel` and `Rules & Resources` and unlike experimental-gated `Downtime`, because the world catalogue must be authorable before any system opts into anything.
+   Each is UNGATED and reachable with no crafting system selected, like `Parties`, `Travel`, `Rules & Resources` and `Downtime`, because the world catalogue must be authorable before any system opts into anything.
    **The labels are exactly as authored, and three of them read as typos while none is:** `Component catalogue` carries a lowercase `c`, `Tools Catalogue` is PLURAL where its siblings are singular, and `Tags & Categories` is character-for-character identical to the system-scope entry higher in the same rail.
    The prototype is the authority for rail labels and order, and the parity oracle asserts landmark ORDER, so "correcting" any of the three reds that gate.
    Each leaf carries a stable id — `manager-world-nav-component-catalogue`, `manager-world-nav-vocabulary`, `manager-world-nav-essence-catalogue`, `manager-world-nav-tool-catalogue` — and the hook `data-world-nav-item`, and ALL FOUR surface a world corpus count on `.manager-nav-count`.

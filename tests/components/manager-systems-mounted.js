@@ -487,7 +487,7 @@ export function registerSystemsCases() {
     const navLabels = Array.from(target.querySelectorAll('.manager-nav-label')).map((label) =>
       label.textContent.trim()
     );
-    // 'Parties', 'Travel' and 'Rules & Resources': all three World entries are ungated.
+    // 'Parties', 'Travel', 'Rules & Resources' and 'Downtime': all four World entries are ungated.
     assert.deepEqual(navLabels, [
       'Component catalogue',
       'Tags & Categories',
@@ -496,6 +496,7 @@ export function registerSystemsCases() {
       'Parties',
       'Travel',
       'Rules & Resources',
+      'Downtime',
     ]);
     assert.ok(target.textContent.includes('Crafting Systems'));
     assert.ok(target.textContent.includes('No crafting systems yet'));
@@ -665,9 +666,10 @@ export function registerSystemsCases() {
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
         'Parties',
         // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
-        // are UNGATED, unlike Downtime.
+        // are UNGATED, like Downtime.
         'Travel',
         'Rules & Resources',
+        'Downtime',
       ]
     );
 

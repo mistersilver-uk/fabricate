@@ -617,13 +617,8 @@ describe('SvelteFabricateApp shell window', () => {
       assert.ok(start >= 0, '_prepareSvelteProps exists');
       // `_registerHooks()` runs from `_onRender` — AFTER this method.
       assert.ok(
-        body.includes('extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {'),
+        body.includes('extensionSurfaces: deriveExtensionSurfaces(playerExtensions)'),
         'the first frame props must DERIVE the snapshot'
-      );
-      // The temporary player Downtime gate (issue 1257).
-      assert.ok(
-        body.includes('experimentalFeaturesEnabled: isExperimentalFeaturesEnabled()'),
-        'and must state the experimental gate it is derived under'
       );
       assert.ok(
         !body.includes('extensionSurfaces: this._'),
@@ -655,11 +650,7 @@ describe('SvelteFabricateApp shell window', () => {
       const start = appSource.indexOf('_refreshExtensionSurfaces() {');
       assert.ok(start >= 0, '_refreshExtensionSurfaces exists');
       const body = appSource.slice(start, start + 600);
-      assert.ok(body.includes('deriveExtensionSurfaces(playerExtensions, {'), 'fresh snapshot');
-      assert.ok(
-        body.includes('experimentalFeaturesEnabled: isExperimentalFeaturesEnabled()'),
-        'and re-reads the experimental gate rather than caching the first frame\'s answer'
-      );
+      assert.ok(body.includes('deriveExtensionSurfaces(playerExtensions)'), 'fresh snapshot');
       assert.ok(body.includes('resolveActiveTab('), 'and the shared fallback rule');
       assert.ok(body.includes('this.updateProps({ extensionSurfaces'), 'pushed down reactively');
     });

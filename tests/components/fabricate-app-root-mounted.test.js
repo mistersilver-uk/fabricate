@@ -415,7 +415,7 @@ function makeHost(registry, initialTab = DEFAULT_TAB) {
         },
         services: fakeServices({ selectedActorId }),
         // The gate is stated OPEN in this suite throughout.
-        extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+        extensionSurfaces: deriveExtensionSurfaces(registry),
         playerExtensions: registry,
       };
     },
@@ -776,7 +776,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
       showAlchemy: false,
       onSelectTab: () => {},
       services: fakeServices(),
-      extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+      extensionSurfaces: deriveExtensionSurfaces(registry),
       playerExtensions: registry,
     });
 
@@ -960,7 +960,7 @@ describe('FabricateAppRoot invalidation-domain routing (mounted)', () => {
       showAlchemy: false,
       onSelectTab: () => {},
       services: { ...services, ...serviceOverrides },
-      extensionSurfaces: deriveExtensionSurfaces(registry, { experimentalFeaturesEnabled: true }),
+      extensionSurfaces: deriveExtensionSurfaces(registry),
       playerExtensions: registry,
     });
     // Reset AFTER mount: the shell's own start-up reads must not be counted as routing.

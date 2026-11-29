@@ -714,7 +714,6 @@ function downtimeChild(input, tab) {
 }
 
 const DOWNTIME_DEFAULTS = Object.freeze({
-  worldDowntimeAvailable: false,
   isWorldDowntimeRoute: false,
   downtimeCoreFallback: true,
   downtimeTabs: [],
@@ -738,13 +737,12 @@ function downtimeCallout(text) {
 }
 
 /**
- * The world rail's Downtime group, or `null` while the surface is gated. Its children are the
+ * The world rail's Downtime group, always present. Its children are the
  * active tab set, Core's previews or a provider's; `callout` is the preview's premium note, or
  * `null` once a companion holds the surface. Takes `ManagerWorldDowntimeNavGroup`'s props.
  */
 export function managerDowntimeNavGroup(props, text) {
   const input = withDefaults(DOWNTIME_DEFAULTS, props);
-  if (!input.worldDowntimeAvailable) return null;
   const { navRail, downtimeCoreFallback: coreFallback } = input;
   const total = coreFallback ? 0 : navTabBadgeTotal(input.downtimeTabs, input.downtimeNavTabBadges);
   // The rollup shows only while the children are hidden; both disjuncts are load-bearing.

@@ -1494,8 +1494,6 @@
     if (isWorldTravelRoute) return worldTravelTab;
     return isWorldRoute ? activeTravelTab : undefined;
   });
-  // THE WORLD > DOWNTIME EXPERIMENTAL GATE (issue 1257), and it is TEMPORARY.
-  const worldDowntimeAvailable = $derived(experimentalFeaturesEnabled);
   // A registered provider holds the surface until it faults; otherwise Core's own preview does.
   const downtimeProvider = $derived(
     downtimeProviderSnapshot && downtimeProviderSnapshot !== downtimeFaultedProvider
@@ -2044,7 +2042,6 @@
       downtimeHeaderArtwork: () => downtimeHeaderArtwork,
       enabledPartyCount: () => enabledPartyCount,
       essenceRulesMode: () => essenceRulesMode,
-      experimentalFeaturesEnabled: () => experimentalFeaturesEnabled,
       format: () => format,
       gatheringTabPageHint: () => gathering.gatheringTabPageHint,
       gatheringTabPageTitle: () => gathering.gatheringTabPageTitle,
@@ -3534,8 +3531,6 @@
   }
 
   function openWorldDowntime() {
-    // Issue 1257.
-    if (!worldDowntimeAvailable) return;
     return afterTruthyResult(confirmRouteExit('world-downtime'), () => {
       navRail.expandGroup('worldDowntime');
       activeView = 'world-downtime';
@@ -3545,8 +3540,6 @@
   // The rail child and the studio card's button are two triggers for ONE navigation, so
   // both land here: select the preview, then commit the route.
   function openWorldDowntimePreview(tabId) {
-    // Issue 1257: the same refusal as the parent entry above, for the same reason.
-    if (!worldDowntimeAvailable) return;
     // The ACTIVE tab set, never a fixed list: whoever holds the surface decides what exists.
     if (!downtimeTabs.some((tab) => tab.id === tabId)) return;
     // RE-ACTIVATION, not navigation.
@@ -3572,9 +3565,6 @@
     // A well-formed id this provider does not declare is `false`, not a throw: the tab set is a
     // runtime fact that moves under a companion — a provider may re-register with a different one.
     if (!downtimeProvider?.tabs?.some((tab) => tab.id === tabId)) return false;
-    // Issue 1257's gate, restated for the same reason `openWorldDowntime` restates it: the
-    // route is unreachable while the gate is shut, so a companion cannot be routed onto it.
-    if (!worldDowntimeAvailable) return false;
     const moved = openWorldDowntimePreview(tabId);
     // `undefined` reaches here only from the re-activation branch or from a route exit with nothing
     // to ask — both did what the companion asked, so both are `true`.
@@ -3583,7 +3573,7 @@
   }
 
   // World > Travel (issue 1282). No availability refusal: the route is ungated, exactly like
-  // World > Currency and unlike experimental-gated Downtime.
+  // World > Currency and World > Downtime.
   function openWorldTravelDestination(destination = 'realms') {
     if (!['realms', 'map'].includes(destination)) return;
     return afterTruthyResult(confirmRouteExit('world-travel', destination), () => {
@@ -4016,7 +4006,6 @@
       {isWorldPrerequisitesRoute}
       {isWorldModifiersRoute}
       {openWorldRulesDestination}
-      {worldDowntimeAvailable}
       {isWorldDowntimeRoute}
       {downtimeCoreFallback}
       {downtimeTabs}

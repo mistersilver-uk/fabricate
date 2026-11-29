@@ -285,8 +285,8 @@ async function mountCompanionDowntime() {
 /** A save the store never answers, which is how the saving state holds still to be pinned. */
 const NEVER_SETTLES = () => new Promise(() => {});
 
-/** The Premium advert's three gates: the experimental toggle, no companion, no dismissal. */
-const ADVERT_GATE_OPEN = Object.freeze({ experimentalFeaturesEnabled: true });
+/** The advert needs no experimental setting, so its cases mount with it off. */
+const ADVERT_SETTING_OFF = Object.freeze({ experimentalFeaturesEnabled: false });
 const DISMISSED_WORLD = Object.freeze({
   getSetting: (key) => key === 'premiumIconsAdDismissed',
   setSetting: async () => {},
@@ -710,7 +710,7 @@ const CENSUS_STATES = {
   'Component Rules with the Premium crafting-icons advert leading its group': {
     view: 'components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       navButton('Component Rules').click();
       await settleHeader();
     },
@@ -719,7 +719,7 @@ const CENSUS_STATES = {
   'the world Component catalogue, whose group opens for the advert alone': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN);
+      mountManager([], ADVERT_SETTING_OFF);
       await openWorldComponentCatalogue();
     },
     prove: () => hook('[data-premium-icons-ad]', 'the advert did not render'),
@@ -727,7 +727,7 @@ const CENSUS_STATES = {
   'the world Component catalogue with the gate on and the advert dismissed: no group': {
     view: 'world-components',
     open: async () => {
-      mountManager([], ADVERT_GATE_OPEN, DISMISSED_WORLD);
+      mountManager([], ADVERT_SETTING_OFF, DISMISSED_WORLD);
       await openWorldComponentCatalogue();
     },
     prove: () =>
@@ -989,6 +989,24 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 h1 class=\"manager-title\" | Component Rules",
       "+ 2 p class=\"manager-subtitle\" | Component rules in Alchemy · Simple salvage · the world category resolves in; tags, essences, salvage and overrides are this system’s own.",
       "+ 1 div aria-label=\"Component actions\" class=\"manager-header-actions\" role=\"group\"",
+      "+ 2 div aria-label=\"Crafting icons\" class=\"manager-premium-icons-ad svelte-1h1bhxu\" data-premium-icons-ad=\"\" role=\"group\"",
+      "+ 3 div aria-hidden=\"true\" class=\"manager-premium-icons-ad-icons svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-stone svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-blood svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-entropy svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-verdant svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-catalyst svelte-1h1bhxu\"",
+      "+ 4 span class=\"manager-premium-icons-ad-icon is-relic-formula svelte-1h1bhxu\"",
+      "+ 3 div class=\"manager-premium-icons-ad-copy svelte-1h1bhxu\"",
+      "+ 4 div class=\"manager-premium-icons-ad-heading svelte-1h1bhxu\"",
+      "+ 5 span class=\"manager-premium-icons-ad-title svelte-1h1bhxu\" | Crafting icons",
+      "+ 5 span class=\"manager-premium-icons-ad-badge svelte-1h1bhxu\" | PREMIUM",
+      "+ 4 span class=\"manager-premium-icons-ad-subline svelte-1h1bhxu\" | For components and essences, with Downtime",
+      "+ 3 a class=\"fabricate-button\" data-keyboard-focus=\"true\" data-premium-icons-ad-link=\"true\" href=\"https://www.patreon.com/c/mistersilver\" rel=\"noopener noreferrer\" target=\"_blank\" title=\"Opens Fabricate Premium on Patreon in a new tab\"",
+      "+ 4 span | Get Premium",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-arrow-up-right-from-square\"",
+      "+ 3 button aria-label=\"Hide Premium suggestion\" class=\"fabricate-icon-button is-size-24 is-ghost\" data-keyboard-focus=\"true\" data-premium-icons-ad-dismiss=\"\" data-tooltip-text=\"Hide Premium suggestion\" type=\"button\"",
+      "+ 4 i aria-hidden=\"true\" class=\"fas fa-xmark\"",
       "+ 2 button class=\"fabricate-button is-primary is-size-38\" data-component-add-from-catalogue=\"true\" data-keyboard-focus=\"true\" type=\"button\"",
       "- 3 span | Create",
       "+ 3 span | Add from catalogue",
@@ -2217,7 +2235,7 @@ const headerActions = () => target.querySelector('.manager-header-actions');
 /** Mount with the advert's gates open over `services`, on Component Rules. */
 async function mountComponentRulesAdvert(services = {}, rootProps = {}) {
   useShippedLocalization();
-  mountManager([], ADVERT_GATE_OPEN, services, rootProps);
+  mountManager([], ADVERT_SETTING_OFF, services, rootProps);
   navButton('Component Rules').click();
   await settleHeader();
 }
@@ -2276,7 +2294,7 @@ function registerPremiumIconsAdCases() {
 
   it('holds the world Component catalogue group alone, without the systems actions', async () => {
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN);
+    mountManager([], ADVERT_SETTING_OFF);
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
     const group = headerActions();
@@ -2304,7 +2322,7 @@ function registerPremiumIconsAdCases() {
   it('moves focus into the catalogue when the advert was alone in its group', async () => {
     const { services } = recordingSettings();
     useShippedLocalization();
-    mountManager([], ADVERT_GATE_OPEN, services);
+    mountManager([], ADVERT_SETTING_OFF, services);
     await openWorldComponentCatalogue();
     advert().querySelector('[data-premium-icons-ad-dismiss]').click();
     await settleHeader();
@@ -2360,16 +2378,16 @@ function registerPremiumIconsAdCases() {
     }
   });
 
-  it('withholds the advert on both routes with the experimental gate shut', async () => {
+  it('shows the advert on both routes with the experimental setting off', async () => {
     useShippedLocalization();
-    mountManager();
+    mountManager([], { experimentalFeaturesEnabled: false });
     navButton('Component Rules').click();
     await settleHeader();
     assert.equal(managerView(), 'components');
-    assert.ok(!advert(), 'Component Rules showed the advert with the gate shut');
+    assert.ok(Boolean(advert()), 'Component Rules hid the advert with the setting off');
     await openWorldComponentCatalogue();
     assert.equal(managerView(), 'world-components');
-    assert.ok(!advert(), 'the catalogue showed the advert with the gate shut');
+    assert.ok(Boolean(advert()), 'the catalogue hid the advert with the setting off');
   });
 
   it('withholds the advert once a Premium surface is registered, before or after mount', async () => {
