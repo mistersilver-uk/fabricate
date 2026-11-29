@@ -160,7 +160,7 @@ class IterativeAttemptStore {
   };
   materialPicks = (run, actionId) => this.materials.of(run?.id, actionId);
   chooseMaterial = (run, actionId, materialId, optionId) =>
-    this.materials.choose(run?.id, actionId, materialId, optionId);
+    this.materials.choose(run?.id, actionId, materialId, optionId, this.#o.runKeyOf(run));
   isOtherWindow = (run, row) => this.#memory.isOtherWindow(this.#o.runKeyOf(run), run, row);
 
   /** The one notice this workpiece shows: the highest-ranked state it is in, or `null`. */

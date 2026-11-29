@@ -22,7 +22,9 @@ class IterativeMaterialPicks {
     );
   };
 
-  choose = (runId, actionId, materialId, optionId) => {
+  /** A pick is made on the selected run, so its `key` seeds a selection not yet named. */
+  choose = (runId, actionId, materialId, optionId, key = null) => {
+    this.#selected ??= key;
     this.picks = { ...this.picks, [keyOf(runId, actionId, materialId)]: optionId };
   };
 

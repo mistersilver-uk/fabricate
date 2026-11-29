@@ -1362,6 +1362,15 @@ describe('the material choices a press sends (issue 3070)', () => {
     });
   });
 
+  test('a pick on the run selected by default survives a click on that run', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    choose(world);
+    world.journal.select(materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+  });
+
   test('a material-short refusal reads the pressed card’s needs and what the crafter holds', async () => {
     const stoke = card('stoke', {
       materials: [FUEL],
