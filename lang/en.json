@@ -4647,7 +4647,9 @@
             "Content": "Delete component {name}? {recipes} recipe(s) will be rewritten, and {disabled} of those recipes are enabled today and will be disabled. Deleting is permanent — a component you recreate is a new component.",
             "ContentDisabledOne": "Delete component {name}? {recipes} recipe(s) will be rewritten, and 1 of those recipes is enabled today and will be disabled. Deleting is permanent — a component you recreate is a new component.",
             "ContentRecipes": "Delete component {name}? {recipes} recipe(s) will be rewritten. Deleting is permanent — a component you recreate is a new component.",
-            "ContentPlain": "Delete component {name}? Deleting is permanent — a component you recreate is a new component."
+            "ContentPlain": "Delete component {name}? Deleting is permanent — a component you recreate is a new component.",
+            "ContentActionsOne": "1 crafting action uses it as a material: {actions} will need another component. Workpieces in progress keep the materials they started with.",
+            "ContentActions": "{count} crafting actions use it as a material: {actions} will need another component. Workpieces in progress keep the materials they started with."
           },
           "EditNamed": "Edit {name}",
           "DeleteNamed": "Delete {name}",
@@ -4772,7 +4774,9 @@
             "ImpactDisabled": "{count} of those recipes are enabled today and will be disabled.",
             "ImpactDisabledOne": "1 of those recipes is enabled today and will be disabled.",
             "Deleted": "Deleted {count} component(s) and rewrote {recipes} recipe(s).",
-            "DeletedWithDisabled": "Deleted {count} component(s) and rewrote {recipes} recipe(s), disabling {disabled} of them."
+            "DeletedWithDisabled": "Deleted {count} component(s) and rewrote {recipes} recipe(s), disabling {disabled} of them.",
+            "ImpactActionsOne": "1 crafting action keeps a material naming them.",
+            "ImpactActions": "{count} crafting actions keep a material naming them."
           },
           "Back": "Back",
           "Category": {

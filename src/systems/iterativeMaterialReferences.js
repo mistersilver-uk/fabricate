@@ -43,3 +43,14 @@ export function reportIterativeMaterialReferences(system, componentIds, push) {
     }
   }
 }
+
+/** Each Crafting Action with a material option naming one of `componentIds`, as `{ id, label }`. */
+export function actionsNamingComponents(system, componentIds) {
+  const named = new Map();
+  for (const { action, match } of componentMatches(system)) {
+    if (componentIds.has(match.componentId)) {
+      named.set(action?.id, { id: action?.id, label: action?.label || action?.id });
+    }
+  }
+  return [...named.values()];
+}

@@ -25,7 +25,9 @@ function recipe(id, { options = [], resultId = 'output', enabled = true, essence
       {
         id: `${id}-set`,
         essences,
-        ingredientGroups: [{ id: `${id}-group`, options: options.map((c) => ({ componentId: c })) }],
+        ingredientGroups: [
+          { id: `${id}-group`, options: options.map((c) => ({ componentId: c })) },
+        ],
         ingredients: options.map((c) => ({ componentId: c })),
       },
     ],
@@ -92,7 +94,11 @@ test('stripComponentsFromRecipeJson keeps an ESSENCE-only set alive after its op
   const r = recipe('r1', { options: ['iron'], essences: { fire: 2 } });
   const { json } = stripComponentsFromRecipeJson(r, new Set(['iron']));
 
-  assert.equal(json.ingredientSets.length, 1, 'a set carrying essences survives losing its options');
+  assert.equal(
+    json.ingredientSets.length,
+    1,
+    'a set carrying essences survives losing its options'
+  );
   assert.deepEqual(json.ingredientSets[0].essences, { fire: 2 });
 });
 
@@ -288,6 +294,7 @@ test('describeComponentDeleteImpact is all zeroes for an empty selection', () =>
     deletableIds: [],
     recipesRewritten: 0,
     recipesDisabled: 0,
+    actions: [],
   });
 });
 
@@ -311,4 +318,122 @@ test('describeComponentDeleteImpact accepts Recipe-like objects via toJSON', () 
 
   assert.equal(impact.recipesRewritten, 1);
   assert.equal(impact.recipesDisabled, 1);
+});
+
+// Issue 3070: a deleted component stays named by each Crafting Action material option, so the
+// delete counts and names those actions rather than cascading into them.
+const materialOf = (id, ...componentIds) => ({
+  id,
+  options: componentIds.map((componentId, index) => ({
+    id: `option${index + 1}`,
+    quantity: 1,
+    match: componentId
+      ? { type: 'component', componentId }
+      : { type: 'currency', unit: 'gp', amount: 5 },
+  })),
+});
+const actionOf = (id, label, materials) => ({ id, label, costs: [], effects: [], materials });
+const forge = {
+  id: 'sys',
+  resolutionMode: 'iterative',
+  iterative: {
+    version: 2,
+    counters: [],
+    actions: [
+      actionOf('stoke', 'Stoke <the> forge', [materialOf('fuel', 'coal', 'charcoal')]),
+      actionOf('quench', 'Quench', [materialOf('bath', null)]),
+      actionOf('bank', 'Bank the fire', [
+        materialOf('ash', 'charcoal'),
+        materialOf('wood', 'coal'),
+      ]),
+    ],
+  },
+};
+
+test('describeComponentDeleteImpact names each Crafting Action with a material option naming it, once', () => {
+  assert.deepEqual(
+    describeComponentDeleteImpact(['coal'], [], 'iterative', { system: forge }).actions,
+    [
+      { id: 'stoke', label: 'Stoke <the> forge' },
+      { id: 'bank', label: 'Bank the fire' },
+    ]
+  );
+  assert.deepEqual(
+    describeComponentDeleteImpact(['charcoal', 'coal'], [], 'iterative', {
+      system: forge,
+    }).actions.map((action) => action.id),
+    ['stoke', 'bank'],
+    'an action naming two deleted components is named once'
+  );
+  assert.deepEqual(
+    describeComponentDeleteImpact(['iron'], [], 'iterative', { system: forge }).actions,
+    []
+  );
+  assert.deepEqual(
+    describeComponentDeleteImpact(['coal'], []).actions,
+    [],
+    'no system, no actions'
+  );
+});
+
+test('the bulk impact note counts the Crafting Actions as it counts recipes', async () => {
+  const { impactSentences } =
+    await import('../src/ui/svelte/apps/manager/components/componentDeleteImpactCopy.js');
+  const format = (_key, fallback, data) => fallback.replaceAll('{count}', String(data.count));
+  assert.deepEqual(
+    impactSentences({ recipesRewritten: 0, recipesDisabled: 0, actions: 0 }, format),
+    []
+  );
+  assert.deepEqual(
+    impactSentences({ recipesRewritten: 2, recipesDisabled: 1, actions: 2 }, format),
+    [
+      '2 recipes will be rewritten.',
+      '1 of those recipes is enabled today and will be disabled.',
+      '2 crafting actions keep a material naming them.',
+    ]
+  );
+  assert.deepEqual(impactSentences({ actions: 1 }, format), [
+    '1 crafting action keeps a material naming them.',
+  ]);
+});
+
+test('the single-component confirmation states how many Crafting Actions and names each, escaped', async () => {
+  const { componentDeleteDialogContent } =
+    await import('../src/ui/svelte/stores/componentDeleteDialogCopy.js');
+  const escape = (text) => text.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const impact = describeComponentDeleteImpact(['coal'], [], 'iterative', { system: forge });
+  const calls = [];
+  const localize = (key, data) => {
+    calls.push({ key, data });
+    return key;
+  };
+  const content = componentDeleteDialogContent('Coal', impact, { localize, escape });
+  assert.equal(
+    content,
+    'Delete component Coal? Deleting is permanent — a component you recreate is a new component. ' +
+      '2 crafting actions use it as a material: Stoke &lt;the&gt; forge and Bank the fire will need ' +
+      'another component. Workpieces in progress keep the materials they started with.'
+  );
+  assert.deepEqual(calls.at(-1), {
+    key: 'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentActions',
+    data: { count: 2, actions: 'Stoke &lt;the&gt; forge and Bank the fire' },
+  });
+  const one = describeComponentDeleteImpact(['charcoal'], [], 'iterative', {
+    system: {
+      ...forge,
+      iterative: { ...forge.iterative, actions: forge.iterative.actions.slice(0, 1) },
+    },
+  });
+  assert.match(
+    componentDeleteDialogContent('Charcoal', one, { localize, escape }),
+    /1 crafting action uses it as a material: Stoke &lt;the&gt; forge will need another component\./
+  );
+  assert.doesNotMatch(
+    componentDeleteDialogContent(
+      'Iron',
+      { recipesRewritten: 0, actions: [] },
+      { localize, escape }
+    ),
+    /crafting action/
+  );
 });
