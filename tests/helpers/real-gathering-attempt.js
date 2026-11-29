@@ -328,7 +328,7 @@ export async function runRealGatheringAttempt({
     let maturedResult;
     try {
       response = versioned ? await engine.startVersionedRun(args) : await engine.startAttempt(args);
-      flagWritesAtStart = flagWrites.length;
+      flagWritesAtStart = flagWrites.filter((key) => key.endsWith('.gatheringRuns')).length;
       if (matureWorldTime != null) {
         now = matureWorldTime;
         if (typeof beforeMature === 'function')

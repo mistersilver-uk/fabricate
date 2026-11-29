@@ -15,6 +15,7 @@ import { MANAGER_HOOKS, PLAYER_HOOKS } from '../src/config/hooks.js';
 import { GatheringLocationService } from '../src/systems/GatheringLocationService.js';
 import { GatheringPartyStore } from '../src/systems/GatheringPartyStore.js';
 import { GatheringRealmStore } from '../src/systems/GatheringRealmStore.js';
+import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../src/systems/journalRunCommands.js';
 import { managerExtensions } from '../src/ui/managerExtensions.js';
 import { playerExtensions } from '../src/ui/playerExtensions.js';
@@ -1487,7 +1488,8 @@ describe('the location API no-ops when realms are disabled for the system', () =
   });
 });
 
-test('the Journal composition emitter survives socket serialization with its options bag', async () => {
+test('the Journal composition emitter survives socket serialization with its options bag', async (t) => {
+  t.after(() => setJournalWriteProgressSink(null));
   const emitted = installPublicGame({ user: { id: 'player', isGM: false } });
   const service = createJournalCommandsForFabricate({
     craftingEngine: { installVersionedRunAuthority: () => {} },
