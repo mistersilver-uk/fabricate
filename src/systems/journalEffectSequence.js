@@ -43,6 +43,10 @@ export function createJournalEffectSequence({
   const notify = (run) => {
     try {
       onFlush(run);
+    } catch {
+      // A throwing flush listener must not silence the progress sink.
+    }
+    try {
       writeProgressSink?.(run);
     } catch {
       // Liveness reporting must never fail a write that already landed.
