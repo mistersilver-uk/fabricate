@@ -1,5 +1,5 @@
 /**
- * Retention for the run-authority ledger (issue 3072): which finished request records and spent
+ * Retention for the run-authority ledger: which finished request records and spent
  * prepare tokens a settled-state write drops, and the payload that drops them inside the write's
  * own value tree, so pruning adds no server round trip.
  */

@@ -54,7 +54,7 @@ export function recordSettlement(state, requestId, response, { claimId, lockLost
 /**
  * Persist the settled `state` while the server confirms the claim, answering once both have.
  * The confirmation is returned only for the ledger the write landed on while still held, else
- * `undefined`, so `deleteClaim` confirms afresh; a rejected write rejects (issue 3072).
+ * `undefined`, so `deleteClaim` confirms afresh; a rejected write rejects.
  */
 export async function persistConfirmingClaim(writer, state, { retention, readServerClaim }) {
   const ledger = writer.ledger;

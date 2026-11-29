@@ -939,6 +939,27 @@ A refused start creates no run, so the Journal has no run to open for it.
 
 ---
 
+## The GM Did Not Answer in Time
+
+**Symptom:** A Journal change shows this warning:
+
+<!-- markdownlint-disable markdownlint-sentences-per-line -->
+
+```text
+The GM did not answer in time. Refresh the Journal to see whether the change was applied before trying again.
+```
+
+<!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+While the GM is still working, the player keeps waiting, up to a maximum wait.
+The warning appears only when the GM has gone silent or the maximum wait passes.
+A change the GM finishes afterwards is announced with a notice, or with the refusal sentence, and its roll is posted once.
+Refreshing the Journal shows whether the change was applied.
+
+**See also:** [Waiting for the GM]({% link player-app/journal.md %}#waiting-for-the-gm) explains the wait and the late notice.
+
+---
+
 ## A Gathering Attempt Says the Task Needs GM Configuration
 
 **Symptom:**

@@ -308,6 +308,11 @@ The interactable socket layer does this: `handleInteractableSocketMessage` (`src
 Passing `undefined` as an explicit argument inside the serialized socket argument array turns it into `null`, and core's options destructuring throws on both V13.351 and V14.365 (issue 1648 runtime-boundary review).
 `createJournalCommandsForFabricate` in `src/bootstrap/journalOperations.js` therefore emits `options ?? {}`; targeted replies supply `{ recipients: [senderId] }` rather than relying on a recipient field inside a broadcast payload.
 Transport recipients bound the audience; attested sender and session/request/run/revision correlation still govern acceptance.
+- **A new `module.fabricate` socket kind for the Journal run service is routed by `installSocketRouter`'s gate over `JOURNAL_RUN_SOCKET_KIND`.**
+A kind missing from that gate is dropped before it reaches the service, and service-level tests call the service directly, so they never exercise the gate; pin each new kind in `tests/socket-router-journal-kinds.test.js`.
+- **Chrome throttles timers in a hidden tab, so a requester's silence timer can fire while the GM works.**
+After five minutes hidden, chained timers run about once a minute, so a GM tab's interval heartbeat can go quiet.
+The GM progress acknowledgement therefore also fires as each ledger and run write completes, which a hidden tab still resolves.
 - **Foundry's `Localization#localize()` is a dotted-path WALK (`foundry.utils.getProperty`) over the nested `lang/` tree — not a flat-key lookup — and returns the key VERBATIM on any non-string result.** `lang/en.json` is a nested object, so every key segment is a real node.
 The consequence: **a string occupying a namespace slot silently shadows every key beneath it.** If `FABRICATE.Component.Salvage` is authored as a string and something also reads `FABRICATE.Component.Salvage.Enabled`, the walk steps into the string, finds no such property, and returns the key — whereupon Fabricate's `text(key, fallback)` idiom (`translated && translated !== key ? translated : fallback`, e.g. in `InteractableBrowserRoot.svelte`) quietly renders its **hardcoded English fallback**.
 **Nothing fails.** The UI reads correctly in English, screenshots look right, and mounted tests pass — so the whole class is invisible until a translator ships a locale where the fallback is wrong-language.
@@ -332,6 +337,9 @@ Every forced replacement is likewise built by `forcedReplacementEntry` (`src/con
 A forced deletion under a parent object that is not stored still writes that parent as `{}`, observed on V13.351 and V14.367 (PR #2049): core's update diff keeps a subtree whose stored parent is absent, and inserting it applies the deletion to a fresh `{}`, which then shadows a `?? default` read of the parent; build the deletion only when its key is present.
 Rewrite a map stored in more than one layout by force-replacing the whole map at its current key and force-deleting each superseded key in the same update, as `revealGatheringRealm` and `hideGatheringRealm` do (`src/systems/gatheringRealmDiscovery.js`).
 That update carries sibling keys, so it is not the order-dependent parent-delete plus re-assert mix in the previous bullet.
+- **Deleting child keys under a parent assigned in full is safe only through operators marked inside the cloned value tree.**
+Clone the value, call `markForcedDeletion` on the cloned child map for each key the stored document holds, and write the parent once, as `writeAcknowledgedRunContainer` and the authority ledger's retention write (`retainedStatePayload`, `src/systems/journalRunLedgerRetention.js`) do.
+A key the stored document lacks is not marked, because a deletion under a missing parent writes that parent as `{}`.
 - **`_stats.compendiumSource` and `_stats.duplicateSource` are cleared with `null`, never deleted.** Both are required nullable `DocumentUUIDField`s, so a forced deletion in either form fails validation ("may not be undefined") on V13.351 and V14.365.
 The client then drops the whole patch, sibling sets included, and swallows the rejection with a notification while `update()` still resolves, so nothing fails loudly.
 `restoreSourceProvenance` in `src/systems/manager/toolSources.js` (issue #1923) writes `_stats.<key>: null`, the field's own absent value, on both builds.
