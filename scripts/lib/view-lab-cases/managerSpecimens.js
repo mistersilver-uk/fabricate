@@ -1284,7 +1284,7 @@ export const CASES = Object.freeze([
           styles: 'display: flex; background-color: var(--fab-warning-soft)',
         },
         { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-        { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-muted)' },
+        { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
         {
           selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",
           styles:

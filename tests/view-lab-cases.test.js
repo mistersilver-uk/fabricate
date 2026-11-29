@@ -1638,7 +1638,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     },
     { selector: '.fab-notice', styles: 'display: flex; background-color: var(--fab-warning-soft)' },
     { selector: '.fab-notice-title', styles: 'color: var(--fab-warning-text)' },
-    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-muted)' },
+    { selector: '.fab-notice-detail', styles: 'color: var(--fab-text-secondary)' },
     // The selected published list row's accent edge and active fill (issue 2784).
     {
       selector: ".fabricate-list-row:has(> .fabricate-list-row-open[aria-pressed='true'])",

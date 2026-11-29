@@ -72,21 +72,21 @@ test('the title clears 4.5:1 at every tone on the four grounds, and not on --fab
   }
 });
 
-test('the detail is muted, clears 4.5:1 everywhere only at danger, and falls short where stated', () => {
-  assert.equal(token('.fab-notice-detail', 'color'), '--fab-text-muted');
-  const at = (tone, ground) => shortfalls(themes, '--fab-text-muted', [fillOf(tone), ground]);
-  for (const ground of ['--fab-bg-0', '--fab-bg-1', '--fab-surface']) {
-    assert.deepEqual(at('danger', ground), [], ground);
-  }
-  for (const tone of TONES) {
-    if (tone === 'danger') continue;
-    const short = at(tone, '--fab-bg-1').map((line) => line.split(':', 1)[0]);
-    assert.ok(short.includes('fabricate') && short.length <= 4, `${tone}: ${short}`);
-  }
-  for (const tone of TONES) {
-    assert.notDeepEqual(at(tone, '--fab-bg-2'), [], tone);
-    assert.notDeepEqual(at(tone, BG3), [], tone);
-  }
+test('the detail is secondary at every tone and clears 4.5:1 on the four grounds', () => {
+  assert.equal(token('.fab-notice-detail', 'color'), '--fab-text-secondary');
+  assert.deepEqual(
+    rules.filter((rule) =>
+      splitSelectorList(rule.selector).some(
+        (s) => /\.fab-notice-detail/.test(s) && s !== '.fab-notice-detail'
+      )
+    ),
+    [],
+    'no tone re-inks the detail'
+  );
+  assert.deepEqual(
+    under(() => '--fab-text-secondary', [], FOUR),
+    []
+  );
 });
 
 test('the action label clears 4.5:1 at rest and under the pointer on the four grounds, not on --fab-bg-3', () => {
