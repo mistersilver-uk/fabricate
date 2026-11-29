@@ -33,6 +33,8 @@ export const CLASS_A_LABELS = Object.freeze(
     'chat-craft-card-advantage-off',
     'fabricate-journal',
     'fabricate-journal-craft-detail',
+    'player-journal-iterative-cards',
+    'player-crafting-iterative-in-progress',
   ])
 );
 

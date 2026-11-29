@@ -9,6 +9,11 @@
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
+import {
+  ITERATIVE_SMOKE_LIBRARY,
+  ITERATIVE_SMOKE_RECIPE,
+  ROUTED_D20_CHECK,
+} from '../fixtures/iterativeLibrary.mjs';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
@@ -42,26 +47,7 @@ async function runStep(ctx, step, body) {
 /** An iterative forge, its one-step recipe consuming one ingot, and one ingot on the crafter. */
 async function seedForge(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, forge }) => {
-      const gte = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
-      const action = (id, extra) => ({
-        id,
-        label: id,
-        categories: [],
-        usesSession: true,
-        availability: { combine: 'all', rules: [] },
-        costs: [],
-        check: 'none',
-        effects: [],
-        ...extra,
-      });
-      const heatUp = (id, when) => ({
-        id,
-        when,
-        target: { kind: 'counter', counterId: 'heat' },
-        op: 'add',
-        amount: '1',
-      });
+    async ({ crafterId, forge, library, recipeBlock, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
       const rm = game.fabricate.getRecipeManager();
       const types = [...(game.documentTypes?.Item ?? [])];
@@ -77,34 +63,8 @@ async function seedForge(page, crafterId) {
         // the player must see the recipe for its check to be public, so the facade posts the player's own roll
         visibilityMode: 'global',
         features: { ...created.features, chatOutput: true, multiStepRecipes: false },
-        craftingCheck: {
-          ...created.craftingCheck,
-          routed: {
-            rollFormula: '1d20',
-            type: 'fixed',
-            fixedOutcomes: [
-              { id: 'miss', name: 'Miss', success: false, start: 1, end: 9 },
-              { id: 'hit', name: 'Hit', success: true, start: 10, end: 20 },
-            ],
-          },
-        },
-        iterative: {
-          version: 1,
-          counters: [
-            { id: 'heat', label: 'Heat', limit: 'none' },
-            { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
-          ],
-          actions: [
-            action('stoke', {
-              costs: [{ id: 'burn', counterId: 'fuel', amount: '1', needsEnough: true }],
-              effects: [heatUp('warm', { combine: 'all' })],
-            }),
-            action('hammer', {
-              check: 'roll',
-              effects: [heatUp('strike', { combine: 'all', success: true })],
-            }),
-          ],
-        },
+        craftingCheck: { ...created.craftingCheck, routed },
+        iterative: library,
       });
       const recipe = await rm.createRecipe({
         name: forge.recipeName,
@@ -128,19 +88,7 @@ async function seedForge(page, crafterId) {
             results: [{ componentId: ingotId, quantity: 1 }],
           },
         ],
-        iterative: {
-          counters: [
-            { counterId: 'heat', start: 0, visible: true },
-            { counterId: 'fuel', start: 6, visible: true },
-          ],
-          step: {
-            actions: { mode: 'all', actionIds: [] },
-            hiddenCounterIds: [],
-            lockedCounterIds: [],
-            success: [gte('heat', 10)],
-            failure: [],
-          },
-        },
+        iterative: recipeBlock,
       });
       const crafter = game.actors.get(crafterId);
       await crafter.createEmbeddedDocuments('Item', [
@@ -148,7 +96,13 @@ async function seedForge(page, crafterId) {
       ]);
       return { systemId: system.id, recipeId: recipe.id, itemIds: [ingot.id] };
     },
-    { crafterId, forge: FORGE }
+    {
+      crafterId,
+      forge: FORGE,
+      library: ITERATIVE_SMOKE_LIBRARY,
+      recipeBlock: ITERATIVE_SMOKE_RECIPE,
+      routed: ROUTED_D20_CHECK,
+    }
   );
 }
 
@@ -374,7 +328,10 @@ async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, recipeId 
 
   await open('crafting');
   await app.locator('.crafting-browser-search input').first().fill(FORGE.recipeName);
-  await app.locator(`.crafting-recipe-row[data-recipe-id="${recipeId}"]`).first().click();
+  await app
+    .locator(`.crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`)
+    .first()
+    .click({ timeout: 5000 });
   await app
     .locator(
       '[data-recipe-detail-mode="iterative"]:has([data-iterative-face="workpiece"]) [data-crafting-continue]'

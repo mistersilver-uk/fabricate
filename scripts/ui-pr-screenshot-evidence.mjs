@@ -765,7 +765,13 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [...PAGE_HEADER_MATCHES, /^src\/ui\/svelte\/apps\/manager\/CraftingSystemManagerRoot\.svelte$/],
   },
   craftingSettingsFrame('manager-crafting-settings-iterative-switch-in', 'Manager Crafting → Settings — the warning for a switch into Iterative'),
-  craftingSettingsFrame('manager-crafting-settings-iterative', 'Manager Crafting → Settings of an iterative system — crafting check and features'),
+  {
+    id: 'manager-crafting-settings-iterative',
+    label: 'Manager Crafting → Settings of an iterative system — crafting check and features',
+    smokeLabels: ['manager-crafting-settings-iterative'],
+    // The Crafting check section draws the action editor's strip.
+    matches: [...CRAFTING_SETTINGS_MATCHES, /^src\/ui\/svelte\/apps\/manager\/iterative\/RoutedCheckStrip\.svelte$/],
+  },
   recipesBrowserFrame('manager-recipes-iterative-setup-notice', 'Manager Recipes — the notice counting recipes that need iterative setup', [
     /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeBrowserLabels\.js$/,
     /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,

@@ -1012,6 +1012,8 @@ export async function assertNoScreenshotOverlays(page, options = {}) {
  */
 export async function deleteSmokeWorldDocuments(page, cleanupData) {
   await page.evaluate(async (cleanupData) => {
+    // A batch delete naming one id already gone throws and deletes none (strict collection get).
+    const presentItemIds = (ids) => ids.filter((id) => game.items.has(id));
     // Delete recipes
     if (cleanupData.recipeIds.length > 0) {
       const rm = game.fabricate?.getRecipeManager?.();
@@ -1066,9 +1068,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
         }
       }
     }
-    if (Array.isArray(cleanupData.executionItemIds) && cleanupData.executionItemIds.length > 0) {
+    const executionItemIds = presentItemIds(cleanupData.executionItemIds ?? []);
+    if (executionItemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.executionItemIds);
+        await Item.deleteDocuments(executionItemIds);
       } catch {
         /* ok */
       }
@@ -1117,9 +1120,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
     }
 
     // Delete world items
-    if (cleanupData.itemIds.length > 0) {
+    const itemIds = presentItemIds(cleanupData.itemIds);
+    if (itemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.itemIds);
+        await Item.deleteDocuments(itemIds);
       } catch {
         /* ok */
       }

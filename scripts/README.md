@@ -106,7 +106,7 @@ node scripts/foundry-test-down.mjs --clean
 node scripts/foundry-test-run.mjs
 
 # The narrow boot-and-assert arm (issue 1088): boot, join, confirm Fabricate loads,
-# assert a few version-sensitive API shapes, exit. Roughly a minute, not the ~32-minute walk.
+# assert a few version-sensitive API shapes, exit. Roughly a minute, not the ~34-minute walk.
 npm run test:foundry:v13       # Foundry 13.351 + dnd5e 5.2.5
 npm run test:foundry:v14       # the default 14.365 build, same assertions
 ```
@@ -763,7 +763,7 @@ That is a one-off that can run past the compose healthcheck's grace period, and 
 ### The narrow V13 arm (`npm run test:foundry:v13`)
 
 `scripts/foundry-version-assert.mjs` boots the arm's Foundry, launches the smoke world, joins as Gamemaster, confirms Fabricate loads, asserts a handful of version-sensitive API shapes, and exits.
-It is deliberately **not** the ~32-minute walk: it answers "is Fabricate broken on V13?" in about a minute, which is the question that otherwise goes unanswered between releases because V13 is unexercised everywhere else.
+It is deliberately **not** the ~34-minute walk: it answers "is Fabricate broken on V13?" in about a minute, which is the question that otherwise goes unanswered between releases because V13 is unexercised everywhere else.
 
 It writes `test-results/version-arm-<arm>.json` (`{ arm, expectedFoundryVersion, image, passed, failure, assertions[], pageErrors[], consoleErrors[] }`) and `test-results/version-arm-<arm>-console.log`.
 A run fails on any failing assertion, any `pageerror`, or any non-waived console error; the waiver list is one entry (`/favicon/i`) on purpose.
@@ -829,7 +829,7 @@ Each is full-profile only, leaves the world as it found it, and rides an existin
   The id predates issue 1915's retirement of the tabs and is kept for golden and evidence-map stability; there is no tab to open, the band is addressed by `[data-vocabulary-panel="componentTags"]`, and its direction toggle is clicked first so the frame shows the vocabulary sorted descending, as the View Lab case of the same id does.
 
 Phase D0 ends with issue 3046's `iterative` section, on a `Smoke Iterative Studio` seeded in `routedByCheck` with Iterative's counters and actions, a start-ready recipe, a two-step recipe and a plain one.
-It presses Iterative on Crafting Settings (`manager-crafting-settings-iterative-switch-in`), saves, and lands on Counters; then it captures the iterative settings, the Recipes setup notice counting the two plain recipes, Counters, Actions, the action editor, and the start-ready recipe's Overview and Results.
+It presses Iterative on Crafting Settings (`manager-crafting-settings-iterative-switch-in`), saves, and lands on Counters; then it captures the iterative settings, the Recipes setup notice counting the two recipes without iterative setup (the two-step and the plain one), Counters, Actions, the action editor, and the start-ready recipe's Overview and Results.
 It opens the iterative Multi-step disable confirm from Features and keeps Multi-step on, starts a workpiece through `game.fabricate.craft` and captures the switch out blocked by it, then removes the workpiece and captures the switch out offered; Save is never pressed while blocked, and Keep leaves Iterative saved.
 The section deletes the studio before phase E, so no player frame lists it.
 Phase E's Iterative Attempts then capture the player's own workpiece, `player-journal-iterative-cards` and `player-crafting-iterative-in-progress`, from the joined player's client.

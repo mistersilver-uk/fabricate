@@ -1,9 +1,7 @@
 /**
- * Phase D0's iterative section (issue 3046): a routed-by-check studio switched into Iterative from
- * Crafting Settings, its library, recipes and editors, the Multi-step disable confirm, then a switch
- * out refused while a workpiece is in progress and offered once it is gone. It is the walk's last
- * section, so it publishes `d0RequiredCapturesComplete`, the milestone the phase's tolerate-or-fail
- * `catch` reads, and it removes the studio before phase E so no player frame lists it.
+ * Phase D0's last section (issue 3046): a routed-by-check studio switched into Iterative from
+ * Crafting Settings and walked. It publishes `d0RequiredCapturesComplete`, the milestone the phase's
+ * tolerate-or-fail `catch` reads, and removes the studio before phase E so no player frame lists it.
  */
 
 import {
@@ -18,7 +16,13 @@ import {
   dismissFoundryNotifications,
   selectSmokeSystemInManager,
   setManagerWindowSize,
+  softClick,
 } from '../pageOps/pageLifecycle.mjs';
+import {
+  ITERATIVE_SMOKE_LIBRARY,
+  ITERATIVE_SMOKE_RECIPE,
+  ROUTED_D20_CHECK,
+} from '../fixtures/iterativeLibrary.mjs';
 
 const STUDIO = Object.freeze({
   name: 'Smoke Iterative Studio',
@@ -39,137 +43,111 @@ const APPLY = `${M} [data-crafting-mode-change-apply]`;
 const MULTI_STEP_SWITCH = `${M} [data-crafting-feature-multi-step-recipes]`;
 const D17_COPY = "can't be started until you turn multi-step recipes back on";
 
-/** The studio in `routedByCheck` with Iterative's library, a start-ready, a two-step and a plain recipe. */
+/**
+ * The studio in `routedByCheck` with Iterative's library, a start-ready, a two-step and a plain
+ * recipe. A throw deletes what the seed made before it rethrows, so no half studio reaches phase E.
+ */
 async function seedStudio(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, studio, img }) => {
+    async ({ crafterId, studio, img, library, recipeBlock, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
       const rm = game.fabricate.getRecipeManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const [ingot] = await Item.createDocuments([{ name: studio.ingot, type, img }]);
-      const system = await csm.createSystem({ name: studio.name, description: 'Iterative smoke.' });
-      const ingotId = (await csm.addItemFromUuid(system.id, ingot.uuid)).item.id;
-      const created = csm.getSystem(system.id);
-      const action = (id, extra) => ({
-        id,
-        label: id,
-        categories: [],
-        usesSession: true,
-        availability: { combine: 'all', rules: [] },
-        costs: [],
-        check: 'none',
-        effects: [],
-        ...extra,
-      });
-      const heatUp = (id, when) => ({
-        id,
-        when,
-        target: { kind: 'counter', counterId: 'heat' },
-        op: 'add',
-        amount: '1',
-      });
-      await csm.updateSystem(system.id, {
-        resolutionMode: 'routedByCheck',
-        features: { ...created.features, multiStepRecipes: true },
-        craftingCheck: {
-          ...created.craftingCheck,
-          routed: {
-            rollFormula: '1d20',
-            type: 'fixed',
-            fixedOutcomes: [
-              { id: 'miss', name: 'Miss', success: false, start: 1, end: 9 },
-              { id: 'hit', name: 'Hit', success: true, start: 10, end: 20 },
+      const made = { itemId: null, systemId: null, recipeIds: [] };
+      try {
+        const types = [...(game.documentTypes?.Item ?? [])];
+        const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
+        const [ingot] = await Item.createDocuments([{ name: studio.ingot, type, img }]);
+        made.itemId = ingot.id;
+        const system = await csm.createSystem({
+          name: studio.name,
+          description: 'Iterative smoke.',
+        });
+        made.systemId = system.id;
+        const ingotId = (await csm.addItemFromUuid(system.id, ingot.uuid)).item.id;
+        const created = csm.getSystem(system.id);
+        await csm.updateSystem(system.id, {
+          resolutionMode: 'routedByCheck',
+          features: { ...created.features, multiStepRecipes: true },
+          craftingCheck: { ...created.craftingCheck, routed },
+          iterative: library,
+        });
+        const ingredients = (name) => [
+          {
+            name,
+            ingredientGroups: [
+              {
+                name: studio.ingot,
+                options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
+              },
             ],
           },
-        },
-        iterative: {
-          version: 1,
-          counters: [
-            { id: 'heat', label: 'Heat', limit: 'none' },
-            { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
-          ],
-          actions: [
-            action('stoke', {
-              costs: [{ id: 'burn', counterId: 'fuel', amount: '1', needsEnough: true }],
-              effects: [heatUp('warm', { combine: 'all' })],
-            }),
-            action('hammer', {
-              check: 'roll',
-              effects: [heatUp('strike', { combine: 'all', success: true })],
-            }),
-          ],
-        },
-      });
-      const ingredients = (name) => [
-        {
-          name,
-          ingredientGroups: [
-            {
-              name: studio.ingot,
-              options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
-            },
-          ],
-        },
-      ];
-      const results = (name, extra = {}) => [
-        {
-          name,
-          checkOutcomeIds: ['hit'],
-          results: [{ componentId: ingotId, quantity: 1 }],
-          ...extra,
-        },
-      ];
-      const make = (data) =>
-        rm.createRecipe(
-          { craftingSystemId: system.id, img, description: 'Iterative smoke.', ...data },
-          { allowIncomplete: true, notify: false }
-        );
-      const ready = await make({
-        name: studio.ready,
-        ingredientSets: ingredients('Stock'),
-        resultGroups: results('Blade', { producedWhen: [{ end: 'success', rules: [] }] }),
-        iterative: {
-          counters: [
-            { counterId: 'heat', start: 0, visible: true },
-            { counterId: 'fuel', start: 6, visible: true },
-          ],
-          step: {
-            actions: { mode: 'all', actionIds: [] },
-            hiddenCounterIds: [],
-            lockedCounterIds: [],
-            success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 10 }],
-            failure: [],
+        ];
+        const results = (name, extra = {}) => [
+          {
+            name,
+            checkOutcomeIds: ['hit'],
+            results: [{ componentId: ingotId, quantity: 1 }],
+            ...extra,
           },
-        },
-      });
-      const twoStep = await make({
-        name: studio.twoStep,
-        steps: ['Rough out', 'Finish'].map((name) => ({
-          name,
-          ingredientSets: ingredients(name),
-          resultGroups: results(name),
-        })),
-      });
-      const plain = await make({
-        name: studio.plain,
-        ingredientSets: ingredients('Stock'),
-        resultGroups: results('Rivet'),
-      });
-      await game.actors
-        .get(crafterId)
-        .createEmbeddedDocuments('Item', [
-          { name: ingot.name, type, img, flags: { core: { sourceId: ingot.uuid } } },
-        ]);
-      return {
-        systemId: system.id,
-        readyId: ready.id,
-        recipeIds: [ready.id, twoStep.id, plain.id],
-        itemIds: [ingot.id],
-        ingotUuid: ingot.uuid,
-      };
+        ];
+        const make = async (data) => {
+          const recipe = await rm.createRecipe(
+            { craftingSystemId: system.id, img, description: 'Iterative smoke.', ...data },
+            { allowIncomplete: true, notify: false }
+          );
+          made.recipeIds.push(recipe.id);
+          return recipe;
+        };
+        const ready = await make({
+          name: studio.ready,
+          ingredientSets: ingredients('Stock'),
+          resultGroups: results('Blade', { producedWhen: [{ end: 'success', rules: [] }] }),
+          iterative: recipeBlock,
+        });
+        await make({
+          name: studio.twoStep,
+          steps: ['Rough out', 'Finish'].map((name) => ({
+            name,
+            ingredientSets: ingredients(name),
+            resultGroups: results(name),
+          })),
+        });
+        await make({
+          name: studio.plain,
+          ingredientSets: ingredients('Stock'),
+          resultGroups: results('Rivet'),
+        });
+        await game.actors
+          .get(crafterId)
+          .createEmbeddedDocuments('Item', [
+            { name: ingot.name, type, img, flags: { core: { sourceId: ingot.uuid } } },
+          ]);
+        return {
+          systemId: system.id,
+          readyId: ready.id,
+          recipeIds: made.recipeIds,
+          itemIds: [ingot.id],
+          ingotUuid: ingot.uuid,
+        };
+      } catch (error) {
+        const settle = (work) =>
+          Promise.resolve()
+            .then(work)
+            .catch(() => {});
+        for (const id of made.recipeIds) await settle(() => rm.deleteRecipe(id));
+        if (made.systemId) await settle(() => csm.deleteSystem(made.systemId));
+        if (made.itemId) await settle(() => Item.deleteDocuments([made.itemId]));
+        throw error;
+      }
     },
-    { crafterId, studio: STUDIO, img: IMG }
+    {
+      crafterId,
+      studio: STUDIO,
+      img: IMG,
+      library: ITERATIVE_SMOKE_LIBRARY,
+      recipeBlock: ITERATIVE_SMOKE_RECIPE,
+      routed: ROUTED_D20_CHECK,
+    }
   );
 }
 
@@ -287,7 +265,7 @@ async function captureSettingsAndNotice(ctx) {
   const noticeText = await notice.textContent();
   if (!noticeText?.includes('2 recipes need iterative setup.')) {
     throw new Error(
-      `The setup notice should count the two plain recipes; it reads "${noticeText}".`
+      `The setup notice should count the two recipes without iterative setup (the two-step and the plain one); it reads "${noticeText}".`
     );
   }
   await assertPointerTarget(page, notice, '[data-iterative-setup-notice]', 'the setup notice');
@@ -474,7 +452,11 @@ async function removeStudio(page, studio) {
     await settle(() => game.fabricate.getCraftingSystemManager().deleteSystem(systemId));
     await settle(() => Item.deleteDocuments(itemIds));
     for (const actor of game.actors) {
-      const copies = actor.items.filter((item) => item.flags?.core?.sourceId === ingotUuid);
+      // V13 migrates the creating flag into `_stats.compendiumSource`; V14 keeps the flag.
+      const copies = actor.items.filter(
+        (item) =>
+          item._stats?.compendiumSource === ingotUuid || item.flags?.core?.sourceId === ingotUuid
+      );
       if (copies.length > 0) {
         await settle(() =>
           actor.deleteEmbeddedDocuments(
@@ -498,8 +480,22 @@ async function runStep(ctx, step, ready, body) {
     ctx.results.steps.push({ step, passed: false, error: error.message });
     process.stderr.write(`  ${step} failed: ${error.message}\n`);
     await dismissFoundryNotifications(ctx.page).catch(() => {});
+    await restoreSettingsPage(ctx.page).catch(() => {});
     return false;
   }
+}
+
+/** After a failed step: answer a dialog left standing with No, and keep a mode left staged. */
+async function restoreSettingsPage(page) {
+  const dialog = page.locator('.application.dialog button[data-action="no"]');
+  if ((await dialog.count()) > 0) {
+    await dialog.first().click();
+    await page
+      .locator('.application.dialog')
+      .first()
+      .waitFor({ state: 'detached', timeout: 10_000 });
+  }
+  await softClick(page.locator(KEEP));
 }
 
 export default {
@@ -520,7 +516,6 @@ export default {
       return;
     }
     cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), studio.systemId];
-    cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...studio.itemIds];
     cleanup.recipeIds = [...(cleanup.recipeIds || []), ...studio.recipeIds];
     try {
       const switched = await runStep(ctx, 'iterative-switch-in', true, () =>
