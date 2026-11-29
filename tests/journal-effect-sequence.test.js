@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createJournalEffectSequence } from '../src/systems/journalEffectSequence.js';
+import {
+  createJournalEffectSequence,
+  setJournalWriteProgressSink,
+} from '../src/systems/journalEffectSequence.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
 
 const plan = {
@@ -145,5 +148,31 @@ test('a throwing flush callback never fails a landed write', async () => {
   });
   sequence.applied('a', 1);
   await sequence.begin('b');
+  assert.equal(phases(store), 'applied,applying,planned');
+});
+
+test('the installed write-progress sink hears every landed write and never a rejected one', async (t) => {
+  const heard = [];
+  setJournalWriteProgressSink((run) => {
+    heard.push(run);
+  });
+  t.after(() => setJournalWriteProgressSink(null));
+  const store = createStore({ failWrites: [2] });
+  store.sequence.applied('a', { n: 1 });
+  await store.sequence.begin('b');
+  assert.equal(heard.length, 1);
+  store.sequence.applied('b', { n: 2 });
+  await assert.rejects(store.sequence.begin('c'));
+  assert.deepEqual(heard.length, store.flushed.length, 'the sink follows the same landed writes');
+});
+
+test('a throwing write-progress sink never fails a landed write', async (t) => {
+  setJournalWriteProgressSink(() => {
+    throw new Error('sink failed');
+  });
+  t.after(() => setJournalWriteProgressSink(null));
+  const store = createStore();
+  store.sequence.applied('a', { n: 1 });
+  await store.sequence.begin('b');
   assert.equal(phases(store), 'applied,applying,planned');
 });

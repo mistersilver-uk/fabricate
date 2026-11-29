@@ -9,6 +9,7 @@ import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
+import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
 import {
   createGatheringJournalRunOperations,
@@ -642,6 +643,12 @@ export function createJournalCommandsForFabricate(
     onDismissalsChanged: (payload) => Hooks.callAll('fabricate.journalDismissalsChanged', payload),
   });
   installCraftingJournalRunAuthority({ engine: fabricate.craftingEngine, service });
+  // A run write names its command by the journal it lands on; an id with no live command is ignored.
+  setJournalWriteProgressSink((run) => {
+    for (const journal of [run?.executionJournal, run?.awardChoiceJournal]) {
+      if (journal?.requestId) service.notifyProgress?.({ requestId: journal.requestId });
+    }
+  });
   return service;
 }
 

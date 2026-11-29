@@ -20,6 +20,17 @@ import { RunExecutionJournalError } from './runExecutionJournal.js';
  * @returns {{begin: Function, applied: Function, settle: Function,
  *   commit: Function, pending: Function, salvage: Function}}
  */
+let writeProgressSink = null;
+
+/**
+ * Install this client's one listener told each run a journal write landed on, so the GM's
+ * liveness acknowledgement can follow run writes as well as ledger writes; `null` removes it.
+ * @param {((run: object) => void)|null} sink
+ */
+export function setJournalWriteProgressSink(sink) {
+  writeProgressSink = typeof sink === 'function' ? sink : null;
+}
+
 export function createJournalEffectSequence({
   persist,
   onFlush = () => {},
@@ -32,6 +43,7 @@ export function createJournalEffectSequence({
   const notify = (run) => {
     try {
       onFlush(run);
+      writeProgressSink?.(run);
     } catch {
       // Liveness reporting must never fail a write that already landed.
     }
