@@ -634,7 +634,9 @@ function _countRecipeCategories(roster) {
  *   list is a valid COHORT but never a valid RESOLUTION TABLE: `enrichRecipeItemLibrary` maps a
  *   book's stored `recipeIds` through it, so filtering it does not report a different number,
  *   it reports a false one (issue 1462 — every book read `Incomplete` while a non-matching
- *   search was live).
+ *   search was live);
+ * - `iterativeSetupCount` counts the roster's rows that need iterative setup, so a search does
+ *   not shrink the Recipes page's notice.
  *
  * With no search term the two row arrays are THE SAME ARRAY, not a copy, so the no-search cost
  * is unchanged; a live search adds only the projection of the non-matching rows, whose detail
@@ -667,6 +669,7 @@ export function buildRecipeList(
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
     };
   }
 
@@ -728,6 +731,7 @@ export function buildRecipeList(
     // deliberately left it alone while re-cohorting the book membership above it.
     recipeTagPlaceholderCounts: countRecipeTagPlaceholderUsage(matched),
     showVisibilitySummary,
+    iterativeSetupCount: rosterRecipes.filter((row) => row.iterativeStatus?.id === 'setup').length,
   };
 }
 

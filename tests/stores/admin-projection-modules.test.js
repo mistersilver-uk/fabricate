@@ -587,6 +587,7 @@ describe('adminRecipeRowProjection.buildRecipeList (direct, no store)', () => {
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
     });
   });
 
@@ -1041,6 +1042,35 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
       const bare = { id: 'r-0' };
       defineIterativeStatus(bare, roster[0], null);
       assert.deepEqual(Object.keys(bare), ['id'], 'no context, no key');
+    });
+
+    it('counts the roster rows that need setup, whatever the search leaves', () => {
+      // Ready, blocking, setup in turn: indices 2 and 5 need setup.
+      const roster = statusCohort(6).map((recipe, index) => ({
+        ...recipe,
+        name: index === 2 ? 'Bent Nail' : `Iron Ingot ${index}`,
+      }));
+      const { calls, manager } = makeCountingRecipeManager(roster);
+
+      const unsearched = buildRecipeList(null, manager, iterativeSystem(), '');
+      assert.equal(unsearched.iterativeSetupCount, 2);
+      assert.deepEqual(
+        [calls.toJSON, calls.previewSets, calls.canActivateRecipe],
+        [0, 0, 0],
+        'counting reads the status over the models, so no row builds its detail tier'
+      );
+      const searched = buildRecipeList(null, manager, iterativeSystem(), 'nail');
+      assert.deepEqual(
+        searched.recipes.map((row) => row.id),
+        ['r-2'],
+        'the search narrows the rows'
+      );
+      assert.equal(searched.iterativeSetupCount, 2, 'the count is over the roster');
+      assert.equal(
+        buildRecipeList(null, manager, makeSystem(), '').iterativeSetupCount,
+        0,
+        'no other mode carries a status, so none counts'
+      );
     });
 
     it('is a derived field, so a saved draft never posts it', () => {

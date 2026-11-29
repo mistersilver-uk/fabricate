@@ -2740,6 +2740,7 @@ export function createAdminStore(services) {
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
     };
 
     if (selectedSystem) {
@@ -2819,6 +2820,9 @@ export function createAdminStore(services) {
       activeTab.set(visibleTab);
     }
 
+    // What the list publishes; the unprojected roster rows stay with this refresh.
+    const { rosterRecipes, ...recipeListState } = recipeListData;
+
     // Phase 1: publish all synchronous selected-system context immediately so the manager can paint
     // its rail, menu and inspector before slower item/environment work finishes.
     if (!isCurrent()) return;
@@ -2832,11 +2836,7 @@ export function createAdminStore(services) {
       essenceCards,
       experimentalFeaturesEnabled: services.getSetting?.('experimentalFeatures') === true,
       gatheringConfig: _clonePlain(_currentGatheringConfig()),
-      recipes: recipeListData.recipes,
-      recipeRoster: recipeListData.recipeRoster,
-      recipeCategories: recipeListData.recipeCategories,
-      recipeTagPlaceholderCounts: recipeListData.recipeTagPlaceholderCounts,
-      showVisibilitySummary: recipeListData.showVisibilitySummary,
+      ...recipeListState,
       worldUsers,
       accessCharacters,
       recipeSearchTerm: get(recipeSearch),
@@ -2886,7 +2886,7 @@ export function createAdminStore(services) {
         // (issue 1011).
         recipeItemDefinitions: await _enrichRecipeItemLibrary(
           selectedSystemData.recipeItemDefinitions,
-          recipeListData.rosterRecipes,
+          rosterRecipes,
           selectedSystem?.membershipResolvesByRecipeIds,
           // The SAME index the delete describer reads, so "Learned by 4" on a book and
           // "4 characters will forget them" on the delete card are one derivation.
@@ -2921,11 +2921,7 @@ export function createAdminStore(services) {
       essenceCards,
       experimentalFeaturesEnabled: services.getSetting?.('experimentalFeatures') === true,
       gatheringConfig: _clonePlain(_currentGatheringConfig()),
-      recipes: recipeListData.recipes,
-      recipeRoster: recipeListData.recipeRoster,
-      recipeCategories: recipeListData.recipeCategories,
-      recipeTagPlaceholderCounts: recipeListData.recipeTagPlaceholderCounts,
-      showVisibilitySummary: recipeListData.showVisibilitySummary,
+      ...recipeListState,
       worldUsers,
       accessCharacters,
       systemValidation,
