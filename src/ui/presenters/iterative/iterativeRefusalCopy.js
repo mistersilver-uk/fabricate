@@ -91,9 +91,10 @@ function inVoice(sentence, audience, localize) {
 
 /**
  * The one sentence a refused `takeAction` reply reads. `card` is the pressed card (its
- * `requirements`, `costEntries`, `effectIds`, named `materials` and `actorName`), `counters` the viewer's `{ counterId: label }`,
- * and `generic` the caller's fallback. Bought dice are never refunded, so a refusal after a buy
- * drops the unspent clause and states the spend instead. `audience` is `player` or `gm`.
+ * `requirements`, `costEntries`, `effectIds`, named `materials` and `actorName`),
+ * `counters` the viewer's `{ counterId: label }`, and `generic` the caller's fallback. Bought
+ * dice are never refunded, so a refusal after a buy drops the unspent clause and states the spend
+ * instead. `audience` is `player` or `gm`.
  */
 export function iterativeRefusalCopy(result, { audience = 'player', ...context }) {
   return inVoice(refusalSentence(result, context), audience, context.localize);

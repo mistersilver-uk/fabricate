@@ -2,7 +2,8 @@
  * The Action Materials lab states (issue 3070), each over the workpiece library: `stoke` uses up
  * the material `fuel` (Coal ×1 or Charcoal ×2) and `normalise` the material `bed` (Charcoal ×1).
  * A state is `{ library, system?, holdings? }`: the library made from the workpiece one it is
- * given, an edit of the seeded Ironworks, and what the crafter carries, by component id. A begun workpiece's terms take the seeded library.
+ * given, an edit of the seeded Ironworks, and what the crafter carries, by component id.
+ * A begun workpiece's terms take the seeded library.
  */
 import { component } from './labContent.js';
 

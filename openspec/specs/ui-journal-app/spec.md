@@ -191,13 +191,13 @@ An active iterative run's detail MUST show, in order: its header, which adds the
 The live step's card shows the counters the viewer may see, each against its scale with its route thresholds marked and one caption; the step's results in authored order, with the one the rules select now marked "Now" and none once the step ends; and one card per allowed Crafting Action.
 The workpiece caption states what the step started with, how many counters are hidden, and whether the values are saved or saving.
 A past or future step's card is frozen: what it consumed and produced, or will consume and produce, the tools it used or needs, its time, check and rules, and how it ended or what it starts with.
-A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser; its progress still reads the goal's counter and threshold, which its counter card already shows.
+A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser, names no material, and a card whose materials it cannot cover reads "{actor} doesn’t carry what this action uses up"; its progress still reads the goal's counter and threshold, which its counter card already shows.
 
 A card commits on press, so no card is a primary and the pane offers neither a primary nor a pause while a step is worked; at a step's successful end with a later step, "Start step N" is its only primary.
 A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended; its time has not passed ("Waiting until" the world time); its setup needs the GM; its unmet requirements; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
 A material with one option is a chip stating its quantity and, for a component, how many the run's sources hold.
 A material with several options is a single-choice group, named for its action, offering each option with what is held.
-An option the sources cannot cover, counting what the action's earlier materials take, cannot be chosen.
+An option the sources cannot cover, counting what the action's other materials' choices take, cannot be chosen.
 The choice starts at the first option the sources cover, keeps the player's pick while it stays covered, is not persisted, and is disabled while any attempt saves and while its card cannot be taken.
 Pressing the card sends the choice shown.
 A cost whose formula cannot be read is a setup fault found while pricing, so it is named only once the requirements are met.
