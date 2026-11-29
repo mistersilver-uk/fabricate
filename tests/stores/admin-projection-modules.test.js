@@ -1073,6 +1073,14 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
       );
     });
 
+    it('counts only the setup status, not the ready or blocking rows beside it', () => {
+      // Three ready, three blocking, two setup: no other status count equals the setup count.
+      const { manager } = makeCountingRecipeManager(statusCohort(8));
+      assert.equal(buildRecipeList(null, manager, iterativeSystem(), '').iterativeSetupCount, 2);
+      const lone = makeCountingRecipeManager(statusCohort(1)).manager;
+      assert.equal(buildRecipeList(null, lone, iterativeSystem(), '').iterativeSetupCount, 0);
+    });
+
     it('is a derived field, so a saved draft never posts it', () => {
       const { manager } = makeCountingRecipeManager(statusCohort(1));
       const [row] = buildRecipeList(null, manager, iterativeSystem(), '').recipes;

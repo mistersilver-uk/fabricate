@@ -1838,4 +1838,23 @@ export function registerRecipesCases() {
       'a system of another mode draws none'
     );
   });
+
+  it('passes the store’s own setup count to the Recipes page, and draws none at zero', async () => {
+    const iterative = { alchemy: { visibilityMode: 'global', resolutionMode: 'iterative' } };
+    // A count no other case seeds, so a hardwired or default prop cannot read as the store's.
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 3 });
+    assert.equal(
+      target.querySelector('[data-iterative-setup-notice] .fab-notice-title')?.textContent.trim(),
+      '3 recipes need iterative setup.'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 0 });
+    assert.ok(
+      !target.querySelector('[data-iterative-setup-notice]'),
+      'an iterative system with nothing to set up draws none'
+    );
+  });
 }

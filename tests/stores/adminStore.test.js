@@ -2923,6 +2923,73 @@ describe('createAdminStore', () => {
       assert.equal('iterativeStatus' in updateArgs.updates, false, 'the status is never posted');
     });
 
+    // Issue 3046: the list state is published whole, with the roster's setup count.
+    it('publishes the setup count with the rest of the recipe list, never the unprojected roster', async () => {
+      const services = createMockServices();
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.resolutionMode = 'iterative';
+      sys.iterative = { version: 1, counters: [], actions: [] };
+      sys.recipeVisibility = { listMode: 'player' };
+      const store = createAdminStore(services);
+      const published = [];
+      const unsubscribe = store.viewState.subscribe((state) => published.push(state));
+      await store.selectSystem('sys1');
+      unsubscribe();
+
+      const withRecipes = published.filter((state) => (state.recipes || []).length > 0);
+      assert.ok(withRecipes.length >= 2, 'both publish phases carry the recipes');
+      for (const state of withRecipes) {
+        assert.equal(state.iterativeSetupCount, 1, 'the count accompanies the rows it describes');
+        assert.equal('rosterRecipes' in state, false, 'the unprojected rows stay in the refresh');
+      }
+      const state = get(store.viewState);
+      assert.deepEqual(
+        state.recipeRoster.map((entry) => entry.id),
+        ['r1']
+      );
+      assert.equal(state.showVisibilitySummary, true);
+      assert.ok(Array.isArray(state.recipeCategories) && 'recipeTagPlaceholderCounts' in state);
+
+      await store.setRecipeSearch('no such recipe');
+      const searched = get(store.viewState);
+      assert.deepEqual(searched.recipes, [], 'the search empties the rows');
+      assert.equal(searched.iterativeSetupCount, 1, 'and does not shrink the count');
+      assert.equal(searched.recipeRoster.length, 1, 'nor the roster');
+    });
+
+    it('publishes a zero setup count outside an iterative system', async () => {
+      const store = createAdminStore(createMockServices());
+      await store.selectSystem('sys1');
+      assert.equal(get(store.viewState).iterativeSetupCount, 0);
+    });
+
+    it('publishes a zero setup count with no system', async () => {
+      const empty = createAdminStore(createMockServices({ systems: [] }));
+      await empty.refresh();
+      assert.equal(get(empty.viewState).iterativeSetupCount, 0, 'no system, no count');
+    });
+
+    it('clears the setup count with the rows while Fabricate is not ready', async () => {
+      let ready = true;
+      const services = createMockServices({
+        isFabricateReady: () => ready,
+        onFabricateReady: () => () => {},
+      });
+      const sys = services.getCraftingSystemManager().getSystem('sys1');
+      sys.resolutionMode = 'iterative';
+      sys.iterative = { version: 1, counters: [], actions: [] };
+      const store = createAdminStore(services);
+      await store.selectSystem('sys1');
+      assert.equal(get(store.viewState).iterativeSetupCount, 1, 'non-vacuous: the count is live');
+
+      ready = false;
+      await store.refresh();
+      const loading = get(store.viewState);
+      assert.equal(loading.systemsLoading, true);
+      assert.deepEqual(loading.recipes, [], 'the loading state empties the rows');
+      assert.equal(loading.iterativeSetupCount, 0, 'and the count that described them');
+    });
+
     it('updateRecipe strips the derived scalar in either membership order', async () => {
       // The leaked value tracked definition order, so a single-order assertion cannot distinguish
       // "stripped" from "happened to derive nothing".

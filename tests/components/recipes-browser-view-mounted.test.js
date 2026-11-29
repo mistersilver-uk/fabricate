@@ -13,6 +13,7 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { createRecipeBrowserState } from '../../src/ui/model/recipeBrowserModel.js';
+import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
 import { describeBrowserBulkSelection } from '../helpers/browserBulkSelectionCases.js';
@@ -989,6 +990,59 @@ describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
       slot.nextElementSibling.matches('[data-recipe-toolbar]'),
       'the filter bar follows the slot'
     );
+  });
+});
+
+// Issue 3046 moved the sort and filter-chip copy into `recipeBrowserLabels.js`; the view reads it.
+describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
+  it('draws the setup notice in iterative alone, of every resolution mode', async () => {
+    const drawn = [];
+    for (const resolutionMode of RESOLUTION_MODES) {
+      const root = await browser.mount({
+        recipes: [makeRecipe({ id: 'r1' })],
+        resolutionMode,
+        iterativeSetupCount: 2
+      });
+      if (root.querySelector('[data-iterative-setup-notice]')) drawn.push(resolutionMode);
+      browser.remount();
+    }
+    assert.deepEqual(drawn, ['iterative']);
+  });
+
+  it('names each sort key, and an iterative page the store gave no count draws no notice', async () => {
+    const root = await browser.mount({
+      recipes: [makeRecipe({ id: 'r1' })],
+      resolutionMode: 'iterative'
+    });
+    assert.deepEqual(selectOptionLabels(root, '[data-recipe-sort]'), [
+      'Name',
+      'Needs attention',
+      'Check DC',
+      'Ingredients',
+      'Results'
+    ]);
+    assert.ok(!root.querySelector('[data-iterative-setup-notice]'), 'no prop, no notice');
+  });
+
+  it('labels the status, lock, category and search chips', async () => {
+    const shared = createRecipeBrowserState();
+    shared.statusFilter = 'off';
+    shared.lockFilter = 'locked';
+    shared.categoryFilter = 'general';
+    const root = await browser.mount({
+      recipes: [makeRecipe({ id: 'r1', enabled: false, locked: true })],
+      recipeCategories: [{ name: 'general', count: 1 }],
+      showRecipeCategories: true,
+      selectedSystemId: 'sys-1',
+      recipeSearchTerm: 'heal',
+      browserState: shared
+    });
+    const chip = (id) =>
+      root.querySelector(`[data-recipe-filter-chip="${id}"] span`)?.textContent.trim();
+    assert.equal(chip('status'), 'Status: off');
+    assert.equal(chip('lock'), 'Lock: locked');
+    assert.equal(chip('category'), 'Category: FABRICATE.Common.General', 'the harness localizer echoes the key');
+    assert.equal(chip('search'), 'Search: heal');
   });
 });
 
