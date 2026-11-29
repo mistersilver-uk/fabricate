@@ -4,6 +4,7 @@
  * Each state names how the seeded library differs from the populated one.
  */
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
 import { installLabRunStates } from './labRunStates.js';
@@ -142,6 +143,10 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   countUnder: (library) => library,
   // Issue 3011: the workbench's library, with its own counters, actions and recipes (see labIterativeRuns.js).
   workpiece: () => structuredClone(WORKPIECE_LIBRARY),
+  // Issue 3070: the workpiece library whose actions use up materials (see labIterativeMaterials.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_MATERIAL_STATES).map(([id, state]) => [id, state.library])
+  ),
   // Enough actions that the ten-row page breaks, so page two and the page size are reachable.
   paged: (library) => ({
     ...library,
@@ -212,7 +217,9 @@ export function seedIterativeState(content, stateId) {
       enabled: true,
       consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: false },
       failureResultPolicy: 'perRecord',
-      routed: structuredClone(ROUTED_CHECKS[stateId] ?? ROUTED_HIT),
+      routed: structuredClone(
+        ROUTED_CHECKS[stateId] ?? (isWorkpieceState(stateId) ? WORKPIECE_CHECK : ROUTED_HIT)
+      ),
     },
     features: { recipeCategories: true, itemTags: true, gathering: false },
     essenceDefinitions: [],
@@ -225,8 +232,10 @@ export function seedIterativeState(content, stateId) {
     gatheringRealmSettings: { enabled: false },
     iterative: library,
   });
-  if (stateId === 'workpiece') installWorkpieceWorld(content, content.systems.at(-1));
-  else if (!RECIPELESS_STATES.has(stateId)) {
+  if (isWorkpieceState(stateId)) {
+    installWorkpieceWorld(content, content.systems.at(-1));
+    LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
+  } else if (!RECIPELESS_STATES.has(stateId)) {
     content.recipes.push(...structuredClone(IRONWORKS_RECIPES));
   }
 }

@@ -9,6 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
 import { createActionsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
+import { actionIssueCounts } from '../../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
@@ -343,6 +344,84 @@ describe('the Actions browser (issue 3009)', () => {
     target.remove();
     mountView({ browserState: lifted, selectedSystemId: 'b' });
     assert.equal(filter('rollsCheck').getAttribute('aria-pressed'), 'false');
+  });
+
+  // Issue 3070: a material chip per material after the cost chips, its options joined by "or".
+  const option = (id, match, quantity = 1) => ({ id, quantity, match });
+  const coal = (id, quantity) => option(id, { type: 'component', componentId: 'coal' }, quantity);
+  const MATERIAL_ACTIONS = [
+    action('stoke', 'Stoke the forge', {
+      materials: [
+        {
+          id: 'fuel',
+          options: [coal('coal', 1), option('char', { type: 'component', componentId: 'char' }, 2)],
+        },
+        { id: 'fee', options: [option('coin', { type: 'currency', unit: 'gp', amount: 5 })] },
+      ],
+    }),
+    action('strike', 'Strike', {
+      costs: [{ id: 'spend', counterId: 'heat', amount: '1' }],
+      materials: [
+        {
+          id: 'rod',
+          options: [coal('rod', 3), option('blank', { type: 'component', componentId: null })],
+        },
+      ],
+    }),
+    action('normalise', 'Normalise', {
+      materials: [
+        { id: 'bed', options: [option('gone', { type: 'component', componentId: 'gone' })] },
+      ],
+    }),
+    action('polish', 'Polish'),
+  ];
+  const MATERIAL_PROPS = {
+    actions: MATERIAL_ACTIONS,
+    componentOptions: [
+      { id: 'coal', name: 'Coal' },
+      { id: 'char', name: 'Charcoal' },
+    ],
+    currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'gp' }],
+  };
+  const chipsOf = (id) =>
+    [
+      ...target.querySelectorAll(
+        `[data-iterative-action="${id}"] [data-iterative-action-costs] :is(.manager-chip, .manager-iterative-action-none)`
+      ),
+    ].map((node) => node.textContent.trim());
+
+  it('lists each material as one chip after the costs, and None only with neither', async () => {
+    mountView(MATERIAL_PROPS);
+    assert.deepEqual(chipsOf('stoke'), ['Coal ×1 or Charcoal ×2', '5 gp']);
+    assert.deepEqual(
+      [
+        ...target.querySelectorAll(
+          ':scope [data-iterative-action="stoke"] [data-iterative-action-materials]'
+        ),
+      ].map((chip) => chip.dataset.iterativeActionMaterials),
+      ['fuel', 'fee']
+    );
+    assert.deepEqual(chipsOf('strike'), ['Heat −1', 'Coal ×3'], 'an unnamed option is left out');
+    assert.deepEqual(chipsOf('normalise'), ['gone ×1'], 'a missing component reads as its id');
+    assert.deepEqual(chipsOf('polish'), ['None']);
+  });
+
+  it('marks a row blocking when a material names what the system lacks', async () => {
+    const system = {
+      resolutionMode: 'iterative',
+      requirements: { currency: { enabled: true } },
+      iterative: { version: 2, counters: COUNTERS, actions: MATERIAL_ACTIONS },
+    };
+    const { blocking } = actionIssueCounts(system, [], {
+      components: MATERIAL_PROPS.componentOptions,
+      currencyUnits: MATERIAL_PROPS.currencyUnits,
+    });
+    mountView({ ...MATERIAL_PROPS, blocking });
+    const blockingOf = (id) =>
+      target.querySelector(`[data-iterative-action="${id}"]`).dataset.iterativeActionBlocking;
+    assert.equal(blockingOf('normalise'), '1', 'a component the catalogue lacks');
+    assert.equal(blockingOf('strike'), '1', 'an option still to be named');
+    assert.equal(blockingOf('stoke'), undefined, 'every option named and held by the catalogue');
   });
 
   it('renders a library newer than this build as a blocking Notice with no list', async () => {

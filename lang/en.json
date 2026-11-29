@@ -9194,7 +9194,20 @@
           "FaultInvalidRule": "This rule is incomplete.",
           "FaultInvalidEntry": "This setting cannot be read. Choose it again.",
           "FaultUnknownCheckOutcome": "This effect names an outcome the crafting check does not have.",
-          "FaultCheckFactWithoutCheck": "This effect reads the check, but this action rolls no check. It will never apply as written."
+          "FaultCheckFactWithoutCheck": "This effect reads the check, but this action rolls no check. It will never apply as written.",
+          "Materials": "Materials",
+          "MaterialsLead": "Used up from the character’s inventory. If they don’t carry enough, they can’t take the action.",
+          "MaterialsEmpty": "No materials.",
+          "MaterialAdder": "Material",
+          "AddMaterial": "Add a material",
+          "MaterialAnyOneOfHint": "the character uses whichever one they carry",
+          "MaterialOrHint": "Add an alternative (any one of)",
+          "MaterialChip": "{component} ×{quantity}",
+          "FaultMaterialChooseComponent": "Material {n}: choose a component.",
+          "FaultMaterialChooseCurrency": "Material {n}: choose a currency.",
+          "FaultMaterialUnknownComponent": "Material {n}: “{name}” isn’t in the component catalogue.",
+          "FaultMaterialUnknownCurrency": "Material {n}: “{name}” isn’t one of this system’s currencies.",
+          "FaultMaterialCurrencyOff": "Material {n}: currency is turned off for this system."
         },
         "Knowledge": {
           "Actions": "Knowledge actions",

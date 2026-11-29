@@ -2,8 +2,8 @@
 <!--
   One dashed adder over the shared kind menu: a `Button role="dashed"` trigger over `ActionMenu`,
   headed by the caller and listing the offered kinds from the button's start edge, or appending
-  directly when one kind is offered. A result set's `Result`, a choice group's `Alternative` and
-  an ingredient set's `Ingredient` are its three callers.
+  directly when one kind is offered. A result set's `Result`, a choice group's `Alternative`, an
+  ingredient set's `Ingredient` and a Crafting Action's `Material` are its four callers.
 
   Props:
   | prop | values | default | contract |

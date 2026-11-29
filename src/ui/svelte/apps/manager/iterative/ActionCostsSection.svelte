@@ -11,6 +11,7 @@
   | `counters` | `{ id, label }[]` | `[]` | the counters a cost can be paid from |
   | `context` | `{ counterIds, tierIds }` | — | what a cost's marks are judged against |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `costs` one |
+  | `materials` | `{ componentOptions, currencyUnits, currencyEnabled, basis }` | — | `ActionMaterialsSection`'s catalogues and basis |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this card writes |
 
@@ -33,6 +34,7 @@
   import { interpolate } from '../checks/checksCopy.js';
 
   import ActionExpressionField from './ActionExpressionField.svelte';
+  import ActionMaterialsSection from './ActionMaterialsSection.svelte';
   import FaultLine from './FaultLine.svelte';
   import { costFaults, isAmountFault, listEntryFaults } from './iterativeFieldFaults.js';
   import { deriveIterativeId } from './iterativeLibraryModel.js';
@@ -42,6 +44,7 @@
     counters = [],
     context,
     faults = [],
+    materials,
     text = (_key, fallback) => fallback,
     edit = () => {},
   } = $props();
@@ -206,6 +209,16 @@
     >
       {text('FABRICATE.Admin.Manager.Iterative.AddCost', 'Counter cost')}
     </Button>
+    <ActionMaterialsSection
+      {draft}
+      componentOptions={materials.componentOptions}
+      currencyUnits={materials.currencyUnits}
+      currencyEnabled={materials.currencyEnabled}
+      basis={materials.basis}
+      {faults}
+      {text}
+      {edit}
+    />
   </div>
 </InspectorCard>
 
@@ -220,11 +233,6 @@
     display: grid;
     gap: var(--fab-space-1);
     min-width: 0;
-  }
-
-  .manager-iterative-caption {
-    display: grid;
-    gap: var(--fab-space-1);
   }
 
   .manager-iterative-caption strong {

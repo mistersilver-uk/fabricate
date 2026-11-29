@@ -45,6 +45,12 @@
     tierIds: new Set(tiers.map((tier) => tier.id)),
   });
   const faults = $derived(draft ? actionLevelFaults(draft) : []);
+  const materials = $derived({
+    componentOptions: route.componentOptions,
+    currencyUnits: route.currencyUnits,
+    currencyEnabled: route.currencyEnabled,
+    basis: route.materialBasis,
+  });
   const issueCount = $derived(route.actionBlockingIssues.length);
   const name = $derived(
     draft?.label?.trim() || text('FABRICATE.Admin.Manager.Iterative.UnnamedAction', 'New action')
@@ -106,7 +112,15 @@
     {/if}
     <ActionIdentitySection {draft} actions={route.actions} {text} edit={route.editAction} />
     <ActionTakenSection {draft} {counters} {actions} {faults} {text} edit={route.editAction} />
-    <ActionCostsSection {draft} {counters} {context} {faults} {text} edit={route.editAction} />
+    <ActionCostsSection
+      {draft}
+      {counters}
+      {context}
+      {faults}
+      {materials}
+      {text}
+      edit={route.editAction}
+    />
     <ActionCheckSection
       {draft}
       routed={route.routedCheck}
@@ -144,6 +158,12 @@
     min-height: 30px;
     color: var(--fab-text-secondary);
     font-size: 0.72rem;
+  }
+
+  /* A card's caption: its Kicker over the note that explains it. */
+  .manager-iterative-editor :global(.manager-iterative-caption) {
+    display: grid;
+    gap: var(--fab-space-1);
   }
 
   /* A segmented control in a card's grid keeps its own width rather than stretching an empty track. */

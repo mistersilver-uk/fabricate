@@ -37,6 +37,15 @@ manager-iterative-action-edit-discard-confirm
 manager-iterative-action-delete-in-use
 manager-iterative-action-edit-in-progress
 manager-iterative-action-edit-narrow
+manager-iterative-action-edit-materials
+manager-iterative-action-edit-materials-single
+manager-iterative-action-edit-materials-none
+manager-iterative-action-edit-materials-kinds
+manager-iterative-action-edit-materials-currency
+manager-iterative-action-edit-materials-fault
+manager-iterative-action-edit-materials-currency-off
+manager-iterative-actions-materials
+manager-iterative-actions-materials-fault
 manager-system-edit-validation-iterative-ready
 manager-system-edit-validation-iterative
 manager-iterative-checks-crafting

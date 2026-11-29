@@ -64,6 +64,10 @@
     // the same shape, and this note is the only place the two differ. Empty falls through to the
     // recipe editor's own copy, so every other call site is byte-identical.
     anyOneOfHint = '',
+    // An allow-list intersected with the kinds the ingredient form offers, and the bare row's `or…`
+    // tooltip; `null` and `''` keep what every other caller offers and says.
+    kindsAllowed = null,
+    orHint = '',
     // The result-side form: its set's `{ kinds, readonlyKinds, catalogue }`, and whether its rows
     // are a recipe's rewards, which open their bodies and convert into a choice group.
     side = 'ingredient',
@@ -91,7 +95,9 @@
   // What every row of this requirement may offer and name: the kinds the kind menu offers, the
   // currency read-only face once its feature is off, and one catalogue per kind.
   const kinds = $derived(
-    offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled })
+    offeredIngredientKinds({ essenceOptions, currencyUnits, currencyEnabled }).filter(
+      (kind) => !kindsAllowed || kindsAllowed.includes(kind)
+    )
   );
   const readonlyKinds = $derived(currencyEnabled ? [] : ['currency']);
   const catalogue = $derived.by(() => {
@@ -382,6 +388,7 @@
             {onCreateTag}
             allowAny
             {menuHeading}
+            menuHint={orHint}
             onSelect={selectKind}
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}

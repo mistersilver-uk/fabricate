@@ -14,6 +14,7 @@ const ID_FALLBACKS = Object.freeze({
   action: 'action',
   cost: 'cost',
   effect: 'effect',
+  material: 'material',
 });
 
 const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -31,7 +32,7 @@ function camelCase(label) {
 }
 
 /**
- * The id a new `counter`, `action`, `cost` or `effect` is created with: its label in camelCase, or
+ * The id a new `counter`, `action`, `cost`, `effect` or `material` is created with: its label in camelCase, or
  * the kind's fallback when the label holds no ASCII letter or digit, with a numeric suffix until it
  * is absent from `takenIds`. It is minted once and never rewritten, so a rename edits no reference.
  */
@@ -45,6 +46,27 @@ export function deriveIterativeId(label, kind, takenIds = []) {
   for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}${suffix}`;
   if (!isIterativeId(id)) throw new Error(`derived iterative id "${id}" is not a valid id`);
   return id;
+}
+
+/**
+ * `material` with an `option<n>` id minted for each option that carries no valid one, `n` the
+ * lowest the material's other options leave free, as the choice group emits its alternatives bare.
+ */
+export function withMaterialOptionIds(material) {
+  const options = arrayOrEmpty(material?.options);
+  const taken = new Set(options.map((option) => option?.id).filter(isIterativeId));
+  let next = 1;
+  const mint = () => {
+    while (taken.has(`option${next}`)) next += 1;
+    taken.add(`option${next}`);
+    return `option${next}`;
+  };
+  return {
+    ...material,
+    options: options.map((option) =>
+      isIterativeId(option?.id) ? option : { ...option, id: mint() }
+    ),
+  };
 }
 
 const nameKey = (label) => trimString(label).toLowerCase();
@@ -201,10 +223,11 @@ const bump = (counts, id) => counts.set(id, (counts.get(id) ?? 0) + 1);
 /**
  * Each Crafting Action's issue counts as Validation reports them, as `Map`s of id to count: `all`
  * holds every issue and `blocking` only the critical ones, because a warning never stops a player.
+ * `references` are what materials are judged against, as `evaluateIterativeReadiness` takes them.
  */
-export function actionIssueCounts(system, recipes) {
+export function actionIssueCounts(system, recipes, references = {}) {
   const counts = { blocking: new Map(), all: new Map() };
-  for (const issue of evaluateIterativeReadiness(system, arrayOrEmpty(recipes))) {
+  for (const issue of evaluateIterativeReadiness(system, arrayOrEmpty(recipes), references)) {
     if (issue.entityKind !== 'action') continue;
     bump(counts.all, issue.entityId);
     if (issue.severity === 'critical') bump(counts.blocking, issue.entityId);

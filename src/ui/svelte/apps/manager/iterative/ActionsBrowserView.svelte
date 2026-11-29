@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `actions` / `counters` | the library's lists | `[]` | rows, and the Counters their costs name |
+  | `componentOptions` / `currencyUnits` | `{ id, name }[]` / the world ladder | `[]` | what their materials name |
   | `blocking` | `Map` of action id to blocking count | empty | the critical issues, drawn as a chip and a danger row |
   | `issues` | `Map` of action id to issue count | empty | every issue, warnings included, read by Has issues |
   | `selectedSystemId` | string | `''` | a change of system resets the filters |
@@ -49,6 +50,8 @@
   let {
     actions = [],
     counters = [],
+    componentOptions = [],
+    currencyUnits = [],
     blocking = new Map(),
     issues = new Map(),
     selectedSystemId = '',
@@ -68,6 +71,7 @@
 
   const hasCounters = $derived(counters.length > 0);
   const counterLabels = $derived(new Map(counters.map((counter) => [counter.id, counter.label])));
+  const componentNames = $derived(new Map(componentOptions.map((item) => [item.id, item.name])));
   const categories = $derived(
     [...new Set(actions.flatMap((action) => action.categories ?? []))].sort((a, b) =>
       a.localeCompare(b)
@@ -285,6 +289,8 @@
           {action}
           variant={ui.viewMode === 'grid' ? 'grid' : 'row'}
           {counterLabels}
+          {componentNames}
+          {currencyUnits}
           blockingCount={blocking.get(action.id) ?? 0}
           {text}
           {onOpen}
