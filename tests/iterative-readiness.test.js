@@ -174,7 +174,7 @@ const FIRES = {
   iterativeUnknownCheckOutcome: ({ library }) => {
     library.actions[0].effects[0].when.checkOutcomeIds = ['crit'];
   },
-  iterativeVersionUnsupported: () => ({ iterative: { version: 2, counters: 'opaque' } }),
+  iterativeVersionUnsupported: () => ({ iterative: { version: 3, counters: 'opaque' } }),
 };
 
 describe('each readiness code fires on its minimal input and not on its corrected twin', () => {
@@ -466,7 +466,7 @@ describe('iterativeStartBlockers', () => {
   });
 
   it('answers iterativeVersionUnsupported for every recipe', () => {
-    const sys = { ...system(), iterative: { version: 2 } };
+    const sys = { ...system(), iterative: { version: 3 } };
     const issues = evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))]);
     assert.deepEqual(iterativeStartBlockers(issues, clone(RECIPE)).map(tag), [
       'iterativeVersionUnsupported@system:null',

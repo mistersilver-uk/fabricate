@@ -15,6 +15,7 @@ import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js'
 import {
   ACTION_CHECKS,
   actionEntryFaults,
+  actionListsHold,
   COUNTER_LIMITS,
   iterativeLibraryVersionUnsupported,
   RULE_COMBINES,
@@ -133,9 +134,8 @@ function actionCodes(action, context) {
     ...arrayOrEmpty(action.availability?.rules),
     ...effects.flatMap((effect) => arrayOrEmpty(effect?.when?.rules)),
   ];
-  const listsHold = [action.availability?.rules, action.costs, action.effects].every(Array.isArray);
   return [
-    ...(enumsHold && listsHold && actionEntryFaults(action).length === 0
+    ...(enumsHold && actionListsHold(action) && actionEntryFaults(action).length === 0
       ? []
       : ['iterativeInvalidEntry']),
     ...(targets.some((id) => typeof id === 'string' && !libraryCounterIds.has(id))

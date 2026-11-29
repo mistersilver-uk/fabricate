@@ -31,7 +31,7 @@ describe('an iterative run start', () => {
       { counterId: 'heat', value: 0, formulaValue: null, rolls: [], clamped: false },
       { counterId: 'fuel', value: 6, formulaValue: null, rolls: [], clamped: false },
     ]);
-    assert.equal(run.termsSnapshot.iterative.version, 1);
+    assert.equal(run.termsSnapshot.iterative.version, 2);
     assert.deepEqual(run.steps[0].resolutionSnapshot, { kind: 'none', mode: 'iterative' });
   });
 

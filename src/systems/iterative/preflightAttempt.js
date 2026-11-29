@@ -12,6 +12,7 @@ import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import {
   ACTION_CHECKS,
   actionEntryFaults,
+  actionListsHold,
   COUNTER_LIMITS,
   ITERATIVE_LIBRARY_VERSION,
   RULE_COMBINES,
@@ -21,7 +22,7 @@ import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression } from './expression.js';
 
-export const ITERATIVE_STEP_STATE_VERSION = 1;
+export const ITERATIVE_STEP_STATE_VERSION = 2;
 
 /** Every reason an attempt, or the start of a step, can be refused. */
 export const ITERATIVE_ATTEMPT_REFUSALS = Object.freeze({
@@ -85,10 +86,9 @@ function enumFault(action, step) {
   return stepHolds ? null : { entryId: null, kind: 'step' };
 }
 
-/** An `availability.rules`, `costs` or `effects` kept as authored because it is not a list. */
+/** An `availability.rules`, `costs`, `effects` or `materials` kept as authored because it is not a list. */
 function listFault(action) {
-  const lists = [action?.availability?.rules, action?.costs, action?.effects];
-  return lists.every(Array.isArray) ? null : { entryId: action?.id ?? null, kind: 'action' };
+  return actionListsHold(action) ? null : { entryId: action?.id ?? null, kind: 'action' };
 }
 
 /** The library's counters that one of its Counter Instances uses; the others never reach a run. */

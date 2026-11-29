@@ -65,6 +65,28 @@ describe('a non-terminal Iterative Attempt', () => {
     assert.equal(world.stepState().attemptCount, 3);
   });
 
+  it('takes an attempt on a version-1 run, writing its step state at version 2', async () => {
+    const world = await startedWorld();
+    await world.take('stoke', { attemptId: 'first' });
+    const flag = world.flag();
+    const persisted = flag.active[world.runId];
+    persisted.termsSnapshot.iterative.version = 1;
+    const step = persisted.steps[persisted.currentStepIndex];
+    step.iterative.version = 1;
+    for (const entry of step.iterative.log) delete entry.used;
+    world.actor._flags.fabricate['fabricate.craftingRuns'] = flag;
+    assert.equal(world.stepState().version, 1, 'the premise: the run reads as version 1');
+
+    const reply = await world.take('stoke', { attemptId: 'second' });
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(world.stepState().version, 2);
+    assert.deepEqual(
+      world.stepState().log.map((entry) => entry.used),
+      [[], []]
+    );
+    assert.equal(world.run().termsSnapshot.iterative.version, 1, 'the begun terms are kept');
+  });
+
   it('answers a replayed Attempt id from the log and changes nothing', async () => {
     const world = await startedWorld();
     await world.take('stoke', { attemptId: 'first' });

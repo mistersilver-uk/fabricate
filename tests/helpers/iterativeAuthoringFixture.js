@@ -12,7 +12,7 @@ const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=',
 
 function iterativeLibrary() {
   return {
-    version: 1,
+    version: 2,
     counters: [
       {
         id: 'heat',

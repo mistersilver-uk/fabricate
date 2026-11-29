@@ -444,7 +444,7 @@ CraftingSystem = {
   // The iterative library (requirement 37). Absent unless authored, and kept, inert, under
   // every other mode.
   iterative?: {
-    version: 1,
+    version: 2,
     counters: [{ id, label, description?, limit: "none" | "perRecipe" | "global", min?, max? }],
     actions: [{
       id, label, description?, icon?, categories: string[], usesSession: boolean,
@@ -453,6 +453,8 @@ CraftingSystem = {
       check: "roll" | "none",
       effects: [{ id, name?, description?, when: EffectWhen,
                   target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
+      materials?: [{ id, options: [{ id, quantity,
+                     match: { type: "component", componentId } | { type: "currency", unit, amount } }] }],
     }],
   },
 }
@@ -785,23 +787,28 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
 
 37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
-    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects }`.
+    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`.
     - A cost is `{ id, counterId, amount, needsEnough }`.
     - An effect is `{ id, name?, description?, when, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`.
+    - A material is `{ id, options }`, used up once per Iterative Attempt by any one of its options, and `materials` is emitted only when non-empty.
+      An action holds at most 32 materials, and more raises `iterativeInvalidEntry`.
+    - A material option is `{ id, quantity, match: { type: 'component', componentId } }`, whose `quantity` is a positive integer defaulting to `1`, or `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`, whose `amount` is a positive finite number and whose `quantity` is written as `1`.
     - `label` is a trimmed string (default `''`).
     - `description`, `icon` and `name` are trimmed strings emitted only when non-empty, and `categories` holds unique trimmed strings.
     - `amount` is a trimmed string, and a finite number becomes its string.
     - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
-    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`1`), and an absent `version` reads as `1`.
+    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`2`), an absent `version` reads as `1`, and a version-1 block reads as a version-2 block whose actions have no materials.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
-    - Every counter, action, cost and effect id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list, and is never minted or rewritten by a normalizer.
+    - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
     - `limit` (`'none' | 'perRecipe' | 'global'`) defaults to `'none'`.
     - A counter's `min` and `max` are absent unless authored, and are kept under every limit.
       They are read only under `perRecipe`, as defaults a Counter Instance overrides, and under `global`, as fixed bounds.
     - A counter or action with a missing, malformed or repeated id is dropped (the first wins), because every reference to it then reports as unknown.
-    - A cost, effect or `CounterRule` that does not parse is kept as authored, with only its record's known keys, and is never dropped.
+    - A cost, effect, material, material option or `CounterRule` that does not parse is kept as authored, with only its record's known keys, and is never dropped.
       Not parsing means a missing, malformed or repeated id, a missing or malformed reference id, an unknown `source`, `op` or `target.kind`, an empty or malformed `previousAction.actionIds`, a non-finite `value`, or an `amount` that is neither a string nor a finite number.
+      For a material, not parsing also means an `options` that is empty or not an array, or a place past the 32nd; for a material option, a `match.type` other than `component` or `currency`, a missing `componentId` or `unit`, a component `quantity` that is not a positive integer, or an `amount` that is not a positive finite number.
+      A material keeps its parsing options normalized beside one kept as authored.
     - A `CounterRule` that does not parse raises `iterativeInvalidRule`, and any other entry that does not parse raises `iterativeInvalidEntry`.
       Both are blocking.
     - An absent or `null` enum value takes its default.
@@ -810,7 +817,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - `EffectWhen` is `{ combine, checkOutcomeIds?, success?, value?: { op, value }, rules? }`, with `combine` (`'all' | 'any'`) defaulting to `'all'`.
       `checkOutcomeIds` and `rules` are emitted only when non-empty, `success` only as a boolean, and `value` only as `{ op, value }`.
       A present `success` that is not a boolean, a present `checkOutcomeIds` or `rules` that is not an array, or a `checkOutcomeIds` entry that is not a non-empty string makes the `when` not parse, so its effect is kept as authored and never narrowed.
-    - A present `availability` that is not an object, or a present `availability.rules`, `costs` or `effects` that is not an array, is kept as authored and raises `iterativeInvalidEntry`, so a malformed restriction never widens to none.
+    - A present `availability` that is not an object, or a present `availability.rules`, `costs`, `effects` or `materials` that is not an array, is kept as authored and raises `iterativeInvalidEntry`, so a malformed restriction never widens to none.
     - Inside an iterative record every non-optional key is emitted at its default, as a deliberate exception to Recipe requirement 18, because the record is absent unless authored and its readers are new.
       Optional keys are omitted when absent.
     - No normalizer prunes a cross-record reference, so a dangling id survives and is a readiness issue.
@@ -3832,7 +3839,8 @@ IterativeStepState = {
   sessionCount: number,
   startedWith: Array<{ counterId, value, formulaValue: number | null, rolls: number[], clamped: boolean }>,
   log: AttemptEntry[],
-  compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[] },
+  compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[],
+                      used: MaterialTotal[] },
   labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }> },
   toolBreakOwed: null | { attempt: number },
   terminal: null | { kind: "success" | "failure", attempt: number, resultGroupId: string | null },
@@ -3847,9 +3855,12 @@ AttemptEntry = {
   rolls: Array<{ effectId: string, total: number }>,
   paid: Array<{ counterId: string, delta: number }>,
   changed: Array<{ counterId: string, delta: number }>,
+  used: Array<{ materialId: string, optionId: string, match: UsedMatch, quantity: number }>,
 }
 
 CounterTotal = { counterId: string, total: number }
+UsedMatch = { type: 'component', componentId: string } | { type: 'currency', unit: string }
+MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total: number }
 ```
 
 1. `CraftingRunStepState.iterative` is present only on a started step of an iterative run, and it is rebuilt with exactly this key set on every write.
@@ -3860,15 +3871,17 @@ CounterTotal = { counterId: string, total: number }
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
 4. An `AttemptEntry` holds ids and numbers only.
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
+   `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards.
 6. `terminal` is set once, by the terminal Iterative Attempt.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
-   Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, and `paid` and `changed` sum each counter's deltas in first-touch order, so `log` and `compacted` together equal the unbounded totals.
+   Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
 9. `compacted`, `labels`, `toolBreakOwed`, `terminal` and `terminal.resultGroupId` are written as explicit `null` when empty, so every stored state has the closed key set.
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
+    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`2`).
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence

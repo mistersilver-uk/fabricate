@@ -1,11 +1,18 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions }`,
  * rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37). A counter or action
- * whose id is missing, malformed or repeated is dropped; a cost or effect that does not parse is
- * kept with only its known keys, and a present non-array `availability.rules`, `costs` or `effects`
- * is kept as authored. A block whose `version` is above this build's is kept verbatim.
+ * whose id is missing, malformed or repeated is dropped; a cost, effect, material or material
+ * option that does not parse is kept with only its known keys, and a present non-array
+ * `availability.rules`, `costs`, `effects` or `materials` is kept as authored. A block whose
+ * `version` is above this build's is kept verbatim; a version-1 block reads with no materials.
  */
-import { cloneJson, isPlainObject, stringOnlyIdList, trimString } from '../../utils/scalars.js';
+import {
+  arrayOrEmpty,
+  cloneJson,
+  isPlainObject,
+  stringOnlyIdList,
+  trimString,
+} from '../../utils/scalars.js';
 import {
   comparisonFault,
   entryFaults,
@@ -20,7 +27,9 @@ import {
   uniqueIdentified,
 } from '../iterative/counterRule.js';
 
-export const ITERATIVE_LIBRARY_VERSION = 1;
+export const ITERATIVE_LIBRARY_VERSION = 2;
+/** An action holds at most this many materials; a later one does not parse. */
+export const ACTION_MATERIAL_LIMIT = 32;
 export const COUNTER_LIMITS = Object.freeze(['none', 'perRecipe', 'global']);
 export const ACTION_CHECKS = Object.freeze(['roll', 'none']);
 export const RULE_COMBINES = Object.freeze(['all', 'any']);
@@ -30,6 +39,9 @@ const COST_KEYS = Object.freeze(['id', 'counterId', 'amount', 'needsEnough']);
 const EFFECT_KEYS = Object.freeze(['id', 'name', 'description', 'when', 'target', 'op', 'amount']);
 const TARGET_KEYS = Object.freeze(['kind', 'counterId']);
 const WHEN_KEYS = Object.freeze(['combine', 'checkOutcomeIds', 'success', 'value', 'rules']);
+const MATERIAL_KEYS = Object.freeze(['id', 'options']);
+const MATERIAL_OPTION_KEYS = Object.freeze(['id', 'quantity', 'match']);
+const MATCH_KEYS = Object.freeze(['type', 'componentId', 'unit', 'amount']);
 
 export function iterativeLibraryVersionUnsupported(library) {
   return isPlainObject(library) && Number(library.version) > ITERATIVE_LIBRARY_VERSION;
@@ -84,23 +96,70 @@ function effectFault(raw) {
   return effectWhenFault(raw.when);
 }
 
-const ENTRY_FAULTS = Object.freeze({ cost: costFault, effect: effectFault });
+const isReferenceId = (value) => typeof value === 'string' && value.trim() !== '';
+const isPositiveInteger = (value) => Number.isInteger(value) && value > 0;
+const isPositiveAmount = (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+
+function materialOptionFault(raw) {
+  if (!isIterativeId(raw?.id)) return 'id';
+  const { match } = raw;
+  if (match?.type === 'component') {
+    if (!isReferenceId(match.componentId)) return 'componentId';
+    return raw.quantity == null || isPositiveInteger(raw.quantity) ? null : 'quantity';
+  }
+  if (match?.type !== 'currency') return 'match';
+  if (!isReferenceId(match.unit)) return 'unit';
+  return isPositiveAmount(match.amount) ? null : 'amount';
+}
+
+function materialFault(raw) {
+  if (!isIterativeId(raw?.id)) return 'id';
+  return Array.isArray(raw.options) && raw.options.length > 0 ? null : 'options';
+}
+
+const ENTRY_FAULTS = Object.freeze({
+  cost: costFault,
+  effect: effectFault,
+  material: materialFault,
+  materialOption: materialOptionFault,
+});
 
 /**
- * `null` for a well-formed `'cost'` or `'effect'`, else a short fault code. A repeated id is a
- * fault only within its list (`actionEntryFaults`).
+ * `null` for a well-formed `'cost'`, `'effect'`, `'material'` or `'materialOption'`, else a short
+ * fault code. A repeated id, and a material past the limit, are faults only within their list
+ * (`actionEntryFaults`).
  */
 export function iterativeEntryFault(kind, entry) {
   return ENTRY_FAULTS[kind](entry);
 }
 
-/** Every cost and effect of an action that is kept as authored, as `{ kind, entry, fault }`. */
+/** Each material with its fault, `'limit'` for every one past {@link ACTION_MATERIAL_LIMIT}. */
+function materialEntryFaults(raw) {
+  return entryFaults(raw, materialFault).map(({ entry, fault }, index) => ({
+    entry,
+    fault: fault ?? (index < ACTION_MATERIAL_LIMIT ? null : 'limit'),
+  }));
+}
+
+/** `true` when `availability.rules`, `costs` and `effects` are lists and `materials` is absent or one. */
+export function actionListsHold(action) {
+  const lists = [action?.availability?.rules, action?.costs, action?.effects];
+  return lists.every(Array.isArray) && !presentNonArray(action?.materials);
+}
+
+/** Every cost, effect, material and material option kept as authored, as `{ kind, entry, fault }`. */
 export function actionEntryFaults(action) {
-  const faults = (kind, list) =>
-    entryFaults(list, ENTRY_FAULTS[kind])
-      .filter(({ fault }) => fault !== null)
-      .map(({ entry, fault }) => ({ kind, entry, fault }));
-  return [...faults('cost', action?.costs), ...faults('effect', action?.effects)];
+  const faulted = (kind, list) =>
+    list.filter(({ fault }) => fault !== null).map(({ entry, fault }) => ({ kind, entry, fault }));
+  const faults = (kind, list) => faulted(kind, entryFaults(list, ENTRY_FAULTS[kind]));
+  const materials = arrayOrEmpty(action?.materials);
+  return [
+    ...faults('cost', action?.costs),
+    ...faults('effect', action?.effects),
+    ...faulted('material', materialEntryFaults(materials)),
+    ...materials.flatMap((material) => faults('materialOption', material?.options)),
+  ];
 }
 
 function normalizeCost(entry, fault) {
@@ -172,6 +231,42 @@ const normalizeCosts = (raw) =>
 const normalizeEffects = (raw) =>
   entryFaults(raw, effectFault).map(({ entry, fault }) => normalizeEffect(entry, fault));
 
+function normalizeMaterialOption(entry, fault) {
+  if (fault) {
+    const kept = keepKnownKeys(entry, MATERIAL_OPTION_KEYS);
+    if (isPlainObject(entry?.match)) kept.match = keepKnownKeys(entry.match, MATCH_KEYS);
+    return kept;
+  }
+  const { id, quantity, match } = entry;
+  return match.type === 'component'
+    ? { id, quantity: quantity ?? 1, match: { type: 'component', componentId: match.componentId } }
+    : { id, quantity: 1, match: { type: 'currency', unit: match.unit, amount: match.amount } };
+}
+
+const normalizeMaterialOptions = (raw) =>
+  entryFaults(raw, materialOptionFault).map(({ entry, fault }) =>
+    normalizeMaterialOption(entry, fault)
+  );
+
+/** A material's options normalized one by one, the ones that do not parse kept as authored. */
+function normalizeMaterial(entry, fault) {
+  if (fault) {
+    const kept = keepKnownKeys(entry, MATERIAL_KEYS);
+    if (Array.isArray(entry?.options)) kept.options = normalizeMaterialOptions(entry.options);
+    return kept;
+  }
+  return { id: entry.id, options: normalizeMaterialOptions(entry.options) };
+}
+
+/** `{ materials }` for a non-empty list or a present non-array kept as authored, else `{}`. */
+function materialsEntry(raw) {
+  if (presentNonArray(raw)) return { materials: cloneJson(raw) };
+  const materials = materialEntryFaults(raw).map(({ entry, fault }) =>
+    normalizeMaterial(entry, fault)
+  );
+  return materials.length > 0 ? { materials } : {};
+}
+
 function normalizeAction(raw) {
   return {
     id: raw.id,
@@ -184,6 +279,7 @@ function normalizeAction(raw) {
     costs: listOrAuthored(raw.costs, normalizeCosts),
     check: enumOrDefault(raw.check, 'none'),
     effects: listOrAuthored(raw.effects, normalizeEffects),
+    ...materialsEntry(raw.materials),
   };
 }
 
