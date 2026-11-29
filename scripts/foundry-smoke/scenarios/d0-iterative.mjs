@@ -13,6 +13,7 @@ import {
   assertManagerLayoutStable,
   openManagerCraftingSection,
   openManagerRecipeEditor,
+  returnToSystemLibrary,
 } from '../pageOps/managerViews.mjs';
 import {
   assertNoScreenshotOverlays,
@@ -21,6 +22,7 @@ import {
   dismissFoundryNotifications,
   selectSmokeSystemInManager,
   setManagerWindowSize,
+  settleManagerNav,
   softClick,
 } from '../pageOps/pageLifecycle.mjs';
 
@@ -170,6 +172,8 @@ async function openStudioSettings(page, systemId, size = SETTINGS_SIZE) {
   });
   await page.locator(M).first().waitFor({ state: 'visible', timeout: 10_000 });
   await setManagerWindowSize(page, size);
+  // The manager reopens on the system last selected, whose rail has no library rows.
+  if (await returnToSystemLibrary(page)) await settleManagerNav(page);
   await selectSmokeSystemInManager(page, systemId);
   await showStudioSettings(page);
 }
