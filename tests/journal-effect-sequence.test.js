@@ -69,7 +69,7 @@ test('receipts ride with the next effect marker and the commit', async () => {
 test('a settled no-op effect is recorded applying then applied inside the next write', async () => {
   const store = createStore();
   store.sequence.applied('a', 1);
-  store.sequence.settle('b', []);
+  store.sequence.recordNoop('b', []);
   await store.sequence.begin('c');
   assert.deepEqual(store.writes, [
     ['effectApplied:a', 'effectApplying:b', 'effectApplied:b', 'effectApplying:c'],

@@ -94,7 +94,7 @@ export function createGatheringEffectRunner({
         const carried = begun && index === 0;
         const receipt = carried ? undefined : await evaluateNoop(definition);
         if (receipt !== undefined) {
-          sequence.settle(definition.effectId, receipt);
+          sequence.recordNoop(definition.effectId, receipt);
           continue;
         }
         if (!carried) await sequence.begin(definition.effectId);

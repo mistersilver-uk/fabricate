@@ -28,7 +28,7 @@ export function setJournalWriteProgressSink(sink) {
  * @param {(run: *) => void} [deps.onFlush] Called after each successful write; its failure is ignored.
  * @param {(effectId: string, cause: Error) => Error} [deps.recoveryError] Builds the failure raised
  *   when a queued receipt could not be persisted at all.
- * @returns {{begin: Function, applied: Function, settle: Function,
+ * @returns {{begin: Function, applied: Function, recordNoop: Function,
  *   commit: Function, pending: Function, salvage: Function}}
  */
 export function createJournalEffectSequence({
@@ -106,7 +106,7 @@ export function createJournalEffectSequence({
     /** Queue an effect's receipt for the next write. */
     applied: queueApplied,
     /** Record a no-op effect `applying` then `applied` in the next write, without its seam. */
-    settle(effectId, receipt) {
+    recordNoop(effectId, receipt) {
       queue.push({ type: 'effectApplying', effectId });
       queueApplied(effectId, receipt);
     },
