@@ -44,6 +44,38 @@ test('ActorPropertyCoinSpender.check passes when affordable and fails when short
   assert.match(poor.message, /3 gp/);
 });
 
+test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund does', async () => {
+  const profile = dnd5eProfile();
+  const spender = new ActorPropertyCoinSpender();
+  const writes = [];
+  const actor = propertyActor({ gp: 1, sp: 0 });
+  let answer = actor;
+  actor.update = async (patch) => {
+    writes.push(patch);
+    return answer;
+  };
+
+  const spent = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(spent.valid, true);
+  assert.equal(writes.length, 1);
+
+  answer = undefined;
+  const vetoed = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(vetoed.valid, false);
+  assert.equal(vetoed.wroteNothing, true);
+  assert.match(vetoed.message, /accepted no change when spending 2 sp/);
+
+  answer = null;
+  const nulled = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(nulled.valid, false, 'a null answer wrote nothing, as an undefined one did');
+  assert.equal(nulled.wroteNothing, true);
+
+  const short = await spender.spend(actor, { unit: { id: 'gp' }, amount: 5 }, { profile });
+  assert.equal(short.valid, false);
+  assert.equal(short.wroteNothing, true, 'a refused spend never writes');
+  assert.equal(writes.length, 3);
+});
+
 test('ActorInventoryCoinSpender.check reports affordability and missing adapter', () => {
   const profile = validateCurrencyProfile(
     [{ id: 'gp', label: 'Gold', abbreviation: 'gp', denomination: 'gp' }],
@@ -64,6 +96,26 @@ test('ActorInventoryCoinSpender.check reports affordability and missing adapter'
   const missing = noAdapter.check({ name: 'A' }, { amount: 1 }, ctx);
   assert.equal(missing.valid, false);
   assert.match(missing.message, /no currency inventory adapter/i);
+});
+
+test('ActorInventoryCoinSpender.spend says it wrote nothing only when it never reached an adapter', async () => {
+  const requirement = { unit: { id: 'gp' }, amount: 1 };
+  const noAdapter = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'pf2e' });
+  const missing = await noAdapter.spend({ name: 'A' }, requirement);
+  assert.equal(missing.valid, false);
+  assert.equal(missing.wroteNothing, true, 'no adapter, so nothing was written');
+
+  const thrower = { spend: async () => { throw new Error('socket closed'); } };
+  const throwing = new ActorInventoryCoinSpender({ adapters: new Map([['pf2e', thrower]]), getSystemId: () => 'pf2e' });
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const failed = await throwing.spend({ name: 'A' }, requirement);
+    assert.equal(failed.valid, false);
+    assert.equal(failed.wroteNothing, undefined, 'a throwing adapter may have written');
+  } finally {
+    console.error = original;
+  }
 });
 
 test('interpretMacroSpendResult interprets the macro return contract', () => {

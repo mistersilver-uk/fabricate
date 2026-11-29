@@ -1,5 +1,6 @@
 import { craftingDataChange, emitCraftingDataChanged } from '../systems/craftingDataChange.js';
 import { domainsForSystemFields, INVALIDATION_DOMAINS } from '../systems/invalidationDomains.js';
+import { arrayOrEmpty } from '../utils/scalars.js';
 
 import { FABRICATE_SETTINGS_NAMESPACE, SETTING_KEYS } from './settings.js';
 
@@ -56,11 +57,21 @@ const WORLD_VOCABULARY_DOMAINS = domainsForSystemFields([
   'itemTags',
 ]);
 
-/** The invalidation scopes a world currency edit produces (issue 1278). */
+/** Whether a Crafting Action material option names a ladder unit, which readiness judges. */
+const namesCurrencyMaterial = (system) =>
+  arrayOrEmpty(system?.iterative?.actions).some((action) =>
+    arrayOrEmpty(action?.materials).some((material) =>
+      arrayOrEmpty(material?.options).some((option) => option?.match?.type === 'currency')
+    )
+  );
+
+/** The invalidation scopes a world currency edit produces (issues 1278, 3014). */
 function currencyParticipantScopes(craftingSystemManager) {
   const systems = craftingSystemManager?.getSystems?.() ?? [];
-  return (Array.isArray(systems) ? systems : [])
-    .filter((system) => system?.requirements?.currency?.enabled === true)
+  return arrayOrEmpty(systems)
+    .filter(
+      (system) => system?.requirements?.currency?.enabled === true || namesCurrencyMaterial(system)
+    )
     .map((system) => ({
       systemId: system.id,
       domains: [INVALIDATION_DOMAINS.RESOLUTION_CONFIG],

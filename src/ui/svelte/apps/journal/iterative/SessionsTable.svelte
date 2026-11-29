@@ -23,8 +23,18 @@
   });
   const PAGE_SIZES = [5, 10, 15];
 
-  /** `scope` names the run and step the rows belong to; `isOtherWindow(row)` marks a foreign one. */
-  let { sessions = [], compacted = 0, scope = '', isOtherWindow = () => false } = $props();
+  /**
+   * `scope` names the run and step the rows belong to; `isOtherWindow(row)` marks a foreign one.
+   * `heading` and `empty` replace the Workpiece view's own words, as the recipe Preview's do.
+   */
+  let {
+    sessions = [],
+    compacted = 0,
+    scope = '',
+    isOtherWindow = () => false,
+    heading = '',
+    empty = '',
+  } = $props();
 
   let perPage = $state(PAGE_SIZES[0]);
   let paged = $state({ scope: '', newest: null, page: 0 });
@@ -67,7 +77,7 @@
   {columns}
   {rows}
   rowKey={(row) => row.attempt}
-  heading={localize(K.heading)}
+  heading={heading || localize(K.heading)}
   count={sessions.length}
   {cell}
   {page}
@@ -79,7 +89,7 @@
     perPage = size;
     turnTo(0);
   }}
-  empty={{ title: localize(K.empty) }}
+  empty={{ title: empty || localize(K.empty) }}
   footer={compacted > 0 ? earlier : undefined}
   data-iterative-sessions=""
   data-iterative-rows={sessions.length}

@@ -91,6 +91,7 @@ async function mountEditor(world, draft, { runs = 0, ...extra } = {}) {
     counters: world.system.iterative.counters,
     actions: world.system.iterative.actions,
     library: world.system.iterative,
+    system: world.system,
     systemName: world.system.name,
     recipeIssues: reads.recipeIssues,
     recipeReadinessInput: reads.recipeReadinessInput,
@@ -173,12 +174,18 @@ describe('iterative recipe Overview: the Counters table', () => {
     assert.deepEqual(calls.patches[3], { iterative: { counters: [], step } });
   });
 
-  it('heads Overview with the iterative mode callout, and offers no Preview tab', async () => {
+  it('heads Overview with the iterative mode callout, and offers Preview before Validation', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-blade'));
     assert.ok(Boolean($('[data-recipe-mode-callout="iterative"]')), 'the callout names the mode');
     assert.match($('[data-recipe-mode-callout]').textContent, /Iterative/);
-    assert.ok(!$('#recipe-tab-preview'), 'there is no Preview tab');
+    const tabs = [...target.querySelectorAll('[data-recipe-tab-button]')].map((tab) => tab.id);
+    assert.deepEqual(tabs.slice(-2), ['recipe-tab-preview', 'recipe-tab-validation']);
+    unmount(mounted);
+    target.remove();
+
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'), { iterative: null });
+    assert.ok(!$('#recipe-tab-preview'), 'a non-iterative editor offers no Preview tab');
   });
 
   it('adds every library counter in order from the empty state, and focuses the first Start', async () => {
@@ -1220,7 +1227,7 @@ describe('iterative recipe Validation', () => {
 describe('the mid-run banner', () => {
   const banner = () => $('[data-iterative-mid-run]');
 
-  it('states the count on every tab but Validation, singular for one', async () => {
+  it('states the count on every tab but Preview and Validation, singular for one', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-blade'), { runs: 2 });
     for (const tab of ['overview', 'ingredients', 'results', 'tools']) {
@@ -1234,6 +1241,9 @@ describe('the mid-run banner', () => {
       banner().textContent,
       /They keep the counters, rules and routes they started with\./
     );
+    await press($('#recipe-tab-preview'), 'Preview');
+    assert.ok(Boolean($('#recipe-panel-preview [data-iterative-preview]')), 'Preview draws');
+    assert.ok(!$('[data-notice-position]'), 'Preview does not');
     await press($('#recipe-tab-validation'), 'Validation');
     assert.ok(!banner(), 'Validation does not');
     unmount(mounted);

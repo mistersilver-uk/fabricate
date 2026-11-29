@@ -61,11 +61,11 @@
       return one
         ? text(
             'FABRICATE.Admin.Manager.Crafting.Settings.Features.MultiStepOffBlockedOne',
-            "1 recipe keeps its steps but can't be started until this is turned back on."
+            '1 recipe keeps its steps but can’t be started until this is turned back on.'
           )
         : text(
             'FABRICATE.Admin.Manager.Crafting.Settings.Features.MultiStepOffBlocked',
-            "{count} recipes keep their steps but can't be started until this is turned back on."
+            '{count} recipes keep their steps but can’t be started until this is turned back on.'
           );
     }
     return one

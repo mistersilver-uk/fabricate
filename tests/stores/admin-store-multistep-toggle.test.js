@@ -203,7 +203,7 @@ describe('adminStore — disable multi-step confirm (issue 710)', () => {
     await store.toggleFeature('multiStepRecipes', false);
     assert.equal(
       confirmCalls[0].content,
-      "<p>These recipes keep their steps but can't be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.</p>" +
+      '<p>These recipes keep their steps but can’t be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.</p>' +
         '<ul><li><strong>Layered r1</strong> · 2 steps</li>' +
         '<li><strong>A &amp; &lt;b&gt;B&lt;/b&gt;</strong> · 3 steps</li></ul>'
     );

@@ -62,7 +62,7 @@ function createResolutionModeActions({ services, selectedSystemId, refresh, conf
   function confirmDiscardDirtyResolutionModeDraft(modeLabel) {
     return confirmDiscardDirty(
       'FABRICATE.Admin.Manager.Crafting.Settings.DiscardDirtyContent',
-      "The switch to {mode} isn't saved. Save it and continue, or discard it?",
+      'The switch to {mode} isn’t saved. Save it and continue, or discard it?',
       { mode: modeLabel }
     );
   }

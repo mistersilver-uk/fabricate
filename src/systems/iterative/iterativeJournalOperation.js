@@ -4,12 +4,14 @@
  * revision test or authorization, changing nothing.
  */
 import { withSecretAttemptCheck } from '../journalRunReply.js';
+import { ACTION_MATERIAL_LIMIT } from '../normalize/iterativeLibrary.js';
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
 import { engineWithStationPresence } from '../stationPresence.js';
 
+import { isIterativeId } from './counterRule.js';
 import { takeIterativeAttempt } from './IterativeAttemptExecutor.js';
 import { findAttemptEntry } from './iterativeStepState.js';
-import { settleIterativeTerminal } from './iterativeTerminalOperation.js';
+import { settleJournalledAttempt } from './iterativeTerminalOperation.js';
 
 export const ATTEMPT_ID_MAX_LENGTH = 64;
 
@@ -18,11 +20,29 @@ const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 const validAttemptId = (value) =>
   typeof value === 'string' && value.length > 0 && value.length <= ATTEMPT_ID_MAX_LENGTH;
 
-/** A `takeAction` payload names its action and an Attempt id of at most 64 characters. */
+/** Absent, or at most 32 `{ materialId, optionId }` id-rule pairs naming each material once. */
+function validMaterialChoices(choices) {
+  if (choices === undefined) return true;
+  if (!Array.isArray(choices) || choices.length > ACTION_MATERIAL_LIMIT) return false;
+  const named = choices.map((choice) => choice?.materialId);
+  return (
+    choices.every(
+      (choice) => isIterativeId(choice?.materialId) && isIterativeId(choice?.optionId)
+    ) && new Set(named).size === named.length
+  );
+}
+
+/**
+ * A `takeAction` payload names its action and an Attempt id of at most 64 characters, and any
+ * `materialChoices` are well-formed.
+ */
 export function validTakeActionPayload(payload) {
   const actionId = payload?.actionId;
   return (
-    typeof actionId === 'string' && actionId.trim() !== '' && validAttemptId(payload.attemptId)
+    typeof actionId === 'string' &&
+    actionId.trim() !== '' &&
+    validAttemptId(payload.attemptId) &&
+    validMaterialChoices(payload.materialChoices)
   );
 }
 
@@ -97,8 +117,9 @@ export function withIterativeOperations(operations, { fabricate, resolveSourceAc
           requestId,
           actionId: payload.actionId,
           attemptId: payload.attemptId,
+          materialChoices: payload.materialChoices,
         },
-        { settleTerminal: settleIterativeTerminal }
+        { settleJournalled: settleJournalledAttempt }
       );
     },
   };

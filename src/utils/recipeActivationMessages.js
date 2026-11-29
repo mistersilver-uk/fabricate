@@ -103,7 +103,7 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
   // Activation-only iterative blocker, counting the recipe's own critical readiness issues.
   iterativeNotReady: [
     'IssueIterativeNotReadyOther',
-    "Its iterative setup has {count} issues to fix before it can be enabled. The recipe's Validation tab lists them.",
+    'Its iterative setup has {count} issues to fix before it can be enabled. The recipe’s Validation tab lists them.',
   ],
 });
 
@@ -111,7 +111,7 @@ export const RECIPE_ACTIVATION_ISSUE_LABELS = Object.freeze({
 const SINGULAR_ISSUE_LABELS = Object.freeze({
   iterativeNotReady: [
     'IssueIterativeNotReadyOne',
-    "Its iterative setup has 1 issue to fix before it can be enabled. The recipe's Validation tab lists it.",
+    'Its iterative setup has 1 issue to fix before it can be enabled. The recipe’s Validation tab lists it.',
   ],
 });
 

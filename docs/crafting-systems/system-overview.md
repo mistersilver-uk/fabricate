@@ -35,7 +35,6 @@ Examples include:
 
 - The system is in Routed by check mode but has no routed crafting check, so no recipe can resolve.
 - Progressive mode with no progressive crafting check, or no component with a difficulty of 1 or more.
-- Multi-step recipes are still enabled while the system is in Alchemy mode.
 - Two recipes share an ingredient signature in Alchemy mode, so attempts are ambiguous.
 
 When a system has a blocker, the System Overview shows a banner at the top.

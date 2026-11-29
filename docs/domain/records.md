@@ -100,6 +100,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/destructive-c
 Every non-`failure` result group on the terminal step must hold at least one result; a result group on an earlier step MAY be empty, so an intermediate step can cost time, materials and a check while awarding nothing.
 An empty intermediate group is AUTHORED DATA, never residue — the same standing the reserved `role: 'failure'` group has — so no strip, cascade or normalizer may prune it.
 `progressive` is the exception in both directions: `ResolutionModeService`'s `stepRequiresOrderedResults` still applies to EVERY progressive step, because a progressive stage IS what it awards.
+`iterative` is a further exception: a step before the last needs no result set at all (`resultGroupRequired`), and the terminal step produces through its `end: 'success'` Produced When line, whose absence raises the warning `iterativeFinalStepProducesNothing`.
 The **product step** is what every PRODUCT read resolves against (`CraftingListingBuilder._productStep`): terminal once a recipe runs more than one step, its only step otherwise, shared by the listing's PRODUCES row and the `routedByCheck` tier table so the two cannot disagree.
 `RecipeListingModel.stepCount` is how a body asks that, counting AUTHORED steps regardless of `features.multiStepRecipes`.
 

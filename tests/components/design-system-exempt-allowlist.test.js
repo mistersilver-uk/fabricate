@@ -230,6 +230,16 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte': 1 },
   ],
   [
+    'a composition of the ListRow and Chip members, shared by the live workpiece and the recipe ' +
+      'Preview rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': 1 },
+  ],
+  [
+    'a composition of the JournalFactRow member, shared by the live workpiece, its closed record ' +
+      'and the recipe Preview rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte': 1 },
+  ],
+  [
     'ProgressiveStageRow is a new shared member at target, because the crafting and salvage ' +
       "progressive bodies both render it as SortableList's row (issue 2381)",
     { 'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': 1 },

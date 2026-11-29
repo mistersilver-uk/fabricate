@@ -12,7 +12,6 @@
   | `title` / `intro` / `note` | pre-localized strings | `''` | the heading, the sentence under it, and a second muted sentence; a blank intro or note draws nothing |
   | `headingId` | string | `''` | the heading's id, for a control the heading names |
   | `noteHook` | attribute name | `''` | a data attribute written on the note |
-  | `compact` | boolean | `false` | the smaller heading |
   | `actions` / `children` | snippets | — | trailing in the head, and the section's controls after the note |
 
   Rest spread: `{...rest}` lands on the `<section>`.
@@ -25,7 +24,6 @@
     note = '',
     headingId = '',
     noteHook = '',
-    compact = false,
     actions = undefined,
     children = undefined,
     ...rest
@@ -34,13 +32,15 @@
   const noteAttrs = $derived(noteHook ? { [noteHook]: '' } : {});
 </script>
 
-<section class="crafting-settings-section" class:is-compact={compact} {...rest}>
-  <div class="crafting-settings-section-head">
-    {#if icon}<i class={icon} aria-hidden="true"></i>{/if}
-    <h3 class="crafting-settings-section-title" id={headingId || undefined}>{title}</h3>
-    {@render actions?.()}
+<section class="crafting-settings-section" {...rest}>
+  <div class="crafting-settings-section-heading">
+    <div class="crafting-settings-section-head">
+      {#if icon}<i class={icon} aria-hidden="true"></i>{/if}
+      <h3 class="crafting-settings-section-title" id={headingId || undefined}>{title}</h3>
+      {@render actions?.()}
+    </div>
+    {#if intro}<p class="crafting-settings-section-intro">{intro}</p>{/if}
   </div>
-  {#if intro}<p class="crafting-settings-section-intro">{intro}</p>{/if}
   {#if note}<p class="crafting-settings-section-intro" {...noteAttrs}>{note}</p>{/if}
   {@render children?.()}
 </section>
@@ -58,6 +58,13 @@
     border-bottom: 1px solid var(--fab-border);
   }
 
+  .crafting-settings-section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
   .crafting-settings-section-head {
     display: flex;
     align-items: center;
@@ -66,28 +73,24 @@
   }
 
   .crafting-settings-section-head > i {
-    color: var(--fab-accent);
-    font-size: 0.85rem;
+    color: var(--fab-text-secondary);
+    font-size: 0.75rem;
   }
 
   .crafting-settings-section-title {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    font-family: var(--font-body, var(--font-primary, sans-serif));
-    font-size: 1rem;
+    font-family: var(--fab-font-serif);
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--fab-text);
   }
 
-  .crafting-settings-section.is-compact .crafting-settings-section-title {
-    font-size: 0.9rem;
-  }
-
   .crafting-settings-section-intro {
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.55;
+    font-size: 0.6875rem;
+    line-height: 1.5;
     color: var(--fab-text-muted);
   }
 

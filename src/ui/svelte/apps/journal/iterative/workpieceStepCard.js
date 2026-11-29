@@ -160,5 +160,13 @@ export function frozenIo({ stage, runStep, view, localize }) {
     .map((group) => ({ ...group, emptyText: localize(K.notRecorded) }));
 }
 
+/** A route yield as the Workpiece view's ladder draws it: its name, art and recorded quantity. */
+export const journalYield = (item, localize) => ({
+  id: item.id,
+  name: item.name ?? '',
+  art: item.img ?? '',
+  quantity: quantityText(item.quantity, localize),
+});
+
 /** The shipped past or future note under a frozen card. */
 export const frozenNote = (view, localize) => localize(view === 'past' ? K.pastNote : K.futureNote);

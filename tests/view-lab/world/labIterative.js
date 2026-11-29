@@ -4,6 +4,7 @@
  * Each state names how the seeded library differs from the populated one.
  */
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
 import { installLabRunStates } from './labRunStates.js';
 
@@ -90,7 +91,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
     ),
   }),
   // Written by a newer build, so the screens read it and refuse every write.
-  newer: (library) => ({ ...library, version: 2 }),
+  newer: (library) => ({ ...library, version: 3 }),
   // Counters to spend, and no action using them yet.
   noActions: (library) => ({ ...library, actions: [] }),
   // Nothing to fix, and no recipe to fault (see `RECIPELESS_STATES`): Validation reads ready.
@@ -194,7 +195,7 @@ const IRONWORKS_RECIPES = [
 export function seedIterativeState(content, stateId) {
   if (!Object.hasOwn(LAB_ITERATIVE_STATES, stateId)) return;
   const library = LAB_ITERATIVE_STATES[stateId]({
-    version: 1,
+    version: 2,
     counters: structuredClone(IRONWORKS_COUNTERS),
     actions: ironworksActions(),
   });
@@ -404,7 +405,7 @@ function installMidRunWorkpieces(content, actors) {
       recipe: structuredClone(blade),
       craftingCheck: structuredClone(system.craftingCheck),
       iterative: {
-        version: 1,
+        version: 2,
         counters: structuredClone(system.iterative.counters),
         actions: structuredClone([strike]),
       },
@@ -437,6 +438,8 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
     const system = authoring(content);
     if (system) system.iterative = { ...system.iterative, counters: [], actions: [] };
   },
+  // Issue 3013: the recipe editor Preview's recipes, over the `workpiece` Ironworks.
+  ...LAB_PREVIEW_RECIPE_STATES,
 });
 
 /** Authors the Ironworks recipes for the named state; any other state, or no Ironworks, changes nothing. */

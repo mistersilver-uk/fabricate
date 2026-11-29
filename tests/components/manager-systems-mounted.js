@@ -221,7 +221,7 @@ export function registerSystemsCases() {
     const reason = target.querySelector(`[id="${toggle.getAttribute('aria-describedby')}"]`);
     assert.equal(
       reason?.textContent.trim(),
-      "Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can't have steps."
+      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.'
     );
     toggle.click();
     await tick();

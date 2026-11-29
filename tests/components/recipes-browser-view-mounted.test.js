@@ -80,6 +80,17 @@ const RECIPE_RAW_MODULES = [
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  // ... which reads the components a material may name through the shared read seam.
+  'src/systems/scopedEntityReads.js',
+  'src/utils/sourceReferenceUnion.js',
+  'src/systems/worldScopeEntityGrouping.js',
+  'src/systems/SettingsBackedStore.js',
+  'src/systems/scopedDefinitionStore.js',
+  'src/systems/scopedDefinitions.js',
+  'src/systems/toolScope.js',
+  'src/systems/essenceScope.js',
+  'src/systems/componentScope.js',
+  'src/utils/definitionIndex.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/expressionReadiness.js',
@@ -880,7 +891,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
     const flash = root.querySelector('[data-recipe-flash]');
     assert.equal(
       flash.querySelector('.fab-notice-detail').textContent.trim(),
-      "Its iterative setup has 2 issues to fix before it can be enabled. The recipe's Validation tab lists them."
+      "Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them."
     );
     assert.ok(
       Boolean(document.querySelector(viewCase.expectSelector.replace('.fabricate-manager', 'body'))),
@@ -904,7 +915,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
 describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
   const NOTICE = '.manager-recipe-notice [data-iterative-setup-notice]';
   const DETAIL =
-    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren't guessed, so a recipe can't be crafted until you set it up.";
+    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.";
   const mountIterative = (props) =>
     browser.mount({ recipes: [makeRecipe({ id: 'r1' })], resolutionMode: 'iterative', ...props });
 

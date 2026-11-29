@@ -740,7 +740,7 @@ Blind ingredient submission with signature matching and optional learn-on-craft 
 #### Iterative
 
 The resolution mode in which a player applies Crafting Actions that move a step's Counters until a success or failure rule holds.
-It persists but is not yet selectable, its recipe editor states each recipe as Needs iterative setup, N blocking or Ready, and its run starts through the versioned run start and moves one Iterative Attempt at a time.
+A GM selects it on Crafting Settings, its recipe editor states each recipe as Needs iterative setup, N blocking or Ready, and its run starts through the versioned run start and moves one Iterative Attempt at a time.
 
 [Notes](docs/domain/terms.md#iterative)
 
@@ -761,9 +761,16 @@ Removing one also drops its id from every step's hide and lock lists.
 
 #### Crafting Action
 
-A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, optional check and counter effects.
+A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, materials, optional check and counter effects.
 
 [Notes](docs/domain/terms.md#crafting-action)
+
+#### Action Material
+
+One entry of a Crafting Action's `materials`: Items or currency each Iterative Attempt of the action uses up through any one of its options.
+It is an attempt cost, never refunded, unlike an ingredient, which a step consumes once at its start.
+
+[Notes](docs/domain/terms.md#action-material)
 
 #### Iterative Step State
 
@@ -780,7 +787,7 @@ It is always written in full, because a bare "attempt" already names gathering a
 
 #### Attempt Entry
 
-The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals and counter deltas.
+The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals, counter deltas and the material options it used up.
 
 [Notes](docs/domain/terms.md#attempt-entry)
 
@@ -793,7 +800,7 @@ It is distinct from a client session, and an Iterative Attempt that is not a Cra
 
 #### Workpiece
 
-The player and GM copy word for an active iterative Crafting Run, with no record or persisted name of its own.
+The UI word for an active iterative Crafting Run, with no record or persisted name of its own.
 It is distinct from the alchemy **Workbench**.
 
 [Notes](docs/domain/terms.md#workpiece)
@@ -831,7 +838,7 @@ A **pure, derived/computed** system-wide validity report — NOT persisted, no n
 
 #### Recipe Activation Gate (`enableBlocked`)
 
-The single predicate answering whether ENABLING a recipe would be refused: the full completeness contract plus the alchemy signature scan, evaluated against a CLONE of the recipe carrying `enabled: true`.
+The single predicate answering whether ENABLING a recipe would be refused: the full completeness contract plus the alchemy signature scan and iterative readiness, evaluated against a CLONE of the recipe carrying `enabled: true`.
 
 [Notes](docs/domain/terms.md#recipe-activation-gate-enableblocked)
 

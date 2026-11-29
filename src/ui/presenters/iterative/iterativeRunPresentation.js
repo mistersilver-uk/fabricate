@@ -3,7 +3,7 @@
  * from the run's accepted terms and step states, with D18's hidden counters dropped for a viewer
  * who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
  */
-import { iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
+import { authoredStepGroups, iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
 import { actorRollData } from '../../../systems/checkTarget.js';
 import { buildAttemptLibrary, stateFacts } from '../../../systems/iterative/attemptLibrary.js';
 import { readIterativeStepState } from '../../../systems/iterative/iterativeStepState.js';
@@ -47,19 +47,13 @@ const EVERY = Object.freeze({ has: () => true });
 const plural = (count, one, many) => (count === 1 ? one : many);
 
 /** A label reader that names no counter in `hidden`, so every rule and delta on one drops out. */
-function labelReader({ counters, actions }, hidden) {
+export function labelReader({ counters, actions }, hidden) {
   const counterLabels = new Map(arrayOrEmpty(counters).map((entry) => [entry?.id, entry?.label]));
   const actionLabels = new Map(arrayOrEmpty(actions).map((entry) => [entry?.id, entry?.label]));
   return {
     counter: (id) => (hidden.has(id) ? null : (counterLabels.get(id) ?? null)),
     action: (id) => actionLabels.get(id) ?? null,
   };
-}
-
-/** A recipe's raw result groups for one step, names and results included. */
-function rawGroups(recipeLike, index) {
-  const steps = arrayOrEmpty(recipeLike?.steps);
-  return arrayOrEmpty(steps.length > 0 ? steps[index]?.resultGroups : recipeLike?.resultGroups);
 }
 
 /** What a step's success routes would give: each routed group's results, named for the viewer. */
@@ -153,7 +147,7 @@ function stageOf(index, ctx) {
   const success = live ? visibleRules(step?.success) : [];
   const failure = live ? visibleRules(step?.failure) : [];
   const groupId = state?.terminal?.resultGroupId ?? null;
-  const set = rawGroups(recipeLike, index).find((group) => group?.id === groupId);
+  const set = authoredStepGroups(recipeLike, index).find((group) => group?.id === groupId);
   const carried = live && index === ctx.focusStepIndex + 1 ? namedRows(ctx.state, labels) : [];
   return {
     index,
@@ -178,7 +172,7 @@ function stageOf(index, ctx) {
     set: !redacted && live && set ? (set.name ?? null) : null,
     produces:
       !redacted && live
-        ? producedYields(rawGroups(recipeLike, index), ctx.mapResult)
+        ? producedYields(authoredStepGroups(recipeLike, index), ctx.mapResult)
         : { groups: 0, items: [] },
     startsWith: state ? namedCounters(startedWithRows(state, labels, localize), localize) : '',
     endedWith: state?.terminal ? namedCounters(namedRows(state, labels), localize) : '',
@@ -263,7 +257,7 @@ function livePresentation(ctx) {
   const hiddenIds = ctx.hiddenOf(focus);
   const labels = ctx.labelsOf(focus);
   const ended = ctx.boundary || state?.terminal != null;
-  const groups = redacted ? [] : rawGroups(ctx.recipeLike, focus);
+  const groups = redacted ? [] : authoredStepGroups(ctx.recipeLike, focus);
   const counters = state
     ? counterViews({
         state,

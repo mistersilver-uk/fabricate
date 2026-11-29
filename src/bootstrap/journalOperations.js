@@ -24,6 +24,7 @@ import { engineWithStationPresence } from '../systems/stationPresence.js';
 import { promptCheckRoll } from '../ui/svelte/apps/crafting/rollPrompt.js';
 import { journalRefusalMessage } from '../ui/svelte/util/journalRunReasons.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
+import { displayFormula } from '../utils/craftingCheckExpression.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
@@ -36,15 +37,6 @@ function checkChangedNotice() {
     undefined,
     "This roll's details changed while you were deciding. Check them and roll again."
   );
-}
-
-/** Formula flavour such as `[Modifiers]` labels a term for the chat card, not for the prompt. */
-function displayFormula(formula) {
-  if (typeof formula !== 'string') return formula;
-  return formula
-    .replaceAll(/\[[^\]]*\]/g, '')
-    .replaceAll(/\s+/g, ' ')
-    .trim();
 }
 
 /**
@@ -359,6 +351,7 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
         runId: run.id,
         selectionPlan: payload.selectionPlan,
         actionId: payload.actionId,
+        materialChoices: payload.materialChoices,
         preparationGrant,
         requestId,
       });

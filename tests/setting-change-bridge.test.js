@@ -141,6 +141,32 @@ describe('handleFabricateSettingChange', () => {
     ]);
   });
 
+  it('also scopes a currency-off system whose Crafting Action materials name a currency unit', () => {
+    // Its `iterativeUnknownMaterial` issue judges the unit against the ladder (issue 3014).
+    const emitted = [];
+    const material = (type) => ({
+      id: 'fee',
+      options: [{ id: 'o', match: type === 'currency' ? { type, unit: 'sp' } : { type } }],
+    });
+    const library = (type) => ({ actions: [{ id: 'rest', materials: [material(type)] }] });
+    handleFabricateSettingChange('fabricate.currencyConfig', {
+      currencyConfigStore: { load: () => {} },
+      craftingSystemManager: {
+        getSystems: () => [
+          { id: 'coins', requirements: {}, iterative: library('currency') },
+          { id: 'coal', requirements: {}, iterative: library('component') },
+          { id: 'bare', requirements: {}, iterative: { actions: [{ id: 'rest' }] } },
+        ],
+      },
+      callAll: (hook, payload) => {
+        emitted.push([hook, payload]);
+      },
+    });
+    assert.deepEqual(emitted.at(-1)[1].scopes, [
+      { systemId: 'coins', domains: ['resolution-config'] },
+    ]);
+  });
+
   // The WORLD travel leg (issue 1282). Realms left the crafting system record, so the systems
   // branch above can no longer announce a realm edit through `SYSTEM_FIELD_DOMAINS`.
   it('reloads the world realm library and scopes the change to PARTICIPATING systems', () => {

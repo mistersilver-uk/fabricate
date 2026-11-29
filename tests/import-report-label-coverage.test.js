@@ -63,6 +63,28 @@ function everyReferencePayload() {
       recipeItemDefinitions: [
         { id: 'b1', name: 'Tome of Brewing', recipeIds: ['ghost-membership'] },
       ],
+      iterative: {
+        version: 2,
+        counters: [],
+        actions: [
+          {
+            id: 'stoke',
+            label: 'Stoke',
+            materials: [
+              {
+                id: 'fuel',
+                options: [
+                  {
+                    id: 'coal',
+                    quantity: 1,
+                    match: { type: 'component', componentId: 'ghost-material' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
     },
     // Realms ride the ENVELOPE since issue 1282, so the scene + scene-region descriptors are
     // reachable only from the world travel config.
@@ -148,6 +170,7 @@ const IMPORTER_ONLY_KINDS = new Set([
  * having added its own label.
  */
 const DECLARED_OWNER_TYPES = [
+  'action',
   'component',
   'dropRow',
   'environment',

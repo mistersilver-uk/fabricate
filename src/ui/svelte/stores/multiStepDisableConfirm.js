@@ -38,7 +38,7 @@ function iterativeBody(recipes, localized) {
   });
   const intro = localized(
     'FABRICATE.Admin.Manager.DisableMultiStep.BodyIterative',
-    "These recipes keep their steps but can't be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted."
+    'These recipes keep their steps but can’t be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.'
   );
   return `<p>${intro}</p><ul>${rows.join('')}</ul>`;
 }

@@ -44,7 +44,7 @@ const action = (id, label, extra = {}) => ({
   ...extra,
 });
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [counter('heat', 'Heat'), counter('temper', 'Temper')],
   actions: [
     action('strike', 'Strike', {
@@ -299,6 +299,33 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   }
 
+  // Raised on the action and counted by the pill and the Notice; no field of this editor marks them.
+  const material = (option) => [{ id: 'fuel', options: [{ id: 'pick', quantity: 1, ...option }] }];
+  const MATERIAL_CODES = {
+    iterativeUnknownMaterial: (d) => {
+      d.materials = material({ match: { type: 'component', componentId: 'ghost' } });
+    },
+    iterativeMaterialCurrencyOff: (d) => {
+      d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
+    },
+  };
+
+  for (const [code, change] of Object.entries(MATERIAL_CODES)) {
+    it(`counts ${code} as the readiness evaluation does`, async () => {
+      const { route, live } = await openEditor('strike');
+      live.set('system', { ...live.get('system'), components: [] });
+      route.editAction(change);
+      await settle();
+      const expected = expectedIssues();
+      assert.deepEqual(
+        expected.map((issue) => [issue.code, issue.severity]),
+        [[code, 'critical']]
+      );
+      assert.equal(route.actionHeading.issueCount, 1, 'the pill counts it');
+      assert.equal($('[data-iterative-blocking-notice]')?.dataset.issueCount, '1');
+    });
+  }
+
   it('covers every action-scoped readiness code, so a new one fails here', () => {
     const recipeOrSystem = [
       'iterativeNoCounters',
@@ -315,7 +342,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeExpressionBoundUnset',
     ];
     assert.deepEqual(
-      new Set([...Object.keys(CODES), ...recipeOrSystem]),
+      new Set([...Object.keys(CODES), ...Object.keys(MATERIAL_CODES), ...recipeOrSystem]),
       new Set(ITERATIVE_READINESS_CODES)
     );
   });
@@ -829,7 +856,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
   });
 
   it('is read-only, drawing only its Notice, when the library is newer than this build', async () => {
-    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 2 } });
+    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 3 } });
     assert.ok(Boolean($('[data-iterative-unsupported-notice]')));
     assert.equal($$('[data-iterative-section]').length, 0);
     assert.equal(calls.updates.length, 0);

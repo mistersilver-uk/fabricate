@@ -172,7 +172,7 @@ const STAGE_RESULT_GEOMETRY = Object.freeze({
 /** The Ironworks recipe editor (issue 3010): every case seeds its recipes and claims the editor. */
 const ITERATIVE_RECIPE_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/,
-  /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\//,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\/(?!preview\/)/,
   /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeOverviewTab\.svelte$/,
 ]);
 const COUNTERS_CARD = '[data-recipe-section="iterative-counters"]';
@@ -2378,6 +2378,22 @@ export const CASES = Object.freeze([
       '[data-recipe-edit-heading] [data-recipe-edit-status="ready"]',
     ],
     expectLayout: { containerSelector: COUNTERS_CARD, oneLineRows: FIXED_START },
+  }),
+  // The documentation's twin of the window case above: the same state, as a frame the docs may show.
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-docs',
+    label: 'Manager — Recipe edit iterative counters (documentation frame)',
+    recipeId: 'iw-r-blade',
+    expectSelector:
+      '.fabricate-manager:has([data-recipe-mode-callout="iterative"])' +
+      `:has(${COUNTER_ROW('heat')} [data-iterative-counter-start="heat"]) ` +
+      '[data-recipe-edit-heading] [data-recipe-edit-status="ready"]',
+    expectCenterHit: [
+      STEP_MODE_OPTION,
+      `${COUNTER_ROW('heat')} [data-iterative-counter-visible]`,
+      `${COUNTER_ROW('heat')} [data-iterative-counter-remove]`,
+      '[data-recipe-edit-heading] [data-recipe-edit-status="ready"]',
+    ],
   }),
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-counters-empty',

@@ -320,6 +320,30 @@ function rawRecipe({ id, systemId, componentIds, toolIds }) {
   };
 }
 
+/**
+ * An iterative library whose one Crafting Action uses up a material with a component option per
+ * component and a currency option, so every world-scope rekey must move its `componentId`s.
+ */
+function rawIterativeLibrary(componentIds) {
+  const componentOptions = componentIds.map((componentId, index) => ({
+    id: `part${index}`,
+    quantity: 1,
+    match: { type: 'component', componentId },
+  }));
+  const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 2 } };
+  return {
+    version: 2,
+    counters: [],
+    actions: [
+      {
+        id: 'stoke',
+        label: 'Stoke',
+        materials: [{ id: 'fuel', options: [...componentOptions, coin] }],
+      },
+    ],
+  };
+}
+
 /** One gathering-config system slice. */
 function rawGatheringSlice({ systemId, componentIds, toolIds }) {
   return {
@@ -410,6 +434,7 @@ export function buildRawCorpus({ seed = 1, systems: specs, legacyGatheringTools 
       essenceDefinitions: essences,
       tools,
       ...(spec.toolBreakage ? { toolBreakage: spec.toolBreakage } : {}),
+      ...(componentIds.length > 0 && { iterative: rawIterativeLibrary(componentIds) }),
     });
     recipes.push(
       rawRecipe({
@@ -1018,6 +1043,7 @@ export function projectReferenceClosure(CraftingSystemManager, corpus, throughSc
     walk(system.components, `systems.${system.id}.components`, system.id);
     walk(system.essenceDefinitions, `systems.${system.id}.essenceDefinitions`, system.id);
     walk(system.tools, `systems.${system.id}.tools`, system.id);
+    walk(system.iterative, `systems.${system.id}.iterative`, system.id);
     closure[`systems.${system.id}.toolBreakage`] = effectiveToolBreakageAuthority(
       system,
       worldToolBreakage
@@ -1084,7 +1110,11 @@ export function canonicaliseProjection(projection, { ids, systemIds }) {
 
 /** Rewrite the ids a projection KEY embeds — both the pipe form and the dotted path form. */
 function canonicaliseKey(key, mapId) {
-  if (key.includes('|')) return key.split('|').map((segment) => mapId(segment)).join('|');
+  if (key.includes('|'))
+    return key
+      .split('|')
+      .map((segment) => mapId(segment))
+      .join('|');
   const dotted = /^(systems|recipes|gatheringConfig)\.([^.[]+)(.*)$/.exec(key);
   return dotted ? `${dotted[1]}.${mapId(dotted[2])}${dotted[3]}` : key;
 }

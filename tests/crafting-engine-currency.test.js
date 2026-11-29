@@ -313,6 +313,16 @@ test('Pf2eInventoryCoinAdapter spends through removeCoins and never makes its ow
   });
   assert.equal(insufficient.valid, false);
   assert.match(insufficient.message, /insufficient currency/i);
+  assert.equal(insufficient.wroteNothing, true, 'removeCoins answers false before any write');
+
+  const gold = { unit: { id: 'gp', denomination: 'gp' }, amount: 1 };
+  const nameless = await adapter.spend(actor, { unit: { id: '' }, amount: 1 });
+  const unspendable = await adapter.spend({ inventory: { coins: {} } }, gold);
+  for (const refused of [nameless, unspendable]) {
+    assert.equal(refused.valid, false);
+    assert.equal(refused.wroteNothing, true, refused.message);
+  }
+  assert.deepEqual(removeCalls, [{ gp: 3 }], 'neither refusal reached removeCoins');
 });
 
 test('macro mode does not require a denomination on units', async () => {

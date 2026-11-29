@@ -695,6 +695,48 @@ One line</div>
   }
 });
 
+// Issue 3013: the recipe Preview's step chips are `Chip tag="li"` in a flex `ul`, under Foundry's
+// `ul li` margin, which spares only the last item and so stretched it taller than the rest.
+test('a row of list-item chips keeps one height under the host list margin', async () => {
+  const chip = scopedComponentCss(
+    resolve(__dirname, '../../src/ui/svelte/components/ChipFrame.svelte')
+  );
+  const fixture = withScopeHash(
+    `<ul class="steps">
+      <li class="manager-chip is-neutral is-solid" aria-current="step">1. Rough out the blade</li>
+      <li class="manager-chip is-neutral">2. Draw out the edge</li>
+      <li class="manager-chip is-neutral">3. Quench</li>
+    </ul>`,
+    'manager-chip',
+    chip.hashClass
+  );
+  const context = await openLayoutContext({ viewport: { width: 900, height: 300 } });
+  const page = await context.newPage();
+  try {
+    await page.setContent(`
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <style>ul li, ol li { margin-bottom: 0.25rem; } ul li:last-child { margin-bottom: 0; }</style>
+          <style>${chip.css}</style>
+          <style>
+            body { margin: 0; font-family: Arial, sans-serif; font-size: 14px; }
+            .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+          </style>
+        </head>
+        <body>${fixture}</body>
+      </html>
+    `);
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll('.steps > li')].map((li) => li.getBoundingClientRect().height)
+    );
+    assert.equal(heights.length, 3);
+    assert.equal(new Set(heights).size, 1, `the chips differ in height: ${heights.join(', ')}`);
+  } finally {
+    await context.close();
+  }
+});
+
 // Each item glyph shares the leading glyph's box and, at every tone, its ink (issue 1521).
 test('the callout items reuse the leading glyph, and no explainer re-derivation survives', () => {
   const calloutValue = (selector, property) => {

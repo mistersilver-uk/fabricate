@@ -439,7 +439,8 @@ export const craftingFacade = {
    * One Iterative Attempt through the active-GM authority, owner-scoped as `cancelCraftingRun` is.
    * A retry resends the same `attemptId` with its original `expectedRevision`, which a supplied id
    * requires, and is answered from the run's log without paying twice. With `interactive: false`
-   * this call posts a checked non-terminal attempt's roll itself.
+   * this call posts a checked non-terminal attempt's roll itself. `materialChoices` picks the
+   * option each Action Material uses.
    */
   async takeCraftingAction({
     actorId,
@@ -449,6 +450,7 @@ export const craftingFacade = {
     attemptId,
     interactive = false,
     presentTools = null,
+    materialChoices,
   } = {}) {
     this._requireReady();
     const actor = game.actors?.get(actorId);
@@ -477,7 +479,12 @@ export const craftingFacade = {
         expectedRevision: Number.isInteger(expectedRevision)
           ? expectedRevision
           : (run.runRevision ?? 0),
-        payload: { actionId, attemptId: id, ...(presentTools && { presentTools }) },
+        payload: {
+          actionId,
+          attemptId: id,
+          ...(presentTools && { presentTools }),
+          ...(materialChoices !== undefined && { materialChoices }),
+        },
       },
       { interactive }
     );

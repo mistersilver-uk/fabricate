@@ -90,6 +90,15 @@ export const CASES = Object.freeze([
     expectSelector: card('planish', 'cost'),
     expectCenterHit: '[data-iterative-action="hammer"] button',
   }),
+  // The documentation's twin of the window case above: the same state, as a frame the docs may show.
+  workpieceCase({
+    id: 'player-journal-iterative-cards-docs',
+    label: 'Player Journal — workpiece action cards (documentation frame)',
+    query: workpiece('cards'),
+    steps: [{ selector: card('planish', 'cost'), scroll: true }],
+    expectSelector: `[data-workpiece] ${card('planish', 'cost')}`,
+    expectCenterHit: '[data-iterative-action="hammer"] button',
+  }),
   workpieceCase({
     id: 'player-journal-iterative-no-action',
     label: 'Player Journal — workpiece with no action to take',

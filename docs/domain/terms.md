@@ -674,8 +674,7 @@ It is not **Progressive**: Progressive spends one rolled value against ordered t
 It reuses the routed crafting check only for an action with `check: 'roll'`, reading the check's outcome tiers in an effect's `when` and never routing on them.
 `minSuccessOutcomeId`, `failureResultPolicy` and `breakToolsOnFail` are never read, and Tools are used at every step end.
 `RESOLUTION_MODES` holds the mode, so the system normalizer accepts it on read and write.
-Every mode write path and the importer accept it; the settings surfaces do not offer it yet.
-Fixtures and tests write the mode directly through `createSystem` or `updateSystem`.
+Every mode write path and the importer accept it, and Crafting Settings offers it as the last of its six resolution-mode cards, staged and written on Save.
 The versioned run start and the step start run for an iterative recipe, and each later move is an **Iterative Attempt**.
 The legacy craft, the versioned execute, the stage check description and the immediate-execute probe refuse it before anything is created, consumed, spent, rolled or awarded.
 A start is refused, with nothing spent, while the recipe has a critical iterative readiness issue, while a critical library issue names a counter or action its terms snapshot would carry, or while the library version is unsupported.
@@ -690,6 +689,8 @@ A library issue counts as blocking in that status and on the recipe's Validation
 The recipe editor offers no Preview tab, and the Recipes page lede says that every recipe in the system resolves as Iterative.
 For an iterative system the Crafting rail adds Counters and Actions entries after Recipes, and Checks › Crafting shows the **Routed by Check** editor with a callout that one check serves the whole system and each Crafting Action either rolls it or does not.
 The system's iterative issues are grouped under Counters and Actions in the Systems › Validation tab, and none of them blocks the system.
+While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
+A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
 
 Canonical mapping: `resolutionMode: "iterative"`, `RESOLUTION_MODES`, and the gate `modeChangeRefusal` (an unknown mode token) and `importModeRefusal` (an iterative block newer than the build) (`src/systems/resolutionModeAvailability.js`), `iterativeCraftRefusal`, `iterativeStartRefusal` and `ITERATIVE_CRAFT_REFUSAL` (`src/systems/iterative/iterativeCraftGate.js`), `evaluateIterativeReadiness`, `iterativeStartBlockers` and `needsIterativeSetup` (`src/systems/iterative/iterativeReadiness.js`), `iterativeRecipeIssues` and `iterativeRecipeStatus` (`src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js`), `ITERATIVE_STATUS` (`src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js`)
 
@@ -732,14 +733,14 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 
 ## Crafting Action
 
-An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects }`, and its id follows the Counter id rules.
+An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`, and its id follows the Counter id rules.
 `usesSession` defaults to `true`, and an action with `usesSession: false` is a free action.
 `availability` is `{ combine, rules }` over Counter Rules, defaulting to `{ combine: 'all', rules: [] }`.
 A cost is `{ id, counterId, amount, needsEnough }`, with `needsEnough` defaulting to `true`.
 `check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so an allowed one raises `iterativeCheckUnavailable` when that check has no active roll.
 An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcome tiers, the check's success, a rolled value and Counter Rules.
 A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
-A cost or effect that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
+A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
 The term is always written in full, because a bare "action" already names UI and run-control actions.
 The GM-facing screens shorten it to "action" inside the Actions screen and the Crafting Action editor, where the context removes the collision, and still say "Crafting Action" wherever it could be mistaken for a UI action.
 An action's and its cost's and effect's ids are minted once, at creation, by the same rule as a Counter's and are never rewritten.
@@ -753,6 +754,23 @@ Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFEC
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
+## Action Material
+
+A material is `{ id, options }` in a Crafting Action's `materials`, which is emitted only when non-empty, and a material past the 32nd does not parse and is kept as authored.
+An option is a component and a positive whole quantity, `{ id, quantity, match: { type: 'component', componentId } }`, or a currency amount, `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`.
+Each Iterative Attempt of the action uses up one option of every material from the run's component sources and the crafting actor's currency, and never an Item serving as one of the step's Tools.
+The option is the attempt's `materialChoices` entry, else the first option in authored order, whatever its kind, that the sources and the purse cover once earlier materials have taken their picks, so materials naming one component or paying one purse share it.
+Preflight decides materials before any check is prepared and refuses, material by material: `material-choice-invalid` for a choice naming nothing or a short pick while another option covers, `material-unavailable` for a chosen option, or with no choice every option, naming a missing component, an unconfigured unit or currency while it is off, and `material-short` when no option covers.
+A material attempt settles through the run's execution journal as `consume-materials`, then `spend-materials`, then `record-attempt`, and an uncertain consumption or spend leaves the run requiring recovery.
+Each Attempt Entry's `used` rows name the option, its `match` and its quantity, which for currency is its amount.
+It is an attempt cost, distinct from an ingredient, which a step consumes once at its start, and from a counter cost, which an action pays from a counter; it is never refunded, by a cancel, `refundOnPlayerCancel` or a terminal failure.
+Deleting a component leaves each option naming it as the blocking `iterativeUnknownMaterial`, never a cascade, and copy-mode import and every world-scope rekey remap its `componentId`.
+Bare "materials" elsewhere, such as the `missingMaterials` status and the stage `material` blocker, still means a recipe's inputs.
+
+Canonical mapping: `CraftingSystem.iterative.actions[].materials`, `ACTION_MATERIAL_LIMIT` and `iterativeEntryFault` (`src/systems/normalize/iterativeLibrary.js`), `ITERATIVE_MATERIAL_REFUSALS`, `chooseMaterialOptions`, `materialUse` and `materialIngredientSet` (`src/systems/iterative/attemptMaterials.js`), `resolveAttemptMaterials` and `materialEffects` (`src/systems/iterative/attemptMaterialEffects.js`), `rewriteIterativeMaterialReferences` and `reportIterativeMaterialReferences` (`src/systems/iterativeMaterialReferences.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
 ## Iterative Step State
 
 It is `{ version, counters, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal }`, present only on a started step of an iterative run.
@@ -762,10 +780,11 @@ A later step carries the previous step's final counter values verbatim, records 
 Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal` and `terminal.resultGroupId` are explicit `null` when empty.
 Foundry's flag merge replaces the `steps` array whole, so a key the writer drops is never resurrected.
 `readIterativeStepState` drops unknown keys, and a state whose `version` is above the build's is kept verbatim, never trimmed, and refuses every Iterative Attempt.
+A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
 `toolBreakOwed` is `{ attempt }` from the first checked Iterative Attempt whose `checkBreakage` trigger fires under `checkDriven`, and it never moves, so the Tools break once, at the step's end.
 Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
-**Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed }`.
-`sessions` counts the folded entries whose `sessionNumber` is not `null`, and `paid` and `changed` sum per counter in first-touch order, so `log` and `compacted` together equal the unbounded totals.
+**Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed, used }`.
+`sessions` counts the folded entries whose `sessionNumber` is not `null`, `paid` and `changed` sum per counter in first-touch order, and `used` sums per material option the same way, so `log` and `compacted` together equal the unbounded totals.
 At archive each supported state is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot, which the archive then deletes.
 Each Iterative Attempt's flag write resends the whole `steps` array, so one write carries up to about 8 KiB per started step.
 A `previousAction` rule reads the newest log entry, which compaction always retains.
@@ -778,13 +797,13 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 **Attempt pipeline.** An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and `Fabricate#takeCraftingAction` sends the same command.
 The authority first answers a replayed Attempt id from the run's log, active or archived, once none of the run's execution journals is uncommitted, and otherwise refuses `recoveryRequired`.
-It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence and preflight, and rolls the routed check only for an action with `check: 'roll'`.
+It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence, preflight and the action's materials, and rolls the routed check only for an action with `check: 'roll'`.
 A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
 The attempt library comes from the run's `termsSnapshot.iterative` and its recipe terms, while actor roll data is read live at every attempt.
 `resolveAttempt` is a pure, synchronous function of the step state, the action, the attempt library, the actor roll data, the check summary and an injected die source, and it never rolls the check or mutates an input.
-A non-terminal attempt is one guarded run write that advances `runRevision` by one, and a terminal attempt settles once through one execution journal.
-A refused attempt changes no counter, count, Tool or item, and a refusal found after the check is evaluated returns no roll for the player to post.
-A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is always a refusal.
+A non-terminal attempt whose action uses no material is one guarded run write that advances `runRevision` by one; an attempt that uses materials, and every terminal attempt, settles once through one execution journal, advancing `runRevision` once per journal write.
+A refused attempt changes no counter, count, Tool, item or currency, and a refusal found after the check is evaluated returns no roll for the player to post.
+A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is a refusal, except an answer carrying `recoveryRequired: true`, whose confirmed consumption or spend stands.
 **Evaluation order.** `ATTEMPT_PHASES` freezes the phases: preflight, check, costs, effects, clamp, terminal, every-session effects, reclamp, countdown and routing.
 Preflight, costs and effects read the step state as it stood when the attempt began, and the terminal check and later phases read the post-clamp draft, whose `sessionCount` already counts this Crafting Session.
 Preflight prices every cost before any check is prepared, so a negative, invalid or unaffordable cost refuses with nothing spent.
@@ -801,24 +820,25 @@ A cost reads no dice and no `@check`, a start formula rolls once and reads only 
 A dice term of more than 1000 dice, or one whose explosions would pass 1000 results, refuses as `explode-limit`.
 At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
 **Terminal routing.** At a step end the step's result groups are read in order, and the first with a **Produced When** line for that end whose rules all hold is selected, otherwise none.
-The selected group settles once, in the order `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
+The selected group settles once, in the order `consume-materials` and `spend-materials` when the action uses materials, `record-attempt`, `apply-tools`, the award effects, `finalize-iterative-step`, `record-recipe-use` on a success, and `post-chat`.
 A terminal success advances the run to its next step, unstarted, or completes it `succeeded`.
 A terminal failure ends the step and the run `failed` with `failureReason: 'iterativeFailure'`, keeps the inputs consumed, awards only a matching failure group, and never advances.
 No complication fires, because component complications are progressive-only.
 The term is always written in full, because a bare "attempt" already names gathering and alchemy attempts, and an Iterative Attempt is neither a stage start nor a stage resolution.
 
-Canonical mapping: `takeAction` in `MUTATING_ACTIONS` and `CHECKED_ACTIONS` (`src/systems/journalRunCommandActions.js`), `withIterativeOperations` (`src/systems/iterative/iterativeJournalOperation.js`), `takeIterativeAttempt` (`src/systems/iterative/IterativeAttemptExecutor.js`), `ATTEMPT_PHASES`, `resolveAttempt` and `resolveStartedWith` (`src/systems/iterative/resolveAttempt.js`), `preflightAttempt` and `ITERATIVE_ATTEMPT_REFUSALS` (`src/systems/iterative/preflightAttempt.js`), `evaluateIterativeExpression` and `ITERATIVE_EXPRESSION_PROFILES` (`src/systems/iterative/expression.js`), `selectProducedGroup` (`src/systems/iterative/routing.js`), `settleIterativeTerminal` (`src/systems/iterative/iterativeTerminalOperation.js`), `createFoundryRollDie` (`src/bootstrap/iterativeRollDie.js`), `takeCraftingAction` (`src/bootstrap/craftingFacade.js`)
+Canonical mapping: `takeAction` in `MUTATING_ACTIONS` and `CHECKED_ACTIONS` (`src/systems/journalRunCommandActions.js`), `withIterativeOperations` (`src/systems/iterative/iterativeJournalOperation.js`), `takeIterativeAttempt` (`src/systems/iterative/IterativeAttemptExecutor.js`), `ATTEMPT_PHASES`, `resolveAttempt` and `resolveStartedWith` (`src/systems/iterative/resolveAttempt.js`), `preflightAttempt` and `ITERATIVE_ATTEMPT_REFUSALS` (`src/systems/iterative/preflightAttempt.js`), `evaluateIterativeExpression` and `ITERATIVE_EXPRESSION_PROFILES` (`src/systems/iterative/expression.js`), `selectProducedGroup` (`src/systems/iterative/routing.js`), `settleJournalledAttempt` (`src/systems/iterative/iterativeTerminalOperation.js`), `createFoundryRollDie` (`src/bootstrap/iterativeRollDie.js`), `takeCraftingAction` (`src/bootstrap/craftingFacade.js`)
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/ui-journal-app/spec.md
 
 ## Attempt Entry
 
-An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed }`.
+An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed, used }`.
 `attempt` restarts at 1 on each step, and `sessionNumber` is `null` for a free action.
 `requestId` is the Attempt id, which the command and `takeCraftingAction` call `attemptId`, so a retry with the same id is answered from the log and never pays twice.
 The stored `check` is `null` or the check summary `{ success, outcomeId, value }`, and a reply hides it as `null` from a sender who cannot see a secret check's recipe.
 `rolls` holds one `{ effectId, total }` per effect whose amount drew dice, and the individual dice are not kept.
 `paid` and `changed` are per-counter deltas taken before the clamp, in first-touch order with zeros omitted, and a paid delta is negative.
+`used` holds one `{ materialId, optionId, match, quantity }` per Action Material the attempt used up, its quantity a currency option's amount, and is `[]` for an action with none; each row carries its `match`, so a closed run still names the component or unit.
 The resolver builds the entry without `requestId`, and the executor stamps it and appends it to the log.
 
 Canonical mapping: `AttemptEntry`, `appendAttemptEntry` and `findAttemptEntry` (`src/systems/iterative/iterativeStepState.js`), `ATTEMPT_ID_MAX_LENGTH` (`src/systems/iterative/iterativeJournalOperation.js`)
@@ -840,7 +860,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 
 A Workpiece is a Crafting Run whose system is in `iterative` mode, and no record, field or enum is named for it.
 Player copy uses it, for instance in the unaffordable-cost refusal, and a mismatched check states that the workpiece is unchanged.
-GM copy uses it in the Counters subtitle, in the delete confirmations, which say workpieces in progress are not affected, and in the recipe and Crafting Action editors' in-progress notices.
+GM copy uses it in the Counters subtitle, in the delete confirmations, which say workpieces in progress are not affected, in the recipe and Crafting Action editors' in-progress notices, in Crafting Settings' run block and its out-of-Iterative warning, and in the multi-step disable dialog.
 Those notices count the system's active iterative runs, read from a store-owned memo (`activeIterativeRuns`), and say each workpiece keeps the terms it started with, so an edit applies only to workpieces started after the save.
 It is distinct from the alchemy **Workbench**, which holds submitted components rather than a run.
 
@@ -888,20 +908,24 @@ Spec reference: openspec/specs/destructive-changes-and-migrations/spec.md, opens
 
 ## Resolution Mode Change (migration-first)
 
-A GM confirms; the confirm dialog runs a pure **dry-run** (`summarizeModeChange` over `classifyModeChange`, no mutation) and reports accurate migrate/delete counts — when nothing will be deleted the copy must not mention deletion (two distinct lang keys: `ResolutionModeChangeContent` vs `ResolutionModeChangeContentDelete`).
+A GM stages the mode on Crafting Settings, and the warning under the option cards runs a pure **dry-run** (`summarizeModeChange` over `classifyModeChange`, no mutation) and reports accurate migrate/delete counts.
+Nothing is written until the warning's Save, and no confirm dialog opens.
+When nothing will be deleted the copy must not mention deletion (two distinct lang keys: `ResolutionModeChangeContent` vs `ResolutionModeChangeContentDelete`).
 It also names what a SURVIVING recipe loses, each in its own paragraph that is omitted when empty: the ingredient sets an alchemy collapse drops (each recipe with its sets, an unnamed set read "Set N") and the recipes that lose their failure set on a move into `progressive`.
-The merged system (new mode) is **persisted FIRST**, so recipe migration/validation read the new mode through the in-memory `systems` map, then each recipe is run through `migrateRecipeForModeChange(recipeJSON, fromMode, toMode, system)` per the normative **5×5 migratability matrix** (rows = source, columns = target `simple` / `routedByIngredients` (RI) / `routedByCheck` (RC) / `progressive` / `alchemy`): no target seeds a per-recipe `resultSelection.provider` (retired for the system-level `alchemy.checkMode`, issue 554) — migrating _into_ `alchemy` `clear`s any stale `resultSelection` and collapses a multi-**ingredient-set** recipe to its first set (best-effort, single `console.warn`), while the system-level `alchemy.checkMode` is seeded separately by the startup migration (default `none`); `clear` sets `resultSelection` to `null` for every other target too (a no-op for the routed modes, which never carry one); `carry` verbatim into a structurally-identical target (`RI↔RC`, or alchemy↔routed survival); `reconcile` (a `reconcile: true` flag on `ModeChangeResult`) when a carried/cleared recipe's routing data is stale for the new basis — entering `routedByCheck` from any source, or `RC → RI` — so the recipe survives but is surfaced as a re-authoring validation issue, never silently mis-routed.
+The merged system (new mode) is **persisted FIRST**, so recipe migration/validation read the new mode through the in-memory `systems` map, then each recipe is run through `migrateRecipeForModeChange(recipeJSON, fromMode, toMode, system)` per the normative **6×6 migratability matrix** (rows = source, columns = target `simple` / `routedByIngredients` (RI) / `routedByCheck` (RC) / `progressive` / `alchemy` / `iterative`): no target seeds a per-recipe `resultSelection.provider` (retired for the system-level `alchemy.checkMode`, issue 554) — migrating _into_ `alchemy` `clear`s any stale `resultSelection` and collapses a multi-**ingredient-set** recipe to its first set (best-effort, single `console.warn`), while the system-level `alchemy.checkMode` is seeded separately by the startup migration (default `none`); `clear` sets `resultSelection` to `null` for every other target too (a no-op for the routed modes, which never carry one); `carry` verbatim into a structurally-identical target (`RI↔RC`, or alchemy↔routed survival); `reconcile` (a `reconcile: true` flag on `ModeChangeResult`) when a carried/cleared recipe's routing data is stale for the new basis — entering `routedByCheck` from any source, or `RC → RI` or `iterative → RI` — so the recipe survives but is surfaced as a re-authoring validation issue, never silently mis-routed.
 **`RI↔RC` never deletes** (`carry`, with `reconcile` for the stale direction).
+The `iterative` column deletes nothing: each scope's `resultSelection` clears, each scope keeps its first ingredient set, and each reserved failure group with no `producedWhen` gains the failure line, while `checkOutcomeIds`, `outcomeRouting` and `resultGroupId` stay, unread.
+The `iterative` row follows `routedByCheck`'s row, so a recipe with steps, or with more than one ingredient set or success group, is deleted on a move into `simple` or `progressive`, and one with more than one step on a move into `alchemy`.
 Migrating into `progressive` drops every reserved `role: 'failure'` group, because that mode has none, so a `[success, failure]` recipe survives the narrowing and persists without the failure group; every other target keeps it.
-A recipe is **deleted ONLY** for a per-recipe **structural** constraint of the target mode: narrowing into `simple`/`progressive` (which require **1×1** — exactly one ingredient set and one SUCCESS result group; a reserved `role: 'failure'` group is not counted) from a non-1×1 recipe, or moving a multi-step recipe into `alchemy` (no multi-step support).
+A recipe is **deleted ONLY** for a per-recipe **structural** constraint of the target mode: narrowing into `simple`/`progressive` (which require **1×1** — exactly one ingredient set and one SUCCESS result group; a reserved `role: 'failure'` group is not counted) from a non-1×1 recipe (a recipe with explicit steps is never 1×1), or moving a multi-step recipe into `alchemy` (no multi-step support).
 **System-level gaps never delete or disable** here — they are surfaced by the System Validation aggregator as `blocks:'system'` issues that gate visibility, not deletion.
 Migrated recipes persist on structural validity alone (`updateRecipe(..., { allowIncomplete: true })`).
-Standard clean-up (runs, learned entries, progressive ordering prefs) applies only to deleted recipes; in alchemy the signature reconciliation (disable colliding recipes) re-runs **only** on mode-into-alchemy.
+Standard clean-up (runs, learned entries, progressive ordering prefs) applies only to deleted recipes, and a stale-preference sweep runs after every mode change; in alchemy the signature reconciliation (disable colliding recipes) re-runs **only** on mode-into-alchemy.
 An edit to an already-`alchemy` system that would introduce a collision is **hard-blocked before persist** (the #99 behavior, `_assertNoAlchemySignatureCollisions`), not reconciled-after — so there is no longer a separate component-list-edit reconcile branch.
 Notifications are aggregated (one migrated summary, one deleted-recipes warning when any were deleted) with a single `recipesChanged` emission.
 The migration helper is pure and reuses the `_clone` idiom from `migrateLegacyResolutionModes.js` (it no longer seeds an alchemy provider; `_seedProvider` survives only for the recipe editor's per-recipe seeding path, retained but off the mode-change pass).
 
-Canonical mapping: `migrateRecipeForModeChange`/`classifyModeChange` in `src/systems/migrateRecipeForModeChange.js`; `CraftingSystemManager.updateSystem`/`_migrateRecipesForModeChange`/`_assertNoAlchemySignatureCollisions`; `summarizeModeChange` in the same file; `modeChangeConfirmOptions` (its content from `modeChangeConfirmContent`) in `src/ui/svelte/stores/modeChangeConfirm.js`, which `adminStore.setResolutionMode` passes to the confirm dialog after `modeChangeRefusal` in `src/systems/resolutionModeAvailability.js` has refused an unknown or unselectable mode
+Canonical mapping: `migrateRecipeForModeChange`/`classifyModeChange` in `src/systems/migrateRecipeForModeChange.js`; `CraftingSystemManager.updateSystem`/`_migrateRecipesForModeChange`/`_assertNoAlchemySignatureCollisions`; `summarizeModeChange` in the same file; `modeChangeWarning` in `src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js`, whose rows the staged switch draws on Crafting Settings, written on Save by `adminStore.setResolutionMode` with no confirm dialog after `modeChangeRefusal` in `src/systems/resolutionModeAvailability.js` has refused an unknown mode token; `prepareModeChange`, `modeChangeRunRefusal` and `modeChangeRunsMessage` in `src/systems/manager/resolutionModeChange.js`, which refuse a change across `iterative` while the system has an active run
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md, openspec/specs/recipe-visibility/spec.md
 
@@ -909,7 +933,7 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/destruct
 
 `evaluateSystemValidation(system, { recipes, environments, components })` → `{ issues, counts, blocksSystem }`.
 Each issue is `{ kind: 'recipe'|'environment'|'task'|'event'|'salvage'|'system', entityId, entityName, severity: 'critical'|'warning'|'info', blocks: 'enable'|'visibility'|'system'|undefined, code, message, nav: { view, tab? } }`.
-It **composes** the existing per-entity readiness evaluators (recipe / environment / salvage / signature) — rebuilding the admin-store **projected** shapes the editors pass (so #431's routed `unroutedResultGroup`/`unproducedOutcomeTier` warnings surface) — and **re-tags** each issue with `kind`/`entityId`/`nav`, then adds the NEW **system-blocker** checks keyed on system fields (each `blocks:'system'`): a `routedByCheck` system with no usable crafting check (unconditional — every recipe in the mode routes by the check, so the blocker holds even with zero recipes, computed with no recipe scan); progressive mode with no progressive check or no component with `difficulty >= 1`; `multiStepRecipes` left on in alchemy mode; and (subsuming **#99**) any `SignatureValidator.validateSystem` alchemy signature collision.
+It **composes** the existing per-entity readiness evaluators (recipe / environment / salvage / signature) — rebuilding the admin-store **projected** shapes the editors pass (so #431's routed `unroutedResultGroup`/`unproducedOutcomeTier` warnings surface) — and **re-tags** each issue with `kind`/`entityId`/`nav`, then adds the NEW **system-blocker** checks keyed on system fields (each `blocks:'system'`): a `routedByCheck` system with no usable crafting check (unconditional — every recipe in the mode routes by the check, so the blocker holds even with zero recipes, computed with no recipe scan); progressive mode with no progressive check or no component with `difficulty >= 1`; and (subsuming **#99**) any `SignatureValidator.validateSystem` alchemy signature collision.
 These system-blockers are **distinct** from #431's per-recipe routed _warnings_ (those stay `severity:'warning'` with no `blocks`).
 `blocksSystem` is true iff any issue is `blocks:'system'`.
 Pure: no `game`/`ui`/`Hooks`, no store reads, no I/O — reusable from both the synchronous visibility hot-path and the GM overview view.
@@ -922,12 +946,13 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipe-visibi
 
 The clone is load-bearing rather than defensive, because the signature scan reads only enabled recipes, so scanning the stored disabled recipe would filter the candidate out of its own scan and answer "not blocked" for a recipe the write then refuses.
 Projected onto every GM recipe browser row as `enableBlocked`, and NOT derivable from `incomplete` (`validate()` false while `validateStructure()` true): a structurally broken recipe reads `incomplete: false` and still cannot be enabled, and a dangling essence reference, a tag placeholder, an unmet resolution-mode requirement and a signature conflict move it no further.
-ONE predicate feeds the row's `Can't enable` pill, the row's `Incomplete` pill, the bulk panel's pre-flight count and the bulk write itself, so no two surfaces can disagree about one recipe.
+An iterative recipe's critical readiness issue (`iterativeNotReady`) also makes `enableBlocked` true.
+ONE predicate (including `iterativeNotReady`) feeds the row's `Can't enable` pill, the row's `Incomplete` pill, the bulk panel's pre-flight count and the bulk write itself, so no two surfaces can disagree about one recipe.
 `Can't enable` and `Incomplete` differ ONLY in whether the recipe is currently off, because the gate runs on a transition INTO the enabled state and an already-enabled recipe is therefore never refused anything.
 EXACT for the persistence and completeness blockers.
 A LOWER BOUND for the alchemy signature collisions a BATCH creates itself: two selected recipes that collide only with each other both answer "not blocked" against the pre-batch list, while the write enables the first and refuses the second, so a pre-flight count is worded as a lower bound and the post-apply report is the authority.
 The recipe editor's enable TOGGLE is gated by a DIFFERENT predicate, `enableToggleBlocked` (`RecipeEditView.svelte`), and the two are INCOMPARABLE — neither bounds the other.
-`enableToggleBlocked` is `!enabled && blocksEnable(readiness.issues)`, a FORECAST computed from `evaluateRecipeReadiness` rather than this gate itself, and readiness raises exactly seven blocking ids: `noName`, `noIngredientSet`, `noResultGroup`, `duplicateAlternative`, `duplicateRequirement`, `alchemyResultSelection`, `signatureCollision`.
+`enableToggleBlocked` is `!enabled && blocksEnable(readiness.issues)`, a FORECAST computed from `evaluateRecipeReadiness` rather than this gate itself, and readiness raises the blocking ids `noName`, `noIngredientSet`, `noResultGroup`, `duplicateAlternative`, `duplicateRequirement`, `missingTaughtRecipe`, `resultDuplicate`, the six `choiceGroup*` ids, `alchemyResultSelection` and `signatureCollision`, and, in an iterative system, each recipe-scoped critical iterative issue, which activation reports as the one `iterativeNotReady`.
 It UNDER-reports: readiness does not run `_validateEssenceReferences`, `_validateTagPlaceholders`, `_validateResolutionMode` or `_validateEnabledEssenceReferences`, so a dangling essence reference, a tag placeholder, an unmet resolution-mode requirement or a DISABLED essence reference blocks activation while leaving the editor toggle live, in every resolution mode and not only alchemy (the ONE readiness counterpart to any of these is `alchemyResultSelection`, which independently mirrors alchemy's None/Simple single-success-group rule).
 It also OVER-reports: `duplicateAlternative` and `duplicateRequirement` disable the toggle for a recipe this gate accepts, because no activation validator implements duplicate-match detection — a DEFECT tracked by #1067, and this sentence retires with it.
 A third divergence, likewise an UNDER-report, is a DEFECT rather than design: readiness receives signature conflicts precomputed by `adminStore.getRecipeSignatureConflicts`, which substitutes the live draft into the enabled-scoped `SignatureValidator.validateSystem` WITHOUT forcing `enabled: true`, so — because `enableToggleBlocked` is consulted only while the recipe is off — the draft is filtered out of its own scan and the collision branch never reaches the toggle, the same self-exclusion the `enabled: true` clone above exists to prevent; tracked by #1066, and this sentence retires with it.
@@ -1944,7 +1969,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 ## Situational Bonus Offer
 
 `offerSituationalBonus` normalizes to `true` unless the stored value is exactly `false` (`normalizeSituationalBonusOffer` in `src/systems/normalize/craftingCheck.js`), and is carried beside `evaluation` on all eight normalized check sub-objects.
-It survives `checkDraftClone.js`'s clone functions, the Studio's save wiring, schema-6 export/import, and `CraftingSystemManager._copyPassFailCheckFields`'s crossing of the routed-by-ingredients boundary.
+It survives `checkDraftClone.js`'s clone functions, the Studio's save wiring, schema-6 export/import, and `copyPassFailCheckFields`'s crossing of the routed-by-ingredients boundary in `src/systems/manager/resolutionModeChange.js`.
 It is a display flag only: the Studio's `CheckPromptOptions.svelte` toggle writes it, and the roll prompt (`RollPrompt.svelte`, `rollPrompt.js`) reads it to decide whether the interactive roll prompt's **In the roll prompt** group shows a **Situational bonus** field at all, and with it `false` the prompt shows no bonus field, caption or help text, so the shared `Modal`'s initial focus falls through to the Roll button.
 `allowsSituationalModifier` (threaded from each activity's own usability check, read at `checkRoll.js:501`) is the SEPARATE authority gate a decision's typed bonus is checked against, and it is never derived from the offer: a Tool bonus, an eligible named modifier, and a programmatic bonus a Macro or companion module supplies all keep applying while the offer is off.
 A bulk prompt hides its bonus field only when every usable subject's check has the offer off, and a companion call through `rollActorCheck`/`resolveBulkCheckDecision` always offers the field regardless of any system's own offer.
@@ -1960,7 +1985,7 @@ It is normalized once by `normalizeCheckAdvantage` and carried beside `evaluatio
 It survives `checkDraftClone.js`'s clone functions, schema-6 export/import with no migration, and the prepared descriptor's `checkConfig` snapshot.
 A **Standalone Check Roll** authors no rule of its own and rolls under the untouched default record (`mode: 'keep'`, one extra die, disadvantage offered), by maintainer ruling R2.
 
-Canonical mapping: `normalizeCheckAdvantage` in `src/systems/normalize/checkAdvantage.js`; spread in `src/systems/normalize/craftingCheck.js`, `checkDraftClone.js` and `CraftingSystemManager._copyPassFailCheckFields`
+Canonical mapping: `normalizeCheckAdvantage` in `src/systems/normalize/checkAdvantage.js`; spread in `src/systems/normalize/craftingCheck.js`, `checkDraftClone.js` and `copyPassFailCheckFields` (`src/systems/manager/resolutionModeChange.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/companion-api/spec.md
 

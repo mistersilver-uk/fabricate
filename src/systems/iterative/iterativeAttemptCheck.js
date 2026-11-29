@@ -1,7 +1,7 @@
 /**
  * What the authority checks of an Iterative Attempt before it rolls and again under its claim:
- * the step state, the gate, the action, Tool presence and preflight. A `check: 'roll'` action
- * describes the routed check, keyed to its action id.
+ * the step state, the gate, the action, Tool presence, preflight and the action's materials. A
+ * `check: 'roll'` action describes the routed check, keyed to its action id.
  */
 import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
@@ -10,6 +10,8 @@ import { resolveRunRecipe } from '../runTerms.js';
 import { describeVersionedCheck } from '../versionedCheckDescriptor.js';
 
 import { buildAttemptLibrary } from './attemptLibrary.js';
+import { resolveAttemptMaterials } from './attemptMaterialEffects.js';
+import { materialsOf } from './attemptMaterials.js';
 import { readIterativeStepState } from './iterativeStepState.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt } from './resolveAttempt.js';
 
@@ -37,11 +39,12 @@ function currentStep(engine, run) {
 
 /**
  * Inspects an attempt of `actionId` on `run` for `actor`: a `{ refusal }` with nothing spent, or
- * the recipe, step, state, terms library, action, roll data, started-stage preparation and Tools.
+ * the recipe, step, state, terms library, action, roll data, started-stage preparation, Tools and
+ * `materials`, the `{ selection, used }` its materials resolve to, `null` for none.
  */
 export async function inspectIterativeAttempt(
   engine,
-  { actor, componentSourceActors, run, actionId }
+  { actor, componentSourceActors, run, actionId, materialChoices }
 ) {
   const current = currentStep(engine, run);
   if (current.refusal) return current;
@@ -57,7 +60,18 @@ export async function inspectIterativeAttempt(
   const preflight = preflightAttempt({ state, action, library, rollData });
   if (!preflight.ok) return failure(preflight.reason, preflight.detail);
   const tools = prepared.toolValidation.tools; // ratchet-exempt(world-scope): not-a-system
-  return { ...current, library, action, rollData, prepared, tools };
+  const inspected = { ...current, library, action, rollData, prepared, tools, materials: null };
+  if (materialsOf(action).length === 0 && !(materialChoices?.length > 0)) return inspected;
+  const materials = await resolveAttemptMaterials(engine, {
+    action,
+    materialChoices,
+    componentSourceActors,
+    actor,
+    recipe,
+    prepared,
+    tools,
+  });
+  return materials.refusal ? materials : { ...inspected, materials };
 }
 
 /** The resolver's check summary from the routed result the authority evaluated. */
@@ -89,7 +103,7 @@ function describableRun(engine, actor, runId) {
  */
 export async function describeIterativeAttemptCheck(
   engine,
-  { actor, componentSourceActors, runId, actionId, preparationGrant, requestId }
+  { actor, componentSourceActors, runId, actionId, materialChoices, preparationGrant, requestId }
 ) {
   await engine._consumeVersionedGrant(preparationGrant, {
     operation: 'describeCheck',
@@ -104,6 +118,7 @@ export async function describeIterativeAttemptCheck(
     componentSourceActors,
     run,
     actionId,
+    materialChoices,
   });
   if (inspected.refusal) {
     const { reason, detail } = inspected.refusal;

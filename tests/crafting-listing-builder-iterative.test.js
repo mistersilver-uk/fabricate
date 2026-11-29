@@ -18,7 +18,7 @@ const GM = { id: 'gm-1', isGM: true };
 const ACTOR = { id: 'actor-1', uuid: 'Actor.actor-1' };
 
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [
     { id: 'shape', label: 'Shape', limit: 'none' },
     { id: 'integrity', label: 'Integrity', limit: 'none' },

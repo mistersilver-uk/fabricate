@@ -86,6 +86,13 @@ export function currencyCreditRecord(entry) {
   };
 }
 
+/** A settled currency spend `{ unit, amount }`: a unit, a positive finite amount and no `resultId`. */
+function currencySpendRecord(entry) {
+  const [unit, amount] = [text(entry?.unit), entry?.amount];
+  if (!unit || text(entry?.resultId)) return null;
+  return Number.isFinite(amount) && amount > 0 ? { unit, amount } : null;
+}
+
 /** A step's knowledge grant (issue 1773), or `null` when malformed. */
 export function knowledgeGrantRecord(entry) {
   const [resultId, recipeId] = [text(entry?.resultId), text(entry?.recipeId)];
@@ -99,9 +106,11 @@ export function knowledgeGrantRecord(entry) {
   };
 }
 
-/** An uncertain effect's confirmed prefix: Item receipts, credits and grants each keep their shape. */
+/** An uncertain effect's confirmed prefix: Items, credits, spends and grants each keep their shape. */
 function historyReceipt(entry) {
-  if (text(entry?.unit)) return currencyCreditRecord(entry) ?? itemReceipt(entry);
+  if (text(entry?.unit)) {
+    return currencyCreditRecord(entry) ?? currencySpendRecord(entry) ?? itemReceipt(entry);
+  }
   if (text(entry?.recipeId)) return knowledgeGrantRecord(entry) ?? itemReceipt(entry);
   return itemReceipt(entry);
 }

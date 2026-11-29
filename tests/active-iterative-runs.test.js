@@ -21,7 +21,7 @@ import { buildLabContent } from './view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from './view-lab/world/labIterative.js';
 
 const snapshotWith = (...actionIds) => ({
-  iterative: { version: 1, counters: [], actions: actionIds.map((id) => ({ id })) },
+  iterative: { version: 2, counters: [], actions: actionIds.map((id) => ({ id })) },
 });
 
 const run = (recipeId, craftingSystemId, termsSnapshot) => ({

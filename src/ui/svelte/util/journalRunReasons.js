@@ -97,6 +97,9 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'step-time-pending': 'FABRICATE.App.Journal.Reason.IterativeStepTimePending',
   'tools-unavailable': 'FABRICATE.App.Journal.Reason.IterativeToolsUnavailable',
   'iterative-not-ready': 'FABRICATE.App.Journal.Reason.IterativeNotReady',
+  'material-short': 'FABRICATE.App.Journal.Reason.IterativeMaterialShort',
+  'material-choice-invalid': 'FABRICATE.App.Journal.Reason.IterativeMaterialChoiceInvalid',
+  'material-unavailable': 'FABRICATE.App.Journal.Reason.IterativeMaterialUnavailable',
   // ── UI-side `run.actions.disabledReason` codes (moved from ActionsPanel) ──
   authorityUnavailable: 'FABRICATE.App.Journal.Actions.AuthorityUnavailable',
   recoveryRequired: 'FABRICATE.App.Journal.Actions.RecoveryRequired',

@@ -23,7 +23,8 @@ const THRESHOLD_KEYS = Object.freeze({
   '=': 'FABRICATE.App.Journal.Iterative.Threshold.Exactly',
 });
 
-const SYMBOLS = Object.freeze({ '>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '=' });
+/** The glyph each Counter Rule `op` reads as. */
+export const RULE_SYMBOLS = Object.freeze({ '>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '=' });
 
 /** "{v} or more", "{v} or less", "more than {v}", "less than {v}" or "exactly {v}". */
 export function thresholdText(op, value, localize) {
@@ -61,7 +62,7 @@ export function ruleText(rule, labels, localize) {
     return localize(K.sessions, { threshold: thresholdText(rule.op, value, localize) });
   }
   const counter = labels.counter(rule.counterId);
-  return counter ? localize(K.counter, { counter, op: SYMBOLS[rule.op], value }) : null;
+  return counter ? localize(K.counter, { counter, op: RULE_SYMBOLS[rule.op], value }) : null;
 }
 
 /** The counter a rule reads, or `null` for a session-count or previous-action rule. */

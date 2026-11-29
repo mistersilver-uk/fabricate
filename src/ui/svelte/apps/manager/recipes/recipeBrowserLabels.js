@@ -44,7 +44,7 @@ export function iterativeSetupNotice(count, text, format) {
           ),
     detail: text(
       'FABRICATE.Admin.Manager.Recipe.SetupNoticeDetail',
-      "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren't guessed, so a recipe can't be crafted until you set it up."
+      'Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.'
     ),
   };
 }

@@ -65,7 +65,7 @@ export const HIDDEN_COUNTER = Object.freeze({
 });
 
 export const WORKPIECE_LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [
     counter('shape', 'Shape', {
       description: 'How close the blade is to its form.',
@@ -125,14 +125,14 @@ export const WORKPIECE_LIBRARY = Object.freeze({
   ],
 });
 
-/** Failure, Success and Great Success, each from a lower bound on a d20. */
+/** Failure, Success and Great Success, each a whole range of a d20, as the Checks Studio writes them. */
 export const WORKPIECE_CHECK = Object.freeze({
   type: 'fixed',
   rollFormula: '1d20',
   fixedOutcomes: [
-    { id: 'failure', name: 'Failure', success: false, start: 1 },
-    { id: 'success', name: 'Success', success: true, start: 10 },
-    { id: 'greatSuccess', name: 'Great Success', success: true, start: 20 },
+    { id: 'failure', name: 'Failure', success: false, start: 1, end: 9 },
+    { id: 'success', name: 'Success', success: true, start: 10, end: 19 },
+    { id: 'greatSuccess', name: 'Great Success', success: true, start: 20, end: 20 },
   ],
 });
 
@@ -317,7 +317,7 @@ const SESSIONLESS = new Set(['fitHilt']);
  * One persisted step state: `values` are the final counters, `log` the entries as
  * `[actionId, check | null, paid, changed]`, and `compacted` the folded older ones.
  */
-function stepState({ start, values, log = [], compacted = null, version = 1 }, runId) {
+function stepState({ start, values, log = [], compacted = null, version = 2 }, runId) {
   const base = createIterativeStepState({
     counters: rowsOf(start ?? values),
     startedWith: rowsOf(start ?? values).map(startRow),

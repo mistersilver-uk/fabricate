@@ -190,10 +190,12 @@ Hooks.once('fabricate.ready', async () => {
   `presentTools` is the same optional station payload described for `hydrateCraftingRecipe`, and a borrowed station Tool is never worn down or used up.
   It applies to this call only: the active GM checks it against each command the craft sends and never stores it on the run, so a later step needs the station again.
   Exact craft-time validation is always authoritative, independent of what either listing phase reported.
-- `takeCraftingAction({ actorId, runId, actionId, expectedRevision, attemptId, interactive, presentTools })` takes one Iterative Attempt on an iterative run through the active-GM authority.
+- `takeCraftingAction({ actorId, runId, actionId, expectedRevision, attemptId, interactive, presentTools, materialChoices })` takes one Iterative Attempt on an iterative run through the active-GM authority.
   It is owner-scoped like `cancelCraftingRun`: it resolves `game.actors.get(actorId)`, so only world actors can be addressed and a synthetic token actor cannot, and a viewer who does not own the actor and every component source gets the "needs owner" message.
   When the actor has no active run with that id and no `attemptId` was supplied, it answers the "no run" message before anything is sent.
-  It sends `{ action: 'takeAction', runType: 'crafting', actorUuid, runId, expectedRevision, payload: { actionId, attemptId, presentTools? } }` through `executeJournalRunCommand`.
+  It sends `{ action: 'takeAction', runType: 'crafting', actorUuid, runId, expectedRevision, payload: { actionId, attemptId, presentTools?, materialChoices? } }` through `executeJournalRunCommand`.
+  `materialChoices` is optional, at most 32 `{ materialId, optionId }` entries naming each of the action's materials at most once, and picks the option each named material uses up; a material it does not name uses the first option, in authored order, that the component sources or the actor's currency cover.
+  A choice naming no material or option of the action, or one the sources cannot cover while another option can, refuses `material-choice-invalid`, and a material no option can cover refuses `material-short`, both before anything is rolled or spent.
   `attemptId` defaults to a new id, and a supplied one must be a non-empty string of at most 64 characters.
   `expectedRevision` defaults to the run's `runRevision` as this client reads it, and only when `attemptId` is also defaulted, so a supplied `attemptId` without a whole-number `expectedRevision` refuses `invalid-command`.
   The answer returns `attemptId`.
@@ -201,8 +203,10 @@ Hooks.once('fabricate.ready', async () => {
   A replay is answered from the run's attempt log, active or archived, before the revision is compared, so a retry still answers after another attempt has moved the run on.
   The log keeps only the newest attempts, so an id that has aged out is not recognized and refuses `stale-run` once its original `expectedRevision` no longer matches.
   A replay refuses `recoveryRequired` while an execution journal of the run is uncommitted.
+  A replayed `attemptId` is answered from the log and ignores `materialChoices`.
   Any other `expectedRevision` that no longer matches the run refuses `stale-run` before anything is rolled or spent.
-  A committed attempt answers `success: true` with `iterative: { attempt, stepEnd, replayed }`, even when its step ended in failure, and `success: false` is always a refusal that spent nothing.
+  A committed attempt answers `success: true` with `iterative: { attempt, stepEnd, replayed }`, even when its step ended in failure, and `success: false` is a refusal that spent nothing, except an answer carrying `recoveryRequired: true`.
+  That answer means a material consumption or spend could not be confirmed, so what its receipts confirm stays spent and the run needs the GM's recovery; materials used up are never refunded.
   A refusal found after the check was evaluated carries no `check` and no roll to post.
   On a secret check the outcome is still `iterative.attempt` and `iterative.stepEnd`, with `iterative.attempt.check` hidden as `null`, and a replay to a sender who cannot see the recipe hides it the same way.
   A secret check's roll is posted GM-only when the authority evaluates it, and it stands even if the attempt is then refused.
