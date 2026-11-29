@@ -5,6 +5,8 @@ import { JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS } from '../src/systems/journalRunAutho
 import {
   JOURNAL_RUN_COMMAND_MAX_WAIT_MS,
   JOURNAL_RUN_LATE_REPLY_WINDOW_MS,
+  JOURNAL_RUN_PROGRESS_INTERVAL_MS,
+  createJournalRunProgress,
   createJournalRunReplyWaiter,
 } from '../src/systems/journalRunReplyWaiter.js';
 
@@ -126,9 +128,9 @@ describe('journal run reply waiter', () => {
     const release = request('c', 'releaseCheck');
     for (const req of [plain, cancelled, release]) track(waiter, req);
     mock.timers.tick(TIMEOUT);
-    waiter.reply(replyFor(plain, { checkRequired: true }));
-    waiter.reply(replyFor(cancelled, { success: false, cancelled: true }));
-    waiter.reply(replyFor(release, { success: true, cancelled: true }));
+    assert.equal(waiter.reply(replyFor(plain, { checkRequired: true })), true);
+    assert.equal(waiter.reply(replyFor(cancelled, { success: false, cancelled: true })), true);
+    assert.equal(waiter.reply(replyFor(release, { success: true })), true);
     assert.deepEqual(late, []);
   });
 
@@ -141,6 +143,7 @@ describe('journal run reply waiter', () => {
     assert.equal(waiter.reply(replyFor(req)), true, 'settles the live re-send');
     await flush();
     assert.deepEqual(second.value, { success: true });
+    assert.equal(waiter.reply(replyFor(req)), false, 'the abandoned send left no late entry');
     assert.deepEqual(late, []);
   });
 
@@ -160,5 +163,37 @@ describe('journal run reply waiter', () => {
     mock.timers.tick(5000);
     await flush();
     assert.equal(second.value?.reason, 'command-timeout');
+  });
+});
+
+describe('journal run progress beacon', () => {
+  // Only the clock is mocked, so the beacon's interval never fires and every beat is a notify's.
+  beforeEach(() => mock.timers.enable({ apis: ['Date'] }));
+  afterEach(() => mock.timers.reset());
+
+  it('beats on a notify only once the interval has passed since the last beat', async () => {
+    const emitted = [];
+    const emit = (message) => {
+      emitted.push(message);
+    };
+    const progress = createJournalRunProgress({ emit, kind: 'p' });
+    let finish;
+    const work = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const tracked = progress.track({ requestId: 'a', sessionId: 's' }, 'player', () => work);
+    try {
+      progress.notify({ requestId: 'a' });
+      mock.timers.tick(JOURNAL_RUN_PROGRESS_INTERVAL_MS);
+      progress.notify({ requestId: 'a' });
+      assert.equal(emitted.length, 2);
+      mock.timers.tick(1);
+      progress.notify({ requestId: 'a' });
+      assert.equal(emitted.length, 2);
+    } finally {
+      // Ending the work clears the beacon's real interval, which would otherwise hold the process.
+      finish('done');
+    }
+    assert.equal(await tracked, 'done');
   });
 });
