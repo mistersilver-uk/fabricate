@@ -25,16 +25,15 @@
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
   import Chip from '../../../components/Chip.svelte';
-  import InfoStrip from '../../../components/InfoStrip.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Notice from '../../../components/Notice.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import { hasActiveCheck } from '../../../../../systems/salvageCheckUsability.js';
   import { arrayOrEmpty, isPlainObject } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
-  import { routedCheckFacts } from '../recipe/routedCheckFacts.js';
 
   import FaultLine from './FaultLine.svelte';
+  import RoutedCheckStrip from './RoutedCheckStrip.svelte';
 
   let {
     draft,
@@ -49,7 +48,6 @@
   const rolls = $derived(draft.check === 'roll');
   const marks = $derived(faults.filter((fault) => fault.field === 'check'));
   const usable = $derived(hasActiveCheck(routed));
-  const facts = $derived(routedCheckFacts(routed));
 
   const options = $derived([
     {
@@ -57,48 +55,6 @@
       label: text('FABRICATE.Admin.Manager.Iterative.CheckRoll', 'Roll the crafting check'),
     },
     { value: 'none', label: text('FABRICATE.Admin.Manager.Iterative.CheckNone', 'No check') },
-  ]);
-
-  const strip = $derived([
-    {
-      icon: 'fas fa-dice-d20',
-      label: text('FABRICATE.Admin.Manager.Iterative.CheckFactFormula', 'Roll'),
-      value: routed?.rollFormula || '—',
-      props: { 'data-iterative-check-fact': 'formula' },
-    },
-    {
-      icon: 'fas fa-plus',
-      label: text('FABRICATE.Admin.Manager.Checks.Count.ProductTitle', 'What the roll produces'),
-      value:
-        facts.evaluation.product === 'count'
-          ? text('FABRICATE.Admin.Manager.Checks.Count.ProductCount', 'Count successes')
-          : text('FABRICATE.Admin.Manager.Checks.Count.ProductSum', 'Add the dice'),
-      props: { 'data-iterative-check-fact': 'product' },
-    },
-    {
-      icon: 'fas fa-arrows-up-down',
-      label: text(
-        'FABRICATE.Admin.Manager.Checks.Evaluation.DirectionTitle',
-        'Which way is better'
-      ),
-      value:
-        facts.evaluation.direction === 'under'
-          ? text('FABRICATE.Admin.Manager.Checks.Evaluation.DirectionUnder', 'Lower is better')
-          : text('FABRICATE.Admin.Manager.Checks.Evaluation.DirectionOver', 'Higher is better'),
-      props: { 'data-iterative-check-fact': 'direction' },
-    },
-    {
-      icon: 'fas fa-layer-group',
-      label: text('FABRICATE.Admin.Manager.Iterative.CheckFactOutcomes', 'Outcomes'),
-      value:
-        facts.tiers.length === 1
-          ? text('FABRICATE.Admin.Manager.Iterative.CheckFactTiersOne', '1 outcome tier')
-          : interpolate(
-              text('FABRICATE.Admin.Manager.Iterative.CheckFactTiers', '{count} outcome tiers'),
-              { count: facts.tiers.length }
-            ),
-      props: { 'data-iterative-check-fact': 'outcomes' },
-    },
   ]);
 
   const CHECK_FACTS = ['checkOutcomeIds', 'success', 'value'];
@@ -160,13 +116,7 @@
           </Button>
         {/snippet}
       </Callout>
-      <InfoStrip
-        label={text('FABRICATE.Admin.Manager.Iterative.CheckStripLabel', 'Crafting check')}
-        facts={strip}
-        data-iterative-check-facts
-        data-iterative-check-product={facts.evaluation.product}
-        data-iterative-check-direction={facts.evaluation.direction}
-      />
+      <RoutedCheckStrip {routed} {text} />
     {:else if rolls}
       <Notice
         tone="warning"

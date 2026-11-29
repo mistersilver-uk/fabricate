@@ -1667,6 +1667,7 @@ export function registerRecipesCases() {
   const RESTRICTED_SIMPLE = { visibilityMode: 'restricted', resolutionMode: 'simple' };
   const KNOWLEDGE_SIMPLE = { visibilityMode: 'knowledge', resolutionMode: 'simple' };
   const GLOBAL_ALCHEMY = { visibilityMode: 'global', resolutionMode: 'alchemy' };
+  const KNOWLEDGE_SIMPLE_ALCHEMY = { alchemy: KNOWLEDGE_SIMPLE };
   const KNOWLEDGE_TO_RESTRICTED = { alchemy: KNOWLEDGE_SIMPLE, smithing: RESTRICTED_SIMPLE };
 
   // Mount with per-system modes, open the Crafting group.
@@ -1814,5 +1815,49 @@ export function registerRecipesCases() {
     assert.ok(target.querySelector('[data-books-scrolls-empty]'), 'empty state renders');
     assert.equal(target.querySelectorAll('[data-books-scrolls-item]').length, 0);
     assert.ok(target.textContent.includes('No recipe items yet'));
+  });
+
+  // Issue 3046: the Recipes page reads the store's roster count, not the rows a search leaves.
+  it('draws the iterative setup notice from the store’s count, in an iterative system only', async () => {
+    const iterative = { alchemy: { visibilityMode: 'global', resolutionMode: 'iterative' } };
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 2 });
+    const notice = target.querySelector('[data-iterative-setup-notice]');
+    assert.ok(Boolean(notice), 'the Recipes route draws the notice');
+    assert.ok(Boolean(notice.closest('.manager-recipe-notice')), 'in the unconditional slot');
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent.trim(),
+      '2 recipes need iterative setup.'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await openCraftingEntry([], KNOWLEDGE_SIMPLE_ALCHEMY, 'Recipes', { iterativeSetupCount: 2 });
+    assert.ok(
+      !target.querySelector('[data-iterative-setup-notice]'),
+      'a system of another mode draws none'
+    );
+  });
+
+  it('passes the store’s own setup count to the Recipes page, and draws none at zero', async () => {
+    const iterative = { alchemy: { visibilityMode: 'global', resolutionMode: 'iterative' } };
+    // A count no other case seeds, so a hardwired or default prop cannot read as the store's.
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 3 });
+    assert.equal(
+      target
+        .querySelector('[data-iterative-setup-notice]')
+        ?.querySelector('.fab-notice-title')
+        ?.textContent.trim(),
+      '3 recipes need iterative setup.'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+
+    await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 0 });
+    assert.ok(
+      !target.querySelector('[data-iterative-setup-notice]'),
+      'an iterative system with nothing to set up draws none'
+    );
   });
 }

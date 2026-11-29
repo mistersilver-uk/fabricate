@@ -3,12 +3,27 @@
  * § Disable Multi-step Feature). In an `iterative` system it lists the recipes with explicit steps,
  * which keep them but can't be started; elsewhere it states the collapse to one combined action.
  */
-import { hasExplicitSteps } from '../../../systems/iterative/iterativeReadiness.js';
 import { resolveResolutionModeAlias } from '../../../systems/resolutionModeAvailability.js';
 import { esc } from '../../presenters/htmlEscape.js';
 
 export const isMultiStepRecipe = (recipe) =>
   Array.isArray(recipe?.steps) && recipe.steps.length > 1;
+
+/**
+ * A projected row's summary-tier `explicitStepCount`, which spares building its detail tier
+ * (`adminRecipeRowProjection.js`), else a model's own `steps`.
+ */
+const explicitStepCount = (recipe) => {
+  if (Number.isInteger(recipe?.explicitStepCount)) return recipe.explicitStepCount;
+  return Array.isArray(recipe?.steps) ? recipe.steps.length : 0;
+};
+
+/**
+ * The recipes turning Multi-step off affects in `resolutionMode`: any explicit steps in
+ * `iterative` (`hasExplicitSteps`), two or more elsewhere (`isMultiStepRecipe`).
+ */
+export const multiStepDisableAffects = (resolutionMode) => (recipe) =>
+  explicitStepCount(recipe) > (resolutionMode === 'iterative' ? 0 : 1);
 
 function iterativeBody(recipes, localized) {
   const rows = recipes.map((recipe) => {
@@ -32,7 +47,7 @@ function iterativeBody(recipes, localized) {
 export async function confirmDisableMultiStep({ services, systemId }) {
   const system = services.getCraftingSystemManager?.()?.getSystem?.(systemId);
   const iterative = system?.resolutionMode === 'iterative';
-  const affected = iterative ? hasExplicitSteps : isMultiStepRecipe;
+  const affected = multiStepDisableAffects(system?.resolutionMode);
   const recipes = (
     services.getRecipeManager?.()?.getRecipes?.({ craftingSystemId: systemId }) ?? []
   ).filter(affected);

@@ -176,6 +176,34 @@ export function registerCraftingSettingsCases() {
     assert.equal(managerView(), 'crafting-settings');
   });
 
+  it('Crafting Settings: a Features toggle while staged raises no prompt and keeps the selection', async () => {
+    const calls = await openSettings({ confirmDiscardResolutionModeResult: 'cancel' });
+    await stage('progressive');
+    target.querySelector('[data-crafting-feature-salvage]').click();
+    await settleRouteExit();
+    assert.deepEqual(prompts(calls), []);
+    assert.deepEqual(
+      calls.filter(([name]) => name === 'toggleFeature'),
+      [['toggleFeature', 'salvage', false]]
+    );
+    assert.ok(target.querySelector('[data-crafting-mode-change]'), 'the warning stays');
+    assert.equal(managerView(), 'crafting-settings');
+  });
+
+  it('Crafting Settings: Open Checks in the Crafting check section while staged prompts', async () => {
+    const calls = await openSettings({
+      ...modeOf('iterative'),
+      confirmDiscardResolutionModeResult: 'cancel',
+    });
+    await stage('simple');
+    target
+      .querySelector(':scope [data-crafting-check-section] [data-crafting-open-checks]')
+      .click();
+    await settleRouteExit();
+    assert.deepEqual(prompts(calls), [['confirmDiscardDirtyResolutionModeDraft', 'Simple']]);
+    assert.equal(managerView(), 'crafting-settings', 'cancel stays');
+  });
+
   it('Crafting Settings: the run memo blocks Iterative in a plain system, then Simple once it is iterative', async () => {
     let counts = {};
     await openSettings({ ...modeOf('routedByCheck'), activeRunCounts: () => counts });

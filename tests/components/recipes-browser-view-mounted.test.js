@@ -31,6 +31,7 @@ import { chipToneOf } from '../helpers/chipTone.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
+import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import {
   iterativeRecipeIssues,
   iterativeRecipeStatus,
@@ -74,6 +75,7 @@ const RECIPE_RAW_MODULES = [
   'src/ui/model/recipeBrowserModel.js',
   // The row's labelled pills, and the iterative pill rule the model reads with its closure (#3010).
   'src/ui/svelte/apps/manager/recipes/recipeStatusPills.js',
+  'src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js',
   'src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js',
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
@@ -895,6 +897,152 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
       pillsOf(root, 'r2').map((pill) => pill[0]),
       ['disabled']
     );
+  });
+});
+
+// Issue 3046: an iterative system's library says how many recipes still need setup.
+describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
+  const NOTICE = '.manager-recipe-notice [data-iterative-setup-notice]';
+  const DETAIL =
+    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren't guessed, so a recipe can't be crafted until you set it up.";
+  const mountIterative = (props) =>
+    browser.mount({ recipes: [makeRecipe({ id: 'r1' })], resolutionMode: 'iterative', ...props });
+
+  it('counts the recipes in a warning notice, with one detail for every count', async () => {
+    const many = await mountIterative({ iterativeSetupCount: 3 });
+    const notice = many.querySelector(NOTICE);
+    assert.ok(Boolean(notice), 'the notice is drawn');
+    assert.equal(notice.dataset.noticeTone, 'warning');
+    assert.ok(notice.querySelector('i').classList.contains('fa-flag'), 'it carries the flag glyph');
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent.trim(),
+      '3 recipes need iterative setup.'
+    );
+    assert.equal(notice.querySelector('.fab-notice-detail').textContent.trim(), DETAIL);
+    assert.equal(notice.getAttribute('role'), 'status', 'it informs without interrupting');
+
+    const one = await mountIterative({ iterativeSetupCount: 1 });
+    const single = one.querySelector(NOTICE);
+    assert.equal(
+      single.querySelector('.fab-notice-title').textContent.trim(),
+      '1 recipe needs iterative setup.'
+    );
+    assert.equal(single.querySelector('.fab-notice-detail').textContent.trim(), DETAIL);
+  });
+
+  it('is absent at zero and outside an iterative system', async () => {
+    const zero = await mountIterative({ iterativeSetupCount: 0 });
+    assert.ok(!zero.querySelector('[data-iterative-setup-notice]'), 'no notice at zero');
+    assert.ok(Boolean(zero.querySelector('.manager-recipe-notice')), 'the slot itself stays');
+
+    for (const resolutionMode of ['simple', 'routedByCheck', 'alchemy']) {
+      const root = await mountIterative({ resolutionMode, iterativeSetupCount: 2 });
+      assert.ok(
+        !root.querySelector('[data-iterative-setup-notice]'),
+        `no notice in a ${resolutionMode} system`
+      );
+    }
+  });
+
+  it('counts the system, not the rows a search leaves', async () => {
+    // The store narrows `recipes` to the search; its count over the whole roster is the prop.
+    const root = await mountIterative({
+      recipes: [makeRecipe({ id: 'r1', name: 'Iron Ingot' })],
+      recipeSearchTerm: 'ingot',
+      iterativeSetupCount: 2,
+    });
+    assert.equal(
+      root.querySelectorAll('.manager-recipe-row[data-recipe-id]').length,
+      1,
+      'one row is listed'
+    );
+    assert.equal(
+      root.querySelector(`${NOTICE} .fab-notice-title`).textContent.trim(),
+      '2 recipes need iterative setup.'
+    );
+  });
+
+  it('sits in the slot after the flash and above the filter bar', async () => {
+    const calls = [];
+    const root = await mountIterative({
+      recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: true })],
+      iterativeSetupCount: 2,
+      onToggleEnabled: (id, enabled, options) => {
+        calls.push(options);
+      },
+    });
+    root.querySelector('.fabricate-toggle').click();
+    flushSync();
+    calls[0].onBlocked('Refused', { title: 'Refused', detail: 'Because.' });
+    flushSync();
+
+    const slot = root.querySelector('.manager-recipe-notice');
+    const children = [...slot.children];
+    assert.equal(children.length, 2, 'the slot holds the flash and the setup notice');
+    assert.deepEqual(
+      ['data-recipe-flash', 'data-iterative-setup-notice'].map((name) =>
+        children.findIndex((child) => child.hasAttribute(name))
+      ),
+      [0, 1],
+      'the flash leads and the setup notice follows'
+    );
+    assert.ok(
+      slot.nextElementSibling.matches('[data-recipe-toolbar]'),
+      'the filter bar follows the slot'
+    );
+  });
+});
+
+// Issue 3046 moved the sort and filter-chip copy into `recipeBrowserLabels.js`; the view reads it.
+describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
+  it('draws the setup notice in iterative alone, of every resolution mode', async () => {
+    const drawn = [];
+    for (const resolutionMode of RESOLUTION_MODES) {
+      const root = await browser.mount({
+        recipes: [makeRecipe({ id: 'r1' })],
+        resolutionMode,
+        iterativeSetupCount: 2
+      });
+      if (root.querySelector('[data-iterative-setup-notice]')) drawn.push(resolutionMode);
+      browser.remount();
+    }
+    assert.deepEqual(drawn, ['iterative']);
+  });
+
+  it('names each sort key, and an iterative page the store gave no count draws no notice', async () => {
+    const root = await browser.mount({
+      recipes: [makeRecipe({ id: 'r1' })],
+      resolutionMode: 'iterative'
+    });
+    assert.deepEqual(selectOptionLabels(root, '[data-recipe-sort]'), [
+      'Name',
+      'Needs attention',
+      'Check DC',
+      'Ingredients',
+      'Results'
+    ]);
+    assert.ok(!root.querySelector('[data-iterative-setup-notice]'), 'no prop, no notice');
+  });
+
+  it('labels the status, lock, category and search chips', async () => {
+    const shared = createRecipeBrowserState();
+    shared.statusFilter = 'off';
+    shared.lockFilter = 'locked';
+    shared.categoryFilter = 'general';
+    const root = await browser.mount({
+      recipes: [makeRecipe({ id: 'r1', enabled: false, locked: true })],
+      recipeCategories: [{ name: 'general', count: 1 }],
+      showRecipeCategories: true,
+      selectedSystemId: 'sys-1',
+      recipeSearchTerm: 'heal',
+      browserState: shared
+    });
+    const chip = (id) =>
+      root.querySelector(`[data-recipe-filter-chip="${id}"] span`)?.textContent.trim();
+    assert.equal(chip('status'), 'Status: off');
+    assert.equal(chip('lock'), 'Lock: locked');
+    assert.equal(chip('category'), 'Category: FABRICATE.Common.General', 'the harness localizer echoes the key');
+    assert.equal(chip('search'), 'Search: heal');
   });
 });
 

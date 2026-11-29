@@ -186,6 +186,9 @@ const COMPONENT_EDIT = 'src/ui/svelte/apps/manager/ComponentEditView.svelte';
 const CRAFTING_SETTINGS = 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte';
 const CRAFTING_SETTINGS_ROUTE =
   'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
+const CRAFTING_SETTINGS_FEATURES =
+  'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsFeatures.svelte';
+const SYSTEM_FEATURES = 'src/ui/svelte/apps/manager/systemFeatureDefinitions.js';
 const ESSENCE_BROWSER = 'src/ui/svelte/apps/manager/EssenceBrowserView.svelte';
 const ESSENCE_EDIT = 'src/ui/svelte/apps/manager/EssenceEditView.svelte';
 // The GM Essence Studio's own components, which sit under `essences/` (issue 1036).
@@ -1038,13 +1041,24 @@ describe('CraftingSystemManager source contract', () => {
 
   // The three legacy toggles are gone from the feature table, which is the only place a
   // `storeKey` is written.
-  defineStructureContract('reintroduces none of the legacy system toggles', SYSTEM_EDIT, {
+  defineStructureContract('reintroduces none of the legacy system toggles', SYSTEM_FEATURES, {
+    property: [['storeKey', 'multiStepRecipes']],
     propertyNo: [
       ['storeKey', 'complexRecipes'],
       ['storeKey', 'craftingChecks'],
       ['storeKey', 'outcomeRouting'],
     ],
   });
+
+  // System Overview and Crafting Settings draw one feature table, so a feature's name and glyph agree.
+  for (const [view, path, specifier] of [
+    ['System Overview', SYSTEM_EDIT, './systemFeatureDefinitions.js'],
+    ['Crafting Settings', CRAFTING_SETTINGS_FEATURES, '../systemFeatureDefinitions.js'],
+  ]) {
+    defineStructureContract(`draws ${view}'s features from the one table`, path, {
+      imports: [specifier],
+    });
+  }
 
   it('renames the recipe resolution-mode legend and states the salvage copy', () => {
     assert.equal(lang.FABRICATE.Admin.SystemSettings.ResolutionMode, 'Recipe resolution mode');

@@ -359,6 +359,7 @@ test('every query.iterativeRecipes names a recipe state the lab seeds, beside an
 /** Issue 3010's reachable-state matrix, one case per row, written out by hand. */
 const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipes-iterative',
+  'manager-recipes-iterative-setup-notice',
   'manager-recipes-iterative-enable-refused',
   'manager-recipes-iterative-chain-step-empty',
   'manager-recipe-edit-iterative',
@@ -393,6 +394,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-switch-out-deletes',
   'manager-crafting-settings-iterative-blocked',
   'manager-crafting-settings-iterative-narrow',
+  'manager-crafting-settings-iterative-multistep-off',
 ]);
 
 test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {

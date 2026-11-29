@@ -99,7 +99,7 @@ const DANGER_FILLS = Object.freeze({
   [`${COMPONENTS}/Notice.svelte`]: {
     '.fab-notice': [
       textPart('.fab-notice-title'),
-      textPart('.fab-notice.is-danger .fab-notice-detail'),
+      textPart('.fab-notice-detail'),
       textPart('.fab-notice-evidence'),
       glyphPart('.fab-notice > i'),
     ],
@@ -212,9 +212,7 @@ const MUTED_RULES = Object.freeze({
     '.fab-stat-box-note': overriddenBy('.fab-stat-box.is-danger .fab-stat-box-note'),
     '.fab-kicker': overriddenBy('.fab-stat-box.is-danger > :global(.fab-kicker)'),
   },
-  [`${COMPONENTS}/Notice.svelte`]: {
-    '.fab-notice-detail': overriddenBy('.fab-notice.is-danger .fab-notice-detail'),
-  },
+  [`${COMPONENTS}/Notice.svelte`]: {},
   [`${COMPONENTS}/Callout.svelte`]: {
     '.manager-callout': overriddenBy('.manager-callout.is-danger'),
   },

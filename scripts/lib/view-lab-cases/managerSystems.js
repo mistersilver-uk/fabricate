@@ -271,6 +271,39 @@ export const CASES = Object.freeze([
     sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/],
   }),
   managerCase({
+    id: 'manager-system-edit-alchemy-locked',
+    label: 'Manager — System edit, alchemy: multi-step locked off',
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-alchemy' },
+    steps: [
+      'System Overview',
+      { selector: '#system-tab-settings' },
+      { selector: '[data-feature-key="multiStepRecipes"]', scroll: true },
+    ],
+    expectView: 'system-edit',
+    expectSelector: '[data-feature-key="multiStepRecipes"].is-feature-disabled',
+    expectCenterHit: '[data-feature-key="multiStepRecipes"] .fabricate-toggle',
+    // The tile dims its glyph and name only, so the switch keeps its own disabled face.
+    expectLayout: {
+      controls: [
+        {
+          selector: '[data-feature-key="multiStepRecipes"] .manager-feature-tile-head',
+          styles: 'opacity: 1',
+        },
+        {
+          selector: '[data-feature-key="multiStepRecipes"] .fabricate-toggle',
+          styles: 'opacity: 0.45',
+        },
+      ],
+    },
+    kinds: ['manager', 'system-edit'],
+    sourceMatches: [
+      /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/systemFeatureDefinitions\.js$/,
+    ],
+  }),
+  managerCase({
     id: 'manager-system-edit-validation',
     label: 'Manager — System edit validation tab',
     // The validation tab, which had no frame at all (issue 1515).

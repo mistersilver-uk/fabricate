@@ -5,6 +5,7 @@
  */
 import { fromStore } from 'svelte/store';
 
+import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { resolutionModeLabel } from '../resolutionModeOptions.js';
 
 import { modeChangeWarning } from './modeChangeWarning.js';
@@ -42,7 +43,8 @@ const exitGuardOf = ({ store, currentView, text, isDirty, stagedMode, save, disc
  * @param {() => object} seams.store The admin store, which does every write.
  * @param {() => object|null} seams.selectedSystem The projected system.
  * @param {() => string} seams.currentView The routed view token.
- * @param {() => unknown} seams.viewState Read to re-derive the warning when the store republishes.
+ * @param {() => object} seams.viewState The store's view state, whose `recipes` the page counts;
+ *   read to re-derive the warning when the store republishes.
  * @param {(view: string) => void} seams.setView Guarded navigation.
  * @param {Function} seams.text `(key, fallback)` localizer.
  */
@@ -141,5 +143,8 @@ export function createCraftingSettingsRoute({
     saving: () => saving,
     runCount: () => runCount,
     warning: () => warning,
+    // The selected system's recipes, as the store publishes them.
+    recipes: () => arrayOrEmpty(viewState()?.recipes),
+    routedCheck: () => selectedSystem()?.craftingCheck?.routed ?? null,
   });
 }

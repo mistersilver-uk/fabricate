@@ -2337,7 +2337,7 @@ function scopedRuleNames(ast) {
 test('no caller’s scoped block restates the option cards’ face (issue 2467)', () => {
   // Two callers place the group's own legend in their heading; neither paints a card.
   const LEGEND_PLACEMENT = new Set([
-    'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
+    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
   ]);
   const primitive = PRIMITIVES.find((entry) => entry.name === 'RadioCardGroup');

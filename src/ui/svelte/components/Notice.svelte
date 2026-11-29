@@ -221,7 +221,7 @@
 
   .fab-notice-detail {
     margin-top: var(--fab-space-2xs);
-    color: var(--fab-text-muted);
+    color: var(--fab-text-secondary);
     font-size: 11px;
     font-weight: 400;
     line-height: 1.55;
@@ -284,11 +284,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
-  }
-
-  /* Muted detail is under 4.5:1 on the danger fill, so the danger tone takes the secondary. */
-  .fab-notice.is-danger .fab-notice-detail {
-    color: var(--fab-text-secondary);
   }
 
   .fab-notice.is-warning {
