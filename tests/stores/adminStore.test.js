@@ -2932,7 +2932,9 @@ describe('createAdminStore', () => {
       sys.recipeVisibility = { listMode: 'player' };
       const store = createAdminStore(services);
       const published = [];
-      const unsubscribe = store.viewState.subscribe((state) => published.push(state));
+      const unsubscribe = store.viewState.subscribe((state) => {
+        published.push(state);
+      });
       await store.selectSystem('sys1');
       unsubscribe();
 
