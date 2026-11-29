@@ -489,13 +489,13 @@ async function runStep(ctx, step, ready, body) {
 async function restoreSettingsPage(page) {
   const dialog = page.locator('.application.dialog button[data-action="no"]');
   if ((await dialog.count()) > 0) {
-    await dialog.first().click();
+    await dialog.first().click({ timeout: 5000 });
     await page
       .locator('.application.dialog')
       .first()
       .waitFor({ state: 'detached', timeout: 10_000 });
   }
-  await softClick(page.locator(KEEP));
+  await softClick(page.locator(KEEP), { timeout: 5000 });
 }
 
 export default {
