@@ -317,7 +317,7 @@ An iterative run has no pause and no completion button, because a step ends by t
 You can still cancel it, and the confirmation says whether the inputs taken so far are returned.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) for what each part means.
 
-{% include screenshot.html case="player-journal-iterative-idle" caption="A workpiece in the Journal." %}
+{% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
 
 ## GM authority and recovery
 

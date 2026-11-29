@@ -47,8 +47,6 @@ Turning a feature on or off on the same page does not ask, and keeps your select
 
 When the switch into Iterative mode succeeds, Fabricate opens **Counters**, because counters are the first thing a new Iterative system needs.
 
-{% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
-
 ### Switching Into Iterative
 
 The warning is headed **Switch {system} to Iterative?** and says that Fabricate does not guess an iterative setup.
@@ -68,6 +66,8 @@ Its rows report:
 Switching into Iterative mode deletes no recipe.
 A failure result set a recipe already has is set up to be produced when a step fails.
 
+{% include screenshot.html case="manager-crafting-settings-iterative-switch-in-docs" caption="The warning for a switch into Iterative mode, with its Switch to Iterative button." %}
+
 ### Switching Out of Iterative
 
 The warning is headed **Switch {system} to {mode}?** and says that switching back restores the iterative setup.
@@ -83,6 +83,8 @@ A recipe is deleted only when its shape cannot fit the new mode.
 Simple and Progressive keep one ingredient set and one result set with no steps, so a recipe with steps, or with several ingredient sets or success result sets, is deleted when you switch to either.
 Alchemy has no steps, so a recipe with more than one step is deleted when you switch to it.
 When a recipe would be deleted, the Save button turns red and lists each recipe by name.
+
+{% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
 
 Switching into Alchemy also turns Multi-step recipes off, and the warning says so.
 The switch stays off if you later leave Alchemy.
@@ -194,6 +196,8 @@ The max and the target are optional.
 A start can be a number, or a formula whose dice roll once, when the step starts.
 **Player sees** hides a counter from players.
 A recipe needs at least one counter, and **Add all** adds every counter in the system.
+
+{% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
 
 A recipe is either a single step or several steps, and **Overview** switches between them.
 Steps are worked in order.

@@ -476,6 +476,11 @@
       "sha256": "37f4725b371044e403030f82a219e2f6b64cb5d8aea4f3aeeef291b4b1eb07fc"
     },
     {
+      "case": "manager-crafting-settings-iterative-switch-in-docs",
+      "alt": "The Crafting Settings page of a system with the Iterative mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, and what to do next.",
+      "sha256": "0225b44ef79b995b5341dc3ade065b08884c7e99a1396a570539052bff1dc509"
+    },
+    {
       "case": "manager-crafting-settings-iterative-switch-out-deletes",
       "alt": "The Crafting Settings page of an Iterative system with the Simple mode card selected, and under the cards a warning that lists what the switch keeps, marks, drops and deletes, with a red Save button because a recipe would be deleted.",
       "sha256": "c949782f116a38313084dbf8123073ca2c9173a14e6fd0b5ca2b4c5b470e8e8f"
@@ -491,14 +496,19 @@
       "sha256": "d50faf4ae337401f7a16e410a65333806adf09ef46cae457ad27650eb06f5475"
     },
     {
+      "case": "manager-recipe-edit-iterative-docs",
+      "alt": "The Overview of an Iterative recipe, with its Counters card listing each counter with its start value, minimum, maximum and target and a switch that hides it from players.",
+      "sha256": "74dbc03513574f54db432a7657e40a47debdce3e41d5a9d801eb5d6a3bea365b"
+    },
+    {
       "case": "manager-recipe-edit-iterative-multistep",
       "alt": "The recipe editor of a multi-step Iterative recipe, showing a step with its counters that can be hidden from players or locked, and the success and failure rules that decide when the step ends.",
       "sha256": "d4ca631a8f0dd229172e773d46c15bcdec8b3c94e7910c56d12a7acfd6fa3f1c"
     },
     {
-      "case": "player-journal-iterative-idle",
-      "alt": "The Journal showing an iterative workpiece, with its progress, its counters, a card for each action the player can take, and the Sessions table.",
-      "sha256": "799f8e2d1c3583b959effefc5617fc0c5e091a68a3832a64a23dc7f3ee6fd2aa"
+      "case": "player-journal-iterative-cards-docs",
+      "alt": "The Journal showing an iterative workpiece, with a card for each action the player can take and its cost.",
+      "sha256": "6609d015bba48d8579a0383ec6390cfd1f4b531019cf926e7d95a4409470dbc4"
     }
   ]
 }
