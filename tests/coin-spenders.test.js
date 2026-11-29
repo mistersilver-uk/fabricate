@@ -44,6 +44,33 @@ test('ActorPropertyCoinSpender.check passes when affordable and fails when short
   assert.match(poor.message, /3 gp/);
 });
 
+test('ActorPropertyCoinSpender.spend judges the actor.update answer, as refund does', async () => {
+  const profile = dnd5eProfile();
+  const spender = new ActorPropertyCoinSpender();
+  const writes = [];
+  const actor = propertyActor({ gp: 1, sp: 0 });
+  let answer = actor;
+  actor.update = async (patch) => {
+    writes.push(patch);
+    return answer;
+  };
+
+  const spent = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(spent.valid, true);
+  assert.equal(writes.length, 1);
+
+  answer = undefined;
+  const vetoed = await spender.spend(actor, { unit: { id: 'sp' }, amount: 2 }, { profile });
+  assert.equal(vetoed.valid, false);
+  assert.equal(vetoed.wroteNothing, true);
+  assert.match(vetoed.message, /accepted no change when spending 2 sp/);
+
+  const short = await spender.spend(actor, { unit: { id: 'gp' }, amount: 5 }, { profile });
+  assert.equal(short.valid, false);
+  assert.equal(short.wroteNothing, true, 'a refused spend never writes');
+  assert.equal(writes.length, 2);
+});
+
 test('ActorInventoryCoinSpender.check reports affordability and missing adapter', () => {
   const profile = validateCurrencyProfile(
     [{ id: 'gp', label: 'Gold', abbreviation: 'gp', denomination: 'gp' }],
