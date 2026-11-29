@@ -26,7 +26,7 @@ function lateReplyIsSilent(command, response) {
   return (
     SILENT_LATE_ACTIONS.has(command.action) ||
     response?.checkRequired === true ||
-    response?.cancelled === true
+    (response?.cancelled === true && response?.success !== true)
   );
 }
 

@@ -134,6 +134,16 @@ describe('journal run reply waiter', () => {
     assert.deepEqual(late, []);
   });
 
+  it('reports a late successful run cancel, whose reply also says cancelled', () => {
+    const { waiter, late } = build();
+    const req = request('a', 'cancel');
+    track(waiter, req);
+    mock.timers.tick(TIMEOUT);
+    const response = { success: true, cancelled: true };
+    assert.equal(waiter.reply(replyFor(req, response)), true);
+    assert.deepEqual(late, [['a', response]]);
+  });
+
   it('drops a late entry when the caller re-sends under the same request id', async () => {
     const { waiter, late } = build();
     const req = request('award', 'chooseAward');
