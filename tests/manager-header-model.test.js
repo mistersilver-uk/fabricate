@@ -214,7 +214,7 @@ const ROUTES = Object.freeze({
     subtitle: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueSubtitle',
     // Named for the Premium advert, the one thing its group can hold (issue 2220).
     actionsLabel: 'FABRICATE.Admin.Manager.Scoped.ComponentCatalogueActions',
-    actionsFamily: 'none',
+    actionsFamily: 'world',
   },
   'world-component-entry': {
     kicker: '',
@@ -417,7 +417,6 @@ describe('headerModel', () => {
         allSystems: [],
         selectedCharacterPrerequisites: [],
         selectedSystemModifiers: [],
-        experimentalFeaturesEnabled: false,
         premiumInstalled: false,
         services: null,
         ...overrides,
@@ -447,7 +446,6 @@ describe('headerModel', () => {
         downtimeHeaderArtwork: read('downtimeHeaderArtwork'),
         enabledPartyCount: read('enabledPartyCount'),
         essenceRulesMode: read('essenceRulesMode'),
-        experimentalFeaturesEnabled: read('experimentalFeaturesEnabled'),
         format: () => (key) => key,
         gatheringTabPageHint: read('gatheringTabPageHint'),
         gatheringTabPageTitle: read('gatheringTabPageTitle'),
@@ -525,8 +523,8 @@ describe('headerModel', () => {
     const family = (view) => openModel(view).model.actionsFamily;
     assert.deepEqual(
       WORLD_SCOPED_VIEWS.map(family),
-      ['none', 'world', 'world', 'world', 'none', 'world', 'none'],
-      'the three entry editors and the essence catalogue are the re-admitted four'
+      ['world', 'world', 'world', 'world', 'none', 'world', 'none'],
+      'the three entry editors and the essence catalogue are the re-admitted four, and the component catalogue opens for the advert'
     );
   });
 
@@ -744,10 +742,7 @@ describe('headerModel', () => {
         writes.push(args);
       },
     };
-    const { model, inputs } = openModel('world-components', {
-      experimentalFeaturesEnabled: true,
-      services,
-    });
+    const { model, inputs } = openModel('world-components', { services });
     assert.equal(model.premiumIconsAdVisible, true);
     assert.equal(model.actionsFamily, 'world', 'the advert reopens the catalogue group');
 
@@ -773,7 +768,7 @@ describe('headerModel', () => {
 
   it('starts dismissed in a world whose setting already says so', () => {
     const services = { getSetting: (key) => key === 'premiumIconsAdDismissed' };
-    const { model } = openModel('components', { experimentalFeaturesEnabled: true, services });
+    const { model } = openModel('components', { services });
     assert.equal(model.premiumIconsAdVisible, false);
   });
 

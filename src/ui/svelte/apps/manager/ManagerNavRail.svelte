@@ -77,7 +77,6 @@
     isWorldPrerequisitesRoute = false,
     isWorldModifiersRoute = false,
     openWorldRulesDestination = () => {},
-    worldDowntimeAvailable = false,
     isWorldDowntimeRoute = false,
     downtimeCoreFallback = true,
     downtimeTabs = [],
@@ -268,7 +267,6 @@
         {isWorldPrerequisitesRoute}
         {isWorldModifiersRoute}
         {openWorldRulesDestination}
-        {worldDowntimeAvailable}
         {isWorldDowntimeRoute}
         {downtimeCoreFallback}
         {downtimeTabs}

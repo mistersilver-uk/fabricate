@@ -1,10 +1,9 @@
-/** The Downtime route: the Core preview, the companion contract and the experimental gate. */
+/** The Downtime route: the Core preview, and the companion contract. */
 
 import { afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { flushSync, mount, tick, unmount } from 'svelte';
-import { get } from 'svelte/store';
+import { flushSync, tick, unmount } from 'svelte';
 import { createManagerExtensionsRegistry } from '../../src/ui/managerExtensions.js';
 import { createPlayerExtensionsRegistry } from '../../src/ui/playerExtensions.js';
 import { MANAGER_HOOKS } from '../../src/config/hooks.js';
@@ -80,12 +79,6 @@ function stubNavLayout(belowFoldIds) {
 }
 
 let target;
-// The store the most recent `mountManager` built. Exposed so a case can drive a WORLD
-// SETTING CHANGE the way production does — the real `adminStore` republishes `viewState`
-// when a setting moves — rather than by remounting, which cannot reproduce a flag flipping
-// under a GM who is already standing somewhere (issue 1257).
-let mountedStore = null;
-
 // The locators read `target` through a getter rather than a captured element.
 const queries = createManagerQueries(() => target);
 const {
@@ -107,9 +100,7 @@ const { mountDowntimeManager, mountManager } = createManagerMounts({
     mounted = nextMounted;
     target = nextTarget;
   },
-  adoptStore: (store) => {
-    mountedStore = store;
-  },
+  adoptStore: () => {},
 });
 
 /** Register this route’s cases in `manager-mounted.test.js`’s one describe. */
@@ -2751,253 +2742,29 @@ export function registerDowntimeCases() {
     }
   });
 
-  // -- The World > Downtime experimental gate (issue 1257) ------------------------------
+  // -- The World > Downtime rail group needs no experimental setting ----------------------
 
-  // Everything the rail renders for Downtime, as one list.
-  const DOWNTIME_RAIL_PARTS = [
-    ['[data-world-downtime-section]', 'the group'],
-    ['#manager-world-nav-downtime', 'the parent row'],
-    ['#manager-downtime-toggle', 'the disclosure toggle'],
-    ['.manager-nav-premium', 'the PREMIUM badge'],
-  ];
-
-  function assertDowntimeRailAbsent() {
-    for (const [selector, label] of DOWNTIME_RAIL_PARTS) {
-      assert.ok(!target.querySelector(selector), `${label} must not render behind a shut gate`);
-    }
-    // The submenu, its padlocks and the premium callout are children of the group.
-    assert.ok(!target.querySelector('[data-world-downtime-submenu]'), 'no submenu');
-    assert.ok(!target.querySelector('[data-world-downtime-lock]'), 'no padlocks');
-    assert.ok(!target.querySelector('[data-world-downtime-callout]'), 'no premium callout');
-  }
-
-  it('hides the whole Downtime group behind a shut gate, and leaves World Parties alone', () => {
-    mountManager([], { experimentalFeaturesEnabled: false });
-
-    assertDowntimeRailAbsent();
-    assert.ok(
-      Boolean(target.querySelector('#manager-world-nav-parties')),
-      'Parties is not gated — it is the permanent World entry the gated route redirects to'
+  it('renders the whole Downtime group with the experimental setting off', () => {
+    mountManager(
+      [],
+      { experimentalFeaturesEnabled: false },
+      {},
+      {
+        managerExtensions: createManagerExtensionsRegistry(),
+      }
     );
-    assert.ok(
-      Boolean(target.querySelector('[data-world-nav-section]')),
-      'and the World section itself still renders, with a member left in it'
-    );
-  });
 
-  it('renders the whole Downtime group once the GM opts in', () => {
-    mountDowntimeManager([], {}, {}, { managerExtensions: createManagerExtensionsRegistry() });
-
-    for (const [selector, label] of DOWNTIME_RAIL_PARTS) {
-      assert.ok(Boolean(target.querySelector(selector)), `${label} renders behind an open gate`);
+    for (const [selector, label] of [
+      ['[data-world-downtime-section]', 'the group'],
+      ['#manager-world-nav-downtime', 'the parent row'],
+      ['#manager-downtime-toggle', 'the disclosure toggle'],
+      ['.manager-nav-premium', 'the PREMIUM badge'],
+    ]) {
+      assert.ok(Boolean(target.querySelector(selector)), `${label} renders`);
     }
-    // Opened by the parent click, which is what proves the toggle and submenu are the shipped
-    // ones rather than empty shells the negative case above could pass against vacuously.
     worldNavItem('downtime').click();
     flushSync();
     assert.equal(downtimeRailIds().length, 4, 'and the four Core previews are its children');
     assert.ok(Boolean(target.querySelector('[data-world-downtime-callout]')));
-  });
-
-  it('leaves the gated Manager with no control that reaches the Downtime route', async () => {
-    mountManager([], { experimentalFeaturesEnabled: false });
-
-    for (const control of Array.from(target.querySelectorAll('[data-world-nav-item]'))) {
-      control.click();
-      await settleRouteExit();
-      assert.notEqual(
-        managerRoute(),
-        'world-downtime',
-        `activating ${control.dataset.worldNavItem} must not reach a gated route`
-      );
-    }
-    assertDowntimeRailAbsent();
-  });
-
-  /**
-   * Turn the world setting off underneath the mounted Manager.
-   *
-   * @param {boolean} enabled The new value of `fabricate.experimentalFeatures`.
-   */
-  async function setExperimentalFeatures(enabled) {
-    mountedStore.viewState.update((state) => ({
-      ...state,
-      experimentalFeaturesEnabled: enabled,
-    }));
-    await settleRouteExit();
-  }
-
-  /**
-   * Put a companion on the Downtime route with the gate open, recording its lifecycle.
-   *
-   * @param {object} [options] Fixture inputs.
-   * @param {object} [options.registry] Registry to register into.
-   * @returns {Promise<{mounts: object[], cleanups: number[]}>} Mount contexts and cleanup log.
-   */
-  async function standOnCompanionDowntime({ registry = createManagerExtensionsRegistry() } = {}) {
-    const mounts = [];
-    const cleanups = [];
-    const unregister = registry.publicApi.registerWorldNavProvider(
-      downtimeProvider({
-        ids: ['ledger', 'crew'],
-        mount({ target: mountTarget, tabId, context }) {
-          mountTarget.textContent = `Mounted ${tabId}`;
-          mounts.push(context);
-          return () => cleanups.push(tabId);
-        },
-      })
-    );
-    mountDowntimeManager([], {}, {}, { managerExtensions: registry });
-    worldNavItem('downtime').click();
-    await settleRouteExit();
-    assert.equal(mounts.length, 1, 'the companion holds the route before the gate moves');
-    return { mounts, cleanups, unregister };
-  }
-
-  /** THE SETTING MOVING UNDER A STANDING GM MUST NOT TOUCH THE PANEL (issue 1257). */
-  it('leaves an open companion panel alone when the setting moves under it', async () => {
-    const { mounts, cleanups } = await standOnCompanionDowntime();
-    const asked = [];
-    mounts[0].onBeforeNavigate((event) => {
-      asked.push(event.reason);
-      return false;
-    });
-
-    // THE POSITIVE CONTROL, and the case is worthless without it. "The guard was not consulted"
-    // reads identically to "no guard was ever registered", and `onBeforeNavigate` returns a silent
-    // no-op unsubscribe when it is called from a context whose mount is not live — so prove the
-    // guard is live, and refusing, BEFORE asserting anything about what does or does not reach it.
-    worldNavItem('parties').click();
-    await settleRouteExit();
-    assert.deepEqual(asked, ['route'], 'an ordinary rail exit consults the guard');
-    assert.equal(managerRoute(), 'world-downtime', 'and its refusal holds the GM on the route');
-    asked.length = 0;
-
-    await setExperimentalFeatures(false);
-
-    assert.equal(
-      managerRoute(),
-      'world-downtime',
-      'the open route is not yanked out from under it'
-    );
-    assert.ok(Boolean(activeCompanionPanel()), 'the companion panel is still on screen');
-    assert.deepEqual(cleanups, [], 'nothing was torn down, so no unsaved work was discarded');
-    assert.deepEqual(asked, [], 'and nothing prompted either — this is not a navigation at all');
-    assertDowntimeRailAbsent();
-
-    // THE WAY OUT IS UNCHANGED. The rail entry is gone.
-    worldNavItem('parties').click();
-    await settleRouteExit();
-    assert.deepEqual(asked, ['route'], 'the next navigation still consults the same live guard');
-    assert.equal(managerRoute(), 'world-downtime', 'and still honours its refusal');
-    assert.deepEqual(cleanups, []);
-  });
-
-  it('lets the GM leave the de-gated route for good once the companion allows it', async () => {
-    const { mounts, cleanups } = await standOnCompanionDowntime();
-    let allow = false;
-    mounts[0].onBeforeNavigate(() => allow);
-
-    await setExperimentalFeatures(false);
-    assert.equal(managerRoute(), 'world-downtime');
-
-    allow = true;
-    worldNavItem('parties').click();
-    await settleRouteExit();
-
-    assert.equal(managerRoute(), 'world', 'the GM leaves through the exit they chose');
-    assert.deepEqual(
-      cleanups,
-      ['ledger'],
-      'and the companion is disposed exactly once, on the way'
-    );
-    assertDowntimeRailAbsent();
-
-    // AND CANNOT RETURN. The rail entry is gone and both entries refuse.
-    assert.ok(!target.querySelector('[data-world-downtime-item]'), 'no sub-item survives to click');
-    assert.equal(managerRoute(), 'world');
-  });
-
-  it('accepts a provider registered while gated without blaming the module, and never mounts it', async () => {
-    const hooks = [];
-    const registry = createManagerExtensionsRegistry({
-      emitHook: (name, payload) => hooks.push([name, payload]),
-    });
-    mountManager([], { experimentalFeaturesEnabled: false }, {}, { managerExtensions: registry });
-
-    const mounts = [];
-    const errors = [];
-    const warnings = [];
-    const originalError = console.error;
-    const originalWarn = console.warn;
-    console.error = (...args) => errors.push(args);
-    console.warn = (...args) => warnings.push(args);
-    let unregister;
-    try {
-      // A companion registers at `ready` and cannot know this GM's setting.
-      assert.doesNotThrow(() => {
-        unregister = registry.publicApi.registerWorldNavProvider(
-          downtimeProvider({
-            mount({ context }) {
-              mounts.push(context);
-            },
-          })
-        );
-      }, 'registration is a page-session concern and never consults a per-world setting');
-      await settleRouteExit();
-    } finally {
-      console.error = originalError;
-      console.warn = originalWarn;
-    }
-
-    assert.deepEqual(errors, [], 'nothing is logged as if the module were at fault');
-    assert.deepEqual(warnings, []);
-    assert.deepEqual(
-      hooks.map(([name]) => name),
-      [MANAGER_HOOKS.NAV_PROVIDER_REGISTERED],
-      'the registration hook still fires, and no surface lifecycle hook does'
-    );
-    assert.equal(typeof unregister, 'function', 'and the companion keeps its unregister handle');
-    assert.deepEqual(mounts, [], 'what it observes is an ABSENCE: mount is simply never called');
-    assert.ok(!target.querySelector('[data-world-downtime-host]'), 'no host is rendered');
-    assertDowntimeRailAbsent();
-  });
-
-  it('refuses a companion’s tab navigation once the gate shuts under a standing GM', async () => {
-    const { mounts, cleanups } = await standOnCompanionDowntime();
-
-    // The gate does not evict a standing GM, which is what makes this state reachable at all:
-    await setExperimentalFeatures(false);
-    assert.equal(managerRoute(), 'world-downtime', 'the GM is left exactly where they were');
-    assert.equal(mounts.length, 1);
-    assertDowntimeRailAbsent();
-
-    assert.equal(mounts[0].navigateToTab('crew'), false);
-    await settleRouteExit();
-    assert.equal(managerRoute(), 'world-downtime', 'and the request moved nobody');
-    assert.equal(mounts.length, 1, 'no second mount, so nothing was silently torn down');
-    assert.deepEqual(cleanups, [], 'nor was the standing companion disposed by a refusal');
-  });
-
-  it('cannot be resurrected by requestRemount from a context retained across the gate', async () => {
-    const { mounts, cleanups } = await standOnCompanionDowntime();
-    const retained = mounts[0];
-
-    // Close the gate, then leave the panel the ordinary way.
-    await setExperimentalFeatures(false);
-    worldNavItem('parties').click();
-    await settleRouteExit();
-    assert.equal(managerRoute(), 'world');
-    assert.deepEqual(cleanups, ['ledger'], 'the mount ended on the way out');
-
-    // A companion may hold its context past the mount that minted it — a pending promise.
-    assert.doesNotThrow(() => retained.requestRemount());
-    await settleRouteExit();
-
-    assert.equal(managerRoute(), 'world', 'the GM is not dragged back onto a gated route');
-    assert.ok(!target.querySelector('[data-world-downtime-host]'), 'and no host is re-rendered');
-    assert.deepEqual(mounts.length, 1, 'the companion is not mounted a second time');
-    assert.deepEqual(cleanups, ['ledger'], 'nor disposed a second time');
-    assertDowntimeRailAbsent();
   });
 }

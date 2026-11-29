@@ -20,10 +20,9 @@ import {
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 
-/** Every gate open, on the advert's first route; each case below closes one. */
+/** Every condition met, on the advert's first route; each case below closes one. */
 const OPEN = Object.freeze({
   currentView: 'components',
-  experimentalFeaturesEnabled: true,
   premiumInstalled: false,
   dismissed: false,
 });
@@ -51,12 +50,7 @@ describe('the Premium crafting-icons advert model', () => {
     }
   });
 
-  it('hides with the experimental gate shut, with Premium installed, and once dismissed', () => {
-    assert.equal(isPremiumIconsAdVisible({ ...OPEN, experimentalFeaturesEnabled: false }), false);
-    assert.equal(
-      isPremiumIconsAdVisible({ ...OPEN, experimentalFeaturesEnabled: undefined }),
-      false
-    );
+  it('hides with Premium installed and once dismissed, and needs no experimental setting', () => {
     assert.equal(isPremiumIconsAdVisible({ ...OPEN, premiumInstalled: true }), false);
     assert.equal(isPremiumIconsAdVisible({ ...OPEN, dismissed: true }), false);
     assert.equal(isPremiumIconsAdVisible(OPEN), true, 'the open case is what the others close');

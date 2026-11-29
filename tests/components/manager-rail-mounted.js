@@ -433,13 +433,6 @@ const RAIL_CENSUS = Object.freeze({
       "- 3 span class=\"manager-nav-label\" | Graph",
       "- 3 span class=\"manager-nav-planned\" | Soon",
       "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
-      "- 3 div class=\"manager-nav-group manager-world-downtime-group \" data-world-downtime-section=\"\"",
-      "- 4 button aria-controls=\"manager-downtime-submenu\" aria-expanded=\"false\" aria-labelledby=\"manager-world-nav-downtime-label manager-world-nav-downtime-mark\" class=\"manager-nav-button manager-nav-parent manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"downtime\" id=\"manager-world-nav-downtime\" title=\"Unlock Downtime Studio with Fabricate Premium\" type=\"button\"",
-      "- 5 i aria-hidden=\"true\" class=\"fas fa-hourglass-half\"",
-      "- 5 span class=\"manager-nav-label\" id=\"manager-world-nav-downtime-label\" | Downtime",
-      "- 5 span class=\"manager-nav-premium \" data-world-nav-premium=\"\" data-world-nav-premium-state=\"preview\" id=\"manager-world-nav-downtime-mark\" | PREMIUM",
-      "- 4 button aria-controls=\"manager-downtime-submenu\" aria-disabled=\"false\" aria-expanded=\"false\" aria-label=\"Expand Downtime\" class=\"manager-nav-toggle\" data-keyboard-focus=\"true\" data-world-downtime-toggle=\"\" id=\"manager-downtime-toggle\" type=\"button\"",
-      "- 5 i aria-hidden=\"true\" class=\"fas fa-chevron-down\"",
     ],
   },
   /* rail-census:end */
@@ -631,9 +624,10 @@ export function registerRailCases() {
         // `fabricate.experimentalFeatures`, which this store fixture leaves at its default off.
         'Parties',
         // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
-        // are UNGATED, unlike Downtime.
+        // are UNGATED, like Downtime.
         'Travel',
         'Rules & Resources',
+        'Downtime',
       ]
     );
     assert.equal(
@@ -1343,14 +1337,7 @@ export function registerRailCases() {
     }
 
     function mountRail(rootProps = {}) {
-      // `experimentalFeaturesEnabled` unlocks the World > Downtime group (issue 1257),
-      // which is one of the five groups this suite's disclosure contract covers.
-      mountManager(
-        [],
-        { gatheringRealmsEnabled: true, experimentalFeaturesEnabled: true },
-        {},
-        rootProps
-      );
+      mountManager([], { gatheringRealmsEnabled: true }, {}, rootProps);
       assert.equal(currentManagerView(), 'systems', 'the rail starts on a route inside no group');
       assert.deepEqual(expandedGroupIds(), [], 'and with every group collapsed');
     }

@@ -273,7 +273,7 @@ describe('the manager page header routes every view to one action family', () =>
 
   /**
    * The shipped model, which answers `actionsFamily` and `premiumIconsAdVisible`, read off what the
-   * shell builds rather than restated here. `advert` opens every gate the Premium advert has.
+   * shell builds rather than restated here. `advert` leaves no Premium surface registered.
    */
   function headerFor(currentView, advert = false) {
     return createHeaderModel({
@@ -283,9 +283,7 @@ describe('the manager page header routes every view to one action family', () =>
         isWorldRulesRoute: () => WORLD_RULES_VIEWS.includes(currentView),
         isWorldScopedRoute: () => WORLD_SCOPED_VIEWS.includes(currentView),
       },
-      state: advert
-        ? { experimentalFeaturesEnabled: () => true, premiumInstalled: () => false }
-        : {},
+      state: { premiumInstalled: () => !advert },
     });
   }
 
@@ -357,7 +355,7 @@ describe('the manager page header routes every view to one action family', () =>
     const shown = (advert) =>
       routeTokens().filter((view) => headerFor(view, advert).premiumIconsAdVisible);
     assert.deepEqual(shown(true), ['components', 'world-components']);
-    assert.deepEqual(shown(false), [], 'the advert shows with its gates shut');
+    assert.deepEqual(shown(false), [], 'the advert shows beside an installed Premium surface');
   });
 
   it('opens the world Component catalogue group for the advert alone', () => {

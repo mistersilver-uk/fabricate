@@ -404,9 +404,7 @@ async function mountPlayerApp(content, params) {
     scopedTaskId: null,
     scopedActorId: null,
     // DERIVED, and not `playerExtensions` alone.
-    extensionSurfaces: deriveExtensionSurfaces(playerExtensions, {
-      experimentalFeaturesEnabled: params.experimental,
-    }),
+    extensionSurfaces: deriveExtensionSurfaces(playerExtensions),
     // The registry itself, carried only so the mount host emits its surface hooks through the
     // same injectable edge the registry's own hooks travel on.
     playerExtensions,

@@ -51,7 +51,6 @@
   <ManagerWorldDowntimeNavGroup
     {rows}
     navRail={props.navRail}
-    worldDowntimeAvailable={props.worldDowntimeAvailable}
     isWorldDowntimeRoute={props.isWorldDowntimeRoute}
     downtimeCoreFallback={props.downtimeCoreFallback}
     downtimeTabs={props.downtimeTabs}

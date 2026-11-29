@@ -14,19 +14,11 @@ export const PREMIUM_ICONS_AD_DISMISSED_KEY = 'premiumIconsAdDismissed';
 export const PREMIUM_ICONS_AD_ROUTES = Object.freeze(['world-components', 'components']);
 
 /**
- * Whether the advert renders: on one of its two routes, while the experimental gate is open, no
- * Premium surface is registered and no GM has dismissed it.
+ * Whether the advert renders: on one of its two routes, no Premium surface is registered and no GM
+ * has dismissed it.
  */
-export function isPremiumIconsAdVisible({
-  currentView,
-  experimentalFeaturesEnabled,
-  premiumInstalled,
-  dismissed,
-}) {
+export function isPremiumIconsAdVisible({ currentView, premiumInstalled, dismissed }) {
   return (
-    PREMIUM_ICONS_AD_ROUTES.includes(currentView) &&
-    experimentalFeaturesEnabled === true &&
-    premiumInstalled !== true &&
-    dismissed !== true
+    PREMIUM_ICONS_AD_ROUTES.includes(currentView) && premiumInstalled !== true && dismissed !== true
   );
 }

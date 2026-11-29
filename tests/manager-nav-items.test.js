@@ -506,7 +506,6 @@ const tabText = (tab, field) => (field === 'accessibleName' ? `Open ${tab.label}
 function downtimeProps(overrides = {}) {
   return {
     navRail: navRail(),
-    worldDowntimeAvailable: true,
     downtimeTabs: CORE_TABS,
     downtimeTabText: tabText,
     downtimeNavLabelId: (id) => `label-${id}`,
@@ -525,17 +524,10 @@ const PROVIDER = {
 describe('the Downtime group', () => {
   it('builds the same group from omitted props as from the unit’s shipped defaults', () => {
     const rail = navRail();
-    const open = { navRail: rail, worldDowntimeAvailable: true };
+    const open = { navRail: rail };
     assert.deepEqual(
       shapeOf(managerDowntimeNavGroup(open, text)),
       shapeOf(managerDowntimeNavGroup({ ...open, ...DOWNTIME_PROP_DEFAULTS }, text))
-    );
-  });
-
-  it('is absent behind a shut gate', () => {
-    assert.equal(
-      managerDowntimeNavGroup(downtimeProps({ worldDowntimeAvailable: false }), text),
-      null
     );
   });
 

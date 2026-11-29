@@ -12,7 +12,7 @@ Sibling UI surfaces and the cross-cutting UI rules are indexed by the Surface Ma
 This section is GM Manager scope throughout.
 Every premium signal it requires — the title-bar badge, the rail chip, the padlocks and the Patreon call to action — belongs to the Manager window and to no other; §Player Navigation Extension forbids all of them in the player window.
 
-- The GM Manager's permanent World navigation contains `Parties` and `Currency` always, and `Downtime` only while `fabricate.experimentalFeatures` is enabled (see Experimental gate below).
+- The GM Manager's permanent World navigation contains `Parties`, `Currency` and `Downtime` always.
 - `Parties` retains its identifiers, count, availability, route-exit behavior, CRUD, membership, travel-actor validation, realm resolution, `GatheringParty` aggregate, and `fabricate.gatheringParties` persistence unchanged, and is not gated in any way.
 - Core's Downtime fallback is a read-only four-tab preview whose ids are `tracking`, `activities`, `factions`, and `settings`.
 That list is Core's own preview CONTENT, not part of the extension contract, and no part of the registry reads it.
@@ -220,36 +220,6 @@ The set widens only by naming a new member here and in the frozen test set toget
 - **WHEN** an extension registers a header action
 - **THEN** it carries `fabricate-button is-size-38` and no `fab-manager-button`
 
-### Experimental gate
-
-**This gate is TEMPORARY and is tied to the feature being unreleased, not to a design decision.**
-The route exists to host the premium Downtime Studio; both seams the Studio needs are implemented but the Studio itself is in no published release, so until it ships the surface is shown only to a GM who has opted in.
-Every requirement in this subsection is removed when the Studio releases; nothing here states a permanent rule about premium surfaces or about extension seams.
-
-- **The whole world `Downtime` rail group renders only while `fabricate.experimentalFeatures` is enabled**: the parent row, its disclosure toggle, its submenu, and therefore every premium signal that rides them — the parent row's `PREMIUM` badge, each sub-item's padlock, and the submenu's `PREMIUM PREVIEW` callout.
-  Nothing outside that group names Downtime except the Premium crafting-icons advert, which carries its own temporary gate (§Premium Crafting Icons Advert); nothing else outside the group is gated.
-- **The Manager title bar's premium badge is NOT gated**, because it is not a Downtime signal: it states that a companion module is registered at all, reads the union of both registries' claimed surface ids, and stays correct for a companion whose only surface is a player-window one.
-  A companion that has registered while the gate is shut still lights it.
-- **The route is unreachable, not merely unlinked.**
-  Both route entries refuse while the gate is shut, so no control anywhere in the Manager reaches the route and nothing can put the GM on it.
-  Reachability is enforced at the entries rather than at route normalization, deliberately: normalization is evaluated on every render, so enforcing it there would also govern the case below, where governing it is wrong.
-- **Turning the setting off while a GM is on the route hides the rail entry and LEAVES THE OPEN PANEL IN PLACE.**
-  The GM keeps the screen they are on, a mounted companion keeps its mount and its unsaved work, no cleanup runs, and nothing prompts — the setting change is not a navigation and is not treated as one.
-- **The GM leaves that panel by an ordinary guarded exit, and cannot return.**
-  Any other rail entry navigates away exactly as it always did: a mounted companion's `onBeforeNavigate` guard is consulted with reason `route`, a refusal keeps the GM and the draft, and an allowed exit disposes the host once with its target still connected.
-  Once they leave, the gate is shut behind them, because the rail entry is gone and both route entries refuse.
-- **This is preferred over evicting the GM, and the reason is the companion's unsaved work.**
-  Resolving the route away the moment the setting moved would unmount the extension host and run a mounted companion's cleanup without consulting the guard every other exit from this route honours, destroying an in-progress edit with nothing asked.
-  A GM's unsaved work is not Fabricate's to discard because a world setting changed, and a stale panel that the next click clears costs nothing by comparison.
-- **Registration is never gated and never blamed.**
-  A companion registers at `ready` and cannot know a per-world setting, so the registries validate and store exactly as they do with the gate open, `fabricate.manager.navProviderRegistered` still fires, the provider keeps its unregister handle, and Fabricate raises no error, warning or notification about it.
-- **What a gated companion observes is an ABSENCE.**
-  `mount` is never called, so no cleanup runs and none of `fabricate.manager.surfaceMounted`, `fabricate.manager.surfaceUnmounted` or `fabricate.manager.surfaceTabChanged` fire.
-  `requestRemount()` called from a context retained across the gate closing cannot restore the surface, because there is no host to re-render.
-- **The gate reaches the player window too, and its player half is stated in §Player Navigation Extension, Experimental gate.**
-  The setting is world-scoped, so one GM opt-in governs both windows: while it is off, neither a GM's `World > Downtime` route nor a player's companion `downtime` tabs are shown, and a world that opts in gets both.
-  The two halves are enforced independently and their mechanics differ — the player window has no route of its own to make unreachable, no premium signal to withhold, and no route-exit guard to honour — so neither section's requirements may be read onto the other.
-
 ## Premium Crafting Icons Advert
 
 - **The GM Manager shows one Premium advert, the crafting-icons advert, in the page header's action group of exactly two screens: the world Component catalogue (`world-components`) and the system Component Rules list (`components`).**
@@ -257,11 +227,8 @@ Every requirement in this subsection is removed when the Studio releases; nothin
   On Component Rules it leads the group, before `Add from catalogue`; on the world Component catalogue, whose group is otherwise not rendered, it is the group's only content.
 - It shows six Premium crafting icons, a `PREMIUM` badge in the Manager title bar badge's gold treatment, one line of copy, an external `Get Premium` link and a dismiss control.
   The link is §Downtime Preview and Premium Extension's Patreon call to action — the same URL, `_blank`, `rel="noopener noreferrer"` — and, unlike that call to action, the advert carries raster imagery, because the icons are the product it advertises.
-- It renders only while all three hold: `fabricate.experimentalFeatures` is enabled.
-  No provider is registered in either extension registry, which is the predicate the Manager title bar's `PREMIUM` badge reads.
-  And the world setting `fabricate.premiumIconsAdDismissed` is not `true`.
+- It renders only while both hold: no provider is registered in either extension registry, which is the predicate the Manager title bar's `PREMIUM` badge reads, and the world setting `fabricate.premiumIconsAdDismissed` is not `true`.
   A provider registered while the Manager is open hides it at once.
-- **Its experimental gate is TEMPORARY and tied to Fabricate Premium being unreleased**, as §Downtime Preview and Premium Extension, Experimental gate, is, and it is removed with that gate.
 - Dismissing it writes `fabricate.premiumIconsAdDismissed` as `true` for the world, so it is hidden for every GM of that world on both screens; a GM whose Manager is already open stops seeing it the next time that GM opens the Manager.
   It is hidden in the dismissing GM's Manager the moment the GM dismisses it, on both screens, until that Manager closes, whether or not the write succeeds; a refused write is logged and raises nothing, so the advert returns the next time the Manager opens.
   Fabricate offers no control that clears the setting, and the setting silences this advert only.
@@ -276,8 +243,7 @@ Every requirement in this subsection is removed when the Studio releases; nothin
 It is not a downtime feature; Downtime is its first consumer.
 - One page-session API-v1 registry is published as `game.fabricate.api.playerExtensions.registerPlayerNavProvider(provider)` and survives the `init` and `ready` API rebinding.
 - The registry holds at most one provider per surface id, rejects only a second provider for the same surface, and never enumerates the ids it ACCEPTS.
-Core renders every registered surface, with the single temporary exception of the `downtime` surface while the experimental gate below is shut.
-That exception is one named id Core WITHHOLDS and is not an allowlist: every other surface id is rendered on registration alone, and no id is privileged into being rendered.
+Core renders every registered surface on registration alone, and no id is privileged into being rendered.
 - **A surface snapshot is the frozen `{ surfaceId, provider }` set Core derives from the registry**, in the registry's own registration order, re-derived on every registration, unregistration and re-registration.
 The snapshot rather than the registry is what the player window renders, and it is the unit the fallback and fault rules below are written against.
 - **A player surface id is the registering provider's own `id`.**
@@ -307,7 +273,6 @@ It carries no route chrome and no header actions, because the player window has 
 - **Core applies no PER-USER visibility or permission gate to a provider tab.**
 Unlike the Manager seam the player window has no GM gate, so every user who can open the window sees the same tabs as every other user: two players never see different rails.
 Any GM-only, owner-only or entitlement-scoped presentation happens inside the companion's own mount, and Core renders no per-user gating hook in v1.
-The temporary experimental gate below is not an exception to this: it is world-scoped, so it withholds its surface from every user of that world at once, or from none.
 - **The player window carries no premium signal in any state.**
 No badge, no padlocked entry, no teaser tab, no upgrade offer and no subscription call to action, whether or not a companion is installed.
 A companion tab exists only while its provider is registered; Core renders no placeholder for an absent companion, so a user without the companion installed sees no indication that the surface exists.
@@ -345,32 +310,8 @@ A listener's return value is ignored and nothing a listener does changes what th
 - A companion declares Fabricate in `relationships.requires`, attempts registration during its own `init`, uses one idempotent ready fallback **armed from inside `init` rather than at ESM top level**, retains exactly one unregister handle, and treats its registration attempt as a no-op after success.
 - **A provider tab is not a system feature and is not crafting-system-scoped**, so the rule that Core hides controls for disabled features does not read onto this seam.
 - The seam creates, reads and writes no record, setting, flag, actor data or world state of its own.
-It READS one — `fabricate.experimentalFeatures`, for the temporary gate below — and writes none.
+It reads and writes none.
 It adds no entry to the Data Storage lists below.
-
-### Experimental gate
-
-**This gate is TEMPORARY and is tied to the feature being unreleased, not to a design decision.**
-The `downtime` surface exists to host the premium Downtime Studio, the Studio is in no published release, and the Manager's own `World > Downtime` route is already withheld from a GM who has not opted in.
-A player window that kept rendering the companion's tabs would advertise the very feature that Manager gate exists to withhold, so one world setting governs both windows.
-Every requirement in this subsection is removed when the Studio releases; nothing here states a permanent rule about premium surfaces, about extension seams, or about privileging a surface id.
-
-- **The `downtime` player surface is rendered only while `fabricate.experimentalFeatures` is enabled**, and it is the only id the gate names.
-  Every other registered surface renders on registration alone, gate open or shut.
-- **A withheld surface leaves the derived surface snapshot entirely**, which is what withholds its tabs: the snapshot is what both the rail and the panel are built from.
-- **Nothing is rendered in its place.**
-  The player window carries no premium signal in any state, so a withheld surface and an absent companion are indistinguishable from the rail, and no placeholder, teaser or upgrade offer marks the difference.
-- **Its tabs are unreachable, not merely unlinked.**
-  A route key addressing a withheld surface is refused wherever Core accepts one — the window's initial tab, its programmatic tab selection, and the tab a caller opens the window on — so no path puts a player on a route the rail does not offer.
-- **The gate takes effect on the next surface snapshot: the next window open, or the next registry publication.**
-  It is not pushed into an open window, and a player standing on a companion tab when the setting changes keeps the screen they are on until then.
-  This is deliberate and has the same reason the Manager's gate leaves its open panel in place: resolving the route away the moment the setting moved would run a mounted companion's cleanup and discard its unsaved work because a world setting changed.
-  Until that snapshot the rail may still render the withheld tab it has already been given, and selecting it is refused all the same: the route tests read the gate LIVE, so a stale rail entry cannot put a player back onto a withheld surface, and the player who was already on it is the only one who sees it.
-- **Registration is never gated and never blamed.**
-  A companion registers at `ready` and cannot know a per-world setting, so the registry validates and stores exactly as it does with the gate open, `fabricate.player.navProviderRegistered` still fires, the provider keeps its unregister handle, and Fabricate raises no error, warning or notification about it.
-  The same registration renders the moment the world opts in, with no re-registration.
-- **What a gated companion observes is an ABSENCE.**
-  `mount` is never called, so no cleanup runs and none of `fabricate.player.surfaceMounted`, `fabricate.player.surfaceUnmounted` or `fabricate.player.surfaceTabChanged` fire.
 
 ## Published UI Components
 
