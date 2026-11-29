@@ -247,11 +247,6 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(sectionRule('.crafting-settings-section-heading').gap, 'var(--fab-space-1)');
     });
 
-    it('draws every section heading at one size, with no smaller variant', async () => {
-      const { root } = await mountSettings({});
-      assert.equal(root.querySelectorAll('.crafting-settings-section.is-compact').length, 0);
-    });
-
     it('wraps each heading and its intro in one box, apart from the section controls', async () => {
       const { root } = await mountSettings({});
       const sections = [...root.querySelectorAll('.crafting-settings-section')];

@@ -2842,7 +2842,7 @@
         "DisableMultiStep": {
           "Title": "Disable multi-step recipes?",
           "Body": "Existing multi-step recipes will run as one combined action and show only their final results for editing. Their steps are kept and restored if you turn multi-step recipes back on. No recipe data is deleted.",
-          "BodyIterative": "These recipes keep their steps but can't be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.",
+          "BodyIterative": "These recipes keep their steps but can’t be started until you turn multi-step recipes back on. Workpieces already in progress keep working. No recipe data is deleted.",
           "StepCount": "{count} steps",
           "StepCountOne": "1 step",
           "Confirm": "Disable multi-step",
@@ -3036,8 +3036,8 @@
           "IssueIngredientSetEssenceQuantity": "Ingredient set \"{set}\" has an invalid essence quantity",
           "IssueIngredientSetDisabledEssence": "Ingredient set \"{set}\" requires essence \"{essence}\", which is disabled in this system",
           "IssueIngredientGroupUnknownTag": "Ingredient group \"{group}\" references unknown tag \"{tag}\"",
-          "IssueIterativeNotReadyOne": "Its iterative setup has 1 issue to fix before it can be enabled. The recipe's Validation tab lists it.",
-          "IssueIterativeNotReadyOther": "Its iterative setup has {count} issues to fix before it can be enabled. The recipe's Validation tab lists them."
+          "IssueIterativeNotReadyOne": "Its iterative setup has 1 issue to fix before it can be enabled. The recipe’s Validation tab lists it.",
+          "IssueIterativeNotReadyOther": "Its iterative setup has {count} issues to fix before it can be enabled. The recipe’s Validation tab lists them."
         },
         "SystemOverview": {
           "Title": "System overview",
@@ -3191,7 +3191,7 @@
             "CheckIntro": "One check for the whole system. Each action either rolls it or doesn’t.",
             "CheckMissing": "Not set up.",
             "CurrentBadge": "Current",
-            "DiscardDirtyContent": "The switch to {mode} isn't saved. Save it and continue, or discard it?",
+            "DiscardDirtyContent": "The switch to {mode} isn’t saved. Save it and continue, or discard it?",
             "Features": {
               "MultiStepOn": "Recipes can split work into steps, each with its own inputs and results.",
               "MultiStepOffBlocked": "{count} recipes keep their steps but can’t be started until this is turned back on.",

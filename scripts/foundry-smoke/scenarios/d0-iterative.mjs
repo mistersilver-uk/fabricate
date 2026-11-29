@@ -43,7 +43,7 @@ const BLOCKED_REASON = `${M} [data-crafting-mode-blocked]`;
 const KEEP = `${M} [data-crafting-mode-change-keep]`;
 const APPLY = `${M} [data-crafting-mode-change-apply]`;
 const MULTI_STEP_SWITCH = `${M} [data-crafting-feature-multi-step-recipes]`;
-const D17_COPY = "can't be started until you turn multi-step recipes back on";
+const D17_COPY = 'can’t be started until you turn multi-step recipes back on';
 
 /**
  * The studio in `routedByCheck` with Iterative's library, a start-ready, a two-step and a plain

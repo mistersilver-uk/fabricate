@@ -126,7 +126,7 @@ describe('iterativeNotReady agrees with the editor', () => {
         code: 'iterativeNotReady',
         params: { count: 2 },
         message:
-          "Its iterative setup has 2 issues to fix before it can be enabled. The recipe's Validation tab lists them.",
+          'Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them.',
       },
     ]);
   });
