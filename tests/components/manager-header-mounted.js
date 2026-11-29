@@ -314,7 +314,7 @@ const ITERATIVE_SYSTEM = Object.freeze({
       resolutionMode: 'iterative',
       visibilityMode: 'global',
       iterative: {
-        version: 1,
+        version: 2,
         counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
         actions: [],
       },

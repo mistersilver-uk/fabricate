@@ -2,6 +2,7 @@
  * One iterative crafting world driven through the real Journal command service: the composed
  * crafting operations over a real `CraftingEngine` with a scripted `rollDie`, a real
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
+ * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests.
  */
 import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOperations.js';
 import { Recipe } from '../../src/models/Recipe.js';
@@ -38,7 +39,7 @@ const plainAction = (id, extra = {}) => ({
  */
 export function forgeLibrary() {
   return {
-    version: 1,
+    version: 2,
     counters: [
       { id: 'heat', label: 'Heat', limit: 'none' },
       { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
@@ -197,7 +198,7 @@ export const ROUTED_CHECK = Object.freeze({
 });
 
 class OreItem {
-  constructor(actor, index, componentId = 'ore') {
+  constructor(actor, index, componentId = 'ore', quantity = 1) {
     this.id = `${componentId}-${index}`;
     this.uuid = `${actor.uuid}.Item.${this.id}`;
     this.name = componentId;
@@ -205,8 +206,8 @@ class OreItem {
     this.componentId = componentId;
     this.parent = actor;
     this.documentName = 'Item';
-    this.system = { quantity: 1 };
-    this._source = { system: { quantity: 1 } };
+    this.system = { quantity };
+    this._source = { system: { quantity } };
     this.flags = {};
   }
 
@@ -238,12 +239,15 @@ class OreItem {
   }
 }
 
-/** A `FakeActor` whose items the engine consumes and awards to. */
-export function forgeActor({ ore = 3, tools = [] } = {}) {
+/** A `FakeActor` whose items the engine consumes and awards to; each `stocks` entry is one stack. */
+export function forgeActor({ ore = 3, tools = [], stocks = {} } = {}) {
   const actor = new FakeActor('Smith', { ownerIds: ['player'] });
   actor.items = [];
   for (let index = 0; index < ore; index += 1) actor.items.push(new OreItem(actor, index));
   for (const componentId of tools) actor.items.push(new OreItem(actor, 0, componentId));
+  for (const [componentId, quantity] of Object.entries(stocks)) {
+    if (quantity > 0) actor.items.push(new OreItem(actor, 0, componentId, quantity));
+  }
   actor.created = [];
   actor.createEmbeddedDocuments = async (_type, data) => {
     actor.created.push(structuredClone(data));
@@ -261,7 +265,7 @@ export function forgeActor({ ore = 3, tools = [] } = {}) {
   return actor;
 }
 
-function forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, currency }) {
+function forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, currency, stocks }) {
   const registered = (id) => ({ id, name: id, registeredItemUuid: `Item.source-${id}` });
   return {
     id: 'forge',
@@ -275,6 +279,7 @@ function forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, curren
       registered('blade'),
       registered('slag'),
       ...tools.map(registered),
+      ...Object.keys(stocks).map(registered),
     ],
     tools: tools.map((componentId) => ({
       id: `tool-${componentId}`,
@@ -357,7 +362,8 @@ function installGlobals(world) {
     ui: { notifications: { info() {}, warn() {}, error() {} } },
     fromUuid: async (uuid) =>
       uuid === world.actor.uuid ? world.actor : (sources.get(uuid) ?? null),
-    fromUuidSync: (uuid) => (uuid === world.actor.uuid ? world.actor : null),
+    fromUuidSync: (uuid) =>
+      uuid === world.actor.uuid ? world.actor : (world.resolvable.get(uuid) ?? null),
     ChatMessage: {
       create: async (data) => {
         world.messages.push(data);
@@ -406,8 +412,8 @@ function installRoll(world) {
 
 /**
  * Builds the world. `rolls` scripts the edge die every start formula and effect draws; a checked
- * action's routed check totals `world.nextTotal`. `currency` enables currency rewards, credited
- * through the real `actorProperty` writer to the actor's `system.currency` (1 gp to start).
+ * action's routed check totals `world.nextTotal`. `currency` enables currency, credited and spent
+ * through the real `actorProperty` writer on the actor's `system.currency` (`purse`, else 1 gp).
  */
 export function iterativeCommandWorld({
   steps = 2,
@@ -422,21 +428,38 @@ export function iterativeCommandWorld({
   fuel = 6,
   rolls = [],
   currency = false,
+  stocks = {},
+  purse = null,
+  currencyUnits = null,
 } = {}) {
   const toolIds = tools.map((componentId) => `tool-${componentId}`);
-  const system = forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, currency });
+  const system = forgeSystem({
+    library,
+    routed,
+    toolBreakage,
+    timeEnabled,
+    tools,
+    currency,
+    stocks,
+  });
+  let units = currencyUnits;
   const world = {
     system,
     systems: { getSystem: (id) => (id === system.id ? system : null) },
-    actor: forgeActor({ ore, tools }),
+    actor: forgeActor({ ore, tools, stocks }),
+    resolvable: new Map(),
     recipe: recipe ?? forgeRecipe({ steps, timeRequirement, toolIds, fuel }),
     messages: [],
     nextTotal: 15,
     die: scriptedRollDie(rolls, { fill: 1 }),
     recipeUses: 0,
-    currencyConfigStore: { get: () => makeWorldCurrencyConfig() },
+    currencyConfigStore: { get: () => makeWorldCurrencyConfig(units ? { units } : {}) },
+    setCurrencyUnits: (next) => {
+      units = next;
+    },
   };
   if (currency) rewardableCrafter(world.actor);
+  if (currency && purse) world.actor._source.system.currency = { ...purse };
   world.modes = new ResolutionModeService(world.systems);
   world.visibility = {
     guardCraftStart: () => ({ craftable: true }),
@@ -479,6 +502,20 @@ export function iterativeCommandWorld({
   return world;
 }
 
+/**
+ * `beforePlan(fn)` runs `fn` as the next execution plan is written, then writes it asserted at
+ * the run's fresh revision, so only the plan's own base revision stands between them.
+ */
+function installBeforePlan(world, fn) {
+  const journal = world.manager.updateExecutionJournal.bind(world.manager);
+  world.manager.updateExecutionJournal = async (actor, runId, transition, options) => {
+    if (transition?.type !== 'plan') return journal(actor, runId, transition, options);
+    world.manager.updateExecutionJournal = journal;
+    await fn();
+    return journal(actor, runId, transition, { ...options, expectedRevision: world.revision() });
+  };
+}
+
 function worldCommands(world) {
   const run = () => {
     world.manager.invalidateCache(world.actor.id);
@@ -486,6 +523,40 @@ function worldCommands(world) {
   };
   return {
     run,
+    beforePlan: (fn) => installBeforePlan(world, fn),
+    /** Another manager moves the run on by one revision, as a concurrent write would. */
+    async bumpRevision() {
+      const other = new CraftingRunManager();
+      const current = other.getActiveRun(world.actor, world.runId);
+      await other.updateRun(world.actor, current, { expectedRevision: current.runRevision });
+    },
+    /** `item` resolves by uuid and every write leaves it unchanged, as a module veto does. */
+    vetoWrites(item) {
+      world.resolvable.set(item.uuid, item);
+      item.update = async () => undefined;
+      item.delete = async () => undefined;
+    },
+    /** Every Item's quantity and the actor's purse, which a refusal never changes. */
+    holdings: () => ({
+      items: world.actor.items.map((item) => [item.id, item.system.quantity]),
+      currency: structuredClone(world.actor.system?.currency ?? null),
+    }),
+    historyRun() {
+      world.manager.invalidateCache(world.actor.id);
+      return world.manager.getRunHistory(world.actor)[0];
+    },
+    cancel: () =>
+      world.service.executeJournalRunCommand(
+        {
+          actorUuid: world.actor.uuid,
+          runType: 'crafting',
+          runId: world.runId,
+          expectedRevision: run().runRevision,
+          action: 'cancel',
+          payload: { sourceActorUuids: [world.actor.uuid] },
+        },
+        { interactive: false }
+      ),
     revision: () => run()?.runRevision ?? 0,
     stepState: (index = run()?.currentStepIndex ?? 0) => run()?.steps?.[index]?.iterative,
     flag: () => structuredClone(world.actor.getFlag('fabricate', 'fabricate.craftingRuns')),

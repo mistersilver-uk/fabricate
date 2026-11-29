@@ -382,7 +382,7 @@ function settledCurrencySpends(currencySpends, profile, settledBaseUnitIds) {
 }
 
 /** One group's outcome record; `attempted` separates tried-and-failed from never-tried. */
-function groupOutcomeRecord(group, outcomeKey, { attempted, ok, message } = {}) {
+function groupOutcomeRecord(group, outcomeKey, { attempted, ok, message, wroteNothing } = {}) {
   const record = {
     baseUnitId: group.baseUnitId,
     unitId: group.unit.id,
@@ -392,6 +392,7 @@ function groupOutcomeRecord(group, outcomeKey, { attempted, ok, message } = {}) 
     [outcomeKey]: ok === true,
   };
   if (message) record.message = message;
+  if (wroteNothing) record.wroteNothing = true;
   return record;
 }
 
@@ -424,7 +425,8 @@ async function applySpenderToGroup({
       ctx
     );
     if (result?.valid) return { ok: true };
-    return { ok: false, message: result?.message || fallbackMessage };
+    const wroteNothing = result?.wroteNothing === true;
+    return { ok: false, message: result?.message || fallbackMessage, wroteNothing };
   } catch (error) {
     console.error(`Fabricate | Failed to ${logVerb} currency`, error);
     return { ok: false, message: fallbackMessage };
@@ -451,13 +453,7 @@ async function runSpendGroups({ spender, craftingActor, groups, profile, recipe,
       recipe,
       config,
     });
-    records.push(
-      groupOutcomeRecord(group, 'settled', {
-        attempted: true,
-        ok: outcome.ok,
-        message: outcome.message,
-      })
-    );
+    records.push(groupOutcomeRecord(group, 'settled', { attempted: true, ...outcome }));
     if (!outcome.ok) failure = outcome.message;
   }
   return { records, failure };

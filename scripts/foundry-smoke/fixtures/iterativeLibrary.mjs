@@ -36,7 +36,7 @@ export const ROUTED_D20_CHECK = Object.freeze({
 
 /** The system's `iterative` library: an unbounded Heat, a global Fuel, Stoke and a rolled Hammer. */
 export const ITERATIVE_SMOKE_LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [
     { id: 'heat', label: 'Heat', limit: 'none' },
     { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },

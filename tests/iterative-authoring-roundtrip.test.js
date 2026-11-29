@@ -35,6 +35,10 @@ function iterativeKeys({ system, recipes }) {
   };
 }
 
+/** The options of the one material the fixture authors, on its `hammer` action. */
+const materialOptions = (library) =>
+  library.actions.find((action) => action.id === 'hammer').materials[0].options;
+
 function importerFor(h) {
   return new CompendiumImporter(h.systemManager, h.recipeManager, {
     environmentStore: h.environmentStore,
@@ -104,6 +108,17 @@ describe('copy mode', () => {
       copy.system.iterative.counters.map((counter) => counter.id),
       ['heat', 'ember']
     );
-    assert.deepEqual(iterativeKeys(copy), iterativeKeys(first));
+    const ember = copy.system.components.find((component) => component.name === 'Ember').id;
+    const [option, coin] = materialOptions(copy.system.iterative);
+    assert.deepEqual(option.match, { type: 'component', componentId: ember }, 'the remap moved it');
+    assert.equal(option.id, 'ember', 'an option id is never remapped');
+    assert.deepEqual(
+      coin,
+      materialOptions(first.system.iterative)[1],
+      'a currency option is untouched'
+    );
+    const keys = iterativeKeys(copy);
+    materialOptions(keys.system)[0].match.componentId = 'ember';
+    assert.deepEqual(keys, iterativeKeys(first));
   });
 });

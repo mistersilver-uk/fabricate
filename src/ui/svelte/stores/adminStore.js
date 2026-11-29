@@ -136,6 +136,7 @@ import {
   emptyWorldCurrencyState,
 } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
+import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
 import { multiStepToggleAllowed } from './multiStepDisableConfirm.js';
 import {
   buildSelectedSystemViewData as _buildSelectedSystemViewData,
@@ -6397,45 +6398,7 @@ export function createAdminStore(services) {
     const resolved = Array.from(componentIds || [], String).filter((id) => known.has(id));
     if (resolved.length === 0) return empty;
     const recipes = _selectedSystemRecipes(sysId);
-    return describeComponentDeleteImpact(resolved, recipes, system.resolutionMode);
-  }
-
-  /** The localized copy the singular component delete dialog reads (issue 1156). */
-  function _componentDeleteDialogContent(name, impact) {
-    const recipes = Number(impact?.recipesRewritten) || 0;
-    const disabled = Number(impact?.recipesDisabled) || 0;
-    const data = { name, recipes, disabled };
-    const [key, fallback] = _componentDeleteDialogBranch(name, recipes, disabled);
-    const localized = services.localize?.(key, data);
-    if (localized && localized !== key) return localized;
-    return fallback;
-  }
-
-  /** The `[key, englishFallback]` pair for one of the three component dialog branches. @private */
-  function _componentDeleteDialogBranch(name, recipes, disabled) {
-    const permanence = 'Deleting is permanent — a component you recreate is a new component';
-    if (recipes > 0 && disabled > 0) {
-      if (disabled === 1) {
-        return [
-          'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentDisabledOne',
-          `Delete component ${name}? ${recipes} recipe(s) will be rewritten, and 1 of those recipes is enabled today and will be disabled. ${permanence}.`,
-        ];
-      }
-      return [
-        'FABRICATE.Admin.Manager.Component.DeleteConfirm.Content',
-        `Delete component ${name}? ${recipes} recipe(s) will be rewritten, and ${disabled} of those recipes are enabled today and will be disabled. ${permanence}.`,
-      ];
-    }
-    if (recipes > 0) {
-      return [
-        'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentRecipes',
-        `Delete component ${name}? ${recipes} recipe(s) will be rewritten. ${permanence}.`,
-      ];
-    }
-    return [
-      'FABRICATE.Admin.Manager.Component.DeleteConfirm.ContentPlain',
-      `Delete component ${name}? ${permanence}.`,
-    ];
+    return describeComponentDeleteImpact(resolved, recipes, system.resolutionMode, { system });
   }
 
   async function deleteComponent(itemId) {
@@ -6457,7 +6420,10 @@ export function createAdminStore(services) {
         `Delete ${name}?`,
       // As above: issue 1156's zero-omitting content, issue 1154's named affirmative
       // button.
-      content: `<p>${_componentDeleteDialogContent(name, impact)}</p>`,
+      content: `<p>${componentDeleteDialogContent(name, impact, {
+        localize: services.localize,
+        escape: _escapeHtml,
+      })}</p>`,
       ..._deleteConfirmButtons(),
     });
     if (!confirmed) return;

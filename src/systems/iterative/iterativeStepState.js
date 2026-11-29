@@ -1,7 +1,8 @@
 /**
  * The persisted Iterative Step State, `run.steps[i].iterative` (`data-models` IterativeStepState):
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
- * folding its oldest entries into `compacted`.
+ * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
+ * entry and on a non-null `compacted`, and every write stamps this build's version.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
@@ -20,16 +21,20 @@ function terminalOf(terminal) {
   return { kind, attempt, resultGroupId };
 }
 
+/** A logged entry, or a non-null `compacted`, with its `used` rows, `[]` when it has none. */
+const withUsed = (record) =>
+  isPlainObject(record) ? { ...cloneJson(record), used: listOf(record.used) } : orNull(record);
+
 /** `raw` rebuilt with exactly the state's keys, every empty nullable one an explicit `null`. */
 function closedState(raw) {
   return {
-    version: raw.version,
+    version: ITERATIVE_STEP_STATE_VERSION,
     counters: listOf(raw.counters),
     attemptCount: raw.attemptCount,
     sessionCount: raw.sessionCount,
     startedWith: listOf(raw.startedWith),
-    log: listOf(raw.log),
-    compacted: orNull(raw.compacted),
+    log: arrayOrEmpty(raw.log).map(withUsed),
+    compacted: withUsed(raw.compacted),
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
@@ -39,7 +44,6 @@ function closedState(raw) {
 /** A started step's state from its resolved start: `counters` and `startedWith` as resolved. */
 export function createIterativeStepState({ counters, startedWith }) {
   return closedState({
-    version: ITERATIVE_STEP_STATE_VERSION,
     counters,
     attemptCount: 0,
     sessionCount: 0,
@@ -66,6 +70,21 @@ function foldTotals(rows, entries, key) {
   return [...totals].map(([counterId, total]) => ({ counterId, total }));
 }
 
+/** Per-option material totals in first-touch order, keyed by material and option id. */
+function foldUsed(rows, entries) {
+  const totals = new Map(
+    arrayOrEmpty(rows).map((row) => [`${row.materialId}:${row.optionId}`, cloneJson(row)])
+  );
+  for (const row of entries.flatMap((entry) => arrayOrEmpty(entry?.used))) {
+    const { materialId, optionId, match, quantity } = row;
+    const key = `${materialId}:${optionId}`;
+    const held = totals.get(key);
+    const total = (held?.total ?? 0) + quantity;
+    totals.set(key, { materialId, optionId, match: held ? held.match : cloneJson(match), total });
+  }
+  return [...totals.values()];
+}
+
 function fold(compacted, entries) {
   if (entries.length === 0) return compacted ?? null;
   return {
@@ -73,6 +92,7 @@ function fold(compacted, entries) {
     sessions: (compacted?.sessions ?? 0) + entries.filter((e) => e?.sessionNumber != null).length,
     paid: foldTotals(compacted?.paid, entries, 'paid'),
     changed: foldTotals(compacted?.changed, entries, 'changed'),
+    used: foldUsed(compacted?.used, entries),
   };
 }
 
@@ -95,6 +115,7 @@ export function appendAttemptEntry(state, entry, attemptId) {
     rolls: listOf(entry.rolls),
     paid: listOf(entry.paid),
     changed: listOf(entry.changed),
+    used: listOf(entry.used),
   };
   return trimLog({ ...state, log: [...arrayOrEmpty(state.log), stamped] }, ITERATIVE_LOG_LIMIT);
 }
@@ -107,7 +128,7 @@ export function findAttemptEntry(run, attemptId) {
     const entry = arrayOrEmpty(state?.log).find((logged) => logged?.requestId === attemptId);
     if (!entry) continue;
     const ended = state.terminal?.attempt === entry.attempt;
-    return { attempt: cloneJson(entry), stepEnd: ended ? terminalOf(state.terminal) : null };
+    return { attempt: withUsed(entry), stepEnd: ended ? terminalOf(state.terminal) : null };
   }
   return null;
 }

@@ -1243,12 +1243,16 @@ The gate evaluates a candidate as though its activation had already landed, whet
     The name is the library label, else the stored id, and the address is the first-raised offender of that code and step address, so an issue names one offender at a time.
     Expression roots are read in counter, min, max, target order, and an offender with no readable id leaves the issue unaddressed.
   - Library issues carry neither `stepId`/`stepIndex` nor an address, and no severity, `blocks`, message, `nav` or issue count depends on an address.
-- Library codes are `kind: 'system'` and `severity: 'critical'` with no `blocks`, named by the counter's or action's label, else its id.
+- Library codes are `kind: 'system'` with no `blocks`, and `severity: 'critical'` unless their bullet says otherwise, named by the counter's or action's label, else its id.
   Each carries `entityKind: 'counter'` or `'action'` for the record it names:
   - `iterativeUnknownCounter`, `iterativeUnknownAction` and `iterativeInvalidRule` over availability rules, effect `when` rules, cost counters and effect targets.
   - `iterativeInvalidNumber`: a counter's `null` `min` or `max`.
   - `iterativeBoundsInverted`: a counter whose `min` is above its `max`, except under `limit: 'none'`, whose bounds are unread.
-  - `iterativeInvalidEntry`: a cost, effect, `availability`, `availability.rules`, `costs` or `effects` kept as authored, or a `check`, `limit` or `combine` outside its enum.
+  - `iterativeInvalidEntry`: a cost, effect, material, material option, `availability`, `availability.rules`, `costs`, `effects` or `materials` kept as authored, or a `check`, `limit` or `combine` outside its enum.
+  - `iterativeUnknownMaterial`: a material option that parses names a component outside the system's components, or a currency unit outside the world currency ladder.
+    A component list or ladder that nothing supplies judges nothing.
+  - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
+    It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
   - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names a tier the routed crafting check does not define.
   - `iterativeVersionUnsupported`: the library's `version` is above the build's, reported alone because the block cannot be read, with `entityKind: 'system'` and `entityId: null`.
 - `counterRuleFault`, `iterativeEntryFault` and `producedWhenLineFault` judge every rule and entry, for the normalizers and the readiness codes alike.

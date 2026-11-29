@@ -6,22 +6,19 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { flushSync, mount, tick, unmount } from 'svelte';
-import { SvelteMap } from 'svelte/reactivity';
-import { writable } from 'svelte/store';
+import { flushSync, mount, unmount } from 'svelte';
 
 import {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
 } from '../../src/systems/iterative/iterativeReadiness.js';
-import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
-import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import {
+  createActionEditorHarness,
+  settle as settleEditor,
+} from '../helpers/iterativeActionEditorHarness.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
-import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
-
-const VIEW = 'src/ui/svelte/apps/manager/iterative/ActionEditorView.svelte';
-const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
+import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
 const effect = (id, extra = {}) => ({
@@ -44,7 +41,7 @@ const action = (id, label, extra = {}) => ({
   ...extra,
 });
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [counter('heat', 'Heat'), counter('temper', 'Temper')],
   actions: [
     action('strike', 'Strike', {
@@ -86,105 +83,16 @@ const RECIPES = [
   },
 ];
 
-let View;
-let createRoute;
-let mounted;
-let target;
-let ctx;
-
-/** `runs` are the active runs the services report, watched as the mounted header watches them. */
-function makeRoute({ library = LIBRARY, routed = HIT, answer = true, runs = null } = {}) {
-  const calls = { updates: [], views: [], dialogs: [] };
-  const live = new SvelteMap([
-    [
-      'system',
-      {
-        id: 'ironworks',
-        name: 'Ironworks',
-        resolutionMode: 'iterative',
-        craftingCheck: { routed },
-        iterative: structuredClone(library),
-      },
-    ],
-  ]);
-  const services = {
-    notify: { error: () => {} },
-    confirmDialog: async (config) => {
-      calls.dialogs.push(config);
-      return answer;
-    },
-    getRecipeManager: () => ({ getRecipes: () => RECIPES }),
-    ...(runs && { getActiveIterativeRuns: () => runs }),
-    getCraftingSystemManager: () => ({
-      getSystem: () => live.get('system'),
-      updateSystem: async (id, patch) => {
-        calls.updates.push([id, structuredClone(patch)]);
-        live.set('system', { ...live.get('system'), ...iterativeLibraryEntry(patch.iterative) });
-      },
-    }),
-  };
-  const section = createIterativeLibrarySection({
-    services,
-    selectedSystemId: writable('ironworks'),
-    refresh: async () => {},
-    confirmDiscardDirty: async () => 'discard',
-  });
-  if (runs) section.watchActiveRuns(true);
-  const route = createRoute({
-    store: () => ({ iterative: section }),
-    selectedSystem: () => live.get('system'),
-    currentView: () => 'iterative-action-edit',
-    viewState: () => live.get('system'),
-    setView: (view, onEnter) => {
-      calls.views.push(view);
-      onEnter?.();
-    },
-    services: () => services,
-    text: (_key, fallback) => fallback,
-  });
-  return { route, calls, live };
-}
-
-async function openEditor(id, options = {}) {
-  ctx = makeRoute(options);
-  if (id) ctx.route.openAction(id);
-  else ctx.route.startNewAction();
-  target = document.createElement('div');
-  target.className = 'fabricate-manager';
-  document.body.appendChild(target);
-  mounted = mount(View, {
-    target,
-    props: { route: ctx.route, text: (_key, fallback) => fallback },
-  });
-  await settle();
-  return ctx;
-}
-
-const settle = async () => {
-  await tick();
-  flushSync();
-  await tick();
-};
-const $ = (selector) => target.querySelector(selector);
-const $$ = (selector) => [...target.querySelectorAll(selector)];
-async function type(selector, value) {
-  const input = $(selector);
-  assert.ok(Boolean(input), `${selector} is not on the page`);
-  input.value = value;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  await settle();
-}
-async function press(selector) {
-  const control = $(selector);
-  assert.ok(Boolean(control), `${selector} is not on the page`);
-  control.click();
-  await settle();
-}
+const editor = createActionEditorHarness({ library: LIBRARY, routed: HIT, recipes: RECIPES });
+const { $, $$, type, press } = editor;
+const openEditor = (id, options = {}) => editor.open(id, options);
+const makeRoute = (options = {}) => editor.route(options);
+const settle = settleEditor;
 const marks = () => $$('[data-issue-code]').map((mark) => mark.dataset.issueCode);
 
 /** The readiness the editor must agree with: the system with `route.actionDraft` standing for its action. */
 function expectedIssues() {
-  const { route, live } = ctx;
+  const { route, live } = editor.ctx;
   const system = live.get('system');
   const draft = $state_snapshot(route.actionDraft);
   const actions = system.iterative.actions.map((held) => (held.id === draft.id ? draft : held));
@@ -196,18 +104,9 @@ function expectedIssues() {
 const $state_snapshot = (value) => JSON.parse(JSON.stringify(value));
 
 describe('the Crafting Action editor (issue 3009)', () => {
-  before(async () => {
-    View = await managerComponent(VIEW);
-    ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
-  });
+  before(() => editor.load());
 
-  afterEach(async () => {
-    if (mounted) unmount(mounted);
-    mounted = null;
-    target?.remove();
-    target = null;
-    await new Promise((resolve) => setImmediate(resolve));
-  });
+  afterEach(() => editor.close());
 
   after(disposeManagerSuite);
 
@@ -299,6 +198,33 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   }
 
+  // Raised on the action and counted by the pill and the Notice; no field of this editor marks them.
+  const material = (option) => [{ id: 'fuel', options: [{ id: 'pick', quantity: 1, ...option }] }];
+  const MATERIAL_CODES = {
+    iterativeUnknownMaterial: (d) => {
+      d.materials = material({ match: { type: 'component', componentId: 'ghost' } });
+    },
+    iterativeMaterialCurrencyOff: (d) => {
+      d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
+    },
+  };
+
+  for (const [code, change] of Object.entries(MATERIAL_CODES)) {
+    it(`counts ${code} as the readiness evaluation does`, async () => {
+      const { route, live } = await openEditor('strike');
+      live.set('system', { ...live.get('system'), components: [] });
+      route.editAction(change);
+      await settle();
+      const expected = expectedIssues();
+      assert.deepEqual(
+        expected.map((issue) => [issue.code, issue.severity]),
+        [[code, 'critical']]
+      );
+      assert.equal(route.actionHeading.issueCount, 1, 'the pill counts it');
+      assert.equal($('[data-iterative-blocking-notice]')?.dataset.issueCount, '1');
+    });
+  }
+
   it('covers every action-scoped readiness code, so a new one fails here', () => {
     const recipeOrSystem = [
       'iterativeNoCounters',
@@ -315,7 +241,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeExpressionBoundUnset',
     ];
     assert.deepEqual(
-      new Set([...Object.keys(CODES), ...recipeOrSystem]),
+      new Set([...Object.keys(CODES), ...Object.keys(MATERIAL_CODES), ...recipeOrSystem]),
       new Set(ITERATIVE_READINESS_CODES)
     );
   });
@@ -355,7 +281,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal(calls.updates[0][1].iterative.actions[0].costs[0].counterId, 'ore');
     assert.equal(
       route.actionHeading.issueCount,
-      evaluateIterativeReadiness(ctx.live.get('system'), RECIPES).filter(
+      evaluateIterativeReadiness(editor.ctx.live.get('system'), RECIPES).filter(
         (issue) => issue.entityKind === 'action' && issue.entityId === 'strike'
       ).length,
       'after Save the pill equals what Validation reports'
@@ -397,7 +323,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await press('[data-iterative-cost="cost"] [data-iterative-cost-needs-enough]');
     assert.equal(route.actionDraft.costs[0].needsEnough, false);
     chooseSelectOption(
-      target,
+      editor.target,
       '[data-iterative-cost="cost2"] [data-iterative-cost-counter]',
       'temper'
     );
@@ -443,7 +369,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await settle();
     const describedMark = (selector) => {
       const id = $(selector).getAttribute('aria-describedby') ?? '';
-      return target.querySelector(`[id="${id.split(' ', 1)[0]}"]`)?.dataset.issueCode;
+      return editor.target.querySelector(`[id="${id.split(' ', 1)[0]}"]`)?.dataset.issueCode;
     };
     assert.equal(
       describedMark('[data-iterative-cost] [data-iterative-cost-counter]'),
@@ -510,7 +436,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await settle();
     assert.equal(route.actionDraft.availability.combine, 'any');
     chooseSelectOption(
-      target,
+      editor.target,
       '[data-iterative-availability] [data-counter-rule="1"] [data-counter-rule-source]',
       'sessionCount'
     );
@@ -669,7 +595,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await press('[data-iterative-effect-op="set"]');
     assert.equal(route.actionDraft.effects[0].op, 'set');
     chooseSelectOption(
-      target,
+      editor.target,
       '[data-iterative-effect="shape"] [data-iterative-effect-counter]',
       'heat'
     );
@@ -808,7 +734,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await route.saveAction();
     assert.equal(await route.duplicateAction(), true);
     assert.ok(
-      ctx.live.get('system').iterative.actions.some((held) => held.id === 'strikeTwiceCopy')
+      editor.ctx.live.get('system').iterative.actions.some((held) => held.id === 'strikeTwiceCopy')
     );
   });
 
@@ -829,7 +755,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
   });
 
   it('is read-only, drawing only its Notice, when the library is newer than this build', async () => {
-    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 2 } });
+    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 3 } });
     assert.ok(Boolean($('[data-iterative-unsupported-notice]')));
     assert.equal($$('[data-iterative-section]').length, 0);
     assert.equal(calls.updates.length, 0);
@@ -858,9 +784,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
         note().textContent.trim(),
         '2 workpieces in progress can use Strike. They keep the version of this action they started with; your changes apply to workpieces started after you save.'
       );
-      unmount(mounted);
-      mounted = null;
-      target.remove();
+      await editor.close();
 
       await openEditor('quench', { runs: [run(['quench'])] });
       assert.match(note().textContent, /^\s*1 workpiece in progress can use Quench\. It keeps/);
@@ -869,13 +793,11 @@ describe('the Crafting Action editor (issue 3009)', () => {
     it('is absent at zero, and on a new draft', async () => {
       await openEditor('chain', { runs: [run(['strike'])] });
       assert.ok(!note(), 'no run can use Chain');
-      unmount(mounted);
-      mounted = null;
-      target.remove();
+      await editor.close();
 
       // A run naming the new draft's empty id, so only the new-draft rule keeps the note away.
       await openEditor(null, { runs: [run([''])] });
-      assert.equal(ctx.route.actionDraft.id, '');
+      assert.equal(editor.ctx.route.actionDraft.id, '');
       assert.ok(!note(), 'a new draft has no workpieces');
     });
   });

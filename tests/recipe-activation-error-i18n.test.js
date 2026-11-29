@@ -306,7 +306,7 @@ test('iterativeNotReady reads One at a count of 1 and Other otherwise, shipped a
   const { iterativeActivationIssues } =
     await import('../src/systems/iterative/iterativeCraftGate.js');
   const [issue] = iterativeActivationIssues(
-    { resolutionMode: 'iterative', iterative: { version: 1, counters: [], actions: [] } },
+    { resolutionMode: 'iterative', iterative: { version: 2, counters: [], actions: [] } },
     { id: 'r-nail', name: 'Bent Nail', ingredientSets: [], resultGroups: [] }
   );
   const localizeFn = (key, data) => {

@@ -7,7 +7,7 @@ import { writable } from 'svelte/store';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 
 const LIBRARY = Object.freeze({
-  version: 1,
+  version: 2,
   counters: [
     { id: 'iron', label: 'Iron', limit: 'global', min: 0, max: 9 },
     { id: 'heat', label: 'Heat', limit: 'none' },
@@ -77,7 +77,7 @@ describe('the iterative library section: Counters', () => {
   it('starts an empty library from an absent block', async () => {
     const { section, calls } = harness({ iterative: null });
     assert.equal(await section.addCounter(), 'newCounter');
-    assert.equal(lastWrite(calls).version, 1);
+    assert.equal(lastWrite(calls).version, 2);
     assert.deepEqual(lastWrite(calls).actions, []);
   });
 
@@ -223,7 +223,7 @@ describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.
     const { section, calls } = harness({
-      iterative: { version: 2, counters: LIBRARY.counters, actions: LIBRARY.actions },
+      iterative: { version: 3, counters: LIBRARY.counters, actions: LIBRARY.actions },
     });
     assert.equal(await section.addCounter(), false);
     assert.equal(await section.updateCounter('iron', { label: 'x' }), false);

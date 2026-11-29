@@ -125,15 +125,27 @@ export class ActorPropertyCoinSpender {
     return checkAffordabilityViaReadCoins(this, actor, requirement, ctx);
   }
 
+  /** Spend in one `actor.update`, judged by its return as `refund` is: `undefined` wrote nothing. */
   async spend(actor, { unit, amount } = {}, { profile } = {}) {
     const spend = buildCurrencySpendUpdates(
       actor,
       { unit: unit?.id, amount },
       profile?.units || []
     );
-    if (!spend.valid) return { valid: false, message: spend.message };
+    if (!spend.valid) return { valid: false, wroteNothing: true, message: spend.message };
     if (Object.keys(spend.updates || {}).length > 0) {
-      await actor.update(spend.updates);
+      const written = await actor.update(spend.updates);
+      if (written === undefined || written === null) {
+        const described = formatCurrencyRequirement(
+          { unit: unit?.id, amount },
+          profile?.units || []
+        );
+        return {
+          valid: false,
+          wroteNothing: true,
+          message: `Foundry accepted no change when spending ${described}.`,
+        };
+      }
     }
     return { valid: true, formatted: spend.formatted };
   }
@@ -255,6 +267,7 @@ export class ActorInventoryCoinSpender {
     if (!adapter?.spend) {
       return {
         valid: false,
+        wroteNothing: true,
         message: `No currency inventory adapter is registered for system "${systemId || 'unknown'}".`,
       };
     }

@@ -43,6 +43,7 @@ const EDGE_SOURCES = [
   'src/systems/iterative/iterativeJournalOperation.js',
   'src/systems/iterative/iterativeCraftGate.js',
   'src/systems/iterative/iterativeStepStart.js',
+  'src/systems/iterative/attemptMaterials.js',
 ];
 
 function authoritySources() {
@@ -211,7 +212,7 @@ describe('journal run reason vocabulary', () => {
     const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
       key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
     );
-    assert.equal(keys.length, 13, 'positive control: every C4 sentence was read');
+    assert.equal(keys.length, 16, 'positive control: every C4 and material sentence was read');
     for (const [reason, key] of keys) {
       const text = langLeaf(key);
       assert.doesNotMatch(text, /\{/, reason);

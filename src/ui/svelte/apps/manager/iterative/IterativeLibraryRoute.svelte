@@ -56,6 +56,8 @@
     <ActionsBrowserView
       actions={route.actions}
       counters={route.counters}
+      componentOptions={route.componentOptions}
+      currencyUnits={route.currencyUnits}
       blocking={route.actionBlocking}
       issues={route.actionIssueTotals}
       selectedSystemId={route.systemId}

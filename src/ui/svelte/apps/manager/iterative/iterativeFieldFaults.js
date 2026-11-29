@@ -9,17 +9,21 @@
 import { namesCheckFact } from '../../../../../systems/iterative/attemptLibrary.js';
 import { counterRuleFault, entryFaults } from '../../../../../systems/iterative/counterRule.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
+import { unknownMaterialOption } from '../../../../../systems/iterative/iterativeReadiness.js';
 import {
   ACTION_CHECKS,
+  ACTION_MATERIAL_LIMIT,
   iterativeEntryFault,
   RULE_COMBINES,
 } from '../../../../../systems/normalize/iterativeLibrary.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+import { interpolate } from '../checks/checksCopy.js';
 
 const WARNING_CODES = new Set(['iterativeCheckFactWithoutCheck']);
 
 /** Whether `fault` is a warning rather than a blocking mark. */
-export const isWarningFault = (fault) => WARNING_CODES.has(fault?.code);
+export const isWarningFault = (fault) =>
+  WARNING_CODES.has(fault?.code) || fault?.severity === 'warning';
 
 /** Whether `fault` belongs under an amount field rather than under its row. */
 export const isAmountFault = (fault) =>
@@ -109,6 +113,47 @@ export function ruleFault(rule, { counterIds, actionIds }) {
   return unknown ? { code: 'iterativeUnknownAction' } : null;
 }
 
+const parses = (kind, entry) => iterativeEntryFault(kind, entry) === null;
+const isCurrency = (option) => option?.match?.type === 'currency';
+
+/** The marks on one option of material `n`: a subject still to choose, or one `basis` lacks. */
+function optionMarks(option, fault, basis, material) {
+  if (fault === 'componentId' || fault === 'unit') {
+    return [{ code: 'iterativeInvalidEntry', reason: fault, material }];
+  }
+  if (fault) return entryMark(fault);
+  if (!unknownMaterialOption(option, basis)) return [];
+  const { type, componentId, unit } = option.match;
+  return [{ code: 'iterativeUnknownMaterial', reason: type, material, name: componentId ?? unit }];
+}
+
+/**
+ * The marks under each material, aligned to `materials`, judged as readiness judges them against
+ * `basis` (`materialBasisOf`): its entry fault, `'limit'` past `ACTION_MATERIAL_LIMIT`, an option
+ * to name, a component or unit the basis lacks, and currency while it is off, a warning unless
+ * every option that parses is currency.
+ */
+export function materialFaults(materials, basis) {
+  const list = arrayOrEmpty(materials);
+  const own = listEntryFaults('material', list).map(
+    (fault, at) => fault ?? (at < ACTION_MATERIAL_LIMIT ? null : 'limit')
+  );
+  return list.map((material, index) => {
+    if (own[index]) return entryMark(own[index]);
+    const options = material.options;
+    const optionFaults = listEntryFaults('materialOption', options);
+    const marks = options.flatMap((option, at) =>
+      optionMarks(option, optionFaults[at], basis, index + 1)
+    );
+    const parsed = options.filter((option) => parses('materialOption', option));
+    if (!basis.currencyEnabled && parsed.some(isCurrency)) {
+      const severity = parsed.every(isCurrency) ? 'critical' : 'warning';
+      marks.push({ code: 'iterativeMaterialCurrencyOff', material: index + 1, severity });
+    }
+    return marks;
+  });
+}
+
 /**
  * The marks that belong to no single row: a `check` or `availability.combine` outside its enum, and
  * a list that is not an array. Each carries the `field` it is drawn under.
@@ -126,6 +171,10 @@ export function actionLevelFaults(action) {
   ];
   for (const [field, list] of lists)
     if (!Array.isArray(list)) marks.push({ field, reason: 'list' });
+  const { materials } = action ?? {};
+  if (materials !== undefined && !Array.isArray(materials)) {
+    marks.push({ field: 'materials', reason: 'list' });
+  }
   return marks.map((mark) => ({ code: 'iterativeInvalidEntry', ...mark }));
 }
 
@@ -203,15 +252,49 @@ const CODE_SENTENCES = Object.freeze({
     ),
 });
 
+/** A material's marks, by `code:reason`; `{n}` is its place in the action's list. */
+const MATERIAL_SENTENCES = Object.freeze({
+  'iterativeInvalidEntry:componentId': (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultMaterialChooseComponent',
+      'Material {n}: choose a component.'
+    ),
+  'iterativeInvalidEntry:unit': (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultMaterialChooseCurrency',
+      'Material {n}: choose a currency.'
+    ),
+  'iterativeUnknownMaterial:component': (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultMaterialUnknownComponent',
+      'Material {n}: “{name}” isn’t in the component catalogue.'
+    ),
+  'iterativeUnknownMaterial:currency': (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultMaterialUnknownCurrency',
+      'Material {n}: “{name}” isn’t one of this system’s currencies.'
+    ),
+  'iterativeMaterialCurrencyOff:': (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultMaterialCurrencyOff',
+      'Material {n}: currency is turned off for this system.'
+    ),
+});
+
 /**
- * The one sentence a mark reads. An expression fault speaks its `reason`; every other code speaks
- * for itself. Unknown faults fall back to the unreadable-setting sentence.
+ * The one sentence a mark reads. An expression fault speaks its `reason`, a material's mark its
+ * place and subject; every other code speaks for itself. Unknown faults fall back to the
+ * unreadable-setting sentence.
  * @param {{ code: string, reason?: string }} fault
  * @param {(key: string, fallback: string) => string} text The shell's localizer.
  */
 export function faultSentence(fault, text) {
   if (fault?.code === 'iterativeInvalidExpression') {
     return (REASON_SENTENCES[fault.reason] ?? REASON_SENTENCES.invalid)(text);
+  }
+  const material = MATERIAL_SENTENCES[`${fault?.code}:${fault?.reason ?? ''}`];
+  if (material && fault.material !== undefined) {
+    return interpolate(material(text), { n: fault.material, name: fault.name });
   }
   return (CODE_SENTENCES[fault?.code] ?? CODE_SENTENCES.iterativeInvalidEntry)(text);
 }

@@ -105,8 +105,8 @@ const BAD_RULE = { source: 'counter', counterId: 'heat', op: '~', value: 1 };
 
 /** Each refusal reason with one input that raises it. */
 const REFUSALS = [
-  ['version-unsupported', { state: { version: 2 } }],
-  ['version-unsupported', { library: { version: 2 } }],
+  ['version-unsupported', { state: { version: 3 } }],
+  ['version-unsupported', { library: { version: 3 } }],
   ['step-ended', { state: { terminal: { kind: 'success', attempt: 1, resultGroupId: null } } }],
   ['invalid-entry', { action: { availability: { combine: 'all', rules: [BAD_RULE] } } }],
   ['invalid-entry', { action: { costs: [{ id: 'c', amount: '1' }] } }],
@@ -235,7 +235,7 @@ describe('refusals', () => {
 
   it('refuses in the order version, ended, invalid, allowed, counter, availability, expression, cost, check', () => {
     const chain = [
-      ['version-unsupported', (i) => (i.state.version = 2)],
+      ['version-unsupported', (i) => (i.state.version = 3)],
       [
         'step-ended',
         (i) => (i.state.terminal = { kind: 'failure', attempt: 1, resultGroupId: null }),
@@ -781,7 +781,7 @@ describe('the entry and the next state', () => {
       { counterId: 'ember', value: 5 },
       { counterId: 'fuel', value: 3 },
     ]);
-    assert.equal(next.version, 1);
+    assert.equal(next.version, 2);
     assert.equal(next.terminal, null);
   });
 
@@ -884,7 +884,7 @@ describe('draw order', () => {
 
 describe('the attempt library', () => {
   const system = {
-    version: 1,
+    version: 2,
     counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
     actions: [{ id: 'work', label: 'Work', costs: [] }],
   };
@@ -900,7 +900,7 @@ describe('the attempt library', () => {
       resultGroups: groups,
     };
     assert.deepEqual(buildAttemptLibrary(system, recipe, 0), {
-      version: 1,
+      version: 2,
       counters: system.counters,
       actions: system.actions,
       instances: [{ counterId: 'heat', start: 1 }],

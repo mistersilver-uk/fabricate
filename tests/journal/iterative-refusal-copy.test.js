@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
 import { iterativeRefusalCopy } from '../../src/ui/presenters/iterative/iterativeRefusalCopy.js';
 import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/svelte/util/journalRunReasons.js';
@@ -69,6 +70,7 @@ describe('the interpolated lines', () => {
 describe('every C4 reason reads a sentence and never a raw code', () => {
   const reasons = [
     ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+    ...Object.values(ITERATIVE_MATERIAL_REFUSALS),
     'stale-run',
     'command-timeout',
     'queue-timeout',
@@ -234,6 +236,7 @@ describe('the audience', () => {
   test('no reason a GM reads asks the GM, and the rest read as a player reads them', () => {
     const reasons = [
       ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_MATERIAL_REFUSALS),
       'action-not-found',
       'step-not-started',
       'iterative-not-ready',

@@ -13,13 +13,13 @@ const DEFAULT_ACTION_ICON = 'fas fa-hand-back-fist';
 const sameEntry = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
 /** The issues of action `id` in `system` with `entry` standing for it, as Validation reports them. */
-function stagedIssues({ system, library, actions, entry, id }) {
+function stagedIssues({ system, library, actions, references, entry, id }) {
   const held = actions.some((action) => action.id === id);
   const next = held
     ? actions.map((action) => (action.id === id ? entry : action))
     : [...actions, entry];
   const staged = { ...system, iterative: { ...library, actions: next } };
-  return evaluateIterativeReadiness(staged, []).filter(
+  return evaluateIterativeReadiness(staged, [], references).filter(
     (issue) => issue.entityKind === 'action' && issue.entityId === id
   );
 }
@@ -29,9 +29,16 @@ function stagedIssues({ system, library, actions, entry, id }) {
  * @param {() => object|null} seams.selectedSystem The projected system.
  * @param {() => object|null} seams.library Its iterative library.
  * @param {() => object[]} seams.actions The library's Crafting Actions, `[]` when unsupported.
+ * @param {() => object} [seams.references] What its materials are judged against (`materialBasisOf`).
  * @param {() => object|undefined} seams.section The store's `iterative` member.
  */
-export function createIterativeActionDraft({ selectedSystem, library, actions, section }) {
+export function createIterativeActionDraft({
+  selectedSystem,
+  library,
+  actions,
+  references = () => ({}),
+  section,
+}) {
   let draft = $state(null);
   let baseline = $state(null);
   let saving = $state(false);
@@ -48,7 +55,8 @@ export function createIterativeActionDraft({ selectedSystem, library, actions, s
     if (!draft || !system) return [];
     const id = draft.id || UNSAVED_ACTION_ID;
     const entry = { ...snapshot(), id };
-    return stagedIssues({ system, library: library(), actions: actions(), entry, id });
+    const held = { library: library(), actions: actions(), references: references() };
+    return stagedIssues({ system, ...held, entry, id });
   });
   const blocking = $derived(issues.filter((issue) => issue.severity === 'critical'));
   const heading = $derived(

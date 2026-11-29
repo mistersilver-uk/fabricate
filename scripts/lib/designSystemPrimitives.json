@@ -886,7 +886,7 @@
       "evidence": "broad",
       "scope": "manager-only",
       "why": [
-        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with 3 callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
+        "The kind menu's adder, a dashed `Button` opening an `ActionMenu` of the offered kinds, with 4 callers including `src/ui/svelte/components/ChoiceGroup.svelte` and `src/ui/svelte/apps/manager/recipe/RecipeIngredientSetCard.svelte`.",
         "`library.html`'s `<KindAdder>` specifies it, and it is manager-only."
       ]
     },
