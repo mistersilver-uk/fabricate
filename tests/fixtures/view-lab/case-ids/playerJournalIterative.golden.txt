@@ -46,4 +46,5 @@ player-journal-iterative-materials-unavailable
 player-journal-iterative-materials-used
 player-journal-iterative-materials-refused
 player-journal-iterative-materials-busy
+player-journal-iterative-materials-narrow
 player-journal-iterative-narrow

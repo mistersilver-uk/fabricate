@@ -34,8 +34,9 @@ const ARM_CANCEL = { selector: '[data-run-action="cancel-arm"]' };
 const openRecord = (runId) => ({ selector: `[data-history-run-id="${runId}"]` });
 const FUEL = '[data-iterative-material-choice="fuel"]';
 const STOKE = '[data-iterative-action="stoke"]';
+const NORMALISE = '[data-iterative-action="normalise"]';
 // The second row of cards, so the stoke card's whole picker stands in the frame above it.
-const toStoke = { selector: '[data-iterative-action="normalise"]', scroll: true };
+const toSecondRow = { selector: NORMALISE, scroll: true };
 
 /** One Workpiece frame, `beyond` unless it names the one state the smoke's player reaches. */
 const workpieceCase = (entry) =>
@@ -355,7 +356,7 @@ export const CASES = Object.freeze([
     id: 'player-journal-iterative-materials',
     label: 'Player Journal — workpiece materials, a chip and a choice',
     query: workpiece('cards', { iterative: 'materials' }),
-    steps: [toStoke],
+    steps: [toSecondRow],
     expectSelector: `${STOKE} ${FUEL} [data-choice-id="coal"][aria-checked="true"]`,
     expectCenterHit: `${FUEL} [data-choice-id="charcoal"]`,
   }),
@@ -363,14 +364,14 @@ export const CASES = Object.freeze([
     id: 'player-journal-iterative-materials-one-short',
     label: 'Player Journal — workpiece material with one option short',
     query: workpiece('cards', { iterative: 'materialsOneShort' }),
-    steps: [toStoke],
+    steps: [toSecondRow],
     expectSelector: `${FUEL}:has([data-choice-id="charcoal"][aria-checked="true"]) [data-choice-id="coal"]:disabled`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-picked',
     label: 'Player Journal — workpiece material picked by the player',
     query: workpiece('cards', { iterative: 'materials' }),
-    steps: [toStoke, { selector: `${FUEL} [data-choice-id="charcoal"]` }],
+    steps: [toSecondRow, { selector: `${FUEL} [data-choice-id="charcoal"]` }],
     expectSelector: `${FUEL} [data-choice-id="charcoal"][aria-checked="true"]`,
     // The group's centre falls between its two options, where a click must open nothing.
     expectCenterHit: `${FUEL} [role="radiogroup"]`,
@@ -379,21 +380,21 @@ export const CASES = Object.freeze([
     id: 'player-journal-iterative-materials-short',
     label: 'Player Journal — workpiece material no option covers',
     query: workpiece('cards', { iterative: 'materialsShort' }),
-    steps: [toStoke],
+    steps: [toSecondRow],
     expectSelector: `${card('stoke', 'materials')}[data-iterative-card-state="disabled"] ${FUEL}:not(:has([aria-checked="true"]))`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-chip-short',
     label: 'Player Journal — workpiece one-option material short',
     query: workpiece('cards', { iterative: 'materialsShort' }),
-    steps: [{ selector: '[data-iterative-action="normalise"]', scroll: true }],
-    expectSelector: '[data-iterative-action="normalise"] [data-iterative-material="bed"].is-danger',
+    steps: [toSecondRow],
+    expectSelector: `${NORMALISE} [data-iterative-material="bed"].is-danger`,
   }),
   workpieceCase({
     id: 'player-journal-iterative-materials-unavailable',
     label: 'Player Journal — workpiece material the system lacks',
     query: workpiece('cards', { iterative: 'materialsGone' }),
-    steps: [toStoke],
+    steps: [toSecondRow],
     expectSelector: `${card('stoke', 'setup')}[data-iterative-card-state="disabled"]`,
   }),
   workpieceCase({
@@ -414,8 +415,18 @@ export const CASES = Object.freeze([
     id: 'player-journal-iterative-materials-busy',
     label: 'Player Journal — workpiece material choice while saving',
     query: workpiece('busy', { iterative: 'materials' }),
-    steps: [press('stoke'), toStoke],
+    steps: [press('stoke'), toSecondRow],
     expectSelector: `${STOKE}[data-iterative-card-state="busy"] ${FUEL} [role="radio"]:disabled`,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-materials-narrow',
+    label: 'Player Journal — workpiece material choice, stacked',
+    query: workpiece('cards', { iterative: 'materials' }),
+    steps: [toSecondRow],
+    expectSelector: `${STOKE} ${FUEL}:has([data-choice-id="coal"][aria-checked="true"]) [data-choice-id="charcoal"]`,
+    expectNoHorizontalOverflow: [`${STOKE} .fabricate-list-row-aside`],
+    position: { width: 1024, height: 860 },
+    kinds: ['player', 'journal', 'iterative', 'responsive'],
   }),
   workpieceCase({
     id: 'player-journal-iterative-narrow',
