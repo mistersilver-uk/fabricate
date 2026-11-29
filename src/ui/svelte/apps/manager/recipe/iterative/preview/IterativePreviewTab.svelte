@@ -2,7 +2,8 @@
 <!--
   The recipe editor's Preview tab (`ui-entity-editors` § Iterative Recipe Preview): a dry run of
   the staged draft for one character, read through the editor's controller so it survives tab
-  switches. In order: the Setup card, the step chips of a multi-step recipe, and the step card.
+  switches. In order: the Setup card, the step chips of a multi-step recipe, the step card and the
+  Produced card.
 
   Props:
   | prop | values | default | contract |
@@ -31,6 +32,7 @@
   import { previewCheckPlan } from './previewCheck.js';
   import { movePreviewFocus } from './previewFocus.js';
   import { previewCheckSentence } from './previewSetupModel.js';
+  import PreviewProducedCard from './PreviewProducedCard.svelte';
   import PreviewSetupCard from './PreviewSetupCard.svelte';
   import PreviewStepCard from './PreviewStepCard.svelte';
 
@@ -65,6 +67,7 @@
           draft: recipe,
           system: { ...system, components: componentOptions },
           plan,
+          actorName,
           localize: localizeData,
           currencyUnits: () => currencyUnits,
           taughtName: (id) => recipeOptions.find((entry) => entry?.id === id)?.name ?? null,
@@ -75,6 +78,13 @@
     previewCheckSentence({ plan, actor, name: actorName, localize: localizeData })
   );
   const busy = $derived(controller.pending !== null);
+  // Without a usable check every press rolls nothing, so the mode reads Roll.
+  const mode = $derived(model?.checks ? controller.mode : 'roll');
+  const outcomeId = $derived.by(() => {
+    const outcomes = model?.checks?.outcomes ?? [];
+    const chosen = outcomes.some((entry) => entry.value === controller.outcomeId);
+    return chosen ? controller.outcomeId : (model?.checks?.defaultOutcome ?? null);
+  });
   const restarted = $derived(
     text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Restarted', 'Simulation restarted.')
   );
@@ -96,6 +106,22 @@
     movePreviewFocus(root, refused ? 'refused' : 'start');
   }
 
+  /** Takes the press; a step-ending one focuses Next or the end, and a card it disables the next card. */
+  async function press(actionId) {
+    const reply = await controller.press(actionId, { mode, outcomeId, plan });
+    if (reply.dropped) return;
+    await tick();
+    const held = root?.contains(document.activeElement) && !document.activeElement.disabled;
+    if (reply.ended) movePreviewFocus(root, 'ended');
+    else if (!held) movePreviewFocus(root, 'start');
+  }
+
+  async function next() {
+    controller.next();
+    await tick();
+    movePreviewFocus(root, 'next');
+  }
+
   function restart() {
     controller.restart();
     settleThenAnnounce('restart');
@@ -115,7 +141,7 @@
   data-iterative-preview-phase={model?.phase}
   data-iterative-preview-step={model?.stepIndex}
   data-iterative-preview-steps={model?.stepCount}
-  data-iterative-preview-mode="roll"
+  data-iterative-preview-mode={mode}
   data-iterative-preview-actor={actorId === NO_ACTOR_ID ? 'none' : actorId}
 >
   <div class="visually-hidden" role="status" aria-live="polite" data-iterative-preview-announcement>
@@ -148,7 +174,20 @@
         {/each}
       </ul>
     {/if}
-    <PreviewStepCard {model} {busy} {text} onStart={start} />
+    <PreviewStepCard
+      {model}
+      pendingActionId={controller.pending?.actionId ?? null}
+      {mode}
+      {outcomeId}
+      sessionsScope={`${controller.epoch}:${model.stepIndex}`}
+      {text}
+      onStart={start}
+      onPress={press}
+      onNext={next}
+      onMode={(value) => controller.chooseMode(value)}
+      onOutcome={(value) => controller.chooseOutcome(value)}
+    />
+    <PreviewProducedCard produced={model.produced} />
   {/if}
 </div>
 

@@ -49,6 +49,7 @@ import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 
 import { previewCards } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
+import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
 
 const K = Object.freeze({
   stepTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepTitle',
@@ -485,8 +486,8 @@ function producedOf({ dryRun, multi, localize, reader }) {
 
 /**
  * The Preview's model of `dryRun` over the staged `draft` and saved `system`. `plan` is the
- * dry run's `previewCheckPlan`; `localize(key, data)`, `currencyUnits()` and
- * `taughtName(recipeId)` read words, currency units and a taught recipe's name.
+ * dry run's `previewCheckPlan` and `actorName` the character's; `localize(key, data)`,
+ * `currencyUnits()` and `taughtName(recipeId)` read words, currency units and a taught recipe's name.
  */
 export function iterativePreviewModel(input) {
   const ctx = contextOf(input);
@@ -497,6 +498,8 @@ export function iterativePreviewModel(input) {
     actor: dryRun.actor,
     state: running ? dryRun.state : null,
   });
+  const sessions = previewSessions(ctx);
+  const actorName = input.actorName ?? '';
   return {
     phase: dryRun.phase,
     stepIndex: ctx.stepIndex,
@@ -513,6 +516,9 @@ export function iterativePreviewModel(input) {
     cards: actions.cards,
     noActions: actions.allowed === 0 ? localize(multi ? K.noActionsStep : K.noActionsRecipe) : '',
     fxKey: actions.fxKey,
+    checks: previewCheckControls({ plan: ctx.plan, actor: dryRun.actor, actorName, localize }),
+    last: previewLast(ctx, { sessions }),
+    sessions,
     end: endOf(ctx),
     produced: producedOf(ctx),
   };

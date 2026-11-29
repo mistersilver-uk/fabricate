@@ -40,6 +40,7 @@ const K = Object.freeze({
   noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
   take: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Take',
   takeBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeBusy',
+  rolling: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolling',
   noChange: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoChange',
   tier: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectTier',
   single: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectSingle',
@@ -157,7 +158,8 @@ function previewCard(card, ctx) {
   const note = noteOf(card, { action, preflight }, ctx);
   return {
     actionId: card.actionId,
-    card: { ...card, noteTone: note.tone },
+    // Only a Roll-mode press waits, on its check, and a dry run saves nothing.
+    card: { ...card, noteTone: note.tone, busyNote: localize(K.rolling) },
     note: note.text,
     effect: effectOf(action, ctx),
     ariaLabel: {

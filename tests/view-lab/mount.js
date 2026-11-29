@@ -7,6 +7,7 @@ import { flushSync, mount as svelteMount } from 'svelte';
 import { APP_CHROME } from '../../scripts/lib/foundryChromeSpec.js';
 import { mountWithLocalizer } from '../../src/ui/svelte/util/appLocalizer.js';
 import { foundryTooltips, localize } from '../../src/ui/svelte/util/foundryBridge.js';
+import { holdLabRollEvaluation } from './foundry/labRoll.js';
 import { assertWindowGeometry, buildAppWindow, configureLabPage } from './foundryFrame.js';
 import { DEFAULT_LAB_DIALOG_ANSWER } from './foundryDialog.js';
 import { labCanvasStation } from './labCanvasStation.js';
@@ -148,6 +149,8 @@ function readParams() {
     // Hold the Knowledge snapshot read in flight, or make it reject, for the surface's loading and
     // error frames (issue 1969).
     knowledgeLoading: params.get('knowledgeLoading') === '1',
+    // Hold every Roll's evaluation in flight, for the recipe Preview's pending press (issue 3013).
+    labRollPending: params.get('labRollPending') === '1',
     knowledgeError: params.get('knowledgeError') === '1',
     // Hold the manager's readiness gate shut through the first settle, for the crafting system
     // library's startup form; and make the environment store's read throw, for the gathering
@@ -1158,6 +1161,7 @@ async function boot() {
         tagStacks: params.tagStacks,
       });
   await seedRollPromptFixture(world, params.rollPromptState);
+  if (world && params.labRollPending) holdLabRollEvaluation(globalThis.Roll);
   if (params.longDowntimeLabels) applyLongDowntimeLocalization(world);
   const localize = world ? world.localize : (key) => key;
   configureLabPage({ colorScheme: params.colorScheme });

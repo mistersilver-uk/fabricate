@@ -103,12 +103,20 @@ const PREVIEW_RECIPES = Object.freeze([
   }),
 ]);
 
-/** Longsword's heat starts from a formula, and its fine edge also awards a choice and a purse. */
+/**
+ * Longsword's heat starts from a formula under Planish's cost, and its fine edge also awards a
+ * choice and a purse. Two Hammer successes end each step, and four leave the edge fine, so every
+ * press script ends within 8 presses.
+ */
 function editLongsword(longsword) {
   for (const entry of longsword.iterative.counters) {
-    if (entry.counterId === 'heat') entry.startFormula = '50 + 1d10';
+    if (entry.counterId === 'heat') entry.startFormula = '30 + 1d10';
   }
-  const fine = longsword.steps.at(-1).resultGroups.find((entry) => entry.id === 'iw-edge-fine');
+  const [rough, edge] = longsword.steps;
+  rough.iterative.success = [counterRule('shape', '>=', 20)];
+  edge.iterative.success = [counterRule('shape', '>=', 40)];
+  const fine = edge.resultGroups.find((entry) => entry.id === 'iw-edge-fine');
+  fine.producedWhen = [{ end: 'success', rules: [counterRule('integrity', '>=', 4)] }];
   fine.results.push(
     {
       chooser: 'playerChooses',
@@ -118,6 +126,23 @@ function editLongsword(longsword) {
     { kind: 'currency', unit: 'gp', quantity: 15 }
   );
 }
+
+const tier = (id, name, dc, success) => ({ id, name, success, breakTools: false, dc });
+/**
+ * A d20 against DC 12, so a rolled check states its target and margin: 7 or less a Failure, 12 a
+ * Success and 18 a Great Success.
+ */
+const PREVIEW_CHECK = Object.freeze({
+  type: 'relative',
+  rollFormula: '1d20',
+  dc: 12,
+  thresholdMode: 'meet',
+  relativeOutcomes: [
+    tier('greatSuccess', 'Great Success', 6, true),
+    tier('success', 'Success', 0, true),
+    tier('failure', 'Failure', -5, false),
+  ],
+});
 
 /** Adds the Preview's action, recipes and edits to a seeded `workpiece` Ironworks; else nothing. */
 export function seedPreviewRecipes(content) {
@@ -129,10 +154,23 @@ export function seedPreviewRecipes(content) {
     actions: [...system.iterative.actions, ...structuredClone(PREVIEW_ACTIONS)],
   };
   system.requirements = { ...system.requirements, currency: { enabled: true } };
+  system.craftingCheck = { ...system.craftingCheck, routed: structuredClone(PREVIEW_CHECK) };
   editLongsword(longsword);
   content.recipes.push(...structuredClone(PREVIEW_RECIPES));
   return system;
 }
+
+const LONG_ACTION_NAME = 'Draw the tang out long and true across the horn of the anvil';
+const LONG_CHARACTER_NAME = 'Brenna Karrunsdottir of the Ninefold Anvil, Smith of Ashfall';
+
+/** Five routed tiers on the d20, so Choose mode offers them through a `Select`. */
+const FIVE_TIERS = Object.freeze([
+  tier('masterwork', 'Masterwork', 8, true),
+  tier('greatSuccess', 'Great Success', 4, true),
+  tier('success', 'Success', 0, true),
+  tier('failure', 'Failure', -4, false),
+  tier('botch', 'Botch', -8, false),
+]);
 
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
 export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
@@ -147,5 +185,28 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
       ...system.craftingCheck,
       routed: { ...system.craftingCheck.routed, rollFormula: '' },
     };
+  },
+  // Every action is gone, so an "all actions" step runs with none allowed.
+  previewNoActions: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (system) system.iterative = { ...system.iterative, actions: [] };
+  },
+  previewManyTiers: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (!system) return;
+    const routed = {
+      ...system.craftingCheck.routed,
+      relativeOutcomes: structuredClone(FIVE_TIERS),
+    };
+    system.craftingCheck = { ...system.craftingCheck, routed };
+  },
+  // A 60-character action label, and the first player character renamed to 60 characters.
+  previewLongNames: (content, actors = []) => {
+    const system = seedPreviewRecipes(content);
+    if (!system) return;
+    const long = action('longName', LONG_ACTION_NAME, 'fas fa-ruler', { effects: [] });
+    system.iterative.actions.push(long);
+    const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
+    if (character) character.name = LONG_CHARACTER_NAME;
   },
 });

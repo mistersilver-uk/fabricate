@@ -31,7 +31,7 @@ import { installFoundryPropertyUtils } from './helpers/storedResourceActor.js';
 import { ADDITIONAL_DICE_PROMPT_STATES } from './view-lab/additionalDiceFixtures.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
 import { installLabRandom, LabMersenneTwister, mulberry32 } from './view-lab/foundry/labRandom.js';
-import { createLabRoll } from './view-lab/foundry/labRoll.js';
+import { createLabRoll, holdLabRollEvaluation } from './view-lab/foundry/labRoll.js';
 import { seedRollPromptFixture } from './view-lab/rollPromptFixtures.js';
 import { buildLabActors } from './view-lab/world/labActors.js';
 import { buildLabContent } from './view-lab/world/labContent.js';
@@ -954,4 +954,33 @@ test('1516: evaluateSync reads dice at an extreme and skips modifiers, as core d
   assert.deepEqual(quantityFormulaErrors('1d4 / @x', Roll), ['quantity formula cannot be rolled']);
   const divided = await new Roll('1d4 / @x').evaluate();
   assert.equal(Number.isFinite(divided.total), false, 'and the async total is left as computed');
+});
+
+test('3013: labRollPending holds every evaluate pending, leaking no timer, and nothing else', async () => {
+  const timers = () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  const Roll = makeRoll();
+  const free = await new Roll('1d20').evaluate();
+  assert.ok(Number.isFinite(free.total), 'with the flag off, a roll settles');
+
+  const held = makeRoll();
+  const before = timers();
+  holdLabRollEvaluation(held);
+  let settled = false;
+  new held('1d20').evaluate().then(() => {
+    settled = true;
+  });
+  for (let index = 0; index < 10; index += 1) await turn();
+  assert.equal(settled, false, 'the roll stays pending');
+  assert.equal(timers(), before, 'and holds no timer');
+  assert.equal(new held('1d6 + 2').evaluateSync({ maximize: true }).total, 8);
+  assert.equal(held.validate('1d20 + 2'), true);
+  assert.equal(
+    held.replaceFormulaData('@x + 1', { x: 2 }),
+    STATICS.replaceFormulaData('@x + 1', { x: 2 })
+  );
+  assert.ok(
+    Number.isFinite((await new Roll('1d20').evaluate()).total),
+    'another Roll is untouched'
+  );
 });

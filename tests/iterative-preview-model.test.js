@@ -494,17 +494,22 @@ describe('the cards', () => {
       'Increment Heat by 1 · when 1 condition holds',
       'a refused tier reads its effects'
     );
+    const empty = { sys: system({ ...library(), actions: [] }) };
     const none = preview(
-      oneStep((json) => (json.iterative.step.actions = { mode: 'only', actionIds: [] }))
+      oneStep((json) => (json.iterative.step.actions = { mode: 'all', actionIds: [] })),
+      empty
     );
+    assert.equal(none.model(none.dryRun).start.disabled, false, 'nothing blocks the start');
     const blank = none.model(startDryRunStep(none.dryRun));
     assert.deepEqual(
       [blank.cards, blank.noActions],
       [[], 'This recipe allows no actions, so it can’t be worked.']
     );
     const multi = preview(
-      twoSteps((json) => (json.steps[0].iterative.actions = { mode: 'only', actionIds: [] }))
+      twoSteps((json) => (json.steps[0].iterative.actions = { mode: 'all', actionIds: [] })),
+      { sys: { ...empty.sys, features: { multiStepRecipes: true } } }
     );
+    assert.equal(multi.model(multi.dryRun).start.disabled, false, 'nothing blocks step 1');
     assert.equal(
       multi.model(startDryRunStep(multi.dryRun)).noActions,
       'This step allows no actions, so it can’t be worked.'

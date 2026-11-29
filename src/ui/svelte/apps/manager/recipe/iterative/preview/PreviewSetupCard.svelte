@@ -96,7 +96,8 @@
     min-width: 0;
   }
   .iterative-preview-setup-picker {
-    justify-self: start;
+    align-self: flex-start;
+    max-width: 100%;
     min-width: 0;
   }
   .iterative-preview-setup-check {

@@ -419,9 +419,34 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
 
 /** Issue 3013's reachable-state matrix, one case per row, written out by hand. */
 const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
-  ['ready', 'single', 'blocked', 'no-actor', 'start-refused', 'character', 'mid-run'].map(
-    (row) => `manager-recipe-edit-iterative-preview-${row}`
-  )
+  [
+    'ready',
+    'single',
+    'blocked',
+    'no-actor',
+    'start-refused',
+    'character',
+    'mid-run',
+    'running',
+    'cards',
+    'no-actions',
+    'no-check',
+    'result',
+    'rolled',
+    'choose',
+    'many-tiers',
+    'busy',
+    'refusal',
+    'sessions',
+    'step-done',
+    'next-ready',
+    'finished',
+    'failed',
+    'reset',
+    'focus',
+    'long-names',
+    'narrow',
+  ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
 
@@ -563,6 +588,13 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   noLibrary: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: [] },
   preview: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewNoCheck: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },
+  previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewLongNames: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: [...PREVIEW_ACTIONS, 'longName'],
+  },
 });
 
 test('each iterative recipe state authors the Ironworks recipes once, by id', () => {

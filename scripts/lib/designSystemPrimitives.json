@@ -244,6 +244,39 @@
       ]
     },
     {
+      "path": "src/ui/svelte/apps/journal/iterative/ActionCard.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "One Crafting Action as a card `ListRow` whose press takes one Iterative Attempt: its name, check, note, costs and hazards, and the recipe Preview's effect line.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/apps/journal/iterative/SessionsTable.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "An iterative step's Iterative Attempts, newest first, five a page, in a `DataTable` with a compacted footer.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "One Iterative Attempt's check, paid and changed ledger, drawn as a `Notice`'s evidence.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/EditorTabs.svelte",
       "library": "<TabBar>",
       "status": "shipped",
