@@ -117,11 +117,11 @@ function intoRunsRow(runCount, text) {
     runCount === 1
       ? text(
           'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.RunsIntoTextOne',
-          "It can't continue under Iterative."
+          'It can’t continue under Iterative.'
         )
       : text(
           'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.RunsIntoTextMany',
-          "They can't continue under Iterative."
+          'They can’t continue under Iterative.'
         )
   );
 }
@@ -173,7 +173,7 @@ function intoRows(summary, mode, runCount, text) {
           );
     const detail = text(
       'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.NeedsSetupText',
-      "A recipe can't be crafted until it has counters and each step has a success rule."
+      'A recipe can’t be crafted until it has counters and each step has a success rule.'
     );
     rows.push(row('needsSetup', 'warning', 'fa-flag', head, detail));
   }
@@ -271,11 +271,11 @@ function outRunsRow(runCount, text) {
     runCount === 1
       ? text(
           'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.RunsOutTextOne',
-          "It can't continue under another mode."
+          'It can’t continue under another mode.'
         )
       : text(
           'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.RunsOutTextMany',
-          "They can't continue under another mode."
+          'They can’t continue under another mode.'
         )
   );
 }
@@ -312,7 +312,7 @@ function outRows(summary, mode, runCount, text) {
       'fa-box-archive',
       text(
         'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.StepFieldsHead',
-        "Each step's counters, end rules and routes kept, unused."
+        'Each step’s counters, end rules and routes kept, unused.'
       ),
       fill(
         text(
@@ -358,7 +358,7 @@ export function modeChangeWarning({ summary, fromMode, toMode, systemName, runCo
   const bodies = {
     into: text(
       'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IntoBody',
-      "Fabricate doesn't guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them."
+      'Fabricate doesn’t guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them.'
     ),
     out: text(
       'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.OutBody',

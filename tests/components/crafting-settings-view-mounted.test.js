@@ -14,9 +14,11 @@ import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { componentAstOf } from '../helpers/parsedSource.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const SECTION_PATH = 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte';
 const ROUTE_MODEL = 'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
 
 const harness = createMountedComponentHarness({
@@ -204,7 +206,66 @@ async function press(root, value) {
   await flushRender();
 }
 
+/** A selector as written, for the one-class and class-child shapes the section's rules take. */
+function selectorText(complex) {
+  return complex.children
+    .map(({ combinator, selectors }) => {
+      const compound = selectors
+        .map((part) => (part.type === 'ClassSelector' ? `.${part.name}` : part.name))
+        .join('');
+      return combinator ? `${combinator.name} ${compound}` : compound;
+    })
+    .join(' ');
+}
+
+/** The section's scoped `<style>` rule for one selector, as a property to value map. */
+function sectionRule(selector) {
+  const rule = componentAstOf(SECTION_PATH).css.children.find(
+    (node) =>
+      node.type === 'Rule' &&
+      node.prelude.children.length === 1 &&
+      selectorText(node.prelude.children[0]) === selector
+  );
+  assert.ok(rule, `the section's style block declares \`${selector}\``);
+  return Object.fromEntries(
+    rule.block.children.filter((c) => c.type === 'Declaration').map((c) => [c.property, c.value])
+  );
+}
+
 describe('CraftingSettingsView (mounted)', () => {
+  describe('the section type', () => {
+    it('sets the heading in the serif at 14px, the glyph secondary at 12px and the intro at 11px', () => {
+      const title = sectionRule('.crafting-settings-section-title');
+      assert.equal(title['font-family'], 'var(--fab-font-serif)');
+      assert.equal(title['font-size'], '0.875rem');
+      const glyph = sectionRule('.crafting-settings-section-head > i');
+      assert.equal(glyph.color, 'var(--fab-text-secondary)');
+      assert.equal(glyph['font-size'], '0.75rem');
+      const intro = sectionRule('.crafting-settings-section-intro');
+      assert.equal(intro['font-size'], '0.6875rem');
+      assert.equal(intro['line-height'], '1.5');
+      assert.equal(sectionRule('.crafting-settings-section-heading').gap, 'var(--fab-space-1)');
+    });
+
+    it('wraps each heading and its intro in one box, apart from the section controls', async () => {
+      const { root } = await mountSettings({});
+      const sections = [...root.querySelectorAll('.crafting-settings-section')];
+      assert.ok(sections.length > 0);
+      for (const one of sections) {
+        const box = one.querySelector(':scope > .crafting-settings-section-heading');
+        assert.ok(box, 'the heading box is a direct child of the section');
+        assert.ok(box.querySelector(':scope > .crafting-settings-section-head h3'));
+      }
+      const resolution = root.querySelector('[data-crafting-resolution-section]');
+      assert.ok(
+        resolution.querySelector(
+          ':scope > .crafting-settings-section-heading > .crafting-settings-section-intro'
+        ),
+        'the intro sits in the heading box'
+      );
+    });
+  });
+
   describe('the resolution cards', () => {
     it('offers the six modes, Iterative last, Current on the saved card only, and no aside', async () => {
       const { root } = await mountSettings();
@@ -232,7 +293,7 @@ describe('CraftingSettingsView (mounted)', () => {
             ':scope [data-crafting-resolution-section] .crafting-settings-section-intro'
           )
           .textContent.trim(),
-        "Set once for the whole system. Every recipe in Mythwright resolves this way; recipes and steps can't override it."
+        'Set once for the whole system. Every recipe in Mythwright resolves this way; recipes and steps can’t override it.'
       );
       assert.ok(
         !root.querySelector(':scope [data-crafting-resolution-mode] .manager-resolution-mode-note'),
@@ -678,7 +739,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(named.textContent.trim(), 'Crafting check');
       assert.equal(
         section(root).querySelector('.crafting-settings-section-intro').textContent.trim(),
-        "One check for the whole system. Each action either rolls it or doesn't."
+        'One check for the whole system. Each action either rolls it or doesn’t.'
       );
     });
 
@@ -756,7 +817,7 @@ describe('CraftingSettingsView (mounted)', () => {
       'iterative',
     ];
     const LOCKED =
-      "Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can't have steps.";
+      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.';
     const PLAIN = 'Recipes can split work into steps, each with its own inputs and results.';
     const switchOf = (root, key) => root.querySelector(`[data-crafting-feature-${key}]`);
     const subOf = (root, key) =>
@@ -888,7 +949,7 @@ describe('CraftingSettingsView (mounted)', () => {
       );
       assert.equal(
         await sub('iterative'),
-        "3 recipes keep their steps but can't be started until this is turned back on.",
+        '3 recipes keep their steps but can’t be started until this is turned back on.',
         'a one-step recipe counts in Iterative'
       );
       assert.equal(
@@ -897,7 +958,7 @@ describe('CraftingSettingsView (mounted)', () => {
       );
       assert.equal(
         await sub('iterative', recipes.slice(0, 1)),
-        "1 recipe keeps its steps but can't be started until this is turned back on."
+        '1 recipe keeps its steps but can’t be started until this is turned back on.'
       );
       assert.equal(await sub('simple', recipes.slice(0, 1)), PLAIN, 'one step is one step');
       // A projected row: its lazy detail-tier `steps` throws if read; the summary count serves.

@@ -45,7 +45,7 @@ export const SYSTEM_FEATURE_DEFINITIONS = Object.freeze([
     // The sub-line both surfaces draw while the saved mode is `alchemy` (`isMultiStepLocked`).
     lockedHintKey: 'FABRICATE.Admin.Manager.Feature.MultiStepRecipesLocked',
     lockedHintFallback:
-      "Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can't have steps.",
+      'Locked off. Alchemy matches the ingredients of a single attempt to its outcome, so its recipes can’t have steps.',
   },
   {
     systemKey: 'propertyMacros',

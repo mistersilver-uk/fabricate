@@ -178,7 +178,7 @@ describe('confirmDiscardDirtyResolutionModeDraft', () => {
     assert.deepEqual(calls.discard, [
       [
         'FABRICATE.Admin.Manager.Crafting.Settings.DiscardDirtyContent',
-        "The switch to {mode} isn't saved. Save it and continue, or discard it?",
+        'The switch to {mode} isn’t saved. Save it and continue, or discard it?',
         { mode: 'Iterative' },
       ],
     ]);
@@ -208,7 +208,7 @@ describe('the store discard prompt for a staged mode switch', () => {
       assert.equal(shown.length, 1);
       assert.equal(
         shown[0].content,
-        "<p>The switch to Iterative isn't saved. Save it and continue, or discard it?</p>"
+        '<p>The switch to Iterative isn’t saved. Save it and continue, or discard it?</p>'
       );
       assert.deepEqual(
         shown[0].choices.map((choice) => choice.action),

@@ -172,7 +172,7 @@
           intro={fill(
             text(
               'FABRICATE.Admin.Manager.Crafting.Settings.ResolutionIntro',
-              "Set once for the whole system. Every recipe in {system} resolves this way; recipes and steps can't override it."
+              'Set once for the whole system. Every recipe in {system} resolves this way; recipes and steps can’t override it.'
             ),
             { system: selectedSystem.name ?? '' }
           )}
@@ -230,7 +230,6 @@
 
         <CraftingSettingsSection
           icon="fas fa-recycle"
-          compact
           title={text(
             'FABRICATE.Admin.SystemSettings.SalvageResolutionMode',
             'Salvage resolution mode'
