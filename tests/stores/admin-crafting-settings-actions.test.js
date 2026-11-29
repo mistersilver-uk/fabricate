@@ -1,6 +1,7 @@
 /**
  * The resolution-mode surface Crafting Settings reads: `setResolutionMode`'s outcomes and refresh
- * rule, the `previewResolutionModeChange` dry run, and the staged switch's route-exit prompt.
+ * rule with no dialog, the `previewResolutionModeChange` dry run, and the staged switch's route-exit
+ * prompt.
  */
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
@@ -24,12 +25,7 @@ const RECIPES = [{ id: 'r1', name: 'Blade', craftingSystemId: 'sys1', ingredient
 const FOREIGN = { id: 'r9', name: 'Foreign', craftingSystemId: 'other', ingredientSets: [] };
 
 /** The actions over one `fromMode` system, counting every confirm, write, refresh and error. */
-function harness({
-  fromMode = 'simple',
-  confirm = true,
-  update = async () => {},
-  systemId = 'sys1',
-} = {}) {
+function harness({ fromMode = 'simple', update = async () => {}, systemId = 'sys1' } = {}) {
   const calls = { confirm: 0, update: [], refresh: 0, errors: [], discard: [] };
   const system = { id: 'sys1', name: 'Forge', resolutionMode: fromMode, features: {} };
   const services = {
@@ -50,7 +46,7 @@ function harness({
     localize: () => '',
     confirmDialog: async () => {
       calls.confirm += 1;
-      return confirm;
+      return false;
     },
     notify: {
       error: (message) => {
@@ -80,21 +76,18 @@ const refusalOf = (count, direction) =>
   });
 
 describe('setResolutionMode', () => {
-  it('writes and refreshes nothing for the saved mode, an unknown token or a declined confirm', async () => {
+  it('writes and refreshes nothing for the saved mode or an unknown token', async () => {
     const saved = harness({ fromMode: 'iterative' });
     assert.equal(await saved.actions.setResolutionMode('iterative'), true);
     const unknown = harness();
     assert.equal(await unknown.actions.setResolutionMode('bogus'), false);
-    const declined = harness({ confirm: false });
-    assert.equal(await declined.actions.setResolutionMode('iterative'), false);
-    for (const [label, { calls }, confirms] of [
-      ['saved', saved, 0],
-      ['unknown', unknown, 0],
-      ['declined', declined, 1],
+    for (const [label, { calls }] of [
+      ['saved', saved],
+      ['unknown', unknown],
     ]) {
       assert.deepEqual(
         [calls.confirm, calls.update.length, calls.refresh, calls.errors.length],
-        [confirms, 0, 0, 0],
+        [0, 0, 0, 0],
         label
       );
     }
@@ -129,6 +122,7 @@ describe('setResolutionMode', () => {
       assert.deepEqual(calls.errors, [sentence]);
       assert.equal(calls.refresh, 1);
       assert.deepEqual(calls.update, [['sys1', { resolutionMode: toMode }]]);
+      assert.equal(calls.confirm, 0, 'no dialog opens');
     });
   }
 
@@ -144,12 +138,12 @@ describe('setResolutionMode', () => {
     assert.equal(calls.refresh, 1, 'the landed system write is republished');
   });
 
-  it('answers true after one write and one refresh on success', async () => {
+  it('answers true after one write and one refresh on success, opening no dialog', async () => {
     const { actions, calls } = harness();
     assert.equal(await actions.setResolutionMode('iterative'), true);
     assert.deepEqual(
       [calls.confirm, calls.update, calls.refresh, calls.errors],
-      [1, [['sys1', { resolutionMode: 'iterative' }]], 1, []]
+      [0, [['sys1', { resolutionMode: 'iterative' }]], 1, []]
     );
   });
 });

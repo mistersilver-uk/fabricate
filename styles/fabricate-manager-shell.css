@@ -206,7 +206,7 @@
 }
 
 /* The ghost's RESTING border is the difference that matters: the base `.is-ghost` is borderless until hover, while the tool studio's Back button keeps a border so it reads as a button before the pointer arrives (§F6) (issue 1118). */
-.fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled) {
+.fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, .is-unavailable) {
   border-color: var(--fab-border);
   color: var(--fab-text-muted);
   background: transparent;
@@ -236,7 +236,7 @@
 }
 
 /* Paint only, and qualified: see the invariant at `.fabricate-button:disabled` below. */
-.fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled) {
+.fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable) {
   border-color: var(--fab-border-strong);
   color: var(--fab-text-muted);
   background: transparent;

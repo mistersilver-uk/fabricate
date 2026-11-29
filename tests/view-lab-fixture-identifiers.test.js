@@ -390,6 +390,9 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-validation-chain',
   'manager-recipe-edit-iterative-narrow',
   'manager-iterative-action-edit-in-progress',
+  'manager-crafting-settings-iterative-switch-out-deletes',
+  'manager-crafting-settings-iterative-blocked',
+  'manager-crafting-settings-iterative-narrow',
 ]);
 
 test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {

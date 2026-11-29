@@ -31,7 +31,6 @@ import {
   resolveActiveGatheringCheckFormula,
   resolveActiveSalvageCheckFormula,
 } from '../../../systems/checkModifierResolver.js';
-import { craftingEffect } from '../apps/manager/crafting/craftingVisibility.js';
 import {
   TOOL_BREAKAGE_AUTHORITIES,
   resolveToolBreakageAuthority,
@@ -398,9 +397,8 @@ export function buildSelectedSystemViewData(
   const showRecipeVisibilityKnowledgeOptions = listMode === 'knowledge';
   const showRecipeVisibilityPlayerNote = listMode === 'player';
 
-  // Flat system-level visibility strategy (issue 511, PR-B). `visibilityMode`
-  // gates the whole Crafting surface; `craftingEffect` is the matrix contract
-  // consumed by the Settings effect panel and nav gating alike.
+  // Flat system-level visibility strategy (issue 511, PR-B). `visibilityMode` gates the whole
+  // Crafting surface through the `craftingEffect` matrix.
   const visibilityMode = selectedSystem.visibilityMode || 'knowledge';
 
   return {
@@ -411,7 +409,6 @@ export function buildSelectedSystemViewData(
     resolutionMode: selectedSystem.resolutionMode || 'simple',
     ...(selectedSystem.iterative && { iterative: selectedSystem.iterative }),
     visibilityMode,
-    craftingEffect: craftingEffect(visibilityMode),
 
     features: {
       recipeCategories: true,

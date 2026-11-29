@@ -266,7 +266,7 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     );
     assert.match(
       globalCss,
-      /\.fabricate-button\.fabricate-button\.is-primary:not\(:disabled\) \{[^}]*background: var\(--fab-success\);/,
+      /\.fabricate-button\.fabricate-button\.is-primary:not\(:disabled, \.is-unavailable\) \{[^}]*background: var\(--fab-success\);/,
       'with the primary in the SUCCESS family'
     );
     // The quiet verb stays unfilled (issue 1372, maintainer parity round 6): Copy is `ghost`,
@@ -274,11 +274,11 @@ describe('essence studio prototype fidelity (issue 1036)', () => {
     // edge, so it wears the family's resting fill like every other manager danger verb.
     assert.match(
       globalCss,
-      /\.fabricate-button\.fabricate-button\.fabricate-button\.is-ghost:not\(:disabled\) \{[^}]*background: transparent;/,
+      /\.fabricate-button\.fabricate-button\.fabricate-button\.is-ghost:not\(:disabled, \.is-unavailable\) \{[^}]*background: transparent;/,
       'the ghost verb sits ON the pane, bounded by --fab-border'
     );
     const danger =
-      /\.fabricate-button\.fabricate-button\.is-danger:not\(:disabled\),\s*\.fabricate-icon-button\.fabricate-icon-button\.is-danger:not\(:disabled\) \{([^}]*)\}/.exec(
+      /\.fabricate-button\.fabricate-button\.is-danger:not\(:disabled, \.is-unavailable\),\s*\.fabricate-icon-button\.fabricate-icon-button\.is-danger:not\(:disabled\) \{([^}]*)\}/.exec(
         globalCss
       );
     assert.ok(danger, 'the danger role still has its resting rule');

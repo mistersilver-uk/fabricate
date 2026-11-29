@@ -4,6 +4,7 @@ import { after, describe } from 'node:test';
 import { registerBulkCases } from './manager-bulk-mounted.js';
 import { registerChecksCases } from './manager-checks-mounted.js';
 import { registerComponentsCases } from './manager-components-mounted.js';
+import { registerCraftingSettingsCases } from './manager-crafting-settings-mounted.js';
 import { registerDowntimeCases } from './manager-downtime-mounted.js';
 import { registerEnvironmentsCases } from './manager-environments-mounted.js';
 import { registerEssencesCases } from './manager-essences-mounted.js';
@@ -36,6 +37,7 @@ describe('CraftingSystemManager mounted behavior', () => {
   registerTagsCases();
   registerBulkCases();
   registerIterativeCases();
+  registerCraftingSettingsCases();
 
   // Registered last so it runs after every module's own `afterEach`, and once.
   after(disposeManagerSuite);

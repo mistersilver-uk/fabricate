@@ -526,6 +526,7 @@ const BUTTON = Object.freeze({
     'is-urgent-action',
     'is-confirm-action',
     'is-pressed',
+    'is-unavailable',
     'is-full-width',
     'is-size-24',
     'is-size-26',
@@ -584,14 +585,14 @@ const unsafeChipSelectors = (file, css) =>
     .filter(({ safe }) => !safe)
     .map(({ selector }) => selector);
 
-/** The 43 sheet rules that draw a published button, none with a compound above its root. */
+/** The 46 sheet rules that draw a published button, none with a compound above its root. */
 const BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button',
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-primary',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled)',
+  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-ghost:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed',
-  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled)',
+  'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-dashed:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-shell.css: .fabricate-button.fabricate-button.fabricate-button.is-full-width',
   'styles/fabricate-manager-tool-library-knowledge-components.css: .fabricate-button.fabricate-button.fabricate-button.is-size-38',
@@ -601,34 +602,37 @@ const BUTTON_FAMILY_RULES = Object.freeze([
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-unavailable',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button:focus-visible',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled)',
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, .is-unavailable)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-primary:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-danger:not(:disabled, [aria-disabled='true']):hover",
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-warning-action:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button i',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button[aria-busy='true']:not(:disabled)",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-info-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-confirm-action:not(:disabled, [aria-disabled='true']):hover",
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
   // The forced-colours block repaints the same three in the reader's palette, and names the ring
   // of a pressed or urgent button CanvasText.
-  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled)',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, .is-unavailable)',
   "styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:not(:disabled, [aria-disabled='true']):hover",
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:disabled',
+  'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed.is-unavailable',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.fabricate-button.fabricate-button.is-pressed:focus-visible',
   'styles/fabricate-manager-rail-gathering.css: .fabricate-button.fabricate-button.is-urgent-action:focus-visible',
 ]);
@@ -3758,7 +3762,7 @@ const writtenOf = (census) => census.map(({ written }) => written).sort(byName);
 const reachingOf = (census) => census.filter(({ safe }) => !safe);
 
 describe('the module sheet and every component style against the published Button', () => {
-  it('reaches a published button through 45 selectors: 43 that draw it, one it cannot match and one data-hook rule', () => {
+  it('reaches a published button through 48 selectors: 46 that draw it, one it cannot match and one data-hook rule', () => {
     const census = shippedCensus(BUTTON, 'Button');
     assert.deepEqual(
       writtenOf(reachingOf(census)),

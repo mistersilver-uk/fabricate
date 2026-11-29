@@ -1417,7 +1417,7 @@ test('the armed danger button paints a solid danger fill with its own readable f
 
   assert.match(
     css,
-    /^\.fabricate-button\.is-danger\.is-armed:not\(:disabled\) \{/m,
+    /^\.fabricate-button\.is-danger\.is-armed:not\(:disabled, \.is-unavailable\) \{/m,
     'the armed fill paints only an enabled control, at the specificity the row actions out-rank'
   );
   assert.doesNotMatch(

@@ -17,28 +17,24 @@ const EFFECTS = {
     showBooksScrolls: false,
     showLimitedUse: false,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryGlobal',
   },
   restricted: {
     showAccess: true,
     showBooksScrolls: false,
     showLimitedUse: false,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryRestricted',
   },
   item: {
     showAccess: false,
     showBooksScrolls: true,
     showLimitedUse: true,
     showLearningLimits: false,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryItem',
   },
   knowledge: {
     showAccess: false,
     showBooksScrolls: true,
     showLimitedUse: false,
     showLearningLimits: true,
-    summaryKey: 'FABRICATE.Admin.Manager.Crafting.Effect.SummaryKnowledge',
   },
 };
 

@@ -37,7 +37,7 @@ export function withoutComments(source) {
 }
 
 const CHAINED_MANAGER_BUTTON = String.raw`\.fabricate-button(?:\.fabricate-button)*`;
-const OPTIONAL_ENABLED_STATE = String.raw`(?::not\(:disabled\))?`;
+const OPTIONAL_ENABLED_STATE = String.raw`(?::not\(:disabled(?:, \.is-unavailable)?\))?`;
 
 function selectorPattern(selector) {
   return selector

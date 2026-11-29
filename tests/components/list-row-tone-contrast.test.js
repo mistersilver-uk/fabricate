@@ -38,7 +38,8 @@ const CHIP_TONES = Object.freeze([
   'neutral',
   'accent',
 ]);
-const ACCENT_ACTION = '.fabricate-button.fabricate-button.is-accent-action:not(:disabled)';
+const ACCENT_ACTION =
+  '.fabricate-button.fabricate-button.is-accent-action:not(:disabled, .is-unavailable)';
 const ACCENT_ACTION_HOVER =
   ".fabricate-button.fabricate-button.is-accent-action:not(:disabled, [aria-disabled='true']):hover";
 const toneRule = (tone) => `.fabricate-list-row.is-${tone}`;

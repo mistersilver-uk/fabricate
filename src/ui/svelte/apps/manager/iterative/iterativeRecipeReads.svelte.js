@@ -14,8 +14,13 @@ import {
   iterativeStatusPill,
 } from './iterativeRecipeIssues.js';
 
-/** The routes whose editors state how many workpieces are in progress. */
-const RUN_ROUTES = Object.freeze(['recipe-edit', 'iterative-action-edit']);
+/**
+ * The routes that state how many runs are in progress. Crafting Settings reads the counts in every
+ * mode, because a switch into `iterative` is refused while any run is active.
+ */
+const RUN_ROUTES = Object.freeze(['recipe-edit', 'iterative-action-edit', 'crafting-settings']);
+const watchedRoute = (view, iterativeSystem) =>
+  RUN_ROUTES.includes(view) && (view === 'crafting-settings' || iterativeSystem);
 
 /**
  * @param {object} seams
@@ -44,9 +49,9 @@ export function createIterativeRecipeReads({ section, selectedSystem, currentVie
     return iterativeRecipeIssues(evaluateIterativeReadiness(system, [recipe]), recipe, system);
   }
 
-  /** Watches the store's run memo while `view` is an editor route; the teardown stops the watch. */
+  /** Watches the store's run memo while `view` is a run route; the teardown stops the watch. */
   function watchRuns(view) {
-    section()?.watchActiveRuns?.(iterativeSystem && RUN_ROUTES.includes(view));
+    section()?.watchActiveRuns?.(watchedRoute(view, iterativeSystem));
     return () => section()?.watchActiveRuns?.(false);
   }
 

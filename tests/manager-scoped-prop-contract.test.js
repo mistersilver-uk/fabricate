@@ -138,6 +138,8 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   './component/salvageDcPresets.js',
   './components/ComponentBrowserInspector.svelte',
   './components/ComponentBulkEditPanel.svelte',
+  // Crafting Settings' route model: its staged resolution mode, warning, Save and exit guard.
+  './crafting-settings/craftingSettingsRoute.svelte.js',
   './crafting/craftingNav.js',
   './crafting/craftingVisibility.js',
   './downtime/WorldDowntimeExtensionHost.svelte',

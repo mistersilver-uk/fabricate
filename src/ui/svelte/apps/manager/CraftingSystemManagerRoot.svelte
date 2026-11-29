@@ -83,7 +83,7 @@
   // The three component-scope sentences this shell owns (issue 1371, parity round 4): the two
   // header subtitles it renders, and the salvage-mode label all three of them name.
   import { componentRulesSubtitle } from './scoped/componentScoped.js';
-  import { salvageResolutionModeOptions } from './resolutionModeOptions.js';
+  import { resolutionModeLabel as modeLabelOf, salvageModeLabel } from './resolutionModeOptions.js';
   import ComponentBulkEditPanel from './components/ComponentBulkEditPanel.svelte';
   import BooksScrollsView from './BooksScrollsView.svelte';
   import KnowledgeView from './KnowledgeView.svelte';
@@ -116,6 +116,7 @@
   import { createGatheringRouteModel } from './gatheringRouteModel.svelte.js';
   import IterativeLibraryRoute from './iterative/IterativeLibraryRoute.svelte';
   import { createIterativeRouteModel } from './iterative/iterativeRouteModel.svelte.js';
+  import { createCraftingSettingsRoute } from './crafting-settings/craftingSettingsRoute.svelte.js';
   import { inspectorLabel } from './inspectorLabel.js';
   import { createOverviewDeepLinks } from './systemOverviewDeepLinks.js';
   import { createGatheringDraftHandlers } from './gatheringDraftHandlers.svelte.js';
@@ -135,10 +136,7 @@
   } from './gatheringDisplay.js';
   import RecipeEditView from './RecipeEditView.svelte';
   import { createRecipeStepHandlers } from './recipe/recipeStepHandlers.js';
-  import {
-    recipeEditSubtitle as composeRecipeEditSubtitle,
-    resolutionModeLabel as modeLabelOf,
-  } from './recipe/recipeEditSubtitle.js';
+  import { recipeEditSubtitle as composeRecipeEditSubtitle } from './recipe/recipeEditSubtitle.js';
   import { craftingEffect } from './crafting/craftingVisibility.js';
   import { isLearnedKnowledgeObservable } from '../../../../systems/learnedKnowledgeObservability.js';
   import SystemBrowserInspector from './SystemBrowserInspector.svelte';
@@ -428,6 +426,14 @@
     services: () => services,
     text,
   });
+  const craftingSettingsRoute = createCraftingSettingsRoute({
+    store: () => store,
+    selectedSystem: () => selectedSystem,
+    currentView: () => currentView,
+    viewState: () => $viewState,
+    setView,
+    text,
+  });
   // The gathering workspace's tab, selections, drafts and library (issue 1721).
   const gathering = createGatheringRouteModel({
     store: () => store,
@@ -578,15 +584,8 @@
   // Salvage feature gate + the inputs the per-component salvage editor needs.
   const componentSalvageEnabled = $derived(selectedSystem?.features?.salvage === true);
 
-  // ── THE SYSTEM'S SALVAGE MODE, AS A LABEL, FOR THE THREE COMPONENT SURFACES THAT STATE IT ── The
-  // list's header subtitle.
   const componentSalvageModeLabel = $derived(
-    (() => {
-      const option = salvageResolutionModeOptions.find(
-        (candidate) => candidate.value === (selectedSystem?.salvageResolutionMode || 'simple')
-      );
-      return option ? text(option.labelKey, option.fallback) : '';
-    })()
+    salvageModeLabel(selectedSystem?.salvageResolutionMode, text)
   );
 
   // The world projection's entry for the SELECTED row, and that entry's row for THIS system.
@@ -2296,6 +2295,7 @@
         return false;
       },
     },
+    'crafting-settings': craftingSettingsRoute.exitGuard,
     'system-edit': {
       active: () => activeView === 'system-edit',
       isDirty: () => systemDetailsDirty === true,
@@ -4734,12 +4734,7 @@
         onDeleteStep={stepHandlers.handleDeleteStep}
       />
     {:else if currentView === 'crafting-settings' && selectedSystem}
-      <CraftingSettingsView
-        {selectedSystem}
-        onSetResolutionMode={(nextMode) => store.setResolutionMode?.(nextMode)}
-        onSetSalvageResolutionMode={(nextMode) => store.setSalvageResolutionMode?.(nextMode)}
-        onSetVisibilityMode={(m) => store.setVisibilityMode?.(m)}
-      />
+      <CraftingSettingsView {selectedSystem} settings={craftingSettingsRoute} />
     {:else if currentView === 'access' && selectedSystem}
       <AccessTabView
         recipes={$viewState.recipes || []}

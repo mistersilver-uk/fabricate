@@ -1112,7 +1112,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 ### Iterative Mode Availability
 
 - `RESOLUTION_MODES` (`src/systems/resolutionModeAvailability.js`) lists the six modes the normalizer accepts, and the admin store, `createSystem` and `updateSystem` accept any of them.
-- `resolutionModeOptions.js` omits `iterative`, so neither System Settings nor Crafting Settings offers it yet.
+- Crafting Settings offers all six (`resolutionModeOptions.js`, `iterative` last), so a GM may select any.
 - The admin store refuses, writing nothing, a token that is neither a mode nor a legacy alias (`modeChangeRefusal`); a legacy alias keeps today's path, and re-selecting the saved mode is a no-op that succeeds.
 - `updateSystem` refuses a change into or out of `iterative` while the system has an active crafting run.
 - The versioned run start and the step start run for a recipe in an `iterative` system.

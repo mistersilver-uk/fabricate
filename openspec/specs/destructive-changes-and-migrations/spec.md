@@ -18,14 +18,21 @@ Define destructive operations, required confirmations, clean-up behaviour, and m
 
 A resolution-mode change is **migration-first**, not delete-all.
 A change into or out of `iterative` is refused, with nothing written, while the system has an active crafting run: `CraftingSystemManager.updateSystem` throws an `Error` with `reason: 'modeChangeRunsActive'`, `count` and `direction`, and the admin store notifies its message.
+While runs are active, Crafting Settings states the block on each card it refuses and in the warning, and disables Save.
 The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
-   The confirmation reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
-   When no recipe will be deleted the confirmation must not mention deletion.
-   When a surviving recipe loses part of its shape, the confirmation names what is lost: each ingredient set after the first, with its recipe, when collapsed into `alchemy`, and each recipe whose reserved failure result set is dropped when moved into `progressive`; it mentions neither when there is none.
+   On Crafting Settings, pressing a mode stages it and shows a warning under the option cards, and nothing is written until the GM presses its Save button, "Switch to {mode}".
+   "Keep {current mode}", pressing the saved mode, or Discard in the route-exit prompt discards the selection, and leaving the page with one asks to save, discard or stay.
+   The warning reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
+   When no recipe will be deleted the warning must not mention deletion.
+   When a surviving recipe loses part of its shape, the warning names what is lost: each ingredient set after the first, with its recipe and step, when collapsed into `alchemy` or `iterative`, and each recipe whose reserved failure result set is dropped when moved into `progressive`.
+   It mentions neither when there is none.
+   Into `iterative` it reports the recipes kept, how many are marked Needs iterative setup, each step's dropped ingredient sets and how many outcome-tier assignments are kept unused.
+   Into `alchemy` it reports that Multi-step recipes are turned off.
+   Out of `iterative` it reports the counters and actions kept unused, that each step's counters, end rules and routes are kept unused, how many recipes become Incomplete, the migrate and delete counts, and the workpieces in progress.
 2. Persist the merged system (with its new mode) before migrating recipes, so recipe migration and validation read the new mode.
 3. For each recipe in the system, migrate it to fit the new mode per the migratability matrix in `resolution-modes/spec.md § Mode Invariant` (clear the routed selection, collapse a multi-ingredient-set recipe into alchemy, drop the reserved failure result set when moving into progressive, or carry it verbatim).
    Migrating *into* `alchemy` seeds NO per-recipe provider (retired, issue 554): it clears any `resultSelection` and collapses a multi-INGREDIENT-SET recipe to its first set; the system-level `alchemy.checkMode` is seeded separately (defaults to `none`).

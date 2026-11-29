@@ -33,11 +33,20 @@ const CONFIRM = '.fabricate-button.fabricate-button.is-confirm-action';
 
 /** Each face's label, fill and edge; `transparent` draws the ground beneath it. */
 const FACES = Object.freeze([
-  [`${ACCENT}:not(:disabled)`, ['--fab-accent-text', 'transparent', '--fab-accent']],
+  [
+    `${ACCENT}:not(:disabled, .is-unavailable)`,
+    ['--fab-accent-text', 'transparent', '--fab-accent'],
+  ],
   [`${ACCENT}${HOVER}`, ['--fab-accent-text', '--fab-accent-soft', '--fab-accent']],
-  [`${URGENT}:not(:disabled)`, ['--fab-on-accent', '--fab-accent', '--fab-accent']],
+  [
+    `${URGENT}:not(:disabled, .is-unavailable)`,
+    ['--fab-on-accent', '--fab-accent', '--fab-accent'],
+  ],
   [`${URGENT}${HOVER}`, ['--fab-on-accent', '--fab-accent-hover', '--fab-accent-hover']],
-  [`${CONFIRM}:not(:disabled)`, ['--fab-success-text', 'transparent', '--fab-success-strong']],
+  [
+    `${CONFIRM}:not(:disabled, .is-unavailable)`,
+    ['--fab-success-text', 'transparent', '--fab-success-strong'],
+  ],
   [`${CONFIRM}${HOVER}`, ['--fab-success-text', '--fab-success-soft', '--fab-success-strong']],
 ]);
 

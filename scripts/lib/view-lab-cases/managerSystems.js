@@ -253,7 +253,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
       // `ResolutionModeCard` went at issue 1509; the shim's four call sites render `RadioCardGroup` directly.
-      /^src\/ui\/svelte\/apps\/manager\/(CraftingEffectPanel|ItemPageInspector)\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/ItemPageInspector\.svelte$/,
     ],
   }),
   managerCase({

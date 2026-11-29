@@ -19,6 +19,33 @@ import { chooseSelectOption, choosePageSize, managerCase } from './caseFactories
 // The selection the inspector draws, and the draft whose refused save the notice reports.
 const RECIPE_ITEM_MODEL_PATTERN =
   /^src\/ui\/svelte\/apps\/manager\/recipe-item\/recipeItemModel\.svelte\.js$/;
+const CRAFTING_SETTINGS_STEPS = Object.freeze([
+  'Crafting',
+  { selector: '#manager-crafting-nav-settings' },
+]);
+const CRAFTING_SETTINGS_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/crafting-settings\//,
+]);
+const IRONWORKS = Object.freeze({ system: 'lab-ironworks', iterative: 'populated' });
+
+/** A staged switch on Crafting Settings: the `press`ed mode's card chosen, scrolled to `scrollTo`. */
+const craftingSettingsCase = ({ press, scrollTo = null, query = {}, ...entry }) =>
+  managerCase({
+    reaches: 'beyond',
+    smokeLabels: [],
+    query,
+    steps: [
+      ...CRAFTING_SETTINGS_STEPS,
+      { selector: `[data-crafting-resolution-mode-option="${press}"]` },
+      ...(scrollTo ? [{ selector: scrollTo, scroll: true }] : []),
+    ],
+    expectView: 'crafting-settings',
+    kinds: ['manager', 'crafting-settings'],
+    sourceMatches: CRAFTING_SETTINGS_SOURCES,
+    ...entry,
+  });
+
 /** A library row of the lab's authored Ironworks. */
 const ITERATIVE_ROW = (recipeId) => `.manager-recipe-row[data-recipe-id="${recipeId}"]`;
 /** That row's name, which ellipsizes only when it is longer than its own line. */
@@ -906,10 +933,69 @@ export const CASES = Object.freeze([
     smokeLabels: ['manager-crafting-settings'],
     reaches: 'exact',
     query: {},
-    steps: ['Crafting', { selector: '#manager-crafting-nav-settings' }],
+    steps: CRAFTING_SETTINGS_STEPS,
     expectView: 'crafting-settings',
+    expectSelector: '[data-crafting-resolution-mode-option="iterative"]',
+    expectCenterHit: '[data-crafting-resolution-mode-option="iterative"]',
     kinds: ['manager', 'crafting-settings'],
-    sourceMatches: [/^src\/ui\/svelte\/apps\/manager\/CraftingSettingsView\.svelte$/],
+    sourceMatches: CRAFTING_SETTINGS_SOURCES,
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-in',
+    label: 'Manager — Crafting settings, switching into Iterative',
+    query: { system: 'lab-herbalism' },
+    position: { width: 1280, height: 1000 },
+    press: 'iterative',
+    expectSelector: '[data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]',
+    expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-out',
+    label: 'Manager — Crafting settings, switching out of Iterative',
+    query: IRONWORKS,
+    press: 'simple',
+    expectSelector:
+      '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"].is-success',
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-switch-out-deletes',
+    label: 'Manager — Crafting settings, switching out of Iterative deletes a recipe',
+    query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
+    position: { width: 1280, height: 1000 },
+    press: 'simple',
+    expectSelector: '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply].is-danger',
+    expectCenterHit: '[data-crafting-mode-change-apply]',
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-blocked',
+    label: 'Manager — Crafting settings, switch blocked by workpieces in progress',
+    query: { ...IRONWORKS, iterativeRecipes: 'midRun' },
+    // Tall enough to hold the blocked cards and the warning's Save in one frame.
+    position: { width: 1280, height: 1000 },
+    press: 'simple',
+    expectSelector: '[data-crafting-mode-change-blocked]',
+    expectCenterHit: '[data-crafting-resolution-mode-option="simple"] [data-crafting-mode-blocked]',
+  }),
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-iterative-narrow',
+    label: 'Manager — Crafting settings, blocked switch at 880px',
+    query: { ...IRONWORKS, iterativeRecipes: 'midRun' },
+    position: { width: 880, height: 1000 },
+    press: 'simple',
+    scrollTo: '[data-crafting-mode-change-apply]',
+    expectSelector:
+      '[data-crafting-mode-change="out"] [data-crafting-mode-change-apply][aria-disabled="true"]',
+    expectContained: [
+      {
+        container: '.manager-crafting-settings-main',
+        target: '[data-crafting-resolution-mode-option="iterative"]',
+      },
+      { container: '.manager-crafting-settings-main', target: '[data-crafting-mode-change-apply]' },
+    ],
+    expectCenterHit: [
+      '[data-crafting-resolution-mode-option="iterative"]',
+      '[data-crafting-mode-change-apply]',
+    ],
   }),
   managerCase({
     id: 'manager-recipe-item-overview',

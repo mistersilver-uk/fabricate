@@ -13,6 +13,7 @@
   | `fullWidth` / `size` | boolean / `''` \| `'24'` \| `'26'` \| `'28'` \| `'38'` | `false` / `''` | `is-full-width`, which is not a role because width states something about the CONTAINER rather than about the verb; and the control-height rung, named as a string, where an unrecognised value resolves to `''` rather than an unstyled `is-size-*`. |
   | `icon` | Font Awesome class string | `''` | The leading glyph, drawn as a hidden `<i>` before `children`; empty draws none. `children` stays the required label, because the icon-only form is `IconButton`. |
   | `busy` | boolean | `false` | An action in flight: writes `aria-busy` and `aria-disabled`, never `disabled`, so focus and arm state survive, and swallows the press. `disabled` beside it still renders disabled. |
+  | `unavailable` | boolean | `false` | The readable disabled form: writes `aria-disabled` and `is-unavailable`, never `disabled`, so the control stays focusable and in the tab order, draws the disabled face and swallows the press as `busy` does. The caller states why through `description`. |
   | `pressed` | `true` \| `false` \| absent | `undefined` | A toggle's state: writes `aria-pressed`, and `true` the `is-pressed` face; any other value writes neither (issue 2852). |
   | `ariaLabel` / `tooltip` | pre-localized strings | `''` / `''` | The name that replaces the label, which the published seam holds to containing it, and hint text written as `data-tooltip-text` and opened on keyboard focus as `IconButton`'s is; a blank string writes neither. |
   | `description` | pre-localized string | `''` | The accessible description, drawn hidden inside the button and named after the caller's own `aria-describedby`; held there beside Foundry's open tooltip, and a blank string writes none (issue 2895). |
@@ -83,6 +84,7 @@
     size = '',
     icon = '',
     busy = false,
+    unavailable = false,
     pressed = undefined,
     ariaLabel = '',
     tooltip = '',
@@ -120,6 +122,8 @@
 
   const PRESSED_CLASS = 'is-pressed';
 
+  const UNAVAILABLE_CLASS = 'is-unavailable';
+
   // The `APP_TOOLTIPS` facade, by its registry key (`util/appLocalizer.js`).
   const tooltips = getContext(Symbol.for('fabricate.appTooltips'));
 
@@ -151,6 +155,7 @@
       fullWidth ? FULL_WIDTH_CLASS : '',
       sizeClass,
       pressed === true ? PRESSED_CLASS : '',
+      unavailable === true ? UNAVAILABLE_CLASS : '',
       extraClass,
     ]
       .filter(Boolean)
@@ -197,7 +202,7 @@
 
   function press(event) {
     tip.close();
-    if (busy) event.preventDefault();
+    if (busy || unavailable === true) event.preventDefault();
     else onclick(event);
   }
 
@@ -227,7 +232,7 @@
   {...attributes}
   onclick={press}
   aria-busy={busy ? 'true' : undefined}
-  aria-disabled={busy ? 'true' : undefined}
+  aria-disabled={busy || unavailable === true ? 'true' : undefined}
   aria-pressed={pressedState}
   aria-label={isText(ariaLabel) ? ariaLabel : undefined}
   aria-describedby={describedBy}
