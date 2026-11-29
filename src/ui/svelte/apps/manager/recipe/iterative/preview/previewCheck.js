@@ -4,6 +4,7 @@
  * taken at its band's value. A press is inspected before any runner call.
  */
 import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
+import { routedOutcomeOrder } from '../../../../../../../systems/checkRouting.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
 import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
 import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
@@ -85,6 +86,16 @@ export function chosenCheckSummary(plan, outcomeId) {
 export function choosablePreviewOutcomes(plan) {
   if (!previewCheckUsable(plan)) return [];
   return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
+}
+
+/** The best tier Choose mode offers: last in the check's worst-first ranking; `null` with none. */
+export function bestPreviewOutcome(plan) {
+  const choosable = new Set(choosablePreviewOutcomes(plan).map((tier) => tier.id));
+  const ranked =
+    plan.evaluation?.product === 'count'
+      ? tierBands(plan).map((band) => band.id)
+      : routedOutcomeOrder({ ...plan.args, evaluation: plan.evaluation });
+  return ranked.findLast((id) => choosable.has(id)) ?? null;
 }
 
 /** Rolls the plan through the outcome-preview runner; the raw result is kept for its evidence. */

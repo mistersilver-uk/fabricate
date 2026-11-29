@@ -50,6 +50,8 @@ class PreviewController {
     this.pending = null;
     this.announcement = '';
     this.resetNotice = notice;
+    this.mode = 'roll';
+    this.outcomeId = null;
     const { terms, actor } = this.#inputs;
     const { newSeed, Twister } = this.#seams;
     this.dryRun = createDryRun({ terms, actor, seed: newSeed(), Twister });
@@ -92,7 +94,7 @@ class PreviewController {
   async press(actionId, { mode = 'roll', outcomeId = null, plan = null } = {}) {
     if (!this.dryRun || this.pending) return { dropped: true };
     const startedUnder = this.epoch;
-    this.pending = { actionId, epoch: startedUnder };
+    this.pending = { actionId };
     const { rollCheck } = this.#seams;
     const decided = await decideDryRunCheck(this.dryRun, actionId, {
       mode,

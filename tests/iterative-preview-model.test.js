@@ -456,18 +456,18 @@ describe('the cards', () => {
       ready.cards.map((entry) => [entry.actionId, [entry.note, entry.card.noteTone]])
     );
     assert.deepEqual(notes, {
-      stoke: ['Costs Fuel 1 · No check', 'muted'],
-      hammer: ['No cost · Rolls the check', 'muted'],
-      rest: ['No cost · No check', 'muted'],
-      blast: ['No cost · No check', 'muted'],
-      heave: ['Costs Fuel 5 · No check', 'muted'],
-      grind: ['No cost · No check', 'muted'],
-      warp: ['No cost · No check', 'muted'],
+      stoke: ['No check', 'muted'],
+      hammer: ['Rolls the crafting check', 'muted'],
+      rest: ['No check', 'muted'],
+      blast: ['No check', 'muted'],
+      heave: ['No check', 'muted'],
+      grind: ['No check', 'muted'],
+      warp: ['No check', 'muted'],
       temper: ['Needs Heat ≥ 2', 'muted'],
-      quench: ['Heat 0 is at or above 0: also Heat +1 · No cost · No check', 'danger'],
-      chase: ['No cost · Rolls the check', 'muted'],
-      polish: ['No cost · Rolls the check', 'muted'],
-      flare: ['No cost · Rolls the check', 'muted'],
+      quench: ['Heat 0 is at or above 0: also Heat +1', 'danger'],
+      chase: ['Rolls the crafting check', 'muted'],
+      polish: ['Rolls the crafting check', 'muted'],
+      flare: ['Rolls the crafting check', 'muted'],
     });
     const short = model(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
@@ -608,6 +608,7 @@ describe('the end', () => {
           glyph: '',
           text: '1× Blade',
           amount: '1',
+          quantity: null,
         },
       ],
       next: { label: 'Start step 2' },
@@ -712,7 +713,7 @@ describe('Produced', () => {
         ['currency', 'Gold', '10 Gold', undefined],
         ['knowledge', 'Forge Lore', 'Recipe knowledge', undefined],
         ['component', '1d4× Nail', '1d4', undefined],
-        ['group', 'You choose one of…', 'Blade · Axe', ['1× Blade', '1× Axe']],
+        ['group', 'The crafter chooses one of…', 'Blade · Axe', ['1× Blade', '1× Axe']],
         ['group', 'Up to 2 of these, by roll', 'Nail', ['3× Nail']],
       ]
     );
@@ -774,7 +775,8 @@ describe('the route strip', () => {
     const { dryRun, model } = preview(oneStep(() => {}, { rewards: REWARDS }));
     const ys = model(dryRun).produces.tiers.flatMap((tier) => tier.yields);
     assert.equal(ys.find((item) => item.name === 'Gold').quantity, '10 Gold');
-    assert.equal(ys.find((item) => item.name === 'You choose one of…').detail, '1× Blade · 1× Axe');
+    const group = ys.find((item) => item.name === 'The crafter chooses one of…');
+    assert.deepEqual([group.detail, group.quantity], ['1× Blade · 1× Axe', null], 'members once');
   });
 
   it('draws no tier when nothing is set to be produced', () => {

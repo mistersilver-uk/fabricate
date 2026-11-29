@@ -33,11 +33,6 @@ import { refusingRollDie } from './previewDice.js';
 
 const K = Object.freeze({
   short: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardShort',
-  costs: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCosts',
-  cost: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCost',
-  rolls: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolls',
-  noCost: 'FABRICATE.App.Journal.Iterative.Card.NoCost',
-  noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
   take: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Take',
   takeBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeBusy',
   rolling: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolling',
@@ -48,23 +43,9 @@ const K = Object.freeze({
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
 });
 
-/** A card's sub-line beyond its requirements: its hazard, then its costs, then its check. */
-function workingNote(card, { action, preflight }, ctx) {
-  const { labels, localize } = ctx;
-  const costs = preflight.costs.map((cost) =>
-    localize(K.cost, { counter: labels.counter(cost.counterId), amount: cost.amount })
-  );
-  const segments = [
-    card.note === 'hazard' ? card.noteText : '',
-    costs.length > 0
-      ? localize(K.costs, { costs: commaText(costs, localize) })
-      : localize(K.noCost),
-    localize(action.check === 'roll' ? K.rolls : K.noCheck),
-  ];
-  return {
-    text: segments.filter(Boolean).join(' · '),
-    tone: card.note === 'hazard' ? 'danger' : 'muted',
-  };
+/** A card that can be taken reads C7's own note: its hazard, else whether it rolls the check. */
+function workingNote(card) {
+  return { text: card.noteText ?? '', tone: card.note === 'hazard' ? 'danger' : 'muted' };
 }
 
 /** The sub-line: unmet requirements, a short cost, a setup fault in the GM's words, else working. */
@@ -89,7 +70,7 @@ function noteOf(card, pressed, ctx) {
     });
     return { text: withoutUnspent(sentence, localize), tone: 'muted' };
   }
-  return workingNote(card, pressed, ctx);
+  return workingNote(card);
 }
 
 /**

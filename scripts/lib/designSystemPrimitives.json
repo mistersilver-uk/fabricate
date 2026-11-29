@@ -218,7 +218,7 @@
       "scope": "shared",
       "why": [
         "The executed check's evidence rows: Target, Pre-rolled and Margin, or Needed and Margin for a fixed roll-high target.",
-        "The crafting result box and the salvage summary draw it, so its two independent callers are the player crafting and inventory applications, and it is shared."
+        "The crafting result box, the salvage summary and the recipe editor's Preview draw it, so its callers are the player crafting and inventory applications and the manager, and it is shared."
       ]
     },
     {

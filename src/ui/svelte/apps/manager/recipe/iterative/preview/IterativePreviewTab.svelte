@@ -80,11 +80,8 @@
   const busy = $derived(controller.pending !== null);
   // Without a usable check every press rolls nothing, so the mode reads Roll.
   const mode = $derived(model?.checks ? controller.mode : 'roll');
-  const outcomeId = $derived.by(() => {
-    const outcomes = model?.checks?.outcomes ?? [];
-    const chosen = outcomes.some((entry) => entry.value === controller.outcomeId);
-    return chosen ? controller.outcomeId : (model?.checks?.defaultOutcome ?? null);
-  });
+  // Each dry run starts with no tier chosen (the controller's reset), so its best tier shows.
+  const outcomeId = $derived(controller.outcomeId ?? model?.checks?.defaultOutcome ?? null);
   const restarted = $derived(
     text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Restarted', 'Simulation restarted.')
   );
@@ -111,9 +108,14 @@
     const reply = await controller.press(actionId, { mode, outcomeId, plan });
     if (reply.dropped) return;
     await tick();
-    const held = root?.contains(document.activeElement) && !document.activeElement.disabled;
+    // Only stranded focus moves: on the body, or on a card the press disabled. A control the GM
+    // moved to while the roll was pending keeps it.
+    const active = document.activeElement;
+    const stranded =
+      !active || active === document.body || (root?.contains(active) && active.disabled);
+    if (!stranded && !root?.contains(active)) return;
     if (reply.ended) movePreviewFocus(root, 'ended');
-    else if (!held) movePreviewFocus(root, 'start');
+    else if (stranded) movePreviewFocus(root, 'start');
   }
 
   async function next() {

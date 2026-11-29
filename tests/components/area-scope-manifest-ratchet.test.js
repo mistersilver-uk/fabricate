@@ -36,6 +36,10 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/CheckEvidenceRows.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
+  // Issue 3013: the iterative card, sessions table and ledger, shared with the recipe Preview.
+  'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
+  'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
+  'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Modal.svelte',
   'src/ui/svelte/components/SegmentedControl.svelte',

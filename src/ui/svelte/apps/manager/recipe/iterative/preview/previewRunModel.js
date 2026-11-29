@@ -11,7 +11,7 @@ import {
   sessionRows,
 } from '../../../../../../presenters/iterative/iterativeSessions.js';
 
-import { choosablePreviewOutcomes } from './previewCheck.js';
+import { bestPreviewOutcome, choosablePreviewOutcomes } from './previewCheck.js';
 
 const K = Object.freeze({
   modeLabel: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ModeLabel',
@@ -32,12 +32,13 @@ const K = Object.freeze({
 
 /**
  * The mode and outcome controls, or `null` with no usable check: Roll or Choose, and every
- * choosable tier, the last one the default.
+ * choosable tier, the best one the default (`proto:5272`, whose list is worst first).
  */
 export function previewCheckControls({ plan, actor, actorName, localize }) {
   const tiers = choosablePreviewOutcomes(plan);
   if (tiers.length === 0) return null;
-  const roll = actor ? localize(K.modeRoll, { name: actorName }) : localize(K.modeRollNoActor);
+  const roll =
+    actor && actorName ? localize(K.modeRoll, { name: actorName }) : localize(K.modeRollNoActor);
   return {
     modeLabel: localize(K.modeLabel),
     modes: [
@@ -46,7 +47,7 @@ export function previewCheckControls({ plan, actor, actorName, localize }) {
     ],
     outcomeLabel: localize(K.outcome),
     outcomes: tiers.map((tier) => ({ value: tier.id, label: tier.name })),
-    defaultOutcome: tiers.at(-1).id,
+    defaultOutcome: bestPreviewOutcome(plan),
   };
 }
 

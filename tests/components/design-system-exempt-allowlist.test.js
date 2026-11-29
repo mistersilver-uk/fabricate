@@ -275,11 +275,6 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/RunDetail.svelte': 1 },
   ],
   [
-    "the spread is a caller's hooks, which the recipe Preview fills with " +
-      '`data-iterative-preview-*` names only',
-    { 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': 1 },
-  ],
-  [
     "the spread is `hook()`'s one `data-*` name from `HOOK_NAMES`",
     { 'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': 3 },
   ],

@@ -144,7 +144,7 @@ const SEEDED_IRONWORKS_SOURCES = Object.freeze(
         {
           'data-recipe-id': recipeIds,
           'data-recipe-edit': recipeIds,
-          'data-iterative-preview-action': new Set(system.iterative.actions.map((a) => a.id)),
+          'data-iterative-action': new Set(system.iterative.actions.map((a) => a.id)),
           'data-iterative-preview-counter': new Set(system.iterative.counters.map((c) => c.id)),
         },
       ];
@@ -445,6 +445,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'reset',
     'focus',
     'long-names',
+    'long-names-actions',
     'narrow',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );

@@ -228,8 +228,6 @@
               ariaLabel={state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready}
               effect={entry.effect}
               onPress={(actionId) => onPress(actionId)}
-              data-iterative-preview-action={entry.actionId}
-              data-iterative-preview-card-state={state}
             />
           {/each}
         </div>
@@ -257,7 +255,7 @@
               name={item.text}
               art={item.img ?? ''}
               icon={item.glyph || 'fas fa-box'}
-              quantity={item.kind === 'component' || item.members ? null : item.amount || null}
+              quantity={item.quantity}
               detail={(item.members ?? []).map((member) => member.text).join(' · ')}
             />
           {/each}

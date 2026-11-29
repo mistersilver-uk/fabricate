@@ -14,7 +14,7 @@ export const ITERATIVE_PREVIEW_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/checks\/PreviewAsPicker\.svelte$/,
 ]);
-/** The running and ended faces' shared components, claimed by `-rolled` and `-finished`. */
+/** The running face's shared components, claimed by `-rolled`. */
 const RUN_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
   /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|SessionsTable|AttemptLedger)\.svelte$/,
@@ -33,12 +33,22 @@ const CHARACTER = '[data-iterative-preview-character]';
 const NO_ACTOR = previewAsActor('no-actor', CHARACTER);
 const NEXT = `${PREVIEW} [data-iterative-preview-next]`;
 const CARD = (actionId) =>
-  `${PREVIEW} [data-iterative-preview-action="${actionId}"] .fabricate-list-row-open`;
+  `${PREVIEW} [data-iterative-action="${actionId}"] .fabricate-list-row-open`;
 const MODE = (mode) => `${PREVIEW} [data-iterative-preview-mode-option="${mode}"]`;
 const OUTCOME = (outcome) => `${PREVIEW} [data-iterative-preview-outcome="${outcome}"]`;
 const NARROW = Object.freeze({ width: 880, height: 1000 });
-/** Back to the tab strip, so an 880 frame shows the Setup card, the step card and Counters. */
+/** Back to the tab strip, so `-long-names` shows the clamped trigger, the step card and Counters. */
 const TO_TOP = Object.freeze({ selector: '#recipe-tab-preview', scroll: true });
+/** Down to the Actions heading, so an 880 frame shows the mode row and the card grid. */
+const ACTIONS = Object.freeze({
+  selector: `${PREVIEW} [data-iterative-preview-actions]`,
+  scroll: true,
+});
+/** The running face at 880: the mode row wraps inside its card, and the Roll segment is whole. */
+const ACTIONS_FIT = Object.freeze([
+  `${PREVIEW} .iterative-preview-actions-row`,
+  `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
+]);
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
 
 const id = (row) => `manager-recipe-edit-iterative-preview-${row}`;
@@ -189,7 +199,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, action cards',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START }],
-    expectSelector: `${PREVIEW} [data-iterative-preview-action="planish"][data-iterative-preview-card-state="disabled"]`,
+    expectSelector: `${PREVIEW} [data-iterative-action="planish"][data-iterative-card-state="disabled"]`,
     expectCenterHit: [CARD('hammer'), CARD('stoke')],
   }),
   previewCase({
@@ -246,7 +256,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, roll pending',
     recipeId: 'iw-r-longsword',
     flags: { labRollPending: '1' },
-    expectSelector: `${PREVIEW} [data-iterative-preview-card-state="busy"]`,
+    expectSelector: `${PREVIEW} [data-iterative-card-state="busy"]`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-refusal',
@@ -287,7 +297,10 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, finished',
     recipeId: 'iw-r-longsword',
     expectSelector: `${PREVIEW} [data-iterative-preview-produced] [data-list-row]`,
-    sourceMatches: RUN_SOURCES,
+    sourceMatches: [
+      ...PREVIEW_SOURCES,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+    ],
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-failed',
@@ -313,7 +326,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, focus after a keyboard Start',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START, press: 'Enter' }],
-    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-action]:has(:focus-visible)`,
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action]:has(:focus-visible)`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-long-names',
@@ -322,16 +335,34 @@ export const CASES = Object.freeze([
     recipes: 'previewLongNames',
     position: NARROW,
     steps: [{ selector: START }, TO_TOP],
-    expectSelector: `${PREVIEW} [data-iterative-preview-action="longName"]`,
+    expectSelector: `${PREVIEW} [data-iterative-action="longName"]`,
     expectCenterHit: [CHARACTER, RESTART],
   }),
   previewCase({
+    id: 'manager-recipe-edit-iterative-preview-long-names-actions',
+    label: 'Manager — Recipe edit iterative preview, long names on the running face at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewLongNames',
+    position: NARROW,
+    // The 60-character card sits four rows under the mode row at 880, so the frame centres the card;
+    // `-narrow` hits the mode row.
+    steps: [{ selector: START }, { selector: CARD('longName'), scroll: true }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action="longName"]`,
+    expectCenterHit: [CARD('longName')],
+    expectNoHorizontalOverflow: ACTIONS_FIT,
+    expectContained: [
+      { container: '.iterative-preview-cards', target: '[data-iterative-action="longName"]' },
+    ],
+  }),
+  previewCase({
     id: 'manager-recipe-edit-iterative-preview-narrow',
-    steps: script('narrow', [TO_TOP]),
+    steps: script('narrow', [ACTIONS]),
     label: 'Manager — Recipe edit iterative preview, stacked at 880',
     recipeId: 'iw-r-longsword',
     position: NARROW,
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"]`,
-    expectCenterHit: [CHARACTER, RESTART],
+    expectCenterHit: [MODE('roll'), MODE('choose'), OUTCOME('success')],
+    expectNoHorizontalOverflow: ACTIONS_FIT,
+    expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
   }),
 ]);

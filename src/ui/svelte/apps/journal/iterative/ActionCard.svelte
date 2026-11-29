@@ -3,9 +3,8 @@
      Iterative Attempt. It names the action, whether it rolls, what it does, the one note that says
      why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives.
      The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
-     note and name replace the derived ones, the line is drawn, and the per-tier `detail` keeps its
-     line breaks as the open button's tooltip and in a visually hidden node, both described. Any
-     other attribute is a caller's hook on the row. -->
+     note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
+     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
@@ -28,7 +27,6 @@
     note: noteOverride = '',
     ariaLabel = '',
     effect = null,
-    ...hooks
   } = $props();
 
   const busy = $derived(state === 'busy');
@@ -43,13 +41,6 @@
   });
   const ink = $derived(busy ? 'info' : card.noteTone === 'danger' ? 'danger' : 'muted');
   const name = $derived(busy ? localize(K.busy, { action: card.name }) : card.name);
-  const openProps = $derived({
-    'aria-label': ariaLabel || name,
-    ...(effect?.detail && {
-      'data-tooltip-text': effect.detail,
-      'data-tooltip-class': 'workpiece-action-tooltip',
-    }),
-  });
 </script>
 
 {#snippet plainBody()}
@@ -59,10 +50,10 @@
 {#snippet effectBody()}
   <span class={['workpiece-action-note', `is-${ink}`]}>{noteText}</span>
   <span class="workpiece-action-effect">{effect.line}</span>
-  <span class="visually-hidden workpiece-action-detail">{effect.detail}</span>
+  <span class="visually-hidden workpiece-action-detail">{effect.detail.split('\n').join('; ')}</span
+  >
 {/snippet}
 
-<!-- ratchet-exempt(design-system): the spread is a caller's hooks, which the recipe Preview fills with `data-iterative-preview-*` names only -->
 <ListRow
   layout="card"
   name={card.name}
@@ -70,13 +61,16 @@
   {busy}
   disabled={state === 'disabled'}
   onOpen={(event) => onPress(card.actionId, event)}
-  {openProps}
+  openProps={{
+    'aria-label': ariaLabel || name,
+    'data-tooltip-class': effect?.detail ? 'workpiece-action-tooltip' : undefined,
+  }}
+  tooltip={effect?.detail ?? ''}
   class="workpiece-action"
   data-iterative-action={card.actionId}
   data-iterative-card-state={state}
   data-iterative-card-note={note}
   children={effect ? effectBody : plainBody}
-  {...hooks}
 >
   {#snippet badges()}
     {#if card.check}<Chip density="row" icon="fas fa-dice-d20">{localize(K.check)}</Chip>{/if}
@@ -101,8 +95,10 @@
     font-size: 10px;
     line-height: 1.4;
   }
-  .workpiece-action-note.is-muted {
-    color: var(--fab-text-muted);
+  /* Secondary, not muted: muted measures under 4.5:1 on the card's hover fill. */
+  .workpiece-action-note.is-muted,
+  .workpiece-action-free {
+    color: var(--fab-text-secondary);
   }
   .workpiece-action-note.is-info {
     color: var(--fab-info-text);
@@ -118,7 +114,6 @@
     line-height: 1.4;
     color: var(--fab-text-secondary);
   }
-  .workpiece-action-detail,
   :global(#tooltip.workpiece-action-tooltip) {
     white-space: pre-line;
   }
@@ -130,6 +125,5 @@
   }
   .workpiece-action-free {
     font-size: 10px;
-    color: var(--fab-text-muted);
   }
 </style>

@@ -32,7 +32,7 @@
           name={item.text}
           art={item.img ?? ''}
           icon={item.glyph || 'fas fa-box'}
-          quantity={item.kind === 'component' || item.members ? null : item.amount || null}
+          quantity={item.quantity}
           detail={detailOf(item)}
         />
       {/each}

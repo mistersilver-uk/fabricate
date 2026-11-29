@@ -40,6 +40,8 @@
     display: grid;
     gap: var(--fab-space-1);
     --journal-fact-key-width: 72px;
+    /* A Notice's evidence sits on its tone fill, where muted keys fall under 4.5:1. */
+    --journal-fact-key-ink: var(--fab-text-secondary);
   }
 
   .workpiece-ledger-chips {

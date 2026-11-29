@@ -144,6 +144,41 @@ describe('the Preview press scripts', () => {
     assert.deepEqual(replayable.sort(byName), Object.keys(EXPECTED).sort(byName));
   });
 
+  it('each case’s clicks take its script: Start before a first press and after each Next', () => {
+    const START = /\[data-iterative-preview-start\]$/;
+    const NEXT = /\[data-iterative-preview-next\]$/;
+    const MODE = /\[data-iterative-preview-mode-option="(\w+)"\]$/;
+    const OUTCOME = /\[data-iterative-preview-outcome="(\w+)"\]$/;
+    const CARD = /\[data-iterative-action="(\w+)"\] \.fabricate-list-row-open$/;
+    for (const viewCase of pressCases()) {
+      const decoded = [];
+      let started = false;
+      let startClicks = 0;
+      let mode = 'roll';
+      let outcome = null;
+      for (const { selector = '' } of viewCase.steps) {
+        if (START.test(selector)) {
+          started = true;
+          startClicks += 1;
+        } else if (NEXT.test(selector)) {
+          started = false;
+          decoded.push('next');
+        } else if (MODE.test(selector)) mode = MODE.exec(selector)[1];
+        else if (OUTCOME.test(selector)) outcome = OUTCOME.exec(selector)[1];
+        else if (CARD.test(selector)) {
+          assert.ok(started, `${viewCase.id}: a press before its step is started`);
+          const action = CARD.exec(selector)[1];
+          decoded.push(mode === 'choose' ? { action, outcome } : { action });
+        }
+      }
+      const script = PREVIEW_PRESS_SCRIPTS[viewCase.id];
+      assert.deepEqual(decoded, script, viewCase.id);
+      const nexts = script.filter((entry) => entry === 'next').length;
+      const expected = 1 + nexts - (script.at(-1) === 'next' ? 1 : 0);
+      assert.equal(startClicks, expected, `${viewCase.id}: each step is started once`);
+    }
+  });
+
   for (const row of Object.keys(EXPECTED)) {
     it(`reach ${row} under every seed, within ${MAX_PRESSES} presses`, () => {
       const viewCase = VIEW_LAB_CASES.find((entry) => ROW(entry.id) === row);

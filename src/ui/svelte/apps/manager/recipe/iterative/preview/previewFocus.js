@@ -3,7 +3,7 @@
  * Recipe Preview): always a node that survives the change, found inside the Preview's own root.
  * Each entry lists its targets in preference order.
  */
-const CARD = '[data-iterative-preview-action][data-iterative-preview-card-state="ready"] button';
+const CARD = '[data-iterative-action][data-iterative-card-state="ready"] button';
 
 export const PREVIEW_FOCUS_TARGETS = Object.freeze({
   start: [CARD, '[data-iterative-preview-actions]'],

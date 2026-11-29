@@ -3,11 +3,11 @@
  * chosen character, its pool and threshold for a count check, or that none is set up. With No
  * actor every character value reads as 0, which the sentence says.
  */
-import { resolveCheckFormulaDisplay } from '../../../../../../../systems/checkRoll.js';
 import {
   evaluateNumericExpression,
   makeRollDataExpressionResolver,
 } from '../../../../../../../systems/checkModifierResolver.js';
+import { resolveCheckFormulaDisplay } from '../../../../../../../systems/checkRoll.js';
 import { displayFormula } from '../../../../../../../utils/craftingCheckExpression.js';
 
 import { previewCheckUsable } from './previewCheck.js';
@@ -23,7 +23,7 @@ const K = Object.freeze({
 /** A pool base no actor resolves, read over empty roll data so each character value is 0. */
 function noActorDice(base, Roll) {
   const resolved = makeRollDataExpressionResolver(null, Roll)(String(base ?? ''));
-  const dice = resolved === null ? Number.NaN : evaluateNumericExpression(resolved);
+  const dice = resolved === null ? null : evaluateNumericExpression(resolved);
   return Number.isFinite(dice) ? Math.max(0, Math.floor(dice)) : base;
 }
 

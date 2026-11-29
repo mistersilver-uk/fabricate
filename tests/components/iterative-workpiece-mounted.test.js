@@ -166,6 +166,12 @@ describe('The Workpiece view', () => {
     });
     assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-state'), 'ready');
     assert.equal(card(root, 'planish').getAttribute('data-iterative-card-state'), 'disabled');
+    // The Preview's `note`, `ariaLabel` and `effect` stay off the Workpiece's own card.
+    const open = query(card(root, 'hammer'), '.fabricate-list-row-open');
+    assert.equal(open.getAttribute('data-tooltip-text'), null);
+    assert.equal(open.getAttribute('data-tooltip-class'), null);
+    assert.ok(!query(card(root, 'hammer'), '.workpiece-action-effect, .workpiece-action-detail'));
+    assert.equal(open.getAttribute('aria-label'), 'Hammer');
     assert.ok(query(card(root, 'hammer'), '[data-iterative-action] button, button').textContent);
     await click(query(card(root, 'planish'), 'button'));
     assert.deepEqual(journal.calls.takeAction, [], 'a disabled card takes nothing');
@@ -540,6 +546,7 @@ describe('The Workpiece sessions', () => {
     const root = await mount(run);
     const table = query(root, '[data-iterative-sessions]');
     assert.equal(table.getAttribute('data-iterative-rows'), '8');
+    assert.match(table.textContent, new RegExp(K('Sessions.Heading')), 'its own heading');
     assert.equal(rowsOf(root).length, 5);
     assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), '10');
     assert.ok(Boolean(summary(root)), 'the pager shows past five rows');

@@ -103,6 +103,8 @@ const K = Object.freeze({
   producedEmpty: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducedEmpty',
   producedStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducedStep',
   item: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ItemComponent',
+  crafterAnyOne: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GroupCrafterAnyOne',
+  crafterUpTo: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GroupCrafterUpTo',
   unresolved: 'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved',
   noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
   now: 'FABRICATE.App.Journal.Iterative.Route.NowPill',
@@ -139,7 +141,17 @@ const DASH = '—';
 const UNHELD = 'fa-regular fa-circle';
 const NONE = new Set();
 
-/** One result as the Preview reads it: a component's authored amount, a reward's, a group's members. */
+/** A choice group's caption in the GM's voice: the crafter chooses, unless the group is rolled. */
+function groupCaption(result, row, localize) {
+  if (result?.chooser === 'rolled') return row.name;
+  const count = result?.awardCountFormula || result?.awardCount;
+  return localize(result?.awardStrategy === 'upTo' ? K.crafterUpTo : K.crafterAnyOne, { count });
+}
+
+/**
+ * One result as the Preview reads it: a component's authored amount, a reward's, a group's
+ * members; `quantity` is what a row shows beside its text (none for a component or a group).
+ */
 function previewRow(result, row, localize) {
   const base = {
     kind: row.kind ?? 'component',
@@ -151,11 +163,21 @@ function previewRow(result, row, localize) {
     const members = arrayOrEmpty(result.alternatives).map((member, index) =>
       previewRow(member, row.members[index], localize)
     );
-    return { ...base, text: row.name, amount: row.amountText, members };
+    const caption = groupCaption(result, row, localize);
+    return {
+      ...base,
+      name: caption,
+      text: caption,
+      amount: row.amountText,
+      quantity: null,
+      members,
+    };
   }
-  if (base.kind !== 'component') return { ...base, text: row.name, amount: row.amountText };
+  if (base.kind !== 'component') {
+    return { ...base, text: row.name, amount: row.amountText, quantity: row.amountText || null };
+  }
   const amount = String(result?.quantityFormula || row.qty);
-  return { ...base, text: localize(K.item, { amount, name: row.name }), amount };
+  return { ...base, text: localize(K.item, { amount, name: row.name }), amount, quantity: null };
 }
 
 /** `rows(groups)`: each authored result of `groups` as a Preview row, in authored order. */
@@ -315,7 +337,7 @@ function ladderYield(item, localize) {
     id: item.id,
     name: component ? item.name : item.text,
     art: item.img ?? '',
-    quantity: component ? localize(K.quantity, { n: item.amount }) : item.amount || null,
+    quantity: component ? localize(K.quantity, { n: item.amount }) : item.quantity,
     ...(item.members && { detail: item.members.map((member) => member.text).join(' · ') }),
   };
 }

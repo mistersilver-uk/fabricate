@@ -10,8 +10,14 @@
      a wrapped tag and a bare one, so the published seam can fill each (issues 2793 and 2843).
      `markSize` is a rung of Medallion's art ladder, drawn by a literal tag each (issue 2850).
      Without `onOpen`, `selected` draws the face alone; `current` and `busy` write their ARIA on the
-     button, else on the root, and `busy` swaps the mark or `leading` for a spinner (issue 2851). -->
+     button, else on the root, and `busy` swaps the mark or `leading` for a spinner (issue 2851).
+     `tooltip` is the open button's plain-text tooltip, opened on hover and on keyboard focus, and it
+     keeps the button's description while Foundry's tooltip rewrites it (issue 3013). -->
 <script>
+  import { getContext } from 'svelte';
+
+  import { APP_TOOLTIPS } from '../util/appLocalizer.js';
+  import { createFocusTooltip } from '../util/focusTooltip.svelte.js';
   import Medallion from './Medallion.svelte';
 
   const MARK_SIZES = new Set([22, 26, 28, 30, 34, 38]);
@@ -59,6 +65,7 @@
     disabled = false,
     onOpen = null,
     openProps = null,
+    tooltip = '',
     nameClass = '',
     leading = null,
     badges = null,
@@ -130,8 +137,31 @@
     );
   });
 
+  const tooltips = getContext(APP_TOOLTIPS);
+  let openElement = $state(null);
+  const tooltipText = $derived(typeof tooltip === 'string' ? tooltip : '');
+  const tip = createFocusTooltip(tooltips, {
+    current: () => ({
+      text: tooltipText,
+      off: disabled,
+      cssClass: openProps?.['data-tooltip-class'],
+    }),
+    rest: () => openElement,
+  });
+
+  $effect(() => {
+    if (tooltipText && openElement && describedBy) {
+      return tooltips?.holdDescribedBy?.(openElement, () => describedBy);
+    }
+  });
+
   function open(event) {
+    tip.close();
     if (!disabled && !busy) onOpen?.(event);
+  }
+
+  function closeOnEscape(event) {
+    if (event.key === 'Escape') tip.close();
   }
 </script>
 
@@ -173,9 +203,11 @@
 >
   {#if onOpen}
     <button
+      bind:this={openElement}
       {...passed}
       class={['fabricate-list-row-open', openProps?.class]}
       aria-describedby={describedBy}
+      data-tooltip-text={tooltipText || undefined}
       type="button"
       aria-pressed={pressed}
       aria-current={currentToken}
@@ -183,6 +215,18 @@
       aria-disabled={busy && !disabled ? 'true' : undefined}
       {disabled}
       data-keyboard-focus="true"
+      onfocus={(event) => {
+        passed.onfocus?.(event);
+        tip.open(event);
+      }}
+      onblur={(event) => {
+        passed.onblur?.(event);
+        tip.close();
+      }}
+      onkeydown={(event) => {
+        passed.onkeydown?.(event);
+        closeOnEscape(event);
+      }}
       onclick={open}>{@render content(true)}</button
     >
   {:else if openProps}

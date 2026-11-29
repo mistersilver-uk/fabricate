@@ -5,9 +5,9 @@
  * nothing and `owns` answers false.
  */
 export const foundryTooltips = Object.freeze({
-  /** Show `text` as plain text beside `element`. */
-  show(element, text) {
-    globalThis.game?.tooltip?.activate(element, { text });
+  /** Show `text` as plain text beside `element`, the tooltip carrying `cssClass` when given. */
+  show(element, text, cssClass) {
+    globalThis.game?.tooltip?.activate(element, { text, ...(cssClass && { cssClass }) });
   },
   /** Whether the open tooltip is `element`'s. */
   owns: (element) => Boolean(element) && globalThis.game?.tooltip?.element === element,

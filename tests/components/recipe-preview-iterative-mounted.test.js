@@ -101,6 +101,7 @@ const forgeSystem = () => ({
 
 let EditView;
 let createPreviewController;
+let foundryTooltips;
 let mounted;
 let target;
 
@@ -160,6 +161,8 @@ async function openPreview(
   document.body.appendChild(target);
   mounted = mount(EditView, {
     target,
+    // The manager root's tooltip facade, as `mountWithLocalizer` hands it to the tree.
+    context: new Map([[Symbol.for('fabricate.appTooltips'), foundryTooltips]]),
     props: {
       get recipe() {
         return live.get('recipe');
@@ -190,7 +193,7 @@ async function openPreview(
 const $ = (selector) => target.querySelector(selector);
 const preview = () => $('[data-iterative-preview]');
 const hook = (name) => preview()?.getAttribute(`data-iterative-preview-${name}`);
-const cardOf = (actionId) => $(`[data-iterative-preview-action="${actionId}"]`);
+const cardOf = (actionId) => $(`[data-iterative-action="${actionId}"]`);
 const openButton = (actionId) => cardOf(actionId)?.querySelector('.fabricate-list-row-open');
 
 /**
@@ -199,7 +202,7 @@ const openButton = (actionId) => cardOf(actionId)?.querySelector('.fabricate-lis
  */
 function assertLabelsHeld() {
   assertButtonsHoldTheirLabels(assert, preview(), 'button:not(.fabricate-list-row-open)');
-  for (const card of preview().querySelectorAll('[data-iterative-preview-action]')) {
+  for (const card of preview().querySelectorAll('[data-iterative-action]')) {
     const name = card.querySelector('.fabricate-list-row-name').textContent.trim();
     const label = card.querySelector('.fabricate-list-row-open').getAttribute('aria-label');
     assert.ok(label.includes(name), `${label} names ${name}`);
@@ -224,6 +227,7 @@ async function chooseCharacter(optionId) {
 before(async () => {
   EditView = await managerComponent(EDIT_VIEW);
   ({ createPreviewController } = await managerModule(CONTROLLER));
+  ({ foundryTooltips } = await managerModule('src/ui/svelte/util/foundryTooltip.js'));
 });
 beforeEach(() => {
   WRITES.length = 0;
@@ -355,7 +359,7 @@ describe('Start and its focus', () => {
       $('[data-iterative-preview-no-actions]').textContent.trim(),
       'This recipe allows no actions, so it can’t be worked.'
     );
-    assert.ok(!$('[data-iterative-preview-action]'), 'no card');
+    assert.ok(!$('[data-iterative-action]'), 'no card');
     const actions = $('[data-iterative-preview-actions]');
     assert.equal(actions.getAttribute('tabindex'), '-1');
     assert.equal(actions.getAttribute('data-keyboard-focus'), 'true');
@@ -569,6 +573,33 @@ describe('the controller', () => {
     assert.equal(controller.pending, null, 'every control re-enables');
     assert.equal(controller.dryRun.requestCount, 0);
     assert.equal(controller.dryRun.last.refusal.reason, 'roll-unavailable');
+  });
+
+  it('takes one press at a time, answering a second as dropped', async () => {
+    let calls = 0;
+    const { controller } = countedController({
+      rollCheck: () => {
+        calls += 1;
+        return new Promise(() => {});
+      },
+    });
+    const synced = await terms();
+    controller.sync({ recipeId: 'iw-r-spear', actorId: 'none', actor: null, terms: synced });
+    controller.start();
+    const { previewCheckPlan } = await managerModule(
+      'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js'
+    );
+    const plan = previewCheckPlan({ terms: synced, system: world.system, actor: null });
+    controller.press('hammer', { plan });
+    await settle();
+    const second = controller.press('hammer', { plan });
+    const answer = await Promise.race([
+      second,
+      new Promise((resolve) => setTimeout(() => resolve('hung'), 20)),
+    ]);
+    assert.deepEqual(answer, { dropped: true });
+    assert.equal(calls, 1, 'one roll in flight');
+    assert.equal(controller.pending.actionId, 'hammer', 'the first press is still pending');
   });
 
   it('mints its seed from the clock by default', async () => {
@@ -1042,21 +1073,21 @@ describe('where focus lands after each Preview transition', () => {
   const at = (selector) => root.querySelector(selector);
 
   const READY_CARD =
-    '<div data-iterative-preview-action="a" data-iterative-preview-card-state="ready"><button id="card"></button></div>';
+    '<div data-iterative-action="a" data-iterative-card-state="ready"><button id="card"></button></div>';
   const KICKER = '<span data-iterative-preview-actions tabindex="-1" id="kicker"></span>';
 
   it('moves Start to the first enabled card, else the Actions kicker', () => {
     drawn(
-      `${KICKER}<div data-iterative-preview-action="b" data-iterative-preview-card-state="disabled"><button id="off" disabled></button></div>${READY_CARD}`
+      `${KICKER}<div data-iterative-action="b" data-iterative-card-state="disabled"><button id="off" disabled></button></div>${READY_CARD}`
     );
     assert.ok(movePreviewFocus(root, 'start') === at('#card'));
     assert.ok(document.activeElement === at('#card'));
     drawn(
-      `${KICKER}<div data-iterative-preview-action="a" data-iterative-preview-card-state="busy"><button id="card"></button></div>`
+      `${KICKER}<div data-iterative-action="a" data-iterative-card-state="busy"><button id="card"></button></div>`
     );
     assert.ok(movePreviewFocus(root, 'start') === at('#kicker'), 'a busy card is not ready');
     drawn(
-      `${KICKER}<div data-iterative-preview-action="a" data-iterative-preview-card-state="ready"><button id="card" disabled></button></div>`
+      `${KICKER}<div data-iterative-action="a" data-iterative-card-state="ready"><button id="card" disabled></button></div>`
     );
     assert.ok(movePreviewFocus(root, 'start') === at('#kicker'), 'a disabled button is skipped');
     assert.ok(document.activeElement === at('#kicker'));
@@ -1130,7 +1161,7 @@ describe('the running face', () => {
   it('draws each card with its sub-line, effects and state, and the check controls', async () => {
     await running('iw-r-longsword');
     assert.ok(Boolean(target.querySelector(CASE('cards'))));
-    const state = (id) => cardOf(id).getAttribute('data-iterative-preview-card-state');
+    const state = (id) => cardOf(id).getAttribute('data-iterative-card-state');
     assert.deepEqual(['hammer', 'planish', 'stoke', 'normalise', 'grind'].map(state), [
       'ready',
       'disabled',
@@ -1141,14 +1172,15 @@ describe('the running face', () => {
     assert.match(cardOf('planish').textContent, /Heat is \d+, needs 50/);
     assert.match(cardOf('normalise').textContent, /Needs Shape ≥ 40/);
     assert.match(cardOf('stoke').textContent, /Heat \d+ is at or above 30: also Integrity −1/);
-    assert.match(cardOf('hammer').textContent, /Costs Integrity 2, Heat 10 · Rolls the check/);
+    assert.match(cardOf('hammer').textContent, /Rolls the crafting check/);
+    assert.doesNotMatch(cardOf('hammer').textContent, /Costs/, 'the costs are the chips alone');
     const hammer = openButton('hammer');
     assert.equal(hammer.getAttribute('aria-label'), 'Take Hammer');
     const detail = hammer.getAttribute('data-tooltip-text');
     assert.equal(detail.split('\n').length, 3, 'one line per tier');
     assert.equal(hammer.getAttribute('data-tooltip-class'), 'workpiece-action-tooltip');
     const hidden = cardOf('hammer').querySelector('.workpiece-action-detail');
-    assert.equal(hidden.textContent, detail, 'the hidden node keeps the breaks');
+    assert.equal(hidden.textContent, detail.replaceAll('\n', '; '), 'one tier a clause');
     assert.ok(hidden.classList.contains('visually-hidden'));
     const described = hammer.getAttribute('aria-describedby').split(' ');
     assert.ok(
@@ -1166,7 +1198,8 @@ describe('the running face', () => {
       outcomes.every((input) => input.disabled),
       'the outcome waits for Choose'
     );
-    assert.equal(outcomes.at(-1).checked, true, 'the last tier is the default');
+    const checked = outcomes.find((input) => input.checked);
+    assert.equal(checked.closest('label').textContent.trim(), 'Great Success', 'the best tier');
     assertLabelsHeld();
   });
 
@@ -1201,7 +1234,7 @@ describe('the running face', () => {
     assert.ok(Boolean(target.querySelector(CASE('many-tiers'))));
     const trigger = $('[data-iterative-preview-outcome-select]');
     assert.equal(trigger.disabled, false);
-    assert.match(trigger.textContent, /Botch/, 'the last tier is the default');
+    assert.match(trigger.textContent, /Masterwork/, 'the best tier is the default');
   });
 });
 
@@ -1319,6 +1352,16 @@ describe('a pending roll', () => {
     assert.ok(Boolean($('[data-iterative-preview-last="result"]')));
   });
 
+  it('drops a reply that lands after the editor closes, taking nothing', async () => {
+    const { controller, release } = await pendingHammer();
+    unmount(mounted);
+    mounted = null;
+    release(HIT);
+    await settle();
+    assert.equal(controller.dryRun.requestCount, 0, 'the closed editor’s run took no press');
+    assert.equal(controller.pending, null);
+  });
+
   it('shows a reply that lands while another tab is open on return', async () => {
     const { release } = await pendingHammer();
     await click($('#recipe-tab-overview'), 'Overview');
@@ -1326,7 +1369,7 @@ describe('a pending roll', () => {
     await settle();
     await click($('#recipe-tab-preview'), 'the Preview tab');
     assert.ok(Boolean($('[data-iterative-preview-last="result"]')));
-    assert.ok(!$('[data-iterative-preview-card-state="busy"]'), 'not busy');
+    assert.ok(!$('[data-iterative-card-state="busy"]'), 'not busy');
   });
 
   it('drops a reply when Restart came first, moving nothing', async () => {
@@ -1385,7 +1428,7 @@ describe('the ended face', () => {
     );
     assert.deepEqual(
       [...items].map((row) => row.querySelector('.fabricate-list-row-name').textContent.trim()),
-      ['1× Longsword', 'You choose one of…', 'gp']
+      ['1× Longsword', 'The crafter chooses one of…', 'gp']
     );
     assert.match(preview().textContent, /The recipe is complete\./);
     const produced = $('[data-iterative-preview-produced]');
@@ -1395,7 +1438,7 @@ describe('the ended face', () => {
     );
     assert.equal(rows.length, 3);
     assert.match(rows[0], /^1× Longsword Step 2$/);
-    assert.match(rows[1], /You choose one of… .*1× Blade blank · 2× Iron bar · Step 2/);
+    assert.match(rows[1], /The crafter chooses one of… .*1× Blade blank · 2× Iron bar · Step 2/);
     assert.match(rows[2], /15/);
     assert.ok(!$('[data-iterative-preview-next]'));
   });
@@ -1411,5 +1454,489 @@ describe('the ended face', () => {
     assert.match($('[data-iterative-preview-produced]').textContent, /1× Slag/);
     assert.match($('[data-iterative-preview-end-items]').textContent, /1× Slag/);
     assert.ok(document.activeElement === end, 'focus on the end');
+  });
+});
+
+describe('focus after a press that stays on the running face', () => {
+  /** A held Longsword Hammer press: its `rollCheck` waits on the returned `release`. */
+  async function held() {
+    let release;
+    const rollCheck = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const controller = await running('iw-r-longsword', { rollCheck });
+    const button = openButton('hammer');
+    button.focus();
+    button.click();
+    await settle();
+    return { controller, button, release: (value) => release(value) };
+  }
+  const HIT = { check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null };
+
+  it('moves focus to the first enabled card when the press disabled the pressed one', async () => {
+    await running('iw-r-longsword');
+    await press('stoke');
+    await press('stoke');
+    assert.equal(cardOf('planish').getAttribute('data-iterative-card-state'), 'ready');
+    await press('planish', 'success');
+    assert.equal(hook('phase'), 'running');
+    assert.equal(cardOf('planish').getAttribute('data-iterative-card-state'), 'disabled');
+    assert.ok(document.activeElement === openButton('hammer'), 'focus left the disabled card');
+  });
+
+  it('restores focus to the first enabled card when a landed reply finds it lost', async () => {
+    const { button, release } = await held();
+    button.blur();
+    assert.ok(document.activeElement === document.body, 'focus is nowhere');
+    release(HIT);
+    await settle();
+    assert.ok(document.activeElement === openButton('hammer'), 'focus came back to a card');
+  });
+
+  it('leaves focus on a control outside the Preview when a reply lands', async () => {
+    const { release } = await held();
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+    release(HIT);
+    await settle();
+    const stayed = document.activeElement === outside;
+    outside.remove();
+    assert.ok(stayed, 'a landed reply never takes focus from a control the GM moved to');
+  });
+});
+
+describe('the outcome control, the mode and the busy card', () => {
+  /** `world` with its routed crafting check's relative tiers replaced by `count` tiers. */
+  function withTiers(count) {
+    const world = ironworks();
+    const routed = world.system.craftingCheck.routed;
+    const tiers = [
+      ['masterwork', 'Masterwork', 8, true],
+      ['greatSuccess', 'Great Success', 4, true],
+      ['success', 'Success', 0, true],
+      ['failure', 'Failure', -4, false],
+      ['botch', 'Botch', -8, false],
+    ].slice(0, count);
+    routed.relativeOutcomes = tiers.map(([id, name, dc, success]) => ({
+      id,
+      name,
+      success,
+      breakTools: false,
+      dc,
+    }));
+    return world;
+  }
+
+  it('draws four tiers as segments and five as a Select', async () => {
+    await running('iw-r-longsword', { world: withTiers(4) });
+    const group = $('[role="radiogroup"][aria-label="Outcome"]');
+    assert.equal(group.querySelectorAll('input').length, 4, 'four segments');
+    assert.ok(!$('[data-iterative-preview-outcome-select]'), 'no Select');
+    unmount(mounted);
+    target.remove();
+    await running('iw-r-longsword', { world: withTiers(5) });
+    assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), 'no segments');
+    assert.ok(Boolean($('[data-iterative-preview-outcome-select]')), 'a Select');
+  });
+
+  it('draws two tiers as segments', async () => {
+    await running('iw-r-longsword', { world: withTiers(2) });
+    const group = $('[role="radiogroup"][aria-label="Outcome"]');
+    assert.equal(group.querySelectorAll('input').length, 2);
+  });
+
+  it('takes the tier picked in the Select, which waits for Choose and for a free press', async () => {
+    const controller = await running('iw-r-longsword', {
+      world: ironworks('workpiece', 'previewManyTiers'),
+    });
+    const trigger = $('[data-iterative-preview-outcome-select]');
+    assert.equal(trigger.disabled, true, 'the Select waits for Choose');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    await click(trigger, 'the outcome Select');
+    await click(document.querySelector('[data-popover-option="masterwork"]'), 'Masterwork');
+    assert.match($('[data-iterative-preview-outcome-select]').textContent, /Masterwork/);
+    const button = openButton('hammer');
+    button.focus();
+    await click(button, 'the hammer card');
+    const notice = $('[data-iterative-preview-last="result"]');
+    assert.match(notice.textContent, /Masterwork, counts as success\./);
+    assert.match(notice.textContent, /Outcome chosen: Masterwork/);
+    assert.equal(controller.dryRun.requestCount, 1);
+  });
+
+  it('keeps the mode at Roll without a usable check, whatever the controller holds', async () => {
+    const { controller } = countedController();
+    controller.chooseMode('choose');
+    await openPreview('iw-r-rivet', {
+      controller,
+      world: ironworks('workpiece', 'previewNoCheck'),
+    });
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.equal(hook('mode'), 'roll');
+  });
+
+  it('starts each dry run on Roll at the best tier, so Restart drops a chosen tier', async () => {
+    const { controller } = countedController();
+    controller.chooseMode('choose');
+    controller.chooseOutcome('gone');
+    await openPreview('iw-r-longsword', { controller });
+    await click($('[data-iterative-preview-start]'), 'Start');
+    const radios = () => [
+      ...$('[role="radiogroup"][aria-label="Outcome"]').querySelectorAll('input'),
+    ];
+    const best = () =>
+      radios()
+        .find((input) => input.checked)
+        ?.closest('label')
+        .textContent.trim();
+    assert.deepEqual([hook('mode'), best()], ['roll', 'Great Success'], 'a new dry run');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    await segment('data-iterative-preview-outcome', 'failure');
+    assert.deepEqual([hook('mode'), best()], ['choose', 'Failure']);
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.deepEqual([hook('mode'), best()], ['roll', 'Great Success'], 'Restart resets both');
+    assert.equal(radios().filter((input) => input.checked).length, 1);
+  });
+
+  it('refuses a second press of the busy card, and keeps the first', async () => {
+    let calls = 0;
+    let release;
+    const rollCheck = () => {
+      calls += 1;
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    };
+    const controller = await running('iw-r-longsword', { rollCheck });
+    const button = openButton('hammer');
+    button.focus();
+    button.click();
+    await settle();
+    button.click();
+    await settle();
+    assert.equal(calls, 1, 'one roll in flight');
+    release({ check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null });
+    await settle();
+    assert.equal(controller.dryRun.requestCount, 1, 'one press taken');
+    assert.match($('[data-iterative-preview-last="result"]').textContent, /Session 1 ·/);
+  });
+
+  it('reads any unknown mode as Roll', async () => {
+    const { controller } = countedController();
+    controller.chooseMode('choose');
+    assert.equal(controller.mode, 'choose');
+    controller.chooseMode('bogus');
+    assert.equal(controller.mode, 'roll');
+  });
+});
+
+describe('Produced, Recent sessions and the end on every face', () => {
+  const rowsOf = () => $('[data-iterative-sessions]').getAttribute('data-iterative-rows');
+  const heading = () => $('[data-iterative-sessions]').textContent;
+
+  it('keeps Produced and Recent sessions on the running face and the ended one', async () => {
+    await running('iw-r-longsword');
+    assert.match(
+      $('[data-iterative-preview-produced]').textContent,
+      /Produced so far\s*Nothing yet\./
+    );
+    assert.match(heading(), /Recent sessions[\s\S]*No sessions yet\./);
+    assert.doesNotMatch(heading(), /Choose an action/, 'the Preview’s own empty line');
+    await press('stoke');
+    assert.equal(rowsOf(), '1');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    assert.equal(hook('phase'), 'ended');
+    assert.equal(rowsOf(), '3', 'the ended step keeps its sessions');
+    assert.match(heading(), /Recent sessions/);
+    assert.match($('[data-iterative-preview-produced]').textContent, /Produced so far/);
+  });
+
+  it('states the earlier attempts a long step has folded away', async () => {
+    const controller = await running('iw-r-longsword');
+    await press('stoke');
+    const { dryRun } = controller;
+    controller.dryRun = { ...dryRun, state: { ...dryRun.state, compacted: { attempts: 7 } } };
+    await settle();
+    assert.match($('[data-iterative-sessions]').textContent, /Sessions.EarlierMany/);
+  });
+
+  it('lists the finished recipe’s currency with its amount, in the end card as in Produced', async () => {
+    await running('iw-r-longsword');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    await click($('[data-iterative-preview-next]'), 'Next');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    const rows = [...$('[data-iterative-preview-end-items]').querySelectorAll('[data-list-row]')];
+    assert.match(rows.at(-1).textContent, /15/, 'the purse’s amount');
+    assert.match(rows.at(-1).textContent, /gp/);
+  });
+
+  it('draws a card’s effect line, and a Result’s tone and icon from its check', async () => {
+    await running('iw-r-longsword');
+    assert.equal(
+      cardOf('stoke').querySelector('.workpiece-action-effect').textContent.trim(),
+      'Heat +25, Integrity −1'
+    );
+    const read = () => {
+      const notice = $('[data-iterative-preview-last="result"]');
+      return [
+        notice.getAttribute('data-notice-tone'),
+        [...notice.querySelector(':scope > i').classList],
+      ];
+    };
+    await press('stoke');
+    let [tone, icon] = read();
+    assert.equal(tone, 'info');
+    assert.ok(icon.includes('fa-hand-back-fist'), 'a no-check press');
+    await press(...HAMMER_HIT);
+    [tone, icon] = read();
+    assert.equal(tone, 'success');
+    assert.ok(icon.includes('fa-dice-d20'), 'a checked press');
+    await press(...HAMMER_MISS);
+    [tone, icon] = read();
+    assert.equal(tone, 'warning');
+    assert.ok(icon.includes('fa-dice-d20'));
+  });
+
+  it('draws the end Notice’s tone and icon from how the step ended', async () => {
+    const read = (kind) => {
+      const notice = $(`[data-iterative-preview-end="${kind}"] .fab-notice`);
+      return [
+        notice.getAttribute('data-notice-tone'),
+        [...notice.querySelector(':scope > i').classList],
+      ];
+    };
+    await running('iw-r-longsword');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    const [wonTone, wonIcon] = read('success');
+    assert.equal(wonTone, 'success');
+    assert.ok(wonIcon.includes('fa-flag-checkered'));
+    unmount(mounted);
+    target.remove();
+    await running('iw-r-dagger');
+    for (let index = 0; index < 3; index += 1) await press(...HAMMER_MISS);
+    const [lostTone, lostIcon] = read('failure');
+    assert.equal(lostTone, 'danger');
+    assert.ok(lostIcon.includes('fa-heart-crack'));
+  });
+
+  it('draws each end row and each Produced row with its art or glyph, members and amount', async () => {
+    await running('iw-r-longsword');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    await click($('[data-iterative-preview-next]'), 'Next');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    const medallion = (row) => {
+      const node = row.querySelector('[data-medallion]');
+      return [node.getAttribute('data-medallion'), node.querySelector('img, i')];
+    };
+    for (const list of [
+      '[data-iterative-preview-end-items]',
+      '[data-iterative-preview-produced]',
+    ]) {
+      const rows = [...$(list).querySelectorAll('[data-list-row]')];
+      assert.equal(rows.length, 3, list);
+      const [component, choice, purse] = rows.map(medallion);
+      assert.equal(component[0], 'image', list);
+      assert.match(component[1].getAttribute('src'), /sword/, list);
+      assert.equal(choice[0], 'glyph', list);
+      assert.ok(choice[1].classList.contains('fa-layer-group'), list);
+      assert.match(rows[1].textContent, /1× Blade blank · 2× Iron bar/, list);
+      assert.ok(purse[1].classList.contains('fa-coins'), list);
+      assert.match(
+        rows[2].querySelector('.fabricate-list-row-quantity').textContent,
+        /15 gp/,
+        list
+      );
+    }
+  });
+
+  it('leaves focus on the character picker after a character change', async () => {
+    await openPreview('iw-r-longsword');
+    await chooseCharacter('no-actor');
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    assert.ok(document.activeElement === $('[data-iterative-preview-character]'));
+  });
+
+  it('declares both focus targets for keyboard focus, and the ended one focusable', async () => {
+    await running('iw-r-dagger');
+    for (let index = 0; index < 3; index += 1) await press(...HAMMER_MISS);
+    const end = $('[data-iterative-preview-end="failure"]');
+    assert.equal(end.getAttribute('tabindex'), '-1');
+    assert.equal(end.getAttribute('data-keyboard-focus'), 'true');
+  });
+
+  it('pages from the first page again after Restart, as a new run’s sessions do', async () => {
+    await running('iw-r-longsword');
+    for (let index = 0; index < 6; index += 1) await press('stoke');
+    await click($('[data-pagination-next]'), 'the pager’s next page');
+    assert.equal($('[data-iterative-sessions]').querySelectorAll(':scope tbody tr').length, 1);
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    for (let index = 0; index < 6; index += 1) await press('stoke');
+    assert.equal(
+      $('[data-iterative-sessions]').querySelectorAll(':scope tbody tr').length,
+      5,
+      'the first page of the new run'
+    );
+  });
+});
+
+describe('a refused Start, the busy card and the pager’s reset', () => {
+  it('moves focus to Start after a refused start, whatever held it', async () => {
+    await openPreview('iw-r-rivet');
+    await chooseCharacter('no-actor');
+    document.activeElement?.blur?.();
+    assert.ok(document.activeElement === document.body, 'focus is nowhere');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.ok(Boolean($('[data-iterative-preview-last="refusal"]')), 'the start was refused');
+    assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
+  });
+
+  it('marks only the pressed card busy, whichever card it is', async () => {
+    let release;
+    const rollCheck = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    await running('iw-r-longsword', { rollCheck });
+    await press('stoke');
+    await press('stoke');
+    const planish = openButton('planish');
+    planish.focus();
+    planish.click();
+    await settle();
+    const state = (id) => cardOf(id).getAttribute('data-iterative-card-state');
+    assert.deepEqual(
+      [state('planish'), state('hammer'), state('stoke')],
+      ['busy', 'disabled', 'disabled']
+    );
+    release({ check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null });
+    await settle();
+  });
+
+  it('clears the announcement as a reset starts, so the next one is read again', async () => {
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    controller.announce('Simulation restarted.');
+    assert.equal(controller.announcement, 'Simulation restarted.');
+    controller.restart();
+    assert.equal(controller.announcement, '', 'cleared before the next announcement');
+    controller.announce(null);
+    assert.equal(controller.announcement, '');
+  });
+
+  it('pages from the first page again on the next step', async () => {
+    await running('iw-r-longsword');
+    for (let index = 0; index < 4; index += 1) await press('stoke');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    assert.equal(hook('phase'), 'ended');
+    assert.equal($('[data-iterative-sessions]').getAttribute('data-iterative-rows'), '6');
+    await click($('[data-pagination-next]'), 'the pager’s next page');
+    assert.equal($('[data-iterative-sessions]').querySelectorAll(':scope tbody tr').length, 1);
+    await click($('[data-iterative-preview-next]'), 'Next');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    for (let index = 0; index < 6; index += 1) await press('grind');
+    assert.equal($('[data-iterative-sessions]').getAttribute('data-iterative-rows'), '6');
+    assert.equal(
+      $('[data-iterative-sessions]').querySelectorAll(':scope tbody tr').length,
+      5,
+      'the first page of the new step'
+    );
+  });
+});
+
+describe('a card’s effect tooltip and long names', () => {
+  it('holds the card’s description while Foundry’s tooltip rewrites it', async () => {
+    await running('iw-r-longsword');
+    const hammer = openButton('hammer');
+    const ids = hammer.getAttribute('aria-describedby');
+    assert.ok(ids && ids !== 'tooltip');
+    const tooltip = { element: null, activate() {}, deactivate() {} };
+    globalThis.game.tooltip = tooltip;
+    try {
+      tooltip.element = hammer;
+      hammer.setAttribute('aria-describedby', 'tooltip');
+      await settle();
+      assert.equal(hammer.getAttribute('aria-describedby'), `tooltip ${ids}`, 'kept while open');
+      tooltip.element = null;
+      hammer.removeAttribute('aria-describedby');
+      await settle();
+      assert.equal(hammer.getAttribute('aria-describedby'), ids, 'restored once it closes');
+    } finally {
+      delete globalThis.game.tooltip;
+    }
+  });
+
+  it('opens the effect detail on keyboard focus, with the card’s tooltip class', async () => {
+    await running('iw-r-longsword');
+    const shown = [];
+    globalThis.game.tooltip = {
+      element: null,
+      activate: (element, options) => {
+        shown.push([element, options]);
+      },
+      deactivate() {},
+    };
+    try {
+      const hammer = openButton('hammer');
+      const matches = hammer.matches.bind(hammer);
+      hammer.matches = (selector) => selector === ':focus-visible' || matches(selector);
+      hammer.dispatchEvent(new FocusEvent('focus'));
+      await settle();
+      assert.equal(shown.length, 1, 'one tooltip opened');
+      const [element, options] = shown[0];
+      assert.ok(element === hammer);
+      assert.deepEqual(options, {
+        text: hammer.getAttribute('data-tooltip-text'),
+        cssClass: 'workpiece-action-tooltip',
+      });
+    } finally {
+      delete globalThis.game.tooltip;
+    }
+  });
+
+  it('names the 60-character action in full on its card', async () => {
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewLongNames') });
+    assert.ok(Boolean(target.querySelector(CASE('long-names'))));
+    assert.equal(
+      openButton('longName').getAttribute('aria-label'),
+      'Take Draw the tang out long and true across the horn of the anvil'
+    );
+    assertLabelsHeld();
+  });
+
+  it('leaves focus outside the Preview when a step-ending reply lands', async () => {
+    let release;
+    const rollCheck = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    await running('iw-r-longsword', { rollCheck });
+    await press(...HAMMER_HIT);
+    await segment('data-iterative-preview-mode-option', 'roll');
+    const button = openButton('hammer');
+    button.focus();
+    button.click();
+    await settle();
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+    release({ check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null });
+    await settle();
+    const stayed = document.activeElement === outside;
+    outside.remove();
+    assert.equal(hook('phase'), 'ended', 'the reply ended the step');
+    assert.ok(stayed, 'Next does not take focus from a control the GM moved to');
   });
 });

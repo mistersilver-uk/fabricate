@@ -7,6 +7,7 @@ import test from 'node:test';
 
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
 import { Recipe } from '../src/models/Recipe.js';
+import { classifyCheckTotal } from '../src/systems/checkRouting.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
@@ -15,7 +16,6 @@ import {
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
-import { classifyCheckTotal } from '../src/systems/checkRouting.js';
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
