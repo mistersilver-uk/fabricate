@@ -13,7 +13,6 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { createRecipeBrowserState } from '../../src/ui/model/recipeBrowserModel.js';
-import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import { buildInterleavedCategoryOrder } from '../helpers/interleavedCategoryLibrary.js';
 import { itResolvesTheRecipesOwnImage } from '../helpers/recipeOwnImageCases.js';
 import { describeBrowserBulkSelection } from '../helpers/browserBulkSelectionCases.js';
@@ -32,6 +31,7 @@ import { chipToneOf } from '../helpers/chipTone.js';
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
+import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import {
   iterativeRecipeIssues,
   iterativeRecipeStatus,

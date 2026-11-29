@@ -1844,7 +1844,10 @@ export function registerRecipesCases() {
     // A count no other case seeds, so a hardwired or default prop cannot read as the store's.
     await openCraftingEntry([], iterative, 'Recipes', { iterativeSetupCount: 3 });
     assert.equal(
-      target.querySelector('[data-iterative-setup-notice] .fab-notice-title')?.textContent.trim(),
+      target
+        .querySelector('[data-iterative-setup-notice]')
+        ?.querySelector('.fab-notice-title')
+        ?.textContent.trim(),
       '3 recipes need iterative setup.'
     );
     unmount(mounted);

@@ -1,8 +1,9 @@
 /** The Recipes library's copy module (issue 3046): sort and chip labels, the setup notice. */
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
 import {
   filterChipLabel,
   iterativeSetupNotice,
@@ -11,7 +12,7 @@ import {
 
 const text = (key, fallback) => fallback;
 const format = (key, fallback, values) =>
-  fallback.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+  fallback.replaceAll(/\{(\w+)\}/g, (_, name) => String(values[name]));
 
 describe('recipeBrowserLabels', () => {
   it('names a sort key, and an unknown one as Name', () => {
@@ -35,7 +36,7 @@ describe('recipeBrowserLabels', () => {
   });
 
   it('draws no setup notice for a count that is not a positive number', () => {
-    for (const count of [0, -1, Number.NaN, undefined, null]) {
+    for (const count of [0, -1, NaN, undefined, null]) {
       assert.equal(iterativeSetupNotice(count, text, format), null, `count ${String(count)}`);
     }
   });
@@ -53,12 +54,12 @@ describe('recipeBrowserLabels', () => {
   it('reads the same copy from lang/en.json as from its in-code fallbacks', () => {
     const lang = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
     const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
-    const fromLang = (key, fallback) => {
+    const fromLang = (key) => {
       assert.equal(typeof lookup(key), 'string', `${key} is in lang/en.json`);
       return lookup(key);
     };
-    const formatLang = (key, fallback, values) =>
-      fromLang(key, fallback).replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+    const formatLang = (key, _fallback, values) =>
+      fromLang(key).replaceAll(/\{(\w+)\}/g, (_, name) => String(values[name]));
     const category = (value) => value;
 
     for (const key of ['name', 'attention', 'ingredients', 'results']) {
