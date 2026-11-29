@@ -28,6 +28,7 @@ import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import {
+  NEXT_STEP_TIER,
   NOTHING_TIER,
   routeLadderTiers,
   routeViews,
@@ -79,6 +80,7 @@ const K = Object.freeze({
   startRefused: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefused',
   startRefusedRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedRecipe',
   startAmount: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmount',
+  startAmountNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmountNoActor',
   noActionsStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsStep',
   noActionsRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsRecipe',
   stepSucceeded: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepSucceeded',
@@ -318,22 +320,30 @@ function ladderYield(item, localize) {
   };
 }
 
-/** C7's route strip over the shown state, labelled "Produces", with no tier when nothing is set. */
+/**
+ * C7's route strip over the shown state, labelled "Produces": a set that produces nothing is not a
+ * tier, and the next step's start is never the one marked Now, as `proto:2631` draws them.
+ */
 function producesOf(ctx) {
   const { dryRun, stepIndex, finalStep, state, labels, localize, reader } = ctx;
-  const routes = routeViews({
-    groups: authoredStepGroups(ctx.terms.recipe, stepIndex),
-    state,
-    nextIndex: finalStep ? null : stepIndex + 1,
-    ended: dryRun.phase === 'ended',
-    labels,
-    localize,
-    mapResult: reader.one,
-  });
-  const nothing = routes.tiers.every((tier) => tier.id === NOTHING_TIER);
+  const view = (ended) =>
+    routeViews({
+      groups: authoredStepGroups(ctx.terms.recipe, stepIndex),
+      state,
+      nextIndex: finalStep ? null : stepIndex + 1,
+      ended,
+      labels,
+      localize,
+      mapResult: reader.one,
+    });
+  const marked = view(dryRun.phase === 'ended');
+  // Read unmarked, so neither the tier nor its title says the next step's start is Now.
+  const routes = marked.reachedId === NEXT_STEP_TIER ? view(true) : marked;
   return {
     label: localize(K.produces),
-    tiers: nothing ? [] : routeLadderTiers(routes, (item) => ladderYield(item, localize)),
+    tiers: routeLadderTiers(routes, (item) => ladderYield(item, localize)).filter(
+      (tier) => tier.id !== NOTHING_TIER
+    ),
     reachedId: routes.reachedId,
     reachedLabel: localize(K.now),
     emptyTierText: localize(K.noYield),
@@ -384,22 +394,32 @@ function blockedNote(blocker, localize) {
     : localize(K.blockedStep, { index: blocker.stepIndex + 1, issue, tab });
 }
 
-/**
- * A refused Start's notice: an unreadable start value names its counter, and any other refusal
- * reads by its code alone, as a workpiece's step start does.
- */
-function startRefusal({ dryRun, counterLabels, multi, localize }) {
+/** The Start refusals the Preview words itself, by reason; any other reads by its code. */
+const START_REASONS = Object.freeze({
+  'roll-unavailable': 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedDice',
+  'iterative-not-ready': 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedNotReady',
+});
+
+/** The sentence a refused Start reads: its counter for an unreadable start value, else its reason. */
+function startRefusalSentence(refusal, { dryRun, counterLabels, localize }) {
+  const counter = counterLabels[refusal.detail?.entryId];
+  if (refusal.reason === 'expression-invalid' && counter) {
+    return localize(dryRun.actor ? K.startAmount : K.startAmountNoActor, { counter });
+  }
+  if (START_REASONS[refusal.reason]) return localize(START_REASONS[refusal.reason]);
+  return iterativeRefusalCopy(
+    { success: false, reason: refusal.reason },
+    { localize, generic: localize(K.generic), audience: 'gm' }
+  );
+}
+
+/** A refused Start's notice, as long as the ready face holds the refusal. */
+function startRefusal(ctx) {
+  const { dryRun, multi, localize } = ctx;
   const refusal = dryRun.phase === 'ready' ? dryRun.last?.refusal : null;
   if (!refusal) return null;
-  const counter = counterLabels[refusal.detail?.entryId];
-  const sentence =
-    refusal.reason === 'expression-invalid' && counter
-      ? localize(K.startAmount, { counter })
-      : iterativeRefusalCopy(
-          { success: false, reason: refusal.reason },
-          { localize, generic: localize(K.generic), audience: 'gm' }
-        );
-  return { title: localize(multi ? K.startRefused : K.startRefusedRecipe), text: sentence };
+  const title = localize(multi ? K.startRefused : K.startRefusedRecipe);
+  return { title, text: startRefusalSentence(refusal, ctx) };
 }
 
 function startOf(ctx) {

@@ -8,8 +8,10 @@ import { describe, it } from 'node:test';
 
 import {
   createDryRun,
+  dryRunRefusal,
   dryRunTerms,
   nextDryRunStep,
+  refuseDryRun,
   startDryRunStep,
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
@@ -390,14 +392,54 @@ describe('Start', () => {
     const refused = startDryRunStep(dryRun);
     assert.deepEqual(model(refused).start.refusal, {
       title: 'Couldn’t start crafting',
-      text: 'Edge’s start value doesn’t work out for this character. Choose another character, or fix it in the recipe or the system.',
+      text: 'Edge’s start value doesn’t work out with No actor. Choose a character, or fix it in the recipe or the system.',
     });
     assert.equal(model(dryRun).start.refusal, null);
+    const valueless = { id: 'a-valueless', getRollData: () => ({}) };
+    const character = preview(draft, { actor: valueless });
+    assert.equal(
+      character.model(startDryRunStep(character.dryRun)).start.refusal.text,
+      'Edge’s start value doesn’t work out for this character. Choose another character, or fix it in the recipe or the system.'
+    );
     const multi = preview(twoSteps(addEdge('@abilities.str.mod')), { actor: null });
     assert.equal(
       multi.model(startDryRunStep(multi.dryRun)).start.refusal.title,
       'Couldn’t start the step'
     );
+  });
+
+  it('reads any other refusal of a start by its code alone, in the GM voice', () => {
+    const { dryRun, model } = preview(oneStep());
+    const read = (refusal) => model(refuseDryRun(dryRun, refusal)).start.refusal;
+    const code =
+      'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system.';
+    assert.equal(
+      read(dryRunRefusal('expression-invalid', { entryId: 'ghost' })).text,
+      `${code} Nothing was spent and the session wasn’t counted.`,
+      'a counter the library does not know is not named'
+    );
+    assert.equal(read(dryRunRefusal('expression-invalid')).text.startsWith(code), true);
+    const notReady = read(dryRunRefusal('iterative-not-ready', { entryId: 'heat' })).text;
+    const dice = read(dryRunRefusal('roll-unavailable', { entryId: 'heat' })).text;
+    assert.deepEqual(
+      [notReady, dice],
+      [
+        'This recipe isn’t ready to run. Fix the issues on its Validation tab first.',
+        'A start value’s dice couldn’t be rolled. Restart the preview, or fix it in the recipe or the system.',
+      ],
+      'the Preview words its own start refusals, and only an unreadable amount names its counter'
+    );
+    for (const text of [notReady, dice]) {
+      assert.doesNotMatch(text, /workpiece|Nothing was spent/);
+    }
+  });
+
+  it('shows a refusal as the start notice only on the ready face', () => {
+    const { dryRun, model } = preview(oneStep());
+    const refusal = dryRunRefusal('expression-invalid', { entryId: 'heat' });
+    assert.equal(typeof model(refuseDryRun(dryRun, refusal)).start.refusal.text, 'string');
+    const running = refuseDryRun(startDryRunStep(dryRun), refusal);
+    assert.equal(model(running).start.refusal, null, 'a running step has no Start notice');
   });
 });
 
@@ -470,6 +512,37 @@ describe('the cards', () => {
     });
   });
 
+  it('lists a refused tier’s effects that hold against the counters now', () => {
+    const lib = library();
+    lib.actions.push(
+      action('gated', {
+        check: 'roll',
+        effects: [
+          effect('kindle', 'heat', '1d4', { combine: 'all', success: true }),
+          effect('steady', 'heat', '2', {
+            combine: 'all',
+            success: true,
+            rules: [atLeast('heat', 0)],
+          }),
+          effect('never', 'fuel', '5', {
+            combine: 'all',
+            success: true,
+            rules: [atLeast('heat', 9)],
+          }),
+        ],
+      })
+    );
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    const gated = card(model(startDryRunStep(dryRun)), 'gated');
+    const hit =
+      'Hit: Increment Heat by 1d4 · when 1 condition holds, Increment Heat by 2 · when 2 conditions hold';
+    assert.deepEqual(gated.effect, {
+      line: `Miss: No change · ${hit}`,
+      detail: `Miss: No change
+${hit}`,
+    });
+  });
+
   it('reads a setup fault in the GM voice, with nothing said about what was spent', () => {
     const lib = library();
     lib.actions.push(
@@ -478,10 +551,9 @@ describe('the cards', () => {
       })
     );
     const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
-    assert.equal(
-      card(model(startDryRunStep(dryRun)), 'bodge').note,
-      'The Fuel cost doesn’t work out. Fix it in the recipe or the system.'
-    );
+    const bodge = card(model(startDryRunStep(dryRun)), 'bodge');
+    assert.equal(bodge.note, 'The Fuel cost doesn’t work out. Fix it in the recipe or the system.');
+    assert.equal(bodge.card.noteTone, 'muted', 'a setup fault is a quiet note, not a hazard');
   });
 
   it('draws no key with no usable check, and names a step that allows no actions', () => {
@@ -679,12 +751,23 @@ describe('the route strip', () => {
         ['s0-fine', 'Fine', [['Blade', '×2']]],
         ['s0-plain', 'Plain', [['Blade', '×1']]],
         ['iterative-next-step', 'Step 2 starts', []],
-        ['iterative-nothing', 'Nothing', []],
-      ]
+      ],
+      'a set that produces nothing is no tier'
     );
     assert.equal(produces.reachedId, 's0-plain');
     const ended = model(pressUntil(startDryRunStep(dryRun), 'stoke')).produces;
     assert.equal(ended.reachedId, null);
+  });
+
+  it('never marks the next step’s start as Now', () => {
+    const { dryRun, model } = preview(twoSteps((json) => (json.steps[0].resultGroups = [])));
+    const produces = model(dryRun).produces;
+    assert.deepEqual(
+      produces.tiers.map(({ id }) => id),
+      ['iterative-next-step']
+    );
+    assert.equal(produces.reachedId, null);
+    assert.doesNotMatch(produces.tiers[0].props.title, /now/i, 'nor its title');
   });
 
   it('reads a reward by its amount and a choice group by its members', () => {

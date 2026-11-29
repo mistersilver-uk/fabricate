@@ -210,6 +210,12 @@ const NON_NUMERIC_DIE = /^\d*d[a-z]/i;
 const LITERAL_GROUP = /^(\d*(?:\.\d+)?)d(\d+(?:\.\d+)?)$/i;
 const MODIFIED_GROUP = /^\d*(?:\.\d+)?d\d+\S/i;
 
+/** `formula` as a person writes it: flavour such as `[Modifiers]` labels a term for the chat card. */
+export function displayFormula(formula) {
+  if (typeof formula !== 'string') return formula;
+  return formula.replaceAll(FLAVOUR_SPANS, '').replaceAll(/\s+/g, ' ').trim();
+}
+
 /** A leading unary `+` (the retirement shim's `+ 1d20` residue) signs nothing; others stay. */
 const unarySign = (lead, signs) => (lead.operator === null && signs === '+' ? null : signs);
 

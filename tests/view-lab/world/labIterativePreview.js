@@ -1,8 +1,8 @@
 /**
- * The recipe editor Preview's lab world (issue 3013): C7's `workpiece` Ironworks with a `grind`
- * action, four recipes each reaching one Preview state, and Longsword's final step awarding a
- * choice and a currency reward. Seeded only for a frame that names `iterativeRecipes: 'preview'`
- * (or a state built over it) beside `iterative: 'workpiece'`.
+ * The recipe editor Preview's lab world (issue 3013): C7's `workpiece` Ironworks with `grind` and
+ * `warp` actions, four recipes for the Preview's start states, and Longsword's final step awarding
+ * a choice and a currency reward. Seeded only for a frame naming a `preview` recipe state beside
+ * `iterative: 'workpiece'`.
  */
 import { LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 

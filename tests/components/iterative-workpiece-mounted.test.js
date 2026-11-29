@@ -235,6 +235,61 @@ describe('The Workpiece view', () => {
     assert.equal(card(ended, 'hammer').getAttribute('data-iterative-card-note'), 'ended');
   });
 
+  it('draws each route tier with its title, band and failure mark, and each yield with its art and quantity', async () => {
+    const root = await mount(workpieceModel('iterative-routes'));
+    const tiers = all(root, '[data-outcome-tier]');
+    assert.deepEqual(
+      tiers.map((tier) => [
+        tier.getAttribute('data-outcome-tier'),
+        tier.getAttribute('title'),
+        tier.classList.contains('is-failure'),
+        query(tier, '[data-outcome-band]')?.textContent ?? null,
+      ]),
+      [
+        [
+          'iw-edge-fine',
+          'On success, when Integrity ≥ 8. This is what it would give if the step ended this way now.',
+          false,
+          'Integrity ≥ 8',
+        ],
+        ['iw-edge-plain', 'On success.', false, null],
+        ['iw-edge-slag', 'On failure.', true, null],
+      ]
+    );
+    assert.deepEqual(
+      tiers.map((tier) =>
+        all(tier, '[data-outcome-yield]').map((yielded) => [
+          query(yielded, '.fab-outcome-yield-name').textContent,
+          query(yielded, '.fab-outcome-yield-quantity').textContent,
+          query(yielded, 'img')?.getAttribute('src'),
+        ])
+      ),
+      [
+        [
+          [
+            'Longsword',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp',
+          ],
+        ],
+        [
+          [
+            'Blade blank',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
+          ],
+        ],
+        [
+          [
+            'Slag',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
+          ],
+        ],
+      ]
+    );
+  });
+
   it('offers "Start step N" as the one primary at a boundary, and begins through the store', async () => {
     const run = workpieceModel('iterative-starting');
     const verdict = verdictNotice(run.iterative.boundary.verdict);

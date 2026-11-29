@@ -167,7 +167,7 @@
           <Chip
             tag="li"
             tone={chip.tone}
-            emphasis={chip.current ? 'outlined' : ''}
+            emphasis={chip.current ? 'solid' : ''}
             aria-current={chip.current ? 'step' : undefined}
             data-iterative-preview-step-chip={chip.index}>{chip.label}</Chip
           >

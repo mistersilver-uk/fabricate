@@ -447,12 +447,12 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
 // run's record, the moved crafting yield preview, the primitives they render and their helpers.
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
+  // The route ladder's tiers (issue 3013), and what they read.
   'src/models/iterativeStepConfig.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
-  // The route ladder's tiers (issue 3013), and what they read.
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',

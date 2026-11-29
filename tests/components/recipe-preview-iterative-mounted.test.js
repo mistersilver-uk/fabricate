@@ -16,6 +16,7 @@ import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterative
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { createServices } from '../helpers/adminStoreServices.js';
+import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from '../helpers/iterativeCommandWorld.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import {
   identityLocalize,
@@ -36,10 +37,18 @@ import {
 const EDIT_VIEW = 'src/ui/svelte/apps/manager/RecipeEditView.svelte';
 const CONTROLLER =
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewController.svelte.js';
+const DRY_RUN = 'src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
+const PREVIEW_CHECK = 'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 const CASE = (id) => labCaseSelector(`manager-recipe-edit-iterative-preview-${id}`);
 
-/** Every document write a Preview could make: none may happen. */
-const documentWrites = [];
+/** Every write the Preview could make: the editor's callbacks, the actor's and the chat's. */
+const WRITES = [];
+const writing =
+  (kind) =>
+  (...args) => {
+    WRITES.push([kind, ...args]);
+    return Promise.resolve(null);
+  };
 
 const BRENNA = Object.freeze({
   id: 'pc-brenna',
@@ -47,9 +56,11 @@ const BRENNA = Object.freeze({
   type: 'character',
   img: '',
   getRollData: () => ({ abilities: { str: { mod: 2 } } }),
-  update: async (data) => {
-    documentWrites.push(['actor.update', data]);
-  },
+  update: writing('actor.update'),
+  createEmbeddedDocuments: writing('actor.createEmbeddedDocuments'),
+  updateEmbeddedDocuments: writing('actor.updateEmbeddedDocuments'),
+  deleteEmbeddedDocuments: writing('actor.deleteEmbeddedDocuments'),
+  setFlag: writing('actor.setFlag'),
 });
 
 /** The lab's `workpiece` Ironworks with the Preview's recipes, its recipes as models. */
@@ -71,6 +82,22 @@ async function draftOf(world, id) {
   const row = get(store.viewState).recipes.find((entry) => entry.id === id);
   return JSON.parse(JSON.stringify(row));
 }
+
+/** The system as the editor reads it: the manager's projection, which carries no components. */
+async function projectedSystem(world) {
+  const store = createAdminStore(createServices(world.system, world.recipes));
+  await store.selectSystem(world.system.id);
+  return get(store.viewState).selectedSystem;
+}
+
+/** The forge library over a routed 1d20 check: `blast` ends a step in two presses, `hammer` rolls. */
+const forgeSystem = () => ({
+  id: 'forge',
+  resolutionMode: 'iterative',
+  modifiers: [],
+  craftingCheck: { routed: structuredClone(ROUTED_CHECK), consumption: {} },
+  iterative: forgeLibrary(),
+});
 
 let EditView;
 let createPreviewController;
@@ -108,22 +135,26 @@ function countedController(extra = {}) {
 }
 
 /** Mounts the editor on `id` and opens the Preview; `writes` counts every persisting call. */
-async function openPreview(id, { world = ironworks(), runs = 0, controller, ...extra } = {}) {
-  const live = new SvelteMap([['recipe', await draftOf(world, id)]]);
-  const writes = [];
+async function openPreview(
+  id,
+  { world = ironworks(), runs = 0, controller, edit = () => {}, ...extra } = {}
+) {
+  const draft = await draftOf(world, id);
+  edit(draft);
+  const live = new SvelteMap([['recipe', draft]]);
+  const writes = WRITES;
   const iterative = {
     counters: world.system.iterative.counters,
     actions: world.system.iterative.actions,
     library: world.system.iterative,
-    system: world.system,
+    system: await projectedSystem(world),
     systemName: world.system.name,
     recipeIssues: () => [],
     recipeReadinessInput: () => null,
     activeRunCount: () => runs,
-    updateSystem: (patch) => {
-      documentWrites.push(['updateSystem', patch]);
-    },
+    updateSystem: writing('updateSystem'),
   };
+  live.set('iterative', iterative);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
@@ -133,7 +164,9 @@ async function openPreview(id, { world = ironworks(), runs = 0, controller, ...e
       get recipe() {
         return live.get('recipe');
       },
-      iterative,
+      get iterative() {
+        return live.get('iterative');
+      },
       resolutionMode: 'iterative',
       multiStepEnabled: true,
       componentOptions: world.system.components.map(({ id, name, img }) => ({ id, name, img })),
@@ -193,28 +226,25 @@ before(async () => {
   ({ createPreviewController } = await managerModule(CONTROLLER));
 });
 beforeEach(() => {
-  documentWrites.length = 0;
-  Object.assign(globalThis, {
-    ChatMessage: {
-      create: async (data) => {
-        documentWrites.push(['ChatMessage.create', data]);
-      },
-    },
-  });
+  WRITES.length = 0;
   useShippedLocalization();
+  Object.assign(globalThis, { ChatMessage: { create: writing('ChatMessage.create') } });
   globalThis.game.actors = {
     contents: [BRENNA],
     get: (id) => (id === BRENNA.id ? BRENNA : null),
   };
 });
 afterEach(() => {
+  // Nothing the Preview does is saved, posted or changed, in any test.
+  const written = WRITES.map(([kind]) => kind);
+  WRITES.length = 0;
+  delete globalThis.ChatMessage;
   if (mounted) unmount(mounted);
   mounted = null;
   target?.remove();
   globalThis.game.i18n.localize = identityLocalize;
   delete globalThis.game.actors;
-  delete globalThis.ChatMessage;
-  assert.deepEqual(documentWrites, [], 'the Preview wrote no document and posted nothing');
+  assert.deepEqual(written, [], 'the Preview wrote something');
 });
 after(() => disposeManagerSuite());
 
@@ -251,6 +281,7 @@ describe('the ready face', () => {
     assert.match($('[data-iterative-preview-counter="shape"]').textContent, /Shape\s*0\s*0 to 100/);
     const start = $('[data-iterative-preview-start]');
     assert.equal(start.textContent.trim(), 'Start step 1');
+    assert.ok(Boolean(start.querySelector('i.fa-play')), 'Start carries the play icon');
     assert.equal(hook('phase'), 'ready');
     const note = $('[data-iterative-preview-start-note="ready"]');
     assert.equal(start.getAttribute('aria-describedby'), note.id, 'the note describes Start');
@@ -340,7 +371,7 @@ describe('Start and its focus', () => {
     assert.ok(Boolean(target.querySelector(CASE('start-refused'))));
     const notice = $('[data-iterative-preview-last="refusal"]');
     assert.match(notice.textContent, /Couldn’t start crafting/);
-    assert.match(notice.textContent, /Shape’s start value doesn’t work out for this character\./);
+    assert.match(notice.textContent, /Shape’s start value doesn’t work out with No actor\./);
     assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus stays');
   });
 });
@@ -561,6 +592,510 @@ describe('the controller', () => {
       Date.now = realNow;
     }
     assert.deepEqual(seen, [7]);
+  });
+
+  it('answers why each sync reset, and nothing for the same key', async () => {
+    const { controller, seeds } = countedController();
+    const synced = await terms();
+    const input = { recipeId: 'iw-r-spear', actorId: 'none', actor: null, terms: synced };
+    const state = () => [seeds.length, controller.epoch, controller.resetNotice];
+    assert.equal(controller.sync(input), 'created');
+    assert.deepEqual(state(), [1, 1, false]);
+    assert.equal(controller.sync(input), null, 'the same key resets nothing');
+    assert.equal(controller.sync({ ...input }), null, 'and keeps answering so');
+    assert.deepEqual(state(), [1, 1, false]);
+    const brenna = { ...input, actorId: BRENNA.id, actor: BRENNA };
+    assert.equal(controller.sync(brenna), 'actor');
+    assert.deepEqual(state(), [2, 2, false], 'a character change shows no notice');
+    const edited = { ...synced, recipe: { ...synced.recipe, name: 'Forge a Sabre' } };
+    assert.equal(controller.sync({ ...brenna, terms: edited }), 'terms');
+    assert.deepEqual(state(), [3, 3, true], 'a terms change shows the notice');
+    assert.equal(controller.sync({ ...brenna, terms: edited }), null);
+    assert.equal(controller.sync({ ...brenna, recipeId: 'iw-r-dagger', terms: edited }), 'created');
+    assert.deepEqual(state(), [4, 4, false], 'another recipe starts fresh, with no notice');
+    controller.sync({ ...brenna, recipeId: 'iw-r-dagger', terms: synced });
+    assert.equal(controller.resetNotice, true);
+    assert.equal(controller.sync({ ...input, recipeId: 'iw-r-dagger', terms: synced }), 'actor');
+    assert.equal(controller.resetNotice, false, 'a character change clears a standing notice');
+  });
+
+  it('keeps one dry run when only the recipe’s clock stamp changes', async () => {
+    const { controller, seeds } = countedController();
+    const synced = await terms();
+    const input = { recipeId: 'iw-r-spear', actorId: 'none', actor: null, terms: synced };
+    controller.sync(input);
+    const stamped = (stamp) => ({ ...synced, recipe: { ...synced.recipe, metadata: stamp } });
+    assert.equal(controller.sync({ ...input, terms: stamped({ createdAt: 1 }) }), null);
+    assert.equal(controller.sync({ ...input, terms: stamped({ createdAt: 2 }) }), null);
+    assert.equal(seeds.length, 1);
+  });
+
+  it('refuses a second press while one is pending, rolling the check once', async () => {
+    const { controller, reply, release } = await pendingPress();
+    const before = controller.dryRun;
+    assert.deepEqual(await controller.press('hammer', { plan: null }), { dropped: true });
+    assert.ok(controller.dryRun === before, 'the refused press changed nothing');
+    assert.equal(controller.pending.actionId, 'hammer', 'the first press is still the pending one');
+    release(HIT);
+    assert.deepEqual(await reply, { dropped: false, ended: false });
+  });
+
+  it('answers whether a press ended the step, and forwards its mode, tier and check result', async () => {
+    const calls = [];
+    const RESULT = { mode: 'rolled', raw: { marker: 'runner' } };
+    const rollCheck = async (plan) => {
+      calls.push(plan);
+      return { check: { success: true, outcomeId: 'hit', value: 14 }, checkResult: RESULT };
+    };
+    const { controller } = countedController({ rollCheck });
+    const { dryRunTerms } = await managerModule(DRY_RUN);
+    const { previewCheckPlan } = await managerModule(PREVIEW_CHECK);
+    const system = forgeSystem();
+    const synced = dryRunTerms(forgeRecipe({ steps: 2 }).toJSON(), system);
+    controller.sync({ recipeId: 'forge-recipe', actorId: 'none', actor: null, terms: synced });
+    controller.start();
+    const plan = previewCheckPlan({ terms: synced, system, actor: null });
+    assert.deepEqual(await controller.press('hammer', { plan }), { dropped: false, ended: false });
+    assert.deepEqual(calls, [plan], 'Roll mode hands the plan to the runner');
+    assert.deepEqual(controller.dryRun.last.checkResult, RESULT, 'the runner’s result is kept');
+    const choose = { mode: 'choose', outcomeId: 'hit', plan };
+    assert.deepEqual(await controller.press('hammer', choose), { dropped: false, ended: false });
+    assert.equal(calls.length, 1, 'Choose mode rolls nothing');
+    assert.deepEqual(controller.dryRun.last.checkResult, { mode: 'chosen', outcomeId: 'hit' });
+    assert.equal(controller.dryRun.last.entry.check.outcomeId, 'hit');
+    assert.deepEqual(await controller.press('blast', { plan }), { dropped: false, ended: true });
+    assert.equal(controller.dryRun.phase, 'ended');
+    controller.next();
+    assert.deepEqual(
+      [controller.dryRun.phase, controller.dryRun.stepIndex],
+      ['ready', 1],
+      'Next moves to the second step’s ready face'
+    );
+  });
+
+  it('keeps Restart and an empty announcement safe before the first sync', () => {
+    const { controller, seeds } = countedController();
+    controller.restart();
+    assert.deepEqual([controller.dryRun, seeds.length, controller.epoch], [null, 0, 0]);
+    controller.announce('Simulation restarted.');
+    assert.equal(controller.announcement, 'Simulation restarted.');
+    controller.announce(null);
+    assert.equal(controller.announcement, '', 'no sentence clears the live region');
+    assert.equal(controller.start(), false, 'there is nothing to start');
+    assert.deepEqual(controller.next(), undefined);
+    assert.equal(controller.dryRun, null);
+  });
+});
+
+describe('the Setup card, read closely', () => {
+  it('starts a step whose start value reads the chosen character', async () => {
+    await openPreview('iw-r-rivet');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.equal(hook('phase'), 'running');
+    assert.ok(!$('[data-iterative-preview-last="refusal"]'));
+    assert.equal($('[data-iterative-preview-counter="shape"]').children[1].textContent.trim(), '2');
+  });
+
+  const sentence = () => $('[data-iterative-preview-check-sentence]').textContent.trim();
+
+  it('reads a count check as its pool for the chosen character', async () => {
+    const world = ironworks();
+    world.system.craftingCheck = {
+      ...world.system.craftingCheck,
+      routed: {
+        ...world.system.craftingCheck.routed,
+        rollFormula: '4d10',
+        evaluation: {
+          product: 'count',
+          direction: 'under',
+          pool: { die: 10, base: '@abilities.str.mod + 2', threshold: '3', required: 1 },
+        },
+      },
+    };
+    await openPreview('iw-r-longsword', { world });
+    assert.equal(sentence(), 'Brenna rolls 4d10; each die showing 3 or lower is a success.');
+  });
+
+  it('captions its two fields, and words the terms-change notice as information', async () => {
+    const { live } = await openPreview('iw-r-longsword');
+    const captions = () =>
+      [
+        ...$('[data-iterative-preview-setup]').querySelectorAll(':scope .fabricate-field > span'),
+      ].map((caption) => caption.textContent);
+    assert.deepEqual(captions(), ['Character', 'Check']);
+    await click($('#recipe-tab-overview'), 'Overview');
+    live.set('recipe', { ...live.get('recipe'), name: 'Forge a Sabre' });
+    await settle();
+    await click($('#recipe-tab-preview'), 'the Preview tab');
+    const notice = $('[data-iterative-preview-reset]');
+    assert.equal(notice.getAttribute('data-notice-tone'), 'info');
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent,
+      'The recipe changed, so the simulation started over.'
+    );
+  });
+
+  it('says so when no crafting check is set up', async () => {
+    await openPreview('iw-r-rivet', { world: ironworks('workpiece', 'previewNoCheck') });
+    assert.equal(sentence(), 'No crafting check is set up.');
+  });
+
+  it('keeps the chosen character across a tab switch, minting no seed', async () => {
+    const { controller, seeds } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    await chooseCharacter('no-actor');
+    await click($('#recipe-tab-overview'), 'Overview');
+    await click($('#recipe-tab-preview'), 'the Preview tab');
+    assert.equal(hook('actor'), 'none');
+    assert.equal(
+      $('[data-iterative-preview-character]').getAttribute('aria-label'),
+      'Character: No actor'
+    );
+    assert.equal(seeds.length, 2, 'one seed for the open, one for the change');
+  });
+
+  it('restarts and announces nothing when the chosen character is picked again', async () => {
+    const { controller, seeds } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    await click($('[data-iterative-preview-start]'), 'Start');
+    await chooseCharacter(BRENNA.id);
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    assert.equal(hook('phase'), 'running', 'the run stays');
+    assert.equal(seeds.length, 1);
+    assert.equal($('[data-iterative-preview-announcement]').textContent.trim(), '');
+  });
+
+  it('clears the reset notice when the character changes', async () => {
+    const { live } = await openPreview('iw-r-longsword');
+    await click($('#recipe-tab-overview'), 'Overview');
+    live.set('recipe', { ...live.get('recipe'), name: 'Forge a Sabre' });
+    await settle();
+    await click($('#recipe-tab-preview'), 'the Preview tab');
+    assert.ok(Boolean($('[data-iterative-preview-reset]')), 'the terms change shows it');
+    await chooseCharacter('no-actor');
+    assert.ok(!$('[data-iterative-preview-reset]'), 'a character change clears it');
+  });
+
+  it('announces each Restart afresh', async () => {
+    await openPreview('iw-r-longsword');
+    const announced = () => $('[data-iterative-preview-announcement]').textContent.trim();
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    assert.equal(announced(), 'Simulation restarted.');
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    assert.equal(announced(), '', 'the live region empties first, so it speaks again');
+    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    assert.equal(announced(), 'Simulation restarted.');
+  });
+
+  it('disables Start, Restart and the picker while a press is pending', async () => {
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    const controls = () => [
+      $('[data-iterative-preview-start]').disabled,
+      $('[data-iterative-preview-restart]').disabled,
+      $('[data-iterative-preview-character]').disabled,
+    ];
+    assert.deepEqual(controls(), [false, false, false]);
+    controller.pending = { actionId: 'hammer', epoch: controller.epoch };
+    await settle();
+    assert.deepEqual(controls(), [true, true, true]);
+    controller.pending = null;
+    await settle();
+    assert.deepEqual(controls(), [false, false, false]);
+  });
+});
+
+describe('the step card, read closely', () => {
+  const cells = (row) =>
+    [...row.children].map((cell) => `${cell.tagName} ${cell.textContent.trim()}`);
+
+  it('draws the counters table with its caption, columns and each counter', async () => {
+    await openPreview('iw-r-longsword');
+    const table = $('[data-iterative-preview-step-card] table');
+    assert.equal(
+      table.querySelector(':scope .fabricate-data-table-heading').textContent,
+      'Counters'
+    );
+    assert.equal(table.querySelector(':scope .fabricate-data-table-count').textContent, '4');
+    assert.deepEqual(
+      [...table.querySelectorAll(':scope thead th')].map((head) => head.textContent.trim()),
+      ['Counter', 'Value', 'Bounds', 'Target', 'Players']
+    );
+    const rows = [...table.querySelectorAll(':scope tbody tr')];
+    assert.deepEqual(
+      rows.map((row) => row.getAttribute('data-iterative-preview-counter')),
+      ['shape', 'integrity', 'heat', 'qzxHidden']
+    );
+    assert.deepEqual(cells(rows[0]), ['TH Shape', 'TD 0', 'TD 0 to 100', 'TD 100', 'TD Shown']);
+    assert.deepEqual(cells(rows[1]), ['TH Integrity', 'TD 12', 'TD 0 to 12', 'TD —', 'TD Shown']);
+    assert.equal(cells(rows[2])[1], 'TD Rolls when the step starts');
+    assert.equal(cells(rows[3])[4], 'TD Hidden');
+    assert.ok(rows[0].children[1].classList.contains('is-mono'), 'a value reads in mono');
+  });
+
+  it('says so when the recipe or the step tracks no counters', async () => {
+    const none = (draft) => {
+      draft.iterative = { ...draft.iterative, counters: [] };
+    };
+    await openPreview('iw-r-spear', { edit: none });
+    const card = () => $('[data-iterative-preview-step-card]');
+    assert.equal(card().querySelectorAll('[data-iterative-preview-counter]').length, 0);
+    assert.match(card().textContent, /This recipe tracks no counters./);
+    unmount(mounted);
+    target.remove();
+    await openPreview('iw-r-longsword', { edit: none });
+    assert.equal(card().querySelectorAll('[data-iterative-preview-counter]').length, 0);
+    assert.match(card().textContent, /This step tracks no counters./);
+  });
+
+  it('states the goal, and what the step would produce now', async () => {
+    await openPreview('iw-r-longsword');
+    const card = $('[data-iterative-preview-step-card]');
+    assert.match(
+      card.querySelector('[data-iterative-preview-goal="success"]').textContent,
+      /Succeeds when\s*Shape 0 · needs ≥ 20/
+    );
+    assert.match(
+      card.querySelector('[data-iterative-preview-goal="failure"]').textContent,
+      /Fails when\s*Integrity 12 · ends at ≤ 0/
+    );
+    const tiers = [...card.querySelectorAll('[data-outcome-tier]')];
+    assert.deepEqual(
+      tiers.map((tier) => tier.getAttribute('data-outcome-tier')),
+      ['iterative-next-step'],
+      'a set that produces nothing is no tier'
+    );
+    const [next] = tiers;
+    assert.match(next.textContent, /Step 2 starts/);
+    assert.ok(
+      !next.classList.contains('is-reached') && !/Now/.test(next.textContent),
+      'the next step’s start is never marked Now'
+    );
+    assert.equal(next.querySelector('[data-outcome-status]').textContent, 'Success');
+    assert.equal(next.querySelector('[data-outcome-empty]').textContent, 'No items');
+    assert.ok(!card.querySelector('[data-iterative-preview-actions]'), 'no Actions before Start');
+  });
+
+  it('reads the step’s description on a multi-step recipe only', async () => {
+    const describe = (text) => (draft) => {
+      if (draft.steps?.length > 0) draft.steps[0].description = text;
+    };
+    await openPreview('iw-r-longsword', { edit: describe('Bring the bar to a cherry red.') });
+    assert.equal(
+      $('.iterative-preview-step-description')?.textContent.trim(),
+      'Bring the bar to a cherry red.'
+    );
+  });
+
+  it('names a component, a currency and a taught recipe in what the step produces', async () => {
+    await openPreview('iw-r-spear', {
+      recipeOptions: [{ id: 'iw-r-dagger', name: 'Hone a Dagger' }],
+      currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'cr' }],
+      edit: (draft) => {
+        draft.resultGroups[0].results.push(
+          { kind: 'currency', unit: 'gp', quantity: 15 },
+          { kind: 'knowledge', recipeId: 'iw-r-dagger' }
+        );
+      },
+    });
+    const rows = [
+      ...$('[data-iterative-preview-step-card] [data-outcome-ladder]').querySelectorAll(
+        '[data-outcome-yield]'
+      ),
+    ].map((row) => row.textContent.trim().replaceAll(/\s+/g, ' '));
+    assert.deepEqual(rows, [
+      'Spearhead ×1',
+      'cr 15 cr',
+      'Hone a Dagger Recipe knowledge',
+      'Slag ×1',
+    ]);
+  });
+
+  it('says when nothing is set to be produced', async () => {
+    await openPreview('iw-r-spear', {
+      edit: (draft) => {
+        draft.resultGroups = [];
+      },
+    });
+    assert.match(
+      $('[data-iterative-preview-step-card] [data-outcome-ladder]').textContent,
+      /Nothing is set to be produced\./
+    );
+  });
+
+  it('words a refused Start as a danger notice, its title over its detail', async () => {
+    await openPreview('iw-r-rivet');
+    await chooseCharacter('no-actor');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    const notice = $('[data-iterative-preview-last="refusal"]');
+    assert.equal(notice.getAttribute('data-notice-tone'), 'danger');
+    assert.equal(notice.querySelector('.fab-notice-title').textContent, 'Couldn’t start crafting');
+    assert.match(
+      notice.querySelector('.fab-notice-detail').textContent,
+      /^Shape’s start value doesn’t work out with No actor\. /
+    );
+    const start = $('[data-iterative-preview-start]');
+    assert.ok(
+      start.compareDocumentPosition(notice) & 4,
+      'the notice follows Start, which stays pressable'
+    );
+    assert.equal(start.disabled, false);
+  });
+
+  it('moves focus to Start after a refused Start, from wherever it was', async () => {
+    await openPreview('iw-r-rivet');
+    await chooseCharacter('no-actor');
+    $('[data-iterative-preview-restart]').focus();
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.ok(Boolean($('[data-iterative-preview-last="refusal"]')));
+    assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
+  });
+
+  it('draws the step chips with their tone and the current one solid', async () => {
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    const [first, second] = [...$('ul.iterative-preview-steps').children];
+    assert.notEqual(first.className, second.className, 'the current step reads apart');
+    assert.equal(first.getAttribute('aria-current'), 'step');
+    assert.equal(second.getAttribute('aria-current'), null);
+    assert.ok(first.classList.contains('is-solid'), 'the current chip is solid');
+    assert.ok(!second.classList.contains('is-solid'));
+    assert.ok(
+      $('[data-iterative-preview-status]').className.includes('is-accent'),
+      'a step not started reads in the accent tone'
+    );
+    await click($('[data-iterative-preview-start]'), 'Start');
+    const [started] = [...$('ul.iterative-preview-steps').children];
+    assert.ok(started.classList.contains('is-info'), 'the running step reads in the info tone');
+    assert.ok(started.classList.contains('is-solid'));
+  });
+});
+
+describe('the editor around the Preview', () => {
+  it('offers the Preview tab, labelled and with its play icon, selected once opened', async () => {
+    await openPreview('iw-r-longsword');
+    const tab = $('#recipe-tab-preview');
+    assert.equal(tab.textContent.trim(), 'Preview');
+    assert.ok(Boolean(tab.querySelector('i.fa-play')), 'the play icon');
+    assert.equal(tab.getAttribute('aria-selected'), 'true');
+    assert.equal($('#recipe-panel-preview').getAttribute('aria-labelledby'), 'recipe-tab-preview');
+  });
+
+  it('drops the Preview and falls back to Overview when the system stops being iterative', async () => {
+    const { live } = await openPreview('iw-r-longsword');
+    assert.ok(Boolean(preview()));
+    live.set('iterative', null);
+    await settle();
+    assert.ok(!$('#recipe-tab-preview'), 'the strip draws no Preview');
+    assert.ok(!preview(), 'and no Preview panel');
+    assert.equal($('#recipe-tab-overview').getAttribute('aria-selected'), 'true');
+  });
+
+  it('drops pending replies when the editor closes', async () => {
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { controller });
+    const epoch = controller.epoch;
+    unmount(mounted);
+    mounted = null;
+    assert.equal(controller.epoch, epoch + 1);
+  });
+
+  it('gives each editor its own dry run', async () => {
+    await openPreview('iw-r-spear');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.equal(hook('phase'), 'running');
+    unmount(mounted);
+    target.remove();
+    await openPreview('iw-r-spear');
+    assert.equal(hook('phase'), 'ready', 'a fresh editor starts a fresh dry run');
+  });
+
+  it('draws no workpiece banner on the Preview', async () => {
+    await openPreview('iw-r-blade', { world: ironworks('populated', 'midRun'), runs: 2 });
+    assert.ok(!$('[data-iterative-mid-run]'), 'the Preview states no workpieces');
+    await click($('#recipe-tab-validation'), 'Validation');
+    assert.ok(!$('[data-iterative-mid-run]'), 'nor does Validation');
+    await click($('#recipe-tab-tools'), 'Tools');
+    assert.ok(Boolean($('[data-iterative-mid-run]')), 'a tab that states them still does');
+  });
+});
+
+describe('where focus lands after each Preview transition', () => {
+  let movePreviewFocus;
+  let root;
+
+  before(async () => {
+    ({ movePreviewFocus } = await managerModule(
+      'src/ui/svelte/apps/manager/recipe/iterative/preview/previewFocus.js'
+    ));
+  });
+  afterEach(() => root?.remove());
+
+  /** A Preview root holding `html`, in the document so its nodes can take focus. */
+  function drawn(html) {
+    root = document.createElement('div');
+    root.innerHTML = html;
+    document.body.appendChild(root);
+    return root;
+  }
+  const at = (selector) => root.querySelector(selector);
+
+  const READY_CARD =
+    '<div data-iterative-preview-action="a" data-iterative-preview-card-state="ready"><button id="card"></button></div>';
+  const KICKER = '<span data-iterative-preview-actions tabindex="-1" id="kicker"></span>';
+
+  it('moves Start to the first enabled card, else the Actions kicker', () => {
+    drawn(
+      `${KICKER}<div data-iterative-preview-action="b" data-iterative-preview-card-state="disabled"><button id="off" disabled></button></div>${READY_CARD}`
+    );
+    assert.ok(movePreviewFocus(root, 'start') === at('#card'));
+    assert.ok(document.activeElement === at('#card'));
+    drawn(
+      `${KICKER}<div data-iterative-preview-action="a" data-iterative-preview-card-state="busy"><button id="card"></button></div>`
+    );
+    assert.ok(movePreviewFocus(root, 'start') === at('#kicker'), 'a busy card is not ready');
+    drawn(
+      `${KICKER}<div data-iterative-preview-action="a" data-iterative-preview-card-state="ready"><button id="card" disabled></button></div>`
+    );
+    assert.ok(movePreviewFocus(root, 'start') === at('#kicker'), 'a disabled button is skipped');
+    assert.ok(document.activeElement === at('#kicker'));
+  });
+
+  it('moves a step-ending press to Next, else the End notice', () => {
+    drawn(
+      '<button data-iterative-preview-next id="next"></button><div data-iterative-preview-end tabindex="-1" id="end"></div>'
+    );
+    assert.ok(movePreviewFocus(root, 'ended') === at('#next'));
+    drawn(
+      '<button data-iterative-preview-next id="next" disabled></button><div data-iterative-preview-end tabindex="-1" id="end"></div>'
+    );
+    assert.ok(movePreviewFocus(root, 'ended') === at('#end'), 'a disabled Next is skipped');
+    drawn('<div data-iterative-preview-end tabindex="-1" id="end"></div>');
+    assert.ok(movePreviewFocus(root, 'ended') === at('#end'));
+    assert.ok(document.activeElement === at('#end'));
+  });
+
+  it('moves Next, Restart and a refused Start to Start, and a character change to the picker', () => {
+    drawn(
+      '<button data-iterative-preview-start id="start"></button><button data-iterative-preview-restart id="restart"></button><button data-iterative-preview-character id="character"></button>'
+    );
+    for (const transition of ['next', 'restart', 'refused']) {
+      assert.ok(movePreviewFocus(root, transition) === at('#start'), transition);
+      assert.ok(document.activeElement === at('#start'), transition);
+    }
+    assert.ok(movePreviewFocus(root, 'actor') === at('#character'));
+    assert.ok(document.activeElement === at('#character'));
+  });
+
+  it('moves nothing when no target is present or enabled, or the transition is unknown', () => {
+    drawn('<button data-iterative-preview-start id="start" disabled></button>');
+    const before = document.activeElement;
+    for (const transition of ['next', 'restart', 'refused', 'start', 'ended', 'actor', 'dropped']) {
+      assert.equal(movePreviewFocus(root, transition), false, transition);
+    }
+    assert.equal(movePreviewFocus(null, 'next'), false, 'with no root');
+    assert.ok(document.activeElement === before, 'focus stayed where it was');
   });
 });
 
