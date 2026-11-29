@@ -287,14 +287,18 @@ function toolContributions(toolTerms) {
     .filter((term) => Number.isFinite(term.value));
 }
 
+/** Whether the plan rolls anything: a check kind, and a pool or a non-blank formula. */
+export function previewRolls(plan) {
+  if (!plan?.kind) return false;
+  return plan.evaluation?.product === 'count' || String(plan.formula ?? '').trim() !== '';
+}
+
 /** Roll the preview through the engine's own runner.
  *  @param {{kind: string|null, args: object}} plan {@link buildPreviewCheckArgs}'s output.
  *  @param {number} [additionalDice] The simulator's stepped dice, for a check that allows them.
  *  @returns {Promise<object|null>} The runner's result verbatim, or null when nothing rolls. */
 export async function runCheckPreview(plan, additionalDice = 0) {
-  if (!plan?.kind) return null;
-  const rollsPool = plan.evaluation?.product === 'count';
-  if (!rollsPool && String(plan.formula ?? '').trim() === '') return null;
+  if (!previewRolls(plan)) return null;
   const args = simulatedArgs(plan, additionalDice);
   if (plan.kind === 'routed') return runFormulaRouted(args);
   if (plan.kind === 'progressive') return runFormulaProgressive(args);

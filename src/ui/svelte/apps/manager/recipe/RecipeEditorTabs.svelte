@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Tab strip for the recipe editor (Overview / Ingredients / Results / Tools / Access / Books &
-  Scrolls / Validation), a thin caller of the promoted `EditorTabs` primitive. This file owns the
-  TAB LIST — including the mode gate below — and this site's DOM contract: the
+  Scrolls / Preview / Validation), a thin caller of the promoted `EditorTabs` primitive. This file
+  owns the TAB LIST — including the mode gate below — and this site's DOM contract: the
   `data-recipe-tab-button` hook, the `recipe-tab-*` / `recipe-panel-*` id stem whose one panel
   `RecipeEditView.svelte` renders, and the strip's own aria-label. Every class it used to render
   by hand is the primitive's default, so it passes no class override.
@@ -15,8 +15,8 @@
     global         (neither)          -> neither tab
 
   The gate lives HERE rather than in the panels so the tab BUTTON disappears with its content, and
-  `TAB_IDS` in RecipeEditView derives from the same `visibilityEffect`, so a deep link cannot
-  select a tab that does not exist.
+  `recipeTabIds` (`recipeEditTabs.js`) derives from the same `visibilityEffect` and `preview`, so a
+  deep link cannot select a tab that does not exist.
 -->
 <script>
   import EditorTabs from '../../../components/EditorTabs.svelte';
@@ -29,6 +29,8 @@
     // The system's craftingEffect matrix row. NOT named `effect`: the compiler would read
     // `$effect(...)` as a store subscription.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
+    // Whether the iterative Preview tab is offered, before Validation.
+    preview = false,
     onSelect = () => {},
   } = $props();
 
@@ -84,6 +86,16 @@
             icon: 'fas fa-book',
             labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.BooksScrolls',
             label: 'Books & Scrolls',
+          },
+        ]
+      : []),
+    ...(preview
+      ? [
+          {
+            id: 'preview',
+            icon: 'fas fa-play',
+            labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Preview',
+            label: 'Preview',
           },
         ]
       : []),

@@ -1,0 +1,368 @@
+/**
+ * System scope: the iterative recipe editor's Preview tab (issue 3013), a dry run of the staged
+ * draft over the `workpiece` Ironworks and its Preview recipes.
+ */
+
+import { managerCase, previewAsActor } from './caseFactories.js';
+
+const EDIT_VIEW = /^src\/ui\/svelte\/apps\/manager\/RecipeEditView\.svelte$/;
+const PREVIEW_FOLDER = /^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\/preview\//;
+/** Every Preview case claims the editor and the Preview's own folder. */
+const PREVIEW_SOURCES = Object.freeze([EDIT_VIEW, PREVIEW_FOLDER]);
+/** The Preview's sources and the Setup card's character picker. */
+export const ITERATIVE_PREVIEW_SOURCES = Object.freeze([
+  ...PREVIEW_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/PreviewAsPicker\.svelte$/,
+]);
+/** The running face's shared components, claimed by `-rolled`. */
+const RUN_SOURCES = Object.freeze([
+  ...PREVIEW_SOURCES,
+  /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|SessionsTable|AttemptLedger)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/crafting\/detail\/CheckEvidenceRows\.svelte$/,
+]);
+/** The tab strip that offers the Preview, and the tab ids it shares with the editor. */
+const PREVIEW_TAB_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeEditorTabs\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/recipeEditTabs\.js$/,
+]);
+
+const PREVIEW = '[data-iterative-preview]';
+const START = `${PREVIEW} [data-iterative-preview-start]`;
+const RESTART = `${PREVIEW} [data-iterative-preview-restart]`;
+const CHARACTER = '[data-iterative-preview-character]';
+const NO_ACTOR = previewAsActor('no-actor', CHARACTER);
+const NEXT = `${PREVIEW} [data-iterative-preview-next]`;
+const CARD = (actionId) =>
+  `${PREVIEW} [data-iterative-action="${actionId}"] .fabricate-list-row-open`;
+const MODE = (mode) => `${PREVIEW} [data-iterative-preview-mode-option="${mode}"]`;
+const OUTCOME = (outcome) => `${PREVIEW} [data-iterative-preview-outcome="${outcome}"]`;
+const NARROW = Object.freeze({ width: 880, height: 1000 });
+/** Back to the tab strip, so `-long-names` shows the clamped trigger, the step card and Counters. */
+const TO_TOP = Object.freeze({ selector: '#recipe-tab-preview', scroll: true });
+/** Down to the Actions heading, so an 880 frame shows the mode row and the card grid. */
+const ACTIONS = Object.freeze({
+  selector: `${PREVIEW} [data-iterative-preview-actions]`,
+  scroll: true,
+});
+/** The running face at 880: the mode row wraps inside its card, and the Roll segment is whole. */
+const ACTIONS_FIT = Object.freeze([
+  `${PREVIEW} .iterative-preview-actions-row`,
+  `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
+]);
+const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
+
+const id = (row) => `manager-recipe-edit-iterative-preview-${row}`;
+const HIT = Object.freeze({ action: 'hammer', outcome: 'success' });
+const MISS = Object.freeze({ action: 'hammer', outcome: 'failure' });
+
+/**
+ * Each press case's presses after Start, in order: `{ action, outcome }`, an `outcome` pressed in
+ * Choose mode, or `'next'`, which takes the next step and starts it before a later press.
+ */
+export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
+  [id('result')]: [{ action: 'stoke' }],
+  [id('rolled')]: [{ action: 'hammer' }],
+  [id('choose')]: [HIT],
+  [id('busy')]: [{ action: 'hammer' }],
+  [id('refusal')]: [{ action: 'warp' }],
+  [id('sessions')]: Array.from({ length: 6 }, () => ({ action: 'stoke' })),
+  [id('step-done')]: [HIT, HIT],
+  [id('next-ready')]: [HIT, HIT, 'next'],
+  [id('finished')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('failed')]: [MISS, MISS, MISS],
+  [id('narrow')]: [HIT, HIT, 'next', HIT],
+});
+
+/** One press's clicks: its mode when that changes, its outcome, then its card. */
+function pressSteps({ action, outcome }, mode) {
+  const wanted = outcome ? 'choose' : 'roll';
+  return [
+    ...(wanted === mode ? [] : [{ selector: MODE(wanted) }]),
+    ...(outcome ? [{ selector: OUTCOME(outcome) }] : []),
+    { selector: CARD(action) },
+  ];
+}
+
+/** Start, then each scripted press; `next` takes the next step, and a later press starts it. */
+function scriptSteps(script) {
+  const steps = [{ selector: START }];
+  let mode = 'roll';
+  for (const [index, entry] of script.entries()) {
+    if (entry === 'next') {
+      steps.push({ selector: NEXT });
+      if (index < script.length - 1) steps.push({ selector: START });
+      continue;
+    }
+    steps.push(...pressSteps(entry, mode));
+    mode = entry.outcome ? 'choose' : 'roll';
+  }
+  return steps;
+}
+
+/** One Preview frame: `recipeId` open on the Preview tab, then `steps`. */
+function previewCase({
+  id,
+  recipeId,
+  recipes = 'preview',
+  iterative = 'workpiece',
+  flags = {},
+  steps = [],
+  ...entry
+}) {
+  return managerCase({
+    id,
+    // `beyond`: the smoke walk never builds an iterative system.
+    reaches: 'beyond',
+    smokeLabels: [],
+    position: { width: 1280, height: 900 },
+    query: { system: 'lab-ironworks', iterative, iterativeRecipes: recipes, ...flags },
+    steps: [
+      'Crafting',
+      { selector: `[data-recipe-edit="${recipeId}"]` },
+      { selector: '#recipe-tab-preview' },
+      ...steps,
+    ],
+    expectView: 'recipe-edit',
+    kinds: ['manager', 'recipes', 'iterative'],
+    sourceMatches: PREVIEW_SOURCES,
+    ...entry,
+  });
+}
+
+/** A press case's steps: its press script, then any `after` steps. */
+const script = (row, after = []) => [...scriptSteps(PREVIEW_PRESS_SCRIPTS[id(row)]), ...after];
+
+export const CASES = Object.freeze([
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-ready',
+    label: 'Manager — Recipe edit iterative preview, ready',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ready"][data-iterative-preview-steps="2"]`,
+    expectCenterHit: ['#recipe-tab-preview', RESTART, START, CHARACTER],
+    sourceMatches: [...ITERATIVE_PREVIEW_SOURCES, ...PREVIEW_TAB_SOURCES],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-single',
+    label: 'Manager — Recipe edit iterative preview, single step',
+    recipeId: 'iw-r-spear',
+    expectSelector: `${PREVIEW}[data-iterative-preview-steps="1"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-blocked',
+    label: 'Manager — Recipe edit iterative preview, Start blocked',
+    recipeId: 'iw-r-tongs',
+    expectSelector: `${PREVIEW} [data-iterative-preview-start-note="blocked"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-no-actor',
+    label: 'Manager — Recipe edit iterative preview, no actor',
+    recipeId: 'iw-r-longsword',
+    steps: NO_ACTOR,
+    expectSelector: `${PREVIEW}[data-iterative-preview-actor="none"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-start-refused',
+    label: 'Manager — Recipe edit iterative preview, Start refused',
+    recipeId: 'iw-r-rivet',
+    steps: [...NO_ACTOR, { selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ready"] [data-iterative-preview-last="refusal"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-character',
+    label: 'Manager — Recipe edit iterative preview, character picker open',
+    recipeId: 'iw-r-longsword',
+    steps: [{ selector: CHARACTER }],
+    expectSelector:
+      `.fabricate-manager:has(${CHARACTER}[aria-expanded="true"]) ` +
+      '.fabricate-picker-popover [data-popover-option="no-actor"]',
+    sourceMatches: ITERATIVE_PREVIEW_SOURCES,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-mid-run',
+    label: 'Manager — Recipe edit iterative preview, workpieces in progress',
+    recipeId: 'iw-r-blade',
+    iterative: 'populated',
+    recipes: 'midRun',
+    expectSelector:
+      '[data-recipe-editor]:has([data-iterative-preview]):not(:has([data-notice-position]))',
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-running',
+    label: 'Manager — Recipe edit iterative preview, running',
+    recipeId: 'iw-r-spear',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="idle"]`,
+    expectCenterHit: [CARD('hammer'), MODE('roll'), MODE('choose')],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-cards',
+    label: 'Manager — Recipe edit iterative preview, action cards',
+    recipeId: 'iw-r-longsword',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW} [data-iterative-action="planish"][data-iterative-card-state="disabled"]`,
+    expectCenterHit: [CARD('hammer'), CARD('stoke')],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-no-actions',
+    label: 'Manager — Recipe edit iterative preview, no actions allowed',
+    recipeId: 'iw-r-spear',
+    recipes: 'previewNoActions',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-no-actions]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-no-check',
+    label: 'Manager — Recipe edit iterative preview, no usable check',
+    recipeId: 'iw-r-rivet',
+    recipes: 'previewNoCheck',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"]:not(:has([role="radiogroup"]))`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-result',
+    steps: script('result'),
+    label: 'Manager — Recipe edit iterative preview, no-check result',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW} [data-iterative-preview-last="result"][data-iterative-preview-check="none"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-rolled',
+    steps: script('rolled'),
+    label: 'Manager — Recipe edit iterative preview, rolled check',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW} [data-iterative-preview-check="rolled"] [data-check-evidence-rows]`,
+    sourceMatches: RUN_SOURCES,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-choose',
+    steps: script('choose'),
+    label: 'Manager — Recipe edit iterative preview, chosen outcome',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW}[data-iterative-preview-mode="choose"] [data-iterative-preview-check="chosen"]`,
+    expectCenterHit: [MODE('roll'), MODE('choose'), OUTCOME('greatSuccess')],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-many-tiers',
+    label: 'Manager — Recipe edit iterative preview, more than four tiers',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewManyTiers',
+    steps: [{ selector: START }, { selector: MODE('choose') }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-mode="choose"] .fabricate-select`,
+    expectCenterHit: [`${PREVIEW} [data-iterative-preview-outcome-select]`],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-busy',
+    steps: script('busy'),
+    label: 'Manager — Recipe edit iterative preview, roll pending',
+    recipeId: 'iw-r-longsword',
+    flags: { labRollPending: '1' },
+    expectSelector: `${PREVIEW} [data-iterative-card-state="busy"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-refusal',
+    steps: script('refusal'),
+    label: 'Manager — Recipe edit iterative preview, refused action',
+    recipeId: 'iw-r-dagger',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="refusal"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-sessions',
+    steps: script('sessions', [{ selector: PAGER, scroll: true }]),
+    label: 'Manager — Recipe edit iterative preview, paged sessions',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW} [data-iterative-sessions][data-iterative-rows="6"]`,
+    expectCenterHit: [PAGER],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-step-done',
+    steps: script('step-done'),
+    label: 'Manager — Recipe edit iterative preview, step succeeded',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ended"]:has([data-iterative-preview-next])`,
+    expectCenterHit: [NEXT],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-next-ready',
+    steps: script('next-ready'),
+    label: 'Manager — Recipe edit iterative preview, step 2 ready',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"]`,
+    expectCenterHit: [START],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-finished',
+    steps: script('finished', [
+      { selector: `${PREVIEW} [data-iterative-preview-produced]`, scroll: true },
+    ]),
+    label: 'Manager — Recipe edit iterative preview, finished',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW} [data-iterative-preview-produced] [data-list-row]`,
+    sourceMatches: [
+      ...PREVIEW_SOURCES,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+    ],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-failed',
+    steps: script('failed'),
+    label: 'Manager — Recipe edit iterative preview, failed',
+    recipeId: 'iw-r-dagger',
+    expectSelector: `${PREVIEW} [data-iterative-preview-end="failure"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-reset',
+    label: 'Manager — Recipe edit iterative preview, terms reset',
+    recipeId: 'iw-r-longsword',
+    steps: [
+      { selector: START },
+      { selector: '#recipe-tab-overview' },
+      { selector: '[data-recipe-field="name"]', fill: 'Forge a Sabre' },
+      { selector: '#recipe-tab-preview' },
+    ],
+    expectSelector: `${PREVIEW} [data-iterative-preview-reset]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-focus',
+    label: 'Manager — Recipe edit iterative preview, focus after a keyboard Start',
+    recipeId: 'iw-r-longsword',
+    steps: [{ selector: START, press: 'Enter' }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action]:has(:focus-visible)`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-long-names',
+    label: 'Manager — Recipe edit iterative preview, long names at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewLongNames',
+    position: NARROW,
+    steps: [{ selector: START }, TO_TOP],
+    expectSelector: `${PREVIEW} [data-iterative-action="longName"]`,
+    expectCenterHit: [CHARACTER, RESTART],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-long-names-actions',
+    label: 'Manager — Recipe edit iterative preview, long names on the running face at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewLongNames',
+    position: NARROW,
+    // The 60-character card sits four rows under the mode row at 880, so the frame centres the card;
+    // `-narrow` hits the mode row.
+    steps: [{ selector: START }, { selector: CARD('longName'), scroll: true }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action="longName"]`,
+    expectCenterHit: [CARD('longName')],
+    expectNoHorizontalOverflow: ACTIONS_FIT,
+    expectContained: [
+      { container: '.iterative-preview-cards', target: '[data-iterative-action="longName"]' },
+    ],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-narrow',
+    steps: script('narrow', [ACTIONS]),
+    label: 'Manager — Recipe edit iterative preview, stacked at 880',
+    recipeId: 'iw-r-longsword',
+    position: NARROW,
+    expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"]`,
+    expectCenterHit: [MODE('roll'), MODE('choose'), OUTCOME('success')],
+    expectNoHorizontalOverflow: ACTIONS_FIT,
+    expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
+  }),
+]);

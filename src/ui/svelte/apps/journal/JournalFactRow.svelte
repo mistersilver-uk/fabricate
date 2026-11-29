@@ -57,7 +57,7 @@
   }
 
   .journal-fact-label {
-    color: var(--fab-text-muted);
+    color: var(--journal-fact-key-ink, var(--fab-text-muted));
   }
 
   .journal-fact-value {

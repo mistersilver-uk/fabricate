@@ -832,6 +832,11 @@ const UNDOCUMENTED_ROWS = [
   // Issue 2381's player stage row and band, drawn by `<SortableList>`'s player unit.
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
+  // Issue 3013's iterative action card, sessions table and attempt ledger, shared by the Journal's
+  // Workpiece view and the recipe editor's Preview.
+  'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
+  'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
+  'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
   'src/ui/svelte/apps/manager/BulkDeleteCard.svelte',
   'src/ui/svelte/apps/manager/BulkEditSection.svelte',
   'src/ui/svelte/apps/manager/BulkEditSelect.svelte',

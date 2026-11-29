@@ -1,0 +1,134 @@
+/**
+ * The crafting check a dry run's press decides: the Checks Studio's outcome-preview plan over the
+ * terms' routed check, rolled through the shipped runner, which posts nothing, or a chosen tier
+ * taken at its band's value. A press is inspected before any runner call.
+ */
+import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
+import { routedOutcomeOrder } from '../../../../../../../systems/checkRouting.js';
+import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
+import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
+import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
+import {
+  buildPreviewCheckArgs,
+  buildPreviewRecords,
+  previewRolls,
+  runCheckPreview,
+} from '../../../checks/checkPreview.js';
+
+import { dryRunRefusal, inspectDryRunAction } from './iterativeDryRun.js';
+
+const NO_NAMES = Object.freeze({ success: '', failure: '', botch: '' });
+
+const rollUnavailable = (detail = {}) => ({ refusal: dryRunRefusal('roll-unavailable', detail) });
+
+/** The plan the terms' check rolls: the recipe's tier record, its picked modifiers, no Tool. */
+export function previewCheckPlan({ terms, system, actor = null }) {
+  const craftingCheck = terms?.craftingCheck ?? null;
+  const routed = craftingCheck?.routed ?? null;
+  const records = buildPreviewRecords({ check: routed });
+  const record = records.find((entry) => entry.id === terms?.recipe?.checkTierId) ?? records[0];
+  return buildPreviewCheckArgs({
+    activity: 'crafting',
+    mode: 'routed',
+    draft: routed,
+    system: { ...system, craftingCheck },
+    subject: terms?.recipe ?? null,
+    actor,
+    record,
+  });
+}
+
+/** Whether the plan has a tier to land on and a roll `runCheckPreview` would make. */
+export function previewCheckUsable(plan) {
+  return previewRolls(plan) && routedOutcomeTierOptions(plan.args).length > 0;
+}
+
+/** The target shift the roll settles its picked modifiers to, so a band holds what a roll routes. */
+const settledTargetDelta = ({ formula, actor, args, evaluation }) =>
+  deriveCheckRoll(formula, actor, args.craftingModifier ?? null, undefined, evaluation).placement
+    .targetDelta;
+
+function tierBands(plan) {
+  const { evaluation, args, dc } = plan;
+  const outcomes = args.type === 'fixed' ? args.fixedOutcomes : args.relativeOutcomes;
+  if (evaluation.product === 'count') {
+    return buildCountBands({
+      evaluation,
+      required: dc,
+      type: args.type,
+      outcomes,
+      names: NO_NAMES,
+    });
+  }
+  const comparison = args.thresholdMode;
+  return buildRoutedBands({
+    evaluation,
+    comparison,
+    anchor: args.dc,
+    targetDelta: settledTargetDelta(plan),
+    type: args.type,
+    outcomes,
+  });
+}
+
+/** A band's first value, or its last when it is open-ended below, so a tier reads a total a roll can make. */
+const bandValue = (band) => (band.low === null ? band.to : band.from);
+
+/** A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. */
+export function chosenCheckSummary(plan, outcomeId) {
+  const band = tierBands(plan).find(
+    (entry) => entry.id === outcomeId && Number.isFinite(bandValue(entry))
+  );
+  return band ? { success: band.success === true, outcomeId, value: bandValue(band) } : null;
+}
+
+/** The tiers Choose mode offers: every routed tier that has a band. */
+export function choosablePreviewOutcomes(plan) {
+  if (!previewCheckUsable(plan)) return [];
+  return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
+}
+
+/** The best tier Choose mode offers: last in the check's worst-first ranking; `null` with none. */
+export function bestPreviewOutcome(plan) {
+  const choosable = new Set(choosablePreviewOutcomes(plan).map((tier) => tier.id));
+  const ranked =
+    plan.evaluation?.product === 'count'
+      ? tierBands(plan).map((band) => band.id)
+      : routedOutcomeOrder({ ...plan.args, evaluation: plan.evaluation });
+  return ranked.findLast((id) => choosable.has(id)) ?? null;
+}
+
+/** Rolls the plan through the outcome-preview runner; the raw result is kept for its evidence. */
+export async function rollPreviewCheck(plan, { run = runCheckPreview } = {}) {
+  const raw = await run(plan);
+  if (!raw || raw.misconfigured === true || raw.cancelled === true) {
+    return rollUnavailable({ message: raw?.message ?? null });
+  }
+  const check = iterativeCheckSummary(raw);
+  if (!Number.isFinite(check.value)) return rollUnavailable();
+  return { check, checkResult: { mode: 'rolled', raw } };
+}
+
+/**
+ * Decides the check of a press of `actionId`: `{ check, checkResult }` for `takeDryRunAction`, or
+ * `{ refusal }`. A refused inspection, and an action with no check, never reach `rollCheck`.
+ */
+export async function decideDryRunCheck(
+  dryRun,
+  actionId,
+  { mode = 'roll', outcomeId = null, plan, rollCheck = rollPreviewCheck }
+) {
+  const inspected = inspectDryRunAction(dryRun, actionId);
+  if (inspected.refusal) return inspected;
+  if (inspected.action.check !== 'roll') return { check: null, checkResult: null };
+  if (!previewCheckUsable(plan)) return rollUnavailable();
+  if (mode === 'choose') {
+    const check = chosenCheckSummary(plan, outcomeId);
+    return check ? { check, checkResult: { mode: 'chosen', outcomeId } } : rollUnavailable();
+  }
+  try {
+    return await rollCheck(plan);
+  } catch {
+    return rollUnavailable();
+  }
+}

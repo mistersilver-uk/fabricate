@@ -218,7 +218,7 @@
       "scope": "shared",
       "why": [
         "The executed check's evidence rows: Target, Pre-rolled and Margin, or Needed and Margin for a fixed roll-high target.",
-        "The crafting result box and the salvage summary draw it, so its two independent callers are the player crafting and inventory applications, and it is shared."
+        "The crafting result box, the salvage summary and the recipe editor's Preview draw it, so its callers are the player crafting and inventory applications and the manager, and it is shared."
       ]
     },
     {
@@ -241,6 +241,39 @@
       "why": [
         "The per-stage complication band a player progressive stage row opens to in `SortableList`'s `body` snippet: the lead complication through `ComplicationSummaryRow`'s player variant, in the `forecast` or `resolved` tense, plus a count of the rest.",
         "It has no library entry of its own, and the crafting and salvage bodies both render it, so it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/apps/journal/iterative/ActionCard.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "One Crafting Action as a card `ListRow` whose press takes one Iterative Attempt: its name, check, note, costs and hazards, and the recipe Preview's effect line.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/apps/journal/iterative/SessionsTable.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "An iterative step's Iterative Attempts, newest first, five a page, in a `DataTable` with a compacted footer.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte",
+      "library": null,
+      "status": "target",
+      "evidence": "targeted",
+      "scope": "shared",
+      "why": [
+        "One Iterative Attempt's check, paid and changed ledger, drawn as a `Notice`'s evidence.",
+        "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
       ]
     },
     {
@@ -930,7 +963,7 @@
       "evidence": "targeted",
       "scope": "manager-only",
       "why": [
-        "The preview-as picker that chooses whose value a preview resolves with, with two independent callers: the Checks Studio rail (`checks/ChecksRightMenu.svelte`) and the check overrides' Player sees block (`component/OverridePlayerSees.svelte`).",
+        "The preview-as picker that chooses whose value a preview resolves with, rendered by the Checks Studio rail (`checks/ChecksRightMenu.svelte`), the check overrides' Player sees block (`component/OverridePlayerSees.svelte`) and the recipe editor Preview's Setup card (`recipe/iterative/preview/PreviewSetupCard.svelte`).",
         "No library entry names it, and it is manager-only."
       ]
     },

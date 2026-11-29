@@ -4,7 +4,8 @@ import { onDestroy } from 'svelte';
  * The keyboard-focus tooltip lifecycle `IconButton`, `Button` and `Stepper` share: written as
  * `data-tooltip-text`, opened through the `APP_TOOLTIPS` facade only under `:focus-visible`, and
  * closed on blur, press, Escape, a changed text, disabling and unmount. Call it during component
- * init. `current(key)` answers `{ text, off }` for one tipped control; `keys` lists every key, all
+ * init. `current(key)` answers `{ text, off, cssClass? }` for one tipped control, `cssClass` the
+ * tooltip's own class; `keys` lists every key, all
  * read each run so an update that renames or disables the open one closes it; `rest()` is the
  * element to close when none is open.
  */
@@ -18,10 +19,10 @@ export function createFocusTooltip(tooltips, { current, keys = [undefined], rest
   };
 
   function open(event, key) {
-    const { text } = current(key);
+    const { text, cssClass } = current(key);
     if (!text || !event.currentTarget.matches(':focus-visible')) return;
     shown = { target: event.currentTarget, key, text };
-    tooltips?.show(shown.target, text);
+    tooltips?.show(shown.target, text, cssClass);
   }
 
   $effect(() => {

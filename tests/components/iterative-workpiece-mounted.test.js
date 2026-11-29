@@ -166,6 +166,12 @@ describe('The Workpiece view', () => {
     });
     assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-state'), 'ready');
     assert.equal(card(root, 'planish').getAttribute('data-iterative-card-state'), 'disabled');
+    // The Preview's `note`, `ariaLabel` and `effect` stay off the Workpiece's own card.
+    const open = query(card(root, 'hammer'), '.fabricate-list-row-open');
+    assert.equal(open.getAttribute('data-tooltip-text'), null);
+    assert.equal(open.getAttribute('data-tooltip-class'), null);
+    assert.ok(!query(card(root, 'hammer'), '.workpiece-action-effect, .workpiece-action-detail'));
+    assert.equal(open.getAttribute('aria-label'), 'Hammer');
     assert.ok(query(card(root, 'hammer'), '[data-iterative-action] button, button').textContent);
     await click(query(card(root, 'planish'), 'button'));
     assert.deepEqual(journal.calls.takeAction, [], 'a disabled card takes nothing');
@@ -233,6 +239,61 @@ describe('The Workpiece view', () => {
     const ended = await mount(boundary);
     assert.equal(all(ended, '[data-outcome-reached]').length, 0);
     assert.equal(card(ended, 'hammer').getAttribute('data-iterative-card-note'), 'ended');
+  });
+
+  it('draws each route tier with its title, band and failure mark, and each yield with its art and quantity', async () => {
+    const root = await mount(workpieceModel('iterative-routes'));
+    const tiers = all(root, '[data-outcome-tier]');
+    assert.deepEqual(
+      tiers.map((tier) => [
+        tier.getAttribute('data-outcome-tier'),
+        tier.getAttribute('title'),
+        tier.classList.contains('is-failure'),
+        query(tier, '[data-outcome-band]')?.textContent ?? null,
+      ]),
+      [
+        [
+          'iw-edge-fine',
+          'On success, when Integrity ≥ 8. This is what it would give if the step ended this way now.',
+          false,
+          'Integrity ≥ 8',
+        ],
+        ['iw-edge-plain', 'On success.', false, null],
+        ['iw-edge-slag', 'On failure.', true, null],
+      ]
+    );
+    assert.deepEqual(
+      tiers.map((tier) =>
+        all(tier, '[data-outcome-yield]').map((yielded) => [
+          query(yielded, '.fab-outcome-yield-name').textContent,
+          query(yielded, '.fab-outcome-yield-quantity').textContent,
+          query(yielded, 'img')?.getAttribute('src'),
+        ])
+      ),
+      [
+        [
+          [
+            'Longsword',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp',
+          ],
+        ],
+        [
+          [
+            'Blade blank',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
+          ],
+        ],
+        [
+          [
+            'Slag',
+            'FABRICATE.App.Journal.Quantity:{"n":1}',
+            '/@foundry-chrome/icons/commodities/metal/ingot-worn-iron.webp',
+          ],
+        ],
+      ]
+    );
   });
 
   it('offers "Start step N" as the one primary at a boundary, and begins through the store', async () => {
@@ -485,6 +546,7 @@ describe('The Workpiece sessions', () => {
     const root = await mount(run);
     const table = query(root, '[data-iterative-sessions]');
     assert.equal(table.getAttribute('data-iterative-rows'), '8');
+    assert.match(table.textContent, new RegExp(K('Sessions.Heading')), 'its own heading');
     assert.equal(rowsOf(root).length, 5);
     assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), '10');
     assert.ok(Boolean(summary(root)), 'the pager shows past five rows');

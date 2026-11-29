@@ -94,3 +94,15 @@ export function routeViews({ groups, state, nextIndex, ended, labels, localize, 
   }
   return { tiers, reachedId };
 }
+
+/** `OutcomeLadder` tiers over `routeViews`' tiers; `yieldOf(item)` draws one yield. */
+export function routeLadderTiers(routes, yieldOf) {
+  return (routes?.tiers ?? []).map((tier) => ({
+    id: tier.id,
+    name: tier.name,
+    band: tier.band,
+    fail: tier.fail,
+    props: { title: tier.title },
+    yields: (tier.yields ?? []).map(yieldOf),
+  }));
+}

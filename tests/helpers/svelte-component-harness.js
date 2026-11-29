@@ -31,8 +31,8 @@ function resolveLocalModule(repoRoot, importerPath, specifier) {
 }
 
 // Modules a component needs that no suite's list repeats, so the harness adds them beside it: the
-// one shared focus-tooltip lifecycle for its three users (issue 2868) and `Chip`'s root frame
-// (issue 2317).
+// one shared focus-tooltip lifecycle for its users (issue 2868; `ListRow`'s, issue 3013, with the
+// tooltip context's key) and `Chip`'s root frame (issue 2317).
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
@@ -40,15 +40,16 @@ const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
       `${COMPONENTS}/${name}.svelte`,
-      FOCUS_TOOLTIP_MODULE,
+      [FOCUS_TOOLTIP_MODULE],
     ]),
-    [`${COMPONENTS}/Chip.svelte`, CHIP_FRAME_MODULE],
+    [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
+    [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
   ])
 );
 
 /** The modules a tree rendering `paths` needs beyond its lists, in `declared`'s list kind only. */
 function impliedModules(paths, declared, isKind) {
-  return [...new Set(paths.map((path) => IMPLIED_MODULES.get(path)).filter(Boolean))].filter(
+  return [...new Set(paths.flatMap((path) => IMPLIED_MODULES.get(path) ?? []))].filter(
     (module) => isKind(module) && !declared.includes(module)
   );
 }
@@ -174,6 +175,7 @@ export function createSvelteCompiler(repoRoot, getTempRoot) {
     // A suite compiling a component gets the modules it implies beside it (issues 2868, 2317).
     for (const implied of impliedModules([sourcePath], [], () => true)) {
       if (implied.endsWith('.svelte.js')) writeCompiledModule(implied);
+      else if (implied.endsWith('.js')) writeRawModule(implied);
       else writeCompiledSvelte(implied);
     }
     const source = readFileSync(resolve(repoRoot, sourcePath), 'utf8');
@@ -447,7 +449,13 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
 // run's record, the moved crafting yield preview, the primitives they render and their helpers.
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
+  // The route ladder's tiers (issue 3013), and what they read.
+  'src/models/iterativeStepConfig.js',
+  'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/iterative/routing.js',
+  'src/systems/normalize/iterativeLibrary.js',
+  'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
   'src/ui/svelte/apps/journal/iterative/workpieceBar.js',
@@ -852,8 +860,10 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
  * @param {string} [args.rootClass] application root class the mount target carries, for a component
  * whose production host is not the manager (see `mount()` below)
  */
-export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules = [], compiledModules: declaredCompiledModules = [], runeModules: declaredRuneModules = [], componentPath, rootClass = 'fabricate-manager' }) {
+export function createMountedComponentHarness({ repoRoot, tmpPrefix, rawModules: declaredRawModules = [], compiledModules: declaredCompiledModules = [], runeModules: declaredRuneModules = [], componentPath, rootClass = 'fabricate-manager' }) {
   const paths = [...declaredCompiledModules, componentPath];
+  const isRaw = (module) => module.endsWith('.js') && !module.endsWith('.svelte.js');
+  const rawModules = [...declaredRawModules, ...impliedModules(paths, declaredRawModules, isRaw)];
   const runeModules = [
     ...declaredRuneModules,
     ...impliedModules(paths, declaredRuneModules, (module) => module.endsWith('.svelte.js')),

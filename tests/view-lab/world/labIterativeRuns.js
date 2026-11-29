@@ -125,14 +125,14 @@ export const WORKPIECE_LIBRARY = Object.freeze({
   ],
 });
 
-/** Failure, Success and Great Success, each from a lower bound on a d20. */
+/** Failure, Success and Great Success, each a whole range of a d20, as the Checks Studio writes them. */
 export const WORKPIECE_CHECK = Object.freeze({
   type: 'fixed',
   rollFormula: '1d20',
   fixedOutcomes: [
-    { id: 'failure', name: 'Failure', success: false, start: 1 },
-    { id: 'success', name: 'Success', success: true, start: 10 },
-    { id: 'greatSuccess', name: 'Great Success', success: true, start: 20 },
+    { id: 'failure', name: 'Failure', success: false, start: 1, end: 9 },
+    { id: 'success', name: 'Success', success: true, start: 10, end: 19 },
+    { id: 'greatSuccess', name: 'Great Success', success: true, start: 20, end: 20 },
   ],
 });
 
