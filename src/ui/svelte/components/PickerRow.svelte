@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `value` | `{ kind, id, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency or knowledge `id` no `catalogue` entry holds, the missing face. |
+  | `value` | `{ kind, id, tags, tagMatch, quantity, quantityFormula, label, reason }` | `{}` | `toValue(entry)` from `pickerRowKinds.js`. A `kind` the kind table does not name draws the misconfigured face; a component, currency or knowledge `id` no `catalogue` entry holds, the missing face, except a component or currency row over an empty catalogue, which keeps its empty-catalogue field. |
   | `kinds` | kinds | the four match types | What the kind select offers; the row's own kind is always listed too. |
   | `catalogue` | `{ [kind]: [{ id, label, icon, img, offered, count, unit }] }` | `{}` | Suggestions list the entries whose `offered` is not `false`; the subject cell resolves `value.id` against all of them. `catalogue.tags` is the tag picker's vocabulary, each tag drawn after a `#`, and a tag entry's finite `count` draws as how many components carry it; an entry without one draws no count. A currency entry's `unit`, its abbreviation, draws right of the stepper unless `amount.unit` is given. |
   | `readonlyKinds` | kinds | `[]` | Kinds drawn on the read-only face, `READONLY_FACES` in `pickerRowKinds.js`: a `currency` row while currency is off, and a `knowledge` row while learning is not observable. |
@@ -127,7 +127,7 @@
   );
   const subjectName = $derived(nameOfSubject(value, catalogue, localizeOr));
   // A subject its system no longer holds: named as missing rather than drawn unnamed.
-  const missing = $derived(!readonly && value?.id && !chosen ? missingFace(matchType) : null);
+  const missing = $derived(readonly ? null : missingFace(matchType, entries, value?.id));
 
   const hashed = (tag) => `#${tag}`;
   const countWord = (count) =>

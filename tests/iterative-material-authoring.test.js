@@ -249,15 +249,26 @@ describe('materialFaults', () => {
   }
 });
 
+/** A catalogue that holds one entry, so a dangling id has something offered beside it. */
+const HELD = [{ id: 'held' }];
+
 describe('the English the material screens fall back on reads as lang/en.json does', () => {
   it('PickerRow’s missing face, per kind', () => {
     for (const kind of ['component', 'currency', 'knowledge']) {
-      for (const [key, english] of Object.values(missingFace(kind))) {
+      for (const [key, english] of Object.values(missingFace(kind, HELD, 'gone'))) {
         assert.equal(lookup(key), english, `${key} reads differently in lang`);
       }
     }
-    assert.equal(missingFace('tags'), null);
-    assert.equal(missingFace('constructor'), null);
+    assert.equal(missingFace('tags', HELD, 'gone'), null);
+    assert.equal(missingFace('constructor', HELD, 'gone'), null);
+  });
+
+  it('keeps the empty-catalogue field for a component or currency row with nothing offered', () => {
+    assert.equal(missingFace('component', [], 'gone'), null);
+    assert.equal(missingFace('currency', [], 'gone'), null);
+    assert.notEqual(missingFace('knowledge', [], 'gone'), null);
+    assert.equal(missingFace('component', HELD, 'held'), null);
+    assert.equal(missingFace('component', HELD, ''), null);
   });
 
   const ITERATIVE = 'FABRICATE.Admin.Manager.Iterative';

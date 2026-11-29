@@ -8490,7 +8490,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>catalogue</b> {[kind]: [{id, label, icon, img, offered, count, unit}]} — the search source per kind; a <code>tags</code> entry&rsquo;s finite <b>count</b> draws as how many components carry it, and an entry without one draws no count; <b>unit</b> is a currency entry&rsquo;s abbreviation, drawn right of the stepper</li>
           <li><b>amount</b> false | {min, max, unit, …}; <b>rollable</b> — the Fixed / Rolled toggle</li>
           <li><b>reward</b> — a result row&rsquo;s naming body or help line; <b>readonlyKinds</b></li>
-          <li>A <b>value.id</b> no <b>catalogue</b> entry holds draws the missing face, never the search: a disabled <code>Missing component</code>, <code>Unknown currency</code> or <code>Missing recipe</code> tag, a component or currency row&rsquo;s id read-only beside it</li>
+          <li>A <b>value.id</b> no <b>catalogue</b> entry holds draws the missing face, never the search: a disabled <code>Missing component</code>, <code>Unknown currency</code> or <code>Missing recipe</code> tag, a component or currency row&rsquo;s id read-only beside it; a component or currency row over an empty catalogue keeps the empty-catalogue field</li>
           <li><b>allowAny</b> — shows &ldquo;or&hellip;&rdquo; and opens the Menu, headed <b>menuHeading</b></li>
           <li><b>removable</b> = true; <b>trailing</b> snippet, where a rolled member&rsquo;s range cell sits</li>
           <li><b>onCreateTag</b>(tag) — the tag catalogue&rsquo;s new-tag footer; absent draws none</li>

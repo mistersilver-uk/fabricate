@@ -171,9 +171,17 @@ const MISSING_FACES = Object.freeze({
   }),
 });
 
-/** `kind`'s missing face, `null` for a kind that has none. */
-export const missingFace = (kind) =>
-  Object.hasOwn(MISSING_FACES, kind) ? MISSING_FACES[kind] : null;
+/**
+ * The missing face of a `kind` row holding `id` that none of its catalogue `entries` holds, else
+ * `null`: no id, an id the catalogue holds, or a kind with no missing face. A component or
+ * currency row whose `entries` are empty keeps the empty-catalogue field: nothing is offered.
+ */
+export function missingFace(kind, entries, id) {
+  if (!id || !Object.hasOwn(MISSING_FACES, kind)) return null;
+  const list = Array.isArray(entries) ? entries : [];
+  if (list.some((entry) => entry.id === id)) return null;
+  return kind === 'knowledge' || list.length > 0 ? MISSING_FACES[kind] : null;
+}
 
 /** Whether this table names `kind`; a row draws any other as a misconfiguration. */
 export const isKnownKind = (kind) => Object.hasOwn(KIND_META, kind);
