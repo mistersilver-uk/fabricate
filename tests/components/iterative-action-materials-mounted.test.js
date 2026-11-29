@@ -389,6 +389,58 @@ describe('Action Materials in the action editor (issue 3070)', () => {
       await editor.close();
     }
   });
+
+  it('names each material’s group and describes it by its fault line', async () => {
+    const { route } = await editor.open('stoke', currencyOn());
+    assert.equal(
+      $('[data-iterative-section="costs"] [role="list"]').getAttribute('aria-label'),
+      'Materials'
+    );
+    route.editAction((draft) => {
+      draft.materials.push({ id: 'ash', options: [component('ash', 'ash')] });
+    });
+    await settle();
+    const fuel = $(`${MATERIAL('fuel')} [role="group"]`);
+    assert.equal(fuel.getAttribute('aria-label'), 'Material 1');
+    assert.ok(
+      !fuel.hasAttribute('aria-describedby'),
+      'a material with no mark is described by none'
+    );
+    const ash = $(`${MATERIAL('ash')} [role="group"]`);
+    assert.equal(ash.getAttribute('aria-label'), 'Material 2');
+    assert.equal(
+      document.getElementById(ash.getAttribute('aria-describedby')).textContent.trim(),
+      'Material 2: “ash” isn’t in the component catalogue.'
+    );
+  });
+
+  it('offers no adder at the material limit, and marks a material past it', async () => {
+    const many = (count) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `m${index + 1}`,
+        options: [component('charcoal', 'charcoal')],
+      }));
+    const { route } = await editor.open('hammer', currencyOn());
+    route.editAction((draft) => {
+      draft.materials = many(32);
+    });
+    await settle();
+    assert.ok(!$('[data-recipe-add="material"]'), 'the 32nd material is the last one added');
+    assert.equal($$('[data-iterative-material] [data-issue-code]').length, 0);
+    route.editAction((draft) => {
+      draft.materials = many(33);
+    });
+    await settle();
+    assert.deepEqual(
+      $$('[data-iterative-material] [data-issue-code]').map((line) => [
+        line.closest('[data-iterative-material]').dataset.iterativeMaterial,
+        line.dataset.issueCode,
+      ]),
+      [['m33', 'iterativeInvalidEntry']]
+    );
+    assert.equal(Number($('[data-iterative-blocking-notice]').dataset.issueCount), 1);
+    assert.equal(route.actionBlockingIssues.length, 1);
+  });
 });
 
 describe('the Actions browser the route draws (issue 3070)', () => {

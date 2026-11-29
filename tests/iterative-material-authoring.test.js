@@ -271,6 +271,7 @@ describe('the English the material screens fall back on reads as lang/en.json do
         'Used up from the character’s inventory. If they don’t carry enough, they can’t take the action.',
       MaterialsEmpty: 'No materials.',
       MaterialAdder: 'Material',
+      MaterialGroup: 'Material {n}',
       AddMaterial: 'Add a material',
       MaterialAnyOneOfHint: 'the character uses whichever one they carry',
       MaterialOrHint: 'Add an alternative (any one of)',

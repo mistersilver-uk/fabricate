@@ -12,6 +12,7 @@ import { analyzeIterativeExpression } from '../../../../../systems/iterative/exp
 import { unknownMaterialOption } from '../../../../../systems/iterative/iterativeReadiness.js';
 import {
   ACTION_CHECKS,
+  ACTION_MATERIAL_LIMIT,
   iterativeEntryFault,
   RULE_COMBINES,
 } from '../../../../../systems/normalize/iterativeLibrary.js';
@@ -128,12 +129,15 @@ function optionMarks(option, fault, basis, material) {
 
 /**
  * The marks under each material, aligned to `materials`, judged as readiness judges them against
- * `basis` (`materialBasisOf`): its entry fault, an option to name, a component or unit the basis
- * lacks, and currency while it is off, a warning unless every option that parses is currency.
+ * `basis` (`materialBasisOf`): its entry fault, `'limit'` past `ACTION_MATERIAL_LIMIT`, an option
+ * to name, a component or unit the basis lacks, and currency while it is off, a warning unless
+ * every option that parses is currency.
  */
 export function materialFaults(materials, basis) {
   const list = arrayOrEmpty(materials);
-  const own = listEntryFaults('material', list);
+  const own = listEntryFaults('material', list).map(
+    (fault, at) => fault ?? (at < ACTION_MATERIAL_LIMIT ? null : 'limit')
+  );
   return list.map((material, index) => {
     if (own[index]) return entryMark(own[index]);
     const options = material.options;

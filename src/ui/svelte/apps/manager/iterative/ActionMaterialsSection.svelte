@@ -18,7 +18,8 @@
   Invariants:
   - Every option reaches the draft with an id: the adder writes `option1`, and an alternative the
     group emits bare is minted by `withMaterialOptionIds`.
-  - Adding a material focuses its name field; removing one hands focus to the adder.
+  - Adding a material focuses its name field; removing one hands focus to the adder, which is
+    gone once the action holds `ACTION_MATERIAL_LIMIT` materials.
 -->
 <script>
   import { tick } from 'svelte';
@@ -31,7 +32,9 @@
     offeredIngredientKinds,
   } from '../../../components/pickerRowKinds.js';
   import { createPendingFocus } from '../../../util/pendingFocus.js';
+  import { ACTION_MATERIAL_LIMIT } from '../../../../../systems/normalize/iterativeLibrary.js';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+  import { interpolate } from '../checks/checksCopy.js';
 
   import FaultLine from './FaultLine.svelte';
   import { materialFaults } from './iterativeFieldFaults.js';
@@ -50,6 +53,7 @@
     edit = () => {},
   } = $props();
 
+  const uid = $props.id();
   let root = $state(null);
   const pendingFocus = createPendingFocus();
 
@@ -125,46 +129,63 @@
       {text('FABRICATE.Admin.Manager.Iterative.MaterialsEmpty', 'No materials.')}
     </p>
   {:else}
-    <div class="manager-iterative-material-list" role="list">
+    <div
+      class="manager-iterative-material-list"
+      role="list"
+      aria-label={text('FABRICATE.Admin.Manager.Iterative.Materials', 'Materials')}
+    >
       {#each materials as material, index (index)}
+        {@const faultId = `${uid}-material-${index}-fault`}
         <div
           role="listitem"
-          class="manager-iterative-material"
+          class="manager-iterative-material-item"
           data-iterative-material={material?.id}
         >
-          <ChoiceGroup
-            group={material}
-            {componentOptions}
-            {currencyUnits}
-            {currencyEnabled}
-            kindsAllowed={MATERIAL_KINDS}
-            anyOneOfHint={text(
-              'FABRICATE.Admin.Manager.Iterative.MaterialAnyOneOfHint',
-              'the character uses whichever one they carry'
+          <div
+            role="group"
+            class="manager-iterative-material"
+            aria-label={interpolate(
+              text('FABRICATE.Admin.Manager.Iterative.MaterialGroup', 'Material {n}'),
+              { n: index + 1 }
             )}
-            orHint={text(
-              'FABRICATE.Admin.Manager.Iterative.MaterialOrHint',
-              'Add an alternative (any one of)'
-            )}
-            onChange={(next) => updateMaterial(index, next)}
-            onRemove={() => removeMaterial(index)}
-          />
-          <FaultLine faults={marks[index]} {text} />
+            aria-describedby={marks[index].length > 0 ? faultId : undefined}
+          >
+            <ChoiceGroup
+              group={material}
+              {componentOptions}
+              {currencyUnits}
+              {currencyEnabled}
+              kindsAllowed={MATERIAL_KINDS}
+              anyOneOfHint={text(
+                'FABRICATE.Admin.Manager.Iterative.MaterialAnyOneOfHint',
+                'the character uses whichever one they carry'
+              )}
+              orHint={text(
+                'FABRICATE.Admin.Manager.Iterative.MaterialOrHint',
+                'Add an alternative (any one of)'
+              )}
+              onChange={(next) => updateMaterial(index, next)}
+              onRemove={() => removeMaterial(index)}
+            />
+            <FaultLine faults={marks[index]} id={faultId} {text} />
+          </div>
         </div>
       {/each}
     </div>
   {/if}
   <FaultLine faults={listMarks} {text} />
-  <KindAdder
-    {kinds}
-    label={text('FABRICATE.Admin.Manager.Iterative.MaterialAdder', 'Material')}
-    ariaLabel={addLabel}
-    heading={addLabel}
-    hook="material"
-    triggerHook="material"
-    menuClass="manager-recipe-or-menu"
-    onAdd={addMaterial}
-  />
+  {#if materials.length < ACTION_MATERIAL_LIMIT}
+    <KindAdder
+      {kinds}
+      label={text('FABRICATE.Admin.Manager.Iterative.MaterialAdder', 'Material')}
+      ariaLabel={addLabel}
+      heading={addLabel}
+      hook="material"
+      triggerHook="material"
+      menuClass="manager-recipe-or-menu"
+      onAdd={addMaterial}
+    />
+  {/if}
 </div>
 
 <style>
@@ -172,6 +193,10 @@
   .manager-iterative-material-list {
     display: grid;
     gap: var(--fab-space-3);
+    min-width: 0;
+  }
+
+  .manager-iterative-material-item {
     min-width: 0;
   }
 
