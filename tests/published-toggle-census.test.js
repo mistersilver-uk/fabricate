@@ -75,8 +75,12 @@ const TOGGLE_FAMILY_RULES = Object.freeze([
   ...FORCED_COLOURS_RULES,
 ]);
 
-/** The classes `StatusToggle.svelte` writes on its root that no published key draws: the indicator's and the checkbox's. */
-const UNPUBLISHED_TOGGLE_CLASSES = Object.freeze(['is-locked', 'manager-tool-setting-toggle']);
+/** The classes `StatusToggle.svelte` writes on its root that no published key draws: the indicator's, the checkbox's and `unavailable`'s. */
+const UNPUBLISHED_TOGGLE_CLASSES = Object.freeze([
+  'is-disabled',
+  'is-locked',
+  'manager-tool-setting-toggle',
+]);
 
 /** The switch's three drawn parts, which only a selector through its root or a pinned ancestor may name. */
 const TOGGLE_PARTS = Object.freeze([

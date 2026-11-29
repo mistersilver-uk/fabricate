@@ -2,8 +2,9 @@
  * `ToggleCard`'s switch described by its sub line in Fabricate's own use (issue 2892), mounted
  * directly with the in-app props the published seam does not take: a non-blank `sub` is the
  * switch's `aria-describedby`, disabled too, and a non-blank `toggleTitle` keeps the native title
- * as the description and writes none. The root's raw class attribute is byte-identical to what the
- * card wrote before it took a tone whenever it is given none.
+ * as the description and writes none. An unavailable switch keeps its tab stop and refuses the
+ * press. The root's raw class attribute is byte-identical to what the card wrote before it took a
+ * tone whenever it is given none.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -44,6 +45,38 @@ describe('ToggleCard in Fabricate’s own windows', () => {
       assert.equal(toggle.disabled, disabled);
     });
   }
+
+  it('keeps an unavailable switch focusable and described, and refuses its press', async () => {
+    const presses = [];
+    const { toggle, subLine } = await cardWith({
+      sub: SUB,
+      unavailable: true,
+      onToggle: (next) => {
+        presses.push(next);
+      },
+    });
+    assert.equal(toggle.disabled, false, 'never natively disabled, so it keeps its tab stop');
+    assert.equal(toggle.getAttribute('aria-disabled'), 'true');
+    assert.ok(toggle.classList.contains('is-disabled'), toggle.className);
+    assert.equal(toggle.getAttribute('aria-describedby'), subLine.id);
+    toggle.focus();
+    assert.ok(document.activeElement === toggle, 'it takes focus');
+    toggle.click();
+    assert.deepEqual(presses, [], 'the press is refused');
+  });
+
+  it('writes neither aria-disabled nor the disabled face on an available switch', async () => {
+    const presses = [];
+    const { toggle } = await cardWith({
+      onToggle: (next) => {
+        presses.push(next);
+      },
+    });
+    assert.ok(!toggle.hasAttribute('aria-disabled'));
+    assert.ok(!toggle.classList.contains('is-disabled'), toggle.className);
+    toggle.click();
+    assert.deepEqual(presses, [false]);
+  });
 
   it('keeps a toggleTitle as the switch’s description and writes no aria-describedby', async () => {
     const reason = 'Save this Tool before changing its enabled state.';
