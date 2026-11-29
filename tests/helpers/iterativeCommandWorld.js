@@ -4,12 +4,15 @@
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
  * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests.
  */
+import { after } from 'node:test';
+
 import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOperations.js';
 import { Recipe } from '../../src/models/Recipe.js';
 import { Tool } from '../../src/models/Tool.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
+import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
 
 import { rewardableCrafter } from './companionRewardWorld.js';
@@ -498,6 +501,8 @@ export function iterativeCommandWorld({
   };
   world.authority = replicatedAuthorityFixture().authority;
   world.service = createJournalCommandsForFabricate(world.fabricate, world.authority);
+  // Called inside a test, the hook is that test's, so the sink never outlives the world.
+  after(() => setJournalWriteProgressSink(null));
   Object.assign(world, worldCommands(world));
   return world;
 }

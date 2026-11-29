@@ -9,9 +9,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createJournalRunCommandService } from '../src/systems/journalRunCommands.js';
+import { JOURNAL_RUN_REQUEST_RETENTION_MS } from '../src/systems/journalRunLedgerRetention.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import { craftWithGroup, interrupt, pickGroup } from './helpers/choiceGroupWorld.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 const GM = Object.freeze({ id: 'gm', isGM: true });
@@ -122,7 +124,7 @@ function projected(world) {
 }
 
 const atEffect = (effectId) => (transition) =>
-  transition.type === 'effectApplying' && transition.effectId === effectId;
+  hasJournalStep(transition, 'effectApplying', effectId);
 
 test('1773 PR4: a settle interrupted before it applied anything is reconciled into a fresh settle, from a reloaded page', async () => {
   const outcome = await craftWithGroup(pickGroup(), {
@@ -284,4 +286,30 @@ test('1773 PR4: a settle the executor refuses before planning answers a refusal,
   assert.match(outcome.refused.message, /execution in progress/);
   assert.equal(outcome.availability.available, true);
   assert.ok(!outcome.record.awardChoiceJournal, 'nothing was planned');
+});
+
+test('3072: a settle whose ledger record was pruned is still deduplicated by the run', async () => {
+  const shared = sharedAuthorityWorld();
+  const outcome = await craftWithGroup(pickGroup(), {
+    act: async (world) => {
+      await world.execute();
+      const journalRun = ledgerWorld(world, shared);
+      const first = await journalRun.settle(['coin'], { requestId: 'settle-1' });
+      shared.setNow(1000 + JOURNAL_RUN_REQUEST_RETENTION_MS + 1);
+      const fresh = await journalRun.settle(['lore'], { requestId: 'settle-2' });
+      const pruned = !Object.hasOwn(shared.ledger.state.requests, 'settle-1');
+      const replay = await journalRun.settle(['coin'], { requestId: 'settle-1' });
+      return { first, fresh, pruned, replay };
+    },
+  });
+  const { first, fresh, pruned, replay } = outcome;
+  assert.equal(first.success, true, first.message ?? first.reason);
+  assert.equal(
+    fresh.reason,
+    'award-choice-settled',
+    'a new request for a settled choice awards nothing'
+  );
+  assert.equal(pruned, true, 'the later settled write pruned the first record');
+  assert.equal(replay.success, true, 'the replay answers the run journal committed outcome');
+  assert.equal(outcome.gp, 4, 'credited once, by the first settle');
 });

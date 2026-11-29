@@ -380,7 +380,7 @@ test('lifecycle-v1 gathering start routes through authority and defaults to a ma
   assert.equal(started.success, true);
   assert.equal(active.lifecycleVersion, 1);
   assert.equal(active.completionMode, 'manual');
-  assert.equal(active.runRevision, 3);
+  assert.equal(active.runRevision, 1);
   assert.equal(active.executionJournal.status, 'committed');
   assert.deepEqual(
     active.executionJournal.effects.map(effect => [effect.effectId, effect.phase]),

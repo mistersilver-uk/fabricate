@@ -59,6 +59,7 @@ import {
   gatheringTaskRequiresPlayerCheck,
   offersD100Prompt,
 } from './gatheringD100Check.js';
+import { createGatheringEffectRunner } from './gatheringEffectRunner.js';
 import {
   actorMatchesId,
   blindWaitingTaskId,
@@ -92,7 +93,7 @@ import { getRealmRevealMode, isGatheringRealmsEnabled } from './gatheringRealms.
 import { gatheringResultAmountErrors } from './gatheringResultGroups.js';
 import { GatheringWorldTimeProcessor } from './GatheringWorldTimeProcessor.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
-import { getCommittedExecutionOutcome } from './runExecutionJournal.js';
+import { getCommittedExecutionOutcome, planTransition } from './runExecutionJournal.js';
 import {
   itemReceipt,
   linkResultGroups,
@@ -2833,23 +2834,14 @@ export class GatheringEngine {
       effects: definitions.map(({ effectId, kind, planned }) => ({ effectId, kind, planned })),
     };
     state.run = await createRun(executionPlan);
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
-        actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
-      });
-    }
-    const response = buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence));
-    state.run = await this.runManager.updateExecutionJournal(
+    const effects = this._versionedEffectRunner({
       actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    await effects.commit(() =>
+      versionedJournalOutcome(buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence)))
     );
     return buildResponse(mergeRunEconomyEvidence(state.run, state.richEvidence));
   }
@@ -3002,9 +2994,20 @@ export class GatheringEngine {
    * reservation, because the run stays active and retries next tick.
    */
   async _releaseBlindReservation(run) {
+    if (!this._blindReservationHeld(run)) return null;
+    return (await this.blindRunStore.release(stringOrNull(run.id))) ?? null;
+  }
+
+  /** Whether the blind-run store holds a record for the run: the only case a release writes. */
+  _blindReservationHeld(run) {
     const runId = stringOrNull(run?.id);
-    if (!runId || !this.blindRunStore?.get?.(runId)) return null;
-    return (await this.blindRunStore.release(runId)) ?? null;
+    return Boolean(runId && this.blindRunStore?.get?.(runId));
+  }
+
+  /** Whether the terminal Tool step provably writes nothing: no resolved Tool, or none bound. */
+  _terminalToolsInert({ environment, task }) {
+    const { tools } = this._resolveTaskTools({ environment, task }); // ratchet-exempt(world-scope): not-a-system
+    return tools.length === 0 || typeof this.toolBreakage?.apply !== 'function';
   }
 
   async _resolveImmediateAttempt({
@@ -3402,23 +3405,13 @@ export class GatheringEngine {
       );
     }
 
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
-        actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
-      });
-    }
-    state.run = await this.runManager.updateExecutionJournal(
+    const effects = this._versionedEffectRunner({
       actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(state.response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    await effects.commit(() => versionedJournalOutcome(state.response));
     return refreshVersionedTerminalResponse(state.response, state.run, {
       opaqueBlind,
       createdResults: state.createdResults ?? [],
@@ -3432,170 +3425,150 @@ export class GatheringEngine {
     const { viewer, actor, system, environment, task, outcome, plan, opaqueBlind } = context;
     const { presentTools = null } = context;
     const safeTools = opaqueBlind ? [] : (plan.usedTools ?? []);
-    return versionedEffect('tools', 'applyGatheringTools', safeTools, async () => {
-      const tools = { viewer, actor, system, environment, task, outcome, presentTools };
-      const applied = await this._applyTerminalTools(tools);
-      const actual = cloneJson(iterableToArray(applied));
-      return opaqueBlind ? { count: actual.length } : actual;
-    });
+    const emptyReceipt = () => (opaqueBlind ? { count: 0 } : []);
+    return versionedEffect(
+      'tools',
+      'applyGatheringTools',
+      safeTools,
+      async () => {
+        const tools = { viewer, actor, system, environment, task, outcome, presentTools };
+        const applied = await this._applyTerminalTools(tools);
+        const actual = cloneJson(iterableToArray(applied));
+        return opaqueBlind ? { count: actual.length } : actual;
+      },
+      // Resolved from the task, never from `planned`, which is empty on an opaque-blind run.
+      () => {
+        if (!this._terminalToolsInert({ environment, task })) return;
+        return emptyReceipt();
+      }
+    );
   }
 
   _versionedGatheringEffects(context) {
-    const {
-      viewer,
-      actor,
-      system,
-      environment,
-      task,
-      outcome,
-      checkResult,
-      plan,
-      activeRun,
-      phase,
-      initiatedBy,
-      opaqueBlind,
-      state,
-    } = context;
-    const safeResults = opaqueBlind ? [] : plan.createdResults;
+    const { system, outcome, plan, activeRun, phase, opaqueBlind, state } = context;
+    const { viewer, actor, environment, task } = context;
+    const awarding = awardsResultsFor(outcome, system) && hasAwardedResults(outcome.resultGroups);
     const effects = [
       versionedEffect('economy', 'commitGatheringEconomy', { phase }, async () => {
         state.richEvidence = await this._commitRichAttempt(context);
         return opaqueBlind ? { applied: true } : (cloneJson(state.richEvidence) ?? null);
       }),
-      versionedEffect('results', 'createGatheredResults', safeResults, async () => {
-        if (!awardsResultsFor(outcome, system) || !hasAwardedResults(outcome.resultGroups)) {
-          state.createdResults = [];
-          return opaqueBlind ? { count: 0 } : [];
-        }
-        const created = await this._createGatheredResults({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          outcome,
-        });
-        const actual = normalizeRunItems(created, { actor });
-        state.createdResults = actual;
-        return opaqueBlind ? { count: actual.length } : actual;
-      }),
-    ];
-    if (awardsResultsFor(outcome, system) && hasAwardedResults(outcome.resultGroups)) {
-      effects.push(
-        versionedEffect('complications', 'fireGatheringComplications', null, async () => {
-          const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
-          state.complications = publicComplications(fired?.fired);
-          return opaqueBlind ? { count: state.complications.length } : state.complications;
-        })
-      );
-    }
-    effects.push(this._versionedToolsEffect(context));
-    if (outcome.status === 'failed') {
-      effects.push(
-        versionedEffect('failure', 'applyGatheringFailure', null, async () => {
-          const applied = await this._applyFailureFeedback({
+      versionedEffect(
+        'results',
+        'createGatheredResults',
+        opaqueBlind ? [] : plan.createdResults,
+        async () => {
+          if (!awarding) {
+            state.createdResults = [];
+            return opaqueBlind ? { count: 0 } : [];
+          }
+          const created = await this._createGatheredResults({
             viewer,
             actor,
             system,
             environment,
             task,
             outcome,
-            checkResult,
           });
-          return opaqueBlind ? { applied: true } : (cloneJson(applied) ?? { applied: true });
-        })
-      );
-    }
-    effects.push(
-      versionedEffect('events', 'applyGatheringEvents', null, async () => {
-        const applied = await this.eventSceneTrigger?.apply?.({
-          events: checkResult?.events,
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-        });
-        const receipt = {
-          applied: true,
-          eventCount: iterableToArray(checkResult?.events).length,
-        };
-        if (!opaqueBlind && applied !== undefined) receipt.result = cloneJson(applied);
-        return receipt;
-      })
-    );
+          const actual = normalizeRunItems(created, { actor });
+          state.createdResults = actual;
+          return opaqueBlind ? { count: actual.length } : actual;
+        }
+      ),
+    ];
+    if (awarding) effects.push(this._versionedComplicationsEffect(context));
+    effects.push(this._versionedToolsEffect(context));
+    if (outcome.status === 'failed') effects.push(this._versionedFailureEffect(context));
+    effects.push(this._versionedEventsEffect(context));
     if (activeRun) {
       effects.push(
-        versionedEffect('reservation', 'releaseGatheringReservation', null, async () => ({
-          released: Boolean(await this._releaseBlindReservation(activeRun)),
-        }))
+        versionedEffect(
+          'reservation',
+          'releaseGatheringReservation',
+          null,
+          async () => ({ released: Boolean(await this._releaseBlindReservation(activeRun)) }),
+          () => (this._blindReservationHeld(activeRun) ? undefined : { released: false })
+        )
       );
     }
-    effects.push(
-      versionedEffect('presentation', 'publishGatheringCompletion', null, async () => {
-        const displayRun = mergeRunEconomyEvidence(state.run, state.richEvidence);
-        state.response = await this._terminalStart({
-          viewer,
-          actor,
-          system,
-          environment,
-          task,
-          status: outcome.status,
-          run: displayRun,
-          createdResults: state.createdResults ?? [],
-          usedTools: plan.usedTools ?? [],
-          checkResult,
-          complications: state.complications,
-          initiatedBy,
-        });
-        return versionedJournalOutcome(state.response);
-      })
-    );
+    effects.push(this._versionedPresentationEffect(context));
     return effects;
   }
 
-  async _applyVersionedGatheringEffect({ actor, definition, operationId, state }) {
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'effectApplying', effectId: definition.effectId },
-      { expectedRevision: state.run.runRevision, executionOperationId: operationId }
-    );
-    let receipt;
-    try {
-      receipt = (await definition.apply()) ?? null;
-    } catch (error) {
-      if (error.receipts?.length > 0 && state.run.checkResult?.blind !== true) {
-        state.run = await this.runManager.retainUncertainReceipt(
-          actor,
-          state.run.id,
-          definition.effectId,
-          error.receipts,
-          { executionOperationId: operationId }
-        );
+  /** Component complications fire only for a progressive task; otherwise the effect is a no-op. */
+  _versionedComplicationsEffect(context) {
+    const { actor, system, task, outcome, opaqueBlind, state } = context;
+    return versionedEffect(
+      'complications',
+      'fireGatheringComplications',
+      null,
+      async () => {
+        const fired = await this._fireGatheringComplications({ actor, system, task, outcome });
+        state.complications = publicComplications(fired?.fired);
+        return opaqueBlind ? { count: state.complications.length } : state.complications;
+      },
+      () => {
+        if (stringOrNull(task?.resolutionMode) === 'progressive') return;
+        return opaqueBlind ? { count: 0 } : [];
       }
-      await this._markVersionedGatheringRecovery(actor, state.run, operationId);
-      throw gatheringLifecycleError(
-        `Gathering effect "${definition.effectId}" requires recovery`,
-        'RECOVERY_REQUIRED',
-        error
-      );
-    }
-    try {
-      state.run = await this.runManager.updateExecutionJournal(
+    );
+  }
+
+  _versionedFailureEffect(context) {
+    const { viewer, actor, system, environment, task, outcome, checkResult, opaqueBlind } = context;
+    return versionedEffect('failure', 'applyGatheringFailure', null, async () => {
+      const failure = { viewer, actor, system, environment, task, outcome, checkResult };
+      const applied = await this._applyFailureFeedback(failure);
+      return opaqueBlind ? { applied: true } : (cloneJson(applied) ?? { applied: true });
+    });
+  }
+
+  /** Scene events: with none on the check, nothing is applied and the effect is a no-op. */
+  _versionedEventsEffect(context) {
+    const { viewer, actor, system, environment, task, checkResult, opaqueBlind } = context;
+    const eventCount = () => iterableToArray(checkResult?.events).length;
+    return versionedEffect(
+      'events',
+      'applyGatheringEvents',
+      null,
+      async () => {
+        const events = checkResult?.events;
+        const applied = await this.eventSceneTrigger?.apply?.({
+          events,
+          viewer,
+          actor,
+          system,
+          environment,
+          task,
+        });
+        const receipt = { applied: true, eventCount: eventCount() };
+        if (!opaqueBlind && applied !== undefined) receipt.result = cloneJson(applied);
+        return receipt;
+      },
+      () => (eventCount() === 0 ? { applied: true, eventCount: 0 } : undefined)
+    );
+  }
+
+  _versionedPresentationEffect(context) {
+    const { viewer, actor, system, environment, task, outcome, plan, state } = context;
+    const { checkResult, initiatedBy } = context;
+    return versionedEffect('presentation', 'publishGatheringCompletion', null, async () => {
+      state.response = await this._terminalStart({
+        viewer,
         actor,
-        state.run.id,
-        { type: 'effectApplied', effectId: definition.effectId, receipt },
-        { expectedRevision: state.run.runRevision, executionOperationId: operationId }
-      );
-    } catch (error) {
-      await this._markVersionedGatheringRecovery(actor, state.run, operationId);
-      throw gatheringLifecycleError(
-        `Gathering effect "${definition.effectId}" receipt could not be persisted`,
-        'RECOVERY_REQUIRED',
-        error
-      );
-    }
+        system,
+        environment,
+        task,
+        status: outcome.status,
+        run: mergeRunEconomyEvidence(state.run, state.richEvidence),
+        createdResults: state.createdResults ?? [],
+        usedTools: plan.usedTools ?? [],
+        checkResult,
+        complications: state.complications,
+        initiatedBy,
+      });
+      return versionedJournalOutcome(state.response);
+    });
   }
 
   async _markVersionedGatheringRecovery(actor, run, operationId) {
@@ -3609,6 +3582,17 @@ export class GatheringEngine {
     } catch {
       // The persisted applying phase already prevents replay if recovery persistence fails.
     }
+  }
+
+  /** The journal-write sequence for one versioned operation; `state.run` tracks the persisted run. */
+  _versionedEffectRunner({ actor, state, operationId }) {
+    return createGatheringEffectRunner({
+      runManager: this.runManager,
+      actor,
+      state,
+      operationId,
+      lifecycleError: gatheringLifecycleError,
+    });
   }
 
   async _commitLegacyTerminal({ run, ...context }) {
@@ -4527,40 +4511,23 @@ export class GatheringEngine {
         'TERMINAL_HISTORY_NOT_WRITTEN'
       );
     }
-    for (const definition of definitions) {
-      await this._applyVersionedGatheringEffect({
+    const effects = this._versionedEffectRunner({
+      actor,
+      state,
+      operationId: versionedContext.operationId,
+    });
+    await effects.apply(definitions, { begun: true });
+    const respond = () =>
+      this._timedCancellation({
+        viewer,
         actor,
-        definition,
-        operationId: versionedContext.operationId,
-        state,
+        run,
+        cancelledRun: state.run,
+        reason,
+        environment: resolved.environment ?? null,
       });
-    }
-    let response = this._timedCancellation({
-      viewer,
-      actor,
-      run,
-      cancelledRun: state.run,
-      reason,
-      environment: resolved.environment ?? null,
-    });
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'commit', outcome: versionedJournalOutcome(response) },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
-    response = this._timedCancellation({
-      viewer,
-      actor,
-      run,
-      cancelledRun: state.run,
-      reason,
-      environment: resolved.environment ?? null,
-    });
-    return response;
+    await effects.commit(() => versionedJournalOutcome(respond()));
+    return respond();
   }
 
   async _clearInvalidVersionedRun({
@@ -4600,25 +4567,17 @@ export class GatheringEngine {
       run: await this.runManager.updateExecutionJournal(
         actor,
         run.id,
-        { type: 'plan', plan: executionPlan },
+        planTransition({ executionPlan, beginFirstEffect: true }),
         { expectedRevision: run.runRevision, executionOperationId: versionedContext.operationId }
       ),
     };
-    await this._applyVersionedGatheringEffect({
+    const effects = this._versionedEffectRunner({
       actor,
-      definition: definitions[0],
-      operationId: versionedContext.operationId,
       state,
+      operationId: versionedContext.operationId,
     });
-    state.run = await this.runManager.updateExecutionJournal(
-      actor,
-      state.run.id,
-      { type: 'effectApplying', effectId: 'cleanup' },
-      {
-        expectedRevision: state.run.runRevision,
-        executionOperationId: versionedContext.operationId,
-      }
-    );
+    await effects.apply([definitions[0]], { begun: true });
+    await effects.begin('cleanup');
     try {
       const cleared = await this.runManager.clearActiveRun(actor, state.run.id, {
         expectedRevision: state.run.runRevision,
@@ -4631,7 +4590,7 @@ export class GatheringEngine {
         );
       }
     } catch (error) {
-      await this._markVersionedGatheringRecovery(actor, state.run, versionedContext.operationId);
+      await effects.markRecovery();
       throw gatheringLifecycleError(
         'Gathering invalid-run cleanup requires recovery',
         'RECOVERY_REQUIRED',
@@ -5564,8 +5523,9 @@ function normalizeRunItems(items, { actor = null } = {}) {
     .filter((item) => item.actorUuid && (item.itemUuid || item.componentId));
 }
 
-function versionedEffect(effectId, kind, planned, apply) {
-  return { effectId, kind, planned: cloneJson(planned) ?? null, apply };
+/** `noop` answers the receipt `apply` would return when it provably writes nothing, else undefined. */
+function versionedEffect(effectId, kind, planned, apply, noop = null) {
+  return { effectId, kind, planned: cloneJson(planned) ?? null, apply, ...(noop && { noop }) };
 }
 
 function mergeRunEconomyEvidence(run, richEvidence) {

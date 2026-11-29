@@ -11,6 +11,7 @@ import { authorizeAwardChoice, validAwardChoicePayload } from './journalRunAward
 import { CHECKED_ACTIONS, MUTATING_ACTIONS, releasedAction } from './journalRunCommandActions.js';
 import { createJournalRunDismissals } from './journalRunDismissals.js';
 import { serializedOperationResult, validText } from './journalRunReply.js';
+import { createJournalRunProgress, createJournalRunReplyWaiter } from './journalRunReplyWaiter.js';
 import { decisionAdditionalDice } from './preparedDecisionPolicy.js';
 import { applyGuardedRunMutation, commandAdmitsRun } from './runLifecycleState.js';
 
@@ -18,6 +19,7 @@ import { applyGuardedRunMutation, commandAdmitsRun } from './runLifecycleState.j
 export const JOURNAL_RUN_SOCKET_KIND = Object.freeze({
   REQUEST: 'fabricate.journalRun.request',
   REPLY: 'fabricate.journalRun.reply',
+  PROGRESS: 'fabricate.journalRun.progress',
 });
 
 /**
@@ -26,6 +28,11 @@ export const JOURNAL_RUN_SOCKET_KIND = Object.freeze({
  * `tests/journal-run-authority.test.js` pins the two together.
  */
 export const JOURNAL_RUN_COMMAND_TIMEOUT_MS = 15_000;
+
+export {
+  JOURNAL_RUN_COMMAND_MAX_WAIT_MS,
+  JOURNAL_RUN_PROGRESS_INTERVAL_MS,
+} from './journalRunReplyWaiter.js';
 
 export { journalRunDismissalKey, normalizeJournalRunDismissals } from './journalRunDismissals.js';
 
@@ -46,15 +53,6 @@ function validRequest(request) {
   if (request.action === 'chooseAward' && !validAwardChoicePayload(request.payload)) return false;
   if (request.action === 'takeAction' && !validTakeActionRequest(request)) return false;
   return Number.isInteger(request?.expectedRevision) && request.expectedRevision >= 0;
-}
-
-function replyMatches(pending, payload) {
-  return (
-    pending.actorUuid === payload.actorUuid &&
-    pending.runType === payload.runType &&
-    pending.runId === payload.runId &&
-    pending.expectedRevision === payload.expectedRevision
-  );
 }
 
 /**
@@ -506,7 +504,10 @@ export function createGatheringJournalRunOperations({
  * @param {Function} deps.resolveUuid Async Actor UUID resolver.
  * @param {Function} deps.emit `(message, options?)` socket adapter, normalizing absent options to `{}`.
  * @param {Function} deps.randomId Secure request/session ID supplier.
- * @param {number} [deps.timeoutMs=15000] Remote-reply timeout, not cancellation of server work.
+ * @param {number} [deps.timeoutMs=15000] Remote silence timeout, restarted by GM progress and
+ * bounded by `JOURNAL_RUN_COMMAND_MAX_WAIT_MS`; never cancellation of server work.
+ * @param {Function|null} [deps.onLateReply] `(command, response)` for a correlated reply that
+ * arrived after the wait gave up.
  * @param {Function|null} [deps.promptCheck] Local safe-descriptor prompt returning a roll decision.
  * @param {Function|null} [deps.postRollHandoff] Post an already evaluated, entitled roll without rerolling.
  * @param {Function|null} [deps.onCheckChanged] Tell the player a re-prepared check differs from the one answered.
@@ -526,6 +527,7 @@ export function createJournalRunCommandService({
   emit,
   randomId,
   timeoutMs = JOURNAL_RUN_COMMAND_TIMEOUT_MS,
+  onLateReply = null,
   promptCheck = null,
   postRollHandoff = null,
   onCheckChanged = null,
@@ -535,7 +537,8 @@ export function createJournalRunCommandService({
   onDismissalsChanged = () => {},
 }) {
   const sessionId = randomId();
-  const pending = new Map();
+  const waiter = createJournalRunReplyWaiter({ timeoutMs, now, onLateReply });
+  const progress = createJournalRunProgress({ emit, kind: JOURNAL_RUN_SOCKET_KIND.PROGRESS, now });
   const dismissals = createJournalRunDismissals({
     operations,
     currentUser,
@@ -767,7 +770,7 @@ export function createJournalRunCommandService({
   }
 
   async function handleSocketMessage(payload, senderId) {
-    if (payload?.kind === JOURNAL_RUN_SOCKET_KIND.REPLY) {
+    if ([JOURNAL_RUN_SOCKET_KIND.REPLY, JOURNAL_RUN_SOCKET_KIND.PROGRESS].includes(payload?.kind)) {
       return acceptReply(payload, senderId);
     }
     if (payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REQUEST) return null;
@@ -777,7 +780,9 @@ export function createJournalRunCommandService({
       !(await authority.shouldHandleRequest(payload))
     )
       return null;
-    const response = await handleRequest(payload, senderId);
+    const response = await progress.track(payload, senderId, () =>
+      handleRequest(payload, senderId)
+    );
     // A second tab for the same elected GM has the same attested sender id. A tab that lost
     // either boot recovery or this command's claim must stay silent or it can beat the winning
     // tab's eventual settled reply.
@@ -787,18 +792,15 @@ export function createJournalRunCommandService({
     return reply;
   }
 
+  /** A reply or progress counts only from the attested active GM, to this user and session. */
   function acceptReply(payload, senderId) {
     const gm = activeGM?.();
     const user = currentUser?.();
-    if (payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REPLY) return false;
+    const isProgress = payload?.kind === JOURNAL_RUN_SOCKET_KIND.PROGRESS;
+    if (!isProgress && payload?.kind !== JOURNAL_RUN_SOCKET_KIND.REPLY) return false;
     if (!gm?.id || senderId !== gm.id || payload.recipientId !== user?.id) return false;
     if (payload.sessionId !== sessionId) return false;
-    const tracked = pending.get(payload.requestId);
-    if (!tracked || !replyMatches(tracked, payload)) return false;
-    clearTimeout(tracked.timer);
-    pending.delete(payload.requestId);
-    tracked.resolve(payload.response);
-    return true;
+    return isProgress ? waiter.progress(payload) : waiter.reply(payload);
   }
 
   function sendCommand(command) {
@@ -814,14 +816,7 @@ export function createJournalRunCommandService({
       payload: command.payload && typeof command.payload === 'object' ? command.payload : {},
     };
     if (user?.id === gm.id && user?.isGM === true) return handleRequest(request, user.id);
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        pending.delete(request.requestId);
-        resolve(failure('command-timeout'));
-      }, timeoutMs);
-      pending.set(request.requestId, { ...request, resolve, timer });
-      emit(request);
-    });
+    return waiter.wait(request, () => emit(request));
   }
 
   /**
@@ -858,5 +853,6 @@ export function createJournalRunCommandService({
     handleRequest,
     handleSocketMessage,
     acceptReply,
+    notifyProgress: progress.notify,
   };
 }

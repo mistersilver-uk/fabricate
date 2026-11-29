@@ -231,6 +231,7 @@ const RAW_MODULES = [
   'src/systems/iterative/preflightAttempt.js',
   'src/systems/iterative/resolveAttempt.js',
   'src/systems/iterative/routing.js',
+  'src/systems/journalEffectSequence.js',
   'src/systems/normalize/checkAdvantage.js',
   'src/systems/preparedDecisionPolicy.js',
   'src/systems/runExecutionJournal.js',

@@ -18,6 +18,7 @@ import { evaluatePreparedRunCheck, runFormulaPassFail } from '../src/systems/che
 import { countDecisionPolicy, preparedCountEvaluation } from '../src/systems/countCheck.js';
 import { CountRollRefusal } from '../src/systems/countRoll.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
+import { setJournalWriteProgressSink } from '../src/systems/journalEffectSequence.js';
 import {
   safeRollDecision,
   withPreparedAdditionalDiceOffer,
@@ -855,7 +856,8 @@ describe('the Journal command offers, validates and spends on the claim holder',
 // ── the activities' own evaluators forward the sender ───────────────────────
 
 describe('crafting and gathering evaluate for the attested sender (AD28)', () => {
-  test('crafting refuses a spend the sender may no longer make, though the GM still may', async () => {
+  test('crafting refuses a spend the sender may no longer make, though the GM still may', async (t) => {
+    t.after(() => setJournalWriteProgressSink(null));
     const writers = ['player', 'gm'];
     const { actor, writes } = heroWith(3, { writers });
     const active = { gm: GM };

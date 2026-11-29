@@ -1,6 +1,11 @@
 import { cloneJson } from '../utils/scalars.js';
 
-import { getCommittedExecutionOutcome, observeExecutionJournal } from './runExecutionJournal.js';
+import { createJournalEffectSequence } from './journalEffectSequence.js';
+import {
+  getCommittedExecutionOutcome,
+  observeExecutionJournal,
+  planTransition,
+} from './runExecutionJournal.js';
 import { isDefiniteEffectRefusal } from './runHistoryEvidence.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
 
@@ -76,6 +81,7 @@ export class CraftingLifecycleExecutor {
     await executable.validateTrusted?.(trusted);
     let current = run;
     let receipts = {};
+    let carried = false;
     if (existingJournal?.status === 'planned') {
       assertResumableOperation(existingJournal, executable, trusted.operationId, requestId);
       if (existingJournal.effects.some((effect) => effect.phase === 'applying')) {
@@ -98,32 +104,81 @@ export class CraftingLifecycleExecutor {
         );
       }
 
-      current = await this._transition(lane, actor, current, {
-        type: 'plan',
-        plan: {
-          operationId: trusted.operationId,
-          requestId,
-          baseRunRevision: current.runRevision,
-          intent: executable.intent,
-          effects: executable.effects.map(({ effectId, kind, planned }) => ({
-            effectId,
-            kind,
-            planned,
-          })),
-        },
-      });
+      const plan = {
+        operationId: trusted.operationId,
+        requestId,
+        baseRunRevision: current.runRevision,
+        intent: executable.intent,
+        effects: executable.effects.map(({ effectId, kind, planned }) => ({
+          effectId,
+          kind,
+          planned,
+        })),
+      };
+      // A hydrate step sits between the plan and the first effect and may throw, so the plan then
+      // persists alone and a failed hydrate leaves a plain resumable plan.
+      current = await this._transition(
+        lane,
+        actor,
+        current,
+        planTransition({ executionPlan: plan, beginFirstEffect: !executable.hydrate })
+      );
+      carried = !executable.hydrate && plan.effects.length > 0;
     }
     await executable.hydrate?.({ receipts: { ...receipts }, resumed: resuming });
 
+    return this._runEffects({
+      lane,
+      actor,
+      runId,
+      executable,
+      trusted,
+      receipts,
+      carried,
+      current,
+    });
+  }
+
+  /**
+   * Apply the effects not yet applied, each receipt riding with the next write. `carried` says the
+   * plan write already marked the first effect `applying`. `current` tracks the persisted run.
+   */
+  async _runEffects(context) {
+    const { lane, actor, runId, executable, trusted, receipts } = context;
+    let { current, carried } = context;
+    let rereadBeforeWrite = false;
+    const sequence = createJournalEffectSequence({
+      persist: async (transitions) => {
+        if (rereadBeforeWrite) current = this._currentRunAnyStatus(actor, runId);
+        rereadBeforeWrite = false;
+        try {
+          current = await this._transition(
+            lane,
+            actor,
+            current,
+            transitions.length === 1 ? transitions[0] : transitions
+          );
+        } catch (error) {
+          // A rejected write may have raced the stored run, so the salvage writes re-read it.
+          rereadBeforeWrite = true;
+          throw error;
+        }
+        return current;
+      },
+      recoveryError: (effectId, cause) =>
+        new CraftingLifecycleExecutionError(
+          `Crafting effect "${effectId}" receipt could not be persisted`,
+          'RECOVERY_REQUIRED',
+          cause
+        ),
+    });
     for (const effect of executable.effects) {
       const persisted = observeExecutionJournal(current[lane.journal]).effects.find(
         (entry) => entry.effectId === effect.effectId
       );
       if (persisted?.phase === 'applied') continue;
-      current = await this._transition(lane, actor, current, {
-        type: 'effectApplying',
-        effectId: effect.effectId,
-      });
+      if (carried) carried = false;
+      else await sequence.begin(effect.effectId);
       let receipt;
       try {
         receipt = await effect.apply({ actor, run: current, trusted, receipts: { ...receipts } });
@@ -131,28 +186,20 @@ export class CraftingLifecycleExecutor {
         throw await this._effectFailure(lane, actor, current, effect.effectId, error);
       }
       receipts[effect.effectId] = receipt ?? null;
-      current = this._currentRunAnyStatus(actor, runId);
-      try {
-        current = await this._transition(lane, actor, current, {
-          type: 'effectApplied',
-          effectId: effect.effectId,
-          receipt: receipts[effect.effectId],
-        });
-      } catch (error) {
-        await this._markRecoveryRequired(lane, actor, current);
-        throw new CraftingLifecycleExecutionError(
-          `Crafting effect "${effect.effectId}" receipt could not be persisted`,
-          'RECOVERY_REQUIRED',
-          error
-        );
-      }
+      rereadBeforeWrite = true;
+      sequence.applied(effect.effectId, receipts[effect.effectId]);
     }
 
-    const outcome =
-      typeof executable.outcome === 'function'
-        ? await executable.outcome({ actor, run: current, trusted, receipts: { ...receipts } })
-        : executable.outcome;
-    current = await this._transition(lane, actor, current, { type: 'commit', outcome });
+    let outcome;
+    try {
+      outcome =
+        typeof executable.outcome === 'function'
+          ? await executable.outcome({ actor, run: current, trusted, receipts: { ...receipts } })
+          : executable.outcome;
+    } catch (error) {
+      throw await sequence.salvage(error);
+    }
+    await sequence.commit(outcome);
     return { run: current, outcome, receipts };
   }
 

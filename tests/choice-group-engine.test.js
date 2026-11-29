@@ -19,6 +19,7 @@ import {
   unclaimableGroup,
 } from './helpers/choiceGroupWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 test('1773 V&A 1: a component-only run persists byte-identically to the base commit', async () => {
   const base = JSON.parse(
@@ -202,10 +203,8 @@ test('1773 V&A 12: a crash between the award and the settle never awards twice',
     act: async ({ execute, settle, manager, system, cards: posted }) => {
       await execute();
       posted.length = 0;
-      const release = interrupt(
-        manager,
-        (transition) =>
-          transition.type === 'effectApplying' && transition.effectId === 'settle-choice'
+      const release = interrupt(manager, (transition) =>
+        hasJournalStep(transition, 'effectApplying', 'settle-choice')
       );
       await assert.rejects(settle(['coin']), /stopped at settle-choice/);
       release();
@@ -332,10 +331,8 @@ test('1773 V&A 12: once settled, the later stage may begin', async () => {
 test('1773 V&A 14: a resume after award-results persists the choice and awards nothing twice', async () => {
   const { record, gp } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, manager }) => {
-      const release = interrupt(
-        manager,
-        (transition) =>
-          transition.type === 'effectApplying' && transition.effectId === 'award-rewards'
+      const release = interrupt(manager, (transition) =>
+        hasJournalStep(transition, 'effectApplying', 'award-rewards')
       );
       await assert.rejects(execute(), /stopped at award-rewards/);
       release();
@@ -391,9 +388,8 @@ test('1773 V&A 5: a started stage refuses a group formula that cannot total for 
 test('1773: the settle lane refuses while a stage is mid-plan, and writes nothing', async () => {
   const { refused, gp, record, settled } = await craftWithGroup(pickGroup(), {
     act: async ({ execute, settle, manager, run }) => {
-      const release = interrupt(
-        manager,
-        (transition) => transition.type === 'effectApplying' && transition.effectId === 'post-chat'
+      const release = interrupt(manager, (transition) =>
+        hasJournalStep(transition, 'effectApplying', 'post-chat')
       );
       await assert.rejects(execute(), /stopped at post-chat/);
       release();
@@ -418,10 +414,8 @@ test('1773: a stage refuses while a settle is mid-plan', async () => {
     stageCount: 2,
     act: async ({ execute, settle, begin, manager }) => {
       await execute();
-      const release = interrupt(
-        manager,
-        (transition) =>
-          transition.type === 'effectApplying' && transition.effectId === 'settle-choice'
+      const release = interrupt(manager, (transition) =>
+        hasJournalStep(transition, 'effectApplying', 'settle-choice')
       );
       await assert.rejects(settle([]), /stopped at settle-choice/);
       release();
@@ -492,8 +486,8 @@ test('1773: a reload during the award leaves the award choice for recovery, not 
       interrupt(
         manager,
         (transition) =>
-          (transition.type === 'effectApplied' && transition.effectId === 'award-choice') ||
-          transition.type === 'recoveryRequired'
+          hasJournalStep(transition, 'effectApplied', 'award-choice') ||
+          hasJournalStep(transition, 'recoveryRequired')
       );
       await assert.rejects(settle(['coin']));
       const runs = new (manager().constructor)();

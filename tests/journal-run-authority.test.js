@@ -11,6 +11,7 @@ import {
 import { JOURNAL_RUN_COMMAND_TIMEOUT_MS } from '../src/systems/journalRunCommands.js';
 import { evaluatePreparedRunCheck } from '../src/systems/checkRoll.js';
 import { executedCheckDisplay } from '../src/ui/presenters/checkDisplay.js';
+import { byCodePoint } from './helpers/codePointOrder.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 import { defineStructureContract } from './helpers/structureContract.js';
 import { deletedKey, forEachDeletionForm, isForcedDeletion } from './helpers/forcedDeletion.js';
@@ -44,7 +45,7 @@ function applyDocumentUpdate(document, changes) {
  * requested embedded `_id` (without it the id is silently replaced by a fresh one), and only then
  * does the parent collection's duplicate-`_id` check reject the second create.
  */
-function foundryAuthorityFixture(crypto, { failServerRead = () => false } = {}) {
+function foundryAuthorityFixture(crypto, { failServerRead = () => false, onProgress } = {}) {
   const journal = [];
   const claimCalls = [];
   // Every message the real `SocketInterface.#handleError` would have shown the user.
@@ -164,6 +165,7 @@ function foundryAuthorityFixture(crypto, { failServerRead = () => false } = {}) 
     CONFIG,
     crypto,
     reconstructExecutions: async () => ({ success: true, reconstructed: 0 }),
+    onProgress,
   });
   return Object.assign(authority, { claimCalls, journal, makeEntry, serverRejections, getCalls });
 }
@@ -1054,7 +1056,7 @@ describe('journal run authority ledger', () => {
   // test of any kind, so one leaked claim blocked every user on every surface permanently until a
   // GM ran a console API — which is how an ordinary recipe came to show a claim-held callout.
 
-  it('derives the claim live window from the command timeout it has to outlast', () => {
+  it('outlasts the longest a caller waits before treating its reply as unknown', () => {
     assert.ok(
       JOURNAL_RUN_CLAIM_LIVE_WINDOW_MS >= JOURNAL_RUN_COMMAND_TIMEOUT_MS * 4,
       'the window must comfortably outlast the longest a client waits for its own reply, or a '
@@ -2119,4 +2121,237 @@ forEachDeletionForm('deletes legacy private fields from the persisted Foundry fl
   assert.equal(ledger.state.prepareTokens.old.binding.runId, 'run-1');
   deletion.assertOperators(ledger.updates[0], 3);
   assert.ok(ledger.updates.length > 1, 'the deletions precede the state write, never share it');
+});
+
+const STATE_PATH = 'flags.fabricate.journalRunAuthorityState';
+const command = (requestId) => ({ requestId, senderId: 'player', sessionId: 'one' });
+const settledWriteOf = (changes, requestId) =>
+  changes[STATE_PATH]?.requests?.[requestId]?.status === 'settled';
+
+/** The keys one payload node deletes, in either deletion form. */
+const deletedKeys = (node) =>
+  Object.entries(node).flatMap(([key, value]) => {
+    const deleted = deletedKey(key, value);
+    return deleted === null ? [] : [deleted];
+  });
+
+/**
+ * Record, in dispatch order, each server call a command makes on `ledger` and each server claim
+ * read; `onUpdate(changes)` runs before an update lands and may hold or reject it.
+ */
+function traceServerCalls(authority, ledger, { events = [], onUpdate = async () => {} } = {}) {
+  const { update, createEmbeddedDocuments, deleteEmbeddedDocuments } = ledger;
+  ledger.update = async (changes) => {
+    events.push('write');
+    await onUpdate(changes);
+    return update(changes);
+  };
+  ledger.createEmbeddedDocuments = (...args) => {
+    events.push('claim');
+    return createEmbeddedDocuments(...args);
+  };
+  ledger.deleteEmbeddedDocuments = (...args) => {
+    events.push('delete');
+    return deleteEmbeddedDocuments(...args);
+  };
+  const push = authority.getCalls.push.bind(authority.getCalls);
+  authority.getCalls.push = (query) => {
+    if (Object.hasOwn(query, '_id')) events.push(`read:${query._id}`);
+    return push(query);
+  };
+  return events;
+}
+
+describe('journal run authority settle and release (issue 3072)', () => {
+  it('confirms the claim while the settled write is in flight, and deletes only after both', async () => {
+    const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' });
+    await authority.setup();
+    const ledger = authority.journal[0];
+    let landWrite = null;
+    let writeHeld = null;
+    const held = new Promise((resolve) => (writeHeld = resolve));
+    const events = traceServerCalls(authority, ledger, {
+      onUpdate: (changes) =>
+        settledWriteOf(changes, 'overlap') &&
+        new Promise((resolve) => {
+          landWrite = resolve;
+          writeHeld();
+        }),
+    });
+
+    const running = authority.run(command('overlap'), async () => ({ success: true }));
+    await held;
+    assert.deepEqual(
+      events,
+      ['claim', 'write', 'write', `read:${ledger.id}`],
+      'the confirmation is dispatched while the settled write is still unanswered'
+    );
+    landWrite();
+    assert.deepEqual(await running, { success: true });
+    assert.deepEqual(
+      events,
+      ['claim', 'write', 'write', `read:${ledger.id}`, 'delete'],
+      'four sequential trips: the delete uses that confirmation and follows both answers'
+    );
+    assert.equal(ledger.serverPages.has(JOURNAL_RUN_CLAIM_PAGE_ID), false);
+    assert.deepEqual(authority.serverRejections, []);
+  });
+
+  it('confirms afresh on the replacement ledger a settled write moved to', async () => {
+    const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' });
+    await authority.setup();
+    const doomed = authority.journal[0];
+    let replacement = null;
+    const events = traceServerCalls(authority, doomed, {
+      onUpdate: async (changes) => {
+        if (!settledWriteOf(changes, 'moved')) return;
+        replacement = authority.makeEntry({ flags: structuredClone(doomed.flags) });
+        authority.journal[0] = replacement;
+        throw new Error('JournalEntry "ledger" does not exist!');
+      },
+    });
+
+    assert.deepEqual(await authority.run(command('moved'), async () => ({ success: true })), {
+      success: true,
+    });
+    assert.ok(replacement, 'the racing deletion actually happened');
+    assert.equal(replacement.state.requests.moved.status, 'settled');
+    const reads = events.filter((event) => event.startsWith('read:'));
+    assert.deepEqual(reads, [`read:${doomed.id}`, `read:${replacement.id}`]);
+    assert.equal(
+      replacement.serverPages.has(JOURNAL_RUN_CLAIM_PAGE_ID),
+      false,
+      'the re-claim on the replacement is released, not mistaken for the lost ledger read absent'
+    );
+    assert.deepEqual(authority.availability(), { available: true, reason: null });
+  });
+
+  it('dispatches no delete when the settled write rejects', async () => {
+    const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' });
+    await authority.setup();
+    const ledger = authority.journal[0];
+    const events = traceServerCalls(authority, ledger, {
+      onUpdate: async (changes) => {
+        if (settledWriteOf(changes, 'refused')) throw new Error('write refused');
+      },
+    });
+
+    await assert.rejects(
+      authority.run(command('refused'), async () => ({ success: true })),
+      /write refused/
+    );
+    assert.equal(events.includes('delete'), false);
+    assert.equal(
+      ledger.serverPages.has(JOURNAL_RUN_CLAIM_PAGE_ID),
+      true,
+      'the claim stays the durable stop signal'
+    );
+  });
+
+  it('reports progress after the claim and each ledger write, never after the command settles', async () => {
+    const events = [];
+    const authority = foundryAuthorityFixture(
+      { randomUUID: () => 'secure-uuid' },
+      {
+        onProgress: (request) => {
+          events.push(`progress:${request.requestId}`);
+        },
+      }
+    );
+    await authority.setup();
+    const ledger = authority.journal[0];
+    traceServerCalls(authority, ledger, { events });
+    let latePersist = null;
+
+    const reply = await authority.run(command('watched'), async ({ persist }) => {
+      await persist();
+      latePersist = persist;
+      return { success: true };
+    });
+
+    assert.deepEqual(reply, { success: true });
+    const progress = 'progress:watched';
+    assert.deepEqual(events, [
+      'claim',
+      progress,
+      'write',
+      progress,
+      'write',
+      progress,
+      'write',
+      `read:${ledger.id}`,
+      'delete',
+    ]);
+    await latePersist();
+    assert.equal(events.at(-1), 'write', 'a write after the command settled reports nothing');
+  });
+
+  it('reports no progress for a command that never acquires its claim', async () => {
+    const calls = [];
+    const authority = foundryAuthorityFixture(
+      { randomUUID: () => 'secure-uuid' },
+      {
+        onProgress: (request) => {
+          calls.push(request.requestId);
+        },
+      }
+    );
+    await authority.setup();
+    seatForeignClaim(authority.journal[0], 'other-claim');
+    const reply = await authority.run(command('blocked'), async () => ({ success: true }));
+    assert.equal(reply.reason, 'claim-held');
+    assert.deepEqual(calls, []);
+  });
+
+  it('never fails a command whose progress consumer throws or rejects', async () => {
+    const throwing = () => {
+      throw new Error('progress consumer failed');
+    };
+    const rejecting = async () => throwing();
+    for (const onProgress of [throwing, rejecting]) {
+      const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' }, { onProgress });
+      await authority.setup();
+      const reply = await authority.run(command('noisy'), async () => ({ success: true }));
+      assert.deepEqual(reply, { success: true });
+      assert.deepEqual(authority.availability(), { available: true, reason: null });
+    }
+  });
+});
+
+forEachDeletionForm('prunes finished ledger records inside the settled-state write, adding no update', async (deletion) => {
+  deletion.apply();
+  const authority = foundryAuthorityFixture({ randomUUID: () => 'secure-uuid' });
+  const longAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+  const settled = (settledAt) => ({ kind: 'command', status: 'settled', senderId: 'player',
+    sessionId: 'one', settledAt, response: { success: true } });
+  const binding = { senderId: 'player', actorUuid: 'Actor.a', runType: 'crafting', runId: 'run-1' };
+  const ledger = authority.makeEntry({ flags: { fabricate: {
+    journalRunAuthorityLedger: true,
+    journalRunAuthorityState: {
+      version: 1,
+      requests: { stale: settled(longAgo), recent: settled(Date.now()), 'dotted.stale': settled(longAgo),
+        abandoned: { ...settled(longAgo), status: 'abandoned' } },
+      prepareTokens: { spent: { status: 'consumed', expiresAt: longAgo, binding },
+        live: { status: 'active', expiresAt: Date.now() + 60_000, binding } },
+      reconciliations: [],
+    },
+  } } });
+  authority.journal.push(ledger);
+  assert.equal((await authority.bootstrapRecovery()).success, true);
+  const before = ledger.updates.length;
+
+  assert.deepEqual(await authority.run(command('fresh'), async () => ({ success: true })), { success: true });
+
+  const written = ledger.updates.slice(before);
+  assert.equal(written.length, 2, 'the processing and settled writes, and no other update');
+  assert.deepEqual(Object.keys(written[1]), [STATE_PATH], 'one value-tree write, no dotted deletion');
+  assert.deepEqual(deletedKeys(written[1][STATE_PATH].requests), ['stale']);
+  assert.deepEqual(deletedKeys(written[1][STATE_PATH].prepareTokens), ['spent']);
+  deletion.assertOperators(written, 2);
+  assert.deepEqual(
+    Object.keys(ledger.state.requests).toSorted(byCodePoint),
+    ['abandoned', 'boot-secure-uuid', 'dotted.stale', 'fresh', 'recent'],
+    'a protected status, a young record and an unaddressable key all survive'
+  );
+  assert.deepEqual(Object.keys(ledger.state.prepareTokens), ['live']);
 });

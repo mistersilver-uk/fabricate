@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { hasJournalStep } from './helpers/journal-transitions.js';
 
 test('canvas stations reach the player crafting path', async (t) => {
   await withFabricateLifecycleReplay(async ({ world, loadModule }) => {
@@ -666,7 +667,7 @@ test('canvas stations reach the player crafting path', async (t) => {
       const runManager = f.craftingRunManager;
       if (stopAt) {
         runManager.updateExecutionJournal = async (...args) => {
-          if (args[2]?.type === 'effectApplying' && args[2].effectId === stopAt) {
+          if (hasJournalStep(args[2], 'effectApplying', stopAt)) {
             throw new Error(`simulated stop before ${stopAt}`);
           }
           return Object.getPrototypeOf(runManager).updateExecutionJournal.apply(runManager, args);

@@ -366,7 +366,7 @@ test('the evaluated rows, the selected subset and their row/source linkage survi
   assert.deepEqual(attempt.record.createdResults, [
     {
       actorUuid: attempt.actor.uuid,
-      itemUuid: `${attempt.actor.uuid}.Item.item-0`,
+      itemUuid: `${attempt.actor.uuid}.Item.${attempt.actor.items[0].id}`,
       name: 'Iron Ore',
       img: ORE_SOURCE.img,
       quantity: 2,
@@ -407,8 +407,12 @@ test('a recorded quantity is the ACKNOWLEDGED delta, never the authored row quan
   const create = actor.createEmbeddedDocuments.bind(actor);
   // A document layer that accepts the create but stores less than was asked for. Until
   // the two disagree, "the receipt" and "the authored default" produce the same number.
-  actor.createEmbeddedDocuments = async (type, data) =>
-    create(type, data.map((entry) => ({ ...entry, system: { ...entry.system, quantity: 1 } })));
+  actor.createEmbeddedDocuments = async (type, data, options) =>
+    create(
+      type,
+      data.map((entry) => ({ ...entry, system: { ...entry.system, quantity: 1 } })),
+      options
+    );
 
   const attempt = await runRealGatheringAttempt({
     ...recordedFixture([{ id: 'row-ore', componentId: 'ore', quantity: 3, dropRate: 90, enabled: true }]),

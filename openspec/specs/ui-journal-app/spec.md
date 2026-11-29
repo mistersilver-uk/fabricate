@@ -375,6 +375,7 @@ Legacy actions retain the projection's `manualAdvance` contract:
   It is not recorded as a persistent command error and offers no Retry; the player cancels again to retry.
   While the request is in flight the run's controls show the busy state.
   Confirming a cancel disarms the confirmation immediately whatever the outcome, and the Journal re-reads after a settled reply.
+  A timeout leaves the outcome unknown, and a correlated reply arriving later inside the late-reply window is reported once more, as the late-success notification or the shared refusal sentence.
   A success keeps the existing Cancelled, Cancelled and refunded, or Cancelled, partial refund notification.
 
 ### World-Time Disclosure

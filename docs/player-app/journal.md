@@ -396,6 +396,18 @@ For an entitled non-secret check, the initiating client can post the already eva
 Foundry's private-roll and whisper visibility is a presentation rule, not a confidentiality guarantee.
 A missing chat message is not a reason to repeat spending or awards.
 
+### Waiting for the GM
+
+A run change is carried out by the active GM, and a large one can take many seconds on a hosted game.
+While the GM is still working, the GM's client keeps telling yours so, and the Journal keeps waiting.
+The wait ends at a maximum of 45 seconds.
+The warning that the GM did not answer in time, and that you should refresh the Journal to see whether the change was applied, appears only when the GM has gone silent or that maximum wait passes.
+If the GM finishes the change after the warning, the Journal announces it with a notice saying the GM has now finished the change you were waiting for.
+If the GM refuses the change, the Journal shows the same refusal sentence it shows for an on-time refusal.
+A roll the change produces is posted to chat once, as it would have been had the GM answered in time.
+A late result is announced for about two minutes after the Journal stops waiting.
+A check prompt, a cancelled check, a released check, and a request you have already sent again are not announced.
+
 ## Older runs and salvage
 
 Runs created under the older lifecycle keep their original behavior.

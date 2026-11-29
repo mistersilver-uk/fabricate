@@ -12,8 +12,12 @@ import {
   RunExecutionJournalError,
   getCommittedExecutionOutcome,
   observeExecutionJournal,
+  persistExecutionJournalTransition,
+  planExecutionJournal,
+  planTransition,
   transitionExecutionJournal,
 } from '../src/systems/runExecutionJournal.js';
+import { interruptedJournals } from '../src/systems/runJournalReconstruction.js';
 
 const plan = {
   operationId: 'operation-1',
@@ -218,4 +222,123 @@ test('a persisted applied effect with no receipt is refused rather than observed
     () => transitionExecutionJournal(persisted, { type: 'effectApplying', effectId: 'award' }),
     RunExecutionJournalError
   );
+});
+
+test('an ordered batch applies each step with the same validation as single transitions', () => {
+  const batched = transitionExecutionJournal(null, [
+    { type: 'plan', plan },
+    { type: 'effectApplying', effectId: 'consume' },
+    { type: 'effectApplied', effectId: 'consume', receipt: { consumed: 1 } },
+    { type: 'effectApplying', effectId: 'award' },
+  ]);
+  let stepwise = transitionExecutionJournal(null, { type: 'plan', plan });
+  stepwise = transitionExecutionJournal(stepwise, { type: 'effectApplying', effectId: 'consume' });
+  stepwise = transitionExecutionJournal(stepwise, {
+    type: 'effectApplied',
+    effectId: 'consume',
+    receipt: { consumed: 1 },
+  });
+  stepwise = transitionExecutionJournal(stepwise, { type: 'effectApplying', effectId: 'award' });
+  assert.deepEqual(batched, stepwise);
+  assert.throws(
+    () =>
+      transitionExecutionJournal(batched, [
+        { type: 'effectApplied', effectId: 'award', receipt: null },
+        { type: 'effectApplying', effectId: 'consume' },
+      ]),
+    { code: 'INVALID_EFFECT_TRANSITION' }
+  );
+});
+
+test('a batch refuses a late plan, an unbatchable step and an empty array', () => {
+  const planned = transitionExecutionJournal(null, { type: 'plan', plan });
+  for (const batch of [
+    [{ type: 'effectApplying', effectId: 'consume' }, { type: 'plan', plan }],
+    [{ type: 'effectApplying', effectId: 'consume' }, { type: 'recoveryRequired' }],
+    [{ type: 'abandonPlan' }, { type: 'effectApplying', effectId: 'consume' }],
+    [{ type: 'reconstructAfterReload' }, { type: 'commit' }],
+    [],
+  ]) {
+    assert.throws(() => transitionExecutionJournal(planned, batch), {
+      code: 'INVALID_JOURNAL_TRANSITION',
+    });
+  }
+  assert.equal(transitionExecutionJournal(planned, [{ type: 'abandonPlan' }]), null);
+});
+
+test('a persisted batch is one write, validates before mutating and checks the plan revision', async () => {
+  const run = { runRevision: 3, lifecycleVersion: 1, completionMode: 'manual' };
+  let persisted = 0;
+  const location = {
+    run,
+    assertMutation() {},
+    persist: async () => {
+      persisted += 1;
+      return run;
+    },
+  };
+  await persistExecutionJournalTransition(location, [
+    { type: 'plan', plan },
+    { type: 'effectApplying', effectId: 'consume' },
+  ]);
+  assert.equal(persisted, 1);
+  assert.equal(run.runRevision, 4);
+  assert.equal(run.executionJournal.effects[0].phase, 'applying');
+
+  const before = structuredClone(run);
+  await assert.rejects(
+    () =>
+      persistExecutionJournalTransition(location, [
+        { type: 'effectApplied', effectId: 'consume', receipt: null },
+        { type: 'effectApplying', effectId: 'missing' },
+      ]),
+    { code: 'INVALID_EFFECT_TRANSITION' }
+  );
+  assert.deepEqual(run, before);
+  await assert.rejects(
+    () =>
+      persistExecutionJournalTransition({ ...location, run: { runRevision: 9 } }, [
+        { type: 'plan', plan },
+        { type: 'effectApplying', effectId: 'consume' },
+      ]),
+    { code: 'STALE_RUN_REVISION' }
+  );
+});
+
+test('planTransition carries the first effect applying only on request', () => {
+  assert.equal(planTransition({ executionPlan: plan }).type, 'plan');
+  assert.deepEqual(planTransition({ executionPlan: plan, beginFirstEffect: true })[1], {
+    type: 'effectApplying',
+    effectId: 'consume',
+  });
+  const journal = planExecutionJournal({ executionPlan: plan, beginFirstEffect: true });
+  assert.equal(journal.effects[0].phase, 'applying');
+  assert.equal(journal.effects[1].phase, 'planned');
+});
+
+test('a plan carrying its first applying marker reconstructs as recovery, and abandons only while nothing applied', () => {
+  const carried = planExecutionJournal({ executionPlan: plan, beginFirstEffect: true });
+  const run = { lifecycleVersion: 1, executionJournal: carried, awardChoiceJournal: carried };
+
+  assert.deepEqual(
+    interruptedJournals(run).map(({ key, transition }) => [key, transition.type]),
+    [
+      ['executionJournal', 'reconstructAfterReload'],
+      ['awardChoiceJournal', 'reconstructAfterReload'],
+    ]
+  );
+  assert.equal(
+    transitionExecutionJournal(carried, { type: 'reconstructAfterReload' }).status,
+    'recoveryRequired'
+  );
+  assert.equal(transitionExecutionJournal(carried, { type: 'abandonPlan' }), null);
+
+  const prefix = transitionExecutionJournal(carried, [
+    { type: 'effectApplied', effectId: 'consume', receipt: {} },
+    { type: 'effectApplying', effectId: 'award' },
+  ]);
+  assert.throws(() => transitionExecutionJournal(prefix, { type: 'abandonPlan' }), {
+    code: 'INVALID_EFFECT_TRANSITION',
+  });
+  assert.equal(transitionExecutionJournal(prefix, { type: 'recoveryRequired' }).status, 'recoveryRequired');
 });

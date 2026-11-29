@@ -4,6 +4,7 @@
  */
 import { rewardableCrafter } from './companionRewardWorld.js';
 import { createPersistedCraftingHistory } from './journal-fixtures.js';
+import { journalSteps } from './journal-transitions.js';
 import { scriptedFormulaRoll } from './scriptedFormulaRoll.js';
 
 export const CHOOSE = Object.freeze({ operation: 'chooseAward' });
@@ -52,7 +53,12 @@ export function interrupt(manager, stopAt) {
   const runs = manager();
   const update = runs.updateExecutionJournal.bind(runs);
   runs.updateExecutionJournal = async (...args) => {
-    if (stopAt(args[2], args[3])) throw new Error(`stopped at ${args[2].effectId ?? args[2].type}`);
+    if (stopAt(args[2], args[3])) {
+      const steps = journalSteps(args[2]);
+      throw new Error(
+        `stopped at ${steps.findLast((step) => step.effectId)?.effectId ?? steps[0]?.type}`
+      );
+    }
     return update(...args);
   };
   return () => {

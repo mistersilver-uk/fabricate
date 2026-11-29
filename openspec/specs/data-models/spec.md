@@ -3435,7 +3435,9 @@ Paused runs retain their selections and completion preference and never mature t
 Resume reanchors readiness at the new world time plus the frozen remainder and accumulates paused duration.
 4. Manual and automatic execution refuse paused runs; cancellation remains available while paused.
 Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay.
-5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` afterward.
+5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` no later than the write that marks the next effect `applying` or commits the journal.
+Consecutive transitions with no world write and no fallible step between them are persisted as one write: the plan with the first effect's `applying` marker, one effect's receipt with the next effect's `applying` marker, and the last receipt with the commit.
+A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
 Applied effects form a prefix; at most one effect is applying, and later effects remain planned.
 6. Resuming execution after reload with an applying effect, failure after its invocation begins, or inability to persist its receipt requires recovery and never replays the uncertain effect.
 A normal observing-client refresh during live execution does not itself trigger recovery.
@@ -3443,6 +3445,7 @@ Committed requests return their recorded outcome.
 A resumed versioned crafting stage rebuilds its Tool pairs from the plan in Tool order: each planned Tool item pairs with the first unpaired Tool it matches, and a Tool left without one was planned as the virtual station Tool (§ Session-Scoped Active Canvas Tool).
 Until the Tool effect is applied, a missing or unmatched planned item refuses the resume with `STAGE_RECONSTRUCTION_FAILED`, rather than lending its usage or breakage to another Tool; once applied, the replay from the receipt does not refuse.
 7. Gathering persists its terminal record with the planned execution journal before effects and updates receipts in that same history record by run ID.
+That planned journal may already carry its first effect's `applying` marker.
 It does not delay terminal history until effects finish.
 8. Intent, effect plans, receipts and outcomes retain existing secret and blind-run redaction.
 Authority request deduplication and safe prepare-token metadata live in the GM-owned authority ledger; the run record retains effect evidence.
@@ -3499,14 +3502,22 @@ Another tab of the same elected GM MUST stay silent before claim and reply for a
 Under the active-GM claim, bootstrap MUST scrub legacy persisted private bindings and recipient-specific response fields and invalidate their prepared tokens.
 `keepId` is load-bearing: without it the server discards the fixed ID silently, and the cross-browser lock stops existing rather than failing.
 A claim MUST NOT expire on age alone, because an interrupted operation may already have produced irreversible effects.
-Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window derived from the command timeout a caller itself waits before treating a reply as unknown.
+Its standing is judged from the REQUEST it guards, read from the ledger's own durable request state, within a bounded live window longer than the most a caller waits before treating a reply as unknown.
 Inside that window the claim is live and `claim-held` is the correct, honest refusal.
 Past it the active GM MUST release a claim whose request is `settled`, `abandoned` or `reconciled`, or whose request was never recorded at all, because the operation it guarded provably finished or never began and the claim only leaked; that release is automatic, requires no console call, and MUST happen during boot recovery so a world already holding a leaked claim heals itself.
 Every other case MUST retain the claim and MUST keep requiring `reconcileJournalRunAuthority` — an uncertain effect, an unreadable acquisition stamp, an unknown status, and in particular a still-`processing` request whose holding session can no longer be running it, whose effect may be half applied.
 Only the elected GM releases; another realm judges the same claim for its own availability and writes nothing.
 An automatic release MUST be confined to the provably-leaked case, because releasing a claim that should have been kept is a data-integrity failure and is worse than the block it removes.
 
+The ledger MUST stay bounded.
+A `settled` request record MUST be removed once it is older than the retention window, or once it is beyond the newest retained settled records and older than the late-reply window, and a `consumed` or `released` prepare token once its expiry is older than the retention window.
+A record or token with no finite settlement or expiry stamp is never removed.
+A `processing`, `recoveryRequired`, `reconciled`, `abandoned` or unknown-status request and an `active` token MUST NOT be removed, and pruning never removes the record its own write settles, so a ledger in use never becomes pristine.
+The reconciliation log keeps only its newest entries, while each request a reconciliation disposed of keeps its `reconciled` or `abandoned` record.
+Removal rides on a command's settled-state write, never on a recovery-required one, and MUST NOT add a server round trip.
+
 Releasing a claim MUST confirm it server-side before dispatching the delete, through the same authoritative read the ledger arbitration uses, scoped to the one ledger.
+The server confirmation MAY be dispatched together with the command's settled-state write, but the delete MUST NOT be dispatched before both have answered, and a confirmation read from a ledger the settled write did not land on MUST be taken again.
 The embedded page collection is broadcast-fed and can still show a claim the server has already removed, and a delete naming an absent ID raises a user-visible Foundry notification that no caller can suppress, because the socket layer reports the error before it rejects the promise.
 A claim the server no longer holds MUST be reported as released rather than refused, which is what reconciliation already reports for that same state, while a claim that survived its delete MUST still report failure and a page another claim ID holds MUST NOT be deleted by any caller.
 The acquire keeps the duplicate embedded-`_id` rejection, which alone resolves the simultaneous-acquire race atomically, because ordinary contention never reaches it: a live claim is refused as `claim-held` before any create is dispatched.
@@ -3542,6 +3553,15 @@ An operation that fails by throwing remains uncertain, MUST retain its claim, an
 The recovery rule MUST NOT be widened beyond the provable pre-write case, because releasing a genuinely half-applied effect is worse than the block it removes.
 
 Command replies MUST use transport-level recipient routing as well as attested-GM and recipient/session/request/run/revision correlation.
+
+A caller's wait for a reply is a liveness wait, not a bound on the command.
+The GM handling a command MUST send the sender a progress acknowledgement (`fabricate.journalRun.progress`) once it holds the command's execution claim, and MUST repeat it at a fixed interval and as its ledger and run writes resolve until it replies or ends silent, under the same recipient routing and correlation as a reply, carrying no command data.
+An acknowledgement is never a reply and settles nothing, and a handler that ends silent sends none after.
+The caller MUST treat the reply as unknown after a silence longer than the command timeout or after the maximum wait, whichever comes first, and the maximum wait is shorter than the claim's live window.
+A correlated reply that arrives after the caller gave up, within a bounded late-reply window, MUST be reported to the player once: the success sentence when it succeeded, else the shared refusal sentence.
+A late reply that requires a check, cancels or releases a check is not reported, nor one whose request the caller has re-sent.
+A late success that carries an evaluated-roll handoff posts it once, as an on-time reply would.
+
 The authority ledger MUST NOT be copied into actor flags or reply payloads.
 Initial prompt redaction MUST use the initiating viewer's current entitlement before returning protected identity, image, formula, DC or modifier information.
 Post-commit evaluated-roll handoff MUST independently recheck entitlement against the current actor, viewer and run; that later check cannot protect an already-disclosed initial prompt.
@@ -4778,7 +4798,7 @@ The spend payload is the read payload plus `dice`, the dice bought for this roll
 The spend macro returns a truthy value once it has deducted.
 A falsy result or a throw aborts that roll before its main dice (`spendRefused`).
 Whatever the macro already changed stands, and Fabricate never refunds or retries.
-On a prepared check it must settle within the 15-second command budget; the executor itself enforces no timeout.
+On a prepared check it must settle within the caller's maximum wait for a reply (_Authority Ledger and Recovery Boundary_); the executor itself enforces no timeout.
 
 ### Crafting Check Macro Contract (Removed in 1.8.0)
 

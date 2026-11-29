@@ -176,6 +176,13 @@ const SITE_MAPPING = [
     ],
   },
   {
+    site: 'runHistoryEvidence.writeItemAwards batched increment payload',
+    file: 'src/systems/runHistoryEvidence.js',
+    accessor: 'stackQuantityUpdate',
+    sites: 1,
+    anchors: ['stackQuantityUpdate(target.existing, before + target.quantity, path)'],
+  },
+  {
     site: 'runHistoryEvidence.sourceItemQuantity presence before caller default',
     file: 'src/systems/runHistoryEvidence.js',
     accessor: 'hasStackQuantity',
@@ -326,14 +333,14 @@ const SITE_MAPPING = [
     file: 'src/gatheringResultCreation.js',
     accessor: 'hasStackQuantity',
     sites: 1,
-    anchors: ['hasStackQuantity(itemData) || result.quantity'],
+    anchors: ['hasStackQuantity(itemData) || Boolean(award.result.quantity)'],
   },
   {
     site: 'gatheringResultCreation new-award payload write',
     file: 'src/gatheringResultCreation.js',
     accessor: 'setStackQuantity',
     sites: 1,
-    anchors: ['setStackQuantity(itemData, quantity)'],
+    anchors: ['setStackQuantity(target.itemData, target.quantity)'],
   },
   {
     site: 'toolBreakageRuntime replacement payload write',

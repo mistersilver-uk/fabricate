@@ -393,10 +393,8 @@ export async function showEventScenePrompt({ sceneUuid, eventName } = {}) {
 export function installSocketRouter(io) {
   const { fabricate } = io;
   game.socket?.on(EVENT_SCENE_SOCKET, (payload, senderId) => {
-    if (
-      payload?.kind === JOURNAL_RUN_SOCKET_KIND.REQUEST ||
-      payload?.kind === JOURNAL_RUN_SOCKET_KIND.REPLY
-    ) {
+    // Every Journal run kind, so a kind added to the vocabulary is routed without editing this gate.
+    if (Object.values(JOURNAL_RUN_SOCKET_KIND).includes(payload?.kind)) {
       Promise.resolve(fabricate.journalRunCommands?.handleSocketMessage(payload, senderId)).catch(
         (error) => console.error('Fabricate | Journal run socket command failed', error)
       );

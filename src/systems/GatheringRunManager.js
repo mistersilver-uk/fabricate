@@ -5,6 +5,8 @@ import { reconcileAgainstDocument, runContainerBaseline } from './runContainerCo
 import {
   observeExecutionJournal,
   persistExecutionJournalTransition,
+  planExecutionJournal,
+  planTransition,
   transitionExecutionJournal,
 } from './runExecutionJournal.js';
 import {
@@ -145,10 +147,7 @@ export class GatheringRunManager {
     };
     if (options.executionPlan) {
       assertRunLifecycleMutation(record, { currentOnly: true });
-      record.executionJournal = transitionExecutionJournal(null, {
-        type: 'plan',
-        plan: options.executionPlan,
-      });
+      record.executionJournal = planExecutionJournal({ ...options, beginFirstEffect: true });
     }
     const run = this._normalizeRun(record, { actor, terminal: false });
 
@@ -273,10 +272,10 @@ export class GatheringRunManager {
       { actor, terminal: true }
     );
     if (options.executionPlan) {
-      completed.executionJournal = transitionExecutionJournal(completed.executionJournal, {
-        type: 'plan',
-        plan: options.executionPlan,
-      });
+      completed.executionJournal = transitionExecutionJournal(
+        completed.executionJournal,
+        planTransition({ ...options, beginFirstEffect: true })
+      );
     }
     incrementRunRevision(completed);
 
