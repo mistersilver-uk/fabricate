@@ -2431,10 +2431,10 @@ A set addressable only by position is what makes reordering dangerous.
 
 A CHOICE GROUP is this document's name for the OR-alternative bundle `DOMAIN.md` calls an Ingredient Group, widened because the same bundle is valid on the result side where "ingredient" would be wrong.
 It ships as `ChoiceGroup` in both forms, the result-side form adding the award header, and its one `Alternative` adder opens the kind menu a standalone row's convert control opens.
-`<ChoiceGroup>` gains `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
 On the ingredient side it is exactly that OR: the crafter spends one alternative and the rest are untouched.
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
+`<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
 In an ingredient set it is the crafter deciding what to spend.
 In a result set it is the REWARD being selected — by the player, or by the roll, as the requirement "A result-side choice group states who chooses and how many it awards" specifies.
