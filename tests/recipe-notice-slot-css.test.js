@@ -1,13 +1,10 @@
 /** The Recipes notice slot stacks the refused-enable flash and the iterative setup notice (issue 3046). */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-const SHEET = readFileSync(
-  resolve(import.meta.dirname, '../styles/fabricate-manager-library.css'),
-  'utf8'
-);
+import { readStylesheet } from '../scripts/lib/stylesheetSource.js';
+
+const SHEET = readStylesheet();
 
 /** The declarations of the one rule whose selector line is exactly `selector`. */
 function declarationsOf(selector) {
