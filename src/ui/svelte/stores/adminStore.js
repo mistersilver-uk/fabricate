@@ -1239,6 +1239,8 @@ export function createAdminStore(services) {
     // (issue 1081): data, because deriving it walked the DETAIL tier on every nav-badge render.
     recipeTagPlaceholderCounts: {},
     showVisibilitySummary: false,
+    // The roster's count of recipes needing iterative setup (issue 3046).
+    iterativeSetupCount: 0,
     worldUsers: [],
     // EVERY world actor with its control set, which the recipe rail resolves granted ids over.
     accessCharacters: [],
@@ -2593,6 +2595,7 @@ export function createAdminStore(services) {
       recipeCategories: [],
       recipeTagPlaceholderCounts: {},
       showVisibilitySummary: false,
+      iterativeSetupCount: 0,
       recipeSearchTerm: get(recipeSearch),
       itemSearchTerm: get(itemSearch),
     }));
