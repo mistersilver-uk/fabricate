@@ -21,6 +21,7 @@ import { resolveRunRecipe } from '../systems/runTerms.js';
 import { resolvedComponentsFor } from '../systems/scopedEntityReads.js';
 import { engineWithStationPresence } from '../systems/stationPresence.js';
 import { promptCheckRoll } from '../ui/svelte/apps/crafting/rollPrompt.js';
+import { journalRefusalMessage } from '../ui/svelte/util/journalRunReasons.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 
@@ -101,6 +102,24 @@ export function journalCheckSeams() {
       promptJournalStageCheck(descriptor, promptCheckRoll, options),
     postRollHandoff: (handoff) => postCheckRollHandoff(handoff),
     onCheckChanged: () => globalThis.ui?.notifications?.warn?.(checkChangedNotice()),
+  };
+}
+
+/**
+ * What a player is told when the GM's reply reaches them after the wait gave up: a localized
+ * sentence, the shared refusal wording on failure, and the roll an on-time reply would have posted.
+ */
+export function journalLateReplyNotifier(postRollHandoff = journalCheckSeams().postRollHandoff) {
+  return async (_command, response) => {
+    const localize = (key) => globalThis.game?.i18n?.localize?.(key);
+    const notifications = globalThis.ui?.notifications;
+    if (response?.success !== true) {
+      const generic = localize('FABRICATE.App.Journal.CommandError.Fallback');
+      notifications?.warn?.(journalRefusalMessage(response, localize, generic));
+      return;
+    }
+    notifications?.info?.(localize('FABRICATE.App.Journal.LateReplyApplied'));
+    if (response.rollHandoff) await postRollHandoff(response.rollHandoff);
   };
 }
 
@@ -617,6 +636,7 @@ export function createJournalCommandsForFabricate(
     emit: (message, options) => game.socket?.emit(EVENT_SCENE_SOCKET, message, options ?? {}),
     randomId: () => foundry.utils.randomID(),
     ...journalCheckSeams(),
+    onLateReply: journalLateReplyNotifier(),
     getDismissals: () => getSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS),
     setDismissals: (value) => setSetting(SETTING_KEYS.JOURNAL_RUN_DISMISSALS, value),
     onDismissalsChanged: (payload) => Hooks.callAll('fabricate.journalDismissalsChanged', payload),
@@ -639,5 +659,7 @@ export function createJournalAuthorityForFabricate(fabricate) {
     // availability when it built its listing (issue 1648, M25). Broadcast the LIFT, never the
     // refusal: a refusal is true while it holds, and announcing it repaints mid-command.
     onAvailabilityRestored: () => Hooks.callAll('fabricate.journalRunAuthorityRestored'),
+    // The command service hangs on the facade after the authority is built, so look it up late.
+    onProgress: (request) => fabricate.journalRunCommands?.notifyProgress?.(request),
   });
 }
