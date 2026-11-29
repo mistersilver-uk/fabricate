@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { takeIterativeAttempt } from '../src/systems/iterative/IterativeAttemptExecutor.js';
 import { settleJournalledAttempt } from '../src/systems/iterative/iterativeTerminalOperation.js';
+import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { SAFE_EXECUTION_EFFECT_KINDS } from '../src/ui/presenters/runJournalEffectKinds.js';
 
 import { TWO_TERMINAL_CURRENCY_UNITS } from './helpers/currency-spend-fixtures.js';
@@ -55,6 +56,8 @@ const held = (world, componentId = 'coal') =>
     .reduce((sum, item) => sum + item.system.quantity, 0);
 const effectIds = (world) => world.run().executionJournal.effects.map((effect) => effect.effectId);
 const purse = (world) => structuredClone(world.actor.system.currency);
+const journalEffect = (world, effectId) =>
+  world.run().executionJournal.effects.find((effect) => effect.effectId === effectId);
 
 /** What `act` answered, asserting the run flag, every Item quantity and the purse are unchanged. */
 async function unchangedBy(world, act) {
@@ -546,6 +549,13 @@ describe('a material effect that fails', () => {
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     assert.equal(world.stepState().log.length, logged, 'nothing was recorded');
     assert.equal(world.authority.availability().available, false);
+    const { confirmed, uncertain } = journalEffect(world, 'consume-materials').receipt;
+    assert.equal(uncertain, true);
+    assert.deepEqual(
+      confirmed.map(({ itemUuid, quantity }) => ({ itemUuid, quantity })),
+      [{ itemUuid: item.uuid, quantity: 1 }],
+      'the one Coal the write took is the confirmed prefix'
+    );
   });
 
   it('answers a vetoed currency write as material-short when it is first', async () => {
@@ -612,6 +622,14 @@ describe('a material effect that fails', () => {
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     const { gp, sp } = purse(world);
     assert.equal(gp * 10 + sp, 8, 'the settled silver stands');
+    assert.deepEqual(journalEffect(world, 'spend-materials').receipt, {
+      confirmed: [{ unit: 'sp', amount: 2 }],
+      uncertain: true,
+    });
+    const journal = world.run().executionJournal;
+    const evidence = new RunJournalBuilder({})._recoveryEvidence(journal, true, 'forge');
+    const spend = evidence.effects.find((effect) => effect.kind === 'spendCurrency');
+    assert.deepEqual(spend.receipt, { items: [], currencies: [{ unit: 'sp', amount: 2 }] });
   });
 });
 
