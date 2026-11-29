@@ -1096,6 +1096,7 @@ Its only local memory is the internal fizzle dead-end set (which is not run hist
 
 - `features.multiStepRecipes` is always `false` in `alchemy`: the system normalizer clamps it, a legacy alias included.
   Leaving `alchemy` leaves it off.
+  Crafting Settings and System Overview show the Multi-step switch as Locked off while the saved mode is `alchemy`.
   An alchemy recipe must have no explicit steps.
 - Exactly one `IngredientSet` (alchemy is never routed by ingredients).
 - Result-group cardinality is per `alchemy.checkMode`:
