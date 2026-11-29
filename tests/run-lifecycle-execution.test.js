@@ -25,7 +25,7 @@ import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarge
 import { installCountDice } from './helpers/countEngineDice.js';
 import { countEvaluation } from './helpers/countFixtures.js';
 import { createPersistedCraftingHistory, mergeHistoryFlag } from './helpers/journal-fixtures.js';
-import { hasJournalStep } from './helpers/journal-transitions.js';
+import { hasJournalStep, journalSteps } from './helpers/journal-transitions.js';
 import { gatheringFixture } from './helpers/real-gathering-attempt.js';
 import { stubPromptSurface } from './helpers/rollPromptDialogStub.js';
 import { installCoreDie } from './helpers/termBearingRoll.js';
@@ -3147,4 +3147,126 @@ test('a throwing outcome persists the last receipt before it surfaces and a retr
   assert.deepEqual(run.executionJournal.effects.map((effect) => effect.phase), ['applied']);
   assert.equal(run.executionJournal.status, 'planned');
   assert.deepEqual(events.at(-1), 'journal:effectApplied:a');
+});
+
+/** A write of `effectApplying(effectId)` that rejects after another writer raced the stored run. */
+const racedRejection = (effectId, race) => (args) => {
+  if (!hasJournalStep(args[2], 'effectApplying', effectId)) return false;
+  race();
+  return true;
+};
+
+test('a rejected batched write that raced the run re-reads it before the salvage write', async () => {
+  const events = [];
+  const run = versionedRun();
+  let rejectWrite = racedRejection('b', () => {
+    run.runRevision += 1;
+  });
+  await assert.rejects(
+    runStage({
+      run,
+      events,
+      effects: stageEffects(events, ['a', 'b']),
+      wrap: (manager) => {
+        const update = manager.updateExecutionJournal;
+        manager.updateExecutionJournal = async (...args) => {
+          if (rejectWrite(args)) {
+            rejectWrite = () => false;
+            throw new Error('write lost');
+          }
+          return update(...args);
+        };
+      },
+    }),
+    /write lost/
+  );
+  assert.deepEqual(run.executionJournal.effects.map((effect) => effect.phase), ['applied', 'planned']);
+  assert.equal(events.at(-1), 'journal:effectApplied:a');
+});
+
+function fizzleHarness() {
+  setupEngineFixture();
+  const actor = new FakeActor('fizzle-batch');
+  const manager = new CraftingRunManager();
+  const events = [];
+  const plan = manager.planVersionedFizzle.bind(manager);
+  manager.planVersionedFizzle = async (...args) => {
+    const run = await plan(...args);
+    events.push(`plan:${run.executionJournal.effects.map((effect) => effect.phase).join(',')}`);
+    return run;
+  };
+  const update = manager.updateExecutionJournal.bind(manager);
+  manager.updateExecutionJournal = async (...args) => {
+    const label = journalSteps(args[2]).map((step) => `${step.type}${step.effectId ? `:${step.effectId}` : ''}`);
+    events.push(`journal:${label.join('+')}`);
+    return update(...args);
+  };
+  const executor = new CraftingFizzleExecutor({
+    runManager: manager,
+    consumeExecutionGrant: async () => ({ operationId: 'fizzle-operation' }),
+  });
+  const execute = (effects) =>
+    executor.execute({
+      actor,
+      requestId: 'fizzle-batch',
+      executionGrant: 'grant',
+      details: { craftingSystemId: 'alchemy' },
+      effects,
+      outcome: { success: false, disposition: 'no-match' },
+    });
+  const journal = () => {
+    manager.invalidateCache(actor.id);
+    return manager.getRunHistory(actor)[0].executionJournal;
+  };
+  return { actor, manager, events, execute, journal };
+}
+
+test('a fizzle of N effects persists N + 1 journal writes, its plan carrying the first applying', async () => {
+  const { events, execute, journal } = fizzleHarness();
+  await execute(stageEffects(events, ['a', 'b', 'c']));
+
+  assert.deepEqual(events, [
+    'plan:applying,planned,planned',
+    'effect:a',
+    'journal:effectApplied:a+effectApplying:b',
+    'effect:b',
+    'journal:effectApplied:b+effectApplying:c',
+    'effect:c',
+    'journal:effectApplied:c+commit',
+  ]);
+  assert.equal(journal().status, 'committed');
+});
+
+test('a fizzle whose stored first effect is applying requires recovery without its seam', async () => {
+  const { actor, manager, events, execute, journal } = fizzleHarness();
+  await manager.planVersionedFizzle(actor, {
+    craftingSystemId: 'alchemy',
+    operationId: 'fizzle-operation',
+    requestId: 'fizzle-batch',
+    beginFirstEffect: true,
+    effects: ['a', 'b'].map((effectId) => ({ effectId, kind: effectId, planned: null })),
+  });
+
+  await assert.rejects(execute(stageEffects(events, ['a', 'b'])), { code: 'RECOVERY_REQUIRED' });
+  assert.equal(events.some((event) => event.startsWith('effect:')), false, 'no seam is invoked');
+  assert.equal(journal().status, 'recoveryRequired');
+});
+
+test('a rejected batched fizzle write that raced the record re-reads it before the salvage write', async () => {
+  const { actor, manager, events, execute, journal } = fizzleHarness();
+  const write = manager.updateExecutionJournal;
+  let rejectWrite = racedRejection('b', () => {
+    actor.flags.fabricate['fabricate.craftingRuns'].history[0].runRevision += 1;
+  });
+  manager.updateExecutionJournal = async (...args) => {
+    if (rejectWrite(args)) {
+      rejectWrite = () => false;
+      throw new Error('write lost');
+    }
+    return write(...args);
+  };
+
+  await assert.rejects(execute(stageEffects(events, ['a', 'b'])), /write lost/);
+  assert.deepEqual(journal().effects.map((effect) => effect.phase), ['applied', 'planned']);
+  assert.equal(journal().status, 'planned');
 });
