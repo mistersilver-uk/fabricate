@@ -119,7 +119,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative',
     label: 'Manager — Recipes iterative status',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-ironworks', iterative: 'populated', iterativeRecipes: 'authoring' },
@@ -158,9 +158,8 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative-setup-notice',
     label: 'Manager — Recipes iterative setup notice',
-    // `beyond`: the smoke walk never builds an iterative system.
-    reaches: 'beyond',
-    smokeLabels: [],
+    reaches: 'window',
+    smokeLabels: ['manager-recipes-iterative-setup-notice'],
     // Ingot and Sword need setup, so the notice counts two recipes.
     query: { ...IRONWORKS, iterativeRecipes: 'authoring' },
     steps: ['Crafting'],
@@ -178,7 +177,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative-enable-refused',
     label: 'Manager — Recipes iterative enable refused, setup not ready',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     // Bent Nail is off with two blocking iterative issues, so its switch refuses.
@@ -204,7 +203,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipes-iterative-chain-step-empty',
     label: 'Manager — Recipes inspector on an iterative step with no result set',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-ironworks', iterative: 'populated', iterativeRecipes: 'chain' },
@@ -991,6 +990,8 @@ export const CASES = Object.freeze([
     query: { system: 'lab-herbalism' },
     position: { width: 1280, height: 1000 },
     press: 'iterative',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-switch-in'],
     expectSelector: '[data-crafting-mode-change="into"] [data-crafting-mode-change-row="next"]',
     expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
   }),
@@ -999,6 +1000,8 @@ export const CASES = Object.freeze([
     label: 'Manager — Crafting settings, switching out of Iterative',
     query: IRONWORKS,
     press: 'simple',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-switch-out'],
     expectSelector:
       '[data-crafting-mode-change="out"] [data-crafting-mode-change-row="runs"].is-success',
   }),
@@ -1018,6 +1021,8 @@ export const CASES = Object.freeze([
     // Tall enough to hold the blocked cards and the warning's Save in one frame.
     position: { width: 1280, height: 1000 },
     press: 'simple',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative-blocked'],
     expectSelector: '[data-crafting-mode-change-blocked]',
     expectCenterHit: '[data-crafting-resolution-mode-option="simple"] [data-crafting-mode-blocked]',
   }),
@@ -1045,6 +1050,8 @@ export const CASES = Object.freeze([
   craftingSettingsAtRest({
     id: 'manager-crafting-settings-iterative',
     label: 'Manager — Crafting settings, iterative: lede, crafting check and features',
+    reaches: 'window',
+    smokeLabels: ['manager-crafting-settings-iterative'],
     query: IRONWORKS,
     // Tall enough to hold the check and the three switches in one frame.
     position: { width: 1280, height: 1000 },

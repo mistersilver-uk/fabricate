@@ -15,7 +15,7 @@ const FILTER = (key) => ({ selector: `[data-iterative-filter="${key}"]` });
 /** One iterative frame: `Ironworks` in `state`, reached through the rail, claimed by the directory. */
 function iterativeCase({ state = 'populated', width = 1280, ...entry }) {
   return managerCase({
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     position: { width, height: 900 },
@@ -59,7 +59,7 @@ export const CASES = Object.freeze([
   managerCase({
     id: 'manager-iterative-rail',
     label: 'Manager — Iterative Crafting rail',
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     query: { system: 'lab-ironworks', iterative: 'populated' },
@@ -77,6 +77,8 @@ export const CASES = Object.freeze([
   iterativeCase({
     id: 'manager-iterative-counters',
     label: 'Manager — Iterative Counters',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-counters'],
     steps: COUNTERS_STEPS,
     expectView: 'iterative-counters',
     expectSelector: '[data-iterative-counters] [data-iterative-counter-list]',
@@ -182,6 +184,8 @@ export const CASES = Object.freeze([
   iterativeCase({
     id: 'manager-iterative-actions',
     label: 'Manager — Iterative Actions list',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-actions'],
     steps: ACTIONS_STEPS,
     expectView: 'iterative-actions',
     expectSelector: '[data-iterative-arrangement="list"] [data-iterative-action="stoke"]',
@@ -258,6 +262,8 @@ export const CASES = Object.freeze([
   editorCase({
     id: 'manager-iterative-action-edit',
     label: 'Manager — Iterative action editor, valid and ready',
+    reaches: 'window',
+    smokeLabels: ['manager-iterative-action-edit'],
     steps: [{ selector: '[data-iterative-open-checks]', scroll: true }],
     expectSelector: '[data-iterative-check-facts][data-iterative-check-direction="over"]',
     expectCenterHit: '[data-iterative-open-checks]',

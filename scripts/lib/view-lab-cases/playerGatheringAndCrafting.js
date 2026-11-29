@@ -1964,6 +1964,8 @@ export const CASES = Object.freeze([
   iterativeCraftingCase({
     id: 'player-crafting-iterative-in-progress',
     label: 'Player app — Crafting an iterative recipe in progress',
+    reaches: 'window',
+    smokeLabels: ['player-crafting-iterative-in-progress'],
     query: { tab: 'crafting', iterative: 'workpiece', journalCaseState: 'iterative-resume' },
     steps: IRON_RECIPE,
     expectSelector: `${ITERATIVE_FACE('workpiece')}:has([data-crafting-continue]):has([data-iterative-next-session])`,

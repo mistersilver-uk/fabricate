@@ -397,6 +397,14 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-multistep-off',
 ]);
 
+/** The rows the smoke's iterative section also photographs, each under its own id (issue 3046). */
+const SMOKE_PAIRED_IDS = new Set([
+  'manager-recipes-iterative-setup-notice',
+  'manager-recipe-edit-iterative',
+  'manager-recipe-edit-iterative-results',
+  'manager-crafting-settings-iterative-blocked',
+]);
+
 test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {
   const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
   const seeding = VIEW_LAB_CASES.filter((viewCase) => viewCase.query?.iterativeRecipes);
@@ -406,8 +414,9 @@ test('every iterative recipe matrix row has its own case, and no other case seed
   );
   for (const id of ITERATIVE_RECIPE_CASE_IDS) {
     const viewCase = byId.get(id);
-    assert.equal(viewCase.reaches, 'beyond', `${id} is beyond the smoke walk`);
-    assert.deepEqual(viewCase.smokeLabels, [], id);
+    const paired = SMOKE_PAIRED_IDS.has(id);
+    assert.equal(viewCase.reaches, paired ? 'window' : 'beyond', `${id} reaches as the smoke does`);
+    assert.deepEqual(viewCase.smokeLabels, paired ? [id] : [], id);
     assert.ok(viewCase.expectView && viewCase.expectSelector, `${id} states its view and state`);
   }
   const selectors = ITERATIVE_RECIPE_CASE_IDS.map((id) => byId.get(id).expectSelector);

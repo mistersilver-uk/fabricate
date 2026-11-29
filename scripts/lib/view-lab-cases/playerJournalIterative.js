@@ -30,7 +30,7 @@ const BEGIN = { selector: '[data-run-action="begin"]' };
 const ARM_CANCEL = { selector: '[data-run-action="cancel-arm"]' };
 const openRecord = (runId) => ({ selector: `[data-history-run-id="${runId}"]` });
 
-/** One Workpiece frame, never on the smoke walk: the smoke never builds an iterative system. */
+/** One Workpiece frame, `beyond` unless it names the one state the smoke's player reaches. */
 const workpieceCase = (entry) =>
   playerCase({
     reaches: 'beyond',
@@ -83,6 +83,8 @@ export const CASES = Object.freeze([
   workpieceCase({
     id: 'player-journal-iterative-cards',
     label: 'Player Journal — workpiece action cards',
+    reaches: 'window',
+    smokeLabels: ['player-journal-iterative-cards'],
     query: workpiece('cards'),
     steps: [{ selector: card('planish', 'cost'), scroll: true }],
     expectSelector: card('planish', 'cost'),
