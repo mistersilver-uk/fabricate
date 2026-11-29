@@ -249,3 +249,20 @@ test("the README names the walk's last D0 capture as the milestone", () => {
   assert.equal(named.length, 2);
   for (const label of named) assert.equal(label, last);
 });
+
+test('phase B sweeps the leftover iterative systems a killed run can leave behind', () => {
+  const phaseB = read('scripts/foundry-smoke/scenarios/phase-b-actors-items.mjs');
+  for (const file of ['d0-iterative', 'phase-e-iterative-attempts']) {
+    const name = read(`scripts/foundry-smoke/scenarios/${file}.mjs`).match(
+      /name: '(Smoke Iterative [A-Za-z]+)'/
+    )[1];
+    assert.ok(phaseB.includes(`'${name}',`), `${name} is in the stale-systems set`);
+  }
+});
+
+test("the studio's actor copy filter tests both the V13 stats field and the V14 flag", () => {
+  const src = read(SECTION_FILE);
+  const filter = src.match(/const copies = actor\.items\.filter\(([\s\S]*?)\);\n/)[1];
+  assert.match(filter, /_stats\?\.compendiumSource === ingotUuid/);
+  assert.match(filter, /flags\?\.core\?\.sourceId === ingotUuid/);
+});
