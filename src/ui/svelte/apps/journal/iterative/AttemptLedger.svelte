@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
 <!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), read from
      its projected session row, so no counter hidden from this viewer is named. A Notice's evidence. -->
 <script>
