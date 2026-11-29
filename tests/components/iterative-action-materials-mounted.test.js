@@ -384,7 +384,7 @@ describe('Action Materials in the action editor (issue 3070)', () => {
       assert.ok(!row.querySelector('.manager-recipe-option-lead.is-empty'), 'its plate resolves');
       const kind = row.querySelector('[data-recipe-option-kind]');
       const hintId = kind.getAttribute('aria-describedby');
-      assert.match(document.getElementById(hintId).textContent, hint);
+      assert.match(document.querySelector(`[id="${hintId}"]`).textContent, hint);
       assert.ok(Boolean(row.querySelector('[data-recipe-remove]')), 'and it can be removed');
       await editor.close();
     }
@@ -409,7 +409,7 @@ describe('Action Materials in the action editor (issue 3070)', () => {
     const ash = $(`${MATERIAL('ash')} [role="group"]`);
     assert.equal(ash.getAttribute('aria-label'), 'Material 2');
     assert.equal(
-      document.getElementById(ash.getAttribute('aria-describedby')).textContent.trim(),
+      document.querySelector(`[id="${ash.getAttribute('aria-describedby')}"]`).textContent.trim(),
       'Material 2: “ash” isn’t in the component catalogue.'
     );
   });
