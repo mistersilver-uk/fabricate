@@ -98,6 +98,26 @@ test('ActorInventoryCoinSpender.check reports affordability and missing adapter'
   assert.match(missing.message, /no currency inventory adapter/i);
 });
 
+test('ActorInventoryCoinSpender.spend says it wrote nothing only when it never reached an adapter', async () => {
+  const requirement = { unit: { id: 'gp' }, amount: 1 };
+  const noAdapter = new ActorInventoryCoinSpender({ adapters: new Map(), getSystemId: () => 'pf2e' });
+  const missing = await noAdapter.spend({ name: 'A' }, requirement);
+  assert.equal(missing.valid, false);
+  assert.equal(missing.wroteNothing, true, 'no adapter, so nothing was written');
+
+  const thrower = { spend: async () => { throw new Error('socket closed'); } };
+  const throwing = new ActorInventoryCoinSpender({ adapters: new Map([['pf2e', thrower]]), getSystemId: () => 'pf2e' });
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const failed = await throwing.spend({ name: 'A' }, requirement);
+    assert.equal(failed.valid, false);
+    assert.equal(failed.wroteNothing, undefined, 'a throwing adapter may have written');
+  } finally {
+    console.error = original;
+  }
+});
+
 test('interpretMacroSpendResult interprets the macro return contract', () => {
   assert.deepEqual(interpretMacroSpendResult(true), { valid: true });
   assert.deepEqual(interpretMacroSpendResult({ success: true }), { valid: true });

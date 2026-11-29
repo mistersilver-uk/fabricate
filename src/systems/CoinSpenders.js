@@ -267,6 +267,7 @@ export class ActorInventoryCoinSpender {
     if (!adapter?.spend) {
       return {
         valid: false,
+        wroteNothing: true,
         message: `No currency inventory adapter is registered for system "${systemId || 'unknown'}".`,
       };
     }
