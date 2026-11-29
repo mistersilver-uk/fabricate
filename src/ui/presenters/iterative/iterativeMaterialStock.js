@@ -23,8 +23,9 @@ const isCurrency = (option) => option?.match?.type === 'currency';
 export function materialStock({ snapshot, system, affords, affordsTogether }) {
   let quantities = null;
   const tallies = () => {
-    const read = typeof snapshot === 'function' ? snapshot() : snapshot;
-    quantities ??= read?.componentTallies?.(system)?.quantityByComponentId ?? new Map();
+    quantities ??=
+      (typeof snapshot === 'function' ? snapshot() : snapshot)?.componentTallies?.(system)
+        ?.quantityByComponentId ?? new Map();
     return quantities;
   };
   return {

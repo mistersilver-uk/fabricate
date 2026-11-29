@@ -136,3 +136,43 @@ describe('IngredientOptionSelector mounted behavior', () => {
     assert.equal(medallion.querySelector('img').getAttribute('alt'), '');
   });
 });
+
+describe('ChoiceOptionList names its group (issue 3070)', () => {
+  const listHarness = createMountedComponentHarness({
+    repoRoot,
+    tmpPrefix: 'fabricate-choice-list-',
+    rawModules: [...FOUNDRY_BRIDGE_RAW_MODULES, 'src/ui/svelte/util/focusWhenEnabled.js'],
+    compiledModules: [
+      'src/ui/svelte/components/Medallion.svelte',
+      'src/ui/svelte/components/Kicker.svelte',
+      'src/ui/svelte/components/ChoiceOptionList.svelte',
+    ],
+    componentPath: 'src/ui/svelte/components/ChoiceOptionList.svelte',
+  });
+  before(listHarness.setup);
+  after(listHarness.teardown);
+  afterEach(listHarness.remount);
+
+  const options = [{ id: 'a', label: 'Alpha' }];
+  const groupOf = (target) => target.querySelector('[role="radiogroup"]');
+
+  it('names the group by its ariaLabel over its label, and draws only the label', async () => {
+    const target = await listHarness.mount({
+      options,
+      label: 'Visible',
+      ariaLabel: 'Accessible',
+    });
+    assert.equal(groupOf(target).getAttribute('aria-label'), 'Accessible');
+    assert.equal(target.querySelector('.fab-kicker').textContent.trim(), 'Visible');
+  });
+
+  it('names the group by its label alone, and by its ariaLabel without drawing a heading', async () => {
+    const labelled = await listHarness.mount({ options, label: 'Visible' });
+    assert.equal(groupOf(labelled).getAttribute('aria-label'), 'Visible');
+    listHarness.remount();
+    const named = await listHarness.mount({ options, ariaLabel: 'Accessible' });
+    assert.equal(groupOf(named).getAttribute('aria-label'), 'Accessible');
+    assert.ok(!named.querySelector('.fab-kicker'));
+    assert.ok(!named.querySelector('.fab-choice-option-heading'));
+  });
+});

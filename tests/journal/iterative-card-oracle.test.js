@@ -234,6 +234,14 @@ describe('every material card agrees with the authority (issue 3070)', () => {
       stocks: { coal: 1 },
       ok: false,
     },
+    'two materials sharing stock, claimed by quantity': {
+      materials: [
+        { id: 'heavy', options: [coal('heavy', 2, 'charcoal')] },
+        { id: 'light', options: [coal('light', 1, 'charcoal')] },
+      ],
+      stocks: { charcoal: 2 },
+      ok: false,
+    },
     'two currency materials affordable singly, not together': {
       materials: [
         { id: 'fee', options: [silver('silver', 6)] },

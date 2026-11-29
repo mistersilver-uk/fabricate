@@ -8,9 +8,16 @@ import { before, describe, test } from 'node:test';
 
 import {
   materialChoices,
+  materialNeeds,
   materialViews,
+  namedMaterials,
 } from '../../src/ui/presenters/iterative/iterativeMaterials.js';
-import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
+import {
+  cardMaterialJudge,
+  materialJudge,
+  materialNames,
+  materialStock,
+} from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   WORKPIECE_GM,
   installWorkpieceEnv,
@@ -316,11 +323,252 @@ describe('what a session used up', () => {
     assert.deepEqual(model.iterative.sessions[0].used, []);
   });
 
+  test('a step counts an attempt that used a material, the first or the last of its log', () => {
+    for (const at of [0, -1]) {
+      const model = workpieceModel('iterative-sessions', {
+        iterative: 'materials',
+        mutate: (run) => {
+          const step = run.steps[run.currentStepIndex ?? 0] ?? run.steps.at(-1);
+          step.iterative.log.at(at).used = structuredClone([COAL_USED]);
+        },
+      });
+      assert.ok(model.iterative.sessions.length > 1, 'the step logged several attempts');
+      assert.equal(model.iterative.usedMaterials, true, `log entry ${at}`);
+    }
+  });
+
+  test('a closed record knows its step used a material', () => {
+    const model = workpieceModel('iterative-record', {
+      iterative: 'materials',
+      mutate: used([COAL_USED]),
+    });
+    assert.equal(model.iterative.usedMaterials, true);
+  });
+
   test('a closed record names its used rows from the live catalogue', () => {
     const model = workpieceModel('iterative-record', {
       iterative: 'materials',
       mutate: used([COAL_USED]),
     });
     assert.deepEqual(model.iterative.sessions[0].used, [{ materialId: 'fuel', label: 'Coal ×1' }]);
+  });
+});
+
+describe('the stock and the judge a run’s materials are read against', () => {
+  const spends = [{ amount: 1 }, { amount: 2 }];
+  const purse = (alone, together) =>
+    materialStock({ affords: () => alone, affordsTogether: () => together });
+
+  test('the tallies are read once, and only when a component is asked for', () => {
+    let reads = 0;
+    const stock = materialStock({
+      snapshot: () => {
+        reads += 1;
+        return { componentTallies: () => ({ quantityByComponentId: new Map([['coal', 3]]) }) };
+      },
+      system: {},
+    });
+    assert.equal(reads, 0, 'a run that asks nothing builds no snapshot');
+    assert.deepEqual([stock.held('coal'), stock.held('coal'), stock.held('peat')], [3, 3, 0]);
+    assert.equal(reads, 1);
+  });
+
+  test('currency is affordable when each spend is alone and all of them together', () => {
+    assert.equal(purse(true, true).affords(spends), true);
+    assert.equal(purse(false, true).affords(spends), false, 'one spend short alone');
+    assert.equal(purse(true, false).affords(spends), false, 'short together');
+    assert.equal(purse(true, true).affords([]), true, 'no spend is affordable');
+    assert.equal(materialStock({ affords: () => true }).affords(spends), true, 'no joint probe');
+  });
+
+  test('an option the system cannot name, or whose currency is off, is covered by nothing', () => {
+    const rich = { held: () => 9, affords: () => true };
+    const silver = { ...coins('silver', 2), match: { type: 'currency', unit: 'sp', amount: 2 } };
+    const judge = (basis) => materialJudge(rich, { ...BASIS, ...basis });
+    const off = judge({ currencyEnabled: false });
+    assert.equal(off.available(coins('gold', 5)), false);
+    assert.equal(off.available(component('c', 'coal', 1)), true);
+    assert.equal(off.cover(FUEL, coins('gold', 5), []).covers, false);
+    const units = judge({ unitIds: new Set(['sp']) });
+    assert.deepEqual([units.available(coins('gold', 5)), units.available(silver)], [false, true]);
+    const catalogue = judge({ componentIds: new Set(['coal']) });
+    assert.equal(catalogue.available(component('p', 'peat', 1)), false);
+    assert.equal(catalogue.available(FUEL.options[0]), true);
+    assert.deepEqual(judge({}).cover(FUEL, coins('gold', 5), []), { covers: true, held: 5 });
+  });
+
+  test('the card judge reads the system’s currency units, not the world’s', () => {
+    const judge = cardMaterialJudge({
+      stock: { held: () => 0, affords: () => true },
+      system: { requirements: { currency: { enabled: true } } },
+      currencyUnits: [{ id: 'sp' }],
+    });
+    const silver = { ...coins('silver', 2), match: { type: 'currency', unit: 'sp', amount: 2 } };
+    assert.equal(judge.available(coins('gold', 5)), false, 'gp is not among its units');
+    assert.equal(judge.available(silver), true);
+  });
+
+  test('a unit is named and iconed through the system’s ladder, else by its id', () => {
+    const names = materialNames({
+      mapResult: () => ({}),
+      currencyUnits: () => [{ id: 'gp', label: 'Gold', icon: 'fa-solid fa-sack' }],
+      localize,
+    });
+    assert.deepEqual(
+      [names.unit('gp'), names.unitIcon('gp'), names.unit('xx')],
+      ['Gold', 'fa-solid fa-sack', 'xx']
+    );
+    assert.equal(names.component('peat').name, 'Unknown Component');
+  });
+
+  test('each option is named for the viewer with its quantity, art and icon', () => {
+    const names = materialNames({
+      mapResult: () => ({ name: 'Coal', img: 'coal.webp' }),
+      currencyUnits: () => [{ id: 'gp', label: 'Gold', icon: 'fa-solid fa-sack' }],
+      localize,
+    });
+    const action = {
+      materials: [
+        {
+          id: 'fee',
+          options: [
+            { id: 'gold', quantity: 3, match: { type: 'currency', unit: 'gp', amount: 5 } },
+            { id: 'coal', quantity: 2, match: { type: 'component', componentId: 'coal' } },
+          ],
+        },
+      ],
+    };
+    const [fee] = namedMaterials(action, names, localize);
+    const read = ({ id, label, name, needed, icon, art }) => ({
+      id,
+      label,
+      name,
+      needed,
+      icon,
+      art,
+    });
+    assert.deepEqual(fee.options.map(read), [
+      { id: 'gold', label: '5 Gold', name: 'Gold', needed: 1, icon: 'fa-solid fa-sack', art: '' },
+      {
+        id: 'coal',
+        label: 'Coal ×2',
+        name: 'Coal',
+        needed: 2,
+        icon: 'fas fa-cube',
+        art: 'coal.webp',
+      },
+    ]);
+  });
+});
+
+describe('what the cards draw beside the claims of other materials', () => {
+  const lone = (id, componentId, quantity) => ({
+    id,
+    options: [component(`${id}-option`, componentId, quantity)],
+  });
+
+  test('a claim is the quantity an earlier material takes, not a count of picks', () => {
+    const [heavy, light] = views(
+      [lone('heavy', 'charcoal', 2), lone('light', 'charcoal', 1)],
+      judgeOf({ charcoal: 2 })
+    );
+    assert.deepEqual([heavy.short, light.short], [false, true]);
+  });
+
+  test('a chip reads what is held, not what the other materials leave', () => {
+    const [first, second] = views(
+      [lone('one', 'coal', 1), lone('two', 'coal', 1)],
+      judgeOf({ coal: 1 })
+    );
+    assert.deepEqual([first.label, second.label], ['coal ×1 · 1 held', 'coal ×1 · 1 held']);
+    assert.deepEqual([first.short, second.short], [false, true]);
+  });
+
+  test('a short chip has no option selected', () => {
+    assert.deepEqual(views([BED], judgeOf({ charcoal: 0 }))[0], {
+      id: 'bed',
+      label: 'charcoal ×1 · 0 held',
+      short: true,
+      selectedId: '',
+    });
+  });
+
+  test('a card with no judge draws no material', () => {
+    assert.deepEqual(views([FUEL], null), []);
+  });
+
+  test('a need names each distinct holding once', () => {
+    const material = {
+      id: 'fee',
+      options: [component('coal', 'coal', 1, 'Coal'), coins('a', 5), coins('b', 9)],
+    };
+    assert.equal(
+      materialNeeds(material, {
+        heldOf: () => 0,
+        actor: 'Akra',
+        key: 'FABRICATE.App.Journal.Iterative.Card.Materials',
+        localize,
+      }),
+      'Needs Coal ×1, 5 Gold or 9 Gold; Akra carries 0 Coal and not enough Gold'
+    );
+  });
+});
+
+describe('the materials note beside the card’s other notes, over the lab states', () => {
+  before(installWorkpieceEnv);
+  const stoke = (edit = () => {}, holdings = {}) =>
+    workpieceModel('iterative-cards', {
+      iterative: 'materialsShort',
+      actor: workpieceActor(holdings),
+      mutate: (run) =>
+        edit(run.termsSnapshot.iterative.actions.find((entry) => entry.id === 'stoke')),
+    }).iterative.cards.find((entry) => entry.actionId === 'stoke');
+
+  test('it reads what the crafter carries toward each option, and names the crafter', () => {
+    const card = stoke(() => {}, { 'iw-charcoal': 1 });
+    assert.equal(card.actorName, 'Akra');
+    assert.equal(card.noteText, 'Needs Coal ×1 or Charcoal ×2; Akra carries 0 Coal and 1 Charcoal');
+  });
+
+  test('an unaffordable cost is the card’s note and reason, its materials still drawn', () => {
+    const card = stoke((action) => {
+      action.costs = [{ id: 'rest', counterId: 'heat', amount: '500', needsEnough: true }];
+    });
+    assert.deepEqual(
+      [card.note, card.reason, card.enabled, card.materials.length],
+      ['cost', 'cost-unaffordable', false, 1]
+    );
+  });
+
+  test('an unmet requirement is the card’s note and reason, its materials still drawn', () => {
+    const card = stoke((action) => {
+      action.availability = {
+        combine: 'all',
+        rules: [{ source: 'counter', counterId: 'integrity', op: '>=', value: 99 }],
+      };
+    });
+    assert.deepEqual(
+      [card.note, card.reason, card.materials.length],
+      ['needs', 'action-unavailable', 1]
+    );
+  });
+
+  test('an action whose setup cannot be read draws no material', () => {
+    const card = stoke((action) => {
+      action.costs = [{ id: 'x', counterId: 'nope', amount: '1', needsEnough: true }];
+    });
+    assert.deepEqual([card.note, card.reason, card.materials], ['setup', 'unknown-counter', []]);
+  });
+
+  test('each option is named with its art, and a component the system lacks reads as unknown', () => {
+    const cardOf = (iterative, holdings) =>
+      workpieceModel('iterative-cards', {
+        iterative,
+        actor: workpieceActor(holdings),
+      }).iterative.cards.find((entry) => entry.actionId === 'stoke');
+    const [coal] = cardOf('materials', { 'iw-coal': 2 }).materials[0].options;
+    assert.deepEqual([coal.name, coal.needed, coal.icon], ['Coal', 1, 'fas fa-cube']);
+    assert.match(coal.art, /ore-chunk-black\.webp$/);
+    assert.equal(cardOf('materialsGone', {}).materials[0].options[0].label, 'Unknown Component ×1');
   });
 });

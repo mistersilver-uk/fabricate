@@ -767,6 +767,62 @@ describe('The Workpiece materials (issue 3070)', () => {
     );
   });
 
+  it('names no material or component on a redacted run', async () => {
+    const run = materialRun(
+      'iterative-redacted',
+      'materialsShort',
+      {},
+      { hidden: ['iw-r-veiled'] }
+    );
+    assert.equal(run.iterative.redacted, true);
+    const root = await mount(run);
+    const stoke = card(root, 'stoke');
+    assert.equal(stoke.getAttribute('data-iterative-card-note'), 'materials');
+    assert.ok(!query(root, '[data-iterative-material]'), 'no chip');
+    assert.ok(!query(root, '[data-iterative-material-choice]'), 'no choice');
+    assert.doesNotMatch(root.textContent, /Coal|Charcoal|iw-coal|iw-charcoal/);
+  });
+
+  it('reads what is held beside each option', async () => {
+    const root = await mount(materialRun('iterative-cards', 'materials'));
+    const reading = (id) => query(radio(root, id), '.fab-choice-option-reading').textContent;
+    assert.equal(reading('coal'), K('Material.Held:{"count":2}'));
+    assert.equal(reading('charcoal'), K('Material.Held:{"count":3}'));
+  });
+
+  it('draws one Used up chip for each material the attempt used', async () => {
+    const run = materialRun('iterative-result-nocheck', 'materials');
+    const used = [
+      { materialId: 'fuel', label: 'Coal ×1' },
+      { materialId: 'bed', label: 'Charcoal ×1' },
+    ];
+    const row = { ...run.iterative.sessions[0], used };
+    const notice = resultNotice({
+      reason: 'no-check',
+      row,
+      fallback: { action: row.action, session: row.sessionNumber },
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+    const root = await mount(run, journalFor(run, { notice }));
+    const chips = [...query(root, '[data-iterative-ledger-used]').children];
+    assert.deepEqual(
+      chips.map((chip) => chip.textContent.trim()),
+      ['Coal ×1', 'Charcoal ×1']
+    );
+  });
+
+  it('tells a single-step piece’s refunded cancel the same', async () => {
+    const run = workpieceModel('iterative-cancel-single-refund');
+    run.refundOnCancel = true;
+    run.iterative.usedMaterials = true;
+    assert.equal(run.steps.length, 1, 'a single-step piece');
+    const root = await mount(run);
+    await click(query(root, '[data-run-action="cancel-arm"]'));
+    const prompt = query(root, '[data-run-cancel-prompt]').textContent;
+    assert.ok(prompt.includes(K('Cancel.MaterialsStaySpent')), prompt);
+  });
+
   it('tells a refunded cancel that materials already used up stay spent', async () => {
     for (const [usedMaterials, refund, says] of [
       [true, true, true],
@@ -786,5 +842,37 @@ describe('The Workpiece materials (issue 3070)', () => {
       );
       harness.remount();
     }
+  });
+});
+
+describe('The action card’s Preview materials (issue 3070)', () => {
+  const cardHarness = createMountedComponentHarness({
+    repoRoot,
+    tmpPrefix: 'fabricate-action-card-',
+    rawModules: [...RUN_DETAIL_RAW_MODULES],
+    compiledModules: [...RUN_DETAIL_COMPILED_MODULES],
+    componentPath: 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
+  });
+  before(async () => {
+    await cardHarness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => cardHarness.remount());
+  after(() => cardHarness.teardown());
+
+  it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
+    const stoke = workpieceModel('iterative-cards').iterative.cards.find(
+      (entry) => entry.actionId === 'stoke'
+    );
+    const root = await cardHarness.mount({
+      card: stoke,
+      state: 'ready',
+      materials: [{ id: 'fuel', label: 'Uses Coal ×1', options: null }],
+    });
+    const uses = query(root, '[data-iterative-preview-uses]');
+    assert.equal(uses.textContent.trim(), 'Uses Coal ×1');
+    assert.ok(!query(root, '[data-iterative-material]'), 'it is no material chip');
+    assert.ok(!query(root, '[data-iterative-material-choice]'), 'it is no choice');
+    assert.ok(!query(root, '.is-aside-controls'), 'no picker, no lift');
   });
 });

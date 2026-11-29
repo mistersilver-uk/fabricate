@@ -1339,6 +1339,59 @@ describe('the material choices a press sends (issue 3070)', () => {
     assert.deepEqual(world.journal.iterative.materialPicks(materialRun(), 'stoke'), {});
   });
 
+  test('a pick leaves every other pick, on its card or another, as it was', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    const pick = (actionId, materialId, optionId) =>
+      world.journal.iterative.chooseMaterial(world.run(), actionId, materialId, optionId);
+    const picks = (actionId) => world.journal.iterative.materialPicks(world.run(), actionId);
+    pick('stoke', 'fuel', 'charcoal');
+    pick('stoke', 'bed', 'charcoal');
+    pick('hammer', 'flux', 'salt');
+    assert.deepEqual(picks('stoke'), { fuel: 'charcoal', bed: 'charcoal' });
+    assert.deepEqual(picks('hammer'), { flux: 'salt' });
+    assert.deepEqual(world.journal.iterative.materialPicks({ id: 'run-2' }, 'stoke'), {});
+  });
+
+  test('selecting the run already selected keeps its picks', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    world.journal.select(materialRun());
+    choose(world);
+    world.journal.select(materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+  });
+
+  test('a material-short refusal reads the pressed card’s needs and what the crafter holds', async () => {
+    const stoke = card('stoke', {
+      materials: [FUEL],
+      actorName: 'Akra',
+      name: 'Stoke the forge',
+    });
+    const refusal = {
+      success: false,
+      reason: 'material-short',
+      detail: {
+        materialId: 'fuel',
+        held: [
+          { optionId: 'coal', held: 0 },
+          { optionId: 'charcoal', held: 1 },
+        ],
+      },
+    };
+    const world = await setup({
+      runs: [iterativeRun({ cards: [stoke] })],
+      replies: [refusal],
+    });
+    world.run().iterative.materialJudge = judge;
+    await world.press('stoke');
+    assert.equal(world.notice().kind, 'refusal');
+    assert.equal(
+      world.notice().detail,
+      'Needs coal ×1 or charcoal ×2; Akra carries 0 coal and 1 charcoal. Nothing was spent and the session wasn’t counted.'
+    );
+  });
+
   test('a resend after an ambiguous reply carries the first press’s choices', async () => {
     const timeout = { success: false, reason: 'command-timeout' };
     const world = await setup({ runs: [materialRun()], replies: [timeout, commit()] });
