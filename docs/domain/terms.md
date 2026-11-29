@@ -2524,7 +2524,7 @@ Spec reference: openspec/specs/ui-entity-editors/spec.md
 
 ## Extension Points
 
-Both are experimental-gated, and both are contribution, never consumption.
+Both are contribution, never consumption.
 
 Canonical mapping: `src/ui/managerExtensions.js`, `src/ui/playerExtensions.js`
 

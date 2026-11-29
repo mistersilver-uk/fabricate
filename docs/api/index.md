@@ -1175,11 +1175,6 @@ Companion modules can take over a Fabricate GM Manager navigation **surface** th
 Today Fabricate renders one such surface, `downtime`, whose default content is Core's read-only preview.
 A registered provider replaces that preview's tabs, panel content, route chrome, and header actions.
 
-> **The `downtime` surface may not be present.**
-> While the premium Downtime Studio is unreleased, Fabricate's `World > Downtime` route is gated behind the world setting `fabricate.experimentalFeatures`, which is **off by default**.
-> Registration is unaffected and never fails because of it — but with the setting off your provider is never mounted, so if your panel does not appear, check that setting before you debug your module.
-> See [When the surface is absent](#when-the-surface-is-absent).
-
 Declare Fabricate as a required module dependency in the companion manifest.
 Attempt registration once from the companion's `init` callback.
 If the API is unavailable there, arm one existing Foundry `ready` fallback.
@@ -1668,39 +1663,6 @@ Content you render *outside* the Manager subtree, such as your own dialogs, inhe
 **Keyboard.**
 Once you own the scrolling, the panel is no longer the nearest scrollable ancestor, so any scroll container you create must be reachable and operable from the keyboard.
 
-### When The Surface Is Absent
-
-A Manager surface Fabricate does not render is not an error, and it is not something your module can detect at registration time.
-
-Today this has one cause: the `downtime` surface is gated behind `fabricate.experimentalFeatures`, a **world** setting that is off by default, because the premium Downtime Studio it hosts has not been released yet.
-The gate is temporary and goes away when the Studio ships.
-
-**What still happens, exactly as it would with the gate open.**
-
-- `registerWorldNavProvider(provider)` validates and stores your provider, returns your unregister function, and throws nothing.
-  A GM's world setting is not something a module registering at `ready` could know, so it is never treated as your fault: Fabricate logs no error, raises no warning, and shows no notification.
-- `fabricate.manager.navProviderRegistered` fires with your surface id and tab ids.
-- The Manager title bar's `PREMIUM` badge lights, because it reports that a companion module is registered rather than that any particular route is on screen.
-
-**What you observe instead is an absence.**
-
-- `mount({ target, tabId, context })` is never called, so you receive no context, no target, and no cleanup call.
-- None of `fabricate.manager.surfaceMounted`, `fabricate.manager.surfaceUnmounted` or `fabricate.manager.surfaceTabChanged` fire for the surface.
-- The Manager rail shows no `Downtime` entry, and the route cannot be reached.
-
-**A gate that closes under a live mount does not touch your mount.**
-The setting is a world setting, so a GM can turn it off while your panel is on screen.
-When that happens the rail entry disappears, but your panel stays exactly where it is: your mount is not torn down, your cleanup does not run, your guard is not called, and your unsaved work is untouched.
-Fabricate will not discard a GM's in-progress edit because a setting changed.
-
-The GM leaves that panel whenever they next navigate, and that is the ordinary guarded exit described above — your `onBeforeNavigate` guard is called with `reason: 'route'`, a `false` keeps them there, and an allowed exit runs your cleanup once with the target still connected.
-Once they have left, the route is gated behind them and they cannot come back to it.
-
-**`requestRemount()` does not bring back a surface the gate has removed.**
-Calling it from a context you retained across the gate closing is safe and does nothing; there is no host to re-render.
-
-Nothing here applies to the player window, which hosts no Downtime surface and is not affected by this setting.
-
 ### Lifecycle And Failure
 
 Fabricate calls the returned cleanup exactly once before switching tabs, replacing or unregistering the provider, leaving the route, or closing the Manager, and always while the target is still connected.
@@ -1742,13 +1704,8 @@ The seam is general and keyed by surface id; it is not a downtime feature, and D
 The two seams differ in what they do, and the difference is structural rather than cosmetic.
 A **Manager** provider *replaces* one Core route's content.
 A **player** provider *adds* N tabs to the player window's navigation rail, alongside Crafting, Alchemy, Gathering, Journal and Inventory.
-Fabricate renders every registered player surface, with one temporary exception: the `downtime` surface, which is gated behind the same world setting as the Manager's Downtime route.
+Fabricate renders every registered player surface, including `downtime`.
 No surface id is privileged into being rendered, and Fabricate never checks an id against a list of ids it will accept.
-
-> **The `downtime` surface may not be present here either.**
-> While the premium Downtime Studio is unreleased, a companion's `downtime` tabs are shown in the player window only when the world setting `fabricate.experimentalFeatures` is on, which it is **not** by default.
-> Registration is unaffected and never fails because of it.
-> See [When the player surface is absent](#when-the-player-surface-is-absent).
 
 A player surface id **is** the registering provider's own `id`.
 Fabricate's player window has no route of its own to name a surface independently, so `surfaceId` and `providerId` are always equal — in the mount context and in every hook payload.
@@ -1918,36 +1875,6 @@ Give your own root `height: 100%; min-height: 0` too.
 Skip it and your root resolves against `auto` and falls back to content height rather than filling the panel, and nothing reports it.
 If you want container queries, declare `container-type` on your own root — its inline size is the target's, so you measure the same box without Fabricate imposing containment on companions that do not want it.
 
-### When The Player Surface Is Absent
-
-A player surface Fabricate does not render is not an error, and it is not something your module can detect at registration time.
-
-Today this has one cause, and it is the same one as on the Manager side: the `downtime` surface is gated behind `fabricate.experimentalFeatures`, a **world** setting that is off by default, because the premium Downtime Studio it hosts has not been released yet.
-The gate is temporary and goes away when the Studio ships.
-It names that one surface id: register any other id and your tabs render on registration alone, whatever the setting says.
-
-**What still happens, exactly as it would with the gate open.**
-
-- `registerPlayerNavProvider(provider)` validates and stores your provider, returns your unregister function, and throws nothing.
-  A GM's world setting is not something a module registering at `ready` could know, so it is never treated as your fault: Fabricate logs no error, raises no warning, and shows no notification.
-- `fabricate.player.navProviderRegistered` fires with your surface id and tab ids.
-- The Manager title bar's `PREMIUM` badge lights, because it reports that a companion module is registered at all — a player-window-only surface lights it too.
-
-**What you observe instead is an absence.**
-
-- `mount({ target, tabId, context })` is never called, so you receive no context, no target, and no cleanup call.
-- None of `fabricate.player.surfaceMounted`, `fabricate.player.surfaceUnmounted` or `fabricate.player.surfaceTabChanged` fire for the surface.
-- Your tabs are absent from the player window's rail, and no route key addressing them can be selected.
-  The player window shows nothing in their place: it carries no premium signal in any state, so a gated surface and an uninstalled companion look identical.
-
-**When a change to the setting takes effect.**
-
-The gate is read whenever Fabricate derives its surface snapshot — when the player window opens, and on every registration, unregistration or re-registration.
-It is not pushed into an already-open window.
-A player standing on your tab when a GM turns the setting off keeps the screen they are on until the window is reopened or a registration re-derives the rail, which is deliberate: evicting them would run your cleanup and discard whatever they had in progress because a world setting moved.
-Until then that window's rail may still show your tabs, but selecting one is refused — the tab a player is already on stays put, and a move back to it is declined rather than rendering an empty panel.
-Turning the setting **on** needs no re-registration from you — the registration Fabricate has been holding renders at the next snapshot.
-
 ### Lifecycle And Failure
 
 Fabricate calls the returned cleanup exactly once, while the target is still connected, and before whatever ended the mount removes it.
@@ -1982,7 +1909,7 @@ When a provider registers, unregisters, or re-registers with a different tab set
 
 The companion owns all authorization, localization, domain data, persistence, and resources it creates; Fabricate supplies only the target and the window shell.
 Note that the player window applies **no per-user** visibility or permission gate to a provider tab: unlike the Manager, it has no GM gate, so two players never see different rails.
-The one gate that exists is world-scoped and temporary, and it is described below.
+The player window has no gate of any kind on a provider tab, so every registered surface renders.
 
 ### Player Hooks
 
@@ -5559,7 +5486,7 @@ Fabricate stores data in Foundry's settings and flags:
 | World setting | `fabricate.gatheringConfig` | Gathering library, rules, condition vocabularies, and per-system gathering configuration |
 | World setting | `fabricate.migrationVersion` | Last completed Fabricate data migration version |
 | World setting | `fabricate.theme` | Active product UI theme (`Fabricate` by default, with other presets `Mythwright`, `Ironblood Forge`, `Hearth & Herb`, `Starglass Arcana`, and the fixed Foundry-inspired `Foundry Native` palette) |
-| World setting | `fabricate.experimentalFeatures` | Reveals in-development Fabricate surfaces: the unimplemented recipe Graph placeholder in the crafting manager, the GM Manager's `World > Downtime` route, a companion's `downtime` tabs in the player window, and the GM Manager's Premium crafting-icons advert on the world Component catalogue and Component Rules screens. Disabled by default. |
+| World setting | `fabricate.experimentalFeatures` | Reveals the unimplemented recipe Graph placeholder in the crafting manager. Disabled by default. |
 | World setting | `fabricate.premiumIconsAdDismissed` | Whether a GM has dismissed the GM Manager's Premium crafting-icons advert for this world (`Boolean`, default `false`). Written `true` only by the advert's dismiss control. Nothing else writes or clears it. |
 | Client setting | `fabricate.lastCraftingActor` | Last selected crafting actor UUID |
 | Client setting | `fabricate.lastGatheringActor` | Last selected gathering actor ID |
