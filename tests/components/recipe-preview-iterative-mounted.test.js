@@ -320,7 +320,9 @@ describe('the ready face', () => {
     for (const id of ['iw-r-tongs', 'iw-r-hook']) {
       await openPreview(id);
       if (id === 'iw-r-tongs') assert.ok(Boolean(target.querySelector(CASE('blocked'))));
-      assert.equal($('[data-iterative-preview-start]').disabled, true, id);
+      const start = $('[data-iterative-preview-start]');
+      assert.equal(start.getAttribute('aria-disabled'), 'true', id);
+      assert.ok(!start.hasAttribute('disabled'), `${id}: a blocked Start stays focusable`);
       assert.match(
         $('[data-iterative-preview-start-note]').textContent,
         /^This recipe has a blocking issue: .+ Fix it on the Overview tab first\.$/,
@@ -330,6 +332,22 @@ describe('the ready face', () => {
       mounted = null;
       target.remove();
     }
+  });
+});
+
+describe('a blocked Start', () => {
+  it('swallows the press, leaving the phase ready', async () => {
+    await openPreview('iw-r-tongs');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.equal(hook('phase'), 'ready');
+    assert.ok(!$('[data-iterative-preview-last="refusal"]'), 'a swallowed press refuses nothing');
+  });
+
+  it('takes focus back after Restart', async () => {
+    await openPreview('iw-r-tongs');
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    await settle();
+    assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
   });
 });
 

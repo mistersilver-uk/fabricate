@@ -451,6 +451,15 @@ describe('ListRow selectable form (issue 1778)', () => {
     assert.deepEqual([opened, siteClicks], [1, 0], 'activation is onOpen alone');
   });
 
+  it("keeps a caller's own data-tooltip-text when the row is given no tooltip", async () => {
+    const target = await harness.mount({
+      name: 'Card',
+      onOpen: () => {},
+      openProps: { 'data-tooltip-text': 'From the caller' },
+    });
+    assert.equal(controlOf(target).getAttribute('data-tooltip-text'), 'From the caller');
+  });
+
   it('hands onOpen the activating event, so a modifier reaches the caller', async () => {
     let received = null;
     const target = await harness.mount({

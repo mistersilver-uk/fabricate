@@ -207,7 +207,7 @@
       {...passed}
       class={['fabricate-list-row-open', openProps?.class]}
       aria-describedby={describedBy}
-      data-tooltip-text={tooltipText || undefined}
+      data-tooltip-text={tooltipText || passed['data-tooltip-text']}
       type="button"
       aria-pressed={pressed}
       aria-current={currentToken}

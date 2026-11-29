@@ -131,7 +131,8 @@
         <Button
           role="primary"
           icon="fas fa-play"
-          disabled={model.start.disabled || busy}
+          unavailable={model.start.disabled}
+          disabled={busy}
           onclick={onStart}
           aria-describedby={noteId}
           data-iterative-preview-start="">{model.start.label}</Button
