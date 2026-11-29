@@ -237,6 +237,47 @@ export function registerSystemsCases() {
     assert.deepEqual(toggles, [['multiStepRecipes', true]], 'outside alchemy the press writes');
   });
 
+  it('SystemEditView: only Multi-step is Locked off under saved alchemy, by its legacy token too', async () => {
+    const toggles = [];
+    const mountIn = (resolutionMode) =>
+      mountSystemEditView({
+        selectedSystem: {
+          id: 'sys1',
+          name: 'System One',
+          resolutionMode,
+          features: { gathering: true, salvage: false, multiStepRecipes: false },
+        },
+        onToggleFeature: async (...args) => {
+          toggles.push(args);
+          return true;
+        },
+      });
+    const tile = (key) => target.querySelector(`[data-feature-key="${key}"]`);
+    mountIn('alchemy');
+    for (const key of ['gathering', 'salvage']) {
+      const toggle = tile(key).querySelector('.fabricate-toggle');
+      assert.ok(!tile(key).classList.contains('is-feature-disabled'), `${key} tile is not greyed`);
+      assert.ok(!toggle.hasAttribute('aria-disabled'), `${key} switch stays operable`);
+      assert.ok(!toggle.hasAttribute('aria-describedby'), `${key} switch carries no lock reason`);
+      toggle.click();
+    }
+    await tick();
+    assert.deepEqual(toggles, [
+      ['gathering', false],
+      ['salvage', true],
+    ]);
+    unmount(mounted);
+    target.remove();
+
+    mountIn('cauldron');
+    assert.ok(tile('multiStepRecipes').classList.contains('is-feature-disabled'));
+    const locked = tile('multiStepRecipes').querySelector('.fabricate-toggle');
+    assert.equal(locked.getAttribute('aria-disabled'), 'true');
+    locked.click();
+    await tick();
+    assert.equal(toggles.length, 2, 'the locked switch forwarded nothing more');
+  });
+
   it('SystemEditView: refund-on-player-cancel is interactive when Time requirements is on (issue 848)', () => {
     mountSystemEditView({
       selectedSystem: {
