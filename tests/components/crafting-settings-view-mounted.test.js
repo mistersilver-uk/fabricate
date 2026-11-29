@@ -606,6 +606,22 @@ describe('CraftingSettingsView (mounted)', () => {
     );
   });
 
+  it('reads a system with no salvage key as salvage off, and a press on the group writes nothing', async () => {
+    for (const features of [{}, { salvage: false }]) {
+      const { root, calls } = await mountSettings({ system: { features } });
+      assert.equal(root.querySelector('[data-crafting-salvage-resolution-mode]').disabled, true);
+      assert.ok(root.querySelector('[data-crafting-salvage-off]'), 'the note reads');
+      root.querySelector('[data-crafting-salvage-resolution-mode-option="routed"]').click();
+      await flushRender();
+      assert.deepEqual(
+        calls.filter(([name]) => name === 'setSalvageResolutionMode'),
+        [],
+        'a disabled group forwards no mode'
+      );
+      harness.remount();
+    }
+  });
+
   describe('the Crafting check', () => {
     const ROUTED = {
       type: 'fixed',
@@ -678,6 +694,44 @@ describe('CraftingSettingsView (mounted)', () => {
         assert.ok(!root.querySelector('[data-iterative-check-facts]'), 'no strip');
         harness.remount();
       }
+    });
+
+    it('stays drawn in saved Iterative while another mode is staged', async () => {
+      const { root } = await mountSettings({
+        system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
+      });
+      await press(root, 'simple');
+      assert.ok(panel(root), 'Simple is staged');
+      assert.ok(section(root), 'the saved routed check still reads');
+      assert.ok(fact(root, 'formula').includes('1d20 + 3'), fact(root, 'formula'));
+    });
+
+    it('reads a count check with no roll formula, its direction and its single tier', async () => {
+      const COUNT = {
+        type: 'fixed',
+        rollFormula: '',
+        evaluation: { product: 'count', direction: 'under' },
+        fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true, start: 1 }],
+      };
+      const { root } = await mountSettings({
+        system: { resolutionMode: 'iterative', craftingCheck: { routed: COUNT } },
+      });
+      assert.ok(!root.querySelector('[data-crafting-check-missing]'), 'a count check is set up');
+      assert.equal(fact(root, 'formula').includes('—'), true, fact(root, 'formula'));
+      assert.ok(fact(root, 'product').includes('Count successes'), fact(root, 'product'));
+      assert.ok(fact(root, 'direction').includes('Lower is better'), fact(root, 'direction'));
+      assert.ok(fact(root, 'outcomes').includes('1 outcome tier'), fact(root, 'outcomes'));
+      assert.ok(!fact(root, 'outcomes').includes('tiers'), fact(root, 'outcomes'));
+      const strip = root.querySelector('[data-iterative-check-facts]');
+      assert.equal(strip.getAttribute('data-iterative-check-product'), 'count');
+      assert.equal(strip.getAttribute('data-iterative-check-direction'), 'under');
+    });
+
+    it('reads a summed check as adding the dice, higher being better', async () => {
+      const { root } = await mountSettings({
+        system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
+      });
+      assert.ok(fact(root, 'product').includes('Add the dice'), fact(root, 'product'));
     });
 
     it('opens Checks and edits nothing', async () => {
@@ -790,6 +844,24 @@ describe('CraftingSettingsView (mounted)', () => {
       await flushRender();
       assert.deepEqual(toggles(calls), [['toggleFeature', 'multiStepRecipes', false]]);
       assert.ok(panel(root), 'the toggle keeps the selection');
+    });
+
+    it('locks only Multi-step under saved alchemy: Salvage and Property macros stay live', async () => {
+      const { root, calls } = await mountSettings({
+        system: { resolutionMode: 'alchemy', features: FEATURES },
+      });
+      for (const key of ['salvage', 'property-macros']) {
+        const live = switchOf(root, key);
+        assert.ok(!live.hasAttribute('aria-disabled'), `${key} stays operable`);
+        assert.ok(!live.classList.contains('is-disabled'), live.className);
+        live.click();
+      }
+      await flushRender();
+      assert.deepEqual(toggles(calls), [
+        ['toggleFeature', 'salvage', false],
+        ['toggleFeature', 'propertyMacros', true],
+      ]);
+      assert.equal(switchOf(root, 'salvage').getAttribute('aria-pressed'), 'true');
     });
 
     it('counts the recipes turning it off changes: two or more steps, or any steps in Iterative', async () => {
