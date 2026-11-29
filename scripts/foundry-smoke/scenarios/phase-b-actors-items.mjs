@@ -39,6 +39,9 @@ export default {
           'Smoke Ingredient Router',
           'Smoke Check Router',
           'Smoke Progressive Forge',
+          // The iterative systems (issue 3046), which a killed run can leave behind.
+          'Smoke Iterative Studio',
+          'Smoke Iterative Forge',
         ]);
         const staleSystems = allSystems.filter((s) => staleSystemNames.has(s.name));
         for (const sys of staleSystems) {

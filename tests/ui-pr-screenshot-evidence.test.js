@@ -997,7 +997,15 @@ describe('UI PR screenshot evidence', () => {
     // #736/#712 crafting failure-consumption — the routed crafting check editor.
     assert.ok(idsFor('src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte').includes('manager-checks-crafting-consumption'));
     // #736/#713 alchemy settings — CraftingSettingsView carries the alchemy relabel.
-    assert.deepEqual(idsFor('src/ui/svelte/apps/manager/CraftingSettingsView.svelte'), ['manager-alchemy-settings']);
+    // Issue 3046: it also draws the iterative studio's Crafting Settings frames.
+    assert.deepEqual(idsFor('src/ui/svelte/apps/manager/CraftingSettingsView.svelte'), [
+      'manager-alchemy-settings',
+      'manager-crafting-settings-iterative-switch-in',
+      'manager-crafting-settings-iterative',
+      'manager-crafting-settings-iterative-multistep-disable-confirm',
+      'manager-crafting-settings-iterative-blocked',
+      'manager-crafting-settings-iterative-switch-out',
+    ]);
     // #727 pills — RollResultBox lives under the crafting detail sources.
     assert.ok(idsFor('src/ui/svelte/apps/crafting/detail/RollResultBox.svelte').includes('player-crafting-roll-result'));
     // #727 roll total — the chat card markup is built in CraftingChatCard.js, which also

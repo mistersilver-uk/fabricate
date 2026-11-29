@@ -222,7 +222,7 @@ function iterativeRecipeCase({
   ...entry
 }) {
   return managerCase({
-    // `beyond`: the smoke walk never builds an iterative system.
+    // `beyond`: a state the smoke's iterative section never walks.
     reaches: 'beyond',
     smokeLabels: [],
     position: { width, height: 900 },
@@ -2365,6 +2365,8 @@ export const CASES = Object.freeze([
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative',
     label: 'Manager — Recipe edit iterative counters',
+    reaches: 'window',
+    smokeLabels: ['manager-recipe-edit-iterative'],
     recipeId: 'iw-r-blade',
     expectSelector:
       '.fabricate-manager:has([data-recipe-edit-status="ready"]):has([data-recipe-mode-callout="iterative"]) ' +
@@ -2597,6 +2599,8 @@ export const CASES = Object.freeze([
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-results',
     label: 'Manager — Recipe edit iterative results, produced when and the failure set',
+    reaches: 'window',
+    smokeLabels: ['manager-recipe-edit-iterative-results'],
     recipeId: 'iw-r-sword',
     steps: [OPEN_RESULTS, SCROLL_TO(`${RESULT_SET_ROW('g1-fail')} [data-produced-when-line="0"]`)],
     expectSelector:

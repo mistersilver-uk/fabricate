@@ -4,20 +4,31 @@
  * as the crafter's owning player, one attempt rolling its check. An observer's call is answered
  * with the "needs owner" message, and the player then reads the counters the GM wrote, the Journal
  * listing's workpiece at the GM's revision, and a stale press refused. Asserted in every profile
- * through `page.evaluate` alone; nothing is captured.
+ * through `page.evaluate` alone; screenshot profiles also capture the player's workpiece in the
+ * Journal and in Crafting (issue 3046).
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
+import {
+  ITERATIVE_SMOKE_LIBRARY,
+  ITERATIVE_SMOKE_RECIPE,
+  ROUTED_D20_CHECK,
+} from '../fixtures/iterativeLibrary.mjs';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
+  assertNoScreenshotOverlays,
   attachConsoleCapture,
   closeOpenApplications,
   suppressFoundryTours,
 } from '../pageOps/pageLifecycle.mjs';
 import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 
-const FORGE = Object.freeze({ name: 'Smoke Iterative Forge', ingotName: 'Smoke Iterative Ingot' });
+const FORGE = Object.freeze({
+  name: 'Smoke Iterative Forge',
+  ingotName: 'Smoke Iterative Ingot',
+  recipeName: 'Smoke iterative blade',
+});
 const PLAYER = 'Fabricate Gatherer';
 const OBSERVER = 'Fabricate Observer';
 const ATTEMPTS = Object.freeze(['stoke', 'hammer', 'stoke']);
@@ -36,26 +47,7 @@ async function runStep(ctx, step, body) {
 /** An iterative forge, its one-step recipe consuming one ingot, and one ingot on the crafter. */
 async function seedForge(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, forge }) => {
-      const gte = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
-      const action = (id, extra) => ({
-        id,
-        label: id,
-        categories: [],
-        usesSession: true,
-        availability: { combine: 'all', rules: [] },
-        costs: [],
-        check: 'none',
-        effects: [],
-        ...extra,
-      });
-      const heatUp = (id, when) => ({
-        id,
-        when,
-        target: { kind: 'counter', counterId: 'heat' },
-        op: 'add',
-        amount: '1',
-      });
+    async ({ crafterId, forge, library, recipeBlock, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
       const rm = game.fabricate.getRecipeManager();
       const types = [...(game.documentTypes?.Item ?? [])];
@@ -71,37 +63,11 @@ async function seedForge(page, crafterId) {
         // the player must see the recipe for its check to be public, so the facade posts the player's own roll
         visibilityMode: 'global',
         features: { ...created.features, chatOutput: true, multiStepRecipes: false },
-        craftingCheck: {
-          ...created.craftingCheck,
-          routed: {
-            rollFormula: '1d20',
-            type: 'fixed',
-            fixedOutcomes: [
-              { id: 'miss', name: 'Miss', success: false, start: 1, end: 9 },
-              { id: 'hit', name: 'Hit', success: true, start: 10, end: 20 },
-            ],
-          },
-        },
-        iterative: {
-          version: 1,
-          counters: [
-            { id: 'heat', label: 'Heat', limit: 'none' },
-            { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
-          ],
-          actions: [
-            action('stoke', {
-              costs: [{ id: 'burn', counterId: 'fuel', amount: '1', needsEnough: true }],
-              effects: [heatUp('warm', { combine: 'all' })],
-            }),
-            action('hammer', {
-              check: 'roll',
-              effects: [heatUp('strike', { combine: 'all', success: true })],
-            }),
-          ],
-        },
+        craftingCheck: { ...created.craftingCheck, routed },
+        iterative: library,
       });
       const recipe = await rm.createRecipe({
-        name: 'Smoke iterative blade',
+        name: forge.recipeName,
         description: 'Three attempts at the anvil.',
         craftingSystemId: system.id,
         img: ingot.img,
@@ -122,19 +88,7 @@ async function seedForge(page, crafterId) {
             results: [{ componentId: ingotId, quantity: 1 }],
           },
         ],
-        iterative: {
-          counters: [
-            { counterId: 'heat', start: 0, visible: true },
-            { counterId: 'fuel', start: 6, visible: true },
-          ],
-          step: {
-            actions: { mode: 'all', actionIds: [] },
-            hiddenCounterIds: [],
-            lockedCounterIds: [],
-            success: [gte('heat', 10)],
-            failure: [],
-          },
-        },
+        iterative: recipeBlock,
       });
       const crafter = game.actors.get(crafterId);
       await crafter.createEmbeddedDocuments('Item', [
@@ -142,7 +96,13 @@ async function seedForge(page, crafterId) {
       ]);
       return { systemId: system.id, recipeId: recipe.id, itemIds: [ingot.id] };
     },
-    { crafterId, forge: FORGE }
+    {
+      crafterId,
+      forge: FORGE,
+      library: ITERATIVE_SMOKE_LIBRARY,
+      recipeBlock: ITERATIVE_SMOKE_RECIPE,
+      routed: ROUTED_D20_CHECK,
+    }
   );
 }
 
@@ -339,7 +299,50 @@ async function proveStale(ctx, player, staged, expectedRevision) {
   }
 }
 
-async function provePlayerAttempts(ctx, staged) {
+/** The player's own client: the workpiece's action cards in the Journal, then its Crafting detail. */
+async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, recipeId }) {
+  const { screenshot } = ctx;
+  const page = player.clientPage;
+  const app = page.locator('#fabricate-app');
+  const open = (tab) =>
+    page.evaluate(
+      async ({ tab, crafterId }) => {
+        await game.fabricate.setSelectedGatheringActorId(crafterId);
+        await game.fabricate.api.getFabricateAppClass().show(tab);
+      },
+      { tab, crafterId }
+    );
+  await open('journal');
+  await app.waitFor({ state: 'visible', timeout: 15_000 });
+  await app
+    .locator('[data-journal-state="populated"]')
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 });
+  await app.locator(`.journal-run-card[data-run-id="${runId}"]`).first().click();
+  await app
+    .locator('[data-workpiece] [data-iterative-action="hammer"] button')
+    .first()
+    .waitFor({ state: 'visible', timeout: 10_000 });
+  await assertNoScreenshotOverlays(page);
+  await screenshot(page, 'player-journal-iterative-cards');
+
+  await open('crafting');
+  await app.locator('.crafting-browser-search input').first().fill(FORGE.recipeName);
+  await app
+    .locator(`.crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`)
+    .first()
+    .click({ timeout: 5000 });
+  await app
+    .locator(
+      '[data-recipe-detail-mode="iterative"]:has([data-iterative-face="workpiece"]) [data-crafting-continue]'
+    )
+    .first()
+    .waitFor({ state: 'visible', timeout: 10_000 });
+  await assertNoScreenshotOverlays(page);
+  await screenshot(page, 'player-crafting-iterative-in-progress');
+}
+
+async function provePlayerAttempts(ctx, staged, forge) {
   const { crafterId } = ctx.shared.cleanup;
   const player = await joinAs(ctx.page, PLAYER);
   const started = Date.now();
@@ -367,6 +370,9 @@ async function provePlayerAttempts(ctx, staged) {
     }
     assertListing(await readListing(player.clientPage, { ...staged, crafterId }), gm);
     await proveStale(ctx, player, staged, preAttempt.runRevision);
+    if (ctx.profile.RUN_SCREENSHOT_PHASES) {
+      await capturePlayerWorkpiece(ctx, player, { ...staged, crafterId, recipeId: forge.recipeId });
+    }
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
     const wallMs = Date.now() - started;
@@ -408,7 +414,7 @@ export async function runIterativeAttempts(ctx) {
     });
     await runStep(ctx, 'iterative-attempts-player', () => {
       if (!staged) throw new Error('the iterative run never started');
-      return provePlayerAttempts(ctx, staged);
+      return provePlayerAttempts(ctx, staged, forge);
     });
   } finally {
     await closeOpenApplications(page).catch(() => {});

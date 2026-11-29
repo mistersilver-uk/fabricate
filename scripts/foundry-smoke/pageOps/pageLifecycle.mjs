@@ -621,10 +621,11 @@ export async function exerciseManagerEnvironmentPointerTargets(page) {
 /** Dismiss global Foundry notifications that can cover screenshot targets. */
 export async function dismissFoundryNotifications(page) {
   // `installNotificationHidingCss()` hides notifications at world load, so this is defensive:
-  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS.
+  // it covers a Foundry update or an in-test addStyleTag removal bypassing that CSS. A chat
+  // message also pops out into `#chat-notifications` (v13 and v14) while the sidebar is shut.
   await page.evaluate(() => {
     const notifications = document.querySelectorAll(
-      '#notifications .notification, body > .notification, .notification'
+      '#notifications .notification, body > .notification, .notification, #chat-notifications .chat-log > li'
     );
     for (const notification of notifications) {
       try {
@@ -1012,6 +1013,8 @@ export async function assertNoScreenshotOverlays(page, options = {}) {
  */
 export async function deleteSmokeWorldDocuments(page, cleanupData) {
   await page.evaluate(async (cleanupData) => {
+    // A batch delete naming one id already gone throws and deletes none (strict collection get).
+    const presentItemIds = (ids) => ids.filter((id) => game.items.has(id));
     // Delete recipes
     if (cleanupData.recipeIds.length > 0) {
       const rm = game.fabricate?.getRecipeManager?.();
@@ -1066,9 +1069,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
         }
       }
     }
-    if (Array.isArray(cleanupData.executionItemIds) && cleanupData.executionItemIds.length > 0) {
+    const executionItemIds = presentItemIds(cleanupData.executionItemIds ?? []);
+    if (executionItemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.executionItemIds);
+        await Item.deleteDocuments(executionItemIds);
       } catch {
         /* ok */
       }
@@ -1117,9 +1121,10 @@ export async function deleteSmokeWorldDocuments(page, cleanupData) {
     }
 
     // Delete world items
-    if (cleanupData.itemIds.length > 0) {
+    const itemIds = presentItemIds(cleanupData.itemIds);
+    if (itemIds.length > 0) {
       try {
-        await Item.deleteDocuments(cleanupData.itemIds);
+        await Item.deleteDocuments(itemIds);
       } catch {
         /* ok */
       }

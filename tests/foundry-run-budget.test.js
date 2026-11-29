@@ -53,6 +53,13 @@ test('defaultRunTimeoutMs(screenshots) also clears the long-walk workaround', ()
   assert.ok(defaultRunTimeoutMs('screenshots') >= 1_500_000);
 });
 
+test('the long walks carry the iterative section, which rc never runs', () => {
+  // D0 and the workpiece frames run only under the screenshot phases (issue 3046).
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.full, 34 * 60_000);
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.screenshots, EXPECTED_WALK_MS_BY_PROFILE.full);
+  assert.equal(EXPECTED_WALK_MS_BY_PROFILE.rc, 24 * 60_000);
+});
+
 test('defaultRunTimeoutMs(full) exceeds defaultRunTimeoutMs(rc)', () => {
   // The long walk is the rc walk PLUS phases D0 and F, so it can never be shorter (issue 973).
   assert.ok(defaultRunTimeoutMs('full') > defaultRunTimeoutMs('rc'));
