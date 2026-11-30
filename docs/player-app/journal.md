@@ -310,6 +310,7 @@ Its detail shows a progress bar and, for a multi-step recipe, a step navigator, 
 The current step shows its counters, **Results** that say what the step would give if it ended now, and **Choose an action** with a card for each action.
 A card shows whether the action rolls the check and what it costs, and says why it cannot be taken yet when that is so.
 Choosing a card takes one session, which the GM's client saves before anything changes, and a notice above the workpiece reports the session, the action and its check outcome.
+When the action used up materials, the notice adds a **Used up** row naming each one, such as "Coal ×1" or "5 gp".
 A **Sessions** table below lists every action taken.
 
 A later step has its own **Start step N** button, where N is the step number, which takes that step's inputs.
@@ -318,6 +319,36 @@ You can still cancel it, and the confirmation says whether the inputs taken so f
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) for what each part means.
 
 {% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
+
+### Materials on an Action Card
+
+An action can use up materials, which are components or currency taken from the character's inventory each time you take it.
+The card lists each one it uses up.
+A material with one option is a chip, such as "Coal ×1 · 3 held", with the number the character holds.
+A currency option reads as its amount.
+A chip the character cannot cover is marked in red.
+
+A material with several options is a choice named "Which to use for" and the action.
+When a card has more than one such choice, each reads "({n} of {count})" after it.
+Each option shows what the character holds, and the card starts on the first one the character can cover.
+An option the character cannot cover is unavailable, and its tooltip reads **Not enough held**, or **Not enough** for currency.
+Options count what the card's other materials take, so two materials that need the same component cannot both claim the last one.
+Pressing the card uses the options shown.
+
+Your pick is not saved, and each new step starts again from the first option you can cover.
+The choice is unavailable while a session is saving and while the card cannot be taken.
+
+When the character cannot cover a material, the card is unavailable.
+It names what it needs, such as "Coal ×1 or Charcoal ×2", and what the character carries of each.
+A card whose material names something the system no longer has reads "Ask your GM to review this action".
+A run whose details are hidden from you says the character doesn’t carry what this action uses up and names no material.
+
+If a pick is no longer held when you press, nothing is spent, the session is not counted, and the Journal says "The material you picked isn’t held any more."
+Materials are used up every time you take the action, whatever the check gives.
+They are never returned, even if you cancel the workpiece.
+With refunds on, the cancel confirmation adds "Materials already used up stay spent."
+
+See [Iterative Mode]({% link crafting/recipes/iterative.md %}#materials) for how a GM sets materials up.
 
 ## GM authority and recovery
 
