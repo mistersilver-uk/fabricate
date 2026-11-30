@@ -650,6 +650,32 @@ describe('Used up, and what a card uses (issue 3070)', () => {
     assert.deepEqual(model(long).used, strip('Charcoal ×27, 135 gp'));
   });
 
+  it('totals each currency unit apart, folded and logged together', () => {
+    const { dryRun, model } = materialPreview();
+    const running = press(startDryRunStep(dryRun), 'rest');
+    const used = [
+      { materialId: 'purse', optionId: 'coin', match: { type: 'currency', unit: 'gp' }, total: 20 },
+      {
+        materialId: 'purse',
+        optionId: 'silver',
+        match: { type: 'currency', unit: 'sp' },
+        total: 3,
+      },
+    ];
+    const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
+    const dry = { ...running, state: { ...running.state, compacted: folded } };
+    assert.deepEqual(model(dry).used, strip('25 gp, 3 sp, Charcoal ×1'));
+  });
+
+  it('reads the dry run without changing it', () => {
+    const { dryRun, model } = materialPreview();
+    const dry = press(startDryRunStep(dryRun), 'stoke', 'rest');
+    const before = JSON.stringify(dry);
+    model(dry);
+    model(dry);
+    assert.equal(JSON.stringify(dry), before);
+  });
+
   it('keeps the ended step’s totals, and the next step starts at nothing', () => {
     const { dryRun, model } = materialPreview(twoSteps());
     const ended = pressUntil(startDryRunStep(dryRun), 'stoke');

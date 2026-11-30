@@ -331,13 +331,14 @@ const component = (id, componentId, quantity) => ({
 const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
 
 /** Dagger with `stoke` using up `fuel` (Coal ×1 or Charcoal ×2) and `purse` (5 gp or Charcoal ×1). */
-function materialDagger() {
+function materialDagger({ frozen = false } = {}) {
   const library = daggerLibrary();
   library.actions.find((entry) => entry.id === 'stoke').materials = [
     { id: 'fuel', options: [component('coal', 'coal', 1), component('charcoal', 'charcoal', 2)] },
     { id: 'purse', options: [coin, component('char', 'charcoal', 1)] },
   ];
-  return startDryRunStep(dagger({ sys: system(library) }));
+  const sys = system(library);
+  return startDryRunStep(dagger({ sys: frozen ? deepFreeze(sys) : sys }));
 }
 const basis = (currencyEnabled) => ({
   componentIds: new Set(['coal', 'charcoal']),
@@ -402,6 +403,45 @@ describe('Action Materials (issue 3070)', () => {
   it('records nothing for a refused press', () => {
     const refused = takeDryRunAction(materialDagger(), 'missing');
     assert.equal(refused.state.log.length, 0);
+  });
+
+  it('takes the first option the basis holds, past one that is unknown, and says where it sits', () => {
+    const options = [component('a', 'iw-gone', 1), component('b', 'coal', 1), coin];
+    const picks = firstOptionPicks({ materials: [{ id: 'fuel', options }] }, basis(true));
+    assert.deepEqual(
+      picks.map(({ option, index }) => [option.id, index]),
+      [['b', 1]]
+    );
+  });
+
+  it('falls back to the first of several options when the basis holds none of them', () => {
+    const options = [component('a', 'iw-gone', 1), component('b', 'iw-lost', 1), coin];
+    const off = basis(false);
+    const picks = firstOptionPicks({ materials: [{ id: 'fuel', options }] }, off);
+    assert.deepEqual(
+      picks.map(({ option, index }) => [option.id, index]),
+      [['a', 0]]
+    );
+  });
+
+  it('takes the same first option a press with no basis does, whatever it is', () => {
+    const options = [component('a', 'iw-gone', 1), component('b', 'coal', 1)];
+    const picks = firstOptionPicks({ materials: [{ id: 'fuel', options }] });
+    assert.deepEqual(
+      picks.map(({ option }) => option.id),
+      ['a']
+    );
+  });
+
+  it('reads, never writes, the system it presses: a deeply frozen one answers the same', () => {
+    const thawed = takeDryRunAction(materialDagger(), 'stoke', null, {
+      materialBasis: basis(true),
+    });
+    const frozen = takeDryRunAction(materialDagger({ frozen: true }), 'stoke', null, {
+      materialBasis: basis(true),
+    });
+    assert.deepEqual(usedOf(frozen), usedOf(thawed));
+    assert.equal(frozen.state.log.length, 1);
   });
 });
 
