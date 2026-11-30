@@ -19,6 +19,7 @@
 -->
 <script>
   import { tick, untrack } from 'svelte';
+  import { materialBasisOf } from '../../../../../../../systems/iterative/iterativeReadiness.js';
   import Chip from '../../../../../components/Chip.svelte';
   import { announceAfterFocusMove } from '../../../../../util/announceAfterFocus.js';
   import { localizeOr } from '../../../../../util/localizeOr.js';
@@ -49,6 +50,9 @@
   const localizeData = (key, data) => localizeOr(key, undefined, data ?? null);
   const actors = listPreviewActors();
   const system = $derived(iterative?.system ?? null);
+  const previewSystem = $derived({ ...system, components: componentOptions });
+  // What a press's materials may use, judged as the Start gate judges them.
+  const materialBasis = $derived(materialBasisOf(previewSystem));
   const actorId = $derived(controller.actorId ?? actors[0]?.id ?? NO_ACTOR_ID);
   const actor = $derived(resolvePreviewActor(actorId));
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');
@@ -65,7 +69,7 @@
       ? iterativePreviewModel({
           dryRun: controller.dryRun,
           draft: recipe,
-          system: { ...system, components: componentOptions },
+          system: previewSystem,
           plan,
           actorName,
           localize: localizeData,
@@ -105,7 +109,7 @@
 
   /** Takes the press; a step-ending one focuses Next or the end, and a card it disables the next card. */
   async function press(actionId) {
-    const reply = await controller.press(actionId, { mode, outcomeId, plan });
+    const reply = await controller.press(actionId, { mode, outcomeId, plan, materialBasis });
     if (reply.dropped) return;
     await tick();
     // Only stranded focus moves: on the body, or on a card the press disabled. A control the GM

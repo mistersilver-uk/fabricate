@@ -1958,3 +1958,85 @@ describe('a card’s effect tooltip and long names', () => {
     assert.ok(stayed, 'Next does not take focus from a control the GM moved to');
   });
 });
+
+describe('Action Materials in the Preview (issue 3070)', () => {
+  const NONE =
+    'Nothing yet. Materials an action uses are counted here; nothing leaves anyone’s inventory.';
+  const used = () => $('[data-iterative-preview-used]');
+  const materialRunning = (world = ironworks('materials')) => running('iw-r-longsword', { world });
+
+  it('says nothing is used up yet, after what the step would produce, on the ready face', async () => {
+    await openPreview('iw-r-longsword', { world: ironworks('materials') });
+    const strip = used();
+    assert.equal(strip.getAttribute('aria-label'), 'Used up');
+    assert.equal(strip.querySelector('.fabricate-info-strip-label').textContent, 'Used up');
+    assert.equal(strip.querySelector('.fabricate-info-strip-value').textContent, NONE);
+    const ladder = $('[data-iterative-preview-step-card] [data-outcome-ladder]');
+    const follows = ladder.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING;
+    assert.ok(follows, 'Used up follows Produces');
+  });
+
+  it('states what each card uses, with no picker and no materials note', async () => {
+    await materialRunning();
+    assert.ok(Boolean(target.querySelector(CASE('materials-cards'))));
+    const uses = (id) => cardOf(id).querySelector('[data-iterative-preview-uses]')?.textContent;
+    assert.equal(uses('stoke'), 'Uses Coal ×1 or Charcoal ×2');
+    assert.equal(uses('normalise'), 'Uses Charcoal ×1');
+    assert.ok(!cardOf('hammer').querySelector('[data-iterative-preview-uses]'), 'hammer uses none');
+    assert.ok(!preview().querySelector('[data-iterative-material-choice]'), 'no picker');
+    assert.equal(cardOf('stoke').getAttribute('data-iterative-card-state'), 'ready');
+    assert.notEqual(cardOf('stoke').getAttribute('data-iterative-card-note'), 'materials');
+    assert.equal(used().getAttribute('data-iterative-preview-used'), 'none');
+  });
+
+  it('totals what two stokes used up, and the last session’s ledger names it, writing nothing', async () => {
+    const controller = await materialRunning();
+    await press('stoke');
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('used'))));
+    assert.equal(used().querySelector('.fabricate-info-strip-value').textContent, 'Coal ×2');
+    const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger-used]');
+    assert.equal(ledger.textContent.trim(), 'Coal ×1');
+    assert.equal(controller.dryRun.state.log.length, 2);
+  });
+
+  it('skips a currency option while currency is off, as the authority would', async () => {
+    const world = ironworks('materials');
+    world.system.requirements = { ...world.system.requirements, currency: { enabled: false } };
+    const stoke = world.system.iterative.actions.find((entry) => entry.id === 'stoke');
+    const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
+    stoke.materials[0].options.unshift(coin);
+    await materialRunning(world);
+    assert.equal(
+      cardOf('stoke').querySelector('[data-iterative-preview-uses]').textContent,
+      'Uses 5 Gold or Coal ×1 or Charcoal ×2'
+    );
+    await press('stoke');
+    assert.equal(used().querySelector('.fabricate-info-strip-value').textContent, 'Coal ×1');
+  });
+});
+
+describe('the cards a step-ending press removes', () => {
+  it('blur the removed card without reading a derived of a destroyed effect', async () => {
+    const warnings = [];
+    const warn = console.warn;
+    console.warn = (...args) => {
+      warnings.push(args.map(String).join(' '));
+    };
+    try {
+      await running('iw-r-longsword');
+      await press(...HAMMER_HIT);
+      const hammer = openButton('hammer');
+      await press(...HAMMER_HIT);
+      assert.ok(!hammer.isConnected, 'the step ended, so its cards are gone');
+      // Chromium blurs a focused element as it is removed from the document.
+      hammer.dispatchEvent(new Event('blur'));
+    } finally {
+      console.warn = warn;
+    }
+    assert.deepEqual(
+      warnings.filter((entry) => entry.includes('derived_inert')),
+      []
+    );
+  });
+});

@@ -1,8 +1,9 @@
 /**
  * The recipe editor Preview's dry run (`ui-entity-editors` § Iterative Recipe Preview): the terms a
  * workpiece of the staged draft would start with, stepped through the shipped step start and
- * Iterative Attempt resolution. Every function returns a new dry run and mutates no input; the one
- * twister a `createDryRun` builds is shared by every dry run derived from it.
+ * Iterative Attempt resolution, each attempt using up its materials' first options (issue 3070).
+ * Every function returns a new dry run and mutates no input; the one twister a `createDryRun`
+ * builds is shared by every dry run derived from it.
  */
 import {
   authoredStepGroups,
@@ -13,7 +14,12 @@ import {
   buildAttemptLibrary,
   stateFacts,
 } from '../../../../../../../systems/iterative/attemptLibrary.js';
+import {
+  materialsOf,
+  materialUse,
+} from '../../../../../../../systems/iterative/attemptMaterials.js';
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
@@ -115,14 +121,28 @@ function endStep(dryRun, { kind, resultGroupId }, library) {
 }
 
 /**
+ * Each material's pick with everything held: its first option `materialBasis` holds, as the
+ * authority's default is with every source covering, else its first option.
+ */
+export function firstOptionPicks(action, materialBasis = null) {
+  const available = materialBasis ? materialAvailable(materialBasis) : () => true;
+  return materialsOf(action).flatMap((material) => {
+    const options = arrayOrEmpty(material?.options);
+    const option = options.find(available) ?? options[0];
+    return option ? [{ material, option, index: options.indexOf(option) }] : [];
+  });
+}
+
+/**
  * One simulated Iterative Attempt with the decided `check` summary (`null` for no check). A
- * refusal changes nothing but `last`; `checkResult` is how the check was decided, kept for display.
+ * refusal changes nothing but `last`; `checkResult` is how the check was decided, kept for display,
+ * and `materialBasis` what the system holds, so a material skips an option it cannot supply.
  */
 export function takeDryRunAction(
   dryRun,
   actionId,
   check = null,
-  { resolve = resolveAttempt, checkResult = null } = {}
+  { resolve = resolveAttempt, checkResult = null, materialBasis = null } = {}
 ) {
   const inspected = inspectDryRunAction(dryRun, actionId);
   if (inspected.refusal) return refuseDryRun(dryRun, inspected.refusal);
@@ -131,13 +151,14 @@ export function takeDryRunAction(
   const outcome = resolve({ state, action, library, rollData, check, rollDie });
   if (!outcome.ok) return refuseDryRun(dryRun, dryRunRefusal(outcome.reason, outcome.detail));
   const requestCount = dryRun.requestCount + 1;
-  const next = appendAttemptEntry(outcome.next, outcome.entry, `preview-${requestCount}`);
+  const entry = { ...outcome.entry, used: materialUse(firstOptionPicks(action, materialBasis)) };
+  const next = appendAttemptEntry(outcome.next, entry, `preview-${requestCount}`);
   const recorded = {
     ...dryRun,
     state: next,
     steps: withStep(dryRun.steps, stepIndex, next),
     requestCount,
-    last: { entry: outcome.entry, checkResult },
+    last: { entry, checkResult },
   };
   return outcome.terminal ? endStep(recorded, outcome.terminal, library) : recorded;
 }

@@ -25,3 +25,5 @@ manager-recipe-edit-iterative-preview-focus
 manager-recipe-edit-iterative-preview-long-names
 manager-recipe-edit-iterative-preview-long-names-actions
 manager-recipe-edit-iterative-preview-narrow
+manager-recipe-edit-iterative-preview-materials-cards
+manager-recipe-edit-iterative-preview-used

@@ -1371,6 +1371,19 @@ describe('the material choices a press sends (issue 3070)', () => {
     });
   });
 
+  test('a pick on the run that became the default survives a click, once the run picked on first left', async () => {
+    const other = materialRun({ id: 'run-2' });
+    const world = await setup({ runs: [materialRun(), other] });
+    choose(world);
+    await reload(world, other);
+    assert.equal(world.run().id, 'run-2', 'the default moved to the run that is left');
+    choose(world);
+    world.journal.select(world.run());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+  });
+
   test('a material-short refusal reads the pressed card’s needs and what the crafter holds', async () => {
     const stoke = card('stoke', {
       materials: [FUEL],

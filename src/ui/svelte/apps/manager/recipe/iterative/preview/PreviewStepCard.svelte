@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Preview's step card: the step's title and status, its goal and what it would produce, then
-  per face Start and its note, the step's counters, the latest press with the action cards, or the
-  end with what it produces and Next, and the step's recent sessions on every face.
+  The Preview's step card: the step's title and status, its goal, what it would produce and what
+  it has used up, then per face Start and its note, the step's counters, the latest press with the
+  action cards, or the end with what it produces and Next, and the step's recent sessions on every
+  face.
 
   Props:
   | prop | values | default | contract |
@@ -104,6 +105,15 @@
     if (busy) return pendingActionId === actionId ? 'busy' : 'disabled';
     return card.enabled ? 'ready' : 'disabled';
   }
+  // Each card's state and label are settled here, not in the `{#each}`: a value the item computes
+  // is a derived of that item, and a focused card the step's end removes blurs after it is gone.
+  const cards = $derived(
+    model.cards.map((entry) => {
+      const state = cardState(entry);
+      const label = state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready;
+      return { ...entry, state, ariaLabel: label };
+    })
+  );
 </script>
 
 <InspectorCard data-iterative-preview-step-card="">
@@ -125,6 +135,11 @@
       emptyTierText={produces.emptyTierText}
       successLabel={produces.successLabel}
       failureLabel={produces.failureLabel}
+    />
+    <InfoStrip
+      ariaLabel={model.used.ariaLabel}
+      facts={model.used.facts}
+      data-iterative-preview-used={model.used.none ? 'none' : 'counted'}
     />
     {#if model.phase === 'ready'}
       <div class="iterative-preview-start">
@@ -220,14 +235,14 @@
           </p>
         {/if}
         <div class="iterative-preview-cards">
-          {#each model.cards as entry (entry.actionId)}
-            {@const state = cardState(entry)}
+          {#each cards as entry (entry.actionId)}
             <ActionCard
               card={entry.card}
-              {state}
+              state={entry.state}
               note={entry.note}
-              ariaLabel={state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready}
+              ariaLabel={entry.ariaLabel}
               effect={entry.effect}
+              materials={entry.materials}
               onPress={(actionId) => onPress(actionId)}
             />
           {/each}

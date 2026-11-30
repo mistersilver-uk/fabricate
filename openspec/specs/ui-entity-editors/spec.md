@@ -521,11 +521,13 @@ A recipe that the start gate refuses cannot be started, and the Preview names th
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
 A card states its costs, whether it rolls the check, and what it changes for each outcome.
+A card states the materials its action uses up.
+The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or takes the outcome the GM chooses.
 A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
 Effect and start dice come from a generator the Preview owns, so a dry run never changes Foundry's dice.
 A simulated Iterative Attempt is resolved as a workpiece's is, and a refused start or attempt changes nothing and is not listed.
-The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid and changed.
+The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid, changed and used up.
 Recent sessions lists the step's Iterative Attempts newest first, five per page.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
 After a success on a non-final step it offers the next step.

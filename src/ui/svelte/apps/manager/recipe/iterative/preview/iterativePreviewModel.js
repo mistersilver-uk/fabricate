@@ -1,8 +1,8 @@
 /**
  * The recipe editor Preview's view model (`ui-entity-editors` § Iterative Recipe Preview): the
- * step card's title, status, step chips, goal, route strip, counters, Start, cards and end, and
- * the Produced card, read from one dry run. It draws no die: before a step starts, its counters
- * come from a dry step start with `refusingRollDie`.
+ * step card's title, status, step chips, goal, route strip, what it used up, counters, Start,
+ * cards and end, and the Produced card, read from one dry run. It draws no die: before a step
+ * starts, its counters come from a dry step start with `refusingRollDie`.
  */
 import {
   authoredStepGroups,
@@ -26,6 +26,8 @@ import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
+import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
+import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import {
   NEXT_STEP_TIER,
@@ -34,6 +36,7 @@ import {
   routeViews,
 } from '../../../../../../presenters/iterative/iterativeRoutes.js';
 import {
+  commaText,
   listText,
   RULE_SYMBOLS,
   ruleCounterId,
@@ -64,6 +67,8 @@ const K = Object.freeze({
   endsAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalEndsAt',
   holds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalHolds',
   produces: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Produces',
+  used: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedUp',
+  usedNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedNone',
   producesEmpty: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducesEmpty',
   bounds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Bounds',
   noMin: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoMin',
@@ -229,6 +234,7 @@ function contextOf(input) {
   const counterLabels = Object.fromEntries(
     arrayOrEmpty(terms.iterative?.counters).map((entry) => [entry?.id, entry?.label])
   );
+  const reader = rowReader(input);
   return {
     ...input,
     terms,
@@ -242,7 +248,8 @@ function contextOf(input) {
     facts: stateFacts(state),
     labels,
     counterLabels,
-    reader: rowReader(input),
+    reader,
+    names: materialNames({ mapResult: reader.one, currencyUnits: input.currencyUnits, localize }),
     localize,
   };
 }
@@ -372,6 +379,36 @@ function producesOf(ctx) {
     successLabel: localize(K.success),
     failureLabel: localize(K.failure),
     empty: localize(K.producesEmpty),
+  };
+}
+
+const usedKey = ({ type, unit, componentId }) =>
+  type === 'currency' ? `currency:${unit}` : `component:${componentId}`;
+
+/** The step's used-up totals per component or unit, in first-touch order: folded, then logged. */
+function usedTotals(state) {
+  const folded = arrayOrEmpty(state?.compacted?.used).map(({ match, total }) => ({
+    match,
+    quantity: total,
+  }));
+  const logged = arrayOrEmpty(state?.log).flatMap((entry) => arrayOrEmpty(entry?.used));
+  const totals = new Map();
+  for (const { match, quantity } of [...folded, ...logged]) {
+    const key = usedKey(match ?? {});
+    totals.set(key, { match, quantity: (totals.get(key)?.quantity ?? 0) + Number(quantity) });
+  }
+  return [...totals.values()];
+}
+
+/** The Used up strip: the step's totals, or what it counts before anything is used (`proto:2631`). */
+function usedOf({ state, names, localize }) {
+  const totals = usedTotals(state);
+  const labels = totals.map((row) => materialLabel(row, names, localize));
+  const value = totals.length > 0 ? commaText(labels, localize) : localize(K.usedNone);
+  return {
+    ariaLabel: localize(K.used),
+    none: totals.length === 0,
+    facts: [{ icon: 'fas fa-cubes', label: localize(K.used), value }],
   };
 }
 
@@ -553,6 +590,7 @@ export function iterativePreviewModel(input) {
     steps: stepChipsOf(ctx),
     goal: goalOf(ctx),
     produces: producesOf(ctx),
+    used: usedOf(ctx),
     counters: countersOf(ctx),
     start: startOf(ctx),
     cards: actions.cards,

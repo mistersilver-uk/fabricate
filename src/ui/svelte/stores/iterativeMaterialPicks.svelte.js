@@ -33,8 +33,11 @@ class IterativeMaterialPicks {
     if (kept.length !== Object.keys(this.picks).length) this.picks = Object.fromEntries(kept);
   }
 
-  /** Reads a fresh listing's active runs: a run that left, or moved to another step, forgets. */
-  reconcile = (activeRuns) => {
+  /**
+   * Reads a fresh listing's active runs: a run that left, or moved to another step, forgets, and a
+   * seed naming a run that left goes with it, so the default's first pick seeds anew.
+   */
+  reconcile = (activeRuns, runKeyOf = null) => {
     const steps = new Map(
       arrayOrEmpty(activeRuns)
         .filter((run) => run?.iterative)
@@ -45,6 +48,9 @@ class IterativeMaterialPicks {
       (runId) => steps.has(runId) && (!known.has(runId) || known.get(runId) === steps.get(runId))
     );
     this.#steps = steps;
+    if (runKeyOf && arrayOrEmpty(activeRuns).every((run) => runKeyOf(run) !== this.#selected)) {
+      this.#selected = null;
+    }
   };
 
   /** A change of selected run forgets every pick. */

@@ -590,6 +590,132 @@ ${hit}`,
   });
 });
 
+describe('Used up, and what a card uses (issue 3070)', () => {
+  const option = (id, componentId, quantity) => ({
+    id,
+    quantity,
+    match: { type: 'component', componentId },
+  });
+  const COIN = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
+  /** `stoke` uses Coal ×1 or Charcoal ×2, and Charcoal ×1; `rest` Charcoal ×1 and 5 gp; none held. */
+  function materialSystem() {
+    const lib = library();
+    const byId = (id) => lib.actions.find((entry) => entry.id === id);
+    byId('stoke').materials = [
+      { id: 'fuel', options: [option('coal', 'coal', 1), option('charcoal', 'charcoal', 2)] },
+      { id: 'ash', options: [option('cinder', 'charcoal', 1)] },
+    ];
+    byId('rest').materials = [
+      { id: 'bed', options: [option('charcoal', 'charcoal', 1)] },
+      { id: 'purse', options: [COIN] },
+    ];
+    const components = [
+      ...COMPONENTS,
+      { id: 'coal', name: 'Coal' },
+      { id: 'charcoal', name: 'Charcoal' },
+    ];
+    return { ...system(lib), components };
+  }
+  const NONE =
+    'Nothing yet. Materials an action uses are counted here; nothing leaves anyone’s inventory.';
+  const strip = (value) => ({
+    ariaLabel: 'Used up',
+    none: value === NONE,
+    facts: [{ icon: 'fas fa-cubes', label: 'Used up', value }],
+  });
+  const materialPreview = (draft = oneStep()) => preview(draft, { sys: materialSystem() });
+
+  it('says nothing is used up on the ready face and before the first press', () => {
+    const { dryRun, model } = materialPreview();
+    assert.deepEqual(model(dryRun).used, strip(NONE));
+    assert.deepEqual(model(startDryRunStep(dryRun)).used, strip(NONE));
+  });
+
+  it('totals each component and currency unit in first-touch order, across materials', () => {
+    const { dryRun, model } = materialPreview();
+    const dry = press(startDryRunStep(dryRun), 'stoke', 'rest', 'stoke', 'rest', 'hammer');
+    assert.deepEqual(model(dry).used, strip('Coal ×2, Charcoal ×4, 10 gp'));
+  });
+
+  it('counts what the log has folded away before what it holds', () => {
+    const { dryRun, model } = materialPreview();
+    const running = press(startDryRunStep(dryRun), 'stoke');
+    const charcoal = { type: 'component', componentId: 'charcoal' };
+    const used = [{ materialId: 'bed', optionId: 'charcoal', match: charcoal, total: 4 }];
+    const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
+    const dry = { ...running, state: { ...running.state, compacted: folded } };
+    assert.deepEqual(model(dry).used, strip('Charcoal ×5, Coal ×1'));
+    const long = press(startDryRunStep(dryRun), ...Array.from({ length: 27 }, () => 'rest'));
+    assert.ok(long.state.compacted?.used.length > 0, 'the log folded its oldest attempts');
+    assert.deepEqual(model(long).used, strip('Charcoal ×27, 135 gp'));
+  });
+
+  it('totals each currency unit apart, folded and logged together', () => {
+    const { dryRun, model } = materialPreview();
+    const running = press(startDryRunStep(dryRun), 'rest');
+    const used = [
+      { materialId: 'purse', optionId: 'coin', match: { type: 'currency', unit: 'gp' }, total: 20 },
+      {
+        materialId: 'purse',
+        optionId: 'silver',
+        match: { type: 'currency', unit: 'sp' },
+        total: 3,
+      },
+    ];
+    const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
+    const dry = { ...running, state: { ...running.state, compacted: folded } };
+    assert.deepEqual(model(dry).used, strip('25 gp, 3 sp, Charcoal ×1'));
+  });
+
+  it('reads the dry run without changing it', () => {
+    const { dryRun, model } = materialPreview();
+    const dry = press(startDryRunStep(dryRun), 'stoke', 'rest');
+    const before = JSON.stringify(dry);
+    model(dry);
+    model(dry);
+    assert.equal(JSON.stringify(dry), before);
+  });
+
+  it('keeps the ended step’s totals, and the next step starts at nothing', () => {
+    const { dryRun, model } = materialPreview(twoSteps());
+    const ended = pressUntil(startDryRunStep(dryRun), 'stoke');
+    assert.equal(ended.phase, 'ended');
+    const count = ended.state.log.length;
+    assert.deepEqual(model(ended).used, strip(`Coal ×${count}, Charcoal ×${count}`));
+    const next = nextDryRunStep(ended);
+    assert.deepEqual(model(next).used, strip(NONE));
+    assert.deepEqual(model(press(startDryRunStep(next), 'hammer')).used, strip(NONE));
+  });
+
+  it('gives each card one Uses chip and no materials note, every material counted as held', () => {
+    const { dryRun, model } = materialPreview();
+    const running = model(startDryRunStep(dryRun));
+    assert.deepEqual(card(running, 'stoke').materials, [
+      { id: 'uses', label: 'Uses Coal ×1 or Charcoal ×2, Charcoal ×1', options: null },
+    ]);
+    assert.deepEqual(card(running, 'rest').materials, [
+      { id: 'uses', label: 'Uses Charcoal ×1, 5 gp', options: null },
+    ]);
+    assert.deepEqual(card(running, 'hammer').materials, []);
+    for (const id of ['stoke', 'rest']) {
+      assert.equal(card(running, id).card.enabled, true, id);
+      assert.notEqual(card(running, id).card.note, 'materials', id);
+      assert.equal(card(running, id).card.noCost, false, `${id} is not free`);
+    }
+  });
+
+  it('names what the latest press used up in its ledger, as the session rows do', () => {
+    const { dryRun, model } = materialPreview();
+    const read = model(press(startDryRunStep(dryRun), 'rest'));
+    const chips = [
+      { materialId: 'bed', label: 'Charcoal ×1' },
+      { materialId: 'purse', label: '5 gp' },
+    ];
+    assert.deepEqual(read.last.ledger.used, chips);
+    assert.deepEqual(read.sessions.rows[0].used, chips);
+  });
+});
+
 describe('the end', () => {
   it('reads a session success on a non-final step, and Next', () => {
     const { dryRun, model } = preview(twoSteps());

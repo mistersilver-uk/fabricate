@@ -5,8 +5,8 @@
  */
 import { chooseMaterialOptions } from '../../../systems/iterative/attemptMaterials.js';
 import {
+  materialAvailable,
   materialBasisOf,
-  unknownMaterialOption,
 } from '../../../systems/iterative/iterativeReadiness.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { currencyUnitIcon, currencyUnitLabel } from '../../svelte/util/recipeCurrency.js';
@@ -56,8 +56,7 @@ export function materialNames({ mapResult, currencyUnits, localize }) {
  * and whether it is covered once the `picks` beside it have taken theirs (`{ covers, held }`).
  */
 export function materialJudge(stock, basis) {
-  const available = (option) =>
-    !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
+  const available = materialAvailable(basis);
   const cover = (material, option, picks) => {
     const others = picks.map((pick) => pick.option);
     if (isCurrency(option)) {
