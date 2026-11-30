@@ -2043,7 +2043,7 @@ Step = {
 3. Runtime execution normalises duration fields to a world-time target timestamp for gate evaluation.
 4. `Step.iterative`, when present, is `{ actions: { mode: 'all' | 'only', actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest? }` with every key emitted at its default except `rest`, emitted only when its units sum above zero.
    `rest?: { time: { years, months, days, hours, minutes }, label, description }` is the step's Post-goal Rest; units are non-negative integers, and `label` and `description` trimmed strings.
-   A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit that is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
+   A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
 
@@ -3911,7 +3911,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
 9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId` and `rest` are written as explicit `null` when empty, so every stored state has the closed key set.
-   A present `rest` is rebuilt as `{ readyAt }` alone, and one that is not an object reads `null`.
+   A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
