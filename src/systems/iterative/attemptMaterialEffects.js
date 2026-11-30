@@ -17,7 +17,7 @@ import {
   materialShort,
   materialUse,
 } from './attemptMaterials.js';
-import { materialBasisOf, unknownMaterialOption } from './iterativeReadiness.js';
+import { materialAvailable, materialBasisOf } from './iterativeReadiness.js';
 
 const isCurrency = (option) => option.match.type === 'currency';
 
@@ -64,8 +64,7 @@ function coverOf(engine, context) {
 function availableOf(engine, recipe) {
   const units = engine._currencySeams().getCurrencyConfig?.()?.units;
   const basis = materialBasisOf(engine._getRecipeSystem(recipe), { currencyUnits: units });
-  return (option) =>
-    !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
+  return materialAvailable(basis);
 }
 
 /** `material-short` for the first currency material the spender refuses beside earlier ones. */

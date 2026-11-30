@@ -177,6 +177,10 @@ export function unknownMaterialOption(option, { componentIds, unitIds }) {
   return componentIds !== null && !componentIds.has(option.match.componentId);
 }
 
+/** Whether an option names what `basis` holds: a known component, or a unit with currency on. */
+export const materialAvailable = (basis) => (option) =>
+  !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
+
 /**
  * The action's material issues as `{ code, severity }`: `iterativeUnknownMaterial`, and
  * `iterativeMaterialCurrencyOff`, critical only when every option of one material is currency.

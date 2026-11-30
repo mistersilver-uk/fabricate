@@ -19,6 +19,7 @@ import {
   materialUse,
 } from '../../../../../../../systems/iterative/attemptMaterials.js';
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
@@ -28,7 +29,6 @@ import {
 } from '../../../../../../../systems/iterative/resolveAttempt.js';
 import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
-import { materialAvailable } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 
 import { createPreviewRollDie } from './previewDice.js';

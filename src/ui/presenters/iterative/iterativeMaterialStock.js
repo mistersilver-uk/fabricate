@@ -5,8 +5,8 @@
  */
 import { chooseMaterialOptions } from '../../../systems/iterative/attemptMaterials.js';
 import {
+  materialAvailable,
   materialBasisOf,
-  unknownMaterialOption,
 } from '../../../systems/iterative/iterativeReadiness.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { currencyUnitIcon, currencyUnitLabel } from '../../svelte/util/recipeCurrency.js';
@@ -50,10 +50,6 @@ export function materialNames({ mapResult, currencyUnits, localize }) {
     units: ladder,
   };
 }
-
-/** Whether an option names what `basis` holds: a known component, or a unit with currency on. */
-export const materialAvailable = (basis) => (option) =>
-  !unknownMaterialOption(option, basis) && (!isCurrency(option) || basis.currencyEnabled);
 
 /**
  * The authority's two questions over `stock`: whether an option names something that exists,
