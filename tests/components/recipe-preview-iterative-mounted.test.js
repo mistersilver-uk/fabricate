@@ -2016,3 +2016,28 @@ describe('Action Materials in the Preview (issue 3070)', () => {
     assert.equal(used().querySelector('.fabricate-info-strip-value').textContent, 'Coal ×1');
   });
 });
+
+describe('the cards a step-ending press removes', () => {
+  it('blur the removed card without reading a derived of a destroyed effect', async () => {
+    const warnings = [];
+    const warn = console.warn;
+    console.warn = (...args) => {
+      warnings.push(args.map(String).join(' '));
+    };
+    try {
+      await running('iw-r-longsword');
+      await press(...HAMMER_HIT);
+      const hammer = openButton('hammer');
+      await press(...HAMMER_HIT);
+      assert.ok(!hammer.isConnected, 'the step ended, so its cards are gone');
+      // Chromium blurs a focused element as it is removed from the document.
+      hammer.dispatchEvent(new Event('blur'));
+    } finally {
+      console.warn = warn;
+    }
+    assert.deepEqual(
+      warnings.filter((entry) => entry.includes('derived_inert')),
+      []
+    );
+  });
+});

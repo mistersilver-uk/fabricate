@@ -104,6 +104,15 @@
     if (busy) return pendingActionId === actionId ? 'busy' : 'disabled';
     return card.enabled ? 'ready' : 'disabled';
   }
+  // Each card's state and label are settled here, not in the `{#each}`: a value the item computes
+  // is a derived of that item, and a focused card the step's end removes blurs after it is gone.
+  const cards = $derived(
+    model.cards.map((entry) => {
+      const state = cardState(entry);
+      const label = state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready;
+      return { ...entry, state, ariaLabel: label };
+    })
+  );
 </script>
 
 <InspectorCard data-iterative-preview-step-card="">
@@ -225,13 +234,12 @@
           </p>
         {/if}
         <div class="iterative-preview-cards">
-          {#each model.cards as entry (entry.actionId)}
-            {@const state = cardState(entry)}
+          {#each cards as entry (entry.actionId)}
             <ActionCard
               card={entry.card}
-              {state}
+              state={entry.state}
               note={entry.note}
-              ariaLabel={state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready}
+              ariaLabel={entry.ariaLabel}
               effect={entry.effect}
               materials={entry.materials}
               onPress={(actionId) => onPress(actionId)}
