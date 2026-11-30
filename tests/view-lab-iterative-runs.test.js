@@ -15,6 +15,7 @@ import {
   appendAttemptEntry,
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
+import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
@@ -154,6 +155,24 @@ test('the run-state tables hold exactly the states the matrix renders, each with
     state.startsWith('iterative-')
   );
   assert.equal(tabled.length, MATRIX_STATES.length, 'no other iterative-* state is tabled');
+});
+
+test('every persisted step state is written at the build’s step-state version', () => {
+  for (const state of Object.keys(ITERATIVE_SCENARIOS)) {
+    const { containers } = boot(state);
+    const runs = [
+      ...Object.values(containers.craftingRuns.active),
+      ...containers.craftingRuns.history,
+    ];
+    const versions = runs.flatMap((run) =>
+      run.steps.flatMap((step) => (step.iterative ? [step.iterative.version] : []))
+    );
+    assert.deepEqual(
+      versions.filter((version) => version !== ITERATIVE_STEP_STATE_VERSION),
+      [],
+      state
+    );
+  }
 });
 
 test('every iterative Journal case names a tabled state and the workpiece world', () => {
