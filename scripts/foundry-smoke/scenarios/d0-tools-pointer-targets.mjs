@@ -19,6 +19,8 @@ import {
   captureToolStudioProduct,
   clickToolTabAndAssertEffect,
   requireSingleLocator,
+  overrideInheritedToolSection,
+  releaseToolLibraryPagerHold,
   resetToolStudioScroll,
   saveToolStudioDraftIfDirty,
   scrollToolEditorPanelToReveal,
@@ -27,10 +29,10 @@ import {
   withSingleToolStoreMutation,
 } from '../pageOps/toolStudio.mjs';
 
-async function waitForToolBreakageAuthority(page, systemId) {
+async function waitForToolBreakageAuthority(page, systemId, expected = 'checkDriven') {
   try {
     await page.waitForFunction(
-      (systemId) => {
+      ({ systemId, expected }) => {
         const persistedAuthority = game.fabricate.getCraftingSystemManager().getSystem(systemId)
           ?.toolBreakage?.authority;
         let projectedAuthority = null;
@@ -41,9 +43,9 @@ async function waitForToolBreakageAuthority(page, systemId) {
         if (typeof unsubscribe === 'function') unsubscribe();
         // eslint-disable-next-line unicorn/no-global-object-property-assignment -- a page handle the walk re-assigns and deletes; defineProperty would freeze it.
         globalThis.__fabricateToolAuthorityObservation = { persistedAuthority, projectedAuthority };
-        return persistedAuthority === 'checkDriven' && projectedAuthority === 'checkDriven';
+        return persistedAuthority === expected && projectedAuthority === expected;
       },
-      systemId,
+      { systemId, expected },
       { timeout: 10_000, polling: 'raf' }
     );
   } catch (error) {
@@ -51,7 +53,7 @@ async function waitForToolBreakageAuthority(page, systemId) {
       () => globalThis.__fabricateToolAuthorityObservation ?? null
     );
     throw new Error(
-      `Tool breakage authority did not settle to checkDriven: ${JSON.stringify(observed)}`,
+      `Tool breakage authority did not settle to ${expected}: ${JSON.stringify(observed)}`,
       { cause: error }
     );
   } finally {
@@ -497,6 +499,8 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     );
   }
   await replaceToolStudioTools(page, systemId, parityTools);
+  // The Next click above left focus in the pager, which stays mounted until focus leaves it.
+  await releaseToolLibraryPagerHold(page);
   await setManagerWindowSize(page, {
     width: 1214,
     height: 724,
@@ -782,6 +786,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     'Tool Requirements tab at 1280px'
   );
   await clickToolTabAndAssertEffect(page, editor, 'breakage', 'Tool Breakage tab at 1280px');
+  // The fixture inherits both from its world record; an inheriting card draws no controls to drive.
+  await overrideInheritedToolSection(editor, 'breakage');
+  await overrideInheritedToolSection(editor, 'onBreak');
   await assertSavedToolStudioCapture(editor, 'Breakage parity');
   await resetToolStudioScroll(page);
   await captureToolStudioProduct(ctx, 'manager-tool-parity-03-breakage-1280x720', wideGeometry);
@@ -1041,14 +1048,7 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
     'setToolBreakageAuthority',
     'tool-specific authority restore',
     () => toolSpecific.click(),
-    () =>
-      page.waitForFunction(
-        (id) =>
-          game.fabricate.getCraftingSystemManager().getSystem(id)?.toolBreakage?.authority ===
-          'toolSpecific',
-        systemId,
-        { timeout: 10_000, polling: 'raf' }
-      )
+    () => waitForToolBreakageAuthority(page, systemId, 'toolSpecific')
   );
   await withSingleToolDraftTransition(
     page,
@@ -1081,6 +1081,9 @@ export async function exerciseToolStudioPointerTargets(ctx, { systemId, recipeNa
 
   await tab('requirements').click();
   await editor.locator('[data-tool-requirements-tab]').waitFor({ state: 'visible', timeout: 5000 });
+  // Both sections inherit from the fixture's world record; an inheriting card draws no rows.
+  await overrideInheritedToolSection(editor, 'prerequisites');
+  await overrideInheritedToolSection(editor, 'bonus');
   if ((await editor.locator('[data-tool-prerequisite-row]').count()) !== 5) {
     throw new Error('Tool Studio parity Requirements must render exactly 5 prerequisite rows');
   }
