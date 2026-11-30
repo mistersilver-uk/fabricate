@@ -798,6 +798,18 @@ It is distinct from a client session, and an Iterative Attempt that is not a Cra
 
 [Notes](docs/domain/terms.md#crafting-session)
 
+#### Session Supply
+
+The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, GM grants or both, as the system's live policy sets.
+
+[Notes](docs/domain/terms.md#session-supply)
+
+#### Post-goal Rest
+
+A step's game-time wait between meeting its success goal and the award of its result group; its Tools are used at the goal, and sessions cannot shorten it.
+
+[Notes](docs/domain/terms.md#post-goal-rest)
+
 #### Workpiece
 
 The UI word for an active iterative Crafting Run, with no record or persisted name of its own.

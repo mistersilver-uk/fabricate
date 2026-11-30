@@ -773,14 +773,14 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 ## Iterative Step State
 
-It is `{ version, counters, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal }`, present only on a started step of an iterative run.
+It is `{ version, counters, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal, rest }`, present only on a started step of an iterative run.
 Starting a step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes the state in that commit.
 The first step's `counters` and `startedWith` come from the Counter Instances' start values, resolved once against live actor roll data before anything is consumed.
 A later step carries the previous step's final counter values verbatim, records each as a plain start, and restarts `attemptCount` and `sessionCount` at 0.
-Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal` and `terminal.resultGroupId` are explicit `null` when empty.
+Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId` and `rest` are explicit `null` when empty.
 Foundry's flag merge replaces the `steps` array whole, so a key the writer drops is never resurrected.
 `readIterativeStepState` drops unknown keys, and a state whose `version` is above the build's is kept verbatim, never trimmed, and refuses every Iterative Attempt.
-A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
+A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, a version-2 one as version 3 with `rest: null`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
 `toolBreakOwed` is `{ attempt }` from the first checked Iterative Attempt whose `checkBreakage` trigger fires under `checkDriven`, and it never moves, so the Tools break once, at the step's end.
 Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 **Evidence bound.** While the run is active, `log` keeps the newest 25 Attempt Entries, oldest first, and each older one folds into `compacted = { attempts, sessions, paid, changed, used }`.
@@ -855,6 +855,56 @@ It is distinct from a client session, the sense the command authority already gi
 Canonical mapping: `usesSession` (`CraftingSystem.iterative.actions[]`), `IterativeStepState.sessionCount`, `AttemptEntry.sessionNumber`, `@sessionCount`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
+## Session Supply
+
+A Session Supply is the number of Crafting Sessions one character may still spend in one crafting system, stored on the actor per system and replenished by game time, GM adjustments or both, as the system's policy says.
+The policy is `CraftingSystem.iterative.sessionSupply`, `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored, and an absent policy reads as `mode: 'none'`, which means no limit.
+`mode` is `none`, `time`, `gm` or `both`, `unit` is `hours` or `days`, and the defaults are `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
+A policy with a present field outside its range is kept whole as authored, because coercing it would hand out sessions the GM never granted.
+It raises the library issue `iterativeSessionSupplyInvalid`, refuses a new run's start, and leaves an active workpiece its free actions.
+A library of version 2 reads as version 3 with no policy, and the built library version is 3.
+**Bank limit.** The bank limit is the most a character's supply reaches by accrual.
+The persisted fields are `bankLimited` and `bankLimit`, and the words "cap" and "capped" name no field.
+Lowering `bankLimit`, or turning the limit on above it, never reduces what a character holds.
+**Start.** The policy's `start` is the sessions a character holds before any entry is stored, and it is distinct from a Counter Instance's `start`, which is a counter's first value in a recipe.
+A changed `start` moves only characters with no entry, and a copy-mode import mints a new system id, so its characters begin from the policy's `start` again.
+**Accrual anchor.** The stored `accruedThrough` is the world time the supply has accrued through.
+It is an accrual anchor of the World-Time Anchor taxonomy, so a world clock at or behind it freezes accrual, and it never moves backwards.
+It is seeded at its first write, by a spend or an adjustment, and never at a read, because a read computes the accrual without persisting it.
+A character with no stored anchor reads the **derived anchor**, the earliest `startedAt` of the actor's active iterative runs in that system, and with no such run it begins at the current world time with no backlog.
+Under `gm`, a write keeps the later of the stored anchor and the current world time.
+**Adjustment.** An adjustment is a signed whole-number delta, which a positive one adds and a negative one removes, and the result is floored at zero and never capped by the bank limit.
+The word "grant" survives only in the refusal reasons and the `gm` mode name.
+A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
+The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
+**Shipped and planned.** What ships is the policy: its normalizer, its library version 3, its readiness issue and its start refusal, with the pure accrual, spend and adjustment arithmetic in `sessionSupply.js`.
+The actor flag is not yet read or written, so no policy changes what a player can take until the planned spend, the `adjustCraftingSessions` command and the supply display arrive.
+Those are planned and not yet available.
+
+Canonical mapping: `CraftingSystem.iterative.sessionSupply`, `normalizeSessionSupply`, `sessionSupplyFault` and `SESSION_SUPPLY_DEFAULTS` (`src/systems/normalize/iterativeSessionSupply.js`), `ITERATIVE_LIBRARY_VERSION` (`src/systems/normalize/iterativeLibrary.js`), `supplyPolicyOf`, `accrue`, `derivedSupplyAnchor`, `spendPatch`, `adjustPatch` and `SESSION_SUPPLY_FLAG_PATH` (`src/systems/iterative/sessionSupply.js`), `iterativeSessionSupplyInvalid` (`src/systems/iterative/iterativeReadiness.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Post-goal Rest
+
+A Post-goal Rest is a step's game-time wait between meeting its success goal and the award of its result group.
+It is `Step.iterative.rest`, `{ time: { years, months, days, hours, minutes }, label, description }`, emitted only when its units sum above zero.
+Each unit is a non-negative integer, a fractional one is truncated, and `label` and `description` are trimmed strings.
+A malformed rest is coerced rather than kept as authored, because it can only lose a wait, so a non-object one or one whose units sum to zero emits no key.
+`rest` in code and copy always means a Post-goal Rest, and it never means a game system's short or long rest.
+The persisted key is a bare `rest`, so the word needs this entry to stay unambiguous.
+The planned contract is that the step's Tools are used at the goal, the rest does not hold them, and a Crafting Session cannot shorten it.
+**Step state.** An Iterative Step State carries `rest: null | { readyAt }`, where `readyAt` is a world-time second, and a version-2 state reads as version 3 with `rest: null`.
+A present `rest` is rebuilt as `{ readyAt }` alone.
+`readyAt` is a **commitment deadline** of the World-Time Anchor taxonomy: it is an absolute maturity instant for work in flight, and a world-time rewind never moves it.
+The planned contract is that a run whose step rests is active, so a change out of `iterative` is refused while one rests.
+**Shipped and planned.** What ships is the authored `rest` on a step and the `rest` field on the step state.
+Nothing yet starts a rest at the goal or awards the result group when `readyAt` passes, so the wait itself is planned and not yet available.
+
+Canonical mapping: `Step.iterative.rest`, `normalizeStepIterative` and `REST_TIME_UNITS` (`src/models/iterativeStepConfig.js`), `IterativeStepState.rest`, `readIterativeStepState` and `createIterativeStepState` (`src/systems/iterative/iterativeStepState.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
 ## Workpiece
 
@@ -2412,13 +2462,16 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 Governing principle, stated once and applying to all three families: _a rewind must neither re-grant an entitlement nor re-impose a restriction resolved in the discarded timeline; a commitment still in flight is simply not yet due._
 **Accrual anchor** — a resource-node pool's `respawn.lastEvaluatedWorldTime`, an actor stamina pool's `lastRegenWorldTime` — is a high-water mark of entitlement already granted: monotonic non-decreasing, so a backward `now` FREEZES it (writes nothing for that resource, and it may legitimately sit ahead of `now`, including from a foreign-timeline actor import, not only a rewind); an ABSENT anchor (missing key, or `null`) is SEEDED at `now` and persisted instead of frozen — seeding establishes an anchor that never existed and is not itself a re-anchor.
 The absent predicate is **nullish or non-finite, never falsy**: world time `0` is a legitimate anchor, and `Number(null) === 0` is finite, so a bare finiteness check reads a `null` anchor as anchored at epoch.
-A GM re-anchor remedy for a frozen accrual anchor is deferred (issue 894); today only the stamina side has one (`game.fabricate.rollGatheringStamina`, lossy).
+A GM re-anchor remedy for a frozen accrual anchor is deferred (issue 894), and it covers a frozen Session Supply anchor under `time` too, while today only the stamina side has one (`game.fabricate.rollGatheringStamina`, lossy).
+A character's Session Supply `accruedThrough` is an accrual anchor with one departure from the seeding rule above: it is seeded at its first write, by a spend or an adjustment, never at its first read, because a Session Supply read persists nothing.
+Its seed is the **derived anchor**, the earliest `startedAt` of the actor's active iterative runs in the system, else `now`, so a character does not lose the time a workpiece has already run.
 **Restriction anchor** — an interactable's cooldown `state.cooldown.lastUsedWorldTime` — measures a penalty running FROM a recorded instant, so its rule is the INVERSE of accrual: clamp forward to `now` when the anchor sits ahead, since leaving it in place would re-impose a penalty resolved in a discarded timeline.
 Specified here for taxonomy completeness only; NOT implemented (issue 891).
 **Commitment deadline** — a gathering run's `timeGate.availableAt` — is an absolute maturity instant for work already in flight and is never adjusted in either direction, since a rewound world genuinely has not reached it yet; it is normatively specified in the recipes-and-steps and data-models specs, and this row is its cross-subsystem taxonomy home rather than a second normative source.
+A step's Post-goal Rest `rest.readyAt` is a commitment deadline too, and a world-time rewind never moves it.
 **Record** (not an anchor at all) — `startedAtWorldTime`, `completedAtWorldTime`, `updatedAtWorldTime`, and the `worldTime` stamped onto a history event — nothing is gated on it, a world-time move never adjusts it, and it may legitimately read as later than the current world time.
 
-Canonical mapping: `nodeRespawnMath.js` `respawnNodeOnce` (node accrual anchor, all three call paths — environment pools, interactable-scoped pools, and `GatheringRichStateService.commitAcceptedAttempt`'s seed); `GatheringStaminaService.regenerateActorStamina` (stamina accrual anchor); interactable `state.cooldown.lastUsedWorldTime` (restriction anchor, unimplemented — issue 891); run `timeGate.availableAt` in `CraftingRunManager`/`CraftingEngine` (commitment deadline).
+Canonical mapping: `nodeRespawnMath.js` `respawnNodeOnce` (node accrual anchor, all three call paths — environment pools, interactable-scoped pools, and `GatheringRichStateService.commitAcceptedAttempt`'s seed); `GatheringStaminaService.regenerateActorStamina` (stamina accrual anchor); interactable `state.cooldown.lastUsedWorldTime` (restriction anchor, unimplemented — issue 891); run `timeGate.availableAt` in `CraftingRunManager`/`CraftingEngine` (commitment deadline); `accrue` and `derivedSupplyAnchor` in `src/systems/iterative/sessionSupply.js` (Session Supply accrual anchor); `IterativeStepState.rest.readyAt` (commitment deadline).
 **Trap:** `numberOrNull` names two different null policies.
 `src/utils/scalars.js` exports both — `numberOrNull` answers `null` for `null`, `undefined` and `''`, while `laxNumberOrNull` collapses `null` and `''` to `0` because `Number(null)` and `Number('')` are `0`, and of those three only `undefined` still answers `null` — and every importer now uses the canonical name for the policy it wants, with no hub re-publishing either under the other's name.
 An accrual-anchor absent-check must consume the `null`-preserving one: the lax (`0`-collapsing) one would make the seed branch unreachable in production even though hand-built unit fixtures still pass against it.
