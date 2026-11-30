@@ -1,7 +1,8 @@
 /**
  * System scope: the iterative recipe editor's Preview tab (issue 3013), a dry run of the staged
  * draft over the `workpiece` Ironworks and its Preview recipes, or its `materials` state, whose
- * `stoke` and `normalise` use up Action Materials (issue 3070).
+ * `stoke` and `normalise` use up Action Materials (issue 3070). There is no `-materials` ready case:
+ * every ready face shows the Used up strip, so `-materials-cards` is the frame that proves the state.
  */
 
 import { managerCase, previewAsActor } from './caseFactories.js';
@@ -56,10 +57,8 @@ const ACTIONS_FIT = Object.freeze([
   `${PREVIEW} [data-iterative-preview-mode-option="roll"]`,
 ]);
 /** Back up to the Used up strip, so `-used` shows the total over the last session's ledger. */
-const TO_USED = Object.freeze({
-  selector: `${PREVIEW} [data-iterative-preview-used]`,
-  scroll: true,
-});
+const USED_STRIP = `${PREVIEW} [data-iterative-preview-used]`;
+const TO_USED = Object.freeze({ selector: USED_STRIP, scroll: true });
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
 
 const id = (row) => `manager-recipe-edit-iterative-preview-${row}`;
@@ -374,15 +373,8 @@ export const CASES = Object.freeze([
     position: NARROW,
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"]`,
     expectCenterHit: [MODE('roll'), MODE('choose'), OUTCOME('success')],
-    expectNoHorizontalOverflow: ACTIONS_FIT,
+    expectNoHorizontalOverflow: [...ACTIONS_FIT, USED_STRIP],
     expectContained: [{ container: PREVIEW, target: '.iterative-preview-controls' }],
-  }),
-  previewCase({
-    id: 'manager-recipe-edit-iterative-preview-materials',
-    label: 'Manager — Recipe edit iterative preview, nothing used up yet',
-    recipeId: 'iw-r-longsword',
-    iterative: 'materials',
-    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ready"] [data-iterative-preview-used="none"]`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-materials-cards',
@@ -397,6 +389,7 @@ export const CASES = Object.freeze([
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-used',
     steps: script('used', [TO_USED]),
+    position: { width: 1280, height: 1000 },
     label: 'Manager — Recipe edit iterative preview, used up totals',
     recipeId: 'iw-r-longsword',
     iterative: 'materials',
