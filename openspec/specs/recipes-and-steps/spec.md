@@ -256,10 +256,10 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
-  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
+  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
 - A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
 - A non-terminal Iterative Attempt whose action uses no material is one run write that advances `runRevision` by one.
-- A refused Iterative Attempt changes no counter, count, Tool, item or currency.
+- A refused Iterative Attempt changes no counter, count, Tool, item, currency or Session Supply.
   An attempt whose material consumption or spend leaves the run requiring recovery is not a refusal, and what its receipts confirm stands.
   A refusal found after the check is evaluated returns no `check` and no `rollHandoff`, so the player posts no roll, and a secret check's GM-only roll, which the authority posts at evaluation, still stands as the record of a roll that changed nothing.
 - A committed checked Iterative Attempt whose visible roll does not ride the craft card answers a `rollHandoff`, which the requesting client posts once, and `takeCraftingAction` with `interactive: false` posts it itself.
@@ -287,6 +287,17 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - A replayed Attempt id uses up nothing.
 - Materials an Iterative Attempt used up are never returned: not by a later refusal, a terminal failure, a cancel or `refundOnPlayerCancel`.
   The step's history and craft card list only the inputs it consumed at its start.
+
+### Session Supply on Crafting Sessions
+
+- A Crafting Session spends one of the crafting actor's sessions for the run's system unless the system's supply mode is `none`; a free action spends none.
+- The system's supply policy is read live at every Crafting Session and is not part of a run's accepted terms.
+- An empty supply refuses `session-supply-empty` after `version-unsupported` and `step-ended` and before every other preflight refusal, before any check is prepared.
+- An unreadable policy, a library above this build's version or an unsafe system id refuses `session-supply-unavailable`.
+- The inspection under the claim reads the world time once, and the spend uses that time.
+- The spend and the attempt's run write succeed or fail together; a replayed Attempt id spends nothing; sessions are never refunded.
+  Inside an execution journal the spend the inspection authorized floors at zero instead of refusing.
+- `Fabricate#adjustCraftingSessions({ systemId, requestId?, adjustments: [{ actorId, delta }] })` adds each delta under the active-GM authority, per actor, and answers each row's outcome; a non-GM caller is refused `gm-required`, another GM's request is relayed to the active GM, a repeated `requestId` applies once, and it refuses `session-grants-off` unless the mode is `gm` or `both`.
 
 ### Captured Execution Evidence
 

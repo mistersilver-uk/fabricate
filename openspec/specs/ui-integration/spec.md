@@ -97,6 +97,7 @@ Actor flags:
 
 - `flags.fabricate.learnedRecipes`
 - `flags.fabricate.craftingRuns`
+- `flags.fabricate.sessionSupply` (stored at `flags.fabricate.fabricate.sessionSupply`), each character's sessions to spend per crafting system
 - `flags.fabricate.salvageRuns` (`{ active, history }`, defined canonically in `recipes-and-steps`)
 - `flags.fabricate.gatheringRuns`
 - `flags.fabricate.discoveredGatheringRealms`
