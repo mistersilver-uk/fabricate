@@ -239,6 +239,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeFinalStepProducesNothing',
       'iterativeVersionUnsupported',
       'iterativeExpressionBoundUnset',
+      'iterativeSessionSupplyInvalid',
     ];
     assert.deepEqual(
       new Set([...Object.keys(CODES), ...Object.keys(MATERIAL_CODES), ...recipeOrSystem]),
