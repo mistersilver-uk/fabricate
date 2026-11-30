@@ -85,7 +85,7 @@ describe('reading the actor entry', () => {
   });
 
   it('never reads garbage as free sessions', () => {
-    for (const available of ['x', '4', -1, 2.5, null, Number.NaN, Infinity]) {
+    for (const available of ['x', '4', -1, 2.5, null, NaN, Infinity]) {
       assert.equal(readSupplyEntry({ available }, timed()).available, 0, String(available));
     }
     assert.equal(readSupplyEntry(null, timed()).available, 0, 'a null entry');
@@ -95,7 +95,7 @@ describe('reading the actor entry', () => {
   });
 
   it('reads an anchor that is nullish or not finite as null, and zero as an anchor', () => {
-    for (const accruedThrough of [undefined, null, Number.NaN, Infinity, '5']) {
+    for (const accruedThrough of [undefined, null, NaN, Infinity, '5']) {
       assert.equal(readSupplyEntry({ available: 1, accruedThrough }, timed()).accruedThrough, null);
     }
     assert.equal(readSupplyEntry(entry(1, 0), timed()).accruedThrough, 0);
@@ -145,7 +145,7 @@ describe('accrual', () => {
   it('accrues nothing under gm or none, or on a clock that is not finite', () => {
     assert.deepEqual(accrue(entry(1, 0), gm(), 9 * P), entry(1, 0));
     assert.deepEqual(accrue(entry(1, 0), policyOf(undefined), 9 * P), entry(1, 0));
-    assert.deepEqual(accrue(entry(1, 0), timed(), Number.NaN), entry(1, 0));
+    assert.deepEqual(accrue(entry(1, 0), timed(), NaN), entry(1, 0));
   });
 });
 
@@ -186,7 +186,7 @@ describe('the written anchor', () => {
 
   it('never reads a null anchor as the epoch', () => {
     assert.equal(spendPatch(entry(2), gm(), -100, 'forge').entry.accruedThrough, -100);
-    assert.equal(spendPatch(entry(2), gm(), Number.NaN, 'forge').entry.accruedThrough, null);
+    assert.equal(spendPatch(entry(2), gm(), NaN, 'forge').entry.accruedThrough, null);
   });
 
   it('a timed spend writes the accrued anchor, keeping the remainder', () => {
@@ -246,7 +246,7 @@ describe('spend and adjustment patches', () => {
   it('refuses a grant outside gm and both, and a delta out of range', () => {
     assert.equal(adjustPatch(entry(1), timed(), 0, 'forge', 1).reason, grantsOff);
     assert.equal(adjustPatch(entry(1), policyOf(undefined), 0, 'forge', 1).reason, grantsOff);
-    for (const delta of [0, 1000, -1000, 1.5, '2', Number.NaN]) {
+    for (const delta of [0, 1000, -1000, 1.5, '2', NaN]) {
       assert.equal(adjustPatch(entry(1), gm(), 0, 'forge', delta).reason, grantInvalid);
     }
     assert.equal(adjustPatch(entry(1), gm(), 0, 'forge', 999).entry.available, 1000);

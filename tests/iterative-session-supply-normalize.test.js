@@ -64,7 +64,7 @@ describe('the session supply policy', () => {
     ['unit', 'minutes'],
     ['bankLimited', 'yes'],
     ['bankLimit', 0],
-    ['bankLimit', Number.NaN],
+    ['bankLimit', NaN],
   ];
   for (const [field, value] of OUT_OF_RANGE) {
     it(`keeps the whole policy as authored when ${field} is ${String(value)}`, () => {

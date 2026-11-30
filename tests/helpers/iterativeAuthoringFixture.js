@@ -157,7 +157,7 @@ function singleStepRecipe() {
 }
 
 function multiStepRecipe() {
-  const step = (id, name, actionIds, extra) => ({
+  const step = (id, name, actionIds, extra = {}) => ({
     id,
     name,
     description: '',
