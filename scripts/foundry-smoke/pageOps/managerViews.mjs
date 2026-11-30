@@ -517,6 +517,8 @@ export async function assertManagerLayoutStable(page, label) {
         '.manager-recipes-table',
         '.manager-recipe-row',
         '.manager-recipe-identity',
+        // The Access view's recipe list, whose rows carry no `.manager-recipe-row`.
+        '.manager-access-row',
         '.manager-environments-table',
         '.manager-environment-row',
         '.manager-environment-identity',
@@ -593,6 +595,7 @@ export async function assertManagerLayoutStable(page, label) {
     [
       '.manager-system-row',
       '.manager-recipe-row',
+      '.manager-access-row',
       '.manager-environment-row',
       '.manager-component-row',
       '.manager-essence-row',
