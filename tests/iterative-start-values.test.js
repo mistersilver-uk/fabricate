@@ -126,7 +126,7 @@ describe('resolveStartedWith', () => {
 
   describe('refuses', () => {
     it('a library from a newer build', () => {
-      const { result } = start({ version: 3 });
+      const { result } = start({ version: 4 });
       assert.equal(result.ok, false);
       assert.equal(result.reason, 'version-unsupported');
     });

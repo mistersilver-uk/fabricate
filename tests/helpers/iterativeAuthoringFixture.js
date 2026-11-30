@@ -12,7 +12,7 @@ const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=',
 
 function iterativeLibrary() {
   return {
-    version: 2,
+    version: 3,
     counters: [
       {
         id: 'heat',
@@ -79,15 +79,30 @@ function iterativeLibrary() {
         ],
       },
     ],
+    sessionSupply: {
+      mode: 'both',
+      start: 2,
+      every: 1,
+      unit: 'days',
+      bankLimited: true,
+      bankLimit: 4,
+    },
   };
 }
 
-const stepConfig = (actionIds) => ({
+const REST = {
+  time: { years: 0, months: 0, days: 1, hours: 6, minutes: 0 },
+  label: 'Quench',
+  description: 'Let the steel settle.',
+};
+
+const stepConfig = (actionIds, extra = {}) => ({
   actions: { mode: 'only', actionIds },
   hiddenCounterIds: ['ember'],
   lockedCounterIds: [],
   success: [atLeast('heat', 10)],
   failure: [{ source: 'sessionCount', op: '>', value: 6 }],
+  ...extra,
 });
 
 function resultGroups(prefix) {
@@ -142,7 +157,7 @@ function singleStepRecipe() {
 }
 
 function multiStepRecipe() {
-  const step = (id, name, actionIds) => ({
+  const step = (id, name, actionIds, extra) => ({
     id,
     name,
     description: '',
@@ -152,7 +167,7 @@ function multiStepRecipe() {
     timeRequirement: null,
     outcomeRouting: null,
     resultSelection: null,
-    iterative: stepConfig(actionIds),
+    iterative: stepConfig(actionIds, extra),
   });
   return {
     id: ITERATIVE_MULTI_RECIPE_ID,
@@ -161,7 +176,7 @@ function multiStepRecipe() {
     enabled: true,
     iterative: { counters: [{ counterId: 'heat', start: 0, visible: true }] },
     steps: [
-      step('shield-rough', 'Rough out', ['hammer']),
+      step('shield-rough', 'Rough out', ['hammer'], { rest: REST }),
       step('shield-finish', 'Finish', ['inspect']),
     ],
   };

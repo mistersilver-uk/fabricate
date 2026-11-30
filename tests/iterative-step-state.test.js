@@ -32,8 +32,9 @@ const STATE_KEYS = [
   'labels',
   'toolBreakOwed',
   'terminal',
+  'rest',
 ];
-const NULLABLE = ['compacted', 'labels', 'toolBreakOwed', 'terminal'];
+const NULLABLE = ['compacted', 'labels', 'toolBreakOwed', 'terminal', 'rest'];
 
 /** A 16-character Attempt id, as the facade mints one. */
 const attemptIdOf = (n) => `attempt-${String(n).padStart(8, '0')}`;
@@ -251,7 +252,7 @@ describe('a version-1 step state', () => {
     const read = readIterativeStepState(v1State(null));
     assert.equal(read.supported, true);
     assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
-    assert.equal(ITERATIVE_STEP_STATE_VERSION, 2);
+    assert.equal(ITERATIVE_STEP_STATE_VERSION, 3);
     assert.deepEqual(
       read.state.log.map((entry) => entry.used),
       [[], []]
@@ -290,9 +291,25 @@ describe('readIterativeStepState', () => {
     const read = readIterativeStepState({ ...state(), stray: true });
     assert.equal(read.supported, true);
     assert.deepEqual(Object.keys(read.state), STATE_KEYS);
-    const future = { ...state(), version: 3, stray: true };
+    const future = { ...state(), version: 4, stray: true };
     assert.deepEqual(readIterativeStepState(future), { supported: false, state: future });
     assert.equal(readIterativeStepState(undefined), null);
+  });
+
+  it('reads a version-2 state as this version with rest null', () => {
+    const read = readIterativeStepState({ ...state(), version: 2 });
+    assert.equal(read.supported, true);
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.equal(read.state.rest, null);
+    assert.deepEqual(readIterativeStepState(read.state).state, read.state, 'a second read');
+  });
+
+  it('keeps a rest as its readyAt alone, and anything else as null', () => {
+    const rest = { readyAt: 86400, stray: true };
+    assert.deepEqual(readIterativeStepState({ ...state(), rest }).state.rest, { readyAt: 86400 });
+    for (const garbage of ['soon', 7, [86400]]) {
+      assert.equal(readIterativeStepState({ ...state(), rest: garbage }).state.rest, null);
+    }
   });
 });
 
@@ -359,7 +376,7 @@ describe('the persisted flag', () => {
   });
 
   it('never trims or labels an unsupported state at archive', () => {
-    const future = { ...runAttempts(30).state, version: 3 };
+    const future = { ...runAttempts(30).state, version: 4 };
     const run = {
       termsSnapshot: { iterative: { version: 2, counters: [], actions: [] } },
       steps: [{ iterative: structuredClone(future) }],
@@ -405,6 +422,14 @@ describe('the terms snapshot', () => {
       ['stoke']
     );
     assert.equal(terms.iterative.version, 2);
+  });
+
+  it('never carries the session supply policy, which is read live', () => {
+    const withPolicy = system('iterative');
+    withPolicy.iterative.sessionSupply = { mode: 'gm', start: 1 };
+    const only = { actions: { mode: 'only', actionIds: ['stoke'] } };
+    const terms = snapshotRunTerms(recipe(only), withPolicy);
+    assert.deepEqual(Object.keys(terms.iterative), ['version', 'counters', 'actions']);
   });
 
   it('copies an action whole, so a begun workpiece keeps the materials it started with', () => {

@@ -1,10 +1,10 @@
 /**
- * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions }`,
- * rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37). A counter or action
- * whose id is missing, malformed or repeated is dropped; a cost, effect, material or material
- * option that does not parse is kept with only its known keys, and a present non-array
- * `availability.rules`, `costs`, `effects` or `materials` is kept as authored. A block whose
- * `version` is above this build's is kept verbatim; a version-1 block needs no migration.
+ * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
+ * sessionSupply? }`, rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37).
+ * A counter or action whose id is missing, malformed or repeated is dropped; a cost, effect,
+ * material or material option that does not parse is kept with only its known keys, and a present
+ * non-array `availability.rules`, `costs`, `effects` or `materials` is kept as authored. A block
+ * whose `version` is above this build's is kept verbatim; an older one needs no migration.
  */
 import {
   arrayOrEmpty,
@@ -27,7 +27,9 @@ import {
   uniqueIdentified,
 } from '../iterative/counterRule.js';
 
-export const ITERATIVE_LIBRARY_VERSION = 2;
+import { sessionSupplyEntry } from './iterativeSessionSupply.js';
+
+export const ITERATIVE_LIBRARY_VERSION = 3;
 /** An action holds at most this many materials; a later one does not parse. */
 export const ACTION_MATERIAL_LIMIT = 32;
 export const COUNTER_LIMITS = Object.freeze(['none', 'perRecipe', 'global']);
@@ -291,6 +293,7 @@ export function normalizeIterativeLibrary(raw) {
     version: ITERATIVE_LIBRARY_VERSION,
     counters: uniqueIdentified(raw.counters).map(normalizeCounter),
     actions: uniqueIdentified(raw.actions).map(normalizeAction),
+    ...sessionSupplyEntry(raw.sessionSupply),
   };
 }
 

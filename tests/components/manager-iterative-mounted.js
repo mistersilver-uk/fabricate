@@ -255,7 +255,7 @@ export function registerIterativeCases() {
   it('refuses every write while the library was made by a newer version', async () => {
     const calls = await openIterativeRoute(
       'Counters',
-      iterative({ version: 3, counters: [], actions: [] })
+      iterative({ version: 4, counters: [], actions: [] })
     );
     assert.equal(target.querySelector('[data-iterative-new-counter]').disabled, true);
     assert.ok(target.querySelector('[data-iterative-unsupported]'));

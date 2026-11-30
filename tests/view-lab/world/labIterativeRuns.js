@@ -71,7 +71,7 @@ export const HIDDEN_COUNTER = Object.freeze({
 });
 
 export const WORKPIECE_LIBRARY = Object.freeze({
-  version: 2,
+  version: 3,
   counters: [
     counter('shape', 'Shape', {
       description: 'How close the blade is to its form.',

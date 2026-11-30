@@ -13,10 +13,17 @@ import {
   optionalNumber,
   uniqueIdentified,
 } from '../systems/iterative/counterRule.js';
-import { arrayOrEmpty, cloneJson, isPlainObject, stringOnlyIdList } from '../utils/scalars.js';
+import {
+  arrayOrEmpty,
+  cloneJson,
+  isPlainObject,
+  stringOnlyIdList,
+  trimString,
+} from '../utils/scalars.js';
 
 export const STEP_ACTION_MODES = Object.freeze(['all', 'only']);
 export const PRODUCED_WHEN_ENDS = Object.freeze(['success', 'failure']);
+export const REST_TIME_UNITS = Object.freeze(['years', 'months', 'days', 'hours', 'minutes']);
 
 /**
  * `{ startFormula }` for an authored expression, `{ startFormula: null }` for a present one that is
@@ -60,7 +67,31 @@ function stepActions(raw) {
   };
 }
 
-/** `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure }`, or `null`. */
+const restUnit = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? Math.trunc(number) : 0;
+};
+
+/**
+ * `{ rest }`, the step's Post-goal Rest, coerced: each time unit a non-negative integer and the
+ * copy trimmed. A malformed rest can only lose a wait, so a non-object one, or one whose units sum
+ * to zero, emits `{}`.
+ */
+function restEntry(raw) {
+  if (!isPlainObject(raw)) return {};
+  const time = Object.fromEntries(
+    REST_TIME_UNITS.map((unit) => [unit, restUnit(raw.time?.[unit])])
+  );
+  if (Object.values(time).every((value) => value === 0)) return {};
+  return {
+    rest: { time, label: trimString(raw.label), description: trimString(raw.description) },
+  };
+}
+
+/**
+ * `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest? }`,
+ * or `null`.
+ */
 export function normalizeStepIterative(raw) {
   if (!isPlainObject(raw)) return null;
   return {
@@ -69,6 +100,7 @@ export function normalizeStepIterative(raw) {
     lockedCounterIds: stepIdList(raw.lockedCounterIds),
     success: normalizeCounterRuleList(raw.success),
     failure: normalizeCounterRuleList(raw.failure),
+    ...restEntry(raw.rest),
   };
 }
 

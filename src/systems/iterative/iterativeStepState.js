@@ -2,7 +2,8 @@
  * The persisted Iterative Step State, `run.steps[i].iterative` (`data-models` IterativeStepState):
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
  * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
- * entry and on a non-null `compacted`, and every write stamps this build's version.
+ * entry and on a non-null `compacted`, a version-2 one with `rest: null`, and every write stamps
+ * this build's version.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
@@ -38,6 +39,7 @@ function closedState(raw) {
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
+    rest: isPlainObject(raw.rest) ? { readyAt: raw.rest.readyAt } : null,
   };
 }
 
