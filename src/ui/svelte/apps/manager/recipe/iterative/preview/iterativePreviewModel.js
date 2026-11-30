@@ -1,8 +1,8 @@
 /**
  * The recipe editor Preview's view model (`ui-entity-editors` § Iterative Recipe Preview): the
  * step card's title, status, step chips, goal, route strip, what it used up, counters, Start,
- * cards and end, and the Produced card, read from one dry run. It draws no die: before a step starts, its counters
- * come from a dry step start with `refusingRollDie`.
+ * cards and end, and the Produced card, read from one dry run. It draws no die: before a step
+ * starts, its counters come from a dry step start with `refusingRollDie`.
  */
 import {
   authoredStepGroups,

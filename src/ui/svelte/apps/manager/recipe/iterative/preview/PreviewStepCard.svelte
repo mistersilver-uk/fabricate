@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Preview's step card: the step's title and status, its goal, what it would produce and what
-  it has used up, then per face Start and its note, the step's counters, the latest press with the action cards, or the
-  end with what it produces and Next, and the step's recent sessions on every face.
+  it has used up, then per face Start and its note, the step's counters, the latest press with the
+  action cards, or the end with what it produces and Next, and the step's recent sessions on every
+  face.
 
   Props:
   | prop | values | default | contract |
