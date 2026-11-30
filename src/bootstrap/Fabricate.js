@@ -37,6 +37,7 @@ class Fabricate {
   journalRunCommands = null;
   journalRunReconciliation = null;
   companionOperations = null;
+  sessionAdjustments = null;
   gatheringEnvironmentStore = null;
   gatheringNodeDepletionWriter = null;
   gatheringBlindRunStore = null;

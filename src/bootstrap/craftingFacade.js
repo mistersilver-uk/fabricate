@@ -492,6 +492,16 @@ export const craftingFacade = {
     return { ...reply, attemptId: id };
   },
 
+  /**
+   * GM only: add each signed `delta` to an actor's Session Supply for `systemId`, through the active
+   * GM. A Retry sends the answer's `retry`: the same `requestId` when nothing answered, the failed
+   * rows under a fresh one once rows were answered. See `docs/api/index.md`.
+   */
+  async adjustCraftingSessions({ systemId, requestId, adjustments } = {}) {
+    this._requireReady();
+    return this.sessionAdjustments.submit({ systemId, requestId, adjustments });
+  },
+
   /** `advanceCraftingRun`'s ownership guard (issue 848): the refund writes to the source actors. */
   async cancelCraftingRun({ actorId, runId } = {}) {
     this._requireReady();
