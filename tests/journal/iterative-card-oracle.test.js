@@ -14,6 +14,7 @@ import {
 } from '../../src/systems/currencyAffordance.js';
 import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
+import { ITERATIVE_SUPPLY_REFUSALS } from '../../src/systems/iterative/sessionSupply.js';
 import {
   materialChoices,
   materialViews,
@@ -25,6 +26,7 @@ import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
 const PREFLIGHT_REASONS = new Set([
   ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
   ...Object.values(ITERATIVE_MATERIAL_REFUSALS),
+  ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
 ]);
 const PLAYER = { id: 'player', isGM: false };
 

@@ -14,6 +14,7 @@ import {
 import { inspectIterativeAttempt, iterativeCheckSummary } from './iterativeAttemptCheck.js';
 import { appendAttemptEntry, recordAttemptOnRun } from './iterativeStepState.js';
 import { resolveAttempt } from './resolveAttempt.js';
+import { ITERATIVE_SUPPLY_REFUSALS, spendFlagPatch } from './sessionSupply.js';
 
 /** An Iterative Attempt journals into the stage's `executionJournal`, on an active run only. */
 export const ITERATIVE_LANE = Object.freeze({
@@ -35,6 +36,8 @@ const PRE_PLAN_REASONS = new Map([
   ['LEGACY_RUN', 'lifecycle-refused'],
   ['LIFECYCLE_OPERATION_UNAVAILABLE', 'lifecycle-refused'],
   ['UNSUPPORTED_RUN', 'lifecycle-refused'],
+  ['SESSION_SUPPLY_EMPTY', ITERATIVE_SUPPLY_REFUSALS.empty],
+  ['SESSION_SUPPLY_UNAVAILABLE', ITERATIVE_SUPPLY_REFUSALS.unavailable],
 ]);
 
 const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
@@ -77,11 +80,14 @@ function latchToolBreak(engine, { next, entry, recipe, trusted, checked }) {
   return decision.forceBreak ? { ...next, toolBreakOwed: { attempt: entry.attempt } } : next;
 }
 
+/** The one run write of a material-free non-terminal attempt, its session spent in it. */
 async function persistAttempt(engine, { actor, run, inspected, next, checked, expectedRevision }) {
   recordAttemptOnRun(run, inspected.stepIndex, next, { checked });
   const runManager = engine._craftingRunManager();
+  const { spend } = inspected;
+  const flagPatch = spend ? spendFlagPatch(spend.readPolicy, spend) : undefined;
   const outcome = await applyGuardedRunMutation(() =>
-    runManager.updateRun(actor, run, { expectedRevision })
+    runManager.updateRun(actor, run, { expectedRevision, flagPatch })
   );
   if (outcome.refused) return prePlanRefusal(outcome.refused) ?? failure('lifecycle-refused');
   return outcome.run;

@@ -1,7 +1,8 @@
 /**
  * What the authority checks of an Iterative Attempt before it rolls and again under its claim:
- * the step state, the gate, the action, Tool presence, preflight and the action's materials. A
- * `check: 'roll'` action describes the routed check, keyed to its action id.
+ * the step state, the gate, the action, Tool presence, preflight with the character's Session
+ * Supply, and the action's materials. A `check: 'roll'` action describes the routed check, keyed
+ * to its action id.
  */
 import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
@@ -14,6 +15,7 @@ import { resolveAttemptMaterials } from './attemptMaterialEffects.js';
 import { materialsOf } from './attemptMaterials.js';
 import { readIterativeStepState } from './iterativeStepState.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt } from './resolveAttempt.js';
+import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
 
 const failure = (reason, detail = {}) => ({ refusal: { success: false, reason, detail } });
 
@@ -37,10 +39,36 @@ function currentStep(engine, run) {
   return { recipe, stepIndex, step, selectedSet, state: read.state };
 }
 
+/** The preflight refusals a Session Supply refusal never overtakes. */
+const BEFORE_SUPPLY = new Set([
+  ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported,
+  ITERATIVE_ATTEMPT_REFUSALS.stepEnded,
+]);
+
+/**
+ * The session a Crafting Session spends, as `{ spend: { policy, readPolicy, now, systemId } }`:
+ * `spend: null` for a free action or a system with no limit, else its refusal. `readPolicy` reads
+ * the system's live policy again, for the single run write.
+ */
+function inspectSupply(engine, { actor, run, recipe, action, now }) {
+  if (action.usesSession === false) return { spend: null };
+  const runManager = engine._craftingRunManager();
+  const readPolicy = () =>
+    readSupplyPolicy(engine._getRecipeSystem(recipe)?.iterative, (time) =>
+      runManager.durationToSeconds(time)
+    );
+  const policy = readPolicy();
+  const spend = { policy, readPolicy, now, systemId: run.craftingSystemId };
+  const patch = actorSpendPatch(actor, policy, spend);
+  if (patch === null) return { spend: null };
+  return patch.ok ? { spend } : failure(patch.reason, patch.detail);
+}
+
 /**
  * Inspects an attempt of `actionId` on `run` for `actor`: a `{ refusal }` with nothing spent, or
- * the recipe, step, state, terms library, action, roll data, started-stage preparation, Tools and
- * `materials`, the `{ selection, used }` its materials resolve to, `null` for none.
+ * the recipe, step, state, terms library, action, roll data, started-stage preparation, Tools,
+ * `materials`, the `{ selection, used }` its materials resolve to (`null` for none), the world
+ * time `now` every later write of the attempt uses, and the session `spend` it owes.
  */
 export async function inspectIterativeAttempt(
   engine,
@@ -58,10 +86,19 @@ export async function inspectIterativeAttempt(
   if (!prepared.valid) return failure('tools-unavailable');
   const rollData = actorRollData(actor);
   const preflight = preflightAttempt({ state, action, library, rollData });
+  if (!preflight.ok && BEFORE_SUPPLY.has(preflight.reason)) {
+    return failure(preflight.reason, preflight.detail);
+  }
+  const now = engine._craftingRunManager()._nowWorldTime();
+  const supply = inspectSupply(engine, { actor, run, recipe, action, now });
+  if (supply.refusal) return supply;
   if (!preflight.ok) return failure(preflight.reason, preflight.detail);
   const tools = prepared.toolValidation.tools; // ratchet-exempt(world-scope): not-a-system
-  const inspected = { ...current, library, action, rollData, prepared, tools, materials: null };
-  if (materialsOf(action).length === 0 && !(materialChoices?.length > 0)) return inspected;
+  const { spend } = supply;
+  const inspected = { ...current, library, action, rollData, prepared, tools, now, spend };
+  if (materialsOf(action).length === 0 && !(materialChoices?.length > 0)) {
+    return { ...inspected, materials: null };
+  }
   const materials = await resolveAttemptMaterials(engine, {
     action,
     materialChoices,

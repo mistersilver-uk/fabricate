@@ -100,6 +100,14 @@ describe('a non-terminal Iterative Attempt', () => {
     assert.equal(world.stepState().attemptCount, 1);
   });
 
+  it('refuses a Crafting Session on that same world as session-supply-unavailable', async () => {
+    const world = await startedWorld();
+    world.system.iterative.sessionSupply = { mode: 'time', every: 0 };
+    const reply = await unchangedBy(world, () => world.take('stoke', { attemptId: 'session-1' }));
+    assert.equal(reply.reason, 'session-supply-unavailable', JSON.stringify(reply));
+    assert.equal(world.stepState().attemptCount, 0);
+  });
+
   it('answers a replayed Attempt id from the log and changes nothing', async () => {
     const world = await startedWorld();
     await world.take('stoke', { attemptId: 'first' });

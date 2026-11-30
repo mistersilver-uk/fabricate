@@ -100,6 +100,12 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'material-short': 'FABRICATE.App.Journal.Reason.IterativeMaterialShort',
   'material-choice-invalid': 'FABRICATE.App.Journal.Reason.IterativeMaterialChoiceInvalid',
   'material-unavailable': 'FABRICATE.App.Journal.Reason.IterativeMaterialUnavailable',
+  'session-supply-empty': 'FABRICATE.App.Journal.Reason.IterativeSessionSupplyEmpty',
+  'session-supply-unavailable': 'FABRICATE.App.Journal.Reason.IterativeSessionSupplyUnavailable',
+  // ── GM session adjustments, worded for the GM ─────────────────────────────
+  'session-grants-off': 'FABRICATE.App.Journal.Reason.SessionGrantsOff',
+  'session-grant-invalid': 'FABRICATE.App.Journal.Reason.SessionGrantInvalid',
+  'gm-required': 'FABRICATE.App.Journal.Reason.GmRequired',
   // ── UI-side `run.actions.disabledReason` codes (moved from ActionsPanel) ──
   authorityUnavailable: 'FABRICATE.App.Journal.Actions.AuthorityUnavailable',
   recoveryRequired: 'FABRICATE.App.Journal.Actions.RecoveryRequired',

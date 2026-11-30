@@ -1,0 +1,309 @@
+/**
+ * `Fabricate#adjustCraftingSessions` (`recipes-and-steps` § Session Supply on Crafting Sessions):
+ * GM-only signed deltas, applied per actor by the elected GM under the shared Journal authority,
+ * relayed by any other GM, replayed by `requestId`, and answered per row.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
+import { readSupplyPolicy } from '../src/systems/iterative/sessionSupply.js';
+import {
+  adjustmentRetry,
+  applySessionAdjustments,
+  createSessionAdjustAuthority,
+  SESSION_ADJUST_SOCKET_KIND,
+} from '../src/systems/sessionAdjustAuthority.js';
+
+import { installFlagUpdate } from './helpers/iterativeCommandWorld.js';
+import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority.js';
+import { FakeActor } from './helpers/run-manager-fakes.js';
+
+const HOUR = 3600;
+const runManager = new CraftingRunManager();
+const USERS = new Map([
+  ['gm', { id: 'gm', isGM: true }],
+  ['gm2', { id: 'gm2', isGM: true }],
+  ['player', { id: 'player', isGM: false }],
+]);
+
+function supplyActor(name, supply = null) {
+  const actor = new FakeActor(name);
+  installFlagUpdate(actor);
+  if (supply) actor._flags.fabricate = { 'fabricate.sessionSupply': { forge: { ...supply } } };
+  return actor;
+}
+
+const supplyOf = (actor) => actor.getFlag('fabricate', 'fabricate.sessionSupply')?.forge;
+
+/**
+ * One GM's browser. `world.actors` and `world.policy` are read at every request; `deliver` carries
+ * an emitted message to the browser it names, and a dropped reply never arrives.
+ */
+function browser(world, userId, { authority = world.authority, timeoutMs = 10_000 } = {}) {
+  let ids = 0;
+  const service = createSessionAdjustAuthority({
+    authority,
+    currentUser: () => USERS.get(userId),
+    activeGM: () => (world.elected ? USERS.get(world.elected) : null),
+    getUser: (id) => USERS.get(id) ?? null,
+    emit: (message, { recipients }) => {
+      world.sent.push({ from: userId, recipients, message });
+    },
+    randomId: () => `${userId}-${++ids}`,
+    adjust: (request) => {
+      world.applied += 1;
+      return applySessionAdjustments(request, {
+        getActor: (actorId) => world.actors.get(actorId) ?? null,
+        readPolicy: () =>
+          readSupplyPolicy(
+            { version: 3, counters: [], actions: [], sessionSupply: world.policy },
+            (time) => runManager.durationToSeconds(time)
+          ),
+        now: () => world.now,
+      });
+    },
+    timeoutMs,
+  });
+  world.browsers.set(userId, service);
+  return service;
+}
+
+function adjustWorld({ policy = { mode: 'gm', start: 2 }, actors = [] } = {}) {
+  const world = {
+    policy,
+    now: 1000,
+    elected: 'gm',
+    actors: new Map(actors.map((actor) => [actor.id, actor])),
+    sent: [],
+    applied: 0,
+    browsers: new Map(),
+    authority: replicatedAuthorityFixture().authority,
+  };
+  /** Delivers every message sent so far, but drops replies when `dropReplies` is set. */
+  world.deliver = async ({ dropReplies = false } = {}) => {
+    const pending = [...world.sent];
+    world.sent.length = 0;
+    for (const { from, recipients, message } of pending) {
+      if (dropReplies && message.kind === SESSION_ADJUST_SOCKET_KIND.REPLY) continue;
+      for (const id of recipients) await world.browsers.get(id)?.handleSocketMessage(message, from);
+    }
+  };
+  return world;
+}
+
+/** Submits from `service` and pumps the socket until the submission answers. */
+async function submitted(world, service, request, options = {}) {
+  const answer = service.submit(request);
+  for (let turn = 0; turn < 5; turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await world.deliver(options);
+  }
+  return answer;
+}
+
+describe('a GM adjustment', () => {
+  it('adds the delta to the accrued count and answers each row', async () => {
+    const smith = supplyActor('Smith', { available: 0, accruedThrough: 1000 - 2 * HOUR });
+    const world = adjustWorld({
+      policy: { mode: 'both', every: 1, unit: 'hours', bankLimit: 5 },
+      actors: [smith],
+    });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: smith.id, delta: 4 }],
+    });
+    assert.equal(answer.success, true, JSON.stringify(answer));
+    assert.deepEqual(answer.results, [{ actorId: smith.id, success: true, available: 6 }]);
+    assert.deepEqual(supplyOf(smith), { available: 6, accruedThrough: 1000 }, 'past the bank');
+    assert.equal(answer.retry, null);
+  });
+
+  it('floors a removal at zero', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: smith.id, delta: -5 }],
+    });
+    assert.equal(answer.results[0].available, 0);
+    assert.equal(supplyOf(smith).available, 0);
+  });
+
+  it('answers actor-not-found for one row and still writes the others', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [
+        { actorId: 'nobody', delta: 1 },
+        { actorId: smith.id, delta: 1 },
+      ],
+    });
+    assert.equal(answer.success, false);
+    assert.deepEqual(answer.results, [
+      { actorId: 'nobody', success: false, reason: 'actor-not-found' },
+      { actorId: smith.id, success: true, available: 3 },
+    ]);
+    assert.equal(supplyOf(smith).available, 3);
+  });
+
+  it('answers each row after a throw part-way, the earlier rows written', async () => {
+    const [first, broken, last] = ['First', 'Broken', 'Last'].map((name) => supplyActor(name));
+    broken.update = async () => {
+      throw new Error('vetoed');
+    };
+    const world = adjustWorld({ actors: [first, broken, last] });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [first, broken, last].map((actor) => ({ actorId: actor.id, delta: 1 })),
+    });
+    assert.deepEqual(
+      answer.results.map((row) => row.reason ?? 'applied'),
+      ['applied', 'operation-failed', 'applied']
+    );
+    assert.equal(supplyOf(first).available, 3);
+    assert.equal(supplyOf(last).available, 3);
+  });
+
+  it('refuses outside gm and both, and a delta that is not a whole number up to 999', async () => {
+    const smith = supplyActor('Smith');
+    for (const mode of ['none', 'time']) {
+      const world = adjustWorld({ policy: { mode }, actors: [smith] });
+      const answer = await browser(world, 'gm').submit({
+        systemId: 'forge',
+        adjustments: [{ actorId: smith.id, delta: 1 }],
+      });
+      assert.equal(answer.results[0].reason, 'session-grants-off', mode);
+    }
+    const world = adjustWorld({ actors: [smith] });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [0, 1.5, 1000].map((delta) => ({ actorId: smith.id, delta })),
+    });
+    assert.deepEqual(
+      answer.results.map((row) => row.reason),
+      ['session-grant-invalid', 'session-grant-invalid', 'session-grant-invalid']
+    );
+    assert.equal(supplyOf(smith), undefined);
+  });
+});
+
+describe('who may adjust, and where it is applied', () => {
+  it('refuses a non-GM caller gm-required with nothing sent', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    const answer = await browser(world, 'player').submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: 'smith', delta: 1 }],
+    });
+    assert.deepEqual(answer, { success: false, reason: 'gm-required' });
+    assert.deepEqual(world.sent, []);
+    assert.equal(world.applied, 0);
+  });
+
+  it('answers active-gm-missing with no GM connected', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    world.elected = null;
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: 'smith', delta: 1 }],
+    });
+    assert.equal(answer.reason, 'active-gm-missing');
+    assert.deepEqual(world.sent, []);
+  });
+
+  it('relays a non-elected GM to the elected GM, which applies it', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    browser(world, 'gm');
+    const answer = await submitted(world, browser(world, 'gm2'), {
+      systemId: 'forge',
+      adjustments: [{ actorId: smith.id, delta: 2 }],
+    });
+    assert.equal(answer.success, true, JSON.stringify(answer));
+    assert.equal(supplyOf(smith).available, 4);
+    assert.equal(world.applied, 1);
+  });
+
+  it('re-checks that a relayed sender is a GM', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    const elected = browser(world, 'gm');
+    const reply = await elected.handleSocketMessage(
+      {
+        kind: SESSION_ADJUST_SOCKET_KIND.REQUEST,
+        systemId: 'forge',
+        requestId: 'spoofed',
+        sessionId: 'player-session',
+        adjustments: [{ actorId: 'smith', delta: 9 }],
+      },
+      'player'
+    );
+    assert.equal(reply.response.reason, 'gm-required');
+    assert.equal(world.applied, 0);
+  });
+
+  it('stays silent when a second browser of the elected GM loses the claim', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    const held = { run: async () => ({ success: false, reason: 'claim-held' }) };
+    const loser = browser(world, 'gm', { authority: held });
+    const reply = await loser.handleSocketMessage(
+      {
+        kind: SESSION_ADJUST_SOCKET_KIND.REQUEST,
+        systemId: 'forge',
+        requestId: 'r',
+        sessionId: 's',
+        adjustments: [{ actorId: 'smith', delta: 1 }],
+      },
+      'gm2'
+    );
+    assert.equal(reply, null);
+    assert.deepEqual(world.sent, []);
+  });
+});
+
+describe('a Retry', () => {
+  it('reuses the requestId when no answer arrived, so the ledger applies it once', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    browser(world, 'gm');
+    const relaying = browser(world, 'gm2', { timeoutMs: 500 });
+    const request = { systemId: 'forge', adjustments: [{ actorId: smith.id, delta: 2 }] };
+    const lost = await submitted(world, relaying, request, { dropReplies: true });
+    assert.equal(lost.reason, 'command-timeout');
+    assert.equal(supplyOf(smith).available, 4, 'it did apply; only the answer was lost');
+    assert.equal(lost.retry.requestId, lost.requestId);
+    const retried = await submitted(world, relaying, lost.retry);
+    assert.equal(retried.success, true, JSON.stringify(retried));
+    assert.equal(supplyOf(smith).available, 4, 'applied once');
+  });
+
+  it('re-sends only the failed rows under a fresh requestId once rows were answered', async () => {
+    const smith = supplyActor('Smith');
+    const late = supplyActor('Late');
+    const world = adjustWorld({ actors: [smith] });
+    const service = browser(world, 'gm');
+    const first = await service.submit({
+      systemId: 'forge',
+      adjustments: [
+        { actorId: smith.id, delta: 1 },
+        { actorId: late.id, delta: 1 },
+      ],
+    });
+    assert.equal(first.results[1].reason, 'actor-not-found');
+    assert.notEqual(first.retry.requestId, first.requestId);
+    assert.deepEqual(first.retry.adjustments, [{ actorId: late.id, delta: 1 }]);
+    world.actors.set(late.id, late);
+    const retried = await service.submit(first.retry);
+    assert.equal(retried.success, true, JSON.stringify(retried));
+    assert.equal(supplyOf(late).available, 3);
+    assert.equal(supplyOf(smith).available, 3, 'the applied row was not sent again');
+  });
+
+  it('answers no retry once every row applied', () => {
+    const request = { systemId: 'forge', requestId: 'r', adjustments: [] };
+    assert.equal(
+      adjustmentRetry(request, { success: true, results: [] }, () => 'x'),
+      null
+    );
+  });
+});

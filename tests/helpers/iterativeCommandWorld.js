@@ -2,7 +2,8 @@
  * One iterative crafting world driven through the real Journal command service: the composed
  * crafting operations over a real `CraftingEngine` with a scripted `rollDie`, a real
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
- * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests.
+ * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests;
+ * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests.
  */
 import { after } from 'node:test';
 
@@ -12,11 +13,17 @@ import { Tool } from '../../src/models/Tool.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
+import { readSupplyPolicy } from '../../src/systems/iterative/sessionSupply.js';
 import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
+import {
+  applySessionAdjustments,
+  createSessionAdjustAuthority,
+} from '../../src/systems/sessionAdjustAuthority.js';
 
 import { rewardableCrafter } from './companionRewardWorld.js';
 import { makeWorldCurrencyConfig } from './currency-spend-fixtures.js';
+import { mergeHistoryFlag } from './journal-fixtures.js';
 import { replicatedAuthorityFixture } from './replicatedJournalAuthority.js';
 import { FakeActor } from './run-manager-fakes.js';
 import { scriptedRollDie } from './scriptedRollDie.js';
@@ -297,7 +304,8 @@ function forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, curren
 function recipeManagerFor(world) {
   const tools = () => world.system.tools.map((tool) => Tool.fromJSON({ ...tool }));
   return {
-    getRecipe: (id) => (id === world.recipe.id ? world.recipe : null),
+    getRecipe: (id) =>
+      [world.recipe, world.otherRecipe].find((recipe) => recipe?.id === id) ?? null,
     canCraft: () => ({ canCraft: true, missing: { ingredients: [], essences: [], tools: [] } }),
     getToolsForSet: (recipe) => tools().filter((tool) => recipe?.toolIds?.includes(tool.id)),
     toolMatchesItem: (_recipe, tool, item) => item?.componentId === tool?.componentId,
@@ -463,6 +471,7 @@ export function iterativeCommandWorld({
   };
   if (currency) rewardableCrafter(world.actor);
   if (currency && purse) world.actor._source.system.currency = { ...purse };
+  installFlagUpdate(world.actor);
   world.modes = new ResolutionModeService(world.systems);
   world.visibility = {
     guardCraftStart: () => ({ craftable: true }),
@@ -507,6 +516,78 @@ export function iterativeCommandWorld({
   return world;
 }
 
+const RUN_AND_SUPPLY_FLAGS =
+  /^flags\.fabricate\.(fabricate\.(?:craftingRuns|sessionSupply))(?:\.(.+))?$/;
+
+/** Writes one dotted flag path as Foundry merges it, a `-=` key or forced deletion deleting. */
+function writeFlagPath(actor, [, key, inner], value) {
+  const flags = (actor._flags.fabricate ??= {});
+  if (!inner) {
+    flags[key] = mergeHistoryFlag(flags[key], value);
+    return;
+  }
+  const segments = inner.split('.');
+  const leaf = segments.pop();
+  const node = segments.reduce((target, segment) => (target[segment] ??= {}), (flags[key] ??= {}));
+  if (leaf.startsWith('-=')) delete node[leaf.slice(2)];
+  else if (value instanceof (globalThis.foundry?.data?.operators?.ForcedDeletion ?? class {})) {
+    delete node[leaf];
+  } else node[leaf] = structuredClone(value);
+}
+
+/**
+ * `actor.update` writing the run and supply flag paths as Foundry does and handing every other
+ * path to the actor's own `update`; `actor.updates` records each call's paths.
+ */
+export function installFlagUpdate(actor) {
+  const own = actor.update?.bind(actor);
+  actor.updates = [];
+  actor.update = async (changes) => {
+    actor.updates.push(Object.keys(changes));
+    const rest = {};
+    for (const [path, value] of Object.entries(changes)) {
+      const flag = RUN_AND_SUPPLY_FLAGS.exec(path);
+      if (flag) writeFlagPath(actor, flag, value);
+      else rest[path] = value;
+    }
+    if (Object.keys(rest).length > 0) await own?.(rest);
+    return actor;
+  };
+}
+
+/** The GM adjustment service on the world's own authority, as the elected GM's browser runs it. */
+function worldSessionAdjustments(world) {
+  const runManager = world.manager;
+  let ids = 0;
+  return createSessionAdjustAuthority({
+    authority: world.authority,
+    currentUser: () => game.user,
+    activeGM: () => game.users.activeGM,
+    getUser: (id) => game.users.get(id),
+    emit: () => {},
+    randomId: () => `adjust-${++ids}`,
+    adjust: (request) =>
+      applySessionAdjustments(request, {
+        getActor: (actorId) => (actorId === world.actor.id ? world.actor : null),
+        readPolicy: (systemId) =>
+          readSupplyPolicy(world.systems.getSystem(systemId)?.iterative, (time) =>
+            runManager.durationToSeconds(time)
+          ),
+        now: () => runManager._nowWorldTime(),
+      }),
+  });
+}
+
+/** `fn` runs before the next run-container write, after the attempt was inspected. */
+function installBeforePersist(world, fn) {
+  const persist = world.manager._persist.bind(world.manager);
+  world.manager._persist = async (...args) => {
+    world.manager._persist = persist;
+    await fn();
+    return persist(...args);
+  };
+}
+
 /**
  * `beforePlan(fn)` runs `fn` as the next execution plan is written, then writes it asserted at
  * the run's fresh revision, so only the plan's own base revision stands between them.
@@ -522,13 +603,36 @@ function installBeforePlan(world, fn) {
 }
 
 function worldCommands(world) {
-  const run = () => {
+  const run = (runId = world.runId) => {
     world.manager.invalidateCache(world.actor.id);
-    return world.manager.getRun(world.actor, world.runId);
+    return world.manager.getRun(world.actor, runId);
   };
+  let sessions = null;
   return {
     run,
     beforePlan: (fn) => installBeforePlan(world, fn),
+    beforePersist: (fn) => installBeforePersist(world, fn),
+    /** The actor's stored Session Supply entry for the forge, `undefined` when it holds none. */
+    supply: () =>
+      structuredClone(world.actor.getFlag('fabricate', 'fabricate.sessionSupply')?.forge),
+    setSupply(entry) {
+      world.actor._flags.fabricate ??= {};
+      world.actor._flags.fabricate['fabricate.sessionSupply'] = { forge: structuredClone(entry) };
+    },
+    /** `Fabricate#adjustCraftingSessions` on the forge, submitted by the elected GM. */
+    adjust: (adjustments, { requestId } = {}) => {
+      sessions ??= worldSessionAdjustments(world);
+      return sessions.submit({ systemId: 'forge', requestId, adjustments });
+    },
+    /** Starts a second run of the forge recipe under another id, answering its run id. */
+    async secondRun() {
+      const first = world.runId;
+      world.otherRecipe = new Recipe({ ...world.recipe.toJSON(), id: 'forge-recipe-2' });
+      const reply = await world.start({ recipeId: world.otherRecipe.id });
+      const second = world.runId;
+      world.runId = first;
+      return reply?.success ? second : null;
+    },
     /** Another manager moves the run on by one revision, as a concurrent write would. */
     async bumpRevision() {
       const other = new CraftingRunManager();
@@ -599,18 +703,21 @@ function worldCommands(world) {
         },
         { interactive: false }
       ),
-    take: (actionId, { attemptId, expectedRevision, payload = {}, interactive = false } = {}) =>
-      world.service.executeJournalRunCommand(
+    take: (actionId, options = {}) => {
+      const { attemptId, expectedRevision, payload = {}, interactive = false } = options;
+      const runId = options.runId ?? world.runId;
+      return world.service.executeJournalRunCommand(
         {
           actorUuid: world.actor.uuid,
           runType: 'crafting',
-          runId: world.runId,
-          expectedRevision: expectedRevision ?? run().runRevision,
+          runId,
+          expectedRevision: expectedRevision ?? run(runId).runRevision,
           action: 'takeAction',
           payload: { actionId, attemptId: attemptId ?? `attempt-${++world.attempts}`, ...payload },
         },
         { interactive }
-      ),
+      );
+    },
     attempts: 0,
   };
 }

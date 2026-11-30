@@ -5,6 +5,7 @@ import { forfeitOwedChoices, groupEvidenceFields, trimRunHistory } from './choic
 import { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
 import { stringOrNull } from './gatheringEngineInternals.js';
 import { archiveRunTerms } from './iterative/iterativeStepState.js';
+import { supplyDeletionPatch } from './iterative/sessionSupply.js';
 import { findRunLocation, RunContainerManagerBase } from './runContainerStore.js';
 import {
   observeExecutionJournal,
@@ -27,7 +28,7 @@ import {
   persistResumedRun,
   RunLifecycleError,
 } from './runLifecycleState.js';
-import { worldTimeDueStep } from './worldTimeDueStep.js';
+import { maturedWaitingStep, worldTimeDueStep } from './worldTimeDueStep.js';
 import { selectWritableActors } from './writableActors.js';
 
 export { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
@@ -134,7 +135,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     return run;
   }
 
-  async updateRun(actor, run, { expectedRevision, executionOperationId = null } = {}) {
+  async updateRun(actor, run, { expectedRevision, executionOperationId = null, flagPatch } = {}) {
     const isCurrentLifecycle = getRunLifecycleContract(run) === 'current';
     if (isCurrentLifecycle) this.invalidateCache(actor.id);
     const container = this._getContainer(actor);
@@ -153,7 +154,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
     incrementRunRevision(run);
     run.updatedAt = this._nowWorldTime();
     container.active[run.id] = run;
-    await this._persist(actor, container);
+    await this._persist(actor, container, { flagPatch });
     return run;
   }
 
@@ -505,7 +506,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       let dirty = false;
 
       for (const run of Object.values(container.active || {})) {
-        const step = this._maturedWaitingStep(run, worldTime);
+        const step = maturedWaitingStep(run, worldTime);
         if (!step) continue;
 
         run.status = 'inProgress';
@@ -520,19 +521,6 @@ export class CraftingRunManager extends RunContainerManagerBase {
         await this._persist(actor, container);
       }
     }
-  }
-
-  _maturedWaitingStep(run, worldTime) {
-    if (run.status !== 'waitingTime') return null;
-    if (getRunLifecycleContract(run) !== 'legacy') return null;
-    if (run.pauseState) return null;
-    if (run.executionJournal && run.executionJournal.status !== 'committed') return null;
-    const index = Number(run.currentStepIndex);
-    if (!Number.isFinite(index)) return null;
-    const step = run.steps?.[index];
-    if (!step?.timeGate) return null;
-    if (Number(worldTime) < Number(step.timeGate.availableAt || 0)) return null;
-    return step;
   }
 
   /** `awardChoiceBlocks(run, actor)` is the stage start's own owed-choice predicate (issue 1773). */
@@ -761,17 +749,14 @@ export class CraftingRunManager extends RunContainerManagerBase {
     }
   }
 
+  /** Also deletes each actor's Session Supply key for the system, alone when no run is dropped. */
   async removeRunsForSystem(systemId) {
     if (!systemId) return;
     const target = String(systemId);
     const named = (run) => run?.craftingSystemId === target;
     const prune = { dropActiveRun: named, keepHistoryEntry: (run) => !named(run) };
-    for (const actor of game.actors || []) {
-      const container = this._getContainer(actor);
-      if (pruneContainer(container, prune, this._nowWorldTime())) {
-        await this._persist(actor, container);
-      }
-    }
+    const flagPatch = supplyDeletionPatch((id) => id === target);
+    for (const actor of game.actors || []) await this._pruneActor(actor, prune, flagPatch);
   }
 
   /**
@@ -780,13 +765,16 @@ export class CraftingRunManager extends RunContainerManagerBase {
    * may write (issue 970): `cleanupInvalidRuns` runs on every client at `initialize()`, and one
    * stale entry on another player's character would otherwise reject the whole startup.
    */
-  async _pruneRunsAcrossWritableActors(prune) {
+  async _pruneRunsAcrossWritableActors(prune, flagPatch) {
     for (const actor of selectWritableActors(game.actors)) {
-      const container = this._getContainer(actor);
-      if (pruneContainer(container, prune, this._nowWorldTime())) {
-        await this._persist(actor, container);
-      }
+      await this._pruneActor(actor, prune, flagPatch);
     }
+  }
+
+  async _pruneActor(actor, prune, flagPatch) {
+    const container = this._getContainer(actor);
+    const dirty = pruneContainer(container, prune, this._nowWorldTime());
+    await this._persistPruned(actor, container, { dirty, flagPatch });
   }
 
   /**
@@ -796,19 +784,23 @@ export class CraftingRunManager extends RunContainerManagerBase {
    * It infers a deletion from an ABSENCE, so it is only safe against a known-complete
    * **Valid Id Basis** (`data-models/spec.md` § Valid Id Basis). Both of its callers gate
    * it — `startupPassComposition.js` at boot and `mutationCleanupComposition.js` after a
-   * GM's delete — and neither should be bypassed by calling this directly.
+   * GM's delete — and neither should be bypassed by calling this directly. It also deletes Session
+   * Supply keys naming a system outside the basis, which a spend racing a delete can re-create.
    */
   async cleanupInvalidRuns(validRecipeIds = new Set(), validSystemIds = new Set()) {
     const systemValid = (run) =>
       Boolean(run?.craftingSystemId) && validSystemIds.has(run.craftingSystemId);
     const recipeValid = (run) => Boolean(run?.recipeId) && validRecipeIds.has(run.recipeId);
-    await this._pruneRunsAcrossWritableActors({
-      dropActiveRun: (run) => !(recipeValid(run) && systemValid(run)),
-      // A no-signature fizzle is recipe-less by design; keep it while its system
-      // is valid rather than pruning it as an unknown-recipe run.
-      keepHistoryEntry: (run) =>
-        run?.isFizzle ? systemValid(run) : recipeValid(run) && systemValid(run),
-    });
+    await this._pruneRunsAcrossWritableActors(
+      {
+        dropActiveRun: (run) => !(recipeValid(run) && systemValid(run)),
+        // A no-signature fizzle is recipe-less by design; keep it while its system
+        // is valid rather than pruning it as an unknown-recipe run.
+        keepHistoryEntry: (run) =>
+          run?.isFizzle ? systemValid(run) : recipeValid(run) && systemValid(run),
+      },
+      supplyDeletionPatch((systemId) => !validSystemIds.has(systemId))
+    );
   }
 
   /**

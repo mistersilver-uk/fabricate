@@ -568,9 +568,14 @@ export function preserveSettledHistory(current, next) {
   });
 }
 
-/** One flag update carries history plus child deletions; no active record is removed first. */
-export async function writeAcknowledgedRunContainer(actor, namespace, key, current, next) {
-  if (sameHistoryValue(current, next)) return;
+/**
+ * One flag update carries history plus child deletions; no active record is removed first.
+ * `extraEntries`, update fields such as a session spend, ride that same `actor.update`, and any
+ * entry forces the write even when the container is unchanged.
+ */
+export async function writeAcknowledgedRunContainer(actor, namespace, key, current, next, extra) {
+  const extraEntries = extra && Object.keys(extra).length > 0 ? extra : null;
+  if (!extraEntries && sameHistoryValue(current, next)) return;
   const payload = structuredClone(next);
   for (const id of Object.keys(current?.active ?? {})) {
     // A dotted id cannot be addressed by a deletion: the update re-splits it on every dot.
@@ -578,7 +583,10 @@ export async function writeAcknowledgedRunContainer(actor, namespace, key, curre
     // Marked after the clone, which would destroy a V14 operator; see `markForcedDeletion`.
     if (!Object.hasOwn(payload.active, id)) markForcedDeletion(payload.active, id);
   }
-  requireDocumentAcknowledgment(actor, await actor.setFlag(namespace, key, payload));
+  const written = extraEntries
+    ? await actor.update({ [`flags.${namespace}.${key}`]: payload, ...extraEntries })
+    : await actor.setFlag(namespace, key, payload);
+  requireDocumentAcknowledgment(actor, written);
 }
 
 function sameHistoryValue(left, right) {
