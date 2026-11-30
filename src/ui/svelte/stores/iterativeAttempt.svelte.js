@@ -184,7 +184,7 @@ class IterativeAttemptStore {
   reconcile = (next) => {
     this.#listing = next;
     if (!next) return;
-    this.materials.reconcile(next.activeRuns);
+    this.materials.reconcile(next.activeRuns, this.#o.runKeyOf);
     const active = new Map();
     for (const run of arrayOrEmpty(next.activeRuns)) {
       if (run?.iterative) active.set(this.#o.runKeyOf(run), run);
