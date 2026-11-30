@@ -93,6 +93,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   }),
   // Written by a newer build, so the screens read it and refuse every write.
   newer: (library) => ({ ...library, version: 4 }),
+  // A timed supply that hands out nothing, kept as authored: Validation raises its library issue.
+  supplyInvalid: (library) => ({ ...library, sessionSupply: { mode: 'time', every: 0 } }),
   // Counters to spend, and no action using them yet.
   noActions: (library) => ({ ...library, actions: [] }),
   // Nothing to fix, and no recipe to fault (see `RECIPELESS_STATES`): Validation reads ready.
@@ -163,7 +165,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
 });
 
 /** The states whose world carries no recipe, whose own readiness the frame is not about. */
-const RECIPELESS_STATES = new Set(['ready']);
+const RECIPELESS_STATES = new Set(['ready', 'supplyInvalid']);
 
 const ROUTED_HIT = Object.freeze({
   type: 'fixed',

@@ -49,4 +49,5 @@ manager-iterative-actions-materials-fault
 manager-iterative-components-bulk-delete-materials
 manager-system-edit-validation-iterative-ready
 manager-system-edit-validation-iterative
+manager-system-edit-validation-iterative-supply
 manager-iterative-checks-crafting
