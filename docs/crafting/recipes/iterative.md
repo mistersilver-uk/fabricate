@@ -334,3 +334,76 @@ See [Crafting Settings]({% link crafting/settings.md %}#features).
 - [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}): how steps work in the other modes.
 - [Crafting Checks]({% link checks/crafting.md %}): configure the check that actions roll.
 - [Journal]({% link player-app/journal.md %}): where players work a workpiece.
+## Previewing a Recipe
+
+An Iterative system's recipe editor has a **Preview** tab, just before **Validation**.
+It runs the recipe as a dry run for one character, so you can try it before you enable it.
+It uses the recipe as you have it now, with unsaved edits included.
+Nothing is saved, posted to chat or changed, and nothing leaves any inventory.
+
+The **Simulate this recipe** card sets the dry run up.
+
+- **Character** is one of the world's player characters, or **No actor**.
+  With **No actor** the check reads every character value as 0.
+  A start value, cost or effect that reads a character value cannot be worked out, and the Preview says so.
+- **Check** says what the crafting check rolls, or that no crafting check is set up.
+- **Restart** begins the dry run again.
+
+The dry run also starts again when you change the character, the recipe or anything in it that a workpiece would start with, such as a name or the crafting check.
+When the recipe changed, the card says "The recipe changed, so the simulation started over."
+Switching to another tab and back keeps the dry run.
+
+### Starting a Step
+
+Before a step starts, the Preview shows its goal, what it would produce now, and what it has used up.
+A counters table lists each counter's start value, bounds, target and whether players see it.
+**Start crafting**, or **Start step N** for a multi-step recipe, begins the step.
+It works out the start values as a workpiece would, so a formula's dice roll once, and a later step begins with the counters the earlier step ended with.
+
+The button is unavailable while the recipe has a blocking issue.
+Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
+It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
+Warnings do not stop it, and the **Validation** tab lists them.
+A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn’t start the step", with the reason, and changes nothing.
+
+### Taking Actions
+
+Once a step runs, each action it allows is a card.
+A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
+A card that cannot be taken says why.
+Pressing a card takes one simulated session, with the same rules as a real one.
+A refused press says "Couldn’t take that action", changes nothing and is not listed.
+
+When an action rolls the check, **How the check is decided** offers two ways.
+
+- **Roll for** the character, or **Roll the check** with **No actor**, rolls the check with Foundry's dice and posts nothing to chat.
+- **Choose the outcome** lets you pick the **Outcome** to see what it does.
+
+The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
+
+**Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
+**Recent sessions** lists the step's sessions, newest first and five to a page.
+
+### Materials in the Preview
+
+Each action card with materials has a chip reading "Uses" and the materials, separated by commas, with each material's alternatives joined by "or", such as "Uses Coal ×1 or Charcoal ×2".
+The Preview asks for no pick and treats every material as held.
+It counts each material's first option that the system can supply, so a currency option is skipped while currency is off, as a real session would skip it.
+
+The **Used up** strip shows what the dry run has used up in the current step.
+It totals each component or currency separately, in the order they were first used.
+Before anything is used it reads **Nothing yet** and says that nothing leaves anyone’s inventory.
+The next step starts again from nothing.
+
+### Ending a Step
+
+When a rule ends the step, the Preview says it succeeded or failed, which rule ended it and what ended it, and what the step produces.
+For a single-step recipe the headings read **Crafting succeeded** and **Crafting failed**.
+After a success on a step that is not the last, **Start step N** begins the next step.
+After a failure, the Preview says which step failed and tells you to **Restart** to try again.
+**Produced so far**, or **Produced** for a single step, lists what each ended step produces.
+A choice between rewards, a rolled amount, a currency amount and a taught recipe read as you wrote them.
+The dry run does not resolve any of them.
+
+---
+
