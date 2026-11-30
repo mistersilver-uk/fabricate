@@ -74,21 +74,47 @@ async function readPersistedToolEnabled(page, systemId, toolId) {
   );
 }
 
-async function waitForToolEnabledState(page, systemId, toolId, expected) {
-  await page.waitForFunction(
-    ({ systemId, toolId, expected }) => {
-      const persisted = game.fabricate
-        .getCraftingSystemManager()
-        .getSystem(systemId)
-        ?.tools?.find((tool) => tool.id === toolId)?.enabled;
-      const rendered = document.querySelector(
-        `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"] .manager-tools-enabled-toggle`
-      );
-      return persisted === expected && rendered?.getAttribute('aria-pressed') === String(expected);
-    },
-    { systemId, toolId, expected },
-    { timeout: 10_000, polling: 'raf' }
-  );
+export async function waitForToolEnabledState(page, systemId, toolId, expected) {
+  try {
+    await page.waitForFunction(
+      ({ systemId, toolId, expected }) => {
+        const persisted = game.fabricate
+          .getCraftingSystemManager()
+          .getSystem(systemId)
+          ?.tools?.find((tool) => tool.id === toolId)?.enabled;
+        const rendered = document.querySelector(
+          `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"] .manager-tools-enabled-toggle`
+        );
+        const ariaPressed = rendered?.getAttribute('aria-pressed') ?? null;
+        // eslint-disable-next-line unicorn/no-global-object-property-assignment -- a page handle the walk re-assigns and deletes; defineProperty would freeze it.
+        globalThis.__fabricateToolEnabledObservation = {
+          persisted: persisted ?? null,
+          ariaPressed,
+          rowCount: document.querySelectorAll(
+            `.fabricate-manager [data-manager-tool-id="${CSS.escape(toolId)}"]`
+          ).length,
+          mutationCalls: globalThis.__fabricateToolMutationProbe?.calls?.length ?? null,
+        };
+        return persisted === expected && ariaPressed === String(expected);
+      },
+      { systemId, toolId, expected },
+      { timeout: 10_000, polling: 'raf' }
+    );
+  } catch (error) {
+    const observed = await page
+      .evaluate(() => globalThis.__fabricateToolEnabledObservation ?? null)
+      .catch(() => null);
+    throw new Error(
+      `Tool enabled state did not settle to ${expected}: ${JSON.stringify(observed)}`,
+      { cause: error }
+    );
+  } finally {
+    await page
+      .evaluate(() => {
+        delete globalThis.__fabricateToolEnabledObservation;
+      })
+      .catch(() => {});
+  }
 }
 
 // The foot pager renders ONLY where there is more than one page (issue 1373).

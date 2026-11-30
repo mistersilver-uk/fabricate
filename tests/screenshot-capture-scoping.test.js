@@ -1798,7 +1798,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(toolStudioWalk, /clickToolTabAndAssertEffect\(page,[\s\S]*?680px/);
   assert.match(
     HARNESS,
-    /async function waitForToolEnabledState[\s\S]*?persisted === expected[\s\S]*?aria-pressed[\s\S]*?String\(expected\)/,
+    /async function waitForToolEnabledState[\s\S]*?aria-pressed[\s\S]*?persisted === expected[\s\S]*?String\(expected\)/,
   );
   assert.match(
     toolStudioWalk,
