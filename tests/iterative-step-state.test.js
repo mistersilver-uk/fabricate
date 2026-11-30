@@ -307,6 +307,10 @@ describe('readIterativeStepState', () => {
   it('keeps a rest as its readyAt alone, and anything else as null', () => {
     const rest = { readyAt: 86_400, stray: true };
     assert.deepEqual(readIterativeStepState({ ...state(), rest }).state.rest, { readyAt: 86_400 });
+    for (const rest of [{}, { readyAt: 'x' }, { readyAt: NaN }, { readyAt: Infinity }]) {
+      const read = readIterativeStepState({ ...state(), rest });
+      assert.deepEqual(read.state.rest, { readyAt: 0 }, JSON.stringify(rest));
+    }
     for (const garbage of ['soon', 7, [86_400]]) {
       assert.equal(readIterativeStepState({ ...state(), rest: garbage }).state.rest, null);
     }

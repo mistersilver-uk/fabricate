@@ -65,6 +65,9 @@ describe('the session supply policy', () => {
     ['bankLimited', 'yes'],
     ['bankLimit', 0],
     ['bankLimit', NaN],
+    ['start', 2 ** 53],
+    ['every', 2 ** 53],
+    ['bankLimit', 2 ** 53],
   ];
   for (const [field, value] of OUT_OF_RANGE) {
     it(`keeps the whole policy as authored when ${field} is ${String(value)}`, () => {
@@ -75,6 +78,21 @@ describe('the session supply policy', () => {
       assert.deepEqual(normalizeSessionSupply(kept), kept, 'a second pass changes nothing');
     });
   }
+
+  it('faults a count that is not finite', () => {
+    for (const field of ['start', 'every', 'bankLimit']) {
+      for (const value of [Infinity, -Infinity]) {
+        assert.equal(sessionSupplyFault({ [field]: value }), field, `${field}: ${value}`);
+      }
+    }
+  });
+
+  it('reads the smallest value in each range as readable', () => {
+    const smallest = { mode: 'time', start: 0, every: 1, unit: 'hours', bankLimited: true };
+    const readable = { ...smallest, bankLimit: 1 };
+    assert.equal(sessionSupplyFault(readable), null);
+    assert.deepEqual(normalizeSessionSupply(readable), readable);
+  });
 
   it('never coerces every: 0 to an interval, so it hands out no sessions', () => {
     const authored = { mode: 'time', every: 0 };
@@ -120,6 +138,11 @@ describe("a step's Post-goal Rest", () => {
       label: 'Quench',
       description: '',
     });
+  });
+
+  it('reads a unit that is not finite as zero, so no rest is endless', () => {
+    const rest = { time: { hours: Infinity, minutes: 'Infinity', months: -Infinity, days: 1 } };
+    assert.deepEqual(normalizeStepIterative({ ...STEP, rest }).rest.time, { ...ZERO, days: 1 });
   });
 
   it('emits no key for a rest whose units sum to zero, or a non-object one', () => {

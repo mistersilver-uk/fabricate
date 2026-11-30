@@ -147,6 +147,30 @@ describe('accrual', () => {
     assert.deepEqual(accrue(entry(1, 0), policyOf(undefined), 9 * P), entry(1, 0));
     assert.deepEqual(accrue(entry(1, 0), timed(), NaN), entry(1, 0));
   });
+
+  it('accrues nothing under a policy that carries no period', () => {
+    const { period, ...periodless } = timed();
+    assert.equal(period, P, 'the premise: the policy had a period');
+    assert.deepEqual(accrue(entry(1, 0), periodless, 3 * P), entry(1, 0));
+  });
+
+  it('accrues nothing on an infinite clock, and reads an infinite derived anchor as none', () => {
+    assert.deepEqual(accrue(entry(1, 0), timed(), Infinity), entry(1, 0));
+    assert.deepEqual(accrue(entry(3), timed(), 9 * P, Infinity), entry(3, 9 * P));
+  });
+
+  it('reads a stored anchor before the derived one', () => {
+    assert.deepEqual(accrue(entry(1, 4 * P), timed(), 5 * P, 0), entry(2, 5 * P));
+  });
+
+  it('skips a run with no finite start when deriving the anchor', () => {
+    assert.equal(derivedSupplyAnchor([run(null), run(NaN), run(300)], 'forge'), 300);
+  });
+
+  it('accrues past a stale bank limit while the bank limit is off', () => {
+    const uncapped = timed({ bankLimited: false, bankLimit: 5 });
+    assert.deepEqual(accrue(entry(6, 0), uncapped, 2 * P), entry(8, 2 * P));
+  });
 });
 
 describe('live policy edits', () => {
@@ -156,6 +180,13 @@ describe('live policy edits', () => {
     assert.equal(accrue(held, timed(), now).available, 2);
     assert.equal(accrue(held, timed({ every: 4 }), now).available, 4);
     assert.deepEqual(accrue(held, timed({ every: 1, unit: 'days' }), now), entry(0, 0));
+  });
+
+  it('keeps the remainder under a unit changed mid-accrual', () => {
+    const day = toSeconds({ days: 1 });
+    const daily = timed({ every: 1, unit: 'days' });
+    assert.equal(daily.readable, true, 'the premise: one day is a readable interval');
+    assert.deepEqual(accrue(entry(0, 0), daily, 2.5 * day), entry(2, 2 * day));
   });
 
   it('never reduces available when the bank limit is lowered or turned on above it', () => {
@@ -203,6 +234,27 @@ describe('spend and adjustment patches', () => {
       path: 'flags.fabricate.fabricate.sessionSupply.forge',
       entry: entry(2, 10),
     });
+  });
+
+  it('spends the last session down to zero', () => {
+    assert.deepEqual(spendPatch(entry(1, 0), gm(), 10, 'forge').entry, entry(0, 10));
+  });
+
+  it('a first spend or grant accrues from the derived anchor and persists it', () => {
+    const now = 100 + 2.5 * P;
+    const empty = timed({ start: 0 });
+    assert.deepEqual(spendPatch(undefined, empty, now, 'forge', 100).entry, entry(1, 100 + 2 * P));
+    const both = policyOf({ mode: 'both', start: 0 });
+    const granted = adjustPatch(undefined, both, now, 'forge', 1, 100).entry;
+    assert.deepEqual(granted, entry(3, 100 + 2 * P));
+    assert.equal(supplyView(undefined, empty, now, 100).available, 2);
+  });
+
+  it('a spend reads the stored anchor before the derived one', () => {
+    assert.deepEqual(
+      spendPatch(entry(1, 4 * P), timed(), 5 * P, 'forge', 0).entry,
+      entry(1, 5 * P)
+    );
   });
 
   it('writes nothing under no limit', () => {
@@ -294,5 +346,31 @@ describe('the supply view', () => {
     const unreadable = supplyView(undefined, policyOf({ mode: 'time', unit: 'weeks' }), 0);
     assert.equal(unreadable.readable, false);
     assert.equal(unreadable.available, 0);
+  });
+
+  it('reads an unreadable policy as limited, empty and with nothing coming', () => {
+    assert.deepEqual(supplyView(entry(4, 0), policyOf({ mode: 'time', every: 0 }), P, 0), {
+      limited: true,
+      readable: false,
+      available: 0,
+      bankLimited: false,
+      bankLimit: null,
+      nextIn: null,
+      anchored: false,
+    });
+  });
+
+  it('counts down past a stale bank limit while the bank limit is off', () => {
+    const view = supplyView(entry(6, 0), timed({ bankLimited: false, bankLimit: 5 }), 2.5 * P);
+    assert.equal(view.available, 8);
+    assert.equal(view.nextIn, 0.5 * P);
+    assert.equal(view.bankLimited, false);
+    assert.equal(view.bankLimit, null);
+  });
+
+  it('has nothing coming on a clock that is not finite', () => {
+    for (const now of [NaN, Infinity]) {
+      assert.equal(supplyView(entry(1, 0), timed(), now).nextIn, null, String(now));
+    }
   });
 });

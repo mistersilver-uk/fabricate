@@ -39,7 +39,9 @@ function closedState(raw) {
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
-    rest: isPlainObject(raw.rest) ? { readyAt: raw.rest.readyAt } : null,
+    rest: isPlainObject(raw.rest)
+      ? { readyAt: Number.isFinite(raw.rest.readyAt) ? raw.rest.readyAt : 0 }
+      : null,
   };
 }
 

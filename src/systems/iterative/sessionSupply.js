@@ -114,7 +114,7 @@ export function derivedSupplyAnchor(activeRuns, systemId) {
  * part of an interval not yet elapsed is kept unless the bank fills.
  */
 export function accrue(entry, policy, now, derived = null) {
-  if (!TIMED_MODES.has(policy.mode) || !Number.isFinite(now)) return entry;
+  if (!TIMED_MODES.has(policy.mode) || !Number.isFinite(now) || !(policy.period > 0)) return entry;
   const { available } = entry;
   const anchor = entry.accruedThrough ?? finiteOrNull(derived);
   if (anchor === null) return { available, accruedThrough: now };
