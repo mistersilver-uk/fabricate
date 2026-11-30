@@ -426,7 +426,7 @@ async function proveMaterialUsed(ctx, player, staged, forge) {
     row.quantity === 1;
   const journaled =
     after.journalStatus === 'committed' &&
-    after.consumed.length > 0 &&
+    after.consumed.length > before.consumed.length &&
     after.consumed.every((items) => items > 0);
   if (after.coalHeld || after.log !== before.log + 1 || !usedOnce || !journaled) {
     throw new Error(`the feed left ${JSON.stringify({ before, after })}`);
@@ -467,9 +467,15 @@ async function assertPagesAgree(ctx, player, staged, forge) {
   const ids = { ...staged, crafterId: ctx.shared.cleanup.crafterId, coalItemId: forge.coalItemId };
   const gm = await readMaterialState(ctx.page, ids);
   const seen = await readMaterialState(player.clientPage, ids);
-  const same = ['counters', 'runRevision', 'log', 'used', 'itemCount'].every(
-    (key) => JSON.stringify(gm[key]) === JSON.stringify(seen[key])
-  );
+  const same = [
+    'counters',
+    'runRevision',
+    'log',
+    'used',
+    'itemCount',
+    'journalStatus',
+    'consumed',
+  ].every((key) => JSON.stringify(gm[key]) === JSON.stringify(seen[key]));
   if (!same || seen.coalHeld) {
     throw new Error(`the player reads ${JSON.stringify(seen)} against ${JSON.stringify(gm)}`);
   }
