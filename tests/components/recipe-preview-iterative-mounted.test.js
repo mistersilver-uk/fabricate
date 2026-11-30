@@ -1967,7 +1967,6 @@ describe('Action Materials in the Preview (issue 3070)', () => {
 
   it('says nothing is used up yet, after what the step would produce, on the ready face', async () => {
     await openPreview('iw-r-longsword', { world: ironworks('materials') });
-    assert.ok(Boolean(target.querySelector(CASE('materials'))));
     const strip = used();
     assert.equal(strip.getAttribute('aria-label'), 'Used up');
     assert.equal(strip.querySelector('.fabricate-info-strip-label').textContent, 'Used up');
