@@ -3,6 +3,9 @@
 <!-- One Crafting Action of the live step (issue 3011, D-9): a card `ListRow` whose press takes one
      Iterative Attempt. It names the action, whether it rolls, what it does, the one note that says
      why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives.
+     `materials` (issue 3070) are the card's materials: one with `options` is a `ChoiceOptionList`
+     beneath the chips, reporting a pick to `onChooseMaterial(actionId, materialId, optionId)`, one
+     with `options: null` the Preview's "Uses" chip, and any other a chip, danger when `short`.
      The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
      note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
      open button's tooltip, one tier a line, and a visually hidden description, one tier a clause. -->
@@ -10,6 +13,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
   import Chip from '../../../components/Chip.svelte';
+  import ChoiceOptionList from '../../../components/ChoiceOptionList.svelte';
   import ListRow from '../../../components/ListRow.svelte';
 
   const K = Object.freeze({
@@ -28,7 +32,12 @@
     note: noteOverride = '',
     ariaLabel = '',
     effect = null,
+    materials = [],
+    onChooseMaterial = () => {},
   } = $props();
+
+  const choices = $derived(materials.filter((entry) => Array.isArray(entry.options)));
+  const chips = $derived(materials.filter((entry) => !Array.isArray(entry.options)));
 
   const busy = $derived(state === 'busy');
   const note = $derived(busy ? 'working' : card.note);
@@ -67,6 +76,7 @@
     'data-tooltip-class': effect?.detail ? 'workpiece-action-tooltip' : undefined,
   }}
   tooltip={effect?.detail ?? ''}
+  asideControls={choices.length > 0}
   class="workpiece-action"
   data-iterative-action={card.actionId}
   data-iterative-card-state={state}
@@ -85,8 +95,34 @@
       {#each card.hazards ?? [] as hazard (hazard.effectId)}
         <Chip density="row" tone="danger" emphasis="lit" mono>{hazard.label}</Chip>
       {/each}
+      {#each chips as entry (entry.id)}
+        {#if entry.options === null}
+          <Chip density="row" mono data-iterative-preview-uses>{entry.label}</Chip>
+        {:else}
+          <Chip
+            density="row"
+            tone={entry.short ? 'danger' : ''}
+            mono
+            data-iterative-material={entry.id}>{entry.label}</Chip
+          >
+        {/if}
+      {/each}
       {#if card.noCost}<span class="workpiece-action-free">{localize(K.noCost)}</span>{/if}
     </span>
+    {#each choices as entry (entry.id)}
+      <ChoiceOptionList
+        class="workpiece-action-choice"
+        slotId={entry.id}
+        options={entry.options}
+        selectedId={entry.selectedId}
+        held={entry.held}
+        claimed={entry.claimed}
+        candidateReading={entry.candidateReading}
+        ariaLabel={entry.ariaLabel}
+        onChoose={(materialId, optionId) => onChooseMaterial(card.actionId, materialId, optionId)}
+        data-iterative-material-choice={entry.id}
+      />
+    {/each}
   {/snippet}
 </ListRow>
 
@@ -126,5 +162,8 @@
   }
   .workpiece-action-free {
     font-size: 10px;
+  }
+  :global(.workpiece-action-choice) {
+    margin-top: var(--fab-space-2);
   }
 </style>

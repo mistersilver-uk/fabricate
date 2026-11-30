@@ -1,11 +1,12 @@
 /**
  * The described step's Iterative Attempts, newest first, each with what it checked, paid and
- * changed. A delta on a counter this viewer may not see is left out, and a check rolled privately
- * reads as such.
+ * changed, and what it used up. A delta on a counter this viewer may not see is left out, a check
+ * rolled privately reads as such, and a private run names no material.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { deltaText } from './iterativeCards.js';
+import { materialLabel } from './iterativeMaterials.js';
 import { commaText } from './iterativeRuleText.js';
 
 const K = Object.freeze({
@@ -81,6 +82,15 @@ export function deltaChips(deltas, { labels, localize }) {
     }));
 }
 
+/** Each material the attempt used up, named through its `match`, or none without `names`. */
+function usedChips(used, { names, privately, localize }) {
+  if (!names || privately) return [];
+  return arrayOrEmpty(used).map((row) => ({
+    materialId: row.materialId,
+    label: materialLabel(row, names, localize),
+  }));
+}
+
 function sessionRow(entry, context) {
   const { labels, localize, actionRolls } = context;
   const paid = deltaChips(entry.paid, context);
@@ -108,13 +118,14 @@ function sessionRow(entry, context) {
             localize
           )
         : localize(K.nothing),
+    used: usedChips(entry.used, context),
   };
 }
 
 /**
  * The step's logged attempts, newest first. `context` holds the viewer's `labels`,
- * `actionRolls(actionId)`, the routed `outcomes`, whether every check reads `privately`, and
- * `localize`.
+ * `actionRolls(actionId)`, the routed `outcomes`, whether every check reads `privately`,
+ * `localize`, and the `names` the used-up materials read.
  */
 export function sessionRows(state, context) {
   return arrayOrEmpty(state?.log)

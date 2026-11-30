@@ -805,3 +805,44 @@ describe('hidden counters (D18) and redaction', () => {
     assert.equal(read({ missing: ['iw-r-longsword'], viewer: WORKPIECE_GM }).counters.length, 4);
   });
 });
+
+describe('the material reading (issue 3070)', () => {
+  test('a live run carries the cards’ judge, and a closed record none', () => {
+    const live = model('iterative-cards').iterative;
+    assert.equal(typeof live.materialJudge?.cover, 'function');
+    assert.equal(live.usedMaterials, false);
+    const record = model('iterative-record').iterative;
+    assert.equal(record.materialJudge, null);
+    assert.deepEqual(record.cards, []);
+  });
+
+  test('a card whose action uses no material draws none and still reads "No cost"', () => {
+    const { cards } = model('iterative-single').iterative;
+    const fitHilt = cards.find((entry) => entry.actionId === 'fitHilt');
+    assert.deepEqual(fitHilt.materials, []);
+    assert.equal(fitHilt.noCost, true);
+  });
+
+  test('an action whose only cost is a material never reads "No cost"', () => {
+    const { cards } = model('iterative-single', {
+      mutate: (run) =>
+        editAction(run, 'fitHilt', (action) => {
+          action.materials = [
+            {
+              id: 'pin',
+              options: [
+                {
+                  id: 'iron',
+                  quantity: 1,
+                  match: { type: 'component', componentId: 'iw-iron-bar' },
+                },
+              ],
+            },
+          ];
+        }),
+    }).iterative;
+    const fitHilt = cards.find((entry) => entry.actionId === 'fitHilt');
+    assert.equal(fitHilt.materials.length, 1);
+    assert.equal(fitHilt.noCost, false);
+  });
+});

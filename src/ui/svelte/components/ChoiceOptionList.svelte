@@ -4,7 +4,9 @@
   argument so a caller can keep the list open. Stock is caller-owned and choosing consumes none.
   A candidate is disabled only when it is held but the stage claims it elsewhere; one held short
   of the need is still offered, its chip and name dimmed, and described by its reading at full
-  opacity. `option.disabled` is the caller's own refusal. The rest spread lands on the root.
+  opacity. `option.disabled` is the caller's own refusal; a refused short candidate keeps the
+  short face. `ariaLabel` names the group without drawing the kicker, else `label` names it.
+  The rest spread lands on the root.
 -->
 <script>
   import { focusWhenEnabled } from '../util/focusWhenEnabled.js';
@@ -20,6 +22,7 @@
     claimed = () => 0,
     onChoose = () => {},
     label = '',
+    ariaLabel = '',
     summary = '',
     candidateReading = () => '',
     emptyText = '',
@@ -94,7 +97,11 @@
       {#if summary}<span class="fab-choice-option-summary">{summary}</span>{/if}
     </div>
   {/if}
-  <div class="fab-choice-option-items" role="radiogroup" aria-label={label || undefined}>
+  <div
+    class="fab-choice-option-items"
+    role="radiogroup"
+    aria-label={ariaLabel || label || undefined}
+  >
     {#each rows as row, index (row.option.id)}
       {@const selected = row.option.id === selectedId}
       {@const described = row.short || row.disabled}
@@ -103,7 +110,7 @@
         role="radio"
         class="fab-choice-option"
         class:is-selected={selected}
-        class:is-short={row.short && !row.disabled}
+        class:is-short={row.short}
         data-choice-id={row.option.id}
         data-keyboard-focus="true"
         aria-checked={selected}
@@ -190,7 +197,7 @@
      (design-system spec, "Run detail composes the specified run controls"). */
   .fab-choice-option.is-short > :global(.fab-medallion),
   .fab-choice-option.is-short .fab-choice-option-name,
-  .fab-choice-option:disabled {
+  .fab-choice-option:disabled:not(.is-short) {
     opacity: 0.6;
   }
 

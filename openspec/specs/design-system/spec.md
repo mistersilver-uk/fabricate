@@ -502,6 +502,7 @@ A second lives outside `components/`, under `apps/crafting/detail/`: `CheckEvide
 `CheckEvidenceRows` passes it for a counting check's `Count`, `Pool` and `Result` rows.
 Two more live under `apps/crafting/detail/`: `ProgressiveStageRow.svelte` and `ProgressiveStageBand.svelte`, the player progressive stage row's content and its complication band, which the crafting and salvage bodies both render inside `SortableList`.
 Three live under `apps/journal/iterative/`: `ActionCard.svelte`, `SessionsTable.svelte` and `AttemptLedger.svelte`, an Iterative Attempt's action card, an iterative step's sessions table and one Iterative Attempt's check, paid and changed ledger, which the Journal's Workpiece view and the recipe editor's Preview both render.
+`ActionCard` draws an action's materials in its aside, as chips or a `ChoiceOptionList`.
 The library's routing rule decides WHICH primitive an adoption wants; the deferral decides only WHEN the move happens, and the two answers are recorded separately.
 The player application's `<Select size="inline">`s render with no `label`, `hint` or `error`, so `Select` computes `labelled` false and its `<Field as="label">` never renders.
 That CHAIN, rather than the importer list alone, is what makes the new `.fabricate-field` floor and chrome unreachable in the player application today.
@@ -2435,6 +2436,8 @@ On the ingredient side it is exactly that OR: the crafter spends one alternative
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
+`<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.
+`<ListRow>` takes `asideControls`, under which the aside's own controls, and the whole box of a `radiogroup`, sit above the open control and take their own clicks, so a click between two radios presses neither, while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
 In an ingredient set it is the crafter deciding what to spend.
 In a result set it is the REWARD being selected — by the player, or by the roll, as the requirement "A result-side choice group states who chooses and how many it awards" specifies.
@@ -3426,7 +3429,7 @@ Crafting's essence pool MUST compose `EssencePool` through its adapter; its opt-
 Repeated thresholds for the same essence MUST sum their required amounts before comparing the shared contribution and render one keyed pool, so Fire 2 plus Fire 2 requires four Fire rather than counting the same two Fire twice.
 `ChoiceOptionList` MUST use each option's own `needed` amount when provided, falling back to the slot-level amount only for uniform-quantity callers.
 `ChoiceOptionList` MUST be one single-select `radiogroup` of `radio` candidates with one tab stop, whose arrow, Home and End keys move focus and the choice together past any disabled candidate.
-It MUST disable a candidate only when it is held but the stage claims it elsewhere, or while its caller refuses it, such as a pending selection command; a candidate held short of the need MUST stay pressable and described by its reading, with its chip and name dimmed and its reading at full opacity and at least 4.5:1.
+It MUST disable a candidate only when it is held but the stage claims it elsewhere, or while its caller refuses it, such as a pending selection command or an Action Material option its sources cannot cover; a candidate held short of the need that its caller does not refuse MUST stay pressable and described by its reading, with its chip and name dimmed and its reading at full opacity and at least 4.5:1, and a refused short candidate keeps its reading at full opacity and at least 4.5:1.
 `SlotRow` MUST retain a caller's explicit infeasibility verdict even when held stock alone reaches the required quantity.
 `SlotTile` has a `partial` face: a `--fab-warning-border` hairline, its pip on solid `--fab-warning` inked `--fab-bg-0`, and `--fab-warning-text` caption ink.
 `SlotTile` MUST draw the 1px edge of its met, short and partial faces as a ring outside the tile, while its open face keeps its dashed 1px border.

@@ -249,6 +249,10 @@ const RAW_MODULES = [
   'src/ui/presenters/additionalDicePrompt.js',
   'src/ui/presenters/iterative/iterativeCards.js',
   'src/ui/presenters/iterative/iterativeCounters.js',
+  'src/ui/presenters/iterative/iterativeMaterialStock.js',
+  'src/ui/presenters/iterative/iterativeMaterials.js',
+  // Issue 3070: the material choice's roving focus.
+  'src/ui/svelte/util/focusWhenEnabled.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
@@ -294,6 +298,8 @@ const RAW_MODULES = [
 
 // The new tab + section components the editor shell composes.
 const RECIPE_COMPILED = [
+  // Issue 3070: the Preview's shared action card draws a material choice through it.
+  'src/ui/svelte/components/ChoiceOptionList.svelte',
   // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
   // harness omits HANGS the suite (# cancelled) rather than failing it.
   'src/ui/svelte/components/Chip.svelte',

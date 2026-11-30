@@ -11,6 +11,7 @@ import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { cardViews } from './iterativeCards.js';
 import { counterViews, hiddenCounterIds, recordCounterViews } from './iterativeCounters.js';
+import { cardMaterialJudge, materialNames } from './iterativeMaterialStock.js';
 import { routeViews } from './iterativeRoutes.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
@@ -249,6 +250,22 @@ function boundaryOf(ctx, { state, routes, counters, progress, goal }) {
   return { stepIndex: focus, nextStepIndex: focus + 1, verdict };
 }
 
+/** Whether the step's log or its folded attempts used up any material. */
+const usedAny = (state) =>
+  arrayOrEmpty(state?.log).some((entry) => arrayOrEmpty(entry?.used).length > 0) ||
+  arrayOrEmpty(state?.compacted?.used).length > 0;
+
+/** The cards' material reading: the judge over the run's stock, and how the viewer names one. */
+function materialReading(ctx) {
+  if (!ctx.materialStock) return null;
+  const judge = cardMaterialJudge({
+    stock: ctx.materialStock,
+    system: ctx.system,
+    currencyUnits: ctx.names.units(),
+  });
+  return { judge, names: ctx.names, actor: ctx.actor?.name ?? '', redacted: ctx.redacted };
+}
+
 /** The live workpiece: counters, cards, routes and sessions of the focus step. */
 function livePresentation(ctx) {
   const { localize, focusStepIndex: focus, views, redacted, model } = ctx;
@@ -278,7 +295,9 @@ function livePresentation(ctx) {
   const startedWith = startedWithRows(state, labels, localize);
   const goal = redacted ? null : goalOf(views[focus]?.iterative, labels, localize);
   const takeAction = model.actions?.takeAction === true;
+  const materials = materialReading(ctx);
   const cards = cardViews({
+    materials,
     state,
     library,
     rollData: actorRollData(ctx.actor),
@@ -301,6 +320,8 @@ function livePresentation(ctx) {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended }),
     boundary: boundaryOf(ctx, { state, routes, counters, progress, goal }),
     cards,
+    materialJudge: materials?.judge ?? null,
+    usedMaterials: usedAny(state),
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
     counterLabels: visibleCounterLabels(ctx.terms.iterative?.counters, labels),
     routes,
@@ -310,6 +331,7 @@ function livePresentation(ctx) {
       actionRolls: (id) => rolls.get(id) === true,
       outcomes: outcomeNames(ctx.terms.craftingCheck),
       privately: redacted,
+      names: ctx.names,
     }),
     progress,
     goal,
@@ -333,6 +355,8 @@ function recordPresentation(ctx) {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended: true }),
     boundary: null,
     cards: [],
+    materialJudge: null,
+    usedMaterials: usedAny(state),
     nextSession: null,
     counterLabels: {},
     routes: null,
@@ -342,6 +366,7 @@ function recordPresentation(ctx) {
       actionRolls: () => false,
       outcomes: outcomeNames(ctx.system?.craftingCheck),
       privately: ctx.redacted,
+      names: ctx.names,
     }),
     progress: progressOf(ctx, { goal: null, state, ended: true }),
     goal: null,
@@ -379,7 +404,8 @@ function hidingOf({ gm, live, terms, recipe, views }) {
   };
 }
 
-function contextOf({ run, model, actor, viewer, system, recipe, localize, checkLabel, mapResult }) {
+function contextOf(args) {
+  const { run, model, actor, viewer, system, recipe, localize, checkLabel } = args;
   const live = !TERMINAL_STATUSES.has(model?.status);
   const read = readIterativeRun(run, { terminal: !live });
   if (!read) return null;
@@ -391,6 +417,8 @@ function contextOf({ run, model, actor, viewer, system, recipe, localize, checkL
   const vocabulary = live
     ? { counters: terms.iterative?.counters, actions: terms.iterative?.actions }
     : (read.state?.labels ?? {});
+  const mapResult =
+    typeof args.mapResult === 'function' ? args.mapResult : (result) => ({ ...result });
   return {
     ...read,
     ...hiding,
@@ -408,7 +436,9 @@ function contextOf({ run, model, actor, viewer, system, recipe, localize, checkL
     labelsOf: (index) => labelReader(vocabulary, hiding.hiddenOf(index)),
     localize,
     checkLabel,
-    mapResult: typeof mapResult === 'function' ? mapResult : (result) => ({ ...result }),
+    mapResult,
+    materialStock: args.materialStock ?? null,
+    names: materialNames({ mapResult, currencyUnits: args.currencyUnits, localize }),
   };
 }
 
@@ -416,7 +446,9 @@ function contextOf({ run, model, actor, viewer, system, recipe, localize, checkL
  * `{}` for a run that is not iterative, else `{ iterative, derivedStatus, stepLabel }`, spread
  * over the run model. `iterative` holds `redacted`, `supported`, `viewer`, `focusStepIndex`,
  * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith`, `cards`, `nextSession`,
- * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress` and `goal`.
+ * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
+ * `materialJudge` and whether the step `usedMaterials`. `materialStock` and `currencyUnits()`
+ * are what the cards' materials are judged against and named by.
  */
 export function iterativeRunFields(args) {
   const ctx = contextOf(args);

@@ -37,4 +37,14 @@ player-journal-iterative-unsupported
 player-journal-iterative-gm
 player-journal-iterative-redacted
 player-journal-iterative-sessions
+player-journal-iterative-materials
+player-journal-iterative-materials-one-short
+player-journal-iterative-materials-picked
+player-journal-iterative-materials-short
+player-journal-iterative-materials-chip-short
+player-journal-iterative-materials-unavailable
+player-journal-iterative-materials-used
+player-journal-iterative-materials-refused
+player-journal-iterative-materials-busy
+player-journal-iterative-materials-narrow
 player-journal-iterative-narrow

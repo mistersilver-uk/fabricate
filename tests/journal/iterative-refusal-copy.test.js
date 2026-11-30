@@ -287,3 +287,82 @@ describe('the audience', () => {
     }
   });
 });
+
+describe('the material lines (issue 3070)', () => {
+  const option = (id, label, name, currency = false) => ({
+    id,
+    label,
+    name,
+    match: currency ? { type: 'currency', unit: 'gp', amount: 5 } : { type: 'component' },
+  });
+  const MATERIAL_CARD = {
+    ...CARD,
+    actorName: 'Akra',
+    materials: [
+      {
+        id: 'fuel',
+        options: [option('coal', 'Coal ×1', 'Coal'), option('coin', '5 Gold', 'Gold', true)],
+      },
+    ],
+  };
+  const short = (held) => ({
+    success: false,
+    reason: 'material-short',
+    detail: { materialId: 'fuel', held },
+  });
+  const material = (result) => copy(result, { card: MATERIAL_CARD });
+
+  test('material-short reads the card’s needs from what the sources hold', () => {
+    const held = [
+      { optionId: 'coal', held: 0 },
+      { optionId: 'coin', held: 0 },
+    ];
+    assert.equal(
+      material(short(held)),
+      `Needs Coal ×1 or 5 Gold; Akra carries 0 Coal and not enough Gold. ${UNSPENT}`
+    );
+  });
+
+  test('a currency option never reads its held amount, so a jointly short one reads alike', () => {
+    const held = [
+      { optionId: 'coal', held: 0 },
+      { optionId: 'coin', held: 5 },
+    ];
+    assert.match(material(short(held)), /carries 0 Coal and not enough Gold\./);
+  });
+
+  test('a short material the card does not draw, or no held list, reads the mapped line', () => {
+    assert.equal(copy(short([]), { card: CARD }), mapped('material-short'));
+    assert.equal(
+      material({ success: false, reason: 'material-short', detail: { materialId: 'fuel' } }),
+      mapped('material-short')
+    );
+    const unknown = { ...short([{ optionId: 'coin', held: 0 }]) };
+    assert.equal(material(unknown), mapped('material-short'), 'a component with no count');
+  });
+
+  test('a pick of the card’s own option that went short reads "isn’t held any more"', () => {
+    const result = {
+      success: false,
+      reason: 'material-choice-invalid',
+      detail: { materialId: 'fuel', optionId: 'coal' },
+    };
+    assert.equal(material(result), `The material you picked isn’t held any more. ${UNSPENT}`);
+    const stray = { ...result, detail: { materialId: 'flux', optionId: 'coal' } };
+    assert.equal(material(stray), mapped('material-choice-invalid'));
+    const unknown = { ...result, detail: { materialId: 'fuel', optionId: 'peat' } };
+    assert.equal(material(unknown), mapped('material-choice-invalid'), 'an option the card lacks');
+  });
+
+  test('material-unavailable is the setup line, the GM’s fix in the GM’s voice', () => {
+    const result = { success: false, reason: 'material-unavailable', detail: {} };
+    assert.equal(material(result), mapped('material-unavailable'));
+    assert.equal(
+      copy(result, { card: MATERIAL_CARD, audience: 'gm' }),
+      mapped('material-unavailable').replace(
+        'Ask your GM to review it.',
+        'Fix it in the recipe or the system.'
+      )
+    );
+  });
+});

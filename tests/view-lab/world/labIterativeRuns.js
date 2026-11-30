@@ -2,9 +2,13 @@
  * The iterative workbench's lab world (issue 3011): the Ironworks `workpiece` library, its three
  * recipes, the runs each `iterative-*` Journal state persists, and the controller that answers the
  * Journal's commands against them. Everything here is seeded only for a frame that names
- * `iterative: 'workpiece'`, so no existing frame changes.
+ * `iterative: 'workpiece'` or a material state over it (issue 3070), so no existing frame changes.
  */
 import { buildAttemptLibrary } from '../../../src/systems/iterative/attemptLibrary.js';
+import {
+  chooseMaterialOptions,
+  materialUse,
+} from '../../../src/systems/iterative/attemptMaterials.js';
 import { prepareIterativeStepStart } from '../../../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,
@@ -15,12 +19,14 @@ import {
 } from '../../../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../../../src/systems/iterative/iterativeTerms.js';
 import { resolveAttempt } from '../../../src/systems/iterative/resolveAttempt.js';
+import { materialJudge } from '../../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import { cloneJson } from '../../../src/utils/scalars.js';
 import { scriptedRollDie } from '../../helpers/scriptedRollDie.js';
 
 import { stockComponent } from './labActors.js';
 import { component, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
+import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 
 const NOW = 1_209_600;
 const HOUR = 3600;
@@ -256,10 +262,28 @@ const WORKPIECE_SYSTEM = Object.freeze({
 });
 const PROBE_RECIPE_ID = 'iw-r-spear';
 
+/**
+ * What the crafter carries of each held component, exactly: another system's stack of the same
+ * name (Smithing's Coal) would resolve to it by the name fallback, so it is set aside first.
+ */
+function stockHoldings(content, actors, holdings) {
+  const ids = Object.keys(holdings);
+  const names = new Set(
+    content.components.filter((entry) => ids.includes(entry.id)).map((entry) => entry.name)
+  );
+  for (const actor of ids.length > 0 ? actors : []) {
+    actor.items = actor.items.filter((item) => !names.has(item?.name));
+  }
+  for (const [componentId, quantity] of Object.entries(holdings)) {
+    if (quantity > 0) stockComponent(content, actors, componentId, quantity);
+  }
+}
+
 /** The world's per-state edits that need more than the library: who knows what, and cancel refunds. */
 export function seedWorkpieceJourney(content, actors, iterative, journalCaseState) {
-  if (iterative !== 'workpiece') return;
+  if (!isWorkpieceState(iterative)) return;
   stockComponent(content, actors, 'iw-iron-bar', 6);
+  stockHoldings(content, actors, LAB_MATERIAL_STATES[iterative]?.holdings ?? {});
   const system = content.systems.find((entry) => entry.id === IRONWORKS);
   if (journalCaseState === 'iterative-redacted') {
     // The veiled recipe stays unlearned, so the player is shown a protected run of it.
@@ -423,6 +447,10 @@ const doneRecord = (recipeJson, index, state) =>
     },
   });
 
+/** The seeded Ironworks, whose library a begun workpiece's terms take, else the workpiece one. */
+const seededSystem = (context) =>
+  context.systems?.find((entry) => entry?.id === IRONWORKS) ?? WORKPIECE_SYSTEM;
+
 function workpieceRun(context, id, recipeId, steps, extra = {}) {
   const recipeJson = WORKPIECE_RECIPE_BY_ID.get(recipeId);
   return {
@@ -444,7 +472,7 @@ function workpieceRun(context, id, recipeId, steps, extra = {}) {
     termsSnapshot: {
       recipe: cloneJson(recipeJson),
       craftingCheck: { enabled: true, routed: cloneJson(WORKPIECE_CHECK) },
-      ...iterativeTermsEntry(recipeJson, WORKPIECE_SYSTEM),
+      ...iterativeTermsEntry(recipeJson, seededSystem(context)),
     },
     ...extra,
   };
@@ -582,6 +610,7 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
       'refusal-cost-unaffordable',
       'refusal-action-unavailable',
       'refusal-unknown-counter',
+      'refusal-material-short',
       'step-done',
     ].map((suffix) => [
       `iterative-${suffix}`,
@@ -778,11 +807,22 @@ function settleTerminal({ container, run, stepIndex, terminal, now }) {
   finishRun({ container, run, status: succeeded ? 'succeeded' : 'failed', now });
 }
 
+/** What the crafter carries toward each component: its stacks `stockComponent` seeded. */
+const LAB_BASIS = Object.freeze({ componentIds: null, unitIds: null, currencyEnabled: false });
+const stockOf = (actor) => ({
+  held: (componentId) =>
+    (actor?.items ?? [])
+      .filter((item) => String(item?.id).startsWith(`item-${componentId}-`))
+      .reduce((total, item) => total + (Number(item.system?.quantity) || 0), 0),
+  affords: () => false,
+});
+
 /**
  * One Iterative Attempt: `resolveAttempt` plus `appendAttemptEntry` on the current step, with a
- * scripted die and check, exactly as the authority persists it.
+ * scripted die and check, exactly as the authority persists it. Its materials are the
+ * `materialChoices`, else the first option the `actor` covers; nothing leaves the actor.
  */
-export function applyAttempt({ container, run, actionId, attemptId, check, now }) {
+export function applyAttempt({ container, run, actionId, attemptId, check, now, ...material }) {
   const stepIndex = Number(run.currentStepIndex) || 0;
   const read = readIterativeStepState(run.steps[stepIndex]?.iterative);
   if (!read?.supported) return refusal('version-unsupported');
@@ -799,7 +839,11 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now }
     rollDie: scriptedRollDie([], { fill: 1 }).rollDie,
   });
   if (!resolved.ok) return refusal(resolved.reason, resolved.detail);
-  const next = appendAttemptEntry(resolved.next, resolved.entry, attemptId);
+  const judge = materialJudge(stockOf(material.actor), LAB_BASIS);
+  const picked = chooseMaterialOptions(chosen, material.materialChoices, judge);
+  if (!picked.ok) return refusal(picked.reason, picked.detail);
+  const entry = { ...resolved.entry, used: materialUse(picked.picks) };
+  const next = appendAttemptEntry(resolved.next, entry, attemptId);
   recordAttemptOnRun(run, stepIndex, next, { checked: resolved.entry.check !== null });
   if (resolved.terminal) {
     settleTerminal({ container, run, stepIndex, terminal: resolved.terminal, now });
@@ -815,7 +859,7 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now }
   };
 }
 
-function takeAction({ state, command, container, run, now, persist }) {
+function takeAction({ state, command, container, run, now, actor, persist }) {
   if (Number(command.expectedRevision) !== Number(run.runRevision ?? 0)) {
     return refusal('stale-run');
   }
@@ -826,6 +870,8 @@ function takeAction({ state, command, container, run, now, persist }) {
     actionId: command.payload?.actionId,
     attemptId: command.payload?.attemptId,
     check: scriptedCheck(state),
+    materialChoices: command.payload?.materialChoices,
+    actor,
   });
   if (result.success) persist();
   return result;
@@ -862,6 +908,15 @@ const TAKE_ACTION_REPLIES = Object.freeze({
   'iterative-refusal-action-unavailable': () =>
     refusal('action-unavailable', { actionId: 'hammer' }),
   'iterative-refusal-unknown-counter': () => refusal('unknown-counter', { counterId: 'finish' }),
+  // Refused under the claim: another window used the fuel the card counted.
+  'iterative-refusal-material-short': () =>
+    refusal('material-short', {
+      materialId: 'fuel',
+      held: [
+        { optionId: 'coal', held: 0 },
+        { optionId: 'charcoal', held: 1 },
+      ],
+    }),
 });
 
 /** The one other-window attempt `iterative-stale` leaves behind: a Stoke the pressed card never saw. */
@@ -910,7 +965,7 @@ export function iterativeFixtureCommand({ state, command, container, run, now, a
       return refusal('stale-run');
     }
     const canned = TAKE_ACTION_REPLIES[state];
-    return canned ? canned() : takeAction({ state, command, container, run, now, persist });
+    return canned ? canned() : takeAction({ state, command, container, run, now, actor, persist });
   }
   if (command.action === 'beginStep') {
     if (state === 'iterative-starting') return NEVER();

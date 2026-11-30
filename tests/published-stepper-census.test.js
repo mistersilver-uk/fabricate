@@ -81,6 +81,8 @@ const BARE_INPUT_ANCESTORS = new Set([
   'fabricate-search',
   'fabricate-slider',
   'form-group',
+  // ListRow's unpublished `asideControls` (issue 3070): no published seam writes it.
+  'is-aside-controls',
   'manager-checks-trigger-step-operand',
   'manager-checks-trigger-value',
   'manager-component-entry-alias-field',

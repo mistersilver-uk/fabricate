@@ -145,7 +145,10 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   workpiece: () => structuredClone(WORKPIECE_LIBRARY),
   // Issue 3070: the workpiece library whose actions use up materials (see labIterativeMaterials.js).
   ...Object.fromEntries(
-    Object.entries(LAB_MATERIAL_STATES).map(([id, state]) => [id, state.library])
+    Object.entries(LAB_MATERIAL_STATES).map(([id, state]) => [
+      id,
+      () => state.library(WORKPIECE_LIBRARY),
+    ])
   ),
   // Enough actions that the ten-row page breaks, so page two and the page size are reachable.
   paged: (library) => ({

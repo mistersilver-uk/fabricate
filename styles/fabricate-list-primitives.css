@@ -698,6 +698,20 @@
   min-width: 0;
 }
 
+/* `asideControls` (issue 3070): the aside is no stacking context of its own, so its controls, and the whole box of a `radiogroup`, rise above the overlay and take their own clicks; a click between two radios presses neither, while its chips and text still open the row. */
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside {
+  z-index: auto;
+}
+
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside button,
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside input,
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside a[href],
+.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside [role='radiogroup'] {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
 /* An untruncated name takes its text's width, so its badges follow it and wrap beneath a name that fills the line. */
 .fabricate-list-row:not(.is-truncated) .fabricate-list-row-head > .fabricate-list-row-name {
   flex: 0 1 auto;

@@ -9,10 +9,13 @@ import {
   namesCheckFact,
   stateFacts,
 } from '../../../systems/iterative/attemptLibrary.js';
+import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
 import { evaluateCounterRule, iterativeNumber } from '../../../systems/iterative/counterRule.js';
 import { preflightAttempt, stepOf } from '../../../systems/iterative/preflightAttempt.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
+import { materialNeeds, namedMaterials } from './iterativeMaterials.js';
+import { materialVerdict } from './iterativeMaterialStock.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 
 const K = Object.freeze({
@@ -20,6 +23,8 @@ const K = Object.freeze({
   needs: 'FABRICATE.App.Journal.Iterative.Card.Needs',
   needsHidden: 'FABRICATE.App.Journal.Iterative.Card.NeedsHidden',
   setup: 'FABRICATE.App.Journal.Iterative.Card.Setup',
+  materials: 'FABRICATE.App.Journal.Iterative.Card.Materials',
+  materialsHidden: 'FABRICATE.App.Journal.Iterative.Card.MaterialsHidden',
   short: 'FABRICATE.App.Journal.Iterative.Card.Short',
   shortHidden: 'FABRICATE.App.Journal.Iterative.Card.ShortHidden',
   rolls: 'FABRICATE.App.Journal.Iterative.Card.Rolls',
@@ -163,8 +168,38 @@ function shortNote(detail, { labels, localize }) {
   return localize(K.short, { amount: detail.amount, counter, value: detail.value });
 }
 
+/**
+ * What the card reads of its materials: the named ones it draws (none for a redacted run) and the
+ * authority's refusal with nothing picked, or `null` while every material is covered or no stock
+ * is read (the recipe Preview).
+ */
+function materialsOfCard(action, { materials: read, localize }) {
+  if (!read || materialsOf(action).length === 0) return { named: [], refusal: null };
+  const verdict = materialVerdict(action, read.judge);
+  const named = namedMaterials(action, read.names, localize);
+  return { named: read.redacted ? [] : named, all: named, refusal: verdict.ok ? null : verdict };
+}
+
+/** "Needs Coal ×1 or Charcoal ×2; Akra carries 0 Coal and 1 Charcoal", or the redacted line. */
+function materialsNote(materials, context) {
+  const { localize, materials: read } = context;
+  const { detail } = materials.refusal;
+  const material = materials.all.find((entry) => entry.id === detail.materialId);
+  const held = new Map(arrayOrEmpty(detail.held).map((entry) => [entry.optionId, entry.held]));
+  const needs =
+    !read.redacted && material
+      ? materialNeeds(material, {
+          heldOf: (optionId) => held.get(optionId),
+          actor: read.actor,
+          key: K.materials,
+          localize,
+        })
+      : null;
+  return needs ?? localize(K.materialsHidden, { actor: read.actor });
+}
+
 /** The card's note code, its words and their ink, the first of the card's rules that applies. */
-function noteOf({ action, preflight, hazards, context }) {
+function noteOf({ action, preflight, hazards, materials, context }) {
   const { localize } = context;
   if (context.ended) return { note: 'ended', text: localize(K.ended), tone: 'muted' };
   if (context.waiting) return { note: 'waiting', text: null, tone: 'muted' };
@@ -178,6 +213,10 @@ function noteOf({ action, preflight, hazards, context }) {
     return { note: 'cost', text: shortNote(preflight.detail, context), tone: 'danger' };
   }
   if (!preflight.ok) return { note: 'setup', text: localize(K.setup), tone: 'muted' };
+  if (materials.refusal?.reason === 'material-short') {
+    return { note: 'materials', text: materialsNote(materials, context), tone: 'danger' };
+  }
+  if (materials.refusal) return { note: 'setup', text: localize(K.setup), tone: 'muted' };
   const hazard = hazardNote(hazards, context);
   if (hazard) return { note: 'hazard', text: hazard, tone: 'danger' };
   if (action.check !== 'roll') return { note: 'none', text: localize(K.noCheck), tone: 'muted' };
@@ -215,15 +254,17 @@ function cardOf(action, context) {
   const setupFault = !preflight.ok && SETUP_REASONS.has(preflight.reason);
   const { chips, hiddenCost } = costChips({ action, context, setupFault });
   const hazards = setupFault ? [] : hazardsOf(action, context);
-  const note = noteOf({ action, preflight, hazards, context });
+  const materials = setupFault ? { named: [], refusal: null } : materialsOfCard(action, context);
+  const note = noteOf({ action, preflight, hazards, materials, context });
+  const refusal = preflight.ok ? materials.refusal : preflight;
   return {
     actionId: action.id,
     name: action.label ?? action.id,
     icon: action.icon ?? '',
     description: action.description ?? '',
     check: action.check === 'roll',
-    enabled: context.takeAction && preflight.ok,
-    reason: preflight.ok ? null : preflight.reason,
+    enabled: context.takeAction && !refusal,
+    reason: refusal?.reason ?? null,
     note: note.note,
     noteText: note.text,
     noteTone: note.tone,
@@ -232,7 +273,14 @@ function cardOf(action, context) {
     ...(note.note === 'waiting' && { availableAt: context.availableAt }),
     costs: chips,
     hazards: hazards.map(({ rule, ...chip }) => chip),
-    noCost: !setupFault && chips.length === 0 && hazards.length === 0 && !hiddenCost,
+    materials: materials.named,
+    actorName: context.materials?.actor ?? '',
+    noCost:
+      !setupFault &&
+      chips.length === 0 &&
+      hazards.length === 0 &&
+      !hiddenCost &&
+      materialsOf(action).length === 0,
     ...refusalFacts(action, context),
   };
 }
@@ -240,7 +288,8 @@ function cardOf(action, context) {
 /**
  * The cards of the described step. `context` holds its `state`, `library`, `rollData`, the
  * viewer's `labels`, `takeAction`, and whether the step has `ended` or is `waiting` until
- * `availableAt`.
+ * `availableAt`. `materials`, when given, judges the action's materials: its `judge`, the viewer's
+ * `names`, the crafting `actor`'s name and whether the run is `redacted`.
  */
 export function cardViews(context) {
   if (!context.state) return [];

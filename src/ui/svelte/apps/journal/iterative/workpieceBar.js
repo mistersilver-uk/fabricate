@@ -1,7 +1,8 @@
 /**
  * The run controls of an iterative run (issue 3011, D-6): no primary and no pause, because the
  * step is worked card by card; "Start step N" at a boundary; and a cancel whose prompt says, by
- * the refund setting and the step count, what stopping returns.
+ * the refund setting and the step count, what stopping returns, and with refunds on that the
+ * materials the step already used up stay spent.
  */
 const K = Object.freeze({
   begin: 'FABRICATE.App.Journal.Iterative.Begin.Label',
@@ -13,16 +14,24 @@ const K = Object.freeze({
   stopPiece: 'FABRICATE.App.Journal.Iterative.Cancel.StopPiece',
   stopStepRefund: 'FABRICATE.App.Journal.Iterative.Cancel.StopStepRefund',
   stopPieceRefund: 'FABRICATE.App.Journal.Iterative.Cancel.StopPieceRefund',
+  materialsStaySpent: 'FABRICATE.App.Journal.Iterative.Cancel.MaterialsStaySpent',
 });
 
-/** The cancel prompt: refunds on unless the run says off, the current step named on a multi-step run. */
-function cancelPrompt(run, localize) {
-  const refund = run.refundOnCancel !== false;
+/** What stopping returns: the current step on a multi-step run, else the piece, by the refund setting. */
+function stopLine(run, refund, localize) {
   const index = (run.iterative.boundary?.nextStepIndex ?? run.iterative.focusStepIndex ?? 0) + 1;
   if ((run.steps?.length ?? 0) > 1) {
     return localize(refund ? K.stopStepRefund : K.stopStep, { index });
   }
   return localize(refund ? K.stopPieceRefund : K.stopPiece);
+}
+
+/** The cancel prompt: refunds on unless the run says off, and materials never refunded (D12). */
+function cancelPrompt(run, localize) {
+  const refund = run.refundOnCancel !== false;
+  const line = stopLine(run, refund, localize);
+  if (!refund || run.iterative.usedMaterials !== true) return line;
+  return `${line} ${localize(K.materialsStaySpent)}`;
 }
 
 /**

@@ -3,6 +3,7 @@
  * danger reading on its own ground and on the chosen face, clear 4.5:1 in all seven themes.
  * Issue 2366: an open tile's empty ring clears the 3:1 non-text floor on the tile in all seven.
  * Issue 2345: the 4px band a keyed pressed tile draws is the accent and clears 3:1 on the grounds a tile sits on.
+ * Issue 3070: a refused short candidate keeps that reading at full opacity.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -46,6 +47,17 @@ test("a short candidate's reading clears 4.5:1 on its own ground and once chosen
   assert.deepEqual(shortfalls(ink, [ground]), []);
   const chosen = declared(LIST, '.fab-choice-option.is-selected', 'background');
   assert.deepEqual(shortfalls(ink, [chosen, ground]), []);
+});
+
+test('a refused short candidate dims only its chip and name, so its reading keeps full opacity', () => {
+  const dimmed = rulesIn(corpus[LIST]).flatMap((rule) =>
+    propertiesOf(rule).has('opacity') ? rule.selector.split(',').map((part) => part.trim()) : []
+  );
+  assert.ok(dimmed.includes('.fab-choice-option:disabled:not(.is-short)'), 'a refusal dims whole');
+  assert.ok(
+    !dimmed.includes('.fab-choice-option:disabled'),
+    'a short candidate is never dimmed whole'
+  );
 });
 
 test("an open tile's empty ring is inked --fab-accent-text and clears 3:1 on the tile", () => {

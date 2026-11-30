@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
-<!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), read from
-     its projected session row, so no counter hidden from this viewer is named. A Notice's evidence. -->
+<!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), and last
+     what it used up when it used any (issue 3070), read from its projected session row, so no
+     counter hidden from this viewer is named. A Notice's evidence. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
@@ -12,14 +13,17 @@
     paid: 'FABRICATE.App.Journal.Iterative.Ledger.Paid',
     changed: 'FABRICATE.App.Journal.Iterative.Ledger.Changed',
     nothing: 'FABRICATE.App.Journal.Iterative.Ledger.Nothing',
+    used: 'FABRICATE.App.Journal.Iterative.Ledger.Used',
   });
+
+  const byCounter = (chip) => chip.counterId;
 
   let { row } = $props();
 </script>
 
-{#snippet chips(list, tone)}
-  <span class="workpiece-ledger-chips">
-    {#each list ?? [] as chip (chip.counterId)}<Chip density="row" {tone} mono>{chip.label}</Chip>
+{#snippet chips(list, tone, key = byCounter, hook = undefined)}
+  <span class="workpiece-ledger-chips" data-iterative-ledger-used={hook}>
+    {#each list ?? [] as chip (key(chip))}<Chip density="row" {tone} mono>{chip.label}</Chip>
     {:else}<Chip density="row" tone="info" mono>{localize(K.nothing)}</Chip>{/each}
   </span>
 {/snippet}
@@ -34,6 +38,11 @@
   <JournalFactRow keyed prose icon={null} label={localize(K.changed)}>
     {@render chips(row?.changed, 'positive')}
   </JournalFactRow>
+  {#if row?.used?.length > 0}
+    <JournalFactRow keyed prose icon={null} label={localize(K.used)}>
+      {@render chips(row.used, '', (chip) => chip.materialId, '')}
+    </JournalFactRow>
+  {/if}
 </div>
 
 <style>

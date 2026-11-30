@@ -2,11 +2,13 @@
 <!-- The Workpiece view (issue 3011, D-5): an active iterative run's per-step progress, its step
      browser, the viewed step's card (the live workpiece, or a frozen past or future step) and its
      Sessions. Browsing is this view's own and never changes the step being worked. After a press
-     settles, focus goes where `journal.iterative.focusTarget` names. -->
+     settles, focus goes where `journal.iterative.focusTarget` names. Each card's materials read
+     the player's picks, which `journal.iterative.chooseMaterial` records (issue 3070). -->
 <script>
   import { tick, untrack } from 'svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { withRollPromptOrigin } from '../../../util/rollPromptOrigin.js';
+  import { materialViews } from '../../../../presenters/iterative/iterativeMaterials.js';
   import RunProgress from '../../../components/RunProgress.svelte';
   import StageCard from '../../../components/StageCard.svelte';
   import StageNav from '../../../components/StageNav.svelte';
@@ -58,13 +60,35 @@
     return card.enabled && !anyBusy ? 'ready' : 'disabled';
   }
 
+  function materialsOf(card) {
+    return materialViews({
+      card,
+      judge: iterative.materialJudge,
+      picks: journal?.iterative?.materialPicks?.(run, card.actionId) ?? {},
+      disabled: cardState(card) !== 'ready',
+      localize,
+    });
+  }
+
+  function chooseMaterial(actionId, materialId, optionId) {
+    journal?.iterative?.chooseMaterial?.(run, actionId, materialId, optionId);
+  }
+
   function press(actionId, event) {
     return withRollPromptOrigin(event, () => journal?.iterative?.takeAction?.(run, actionId));
   }
 </script>
 
 {#snippet live()}
-  <WorkpieceStep {iterative} {saving} {services} {cardState} onPress={press} />
+  <WorkpieceStep
+    {iterative}
+    {saving}
+    {services}
+    {cardState}
+    {materialsOf}
+    onPress={press}
+    onChooseMaterial={chooseMaterial}
+  />
 {/snippet}
 
 <div class="journal-workpiece" bind:this={root}>

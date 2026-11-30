@@ -1213,6 +1213,7 @@ export async function buildLabWorld({
       environments: content.environments,
       tasks: content.gatheringConfig.tasks,
       journalCaseState,
+      systems: content.systems,
     });
     installLabRunStates(journalActor, runContainers);
     if (journalCaseState) {

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
+import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
 import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
@@ -1256,6 +1257,160 @@ describe('the focus after a reply', () => {
     assert.equal(first.actionId, 'stoke');
     await world.press('hammer');
     assert.equal(world.journal.iterative.settled.serial, first.serial + 1);
+  });
+});
+
+describe('the material choices a press sends (issue 3070)', () => {
+  const option = (id, componentId, quantity) => ({
+    id,
+    match: { type: 'component', componentId },
+    quantity,
+    needed: quantity,
+    name: componentId,
+    label: `${componentId} ×${quantity}`,
+  });
+  const FUEL = {
+    id: 'fuel',
+    options: [option('coal', 'coal', 1), option('charcoal', 'charcoal', 2)],
+  };
+  const BED = { id: 'bed', options: [option('charcoal', 'charcoal', 1)] };
+  const judge = materialJudge(
+    { held: (id) => ({ coal: 2, charcoal: 3 })[id] ?? 0, affords: () => false },
+    { componentIds: null, unitIds: null, currencyEnabled: false }
+  );
+  const materialRun = ({ step = 0, ...extra } = {}) => {
+    const run = iterativeRun({
+      cards: [card('stoke', { materials: [FUEL, BED] }), card('hammer')],
+      ...extra,
+    });
+    run.iterative.materialJudge = judge;
+    run.iterative.focusStepIndex = step;
+    return run;
+  };
+  const sent = (world, index = -1) => world.calls.command.at(index).payload.materialChoices;
+  const choose = (world, optionId = 'charcoal') =>
+    world.journal.iterative.chooseMaterial(world.run(), 'stoke', 'fuel', optionId);
+  const reload = async (world, run) => {
+    world.set(run);
+    await world.journal.load(true);
+    flushSync();
+  };
+
+  test('every material is sent as the card shows it: the first covered option by default', async () => {
+    const world = await setup({ runs: [materialRun()], replies: [commit(), commit()] });
+    await world.press('stoke');
+    assert.deepEqual(sent(world), [
+      { materialId: 'fuel', optionId: 'coal' },
+      { materialId: 'bed', optionId: 'charcoal' },
+    ]);
+    await world.press('hammer');
+    assert.ok(!('materialChoices' in world.calls.command[1].payload), 'none for a card with none');
+  });
+
+  test('a pick is what the press sends, and it holds across a reload of the same step', async () => {
+    const world = await setup({ runs: [materialRun()], replies: [commit()] });
+    choose(world);
+    await reload(world, materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+    await world.press('stoke');
+    assert.deepEqual(sent(world)[0], { materialId: 'fuel', optionId: 'charcoal' });
+  });
+
+  test('a step change forgets the run’s picks', async () => {
+    const world = await setup({ runs: [materialRun()], replies: [commit()] });
+    choose(world);
+    await reload(world, materialRun({ step: 1 }));
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {});
+    await world.press('stoke');
+    assert.deepEqual(sent(world)[0], { materialId: 'fuel', optionId: 'coal' });
+  });
+
+  test('a run that leaves the list, or a change of selected run, forgets its picks', async () => {
+    const other = materialRun({ id: 'run-2' });
+    const world = await setup({ runs: [materialRun(), other] });
+    choose(world);
+    world.journal.select(other);
+    world.journal.select(materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {});
+    choose(world);
+    await reload(world, other);
+    assert.deepEqual(world.journal.iterative.materialPicks(materialRun(), 'stoke'), {});
+  });
+
+  test('a pick leaves every other pick, on its card or another, as it was', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    const pick = (actionId, materialId, optionId) =>
+      world.journal.iterative.chooseMaterial(world.run(), actionId, materialId, optionId);
+    const picks = (actionId) => world.journal.iterative.materialPicks(world.run(), actionId);
+    pick('stoke', 'fuel', 'charcoal');
+    pick('stoke', 'bed', 'charcoal');
+    pick('hammer', 'flux', 'salt');
+    assert.deepEqual(picks('stoke'), { fuel: 'charcoal', bed: 'charcoal' });
+    assert.deepEqual(picks('hammer'), { flux: 'salt' });
+    assert.deepEqual(world.journal.iterative.materialPicks({ id: 'run-2' }, 'stoke'), {});
+  });
+
+  test('selecting the run already selected keeps its picks', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    world.journal.select(materialRun());
+    choose(world);
+    world.journal.select(materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+  });
+
+  test('a pick on the run selected by default survives a click on that run', async () => {
+    const world = await setup({ runs: [materialRun()] });
+    choose(world);
+    world.journal.select(materialRun());
+    assert.deepEqual(world.journal.iterative.materialPicks(world.run(), 'stoke'), {
+      fuel: 'charcoal',
+    });
+  });
+
+  test('a material-short refusal reads the pressed card’s needs and what the crafter holds', async () => {
+    const stoke = card('stoke', {
+      materials: [FUEL],
+      actorName: 'Akra',
+      name: 'Stoke the forge',
+    });
+    const refusal = {
+      success: false,
+      reason: 'material-short',
+      detail: {
+        materialId: 'fuel',
+        held: [
+          { optionId: 'coal', held: 0 },
+          { optionId: 'charcoal', held: 1 },
+        ],
+      },
+    };
+    const world = await setup({
+      runs: [iterativeRun({ cards: [stoke] })],
+      replies: [refusal],
+    });
+    world.run().iterative.materialJudge = judge;
+    await world.press('stoke');
+    assert.equal(world.notice().kind, 'refusal');
+    assert.equal(
+      world.notice().detail,
+      'Needs coal ×1 or charcoal ×2; Akra carries 0 coal and 1 charcoal. Nothing was spent and the session wasn’t counted.'
+    );
+  });
+
+  test('a resend after an ambiguous reply carries the first press’s choices', async () => {
+    const timeout = { success: false, reason: 'command-timeout' };
+    const world = await setup({ runs: [materialRun()], replies: [timeout, commit()] });
+    await world.press('stoke');
+    choose(world);
+    await world.press('stoke');
+    const [first, second] = world.calls.command;
+    assert.equal(second.payload.attemptId, first.payload.attemptId);
+    assert.deepEqual(second.payload.materialChoices, first.payload.materialChoices);
+    assert.deepEqual(sent(world)[0], { materialId: 'fuel', optionId: 'coal' });
   });
 });
 

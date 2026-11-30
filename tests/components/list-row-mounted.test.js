@@ -694,3 +694,49 @@ describe('ListRow inset and detailAlign (issue 2321)', () => {
     }
   });
 });
+
+describe('ListRow asideControls (issue 3070)', () => {
+  before(harness.setup);
+  after(harness.teardown);
+  afterEach(harness.remount);
+
+  const ASIDE = '.fabricate-list-row.is-aside-controls > .fabricate-list-row-aside';
+  const layer = (rule) => Number(rule.get('z-index'));
+
+  it('lifts the aside’s controls and a radiogroup’s whole box above the overlay, and leaves the rest beneath', () => {
+    const overlay = declarationsFor('.fabricate-list-row > button.fabricate-list-row-open::after');
+    const aside = declarationsFor(ASIDE);
+    const controls = declarationsFor(`${ASIDE} button`);
+    assert.equal(aside.get('z-index'), 'auto', 'the aside is no stacking context of its own');
+    assert.equal(controls.get('position'), 'relative');
+    assert.ok(layer(controls) > layer(overlay), 'a radio in the aside takes its own click');
+    for (const control of ['input', 'a[href]', "[role='radiogroup']"]) {
+      assert.deepEqual(declarationsFor(`${ASIDE} ${control}`), controls, control);
+    }
+    assert.equal(controls.get('pointer-events'), 'auto');
+    const chips = declarationsFor('.fabricate-list-row > .fabricate-list-row-aside');
+    assert.ok(layer(chips) < layer(overlay), 'without the prop the aside lies beneath the overlay');
+  });
+
+  it('writes is-aside-controls only when asked and an aside is drawn', async () => {
+    const lifted = await harness.mount(fullRow({ onOpen: () => {}, asideControls: true }));
+    assert.ok(lifted.querySelector('.fabricate-list-row').classList.contains('is-aside-controls'));
+    harness.remount();
+    const bare = await harness.mount(
+      fullRow({ onOpen: () => {}, asideControls: true, aside: null })
+    );
+    assert.ok(!bare.querySelector('.fabricate-list-row').classList.contains('is-aside-controls'));
+  });
+
+  it('draws the same markup with the prop absent as with it false', async () => {
+    const absent = await harness.mount(fullRow({ onOpen: () => {} }));
+    const html = absent.querySelector('.fabricate-list-row').outerHTML.replaceAll(/\bc\d+-/g, '');
+    harness.remount();
+    const off = await harness.mount(fullRow({ onOpen: () => {}, asideControls: false }));
+    assert.equal(
+      off.querySelector('.fabricate-list-row').outerHTML.replaceAll(/\bc\d+-/g, ''),
+      html
+    );
+    assert.ok(!html.includes('is-aside-controls'));
+  });
+});

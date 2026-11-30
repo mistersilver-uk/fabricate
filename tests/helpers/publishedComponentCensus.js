@@ -85,6 +85,8 @@ export const BARE_BUTTON_ANCESTORS = new Set([
   'dialog-buttons',
   'manager-selected-tag-pill',
   'fabricate-pagination',
+  // ListRow's unpublished `asideControls` (issue 3070): no published seam writes it.
+  'is-aside-controls',
 ]);
 
 export const classesOf = (compound) =>
