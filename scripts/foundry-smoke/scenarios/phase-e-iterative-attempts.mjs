@@ -3,9 +3,11 @@
  * then taken three times through `game.fabricate.takeCraftingAction` from a second client joined
  * as the crafter's owning player, one attempt rolling its check. An observer's call is answered
  * with the "needs owner" message, and the player then reads the counters the GM wrote, the Journal
- * listing's workpiece at the GM's revision, and a stale press refused. Asserted in every profile
- * through `page.evaluate` alone; screenshot profiles also capture the player's workpiece in the
- * Journal and in Crafting (issue 3046).
+ * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
+ * the crafter's one Coal under the player's material choice, and a second is refused
+ * `material-short` with nothing written (issue 3070). Asserted in every profile through
+ * `page.evaluate` alone; screenshot profiles also capture the player's workpiece in the Journal
+ * and in Crafting (issue 3046).
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
@@ -27,11 +29,14 @@ import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 const FORGE = Object.freeze({
   name: 'Smoke Iterative Forge',
   ingotName: 'Smoke Iterative Ingot',
+  coalName: 'Smoke Iterative Coal',
   recipeName: 'Smoke iterative blade',
 });
 const PLAYER = 'Fabricate Gatherer';
 const OBSERVER = 'Fabricate Observer';
 const ATTEMPTS = Object.freeze(['stoke', 'hammer', 'stoke']);
+/** The unchecked action whose one material, Fuel, uses up the crafter's one Coal. */
+const FEED = Object.freeze({ actionId: 'feed', materialId: 'fuel', optionId: 'coal' });
 
 async function runStep(ctx, step, body) {
   try {
@@ -44,10 +49,14 @@ async function runStep(ctx, step, body) {
   }
 }
 
-/** An iterative forge, its one-step recipe consuming one ingot, and one ingot on the crafter. */
+/**
+ * An iterative forge, its one-step recipe consuming one ingot, and one ingot on the crafter. Its
+ * library is the shared one plus `feed`, whose one material uses up one Coal, a component of the
+ * system held once by the crafter, so the shared fixture and the D0 studio never see it.
+ */
 async function seedForge(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, forge, library, recipeBlock, routed }) => {
+    async ({ crafterId, forge, library, feedIds, recipeBlock, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
       const rm = game.fabricate.getRecipeManager();
       const types = [...(game.documentTypes?.Item ?? [])];
@@ -55,8 +64,34 @@ async function seedForge(page, crafterId) {
       const [ingot] = await Item.createDocuments([
         { name: forge.ingotName, type, img: 'icons/commodities/metal/ingot-iron.webp' },
       ]);
+      const [coal] = await Item.createDocuments([
+        { name: forge.coalName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+      ]);
       const system = await csm.createSystem({ name: forge.name, description: 'Iterative smoke.' });
       const ingotId = (await csm.addItemFromUuid(system.id, ingot.uuid)).item.id;
+      const coalComponentId = (await csm.addItemFromUuid(system.id, coal.uuid)).item.id;
+      const feed = {
+        id: feedIds.actionId,
+        label: feedIds.actionId,
+        categories: [],
+        usesSession: true,
+        availability: { combine: 'all', rules: [] },
+        costs: [],
+        check: 'none',
+        effects: [],
+        materials: [
+          {
+            id: feedIds.materialId,
+            options: [
+              {
+                id: feedIds.optionId,
+                quantity: 1,
+                match: { type: 'component', componentId: coalComponentId },
+              },
+            ],
+          },
+        ],
+      };
       const created = await csm.getSystem(system.id);
       await csm.updateSystem(system.id, {
         resolutionMode: 'iterative',
@@ -64,7 +99,7 @@ async function seedForge(page, crafterId) {
         visibilityMode: 'global',
         features: { ...created.features, chatOutput: true, multiStepRecipes: false },
         craftingCheck: { ...created.craftingCheck, routed },
-        iterative: library,
+        iterative: { ...library, actions: [...library.actions, feed] },
       });
       const recipe = await rm.createRecipe({
         name: forge.recipeName,
@@ -91,15 +126,22 @@ async function seedForge(page, crafterId) {
         iterative: recipeBlock,
       });
       const crafter = game.actors.get(crafterId);
-      await crafter.createEmbeddedDocuments('Item', [
+      const [, heldCoal] = await crafter.createEmbeddedDocuments('Item', [
         { name: ingot.name, type, img: ingot.img, flags: { core: { sourceId: ingot.uuid } } },
+        { name: coal.name, type, img: coal.img, flags: { core: { sourceId: coal.uuid } } },
       ]);
-      return { systemId: system.id, recipeId: recipe.id, itemIds: [ingot.id] };
+      return {
+        systemId: system.id,
+        recipeId: recipe.id,
+        itemIds: [ingot.id, coal.id],
+        coalItemId: heldCoal.id,
+      };
     },
     {
       crafterId,
       forge: FORGE,
       library: ITERATIVE_SMOKE_LIBRARY,
+      feedIds: FEED,
       recipeBlock: ITERATIVE_SMOKE_RECIPE,
       routed: ROUTED_D20_CHECK,
     }
@@ -141,9 +183,12 @@ async function joinAs(page, userLabel) {
  * One `takeCraftingAction` from `clientPage`, answering the reply's facts and the chat messages
  * it added: `posted`, and the last message's roll count and whether this client's user wrote it.
  */
-async function takeFrom(clientPage, { crafterId, runId, actionId, attemptId, expectedRevision }) {
+async function takeFrom(
+  clientPage,
+  { crafterId, runId, actionId, attemptId, expectedRevision, materialChoices }
+) {
   return await clientPage.evaluate(
-    async ({ crafterId, runId, actionId, attemptId, expectedRevision }) => {
+    async ({ crafterId, runId, actionId, attemptId, expectedRevision, materialChoices }) => {
       const before = game.messages.size;
       const reply = await game.fabricate.takeCraftingAction({
         actorId: crafterId,
@@ -151,6 +196,7 @@ async function takeFrom(clientPage, { crafterId, runId, actionId, attemptId, exp
         actionId,
         attemptId,
         expectedRevision,
+        materialChoices,
         interactive: false,
       });
       const last = game.messages.contents.at(-1);
@@ -166,7 +212,7 @@ async function takeFrom(clientPage, { crafterId, runId, actionId, attemptId, exp
         needsOwner: game.i18n.localize('FABRICATE.App.Journal.Actions.NeedsOwner'),
       };
     },
-    { crafterId, runId, actionId, attemptId, expectedRevision }
+    { crafterId, runId, actionId, attemptId, expectedRevision, materialChoices }
   );
 }
 
@@ -299,6 +345,169 @@ async function proveStale(ctx, player, staged, expectedRevision) {
   }
 }
 
+/**
+ * What `feed` changes, as `page` reads it freshly: the counters and revision, the newest log
+ * entry's `used`, the run's journal effects, and the crafter's Items. `journal` is the whole
+ * `executionJournal`, to compare for no write; `coalHeld` is the one Items-collection check of
+ * the Coal (no `fromUuid`).
+ */
+async function readMaterialState(page, { crafterId, runId, coalItemId }) {
+  return await page.evaluate(
+    ({ crafterId, runId, coalItemId }) => {
+      const crafter = game.actors.get(crafterId);
+      const manager = game.fabricate.getCraftingRunManager();
+      manager.invalidateCache?.(crafter.id);
+      const run = manager.getActiveRun(crafter, runId);
+      const iterative = run?.steps?.[0]?.iterative;
+      const journal = run?.executionJournal ?? null;
+      return {
+        counters: foundry.utils.deepClone(iterative?.counters ?? null),
+        runRevision: run?.runRevision ?? null,
+        log: iterative?.log?.length ?? 0,
+        used: foundry.utils.deepClone(iterative?.log?.at(-1)?.used ?? null),
+        journal: JSON.stringify(journal),
+        journalStatus: journal?.status ?? null,
+        consumed: (journal?.effects ?? [])
+          .filter((effect) => effect?.effectId === 'consume-materials')
+          .map((effect) => effect?.receipt?.items?.length ?? 0),
+        itemCount: crafter.items.size,
+        coalHeld: Boolean(crafter.items.get(coalItemId)),
+      };
+    },
+    { crafterId, runId, coalItemId }
+  );
+}
+
+/** Waits for `page`'s copy of the crafter to drop the Coal Item, which a GM's delete reaches late. */
+async function awaitCoalGone(page, { crafterId, coalItemId }) {
+  return await page.evaluate(
+    async ({ crafterId, coalItemId }) => {
+      const crafter = game.actors.get(crafterId);
+      const deadline = Date.now() + 10_000;
+      while (crafter.items.get(coalItemId) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return !crafter.items.get(coalItemId);
+    },
+    { crafterId, coalItemId }
+  );
+}
+
+const fuelPicks = () => [{ materialId: FEED.materialId, optionId: FEED.optionId }];
+
+/** `feed`, taken once with the player's choice, used up the crafter's Coal and journaled doing so. */
+async function proveMaterialUsed(ctx, player, staged, forge) {
+  const { crafterId } = ctx.shared.cleanup;
+  const ids = { ...staged, crafterId, coalItemId: forge.coalItemId };
+  const before = await readMaterialState(ctx.page, ids);
+  if (!before.coalHeld) throw new Error('the crafter holds no Coal to use up');
+  const reply = await withinTime(
+    takeFrom(player.clientPage, {
+      ...staged,
+      crafterId,
+      actionId: FEED.actionId,
+      attemptId: `smoke-feed-${Date.now()}`,
+      expectedRevision: before.runRevision,
+      materialChoices: fuelPicks(),
+    }),
+    60_000,
+    'the feed attempt never answered'
+  );
+  if (reply.success !== true) throw new Error(`feed refused: ${reply.reason} ${reply.message}`);
+  if (!(await awaitCoalGone(player.clientPage, ids))) {
+    throw new Error('the player still sees the Coal Item after the feed');
+  }
+  const after = await readMaterialState(ctx.page, ids);
+  const [row] = after.used ?? [];
+  const usedOnce =
+    after.used?.length === 1 &&
+    row.materialId === FEED.materialId &&
+    row.optionId === FEED.optionId &&
+    row.quantity === 1;
+  const journaled =
+    after.journalStatus === 'committed' &&
+    after.consumed.length > before.consumed.length &&
+    after.consumed.every((items) => items > 0);
+  if (after.coalHeld || after.log !== before.log + 1 || !usedOnce || !journaled) {
+    throw new Error(`the feed left ${JSON.stringify({ before, after })}`);
+  }
+  return after;
+}
+
+/** A second `feed`, with no Coal left, is refused `material-short` and writes nothing. */
+async function proveMaterialShort(ctx, player, staged, forge, used) {
+  const { crafterId } = ctx.shared.cleanup;
+  const ids = { ...staged, crafterId, coalItemId: forge.coalItemId };
+  const reply = await withinTime(
+    takeFrom(player.clientPage, {
+      ...staged,
+      crafterId,
+      actionId: FEED.actionId,
+      attemptId: `smoke-feed-short-${Date.now()}`,
+      expectedRevision: used.runRevision,
+      materialChoices: fuelPicks(),
+    }),
+    60_000,
+    'the short feed attempt never answered'
+  );
+  const after = await readMaterialState(ctx.page, ids);
+  const unchanged =
+    after.runRevision === used.runRevision &&
+    after.log === used.log &&
+    after.itemCount === used.itemCount &&
+    after.journal === used.journal;
+  if (reply.success !== false || reply.reason !== 'material-short' || reply.posted !== 0) {
+    throw new Error(`the short feed was answered ${JSON.stringify(reply)}`);
+  }
+  if (!unchanged) throw new Error(`the short feed wrote ${JSON.stringify({ used, after })}`);
+}
+
+/** Both pages read the run as the feed left it, with no reload. */
+async function assertPagesAgree(ctx, player, staged, forge) {
+  const ids = { ...staged, crafterId: ctx.shared.cleanup.crafterId, coalItemId: forge.coalItemId };
+  const gm = await readMaterialState(ctx.page, ids);
+  const seen = await readMaterialState(player.clientPage, ids);
+  const same = [
+    'counters',
+    'runRevision',
+    'log',
+    'used',
+    'itemCount',
+    'journalStatus',
+    'consumed',
+  ].every((key) => JSON.stringify(gm[key]) === JSON.stringify(seen[key]));
+  if (!same || seen.coalHeld) {
+    throw new Error(`the player reads ${JSON.stringify(seen)} against ${JSON.stringify(gm)}`);
+  }
+}
+
+/**
+ * The material probe: `feed` uses up the crafter's one Coal under the player's choice, a second
+ * `feed` is refused `material-short` with nothing written, and both pages read the same run.
+ */
+async function proveMaterials(ctx, player, staged, forge) {
+  const started = Date.now();
+  const { crafterId } = ctx.shared.cleanup;
+  try {
+    const used = await proveMaterialUsed(ctx, player, staged, forge);
+    await proveMaterialShort(ctx, player, staged, forge, used);
+    await assertPagesAgree(ctx, player, staged, forge);
+  } finally {
+    await ctx.page
+      .evaluate(
+        async ({ crafterId, coalItemId }) => {
+          const left = game.actors.get(crafterId)?.items.get(coalItemId);
+          if (left) await left.delete();
+        },
+        { crafterId, coalItemId: forge.coalItemId }
+      )
+      .catch(() => {});
+  }
+  const wallMs = Date.now() - started;
+  process.stdout.write(`  Iterative materials probe: ${wallMs} ms\n`);
+  return { wallMs };
+}
+
 /** The player's own client: the workpiece's action cards in the Journal, then its Crafting detail. */
 async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, recipeId }) {
   const { screenshot } = ctx;
@@ -373,6 +582,9 @@ async function provePlayerAttempts(ctx, staged, forge) {
     if (ctx.profile.RUN_SCREENSHOT_PHASES) {
       await capturePlayerWorkpiece(ctx, player, { ...staged, crafterId, recipeId: forge.recipeId });
     }
+    await runStep(ctx, 'iterative-attempts-materials', () =>
+      proveMaterials(ctx, player, staged, forge)
+    );
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
     const wallMs = Date.now() - started;
