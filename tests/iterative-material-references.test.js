@@ -24,7 +24,7 @@ const part = (componentId, id = 'part') => ({
 const coin = (unit) => ({ id: 'coin', quantity: 1, match: { type: 'currency', unit, amount: 3 } });
 
 /** A system whose counter, action, material and option ids, and a unit, all read `ore`. */
-function system({ version = 2, componentIds = ['ore'] } = {}) {
+function system({ version = 3, componentIds = ['ore'] } = {}) {
   return {
     id: 'sys',
     name: 'Forge',
@@ -84,7 +84,7 @@ describe('rewriteIterativeMaterialReferences', () => {
   });
 
   it('leaves a library newer than this build verbatim', () => {
-    const sys = system({ version: 3 });
+    const sys = system({ version: 4 });
     const before = structuredClone(sys.iterative);
     rewriteSystemReferences(sys, { remapComponent: keyedRemapper({ ore: 'ingot' }) });
     assert.deepEqual(sys.iterative, before);
@@ -135,7 +135,7 @@ describe('the import report', () => {
       pushed.push(args);
     };
     reportIterativeMaterialReferences(system(), new Set(['ore']), push);
-    reportIterativeMaterialReferences(system({ version: 3 }), new Set(), push);
+    reportIterativeMaterialReferences(system({ version: 4 }), new Set(), push);
     assert.deepEqual(pushed, []);
   });
 });

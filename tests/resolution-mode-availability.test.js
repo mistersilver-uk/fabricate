@@ -103,7 +103,7 @@ describe('the importer', () => {
   it('refuses an iterative block newer than the build before any write or progress toast', async () => {
     const { importer, writes } = recordingImporter();
     const payload = {
-      system: { ...ITERATIVE_PAYLOAD.system, resolutionMode: 'simple', iterative: { version: 3 } },
+      system: { ...ITERATIVE_PAYLOAD.system, resolutionMode: 'simple', iterative: { version: 4 } },
       recipes: [],
     };
     await assert.rejects(importer.importFromPackData(payload), (error) => {
@@ -142,6 +142,6 @@ describe('the importer', () => {
     for (const resolutionMode of [...RESOLUTION_MODES, 'tiered', 'unknown-mode', undefined]) {
       assert.equal(importModeRefusal({ resolutionMode }), null, String(resolutionMode));
     }
-    assert.equal(importModeRefusal({ resolutionMode: 'simple', iterative: { version: 2 } }), null);
+    assert.equal(importModeRefusal({ resolutionMode: 'simple', iterative: { version: 3 } }), null);
   });
 });

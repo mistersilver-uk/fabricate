@@ -71,7 +71,7 @@ export const HIDDEN_COUNTER = Object.freeze({
 });
 
 export const WORKPIECE_LIBRARY = Object.freeze({
-  version: 2,
+  version: 3,
   counters: [
     counter('shape', 'Shape', {
       description: 'How close the blade is to its form.',
@@ -341,7 +341,7 @@ const SESSIONLESS = new Set(['fitHilt']);
  * One persisted step state: `values` are the final counters, `log` the entries as
  * `[actionId, check | null, paid, changed]`, and `compacted` the folded older ones.
  */
-function stepState({ start, values, log = [], compacted = null, version = 2 }, runId) {
+function stepState({ start, values, log = [], compacted = null }, runId) {
   const base = createIterativeStepState({
     counters: rowsOf(start ?? values),
     startedWith: rowsOf(start ?? values).map(startRow),
@@ -369,7 +369,7 @@ function stepState({ start, values, log = [], compacted = null, version = 2 }, r
     };
     state = appendAttemptEntry(state, entry, `iw-fixed-${runId}-${entry.attempt}`);
   }
-  return { ...state, version };
+  return state;
 }
 
 const HIT = { success: true, outcomeId: 'success', value: 14 };

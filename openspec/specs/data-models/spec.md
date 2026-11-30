@@ -444,7 +444,7 @@ CraftingSystem = {
   // The iterative library (requirement 37). Absent unless authored, and kept, inert, under
   // every other mode.
   iterative?: {
-    version: 2,
+    version: 3,
     counters: [{ id, label, description?, limit: "none" | "perRecipe" | "global", min?, max? }],
     actions: [{
       id, label, description?, icon?, categories: string[], usesSession: boolean,
@@ -456,6 +456,9 @@ CraftingSystem = {
       materials?: [{ id, options: [{ id, quantity,
                      match: { type: "component", componentId } | { type: "currency", unit, amount } }] }],
     }],
+    // The Session Supply policy, emitted only when authored; absent reads as mode "none".
+    sessionSupply?: { mode: "none" | "time" | "gm" | "both", start: number, every: number,
+                      unit: "hours" | "days", bankLimited: boolean, bankLimit: number },
   },
 }
 
@@ -785,7 +788,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
     - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`.
     - A cost is `{ id, counterId, amount, needsEnough }`.
@@ -797,7 +800,8 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - `description`, `icon` and `name` are trimmed strings emitted only when non-empty, and `categories` holds unique trimmed strings.
     - `amount` is a trimmed string, and a finite number becomes its string.
     - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
-    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`2`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
+    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`3`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
+      A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
     - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
@@ -821,6 +825,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - Inside an iterative record every non-optional key is emitted at its default, as a deliberate exception to Recipe requirement 18, because the record is absent unless authored and its readers are new.
       Optional keys are omitted when absent.
     - No normalizer prunes a cross-record reference, so a dangling id survives and is a readiness issue.
+    - `sessionSupply` is `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored; an absent one reads as `mode: 'none'`, and an absent field takes its default.
+      The defaults are `mode: 'none'`, `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
+      A non-object `sessionSupply`, or one with a present field outside its range (`mode` not `none`, `time`, `gm` or `both`; `start` not a non-negative integer; `every` or `bankLimit` not a positive integer; `unit` not `hours` or `days`; `bankLimited` not a boolean), is kept whole as authored and raises `iterativeSessionSupplyInvalid`.
     - Iterative data is kept, inert, in a system of any other mode.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
@@ -1744,6 +1751,8 @@ StepIterative = {
   lockedCounterIds: string[],
   success: CounterRule[], // AND
   failure: CounterRule[], // OR
+  // The Post-goal Rest, emitted only when its units sum above zero.
+  rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
 }
 ```
 
@@ -2032,7 +2041,9 @@ Step = {
 1. `timeRequirement` is a duration declaration, not an absolute timestamp.
 2. If present, at least one of `minutes`, `hours`, `days`, `months`, `years` must be a positive number.
 3. Runtime execution normalises duration fields to a world-time target timestamp for gate evaluation.
-4. `Step.iterative`, when present, is `{ actions: { mode: 'all' | 'only', actionIds }, hiddenCounterIds, lockedCounterIds, success, failure }` with every key emitted at its default.
+4. `Step.iterative`, when present, is `{ actions: { mode: 'all' | 'only', actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest? }` with every key emitted at its default except `rest`, emitted only when its units sum above zero.
+   `rest?: { time: { years, months, days, hours, minutes }, label, description }` is the step's Post-goal Rest; units are non-negative integers, and `label` and `description` trimmed strings.
+   A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
 
@@ -3619,6 +3630,7 @@ CraftingRun = {
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
    `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions }`, the library subset the recipe's steps can reach.
+   It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
    Its `actions` are the union of the actions each step allows, where a step allowing `all` reaches every action, and its `counters` are those a Counter Instance or a reachable action names, in library order.
    It is absent for every other system, and it is removed at archive with the rest of the snapshot.
 6. `gmReconciliation` is written only by Native Reconciliation of an uncertain legacy stage, only on a `cancelled` history entry.
@@ -3864,6 +3876,7 @@ IterativeStepState = {
   labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }> },
   toolBreakOwed: null | { attempt: number },
   terminal: null | { kind: "success" | "failure", attempt: number, resultGroupId: string | null },
+  rest: null | { readyAt: number }, // world seconds; the Post-goal Rest's end
 }
 
 AttemptEntry = {
@@ -3897,11 +3910,13 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
-9. `compacted`, `labels`, `toolBreakOwed`, `terminal` and `terminal.resultGroupId` are written as explicit `null` when empty, so every stored state has the closed key set.
+9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId` and `rest` are written as explicit `null` when empty, so every stored state has the closed key set.
+   A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
-    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`2`).
+    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`3`).
+    A version-2 step state reads as version 3 with `rest: null`.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence
@@ -3967,6 +3982,30 @@ Requirements:
    Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run, are never compared.
    The stored copy is the actor's flag as the writing client last received it, read with no intervening `await` before the write.
    Foundry has no conditional update, so the check closes races between writers on one client and only narrows races with another client's write; the active-GM command authority, not this check, serialises cross-client writers.
+
+### Session Supply Flag
+
+```js
+// Stored at flags.fabricate.fabricate.sessionSupply; specs abbreviate flags.fabricate.sessionSupply.
+Actor.flags.fabricate.sessionSupply = {
+  [systemId: string]: { available: number, accruedThrough: number | null },
+}
+```
+
+Requirements:
+
+1. `sessionSupply` holds each character's Session Supply per crafting system: the Crafting Sessions it may still spend under the system's live `iterative.sessionSupply` policy (CraftingSystem requirement 37).
+2. An absent system key reads `available` as the policy's `start` and `accruedThrough` as `null`; a present entry reads a non-negative integer `available` (else `0`), and an `accruedThrough` that is nullish or non-finite reads `null`.
+   Garbage never reads as free sessions: a flag that is not a map, or an entry that is not an object, reads `available: 0`.
+   A policy kept as authored, or a library above the build's version, is unreadable and holds nothing to spend.
+3. Under `time` or `both`, a character gains one session per interval of world time since its anchor, up to `bankLimit` while `bankLimited`.
+   The interval converts `every` and `unit` as a timed step converts its time.
+   Accrual is computed when read and written only by a spend or an adjustment.
+   `accruedThrough` never moves backwards: a world clock at or behind it freezes accrual, and a full bank accrues nothing.
+   The part of an interval not yet elapsed is kept, unless the bank fills, when the anchor moves to the current world time.
+   A `null` anchor accrues from the earliest start of the actor's active iterative runs in the system, and the first spend or grant persists it; with no such run, it starts at the current world time with no backlog.
+   Under `gm`, a spend or grant writes the later of the stored anchor and the current world time, the later finite one or `null` when neither is finite.
+4. The policy is read live: a changed interval or unit re-reads the elapsed time under the new period, lowering `bankLimit` or turning the bank limit on above it never reduces `available`, and a changed `start` moves only characters with no entry.
 
 ### Gathering Runs Flag
 

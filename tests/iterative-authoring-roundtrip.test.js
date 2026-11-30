@@ -35,6 +35,9 @@ function iterativeKeys({ system, recipes }) {
   };
 }
 
+/** The one Post-goal Rest the fixture authors, on the shield's first step. */
+const restOf = (keys) => keys.recipes.flatMap((recipe) => recipe.steps)[0].iterative.rest;
+
 /** The options of the one material the fixture authors, on its `hammer` action. */
 const materialOptions = (library) =>
   library.actions.find((action) => action.id === 'hammer').materials[0].options;
@@ -55,6 +58,8 @@ describe('keep-mode round trip of an iterative system', () => {
   it('the premise: the fixture authors both recipes and the whole library', () => {
     assert.equal(authored.recipes.length, 2);
     assert.equal(authored.system.actions.length, 2);
+    assert.equal(authored.system.sessionSupply.mode, 'both', 'a session supply policy');
+    assert.equal(restOf(authored).label, 'Quench', 'one rested step');
   });
 
   it('exports, imports and exports again unchanged', async () => {
@@ -118,6 +123,8 @@ describe('copy mode', () => {
       'a currency option is untouched'
     );
     const keys = iterativeKeys(copy);
+    assert.deepEqual(keys.system.sessionSupply, first.system.iterative.sessionSupply);
+    assert.deepEqual(restOf(keys), restOf(iterativeKeys(first)), 'no remap touches a rest');
     materialOptions(keys.system)[0].match.componentId = 'ember';
     assert.deepEqual(keys, iterativeKeys(first));
   });

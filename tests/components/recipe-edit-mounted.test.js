@@ -176,6 +176,7 @@ const RAW_MODULES = [
   'src/systems/iterative/expression.js',
   'src/systems/expressionReader.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeSessionSupply.js',
   'src/ui/svelte/components/stepperLabels.js',
   // The iterative step card's config reading, its rule copy, and the issues its chips count.
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeStepConfig.js',
@@ -187,6 +188,7 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
   'src/ui/svelte/apps/manager/checks/checksCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeTerms.js',
   'src/systems/iterative/expressionReadiness.js',
   // The iterative Preview's dry run, check, model and tab ids, and what they import (issue 3013).

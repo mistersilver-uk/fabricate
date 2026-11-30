@@ -516,6 +516,15 @@ export const CASES = Object.freeze([
     sourceMatches: OVERVIEW_SOURCES,
   }),
   iterativeCase({
+    id: 'manager-system-edit-validation-iterative-supply',
+    label: 'Manager — System edit validation tab, session supply unreadable',
+    state: 'supplyInvalid',
+    steps: VALIDATION_STEPS,
+    expectView: 'system-edit',
+    expectSelector: '[data-system-overview] [data-overview-issue="iterativeSessionSupplyInvalid"]',
+    sourceMatches: OVERVIEW_SOURCES,
+  }),
+  iterativeCase({
     id: 'manager-iterative-checks-crafting',
     label: 'Manager — Checks crafting, iterative',
     steps: ['Checks', { selector: '#manager-checks-nav-crafting' }],

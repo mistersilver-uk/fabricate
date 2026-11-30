@@ -143,6 +143,16 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(lab.recipeManager.canActivateRecipe(blade).issues, []);
   });
 
+  it('an unreadable session supply policy never blocks activation', () => {
+    const lab = labWorld('authoring');
+    const stored = lab.manager.systems.get(lab.system.id);
+    stored.iterative.sessionSupply = { mode: 'gm', bankLimit: 0 };
+    const blade = recipeOf(lab, 'iw-r-blade');
+    const codes = evaluateIterativeReadiness(stored, [blade]).map((issue) => issue.code);
+    assert.ok(codes.includes('iterativeSessionSupplyInvalid'), 'the premise: it is raised');
+    assert.deepEqual(lab.recipeManager.canActivateRecipe(blade).issues, []);
+  });
+
   it('a warning never counts: Hinge raises one and stays at 0', () => {
     const lab = labWorld('authoring');
     const hinge = recipeOf(lab, 'iw-r-hinge');

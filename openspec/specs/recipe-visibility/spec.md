@@ -177,7 +177,7 @@ system), not rebuilt per entity, because listing is a synchronous per-render rea
 
 Iterative readiness issues are recipe-scoped and never carry `blocks: 'system'` or `blocks: 'visibility'`, so the recipe stays listed and an active workpiece is never redacted.
 That includes "Needs iterative setup", `iterativeMultiStepOff`, `iterativeInvalidRule` and `iterativeInvalidEntry`.
-The library-wide `iterativeVersionUnsupported` and `iterativeCheckUnavailable` are deliberately not `blocks: 'system'` either: recipes stay listed and refuse a start, so an active workpiece is never redacted.
+The library-wide `iterativeVersionUnsupported`, `iterativeCheckUnavailable` and `iterativeSessionSupplyInvalid` are deliberately not `blocks: 'system'` either: recipes stay listed and refuse a start, so an active workpiece is never redacted.
 `computeSystemVisibility` does not read the iterative readiness codes.
 
 ### Listing Algorithm

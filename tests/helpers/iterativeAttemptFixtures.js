@@ -59,7 +59,7 @@ export const RESULT_GROUPS = Object.freeze([
 
 /** heat is `perRecipe` (instance bounds 1 to 18), ember is unbounded and fuel is `global` (0 to 10). */
 export const library = (extra = {}) => ({
-  version: 2,
+  version: 3,
   counters: [
     counter('heat', { limit: 'perRecipe', min: 0, max: 20 }),
     counter('ember'),
@@ -80,7 +80,7 @@ export const library = (extra = {}) => ({
 export function state({ values = {}, ...extra } = {}) {
   const held = { heat: 2, ember: 5, fuel: 3, ...values };
   return {
-    version: 2,
+    version: 3,
     counters: Object.entries(held).map(([counterId, value]) => ({ counterId, value })),
     attemptCount: 0,
     sessionCount: 0,

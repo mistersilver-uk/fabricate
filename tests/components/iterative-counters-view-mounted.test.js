@@ -215,6 +215,7 @@ describe('the Counters screen (issue 3009)', () => {
     assert.equal(systemId, 'sys');
     const expected = structuredClone(LIBRARY);
     expected.counters[1].label = 'Fire';
+    expected.version = 3;
     assert.deepEqual(patch, { iterative: expected });
     assert.ok(!target.querySelector('[data-iterative-name-error]'));
     assert.equal(
