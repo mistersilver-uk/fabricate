@@ -26,6 +26,7 @@ const libraryOf = (raw) => ({
   version: ITERATIVE_LIBRARY_VERSION,
   counters: cloneJson(arrayOrEmpty(raw?.counters)),
   actions: cloneJson(arrayOrEmpty(raw?.actions)),
+  ...(raw?.sessionSupply !== undefined && { sessionSupply: cloneJson(raw.sessionSupply) }),
 });
 
 /** A label no other Counter holds: `base`, then `base 2`, `base 3` and so on. */

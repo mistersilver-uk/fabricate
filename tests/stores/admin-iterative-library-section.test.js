@@ -7,7 +7,7 @@ import { writable } from 'svelte/store';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 
 const LIBRARY = Object.freeze({
-  version: 2,
+  version: 3,
   counters: [
     { id: 'iron', label: 'Iron', limit: 'global', min: 0, max: 9 },
     { id: 'heat', label: 'Heat', limit: 'none' },
@@ -77,7 +77,8 @@ describe('the iterative library section: Counters', () => {
   it('starts an empty library from an absent block', async () => {
     const { section, calls } = harness({ iterative: null });
     assert.equal(await section.addCounter(), 'newCounter');
-    assert.equal(lastWrite(calls).version, 2);
+    assert.equal(lastWrite(calls).version, 3);
+    assert.equal(Object.hasOwn(lastWrite(calls), 'sessionSupply'), false, 'no policy is invented');
     assert.deepEqual(lastWrite(calls).actions, []);
   });
 
@@ -219,11 +220,42 @@ describe('the iterative library section: Crafting Actions', () => {
   });
 });
 
+describe('the iterative library section: the session supply policy', () => {
+  const POLICY = {
+    mode: 'both',
+    start: 2,
+    every: 1,
+    unit: 'days',
+    bankLimited: true,
+    bankLimit: 4,
+  };
+  const KEPT = { mode: 'time', every: 0, junk: true };
+
+  for (const [name, sessionSupply] of [
+    ['a readable policy', POLICY],
+    ['a policy kept as authored', KEPT],
+  ]) {
+    it(`every Counter and Action write keeps ${name} deep-equal`, async () => {
+      const { section, calls } = harness({ iterative: { ...LIBRARY, sessionSupply } });
+      await section.addCounter();
+      await section.updateCounter('iron', { label: 'Iron ore' });
+      await section.reorderCounters(0, 1);
+      await section.deleteCounter('heat');
+      await section.duplicateAction('stoke');
+      await section.deleteAction('stoke');
+      assert.equal(calls.updates.length, 6);
+      for (const [, patch] of calls.updates) {
+        assert.deepEqual(patch.iterative.sessionSupply, sessionSupply);
+      }
+    });
+  }
+});
+
 describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.
     const { section, calls } = harness({
-      iterative: { version: 3, counters: LIBRARY.counters, actions: LIBRARY.actions },
+      iterative: { version: 4, counters: LIBRARY.counters, actions: LIBRARY.actions },
     });
     assert.equal(await section.addCounter(), false);
     assert.equal(await section.updateCounter('iron', { label: 'x' }), false);
