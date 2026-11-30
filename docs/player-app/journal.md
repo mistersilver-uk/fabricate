@@ -335,7 +335,8 @@ An option the character cannot cover is unavailable, and its tooltip reads **Not
 Options count what the card's other materials take, so two materials that need the same component cannot both claim the last one.
 Pressing the card uses the options shown.
 
-Your pick is not saved, and each new step starts again from the first option you can cover.
+Your pick is not saved.
+It resets when the workpiece moves to another step or you select another workpiece, and then the card starts again from the first option you can cover.
 The choice is unavailable while a session is saving and while the card cannot be taken.
 
 When the character cannot cover a material, the card is unavailable.
