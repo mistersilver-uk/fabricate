@@ -204,8 +204,16 @@ function sessionsCases() {
       suffix: '-dirty',
       label: 'a changed row',
       steps: [stepUp('lab-actor-brenna')],
-      expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}[data-dirty] [data-iterative-supply-undo]:not(:disabled)`,
+      expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}.is-tone-info[data-dirty] [data-iterative-supply-undo]:not(:disabled)`,
       expectCenterHit: `${SUPPLY_ROW('lab-actor-brenna')} [data-iterative-supply-undo]`,
+    }),
+    sessionsCase({
+      suffix: '-narrow',
+      label: 'a changed row at 880px',
+      width: 880,
+      steps: [stepUp('lab-actor-brenna')],
+      expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}.is-tone-info[data-dirty]`,
+      expectCenterHit: [SAVE.selector, '[data-iterative-supply-start] [data-stepper-increment]'],
     }),
     sessionsCase({
       suffix: '-add-all',
@@ -222,20 +230,22 @@ function sessionsCases() {
     }),
     sessionsCase({
       suffix: '-paged',
-      label: 'paged',
-      expectSelector: '[data-iterative-supply-table] [data-pagination-summary]',
+      label: 'the second page',
+      steps: [{ selector: '[data-iterative-supply-table] [data-pagination-next]' }],
+      expectSelector: `[data-iterative-supply-table]:has([data-pagination-page]:has-text("Page 2 of 2")) ${SUPPLY_ROW('lab-actor-vosk')}`,
     }),
     sessionsCase({
       suffix: '-no-characters',
       label: 'no player characters',
       state: 'sessionsNoCharacters',
-      expectSelector: '[data-iterative-supply-empty="roster"]',
+      expectSelector:
+        '[data-iterative-supply-empty="roster"]:not(:has([data-iterative-supply-search]))',
     }),
     sessionsCase({
       suffix: '-saving',
       label: 'a Save in flight',
       steps: [searchFor('Vosk'), stepUp('lab-actor-vosk'), SAVE],
-      expectSelector: '[data-iterative-supply-save][aria-busy="true"]',
+      expectSelector: '[data-iterative-supply-save][aria-busy="true"]:has-text("Saving…")',
     }),
     sessionsCase({
       suffix: '-save-failed',
@@ -245,7 +255,7 @@ function sessionsCases() {
         SAVE,
         { selector: '[data-iterative-supply-failed]', scroll: true },
       ],
-      expectSelector: `[data-iterative-supply-table]:has(.fab-notice.is-danger) ${SUPPLY_ROW('lab-actor-idrin')}[data-dirty]`,
+      expectSelector: `[data-iterative-supply-failed="actor-not-found"] ~ [data-iterative-supply-table] ${SUPPLY_ROW('lab-actor-idrin')}.is-tone-danger[data-dirty]`,
       expectCenterHit: '[data-iterative-supply-failed] [data-notice-action]',
     }),
     sessionsCase({
@@ -260,6 +270,7 @@ function sessionsCases() {
       state: 'sessionsInvalid',
       expectSelector:
         '[data-iterative-blocking-notice][data-issue-code="iterativeSessionSupplyInvalid"]',
+      expectCenterHit: '[data-iterative-blocking-notice] [data-notice-action]',
     }),
     iterativeCase({
       id: 'manager-iterative-validation-sessions',

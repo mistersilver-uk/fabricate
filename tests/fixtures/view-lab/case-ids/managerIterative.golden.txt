@@ -54,6 +54,7 @@ manager-iterative-sessions-gm
 manager-iterative-sessions-both
 manager-iterative-sessions-uncapped
 manager-iterative-sessions-dirty
+manager-iterative-sessions-narrow
 manager-iterative-sessions-add-all
 manager-iterative-sessions-filtered-empty
 manager-iterative-sessions-paged
