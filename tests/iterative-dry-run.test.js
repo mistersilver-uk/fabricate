@@ -551,8 +551,8 @@ describe('a refused press', () => {
   const CASES = [
     ['step-not-started', () => dagger(), 'stoke', null],
     ['action-not-found', () => startDryRunStep(dagger()), 'nope', null],
-    ['action-not-allowed', () => startDryRunStep(dagger({ json: onlyStoke() })), 'rest', null],
-    ['step-ended', () => pressUntilEnded(startDryRunStep(dagger()), 'stoke'), 'rest', null],
+    ['action-not-allowed', () => startDryRunStep(dagger({ json: onlyStoke() })), 'idle', null],
+    ['step-ended', () => pressUntilEnded(startDryRunStep(dagger()), 'stoke'), 'idle', null],
     ['check-mismatch', () => startDryRunStep(dagger()), 'stoke', HIT],
     ['cost-unaffordable', twoStokes, 'heave', null],
   ];

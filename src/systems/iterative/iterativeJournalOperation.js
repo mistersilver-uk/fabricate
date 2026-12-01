@@ -1,7 +1,7 @@
 /**
- * The crafting operations an Iterative Attempt adds to the Journal command table: `takeAction`,
- * and `answerReplay`, which answers a replayed Attempt id from the run's attempt log before any
- * revision test or authorization, changing nothing.
+ * The crafting operations an Iterative Attempt adds to the Journal command table: `takeAction`;
+ * `answerReplay`, which answers a replayed Attempt id from the run's attempt log before any
+ * revision test or authorization, changing nothing; and `settleRest`, a GM sender's only.
  */
 import { withSecretAttemptCheck } from '../journalRunReply.js';
 import { ACTION_MATERIAL_LIMIT } from '../normalize/iterativeLibrary.js';
@@ -10,6 +10,7 @@ import { engineWithStationPresence } from '../stationPresence.js';
 
 import { isIterativeId } from './counterRule.js';
 import { takeIterativeAttempt } from './IterativeAttemptExecutor.js';
+import { settleRestedStep } from './iterativeRestSettlement.js';
 import { findAttemptEntry } from './iterativeStepState.js';
 import { settleJournalledAttempt } from './iterativeTerminalOperation.js';
 
@@ -89,6 +90,27 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
   };
 }
 
+/** Only a GM sender may settle a rest; every other command keeps the crafting authorization. */
+function authorizeIterative(authorize, context) {
+  if (context.request?.action !== 'settleRest') return authorize?.(context);
+  return context.sender?.isGM === true || failure('gm-required');
+}
+
+/** The run's request facts under the claim, or the refusal when a source actor cannot resolve. */
+async function runRequest(fabricate, resolveSourceActors, { actor, run, payload, ...command }) {
+  const componentSourceActors = await resolveSourceActors(run, payload, actor);
+  if (!componentSourceActors) return { refusal: failure('source-actor-not-found') };
+  return {
+    actor,
+    componentSourceActors,
+    runId: run.id,
+    expectedRevision: command.expectedRevision,
+    executionGrant: command.executionGrant,
+    requestId: command.requestId,
+    recipeVisibility: fabricate.getRecipeVisibilityService?.() ?? null,
+  };
+}
+
 /**
  * `operations` with the iterative crafting legs added. `resolveSourceActors(run, payload, actor)`
  * answers the run's component source actors, or `null` when one cannot be resolved.
@@ -96,25 +118,22 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
 export function withIterativeOperations(operations, { fabricate, resolveSourceActors }) {
   return {
     ...operations,
+    authorize: (context) => authorizeIterative(operations.authorize, context),
     answerReplay: (context) => answerReplay(fabricate, resolveSourceActors, context),
-    takeAction: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
-      const componentSourceActors = await resolveSourceActors(run, payload, actor);
-      if (!componentSourceActors) return failure('source-actor-not-found');
+    settleRest: async (command) => {
+      const request = await runRequest(fabricate, resolveSourceActors, command);
+      return request.refusal ?? settleRestedStep(fabricate.craftingEngine, request);
+    },
+    takeAction: async (command) => {
+      const request = await runRequest(fabricate, resolveSourceActors, command);
+      if (request.refusal) return request.refusal;
+      const { payload } = command;
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       if (!engine) return failure('unsupported-operation');
-      const request = {
-        actor,
-        componentSourceActors,
-        runId: run.id,
-        expectedRevision,
-        recipeVisibility: fabricate.getRecipeVisibilityService?.() ?? null,
-      };
       return takeIterativeAttempt(
         engine,
         {
           ...request,
-          executionGrant,
-          requestId,
           actionId: payload.actionId,
           attemptId: payload.attemptId,
           materialChoices: payload.materialChoices,

@@ -24,6 +24,7 @@ import {
   planReward,
   rewardRefusals,
 } from './resultKindAward.js';
+import { markRunRecord } from './resultMacroTrust.js';
 import { resolveRolledAmount, rolledAmountRefusals } from './rolledAmountResolver.js';
 import {
   attachAwardReceipts,
@@ -373,7 +374,8 @@ export class AwardChoiceSettler {
     const items = [];
     try {
       for (const row of rows) {
-        const item = await this.awardComponent(actor, row, recipe, { receiptCollector });
+        const options = { receiptCollector };
+        const item = await this.awardComponent(actor, markRunRecord(row), recipe, options);
         if (item && !items.includes(item)) items.push(item);
       }
     } catch (error) {

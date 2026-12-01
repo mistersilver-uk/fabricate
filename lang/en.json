@@ -1952,6 +1952,8 @@
           "SessionGrantsOff": "This system’s sessions aren’t granted by the GM.",
           "SessionGrantInvalid": "Choose a whole number of sessions to add or remove, up to 999.",
           "GmRequired": "Only a GM can do that.",
+          "RestNotDue": "The rest hasn’t finished yet.",
+          "RestNotPending": "Nothing is resting on this workpiece.",
           "IterativeNotReady": "This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent."
         },
         "Tips": {

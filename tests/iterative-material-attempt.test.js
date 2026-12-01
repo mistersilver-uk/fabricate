@@ -36,7 +36,7 @@ function materialLibrary(materials, actionId) {
 
 async function materialWorld({
   materials = FUEL,
-  actionId = 'rest',
+  actionId = 'idle',
   stocks = { coal: 3 },
   ...options
 } = {}) {
@@ -78,7 +78,7 @@ describe('a covered material attempt', () => {
   it('plans consume-materials then record-attempt, uses up one Coal and writes used', async () => {
     const world = await materialWorld();
     const before = world.revision();
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.success, true, JSON.stringify(reply));
     assert.deepEqual(effectIds(world), ['consume-materials', 'record-attempt']);
     assert.equal(held(world), 2);
@@ -94,6 +94,7 @@ describe('a covered material attempt', () => {
     assert.deepEqual(reply.iterative, {
       attempt: world.stepState().log.at(-1),
       stepEnd: null,
+      rest: null,
       replayed: false,
     });
     assert.ok(world.revision() > before + 1, 'one revision per journal write');
@@ -102,7 +103,7 @@ describe('a covered material attempt', () => {
 
   it('plans JSON Item refs, never live Items', async () => {
     const world = await materialWorld();
-    await world.take('rest');
+    await world.take('idle');
     const [consume] = world.run().executionJournal.effects;
     assert.equal(consume.kind, 'consumeIngredients');
     assert.deepEqual(Object.keys(consume.planned[0]), [
@@ -121,7 +122,7 @@ describe('a covered material attempt', () => {
       materials: [{ id: 'fee', options: [silver()] }],
       currency: true,
     });
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.success, true, JSON.stringify(reply));
     assert.deepEqual(effectIds(world), ['spend-materials', 'record-attempt']);
     assert.equal(world.run().executionJournal.effects[0].kind, 'spendCurrency');
@@ -142,7 +143,7 @@ describe('a covered material attempt', () => {
       ],
       currency: true,
     });
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.success, true, JSON.stringify(reply));
     assert.deepEqual(effectIds(world), ['consume-materials', 'spend-materials', 'record-attempt']);
   });
@@ -177,7 +178,7 @@ describe('which option a material uses', () => {
 
   it('defaults to the first covered option in authored order, currency before Coal', async () => {
     const world = await materialWorld({ materials: both, currency: true });
-    assert.equal((await world.take('rest')).success, true);
+    assert.equal((await world.take('idle')).success, true);
     assert.deepEqual(effectIds(world), ['spend-materials', 'record-attempt']);
     assert.equal(held(world), 3, 'the solver default would have used Coal');
   });
@@ -185,7 +186,7 @@ describe('which option a material uses', () => {
   it('uses the option a choice names', async () => {
     const world = await materialWorld({ materials: both, currency: true });
     const payload = { materialChoices: [{ materialId: 'fuel', optionId: 'coal' }] };
-    assert.equal((await world.take('rest', { payload })).success, true);
+    assert.equal((await world.take('idle', { payload })).success, true);
     assert.deepEqual(effectIds(world), ['consume-materials', 'record-attempt']);
     assert.equal(held(world), 2);
   });
@@ -196,7 +197,7 @@ describe('which option a material uses', () => {
       stocks: { coal: 3, charcoal: 0 },
     });
     const payload = { materialChoices: [{ materialId: 'fuel', optionId: 'charcoal' }] };
-    const reply = await unchangedBy(world, () => world.take('rest', { payload }));
+    const reply = await unchangedBy(world, () => world.take('idle', { payload }));
     assert.equal(reply.reason, 'material-choice-invalid', JSON.stringify(reply));
   });
 
@@ -208,7 +209,7 @@ describe('which option a material uses', () => {
       ],
       stocks: { coal: 1 },
     });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(reply.detail, { materialId: 'spare', held: [{ optionId: 'coal', held: 0 }] });
   });
@@ -219,7 +220,7 @@ describe('which option a material uses', () => {
       stocks: {},
       tools: ['tongs'],
     });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.equal(held(world, 'tongs'), 1);
   });
@@ -232,7 +233,7 @@ describe('which option a material uses', () => {
       ],
       currency: true,
     });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(
       reply.detail,
@@ -249,7 +250,7 @@ describe('which option a material uses', () => {
 
   it('defaults to the currency option the purse covers after the earlier picks', async () => {
     const world = await materialWorld({ materials: tollThenFee, currency: true });
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.success, true, JSON.stringify(reply));
     const used = world.stepState().log.at(-1).used;
     assert.deepEqual(
@@ -266,7 +267,7 @@ describe('which option a material uses', () => {
   it('refuses a currency choice the earlier picks leave short while another covers', async () => {
     const world = await materialWorld({ materials: tollThenFee, currency: true });
     const payload = { materialChoices: [{ materialId: 'fee', optionId: 'six' }] };
-    const reply = await unchangedBy(world, () => world.take('rest', { payload }));
+    const reply = await unchangedBy(world, () => world.take('idle', { payload }));
     assert.equal(reply.reason, 'material-choice-invalid', JSON.stringify(reply));
     assert.deepEqual(reply.detail, { materialId: 'fee', optionId: 'six' });
   });
@@ -277,7 +278,7 @@ describe('which option a material uses', () => {
       currency: true,
     });
     world.engine.actorPropertyCoinSpender.check = () => ({ valid: false, message: 'Vetoed.' });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.equal(reply.detail.materialId, 'fee');
   });
@@ -316,7 +317,7 @@ describe('a material that names nothing in flight refuses material-unavailable',
     it(name, async () => {
       const world = await materialWorld({ materials, ...options });
       change(world);
-      const reply = await unchangedBy(world, () => world.take('rest'));
+      const reply = await unchangedBy(world, () => world.take('idle'));
       assert.equal(reply.reason, 'material-unavailable', JSON.stringify(reply));
     });
   }
@@ -366,9 +367,9 @@ describe('two attempts from one revision', () => {
   it('refuse the second at the command layer, the first committed', async () => {
     const world = await materialWorld();
     const revision = world.revision();
-    assert.equal((await world.take('rest', { expectedRevision: revision })).success, true);
+    assert.equal((await world.take('idle', { expectedRevision: revision })).success, true);
     const reply = await unchangedBy(world, () =>
-      world.take('rest', { expectedRevision: revision })
+      world.take('idle', { expectedRevision: revision })
     );
     assert.equal(reply.reason, 'stale-run');
     assert.equal(reply.currentRevision, world.revision(), 'the command layer answered');
@@ -390,7 +391,7 @@ describe('two attempts from one revision', () => {
         expectedRevision,
         requestId: `request-${attemptId}`,
         executionGrant: 'grant',
-        actionId: 'rest',
+        actionId: 'idle',
         attemptId,
         recipeVisibility: world.visibility,
       },
@@ -434,7 +435,7 @@ describe('two attempts from one revision', () => {
     const journal = world.run().executionJournal;
     world.beforePlan(() => world.bumpRevision());
     const before = world.holdings();
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.reason, 'stale-run', JSON.stringify(reply));
     assert.deepEqual(world.holdings(), before, 'no consume-materials applied');
     assert.deepEqual(world.run().executionJournal, journal, 'the journal was not planned');
@@ -445,11 +446,11 @@ describe('a replayed material attempt', () => {
   it('answers from the log with its used rows, using up nothing', async () => {
     const world = await materialWorld();
     const revision = world.revision();
-    await world.take('rest', { attemptId: 'first' });
-    await world.take('rest', { attemptId: 'second' });
+    await world.take('idle', { attemptId: 'first' });
+    await world.take('idle', { attemptId: 'second' });
     const after = world.revision();
     const replay = await unchangedBy(world, () =>
-      world.take('rest', { attemptId: 'first', expectedRevision: revision })
+      world.take('idle', { attemptId: 'first', expectedRevision: revision })
     );
     assert.equal(replay.replayed, true);
     assert.deepEqual(replay.iterative.attempt.used, world.stepState().log[0].used);
@@ -463,7 +464,7 @@ describe('a replayed material attempt', () => {
     const revisions = [];
     for (let n = 1; n <= 30; n += 1) {
       revisions.push(world.revision());
-      const reply = await world.take('rest', { attemptId: `rest-${n}` });
+      const reply = await world.take('idle', { attemptId: `idle-${n}` });
       assert.equal(reply.success, true, JSON.stringify(reply));
     }
     const state = world.stepState();
@@ -480,7 +481,7 @@ describe('a replayed material attempt', () => {
     assert.equal(logged + state.compacted.used[0].total, 30);
     assert.equal(held(world), 0);
     const folded = await unchangedBy(world, () =>
-      world.take('rest', { attemptId: 'rest-1', expectedRevision: revisions[0] })
+      world.take('idle', { attemptId: 'idle-1', expectedRevision: revisions[0] })
     );
     assert.equal(folded.reason, 'stale-run', 'a folded id is not replayed');
 
@@ -494,7 +495,7 @@ describe('a replayed material attempt', () => {
 
   it('refuses recoveryRequired while the journal is planned, using up nothing', async () => {
     const world = await materialWorld();
-    await world.take('rest', { attemptId: 'first' });
+    await world.take('idle', { attemptId: 'first' });
     await world.manager.updateExecutionJournal(
       world.actor,
       world.runId,
@@ -510,7 +511,7 @@ describe('a replayed material attempt', () => {
       },
       { expectedRevision: world.revision(), journal: 'executionJournal' }
     );
-    const reply = await unchangedBy(world, () => world.take('rest', { attemptId: 'first' }));
+    const reply = await unchangedBy(world, () => world.take('idle', { attemptId: 'first' }));
     assert.equal(reply.reason, 'recoveryRequired');
   });
 });
@@ -524,7 +525,7 @@ describe('a material effect that fails', () => {
       holdings: world.holdings(),
       revision: world.revision(),
     };
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.success, false);
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.match(reply.detail.message, /Nothing was changed/);
@@ -544,7 +545,7 @@ describe('a material effect that fails', () => {
       return item;
     };
     const logged = world.stepState().log.length;
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     assert.equal(world.stepState().log.length, logged, 'nothing was recorded');
@@ -565,7 +566,7 @@ describe('a material effect that fails', () => {
     });
     world.actor.update = async () => undefined;
     const before = { progress: progress(world), holdings: world.holdings() };
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(progress(world), before.progress);
     assert.deepEqual(world.holdings(), before.holdings);
@@ -581,7 +582,7 @@ describe('a material effect that fails', () => {
       currency: true,
     });
     world.actor.update = async () => undefined;
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     assert.equal(held(world), 2, 'the Coal stays used up');
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
@@ -596,7 +597,7 @@ describe('a material effect that fails', () => {
       throw new Error('socket closed');
     };
     const logged = world.stepState().log.length;
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     const { status, effects } = world.run().executionJournal;
     assert.equal(status, 'recoveryRequired');
@@ -617,7 +618,7 @@ describe('a material effect that fails', () => {
     const update = world.actor.update;
     let writes = 0;
     world.actor.update = async (payload) => ((writes += 1) === 1 ? update(payload) : undefined);
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     const { gp, sp } = purse(world);
@@ -638,8 +639,8 @@ describe('materials are never refunded', () => {
     const world = await materialWorld();
     world.system.features.refundOnPlayerCancel = true;
     const ore = held(world, 'ore');
-    await world.take('rest');
-    await world.take('rest');
+    await world.take('idle');
+    await world.take('idle');
     const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.restoredCount, 1);
@@ -691,7 +692,7 @@ describe('what the journal records of a material attempt', () => {
       ],
       currency: true,
     });
-    assert.equal((await world.take('rest')).success, true);
+    assert.equal((await world.take('idle')).success, true);
     const [consume, spend] = world.run().executionJournal.effects;
     assert.deepEqual(consume.planned, [
       {
@@ -735,7 +736,7 @@ describe('what a refusing material reports it holds', () => {
       materials: [{ id: 'fuel', options: [coal('coal', 2)] }],
       stocks: { coal: 1 },
     });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(reply.detail, { materialId: 'fuel', held: [{ optionId: 'coal', held: 1 }] });
   });
@@ -751,7 +752,7 @@ describe('what a refusing material reports it holds', () => {
     });
     world.engine.actorPropertyCoinSpender.check = () => ({ valid: false, message: 'Vetoed.' });
     const payload = { materialChoices: [{ materialId: 'toll', optionId: 'silver' }] };
-    const reply = await unchangedBy(world, () => world.take('rest', { payload }));
+    const reply = await unchangedBy(world, () => world.take('idle', { payload }));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(reply.detail, {
       materialId: 'toll',
@@ -773,7 +774,7 @@ describe('the currency gates before any write', () => {
       currency: true,
     });
     world.engine.actorPropertyCoinSpender.check = () => ({ valid: true });
-    const reply = await unchangedBy(world, () => world.take('rest'));
+    const reply = await unchangedBy(world, () => world.take('idle'));
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.equal(reply.detail.materialId, 'toll');
   });
@@ -797,7 +798,7 @@ describe('a currency spend that is not confirmed in full', () => {
       settledSpends: [],
     }));
     const logged = world.stepState().log.length;
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     assert.equal(world.stepState().log.length, logged, 'the attempt was not recorded');
@@ -811,7 +812,7 @@ describe('a currency spend that is not confirmed in full', () => {
       settledSpends: spends,
     }));
     const logged = world.stepState().log.length;
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
     assert.equal(world.run().executionJournal.status, 'recoveryRequired');
     assert.equal(world.stepState().log.length, logged, 'the attempt was not recorded');
@@ -829,7 +830,7 @@ describe('a currency spend that is not confirmed in full', () => {
     });
     world.actor.update = async () => undefined;
     const before = { progress: progress(world), holdings: world.holdings() };
-    const reply = await world.take('rest');
+    const reply = await world.take('idle');
     assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     assert.deepEqual(progress(world), before.progress);
     assert.deepEqual(world.holdings(), before.holdings);

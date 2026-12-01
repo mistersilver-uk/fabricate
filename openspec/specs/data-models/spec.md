@@ -3762,6 +3762,10 @@ CraftingRunStepState = {
     spared?: boolean,      // matched but not broken
     skippedImmune?: boolean,
   }>,
+  // A resting iterative step's Tools as its goal used them, written by `hold-rest` beside
+  // `usedTools`, for the rest's settlement to award and post with: each one Item snapshot
+  // `{ actorUuid, itemUuid, data }` and its Tool's JSON.
+  toolPairs?: Array<{ item: object, tool: object | null }>,
   createdResults?: Array<{
     actorUuid: string,
     itemUuid: string,
@@ -3907,6 +3911,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards.
 6. `terminal` is set once, by the terminal Iterative Attempt.
+   A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
@@ -4915,6 +4920,12 @@ A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-st
   The consequence is that `game.user.character` is the GM's (normally none), `canvas` is whatever scene the GM is viewing and may not be ready, the token selection is the GM's, and `game.user.isGM` is TRUE — so a macro branching on it flips.
   `speaker`, `actor` and `token` are therefore supplied explicitly on the scope, resolved GM-side from the addressing; a complication macro that needs the acting player's own client, such as any UI prompt, cannot work.
   The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the other macro surfaces rest on, which is false of a GM client.
+
+#### A macro read from a run record runs only when live world data links it
+
+A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, with no check of the Macro's `type`: an unresolvable uuid, or a body that throws, logs an error and raises a `Property macro failed` notification, and the item is still created without the macro's changes.
+When the result was read from a run record — a begun run's `termsSnapshot` or a pending award choice's member snapshot — the uuid MUST also be linked by the live recipe, as `recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 6 states; otherwise it is skipped before resolution.
+Essence property macros and salvage results read their uuids from the live crafting system and are not affected.
 
 ### Success Macro Contract (Removed in 1.8.0)
 

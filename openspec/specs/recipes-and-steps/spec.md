@@ -244,6 +244,11 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
    Resolution for such a run MUST fall back to resolving the live recipe by id, exactly as it did before this requirement, so a run already active when this feature ships is unaffected.
 4. The snapshot MUST be removed from the run record when the run completes, before the record is archived to history, so a completed run's history entry never carries `termsSnapshot` and the accepted-terms exception applies only to a run that is still active.
 5. An Iterative Attempt resolves its actions, Counter Instances and step configuration from the terms snapshot, and reads actor roll data live.
+6. A macro uuid is the one exception to requirement 1, because the terms live on actor flags the owning player can write and their awards run on the elected GM's client.
+   A result macro read from the accepted terms, or from a pending award choice's member snapshot, MUST run only when the live recipe (looked up by the recipe's own `id`) links that same uuid on one of its results; a deleted recipe links none.
+   A dynamic-DC or additional-dice macro uuid in the accepted crafting check MUST be dropped unless the live system's crafting check links that same uuid.
+   A skipped or dropped macro is never executed: it logs a console warning and notifies a GM client, naming the recipe and the result or check field, never the macro's content.
+   So a GM who relinks or removes a result's macro while a run of the recipe is active makes that run skip the old macro.
 
 ### Iterative Step Lifecycle
 
@@ -298,6 +303,20 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - The spend and the attempt's run write succeed or fail together; a replayed Attempt id spends nothing; sessions are never refunded.
   Inside an execution journal the spend the inspection authorized floors at zero instead of refusing.
 - `Fabricate#adjustCraftingSessions({ systemId, requestId?, adjustments: [{ actorId, delta }] })` adds each delta under the active-GM authority, per actor, and answers each row's outcome; a non-GM caller is refused `gm-required`, another GM's request is relayed to the active GM, a repeated `requestId` applies once, and it refuses `session-grants-off` unless the mode is `gm` or `both`.
+
+### Post-goal Rest
+
+- A step whose configuration has a `rest` and that ends in success rests: its state records `rest.readyAt`, the inspection's world time plus the rest's duration, converted as a timed step's.
+  A success that selects no group still rests and gates the next step; a failure never rests, and its `rest` stays `null`.
+- `readyAt` is a commitment deadline: a world-time rewind never moves it.
+- The attempt that met the goal is recorded with its session spent, then uses the step's Tools, then `hold-rest` records the Tools it used on the step; the result group is not awarded and the step does not complete until the rest has passed, so the run and step stay in progress.
+- The run's accepted terms carry the rest, so a begun workpiece keeps the rest it started with.
+- When world time reaches `readyAt`, the active GM sends `settleRest`, which awards the selected group, if any, once, completes the step, records recipe use and posts the craft card, as a terminal success does.
+  Its card shows no roll, and a result macro reads no check result.
+  The active GM requests it at startup, as world time passes, when it becomes the active GM, and when a run flag changes, once per due rest; a paused run, or one with an uncommitted journal, is not requested.
+- `settleRest` is a GM sender's command only; it refuses `gm-required` for any other sender, `rest-not-due` before `readyAt` and `rest-not-pending` when nothing rests.
+- Sessions cannot shorten a rest; attempts on a resting step refuse `step-ended`.
+- Cancelling a resting workpiece forfeits its held result and follows `refundOnPlayerCancel` for the step's started inputs; sessions and materials stay spent.
 
 ### Captured Execution Evidence
 

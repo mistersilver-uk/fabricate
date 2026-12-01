@@ -458,7 +458,7 @@ describe('the cards', () => {
     assert.deepEqual(notes, {
       stoke: ['No check', 'muted'],
       hammer: ['Rolls the crafting check', 'muted'],
-      rest: ['No check', 'muted'],
+      idle: ['No check', 'muted'],
       blast: ['No check', 'muted'],
       heave: ['No check', 'muted'],
       grind: ['No check', 'muted'],
@@ -486,7 +486,7 @@ describe('the cards', () => {
     const ready = running().model(running().dry);
     const effects = Object.fromEntries(ready.cards.map((entry) => [entry.actionId, entry.effect]));
     assert.deepEqual(effects.stoke, { line: 'Heat +1', detail: 'Heat +1' });
-    assert.deepEqual(effects.rest, { line: 'No change', detail: 'No change' });
+    assert.deepEqual(effects.idle, { line: 'No change', detail: 'No change' });
     assert.deepEqual(effects.hammer, {
       line: 'Heat 0 / +1',
       detail: 'Miss: No change\nHit: Heat +1',
@@ -597,7 +597,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
     match: { type: 'component', componentId },
   });
   const COIN = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
-  /** `stoke` uses Coal ×1 or Charcoal ×2, and Charcoal ×1; `rest` Charcoal ×1 and 5 gp; none held. */
+  /** `stoke` uses Coal ×1 or Charcoal ×2, and Charcoal ×1; `idle` Charcoal ×1 and 5 gp; none held. */
   function materialSystem() {
     const lib = library();
     const byId = (id) => lib.actions.find((entry) => entry.id === id);
@@ -605,7 +605,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
       { id: 'fuel', options: [option('coal', 'coal', 1), option('charcoal', 'charcoal', 2)] },
       { id: 'ash', options: [option('cinder', 'charcoal', 1)] },
     ];
-    byId('rest').materials = [
+    byId('idle').materials = [
       { id: 'bed', options: [option('charcoal', 'charcoal', 1)] },
       { id: 'purse', options: [COIN] },
     ];
@@ -633,7 +633,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
 
   it('totals each component and currency unit in first-touch order, across materials', () => {
     const { dryRun, model } = materialPreview();
-    const dry = press(startDryRunStep(dryRun), 'stoke', 'rest', 'stoke', 'rest', 'hammer');
+    const dry = press(startDryRunStep(dryRun), 'stoke', 'idle', 'stoke', 'idle', 'hammer');
     assert.deepEqual(model(dry).used, strip('Coal ×2, Charcoal ×4, 10 gp'));
   });
 
@@ -645,14 +645,14 @@ describe('Used up, and what a card uses (issue 3070)', () => {
     const folded = { attempts: 4, sessions: 4, paid: [], changed: [], used };
     const dry = { ...running, state: { ...running.state, compacted: folded } };
     assert.deepEqual(model(dry).used, strip('Charcoal ×5, Coal ×1'));
-    const long = press(startDryRunStep(dryRun), ...Array.from({ length: 27 }, () => 'rest'));
+    const long = press(startDryRunStep(dryRun), ...Array.from({ length: 27 }, () => 'idle'));
     assert.ok(long.state.compacted?.used.length > 0, 'the log folded its oldest attempts');
     assert.deepEqual(model(long).used, strip('Charcoal ×27, 135 gp'));
   });
 
   it('totals each currency unit apart, folded and logged together', () => {
     const { dryRun, model } = materialPreview();
-    const running = press(startDryRunStep(dryRun), 'rest');
+    const running = press(startDryRunStep(dryRun), 'idle');
     const used = [
       { materialId: 'purse', optionId: 'coin', match: { type: 'currency', unit: 'gp' }, total: 20 },
       {
@@ -669,7 +669,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
 
   it('reads the dry run without changing it', () => {
     const { dryRun, model } = materialPreview();
-    const dry = press(startDryRunStep(dryRun), 'stoke', 'rest');
+    const dry = press(startDryRunStep(dryRun), 'stoke', 'idle');
     const before = JSON.stringify(dry);
     model(dry);
     model(dry);
@@ -693,11 +693,11 @@ describe('Used up, and what a card uses (issue 3070)', () => {
     assert.deepEqual(card(running, 'stoke').materials, [
       { id: 'uses', label: 'Uses Coal ×1 or Charcoal ×2, Charcoal ×1', options: null },
     ]);
-    assert.deepEqual(card(running, 'rest').materials, [
+    assert.deepEqual(card(running, 'idle').materials, [
       { id: 'uses', label: 'Uses Charcoal ×1, 5 gp', options: null },
     ]);
     assert.deepEqual(card(running, 'hammer').materials, []);
-    for (const id of ['stoke', 'rest']) {
+    for (const id of ['stoke', 'idle']) {
       assert.equal(card(running, id).card.enabled, true, id);
       assert.notEqual(card(running, id).card.note, 'materials', id);
       assert.equal(card(running, id).card.noCost, false, `${id} is not free`);
@@ -706,7 +706,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
 
   it('names what the latest press used up in its ledger, as the session rows do', () => {
     const { dryRun, model } = materialPreview();
-    const read = model(press(startDryRunStep(dryRun), 'rest'));
+    const read = model(press(startDryRunStep(dryRun), 'idle'));
     const chips = [
       { materialId: 'bed', label: 'Charcoal ×1' },
       { materialId: 'purse', label: '5 gp' },

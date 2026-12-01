@@ -134,6 +134,7 @@ import {
   stageAwardHistory,
   versionedAwardEffects,
 } from './resultKindAward.js';
+import { resultMacroRuns } from './resultMacroTrust.js';
 import {
   resolveRolledAmount,
   rolledAwardRecord,
@@ -193,6 +194,14 @@ import {
   selectedIngredientItems,
   stageSelectionInputsComplete,
 } from './stageReadiness.js';
+import {
+  rehydrateVersionedConsumedItem,
+  rehydrateVersionedItem,
+  rehydrateVersionedToolPair,
+  snapshotVersionedItem,
+  snapshotVersionedToolPair,
+  startedConsumptionState,
+} from './startedConsumptionState.js';
 import { buildStepRecipeView } from './stepRecipeView.js';
 import { effectiveToolBreakageAuthority } from './toolBreakageAuthority.js';
 import {
@@ -6002,14 +6011,12 @@ export class CraftingEngine {
     resolveComponent = findMatchingComponent
   ) {
     if (!macroUuid) return null;
-
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     const craftingSystem = recipe?.craftingSystemId
       ? systemManager?.getSystem(recipe.craftingSystemId)
       : null;
-    const features = craftingSystem?.features || {};
-    const enabled = features.propertyMacros === true;
-    if (!enabled) return null;
+    const gate = { system: craftingSystem, recipe, result, recipes: this.recipeManager };
+    if (!resultMacroRuns(macroUuid, gate)) return null;
 
     const essenceContext = this._buildEssenceContext(
       consumedItems,
@@ -6939,37 +6946,6 @@ function snapshotRequirementSet(ingredientSet) {
   return cloneJsonValue(source) ?? null;
 }
 
-function snapshotVersionedItem(item) {
-  const data =
-    cloneJsonValue(item?.toObject?.()) ??
-    cloneJsonValue({
-      _id: item?.id ?? null,
-      name: item?.name ?? null,
-      img: item?.img ?? null,
-      type: item?.type ?? null,
-      system: item?.system ?? {},
-      flags: item?.flags ?? {},
-    });
-  return {
-    actorUuid: item?.parent?.uuid ?? null,
-    itemUuid: item?.uuid ?? item?.id ?? null,
-    data,
-  };
-}
-
-function rehydrateVersionedItem(snapshot = {}) {
-  const data = cloneJsonValue(snapshot.data) ?? {};
-  return {
-    ...data,
-    id: data._id ?? snapshot.itemId ?? snapshot.itemUuid ?? null,
-    uuid: snapshot.itemUuid ?? data.uuid ?? data._id ?? null,
-    name: data.name ?? snapshot.name ?? null,
-    img: data.img ?? snapshot.img ?? null,
-    parent: snapshot.actorUuid ? { uuid: snapshot.actorUuid } : null,
-    toObject: () => cloneJsonValue(data),
-  };
-}
-
 /** The tool half of a stage plan: the uuids the plan records and the live documents it holds. One
  * reader, so the live-resolution and start-snapshot paths cannot describe tools differently. */
 function versionedToolPlan(toolValidation) {
@@ -7001,51 +6977,11 @@ function seedStartedStageState(state, spentAtStart) {
   }
 }
 
-/** The resolve-time view of a stage's START consumption: what it spent and the essence context it
- * resolved to. `null` for a stage that has not started. */
-function startedConsumptionState(started) {
-  if (!started || typeof started !== 'object') return null;
-  return {
-    consumedItems: (Array.isArray(started.consumedSnapshots) ? started.consumedSnapshots : []).map(
-      rehydrateVersionedConsumedItem
-    ),
-    // The RESTORE-shaped copy of the same receipt, identical whichever preparation built it, so a
-    // refund's plan survives the resume comparison.
-    consumedSummary: cloneJsonValue(started.consumedSummary) ?? [],
-    resolvedEssences: cloneJsonValue(started.resolvedEssences) ?? {},
-    essenceEnabled: cloneJsonValue(started.essenceEnabled) ?? {},
-    essenceSpend: craftingStepHistoryEvidence(started).essenceSpend,
-    currencySettlement: { settledSpends: cloneJsonValue(started.currencySpends) ?? [] },
-  };
-}
-
 function snapshotVersionedConsumedItem({ item, quantity, ingredient, snapshot }) {
   return {
     ...(snapshot ?? snapshotVersionedItem(item)),
     quantity: Number(quantity) || 0,
     ingredient: cloneJsonValue(ingredient) ?? null,
-  };
-}
-
-function rehydrateVersionedConsumedItem(snapshot) {
-  return {
-    item: rehydrateVersionedItem(snapshot),
-    quantity: Number(snapshot?.quantity) || 0,
-    ingredient: cloneJsonValue(snapshot?.ingredient) ?? null,
-  };
-}
-
-function snapshotVersionedToolPair({ item, tool }) {
-  return {
-    item: snapshotVersionedItem(item),
-    tool: cloneJsonValue(tool?.toJSON?.() ?? tool) ?? null,
-  };
-}
-
-function rehydrateVersionedToolPair(snapshot) {
-  return {
-    item: rehydrateVersionedItem(snapshot?.item),
-    tool: cloneJsonValue(snapshot?.tool) ?? null,
   };
 }
 

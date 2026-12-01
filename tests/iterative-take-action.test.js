@@ -61,6 +61,7 @@ describe('a non-terminal Iterative Attempt', () => {
       assert.deepEqual(reply.iterative, {
         attempt: world.stepState().log.at(-1),
         stepEnd: null,
+        rest: null,
         replayed: false,
       });
       assert.equal(reply.iterative.attempt.requestId, `stoke-${n}`);
@@ -95,7 +96,7 @@ describe('a non-terminal Iterative Attempt', () => {
   it('keeps a free action takeable on an active workpiece once the supply policy is unreadable', async () => {
     const world = await startedWorld();
     world.system.iterative.sessionSupply = { mode: 'time', every: 0 };
-    const reply = await world.take('rest', { attemptId: 'free-1' });
+    const reply = await world.take('idle', { attemptId: 'free-1' });
     assert.equal(reply.success, true, JSON.stringify(reply));
     assert.equal(world.stepState().attemptCount, 1);
   });
@@ -121,6 +122,7 @@ describe('a non-terminal Iterative Attempt', () => {
     assert.deepEqual(replay.iterative, {
       attempt: world.stepState().log[0],
       stepEnd: null,
+      rest: null,
       replayed: true,
     });
   });
@@ -151,7 +153,7 @@ describe('a non-terminal Iterative Attempt', () => {
 
   it('refuses a stale revision before any describe or roll', async () => {
     const world = await startedWorld();
-    await world.take('rest');
+    await world.take('idle');
     let described = 0;
     const describe = world.engine.describeIterativeAttemptCheck.bind(world.engine);
     world.engine.describeIterativeAttemptCheck = (args) => {
@@ -170,18 +172,18 @@ describe('a non-terminal Iterative Attempt', () => {
     const revisions = [];
     for (let n = 1; n <= 30; n += 1) {
       revisions.push(world.revision());
-      await world.take('rest', { attemptId: `rest-${String(n).padStart(2, '0')}` });
+      await world.take('idle', { attemptId: `idle-${String(n).padStart(2, '0')}` });
     }
     assert.equal(world.stepState().log.length, 25);
     assert.equal(world.stepState().compacted.attempts, 5);
-    const replay = await world.take('rest', {
-      attemptId: 'rest-28',
+    const replay = await world.take('idle', {
+      attemptId: 'idle-28',
       expectedRevision: revisions[27],
     });
     assert.equal(replay.replayed, true);
     assert.equal(replay.iterative.attempt.attempt, 28);
     const folded = await unchangedBy(world, () =>
-      world.take('rest', { attemptId: 'rest-01', expectedRevision: revisions[0] })
+      world.take('idle', { attemptId: 'idle-01', expectedRevision: revisions[0] })
     );
     assert.equal(folded.reason, 'stale-run');
     const session = createJournalCommandsForFabricate(world.fabricate, world.authority);
@@ -189,7 +191,7 @@ describe('a non-terminal Iterative Attempt', () => {
       request(
         world,
         'takeAction',
-        { actionId: 'rest', attemptId: 'rest-28' },
+        { actionId: 'idle', attemptId: 'idle-28' },
         {
           expectedRevision: revisions[27],
         }
@@ -202,11 +204,11 @@ describe('a non-terminal Iterative Attempt', () => {
   it('refuses a malformed takeAction as invalid-command and accepts a well-formed one', async () => {
     const world = await startedWorld();
     for (const payload of [
-      { actionId: 'rest', attemptId: '' },
-      { actionId: 'rest', attemptId: 'x'.repeat(65) },
-      { actionId: 'rest' },
+      { actionId: 'idle', attemptId: '' },
+      { actionId: 'idle', attemptId: 'x'.repeat(65) },
+      { actionId: 'idle' },
       { attemptId: 'no-action' },
-      { actionId: 'rest', attemptId: 5 },
+      { actionId: 'idle', attemptId: 5 },
     ]) {
       const reply = await unchangedBy(world, () =>
         world.service.handleRequest(request(world, 'takeAction', payload), 'gm')
@@ -214,7 +216,7 @@ describe('a non-terminal Iterative Attempt', () => {
       assert.equal(reply.reason, 'invalid-command', JSON.stringify(payload));
     }
     const longest = await world.service.handleRequest(
-      request(world, 'takeAction', { actionId: 'rest', attemptId: 'x'.repeat(64) }),
+      request(world, 'takeAction', { actionId: 'idle', attemptId: 'x'.repeat(64) }),
       'gm'
     );
     assert.equal(longest.success, true, JSON.stringify(longest));
@@ -233,13 +235,13 @@ describe('a non-terminal Iterative Attempt', () => {
       'coal',
       null,
     ]) {
-      const payload = { actionId: 'rest', attemptId: 'choices', materialChoices };
+      const payload = { actionId: 'idle', attemptId: 'choices', materialChoices };
       const reply = await unchangedBy(world, () =>
         world.service.handleRequest(request(world, 'takeAction', payload), 'gm')
       );
       assert.equal(reply.reason, 'invalid-command', JSON.stringify(materialChoices));
     }
-    const payload = { actionId: 'rest', attemptId: 'choices', materialChoices: many(32) };
+    const payload = { actionId: 'idle', attemptId: 'choices', materialChoices: many(32) };
     const named = await unchangedBy(world, () =>
       world.service.handleRequest(request(world, 'takeAction', payload), 'gm')
     );
@@ -285,11 +287,11 @@ describe('a refused Iterative Attempt changes nothing', () => {
   };
   const cases = {
     'action-not-found': { act: (world) => world.take('nope') },
-    'action-unavailable': { arrange: unreachable, act: (world) => world.take('rest') },
+    'action-unavailable': { arrange: unreachable, act: (world) => world.take('idle') },
     'cost-unaffordable': { options: { fuel: 3 }, act: (world) => world.take('heave') },
     'step-time-pending': {
       options: { timeRequirement: { hours: 1 } },
-      act: (world) => world.take('rest'),
+      act: (world) => world.take('idle'),
     },
   };
   for (const [reason, { options = {}, arrange, act }] of Object.entries(cases)) {
@@ -314,7 +316,7 @@ describe('a refused Iterative Attempt changes nothing', () => {
   it('resolves a matured timed step with nothing consumed again, resuming the run', async () => {
     const world = await startedWorld({ timeRequirement: { hours: 1 } });
     const before = world.revision();
-    assert.equal((await world.take('rest')).reason, 'step-time-pending');
+    assert.equal((await world.take('idle')).reason, 'step-time-pending');
     assert.equal(world.revision(), before);
     globalThis.game.time.worldTime += 3600;
     const ores = world.actor.items.length;
@@ -675,12 +677,12 @@ describe('Fabricate#takeCraftingAction', () => {
 
   it('forwards materialChoices, so the named option is the one used up', async () => {
     const library = forgeLibrary();
-    library.actions.find((action) => action.id === 'rest').materials = [
+    library.actions.find((action) => action.id === 'idle').materials = [
       { id: 'fuel', options: [CHARCOAL, COAL] },
     ];
     const { take } = await facadeWorld({ library, stocks: { charcoal: 2, coal: 2 } });
     const materialChoices = [{ materialId: 'fuel', optionId: 'coal' }];
-    const reply = await take('rest', { materialChoices });
+    const reply = await take('idle', { materialChoices });
     assert.equal(reply.success, true, JSON.stringify(reply));
     assert.equal(reply.iterative.attempt.used[0].optionId, 'coal');
   });
@@ -688,11 +690,11 @@ describe('Fabricate#takeCraftingAction', () => {
   it('refuses a supplied attemptId without its revision, and an ill-formed one', async () => {
     const { world, take } = await facadeWorld();
     for (let n = 0; n < 30; n += 1)
-      await take('rest', { attemptId: `facade-${n}`, expectedRevision: world.revision() });
+      await take('idle', { attemptId: `facade-${n}`, expectedRevision: world.revision() });
     const before = world.flag();
-    assert.equal((await take('rest', { attemptId: 'facade-0' })).reason, 'invalid-command');
+    assert.equal((await take('idle', { attemptId: 'facade-0' })).reason, 'invalid-command');
     assert.equal(
-      (await take('rest', { attemptId: '', expectedRevision: 1 })).reason,
+      (await take('idle', { attemptId: '', expectedRevision: 1 })).reason,
       'invalid-command'
     );
     assert.deepEqual(world.flag(), before);
@@ -701,12 +703,12 @@ describe('Fabricate#takeCraftingAction', () => {
   it('answers a non-owner with the NeedsOwner message and a missing run with NoRun', async () => {
     const { world, facade, take } = await facadeWorld();
     globalThis.game.user = { id: 'observer', isGM: false };
-    assert.equal((await take('rest')).message, 'FABRICATE.App.Journal.Actions.NeedsOwner');
+    assert.equal((await take('idle')).message, 'FABRICATE.App.Journal.Actions.NeedsOwner');
     globalThis.game.user = { id: 'gm', isGM: true };
     const missing = await facade.takeCraftingAction({
       actorId: world.actor.id,
       runId: 'gone',
-      actionId: 'rest',
+      actionId: 'idle',
     });
     assert.equal(missing.message, 'FABRICATE.App.Journal.Actions.NoRun');
   });

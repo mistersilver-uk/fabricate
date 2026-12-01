@@ -470,19 +470,19 @@ describe('the replies', () => {
 
   test('a free action drops its session from the title and the busy notice', async () => {
     const world = await setup({
-      runs: [iterativeRun({ cards: [card('rest', { free: true })] })],
+      runs: [iterativeRun({ cards: [card('idle', { free: true })] })],
       replies: [
         (command, state) => {
-          const entry = row(1, command.payload.attemptId, { sessionNumber: null, action: 'Rest' });
+          const entry = row(1, command.payload.attemptId, { sessionNumber: null, action: 'Idle' });
           state.listing = listingOf([iterativeRun({ revision: 5, rows: [entry] })]);
           return commit();
         },
       ],
     });
-    const pressing = world.journal.iterative.takeAction(world.run(), 'rest');
-    assert.equal(world.notice().title, 'Working: Rest');
+    const pressing = world.journal.iterative.takeAction(world.run(), 'idle');
+    assert.equal(world.notice().title, 'Working: Idle');
     await pressing;
-    assert.equal(world.notice().title, 'Rest');
+    assert.equal(world.notice().title, 'Idle');
   });
 
   test('a stale reply is a stale notice with no command error and no retry', async () => {
@@ -1493,7 +1493,7 @@ describe('the real command service', () => {
   test('a stale reply: nothing is applied and the other action is named', async () => {
     const { world, journal } = await worldJournal();
     const drawn = journal.selectedRun;
-    await world.take('rest', { attemptId: 'other-window' });
+    await world.take('idle', { attemptId: 'other-window' });
     const flag = world.flag();
     await journal.iterative.takeAction(drawn, 'stoke');
     flushSync();
@@ -1502,7 +1502,7 @@ describe('the real command service', () => {
     assert.equal(notice.kind, 'stale');
     assert.equal(
       notice.detail,
-      'Someone took rest in another window first. Your Stoke wasn’t applied and nothing was spent. Choose again.'
+      'Someone took idle in another window first. Your Stoke wasn’t applied and nothing was spent. Choose again.'
     );
     assert.equal(journal.selectedRun.runRevision, world.revision(), 'the workpiece was reloaded');
     assert.equal(
