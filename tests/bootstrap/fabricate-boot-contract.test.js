@@ -19,6 +19,7 @@ import {
   probeGmGates,
   probeImporterSeams,
   probeJournalAuthorityHooks,
+  probeRestScanGate,
   probeSettingBridge,
   probeSocketRoutes,
   probeWorldTimeDispatch,
@@ -537,7 +538,8 @@ async function measureBootContract({ init, ready, loadModule }) {
     settingBridge: probeSettingBridge(facade),
     worldTimeDispatch: await probeWorldTimeDispatch(facade, runtime),
     craftCommand: probeCraftCommand(facade),
-    journalAuthorityHooks: probeJournalAuthorityHooks(facade),
+    journalAuthorityHooks: await probeJournalAuthorityHooks(facade),
+    restScanGate: await probeRestScanGate(facade),
     environmentRunCleanup: probeEnvironmentRunCleanup(facade),
     socketRoutes: probeSocketRoutes(facade, socketListener),
     complicationWriter: probeComplicationWriter(facade),
@@ -679,7 +681,16 @@ test('the boot contract golden is not vacuous', () => {
     'every single-writer gate admits the active GM and refuses an assistant GM and a player'
   );
   assert.equal(golden.settingBridge.length, 3);
-  assert.equal(golden.journalAuthorityHooks.length, 4);
+  assert.deepEqual(
+    golden.journalAuthorityHooks.slice(2),
+    ['bootstrap', 'rest-scan', 'bootstrap', 'rest-scan', 'bootstrap'],
+    'a user hook bootstraps, then scans for due rests; a rejected bootstrap does not scan'
+  );
+  assert.deepEqual(
+    golden.restScanGate,
+    { activeGm: 1, assistantGm: 0, player: 0 },
+    'only the active GM scans for due rests'
+  );
   assert.equal(golden.environmentRunCleanup.length, 3);
   assert.equal(golden.complicationWriter.resolutionId, 'minted-probe');
   assert.deepEqual(
@@ -694,7 +705,12 @@ test('the boot contract golden is not vacuous', () => {
     golden.gatheringResultCreatorReadsLiveSystemManager.includes('probe'),
     'the result creator resolves a component through the live crafting system manager'
   );
-  assert.equal(Object.keys(golden.worldTimeDispatch).length, 4);
+  assert.equal(Object.keys(golden.worldTimeDispatch).length, 5);
+  assert.deepEqual(
+    golden.worldTimeDispatch.iterativeRests,
+    ['probe-actor', 'probe-actor'],
+    'the rest scan runs on each tick, also when a crafting processor threw'
+  );
   const stores = ['componentScopeStore', 'essenceScopeStore', 'toolScopeStore'];
   assert.deepEqual(
     golden.worldStoreOrder,

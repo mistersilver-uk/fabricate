@@ -42,7 +42,7 @@ const PRE_PLAN_REASONS = new Map([
 
 const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
-export function prePlanRefusal({ code, message }) {
+function prePlanRefusal({ code, message }) {
   const reason = PRE_PLAN_REASONS.get(code);
   if (!reason) return null;
   return reason === 'lifecycle-refused' ? failure(reason, { message }) : failure(reason);

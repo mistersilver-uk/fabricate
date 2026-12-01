@@ -1664,8 +1664,6 @@
     "aliasIsAccessor": true
   },
   "references": {
-    "registeredReleaseSelectsCommittedUnder14": true,
-    "registeredReleaseMeasuresUnder13": true,
     "apiHooksIsFabricateHooks": true,
     "apiCompanionIsCompanionContract": true,
     "apiUiIsPublishedSeam": true,
@@ -1706,6 +1704,8 @@
     "richStateDepletesThroughWriter": true,
     "createSettingSharesUpdateSettingListener": true,
     "journalPageDeleteSharesCreateRefresh": true,
+    "registeredReleaseSelectsCommittedUnder14": true,
+    "registeredReleaseMeasuresUnder13": true,
     "userConnectedSharesUpdateUserBootstrap": true
   },
   "compositionLog": [
@@ -1951,6 +1951,10 @@
     "craftingRuns": [
       4242
     ],
+    "iterativeRests": [
+      "probe-actor",
+      "probe-actor"
+    ],
     "salvage": [
       4242,
       4343
@@ -1973,8 +1977,16 @@
     "refresh",
     "refresh",
     "bootstrap",
+    "rest-scan",
+    "bootstrap",
+    "rest-scan",
     "bootstrap"
   ],
+  "restScanGate": {
+    "activeGm": 1,
+    "assistantGm": 0,
+    "player": 0
+  },
   "environmentRunCleanup": [
     [
       "removeRunsForSystem",
