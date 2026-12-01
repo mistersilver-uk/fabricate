@@ -46,6 +46,7 @@ const EDGE_SOURCES = [
   'src/systems/iterative/iterativeStepStart.js',
   'src/systems/iterative/attemptMaterials.js',
   'src/systems/iterative/sessionSupply.js',
+  'src/systems/iterative/iterativeRestSettlement.js',
   'src/systems/sessionAdjustAuthority.js',
 ];
 

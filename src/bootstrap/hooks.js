@@ -134,10 +134,11 @@ function registerFabricateConfig() {
   }
 }
 
+/** Drops each run cache the diff touches, answering the run containers it changed. */
 function invalidateRunCachesForActorUpdate(fabricate, actor, changes) {
-  if (!actor?.id) return;
+  if (!actor?.id) return [];
   const changed = runContainersChanged(changes, foundry.utils.hasProperty);
-  if (changed.length === 0) return;
+  if (changed.length === 0) return changed;
   // Crafting and salvage key on `actor.id`, gathering on the uuid.
   const invalidators = {
     crafting: () => fabricate.craftingRunManager?.invalidateCache(actor.id),
@@ -147,6 +148,7 @@ function invalidateRunCachesForActorUpdate(fabricate, actor, changes) {
   for (const key of changed) {
     invalidators[key]?.();
   }
+  return changed;
 }
 
 // A GM-only config button on a linked visual's Tile or Token HUD; it never touches an actor.
@@ -451,8 +453,11 @@ function registerJournalAuthorityHooks(io) {
   const refreshJournalRunAuthorityAvailability = () => {
     void fabricate.journalRunCommands?.refreshJournalRunAuthorityAvailability?.();
   };
+  // Recovery first, so a client that has just become the active GM then requests its due rests.
   const bootstrapJournalRunAuthority = () => {
-    void fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.();
+    void Promise.resolve(fabricate.journalRunCommands?.bootstrapJournalRunAuthority?.())
+      .then(() => io.processIterativeRests())
+      .catch((error) => console.error('Fabricate | Failed to request due rests', error));
   };
   Hooks.on('createJournalEntry', refreshJournalRunAuthorityAvailability);
   Hooks.on('updateJournalEntry', refreshJournalRunAuthorityAvailability);
@@ -520,7 +525,10 @@ export function registerModuleHooks(io) {
   // Drop a run cache when another client's write lands (issues 733, 739). The key filter is
   // load-bearing: `updateActor` also fires on every HP tick.
   Hooks.on('updateActor', (actor, changes) => {
-    invalidateRunCachesForActorUpdate(fabricate, actor, changes);
+    // A run write can leave a rest due, which the active GM's scan then requests.
+    if (invalidateRunCachesForActorUpdate(fabricate, actor, changes).includes('crafting')) {
+      void io.processIterativeRests({ actors: [actor] });
+    }
   });
 
   // Foundry V13 passes `controls` as a keyed record, not the pre-V13 array; the seam mutates it.
