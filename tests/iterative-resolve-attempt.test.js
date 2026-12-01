@@ -3,18 +3,6 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
-import {
-  action,
-  atLeast,
-  cost,
-  deepFreeze,
-  effect,
-  instance,
-  library,
-  logEntry,
-  state,
-  step,
-} from './helpers/iterativeAttemptFixtures.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 const reads = [];
@@ -28,6 +16,8 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
   });
 }
 
+const { action, atLeast, cost, deepFreeze, effect, instance, library, logEntry, state, step } =
+  await import('./helpers/iterativeAttemptFixtures.js');
 const { buildAttemptLibrary, iterativeLabels } =
   await import('../src/systems/iterative/attemptLibrary.js');
 const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');

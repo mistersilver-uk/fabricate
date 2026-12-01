@@ -793,7 +793,8 @@ describe('normalization is idempotent across the corpus', () => {
 });
 
 describe('the check switch and Action Difficulty (#3019)', () => {
-  const library = (extra) => normalizeSystem({ iterative: { version: 3, ...extra } }).iterative;
+  const library = (extra) =>
+    normalizeSystem({ iterative: { version: ITERATIVE_LIBRARY_VERSION - 1, ...extra } }).iterative;
   const actionWith = (difficulty) =>
     library({ actions: [{ id: 'hammer', label: 'Hammer', check: 'roll', difficulty }] }).actions[0];
   const overridesOf = (actionDifficulty) =>

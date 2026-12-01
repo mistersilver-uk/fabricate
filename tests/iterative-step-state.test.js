@@ -309,9 +309,9 @@ describe('readIterativeStepState', () => {
     assert.deepEqual(readIterativeStepState(read.state).state, read.state, 'a second read');
   });
 
-  it('reads a version-3 state as this version, its entries unchanged and none landed', () => {
+  it('reads the prior version as this version, its entries unchanged and none landed', () => {
     const entry = { ...runAttempts(1).state.log[0] };
-    const previous = { ...state(), version: 3, log: [entry] };
+    const previous = { ...state(), version: ITERATIVE_STEP_STATE_VERSION - 1, log: [entry] };
     const read = readIterativeStepState(structuredClone(previous));
     assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
     assert.deepEqual(read.state.log, [entry]);
