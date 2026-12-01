@@ -189,7 +189,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
   }
 
   /** The `idle` card as the player's Journal draws it, reading the run's real sources and purse. */
-  function restCard(world) {
+  function idleCard(world) {
     const seams = () => world.engine._currencySeams();
     const builder = new RunJournalBuilder({
       craftingRunManager: world.manager,
@@ -257,7 +257,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
   for (const [name, { materials, stocks = {}, options = {}, ok }] of Object.entries(ROWS)) {
     test(name, async () => {
       const world = await materialWorld(materials, { stocks, ...options });
-      const { card, judge } = restCard(world);
+      const { card, judge } = idleCard(world);
       assert.equal(card.enabled, ok, `${name}: ${card.note} ${card.noteText}`);
       if (!ok) assert.deepEqual([card.note, card.reason], ['materials', 'material-short']);
       const choices = materialChoices(card.materials, judge);
@@ -275,7 +275,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
       ],
       { currency: true }
     );
-    const { card, judge } = restCard(world);
+    const { card, judge } = idleCard(world);
     assert.equal(card.enabled, true);
     const views = materialViews({ card, judge, localize: workpieceLocalize });
     const toll = views.find((entry) => entry.id === 'toll');

@@ -9,7 +9,11 @@ import { getRunLifecycleContract } from '../runLifecycleState.js';
 
 import { pendingRestOf } from './iterativeStepState.js';
 
-/** The refusals a later trigger requests again; any other holds the run until its revision moves. */
+/**
+ * The refusals a later trigger requests again: time and authority-level ones say nothing about the
+ * run, and a resting run's revision never moves. Any other, a run-level refusal, holds the run
+ * until its revision moves.
+ */
 export const TRANSIENT_REST_REFUSALS = Object.freeze(
   new Set([
     'stale-run',
@@ -18,6 +22,15 @@ export const TRANSIENT_REST_REFUSALS = Object.freeze(
     'active-gm-required',
     'recovery-pending',
     'authority-unavailable',
+    'rest-not-due',
+    'recovery-required',
+    'ledger-missing',
+    'ledger-ambiguous',
+    'claim-release-failed',
+    'claim-mismatch',
+    'secure-random-unavailable',
+    'reconstruction-failed',
+    'reconstruction-unavailable',
   ])
 );
 
@@ -59,11 +72,13 @@ export function createIterativeRestScan({ requestSettleRest, isActiveGM }) {
     if (inFlight.has(runId)) return null;
     runManager.invalidateCache?.(actor?.id);
     const run = runManager.getActiveRun?.(actor, runId) ?? null;
+    if (!run) held.delete(runId);
     if (!run || !dueRest(run, now) || held.get(runId) === run.runRevision) return null;
     return run;
   }
 
   return async function processIterativeRests({ actors, runManager, worldTime } = {}) {
+    if (!isActiveGM()) return [];
     const now = worldTime ?? runManager?._nowWorldTime?.();
     const requests = [];
     for (const actor of actors ?? []) {

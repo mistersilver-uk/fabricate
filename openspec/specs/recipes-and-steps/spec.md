@@ -317,6 +317,8 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - When world time reaches `readyAt`, the active GM sends `settleRest`, which awards the selected group, if any, once, completes the step, records recipe use and posts the craft card, as a terminal success does.
   Its card shows no roll, and a result macro reads no check result.
   The active GM requests it at startup, as world time passes, when it becomes the active GM, and when a run flag changes, once per due rest; a paused run, or one with an uncommitted journal, is not requested.
+  Only the active GM's client scans.
+  A refusal that says nothing about the run, such as `rest-not-due` or an authority recovery refusal, is requested again at the next trigger; a run-level refusal holds the run until its revision moves.
 - `settleRest` is a GM sender's command only; it refuses `gm-required` for any other sender, `rest-not-due` before `readyAt` and `rest-not-pending` when nothing rests.
 - Sessions cannot shorten a rest; attempts on a resting step refuse `step-ended`.
 - Cancelling a resting workpiece forfeits its held result and follows `refundOnPlayerCancel` for the step's started inputs; sessions and materials stay spent.
