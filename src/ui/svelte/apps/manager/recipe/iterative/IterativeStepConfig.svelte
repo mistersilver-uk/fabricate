@@ -101,7 +101,7 @@
   data-keyboard-focus="true"
   data-validation-target={`iterative-step-${address}`}
 >
-  <IterativeStepRest {config} {disabled} {text} {onChange} />
+  <IterativeStepRest {config} stepNumber={multi ? stepNumber : null} {disabled} {text} {onChange} />
 
   <IterativeStepActions {config} {options} {address} {disabled} {text} {onChange} />
 

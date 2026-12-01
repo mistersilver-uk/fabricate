@@ -3787,6 +3787,7 @@
             "Lock": "Lock",
             "LockName": "Lock {counter} in step {n}",
             "RestHeading": "Rests after the goal is met",
+            "RestHeadingStep": "Step {n} rest after the goal is met",
             "RestNote": "Once the step succeeds, its result waits this long in game time. Sessions can’t speed it up. Leave at zero for no rest.",
             "RestNone": "No rest",
             "RestLabel": "Called",

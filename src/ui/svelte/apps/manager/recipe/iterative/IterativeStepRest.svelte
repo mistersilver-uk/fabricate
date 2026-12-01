@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `config` | `stepConfigOf` output | required | the step's config, whose `rest` is absent at zero |
+  | `stepNumber` | integer or `null` | `null` | the 1-based step a multi-step card names in the group's accessible name |
   | `disabled` | boolean | `false` | every control off |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
@@ -16,10 +17,11 @@
 
   Invariants:
   - Called and What happens are disabled while there is no rest, so the words a zero drops are
-    never edited unseen.
+    never edited unseen, and both fields carry `is-disabled`, so the lost words read as off.
 -->
 <script>
   import Field from '../../../../components/Field.svelte';
+  import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import Kicker from '../../../../components/Kicker.svelte';
   import FaultLine from '../../iterative/FaultLine.svelte';
   import RecipeDurationSteppers from '../RecipeDurationSteppers.svelte';
@@ -27,6 +29,7 @@
 
   let {
     config,
+    stepNumber = null,
     disabled = false,
     text = (_key, fallback) => fallback,
     onChange = () => {},
@@ -36,6 +39,17 @@
   const faultId = `${uid}-unnamed`;
   const heading = $derived(
     text('FABRICATE.Admin.Manager.Recipe.Iterative.RestHeading', 'Rests after the goal is met')
+  );
+  const groupName = $derived(
+    stepNumber === null
+      ? heading
+      : fill(
+          text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RestHeadingStep',
+            'Step {n} rest after the goal is met'
+          ),
+          { n: stepNumber }
+        )
   );
   const rest = $derived(restOf(config));
   const unnamed = $derived(rest !== null && rest.label === '');
@@ -57,7 +71,7 @@
 <div
   class="manager-iterative-step-rest"
   role="group"
-  aria-label={heading}
+  aria-label={groupName}
   data-iterative-step-rest
   data-iterative-step-part="rest"
   data-has-rest={rest ? '' : undefined}
@@ -79,7 +93,7 @@
     onChange={(time) => onChange(withRestTime(config, time))}
   />
   <div class="manager-iterative-step-rest-words">
-    <Field as="label" data-iterative-rest-label="">
+    <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-label="">
       <span>{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestLabel', 'Called')}</span>
       <input
         type="text"
@@ -93,7 +107,7 @@
         onchange={setText('label')}
       />
     </Field>
-    <Field as="label" data-iterative-rest-description="">
+    <Field as="label" class={wordsOff ? 'is-disabled' : ''} data-iterative-rest-description="">
       <span
         >{text('FABRICATE.Admin.Manager.Recipe.Iterative.RestDescription', 'What happens')}
         <span class="manager-iterative-step-rest-optional"
