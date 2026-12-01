@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { registerModuleHooks } from '../src/bootstrap/hooks.js';
@@ -208,7 +208,10 @@ for (const [operator, why] of [
       ['salvage']
     );
     assert.deepEqual(
-      runContainersChanged(expandedDiff(`flags.fabricate.${operator}gatheringRuns`), hasSegmentPath),
+      runContainersChanged(
+        expandedDiff(`flags.fabricate.${operator}gatheringRuns`),
+        hasSegmentPath
+      ),
       ['gathering'],
       'the SINGLE-scope depth, derived from the descriptor rather than written out'
     );
@@ -268,22 +271,32 @@ test('the default probe matches the injected one, so both seams see the operator
   // file while failing in Foundry, or the reverse.
   const diff = expandedDiff('flags.fabricate.fabricate.==craftingRuns');
   assert.deepEqual(runContainersChanged(diff), ['crafting'], 'the hasByPath default');
-  assert.deepEqual(runContainersChanged(diff, hasSegmentPath), ['crafting'], 'and the injected one');
+  assert.deepEqual(
+    runContainersChanged(diff, hasSegmentPath),
+    ['crafting'],
+    'and the injected one'
+  );
   assert.deepEqual(runContainersChanged(diff, 'not a function'), ['crafting'], 'and the fallback');
 });
+
+/** Hook registration and `foundry.utils.hasProperty` recorded for one test; `restore` undoes it. */
+function installHookGlobals(hasProperty) {
+  const registered = new Map();
+  const previous = { Hooks: globalThis.Hooks, foundry: globalThis.foundry };
+  const record = (event, handler) => registered.set(event, handler);
+  globalThis.Hooks = { on: record, once: record };
+  globalThis.foundry = { utils: { hasProperty } };
+  return { registered, restore: () => Object.assign(globalThis, previous) };
+}
 
 test('the updateActor hook drops only the cache its diff touches, via core hasProperty', () => {
   // The filter is load-bearing: `updateActor` fires on every HP tick. An unfiltered hook
   // would be a performance defect, and a filter that never matches is this whole bug.
-  const registered = new Map();
   const probed = [];
   const invalidated = [];
-  const previous = { Hooks: globalThis.Hooks, foundry: globalThis.foundry };
-  const record = (event, handler) => registered.set(event, handler);
-  globalThis.Hooks = { on: record, once: record };
-  globalThis.foundry = {
-    utils: { hasProperty: (object, path) => probed.push(path) && hasSegmentPath(object, path) },
-  };
+  const { registered, restore } = installHookGlobals(
+    (object, path) => probed.push(path) && hasSegmentPath(object, path)
+  );
   const manager = (kind) => ({ invalidateCache: (key) => invalidated.push([kind, key]) });
   const actor = { id: 'actor-1', uuid: 'Actor.actor-1' };
   const update = (changes) => registered.get('updateActor')(actor, changes, {}, 'user-1');
@@ -312,7 +325,33 @@ test('the updateActor hook drops only the cache its diff touches, via core hasPr
     ]);
     assert.deepEqual(scanned, [[actor]], 'only a crafting run write asks the rest scan');
   } finally {
-    Object.assign(globalThis, previous);
+    restore();
+  }
+});
+
+test('the updateActor hook logs a rest scan that rejects instead of leaving it unhandled', async () => {
+  const { registered, restore } = installHookGlobals(hasSegmentPath);
+  const logged = [];
+  const logError = mock.method(console, 'error', (...args) => {
+    logged.push(args);
+  });
+  const failure = new Error('the scan failed');
+  try {
+    registerModuleHooks({
+      fabricate: { craftingRunManager: { invalidateCache: () => {} } },
+      processIterativeRests: () => Promise.reject(failure),
+    });
+    registered.get('updateActor')(
+      { id: 'actor-1' },
+      expandedDiff('flags.fabricate.fabricate.==craftingRuns'),
+      {},
+      'user-1'
+    );
+    await new Promise((settle) => setTimeout(settle, 0));
+    assert.deepEqual(logged, [['Fabricate | Failed to request due rests', failure]]);
+  } finally {
+    logError.mock.restore();
+    restore();
   }
 });
 

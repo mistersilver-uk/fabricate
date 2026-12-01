@@ -527,7 +527,9 @@ export function registerModuleHooks(io) {
   Hooks.on('updateActor', (actor, changes) => {
     // A run write can leave a rest due, which the active GM's scan then requests.
     if (invalidateRunCachesForActorUpdate(fabricate, actor, changes).includes('crafting')) {
-      void io.processIterativeRests({ actors: [actor] });
+      void Promise.resolve(io.processIterativeRests({ actors: [actor] })).catch((error) =>
+        console.error('Fabricate | Failed to request due rests', error)
+      );
     }
   });
 

@@ -6,12 +6,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { Recipe } from '../src/models/Recipe.js';
 import { createIterativeRestScan, dueRest } from '../src/systems/iterative/iterativeRestScan.js';
 import { worldTimeDueStep } from '../src/systems/worldTimeDueStep.js';
 
 import {
   COOLING,
   COOLING_READY_AT as READY_AT,
+  forgeRecipe,
   iterativeCommandWorld,
 } from './helpers/iterativeCommandWorld.js';
 
@@ -70,6 +72,11 @@ describe('settleRest', () => {
     const reply = await world.settle();
     assert.equal(reply.reason, 'rest-not-due', JSON.stringify(reply));
     assert.deepEqual(reply.detail, { readyAt: READY_AT });
+    assert.deepEqual(world.flag(), before);
+    world.setWorldTime(10);
+    const early = await world.settle();
+    assert.equal(early.reason, 'rest-not-due', 'readyAt survives a wound-back clock');
+    assert.deepEqual(early.detail, { readyAt: READY_AT });
     assert.deepEqual(world.flag(), before);
   });
 
@@ -194,6 +201,42 @@ describe('settleRest', () => {
       assert.equal(blades.length, 0, 'the held result is forfeited');
     } else assert.equal(blades.length, 1);
   });
+
+  it('refuses a cancel that arrives while the settle holds the claim', async () => {
+    const world = await dueWorld();
+    world.system.features.refundOnPlayerCancel = true;
+    let cancelling = null;
+    // Sent, not awaited: the cancel queues behind the settle's claim, so the settle always wins.
+    world.beforePlan(() => {
+      cancelling = world.cancel();
+    });
+    const settled = await world.settle();
+    const cancelled = await cancelling;
+    assert.equal(settled.success, true, JSON.stringify(settled));
+    assert.equal(cancelled?.success, false, JSON.stringify(cancelled));
+    assert.equal(historyRun(world).status, 'succeeded');
+    assert.deepEqual(
+      world.actor.created.flat().map((entry) => entry.name),
+      ['blade'],
+      'the award stands and nothing is refunded'
+    );
+  });
+
+  it('awards once when two settles race at one revision', async () => {
+    const world = await dueWorld();
+    const replies = await Promise.all([world.settle(), world.settle()]);
+    const winners = replies.filter((reply) => reply.success === true);
+    assert.equal(winners.length, 1, JSON.stringify(replies));
+    assert.equal(world.actor.created.length, 1);
+    assert.equal(world.recipeUses, 1);
+    assert.equal(cards(world).length, 1);
+    assert.deepEqual(effectIds(historyRun(world)), [
+      'award-results',
+      'finalize-iterative-step',
+      'record-recipe-use',
+      'post-chat',
+    ]);
+  });
 });
 
 describe('the settled card and Items', () => {
@@ -229,6 +272,45 @@ describe('the settled card and Items', () => {
     const [unrested, rested] = await both('hammer', { checked: true });
     assert.equal(rested.cards.length, 1);
     assert.deepEqual(rested, unrested);
+  });
+
+  it('archive the step evidence an unrested terminal archives', async () => {
+    const unrested = await restingWorld({ rest: null, tools: ['tongs'] });
+    await toTheGoal(unrested);
+    const rested = await dueWorld({ tools: ['tongs'] });
+    assert.equal((await rested.settle()).success, true);
+    const evidence = (world) => {
+      const step = historyRun(world).steps[0];
+      const { status, selectedIngredientSetId, consumedIngredients, usedTools, createdResults } =
+        step;
+      return { status, selectedIngredientSetId, consumedIngredients, usedTools, createdResults };
+    };
+    assert.deepEqual(evidence(rested), evidence(unrested));
+  });
+});
+
+describe('the archived step of a recipe with two ingredient sets', () => {
+  /** A one-step forge recipe with a second ingredient set, which the run is started on. */
+  function twoSetWorld(rest) {
+    const base = forgeRecipe({ steps: 1, rest });
+    const json = base.toJSON();
+    const second = JSON.parse(JSON.stringify(json.ingredientSets[0]).replaceAll('set-0', 'set-1'));
+    const recipe = new Recipe({ ...json, ingredientSets: [json.ingredientSets[0], second] });
+    return iterativeCommandWorld({ steps: 1, rest, recipe });
+  }
+
+  it('names the chosen set, as an unrested terminal does', async () => {
+    const archivedSetIds = [];
+    for (const rest of [null, COOLING]) {
+      const world = twoSetWorld(rest);
+      const started = await world.start({ selectionPlan: { selectedIngredientSetId: 'set-1' } });
+      assert.equal(started.success, true, JSON.stringify(started));
+      await toTheGoal(world);
+      world.setWorldTime(READY_AT);
+      if (rest) assert.equal((await world.settle()).success, true);
+      archivedSetIds.push(historyRun(world).steps[0].selectedIngredientSetId);
+    }
+    assert.deepEqual(archivedSetIds, ['set-1', 'set-1']);
   });
 });
 
@@ -301,7 +383,7 @@ describe('the rest scan', () => {
     assert.deepEqual(scan.requests, []);
   });
 
-  it('settles once after a GM changeover leaves the claim held', async () => {
+  it('requests again after claim-held', async () => {
     const world = await dueWorld();
     let held = true;
     const scan = worldScan(world, {
@@ -342,6 +424,7 @@ describe('the rest scan', () => {
     };
     const crashed = await world.settle();
     assert.equal(crashed.recoveryRequired, true, JSON.stringify(crashed));
+    assert.equal(crashed.reason, 'operation-failed', JSON.stringify(crashed));
     assert.equal(world.actor.created.length, 1);
     const reloaded = worldScan(world);
     await reloaded.run();
@@ -351,10 +434,102 @@ describe('the rest scan', () => {
     assert.equal(world.actor.created.length, 1, 'awarded once');
   });
 
-  it('never takes a run the world-time scan takes, nor the reverse', async () => {
+  it('is never taken by the world-time scan, which skips a resting run', async () => {
     const world = await dueWorld();
     const run = world.run();
     assert.ok(dueRest(run, READY_AT));
     assert.equal(worldTimeDueStep(run, { worldTime: READY_AT }), null);
+  });
+
+  for (const reason of [
+    'stale-run',
+    'claim-held',
+    'queue-timeout',
+    'active-gm-required',
+    'recovery-pending',
+    'authority-unavailable',
+    'rest-not-due',
+    'recovery-required',
+    'ledger-missing',
+    'ledger-ambiguous',
+    'claim-release-failed',
+    'claim-mismatch',
+    'secure-random-unavailable',
+    'reconstruction-failed',
+    'reconstruction-unavailable',
+  ]) {
+    it(`requests a rest again at the next trigger after ${reason}`, async () => {
+      const world = await dueWorld();
+      let refused = false;
+      const scan = worldScan(world, {
+        requestSettleRest: (request, settle) => {
+          if (refused) return settle(request);
+          refused = true;
+          return { success: false, reason };
+        },
+      });
+      await scan.run();
+      await scan.run();
+      assert.deepEqual(scan.requests, [world.runId, world.runId]);
+      assert.equal(world.actor.created.length, 1, 'settled once');
+    });
+  }
+
+  it('reads nothing on a client that is not the active GM', async () => {
+    const world = await dueWorld();
+    const reads = [];
+    const runManager = {
+      invalidateCache: (...args) => {
+        reads.push(['invalidateCache', ...args]);
+      },
+      getActiveRuns: (...args) => {
+        reads.push(['getActiveRuns', ...args]);
+        return [];
+      },
+    };
+    const scan = createIterativeRestScan({
+      isActiveGM: () => false,
+      requestSettleRest: () => assert.fail('a player client requests nothing'),
+    });
+    assert.deepEqual(await scan({ actors: [world.actor], runManager, worldTime: READY_AT }), []);
+    assert.deepEqual(reads, []);
+  });
+
+  it('reads whether it is the active GM before each request', async () => {
+    const world = await restingWorld();
+    const second = await world.secondRun();
+    assert.ok(second, 'the second run started');
+    for (const runId of [world.runId, second]) {
+      assert.equal((await world.take('blast', { runId })).success, true);
+      const goal = await world.take('stoke', { runId });
+      assert.deepEqual(goal.iterative?.rest, { readyAt: READY_AT }, JSON.stringify(goal));
+    }
+    world.setWorldTime(READY_AT);
+    let reads = 0;
+    const scan = worldScan(world, { isActiveGM: () => (reads += 1) <= 2 });
+    await scan.run();
+    assert.equal(scan.requests.length, 1, 'the second request sees the changeover');
+  });
+
+  it('awards once when the active GM changes while the old GM settles', async () => {
+    const world = await dueWorld();
+    let oldIsActive = true;
+    const oldGM = worldScan(world, { isActiveGM: () => oldIsActive });
+    const newGM = worldScan(world, { isActiveGM: () => !oldIsActive });
+    let newScan = null;
+    // The changeover lands while the old GM's settle holds the claim; the new GM scans at once.
+    world.beforePlan(() => {
+      oldIsActive = false;
+      newScan = newGM.run();
+    });
+    const [old] = await oldGM.run();
+    const [late] = await newScan;
+    assert.equal(old.result.success, true, JSON.stringify(old));
+    assert.equal(late?.result.success, false, JSON.stringify(late));
+    await newGM.run();
+    assert.deepEqual(newGM.requests, [world.runId], 'a settled rest is not requested again');
+    assert.equal(world.actor.created.length, 1, 'awarded once');
+    assert.equal(world.recipeUses, 1);
+    assert.equal(cards(world).length, 1);
   });
 });

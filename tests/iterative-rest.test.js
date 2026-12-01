@@ -138,9 +138,15 @@ describe('a step whose goal is met with a rest', () => {
     await toTheGoal(world);
     world.setWorldTime(10);
     assert.deepEqual(world.stepState().rest, { readyAt: READY_AT });
-    const early = await world.settle();
-    assert.equal(early.reason, 'rest-not-due');
-    assert.deepEqual(early.detail, { readyAt: READY_AT });
+  });
+
+  it('keeps the rest a begun workpiece started with when the live recipe changes', async () => {
+    const world = await restingWorld();
+    const live = world.recipe.getExecutionSteps()[0].iterative;
+    assert.ok(live.rest, 'the live recipe carries the rest');
+    live.rest.time = { years: 0, months: 0, days: 0, hours: 1, minutes: 0 };
+    await toTheGoal(world);
+    assert.deepEqual(world.stepState().rest, { readyAt: READY_AT });
   });
 
   it('answers the rest on a replay of the goal attempt', async () => {

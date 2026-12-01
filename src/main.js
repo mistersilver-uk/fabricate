@@ -107,8 +107,11 @@ function processFabricateWorldTime(worldTime = Number(game.time?.worldTime || 0)
       callback: async () => {
         await game.fabricate?.getCraftingRunManager?.()?.processWorldTime?.(worldTime);
         await game.fabricate?.getCraftingEngine?.()?.processVersionedWorldTime?.({ worldTime });
-        await processIterativeRests({ worldTime });
       }
+    },
+    {
+      label: 'Rest',
+      callback: () => processIterativeRests({ worldTime })
     },
     {
       label: 'Salvage',
