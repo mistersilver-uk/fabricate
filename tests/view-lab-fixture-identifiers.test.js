@@ -45,6 +45,7 @@ import {
 } from './view-lab/world/labIterative.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
+import { LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
 import {
   JOURNAL_PROTOTYPE_BINDINGS,
   REDACTED_STAGE_STATES,
@@ -262,6 +263,11 @@ for (const hook of ['data-recipe-id', 'data-recipe-edit']) {
   IDENTITY_SOURCES[hook] = new Set([...IDENTITY_SOURCES[hook], ...WORKPIECE_RECIPE_IDS]);
 }
 IDENTITY_SOURCES['data-iterative-action'] = new Set(iterativeActionIds());
+// Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
+IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
+  ...actors.map((entry) => entry.id),
+  ...LAB_SESSION_CHARACTERS.map((entry) => entry.id),
+]);
 
 /** Every `key="value"` pair in a selector, in source order. */
 function attributePairs(selector) {

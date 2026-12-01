@@ -149,6 +149,130 @@ function materialCases() {
 }
 
 const VALIDATION_STEPS = ['System Overview', { selector: '#system-tab-validation' }];
+
+const SESSIONS_STEPS = ['Crafting', { selector: '#manager-crafting-nav-sessions' }];
+const SUPPLY_ROW = (id) => `[data-iterative-supply-row="${id}"]`;
+const stepUp = (id) => ({ selector: `${SUPPLY_ROW(id)} [data-stepper-increment]` });
+const searchFor = (term) => ({ selector: '[data-iterative-supply-search]', fill: term });
+const SAVE = { selector: '[data-iterative-supply-save]' };
+
+/** One Sessions screen frame (issue 3081): Ironworks in `state`, reached through the rail. */
+const sessionsCase = ({ suffix, label, state = 'sessions', steps = [], ...entry }) =>
+  iterativeCase({
+    id: `manager-iterative-sessions${suffix}`,
+    label: `Manager — Iterative Sessions, ${label}`,
+    state,
+    steps: [...SESSIONS_STEPS, ...steps],
+    expectView: 'iterative-sessions',
+    ...entry,
+  });
+
+/** The Sessions screen's states: each source, the bank, the table's draft, search, pages and Saves. */
+function sessionsCases() {
+  const modes = [
+    ['none', 'sessionsNone', 'No limit'],
+    ['time', 'sessionsTime', 'Game time'],
+    ['gm', 'sessionsGm', 'GM grants'],
+    ['both', 'sessions', 'Both'],
+  ].map(([mode, state, label]) =>
+    sessionsCase({
+      suffix: `-${mode}`,
+      label: `source ${label}`,
+      state,
+      expectSelector: `[data-iterative-supply-mode="${mode}"].is-active`,
+    })
+  );
+  return [
+    iterativeCase({
+      id: 'manager-iterative-rail-sessions',
+      label: 'Manager — Iterative rail with Sessions',
+      state: 'sessions',
+      steps: ['Crafting'],
+      expectView: 'recipes',
+      expectSelector: '#manager-crafting-nav-sessions',
+      expectCenterHit: '#manager-crafting-nav-sessions',
+    }),
+    ...modes,
+    sessionsCase({
+      suffix: '-uncapped',
+      label: 'bank with no limit',
+      state: 'sessionsTime',
+      steps: [{ selector: '[data-iterative-supply-bank="none"]' }],
+      expectSelector: '[data-iterative-supply-bank-limit] :disabled',
+    }),
+    sessionsCase({
+      suffix: '-dirty',
+      label: 'a changed row',
+      steps: [stepUp('lab-actor-brenna')],
+      expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}[data-dirty] [data-iterative-supply-undo]:not(:disabled)`,
+      expectCenterHit: `${SUPPLY_ROW('lab-actor-brenna')} [data-iterative-supply-undo]`,
+    }),
+    sessionsCase({
+      suffix: '-add-all',
+      label: '+1 to the searched rows',
+      steps: [searchFor('Ash')],
+      expectSelector: '[data-iterative-supply-add-all][data-count="2"]',
+      expectCenterHit: '[data-iterative-supply-add-all]',
+    }),
+    sessionsCase({
+      suffix: '-filtered-empty',
+      label: 'a search that matches nothing',
+      steps: [searchFor('zz')],
+      expectSelector: '[data-iterative-supply-empty="search"]',
+    }),
+    sessionsCase({
+      suffix: '-paged',
+      label: 'paged',
+      expectSelector: '[data-iterative-supply-table] [data-pagination-summary]',
+    }),
+    sessionsCase({
+      suffix: '-no-characters',
+      label: 'no player characters',
+      state: 'sessionsNoCharacters',
+      expectSelector: '[data-iterative-supply-empty="roster"]',
+    }),
+    sessionsCase({
+      suffix: '-saving',
+      label: 'a Save in flight',
+      steps: [searchFor('Vosk'), stepUp('lab-actor-vosk'), SAVE],
+      expectSelector: '[data-iterative-supply-save][aria-busy="true"]',
+    }),
+    sessionsCase({
+      suffix: '-save-failed',
+      label: 'a row the Save refused',
+      steps: [
+        stepUp('lab-actor-idrin'),
+        SAVE,
+        { selector: '[data-iterative-supply-failed]', scroll: true },
+      ],
+      expectSelector: `[data-iterative-supply-table]:has(.fab-notice.is-danger) ${SUPPLY_ROW('lab-actor-idrin')}[data-dirty]`,
+      expectCenterHit: '[data-iterative-supply-failed] [data-notice-action]',
+    }),
+    sessionsCase({
+      suffix: '-not-active-gm',
+      label: 'a Save refused for want of the active GM',
+      steps: [searchFor('Wren'), stepUp('lab-actor-wren'), SAVE],
+      expectSelector: '[data-iterative-supply-failed="active-gm-required"]',
+    }),
+    sessionsCase({
+      suffix: '-invalid',
+      label: 'a policy kept as authored',
+      state: 'sessionsInvalid',
+      expectSelector:
+        '[data-iterative-blocking-notice][data-issue-code="iterativeSessionSupplyInvalid"]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-validation-sessions',
+      label: 'Manager — System edit validation tab, the Sessions group',
+      state: 'sessionsInvalid',
+      steps: VALIDATION_STEPS,
+      expectView: 'system-edit',
+      expectSelector:
+        '[data-system-overview-group="sessions"] [data-overview-issue="iterativeSessionSupplyInvalid"]',
+      sourceMatches: OVERVIEW_SOURCES,
+    }),
+  ];
+}
 const OVERVIEW_SOURCES = [
   ITERATIVE_SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
@@ -493,6 +617,8 @@ export const CASES = Object.freeze([
   }),
   // Issue 3070: Action Materials over the workpiece library (`labIterativeMaterials.js`).
   ...materialCases(),
+  // Issue 3081: the Sessions screen over the workpiece library (`labIterativeSupply.js`).
+  ...sessionsCases(),
   iterativeCase({
     id: 'manager-system-edit-validation-iterative-ready',
     label: 'Manager — System edit validation tab, iterative ready',
