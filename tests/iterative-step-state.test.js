@@ -491,3 +491,140 @@ describe('a pending Post-goal Rest', () => {
     assert.equal(pendingRestOf(newer), null);
   });
 });
+
+describe('the start contributions a step state records', () => {
+  const contribution = {
+    componentId: 'comp-ore',
+    ruleId: 'warm',
+    source: 'component',
+    units: 2,
+    delta: 4,
+    rolls: [2],
+  };
+  const started = (extra = {}) => ({
+    counterId: 'heat',
+    value: 4,
+    formulaValue: null,
+    rolls: [],
+    clamped: false,
+    ...extra,
+  });
+
+  it('keeps a row’s contributions when it lists one, and writes none for an empty list', () => {
+    const created = createIterativeStepState({
+      counters: [{ counterId: 'heat', value: 4 }],
+      startedWith: [started({ contributions: [contribution] }), started({ contributions: [] })],
+    });
+    assert.deepEqual(created.startedWith[0].contributions, [contribution]);
+    assert.ok(!Object.hasOwn(created.startedWith[1], 'contributions'));
+  });
+
+  it('reads a version-3 state, which has none, as having none, and a second read is equal', () => {
+    const read = readIterativeStepState({ ...state(), version: 3, startedWith: [started()] });
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.deepEqual(read.state.startedWith, [started()]);
+    assert.deepEqual(readIterativeStepState(read.state).state, read.state);
+  });
+});
+
+describe('the terms snapshot of the E6 keys', () => {
+  const STRONG = { id: 'strong', name: 'Strong', type: 'formula', formula: '@str >= 2' };
+  const KEEN = { id: 'keen', name: 'Keen', type: 'formula', formula: '@wis >= 2' };
+  const adjustment = (id, from) => ({ id, op: 'add', target: 'cost', amount: '1', from });
+  const componentOption = (componentId, extra = {}) => ({
+    quantity: 1,
+    match: { type: 'component', componentId },
+    ...extra,
+  });
+  const recipe = {
+    toJSON: () => ({
+      id: 'recipe',
+      ingredientSets: [
+        {
+          ingredientGroups: [
+            { options: [componentOption('ore', { alternatives: [componentOption('slag')] })] },
+          ],
+        },
+      ],
+      steps: [{ ingredientSets: [{ ingredientGroups: [{ options: [componentOption('coal')] }] }] }],
+    }),
+    iterative: {
+      counters: [{ counterId: 'heat', start: 0, visible: true }],
+      step: { actions: { mode: 'only', actionIds: ['stoke'] } },
+    },
+  };
+  const rules = (componentId) => ({
+    componentId,
+    rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'unit' }],
+  });
+  const system = () => ({
+    resolutionMode: 'iterative',
+    craftingCheck: null,
+    characterPrerequisites: [{ id: 'legacy', name: 'Legacy', type: 'formula', formula: '1' }],
+    iterative: {
+      version: 2,
+      counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+      actions: [
+        action({
+          id: 'stoke',
+          categories: ['fire'],
+          prerequisiteIds: ['strong', 'legacy', 'gone'],
+        }),
+        action({ id: 'idle', prerequisiteIds: ['keen'] }),
+      ],
+      actionAdjustments: [
+        adjustment('everyAction', { kind: 'all' }),
+        adjustment('fireOnly', { kind: 'category', category: 'fire' }),
+        adjustment('waterOnly', { kind: 'category', category: 'water' }),
+        adjustment('stokeOnly', { kind: 'action', actionId: 'stoke' }),
+        adjustment('idleOnly', { kind: 'action', actionId: 'idle' }),
+        { id: 'unreadable', op: 'divide', target: 'cost', amount: '1' },
+      ],
+      recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 2 }],
+      componentRules: [rules('ore'), rules('slag'), rules('coal'), rules('gem')],
+    },
+  });
+  const world = () => {
+    const entries = [structuredClone(STRONG), structuredClone(KEEN)];
+    return { entries, store: { isSeeded: () => true, listCharacterPrerequisites: () => entries } };
+  };
+
+  it('carries the adjustments a reachable action can meet, every value and the named rules', () => {
+    const { iterative } = iterativeTermsEntry(recipe, system(), world().store);
+    assert.deepEqual(
+      iterative.actionAdjustments.map((entry) => entry.id),
+      ['everyAction', 'fireOnly', 'stokeOnly', 'unreadable']
+    );
+    assert.deepEqual(iterative.recipeValues, system().iterative.recipeValues);
+    assert.deepEqual(
+      iterative.componentRules.map((entry) => entry.componentId),
+      ['ore', 'slag', 'coal']
+    );
+  });
+
+  it('resolves each prerequisite a reachable action names from the read union, and no other', () => {
+    const { iterative } = iterativeTermsEntry(recipe, system(), world().store);
+    assert.deepEqual(iterative.prerequisites, [STRONG, system().characterPrerequisites[0]]);
+  });
+
+  it('keeps the definitions it started with when the world library is edited or deleted', () => {
+    const { entries, store } = world();
+    const { iterative } = iterativeTermsEntry(recipe, system(), store);
+    entries[0].formula = '@str >= 9';
+    entries.shift();
+    assert.deepEqual(iterative.prerequisites[0], STRONG);
+    assert.deepEqual(iterativeTermsEntry(recipe, system(), store).iterative.prerequisites, [
+      system().characterPrerequisites[0],
+    ]);
+  });
+
+  it('emits none of the four keys when the library and its actions hold none', () => {
+    const bare = system();
+    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+      delete bare.iterative[key];
+    }
+    for (const entry of bare.iterative.actions) delete entry.prerequisiteIds;
+    const { iterative } = iterativeTermsEntry(recipe, bare, world().store);
+    assert.deepEqual(Object.keys(iterative), ['version', 'counters', 'actions']);
+  });
+});

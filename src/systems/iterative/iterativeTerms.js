@@ -4,6 +4,8 @@
  */
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
+import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
+import { actionAdjustmentFault } from '../normalize/iterativeAdjustments.js';
 
 /** Every action under any step allowing them all, else the union each step names. */
 function reachableActions(recipe, actions) {
@@ -38,10 +40,74 @@ export function iterativeTermsSubset(recipe, library) {
   return { counters, actions };
 }
 
-/** `{ iterative: { version, counters, actions } }` for an iterative system with a library, else `{}`. */
-export function iterativeTermsEntry(recipe, system) {
+/** Whether an adjustment's `from` can match one of `actions`. */
+function fromMatches(from, actions) {
+  if (from?.kind === 'category') {
+    return actions.some((action) => arrayOrEmpty(action?.categories).includes(from.category));
+  }
+  if (from?.kind === 'action') return actions.some((action) => action?.id === from.actionId);
+  return actions.length > 0;
+}
+
+/** Every component a component-match option of the recipe or its steps names, alternatives too. */
+function optionComponentIds(recipe) {
+  const data = typeof recipe?.toJSON === 'function' ? recipe.toJSON() : recipe;
+  const sets = [
+    ...arrayOrEmpty(data?.ingredientSets),
+    ...arrayOrEmpty(data?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
+  ];
+  const options = sets
+    .flatMap((set) => arrayOrEmpty(set?.ingredientGroups))
+    .flatMap((group) => arrayOrEmpty(group?.options));
+  return new Set(
+    [...options, ...options.flatMap((option) => arrayOrEmpty(option?.alternatives))]
+      .filter((option) => option?.match?.type === 'component')
+      .map((option) => option.match.componentId)
+  );
+}
+
+/** The resolved definition of every Character Prerequisite one of `actions` names. */
+function actionPrerequisites(actions, system, seam) {
+  const ids = new Set(actions.flatMap((action) => arrayOrEmpty(action?.prerequisiteIds)));
+  if (ids.size === 0) return [];
+  return resolveCharacterPrerequisiteLibrary(system, seam).filter((entry) => ids.has(entry?.id));
+}
+
+/**
+ * The adjustments that can match a reachable action, plus every one kept as authored; every
+ * recipe value; the rules of each component the recipe's options name; and the prerequisite
+ * definitions its actions name. Each key is emitted only when it holds an entry.
+ */
+function modifierTerms(recipe, system, actions, seam) {
+  const library = system.iterative;
+  const componentIds = optionComponentIds(recipe);
+  const lists = {
+    actionAdjustments: arrayOrEmpty(library.actionAdjustments).filter(
+      (entry) => actionAdjustmentFault(entry) !== null || fromMatches(entry.from, actions)
+    ),
+    recipeValues: arrayOrEmpty(library.recipeValues),
+    componentRules: arrayOrEmpty(library.componentRules).filter((entry) =>
+      componentIds.has(entry?.componentId)
+    ),
+    prerequisites: actionPrerequisites(actions, system, seam),
+  };
+  return Object.fromEntries(Object.entries(lists).filter(([, list]) => list.length > 0));
+}
+
+/**
+ * `{ iterative: { version, counters, actions, ... } }` for an iterative system with a library,
+ * else `{}`. `seam` reaches the world Character Prerequisite library, as the resolver reads it.
+ */
+export function iterativeTermsEntry(recipe, system, seam = null) {
   const library = system?.iterative;
   if (system?.resolutionMode !== 'iterative' || !isPlainObject(library)) return {};
   const { counters, actions } = iterativeTermsSubset(recipe, library);
-  return { iterative: cloneJson({ version: library.version, counters, actions }) };
+  return {
+    iterative: cloneJson({
+      version: library.version,
+      counters,
+      actions,
+      ...modifierTerms(recipe, system, actions, seam),
+    }),
+  };
 }

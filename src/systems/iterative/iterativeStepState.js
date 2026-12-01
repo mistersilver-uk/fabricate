@@ -2,8 +2,8 @@
  * The persisted Iterative Step State, `run.steps[i].iterative` (`data-models` IterativeStepState):
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
  * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
- * entry and on a non-null `compacted`, a version-2 one with `rest: null`, and every write stamps
- * this build's version.
+ * entry and on a non-null `compacted`, a version-2 one with `rest: null`, a version-3 one with no
+ * start contributions, and every write stamps this build's version.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
@@ -29,6 +29,13 @@ const restOf = (rest) =>
 const withUsed = (record) =>
   isPlainObject(record) ? { ...cloneJson(record), used: listOf(record.used) } : orNull(record);
 
+/** A `startedWith` row, its `contributions` written only when it lists one; absent reads as `[]`. */
+function startedRow(row) {
+  if (!isPlainObject(row)) return orNull(row);
+  const { contributions, ...rest } = cloneJson(row);
+  return arrayOrEmpty(contributions).length > 0 ? { ...rest, contributions } : rest;
+}
+
 /** `raw` rebuilt with exactly the state's keys, every empty nullable one an explicit `null`. */
 function closedState(raw) {
   return {
@@ -36,7 +43,7 @@ function closedState(raw) {
     counters: listOf(raw.counters),
     attemptCount: raw.attemptCount,
     sessionCount: raw.sessionCount,
-    startedWith: listOf(raw.startedWith),
+    startedWith: arrayOrEmpty(raw.startedWith).map(startedRow),
     log: arrayOrEmpty(raw.log).map(withUsed),
     compacted: withUsed(raw.compacted),
     labels: orNull(raw.labels),
