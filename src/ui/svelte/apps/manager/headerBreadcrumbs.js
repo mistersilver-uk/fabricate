@@ -128,6 +128,7 @@ const ROUTE_CRUMBS = Object.freeze({
   knowledge: craftingScreen('FABRICATE.Admin.Manager.Nav.Knowledge', 'Knowledge'),
   'iterative-counters': craftingScreen('FABRICATE.Admin.Manager.Nav.Counters', 'Counters'),
   'iterative-actions': craftingScreen('FABRICATE.Admin.Manager.Nav.Actions', 'Actions'),
+  'iterative-sessions': craftingScreen('FABRICATE.Admin.Manager.Nav.Sessions', 'Sessions'),
   'iterative-action-edit': (input) => [
     crafting(input),
     link(

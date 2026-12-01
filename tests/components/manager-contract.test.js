@@ -512,7 +512,8 @@ describe('CraftingSystemManager source contract', () => {
     { reads: ['game.fabricate.getVocabularyScopeStore'] }
   );
 
-  // `updateActor` fires on every HP tick, so only the three keys that move a roster reproject it.
+  // `updateActor` fires on every HP tick, so only the three keys that move a roster reproject it,
+  // and the run memo and the Sessions roster re-read only on a run or Session Supply diff.
   defineStructureContract(
     'key-filters the noisy updateActor hook so an HP tick does not reproject',
     { file: APP_SHELL, member: '_registerUserHooks' },
@@ -523,7 +524,8 @@ describe('CraftingSystemManager source contract', () => {
         ['diff', 'name'],
         ['diff', 'img'],
       ],
-      calls: ['refreshAccessRosters'],
+      calls: ['refreshAccessRosters', 'worldRunsOrSupplyChanged'],
+      callsNo: ['worldCraftingRunsChanged'],
     }
   );
 

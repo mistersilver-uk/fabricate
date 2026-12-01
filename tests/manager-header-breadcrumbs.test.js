@@ -81,6 +81,7 @@ describe('headerBreadcrumbs', () => {
     for (const [view, key] of [
       ['iterative-counters', 'Nav.Counters'],
       ['iterative-actions', 'Nav.Actions'],
+      ['iterative-sessions', 'Nav.Sessions'],
     ]) {
       assert.deepEqual(
         trail({ currentView: view }),

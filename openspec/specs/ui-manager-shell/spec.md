@@ -81,15 +81,16 @@ Selected-system navigation:
   The expanded submenu (built by `buildCraftingNavItems`) always contains `Recipes` and `Settings`, plus a **mode-conditional** entry derived from the system's `visibilityMode` (via `craftingEffect`): `Access` appears only in `restricted` mode (`showAccess`), and `Books & Scrolls` appears only in `item` and `knowledge` modes (`showBooksScrolls`); `global` mode shows neither.
   The submenu also contains a `Knowledge` entry whose gate is deliberately wider than the others': it is shown when `craftingEffect` grants `Books & Scrolls` OR the system's `resolutionMode` is `alchemy`, because `learnRecipeOnCraft` writes learned recipes under every visibility mode and under `global` alchemy they are the sole reveal source.
   A system can offer more than one mode-conditional entry at once: a `restricted` system whose `resolutionMode` is `alchemy` shows `Recipes`, `Access`, `Knowledge` and `Settings`.
-  For a system whose `resolutionMode` is `iterative`, the submenu also contains `Counters` and `Actions` directly after `Recipes`, so it reads Recipes, Counters, Actions, then the mode-conditional visibility entries, then Settings.
-  `Counters` and `Actions` show the library's Counter and Crafting Action counts as their badges, and neither count joins the parent row's badge.
+  For a system whose `resolutionMode` is `iterative`, the submenu also contains `Counters`, `Actions` and `Sessions` directly after `Recipes`, so it reads Recipes, Counters, Actions, Sessions, then the mode-conditional visibility entries, then Settings.
+  `Counters` and `Actions` show the library's Counter and Crafting Action counts as their badges, and neither count joins the parent row's badge; `Sessions` shows no count.
   `Actions` owns both the browser and the Crafting Action editor route, so the highlight survives editing.
   When the active Crafting route's owning entry is not in that submenu for the selected system, the manager redirects to the first mode-conditional entry the system does offer — `Access`, then `Books & Scrolls`, then `Knowledge`, in rail order — and to `Recipes` when it offers none.
   Because the `Knowledge` entry's gate is wider than the `Books & Scrolls` one, a `global` system whose `resolutionMode` is `alchemy` redirects to `Knowledge` rather than to `Recipes`.
-  A Counters, Actions or action-editor route in a system that is not iterative redirects by the same precedence, to `Access`, then `Books & Scrolls`, then `Knowledge`, and to `Recipes` when it offers none.
+  A Counters, Actions, action-editor or Sessions route in a system that is not iterative redirects by the same precedence, to `Access`, then `Books & Scrolls`, then `Knowledge`, and to `Recipes` when it offers none.
   An action-editor route whose action is not in the library redirects to `Actions`.
   The group has no Validation entry, because the system's iterative issues are reported in the Systems › Validation tab.
-  The Counters, Actions and Crafting Action editor routes are full width and render no inspector.
+  The Counters, Actions, Crafting Action editor and Sessions routes are full width and render no inspector.
+  The Sessions route's header reads "Sessions" with the lede "Where {system}'s characters get the sessions they spend on actions.", its breadcrumbs end Crafting, then Sessions, and it has no header buttons.
   The target is resolved from `buildCraftingNavItems` with the same arguments the rail renders from, so the rail and the router cannot disagree about what is available.
   The availability test is taken over the entry that OWNS the active route rather than over the route id, so `Recipes`, `recipe-edit` and `Settings` are never redirected and `recipe-item-edit` follows its `Books & Scrolls` parent.
   This reconciliation is what makes both a crafting-system scope change and a `visibilityMode` edit safe: neither may leave the GM rendering a mode-conditional entry the selected system no longer offers, with no rail entry to return to it.

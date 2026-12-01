@@ -8,6 +8,7 @@ import { byCodePoint } from '../helpers/codePointOrder.js';
 
 
 export const MANAGER_SERVICE_KEYS = Object.freeze([
+  'adjustCraftingSessions',
   'choiceDialog',
   'confirmDialog',
   'copyToClipboard',
@@ -39,11 +40,13 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getRecipeManager',
   'getSceneOptions',
   'getScriptMacros',
+  'getSessionSupplyRoster',
   'getSetting',
   'getToolScopeStore',
   'getVocabularyScopeStore',
   'getWorldActors',
   'getWorldItemOptions',
+  'getWorldTime',
   'getWorldTimeComponents',
   'getWorldUsers',
   'isFabricateReady',
@@ -339,6 +342,7 @@ function knowledgeActors(record) {
           'recipe-other-system': { learnedAt: 15 },
           'recipe-unresolvable': { learnedAt: 16 },
         },
+        sessionSupply: { 'sys-1': { available: 4, accruedThrough: 100 } },
       },
     },
   });
@@ -579,6 +583,11 @@ export function buildManagerWorld(options = {}) {
     // call fails here rather than in Foundry.
     getWorldTimeComponents() {
       return { ...this.worldClock };
+    },
+    getWorldTime: () => 3600,
+    adjustCraftingSessions: async (request) => {
+      record('fabricate.adjustCraftingSessions', request);
+      return { success: true, results: [], requestId: request.requestId, retry: null };
     },
     gathering: { setConditions: async (conditions) => record('gathering.setConditions', conditions) },
     resetActorKnowledge: async (actorId, systemId) => {

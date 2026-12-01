@@ -540,7 +540,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.ok(!$('[data-issue-code="iterativeCheckFactWithoutCheck"]'), 'nothing hidden is left');
     assert.ok($('[data-iterative-effect="shape"]').textContent.includes('when 1 condition holds'));
     assert.equal(calls.updates.length, 0, 'the switch is staged');
-    assert.equal(await route.exitGuard.finish('discard'), true);
+    assert.equal(await route.exitGuards['iterative-action-edit'].finish('discard'), true);
     route.openAction('strike');
     await settle();
     assert.equal(route.actionDraft.effects[0].when.success, true, 'Discard restores them');

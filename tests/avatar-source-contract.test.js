@@ -66,20 +66,20 @@ const contract = defineClosedTokenContract({
  */
 const TAGS = contract.callSiteTags.map(([file, tag]) => ({ file, tag }));
 
-test('the avatar census is the four shipped call sites, so no clause below is vacuous', () => {
+test('the avatar census is the five shipped call sites, so no clause below is vacuous', () => {
   contract.assertCallSitesAlive();
   assert.equal(
     TAGS.length,
-    4,
+    5,
     'the avatar render-site census moved. That is not itself wrong — the GM Knowledge roster ' +
-      'row and detail header, and the Crafting tab`s source bar and the picker option beneath ' +
-      'it; the inventory source row left at issue 2321 for the cross-reference row`s 22px ' +
-      'record tile — but the count is what keeps the clauses below honest, so it is re-measured ' +
-      'deliberately.'
+      'row and detail header, the Crafting tab`s source bar and the picker option beneath it, ' +
+      'and the Sessions table`s character cell (issue 3081); the inventory source row left at ' +
+      'issue 2321 for the cross-reference row`s 22px record tile — but the count is what keeps ' +
+      'the clauses below honest, so it is re-measured deliberately.'
   );
   assert.equal(
     TAGS.filter(({ tag }) => names(tag, 'art')).length,
-    4,
+    5,
     'every site passes an actor image, and the INITIALS FALLBACK IS REACHABLE at two of them: ' +
       'the two GM Knowledge sites pass an image the projection always resolves, while both ' +
       'crafting source sites pass the empty string for an actor with no portrait, which is the ' +

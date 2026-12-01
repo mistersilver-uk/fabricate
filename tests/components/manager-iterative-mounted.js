@@ -122,7 +122,11 @@ export function registerIterativeCases() {
 
   it('lists Counters and Actions after Recipes with their own counts, outside the parent badge', async () => {
     await openCrafting(iterative());
-    assert.deepEqual(subitemIds(), ['recipes', 'counters', 'actions', 'settings']);
+    assert.deepEqual(subitemIds(), ['recipes', 'counters', 'actions', 'sessions', 'settings']);
+    assert.ok(
+      !craftingSubitem('Sessions').querySelector('.manager-nav-count'),
+      'Sessions is count-less'
+    );
     assert.equal(countOf('counters'), '2');
     assert.equal(countOf('actions'), '1');
     assert.equal(
@@ -148,6 +152,22 @@ export function registerIterativeCases() {
     const trail = target.querySelector('.manager-breadcrumbs').textContent;
     assert.ok(trail.includes('Crafting') && trail.includes('Counters'), trail);
     assert.equal(craftingSubitem('Counters').getAttribute('aria-current'), 'page');
+  });
+
+  it('opens Sessions full width with its header and trail, and no header buttons (issue 3081)', async () => {
+    useShippedLocalization();
+    await openIterativeRoute('Sessions');
+    assert.equal(managerView(), 'iterative-sessions');
+    assert.ok(Boolean(target.querySelector('[data-iterative-sessions]')));
+    assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
+    assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Iterative.Sessions.Title'));
+    const trail = target.querySelector('.manager-breadcrumbs').textContent;
+    assert.ok(trail.includes('Crafting') && trail.includes('Sessions'), trail);
+    assert.ok(
+      !target.querySelector('.manager-header-actions')?.querySelector('button'),
+      'no header buttons'
+    );
+    assert.equal(craftingSubitem('Sessions').getAttribute('aria-current'), 'page');
   });
 
   it('adds a counter from the header, writing the whole library once', async () => {

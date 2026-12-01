@@ -1116,7 +1116,7 @@ export async function buildLabWorld({
   // A real Manager refresh resolves an empty selection to the first available crafting system.
   if (clearSystem) content.systems = [];
   const actors = buildLabActors(content);
-  seedIterativeRecipes(content, actors, iterativeRecipes);
+  seedIterativeRecipes(content, actors, iterativeRecipes, iterative);
   seedWorkpieceJourney(content, actors, iterative, journalCaseState);
   if (['reward-craft', 'reward-group'].includes(resultRowState)) seedRewardCraftLearned(actors);
   seedCheckPreviewState(content, actors, checkPreviewState);

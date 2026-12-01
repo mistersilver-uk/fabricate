@@ -7,6 +7,7 @@ import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
 import {
   runContainerDiffPaths,
   runContainersChanged,
+  worldRunsOrSupplyChanged,
 } from '../src/systems/runFlagInvalidation.js';
 import {
   FakeActor as SharedActor,
@@ -314,3 +315,39 @@ test('the updateActor hook drops only the cache its diff touches, via core hasPr
     Object.assign(globalThis, previous);
   }
 });
+
+// Issue 3081: the manager re-reads its run memo and the Sessions roster on a Session Supply write.
+const at = (path, value) => {
+  const diff = {};
+  let node = diff;
+  const segments = path.split('.');
+  for (const segment of segments.slice(0, -1)) node = node[segment] = {};
+  node[segments.at(-1)] = value;
+  return diff;
+};
+const SUPPLY = 'flags.fabricate.fabricate.sessionSupply';
+const WORLD_ACTOR = Object.freeze({ id: 'actor-1' });
+
+for (const [label, diff] of [
+  ['a plain entry for one system', at(`${SUPPLY}.forge`, { available: 2, accruedThrough: 0 })],
+  ['a V13 per-system deletion', at(`${SUPPLY}.-=forge`, null)],
+  ['a V14 deletion operator at the plain path', at(`${SUPPLY}.forge`, { __operator: 'delete' })],
+  ['a forced replacement of the whole flag', at('flags.fabricate.fabricate.==sessionSupply', {})],
+  ['a craftingRuns write', at('flags.fabricate.fabricate.craftingRuns', { active: {} })],
+]) {
+  test(`worldRunsOrSupplyChanged answers true for ${label}`, () => {
+    assert.equal(worldRunsOrSupplyChanged(WORLD_ACTOR, diff), true);
+  });
+}
+
+for (const [label, actor, diff] of [
+  ['a foreign module flag', WORLD_ACTOR, at('flags.other.sessionSupply.forge', { available: 1 })],
+  ['an HP-only diff', WORLD_ACTOR, at('system.attributes.hp.value', 3)],
+  ['a pack actor', { id: 'actor-1', pack: 'world.heroes' }, at(`${SUPPLY}.forge`, {})],
+  ['a token actor', { id: 'actor-1', isToken: true }, at(`${SUPPLY}.forge`, {})],
+  ['no diff', WORLD_ACTOR, null],
+]) {
+  test(`worldRunsOrSupplyChanged answers false for ${label}`, () => {
+    assert.equal(worldRunsOrSupplyChanged(actor, diff), false);
+  });
+}
