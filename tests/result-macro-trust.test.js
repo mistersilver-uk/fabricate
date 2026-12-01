@@ -14,8 +14,10 @@ import {
 } from '../src/systems/resultMacroTrust.js';
 import { resolveRunRecipe } from '../src/systems/runTerms.js';
 
-globalThis.foundry ??= { utils: { randomID: () => 'rid' } };
-globalThis.game ??= { user: { isGM: false } };
+Object.assign(globalThis, {
+  foundry: globalThis.foundry ?? { utils: { randomID: () => 'rid' } },
+  game: globalThis.game ?? { user: { isGM: false } },
+});
 
 const component = (id, propertyMacroUuid = null) => ({
   id,
@@ -60,13 +62,19 @@ const recipesOf = (...recipes) => ({
 
 function reporter() {
   const reports = [];
-  return { reports, report: (recipe, subject, uuid) => reports.push({ recipe, subject, uuid }) };
+  const report = (recipe, subject, uuid) => {
+    reports.push({ recipe, subject, uuid });
+  };
+  return { reports, report };
 }
 
 test('the allow-list holds every result macro a live recipe links, members included', () => {
   const plain = { id: 'r', resultGroups: [{ results: [component('a', 'Macro.top')] }] };
   assert.deepEqual([...linkedResultMacros(plain)], ['Macro.top']);
-  assert.deepEqual([...linkedResultMacros(liveRecipe())].sort(), ['Macro.member', 'Macro.step']);
+  assert.deepEqual(
+    [...linkedResultMacros(liveRecipe())].sort((a, b) => a.localeCompare(b)),
+    ['Macro.member', 'Macro.step']
+  );
   assert.equal(linkedResultMacros(null).size, 0, 'a deleted recipe links nothing');
 });
 
@@ -185,12 +193,15 @@ test('a skipped macro warns on the console and notifies only a GM, never quoting
   const warn = t.mock.method(console, 'warn', () => {});
   const notices = [];
   const saved = { game: globalThis.game, ui: globalThis.ui };
-  globalThis.ui = { notifications: { warn: (message) => notices.push(message) } };
+  const warnNotice = (message) => {
+    notices.push(message);
+  };
+  Object.assign(globalThis, { ui: { notifications: { warn: warnNotice } } });
   try {
-    globalThis.game = { user: { isGM: false } };
+    Object.assign(globalThis, { game: { user: { isGM: false } } });
     reportSkippedMacro({ name: 'Live tonic' }, 'result "tonic"', 'Macro.evil');
     assert.equal(notices.length, 0, 'a player client is not notified');
-    globalThis.game = { user: { isGM: true } };
+    Object.assign(globalThis, { game: { user: { isGM: true } } });
     reportSkippedMacro({ name: 'Live tonic' }, 'result "tonic"', 'Macro.evil');
     assert.equal(notices.length, 1);
     assert.match(notices[0], /Recipe "Live tonic": the macro on result "tonic"/);

@@ -244,6 +244,11 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
    Resolution for such a run MUST fall back to resolving the live recipe by id, exactly as it did before this requirement, so a run already active when this feature ships is unaffected.
 4. The snapshot MUST be removed from the run record when the run completes, before the record is archived to history, so a completed run's history entry never carries `termsSnapshot` and the accepted-terms exception applies only to a run that is still active.
 5. An Iterative Attempt resolves its actions, Counter Instances and step configuration from the terms snapshot, and reads actor roll data live.
+6. A macro uuid is the one exception to requirement 1, because the terms live on actor flags the owning player can write and their awards run on the elected GM's client.
+   A result macro read from the accepted terms, or from a pending award choice's member snapshot, MUST run only when the live recipe (looked up by the recipe's own `id`) links that same uuid on one of its results; a deleted recipe links none.
+   A dynamic-DC or additional-dice macro uuid in the accepted crafting check MUST be dropped unless the live system's crafting check links that same uuid.
+   A skipped or dropped macro is never executed: it logs a console warning and notifies a GM client, naming the recipe and the result or check field, never the macro's content.
+   So a GM who relinks or removes a result's macro while a run of the recipe is active makes that run skip the old macro.
 
 ### Iterative Step Lifecycle
 

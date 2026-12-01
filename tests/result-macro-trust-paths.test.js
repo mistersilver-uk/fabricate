@@ -26,11 +26,14 @@ function installTrustGlobals() {
   });
   const macros = { [LINKED]: macro('linked'), [FORGED]: macro('forged') };
   const previous = globalThis.fromUuid;
-  globalThis.__trustRan = ran;
-  globalThis.fromUuid = async (uuid) => macros[uuid] ?? (await previous?.(uuid)) ?? null;
-  globalThis.ui = {
-    notifications: { info() {}, warn: (message) => warnings.push(String(message)), error() {} },
+  const warn = (message) => {
+    warnings.push(String(message));
   };
+  Object.assign(globalThis, {
+    __trustRan: ran,
+    fromUuid: async (uuid) => macros[uuid] ?? (await previous?.(uuid)) ?? null,
+    ui: { notifications: { info() {}, warn, error() {} } },
+  });
   return { ran, warnings };
 }
 
@@ -38,11 +41,9 @@ function installTrustGlobals() {
 function runRecords(flag) {
   const found = [];
   const walk = (value) => {
-    if (Array.isArray(value)) value.forEach(walk);
-    else if (value && typeof value === 'object') {
-      if (typeof value.id === 'string' && Array.isArray(value.steps)) found.push(value);
-      else Object.values(value).forEach(walk);
-    }
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.id === 'string' && Array.isArray(value.steps)) found.push(value);
+    else for (const entry of Object.values(value)) walk(entry);
   };
   walk(flag);
   return found;
@@ -50,11 +51,9 @@ function runRecords(flag) {
 
 /** Every result row (and choice member) under `value` whose id is `id`. */
 function rowsWithId(value, id, found = []) {
-  if (Array.isArray(value)) value.forEach((entry) => rowsWithId(entry, id, found));
-  else if (value && typeof value === 'object') {
-    if (value.id === id && 'componentId' in value) found.push(value);
-    Object.values(value).forEach((entry) => rowsWithId(entry, id, found));
-  }
+  if (!value || typeof value !== 'object') return found;
+  if (value.id === id && 'componentId' in value) found.push(value);
+  for (const entry of Object.values(value)) rowsWithId(entry, id, found);
   return found;
 }
 
@@ -72,7 +71,7 @@ const marks = (created) => created.flat().map((data) => data.system?.mark ?? nul
 // ---------------------------------------------------------------------------------------------
 // (a) The versioned execute.
 
-async function versionedAward(mutate) {
+async function versionedAward(mutate = null) {
   return createPersistedCraftingHistory({
     stageCount: 1,
     recipeModel: true,
@@ -235,7 +234,7 @@ const settle = (world, picks) =>
     { interactive: false }
   );
 
-async function pickAfter(world, forgeIt) {
+async function pickAfter(world, forgeIt = null) {
   const trust = installTrustGlobals();
   assert.equal((await world.start()).success, true);
   await endStep(world, 'plain');
@@ -317,10 +316,12 @@ const dynamicCheck = (macroUuid, additionalDice = {}) => ({
 function acceptedCheckWorld(acceptedCheck) {
   const trust = installTrustGlobals();
   const live = { id: 'cloth', name: 'Cloth', craftingCheck: dynamicCheck(LINKED) };
-  globalThis.game = {
-    user: { isGM: true },
-    fabricate: { getCraftingSystemManager: () => ({ getSystem: () => live }) },
-  };
+  Object.assign(globalThis, {
+    game: {
+      user: { isGM: true },
+      fabricate: { getCraftingSystemManager: () => ({ getSystem: () => live }) },
+    },
+  });
   const recipe = Recipe.fromJSON({ id: 'dye', name: 'Dyed cloth', craftingSystemId: 'cloth' });
   const run = {
     recipeId: 'dye',
