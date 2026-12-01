@@ -211,7 +211,10 @@ function sessionsCases() {
       suffix: '-narrow',
       label: 'a changed row at 880px',
       width: 880,
-      steps: [stepUp('lab-actor-brenna')],
+      steps: [
+        stepUp('lab-actor-brenna'),
+        { selector: '[data-iterative-supply-start]', scroll: true },
+      ],
       expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}.is-tone-info[data-dirty]`,
       expectCenterHit: [SAVE.selector, '[data-iterative-supply-start] [data-stepper-increment]'],
     }),
