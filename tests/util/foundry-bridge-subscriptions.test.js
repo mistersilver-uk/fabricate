@@ -12,6 +12,7 @@ import {
   subscribeCraftingDataChange,
   subscribeActorRunFlagChange,
   subscribeSelectedActorRunFlagChanges,
+  subscribePlayerRosterChange,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
   RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
@@ -128,6 +129,48 @@ describe('subscribeInventoryChange', () => {
       const unsubscribe = subscribeInventoryChange(() => {});
       unsubscribe();
     });
+  });
+});
+
+describe('subscribePlayerRosterChange (issue 3081)', () => {
+  let env;
+  let hooks;
+  beforeEach(() => {
+    env = installFoundryBridgeEnv();
+    hooks = env.hooks;
+  });
+  afterEach(() => env.restore());
+
+  it('fires on a world actor`s name, art or ownership, and a user`s name, and unsubscribes', () => {
+    let calls = 0;
+    const unsubscribe = subscribePlayerRosterChange(() => {
+      calls += 1;
+    });
+    for (const diff of [{ name: 'Brenna' }, { img: 'b.webp' }, { ownership: { u1: 3 } }]) {
+      hooks.fire('updateActor', { id: 'a1' }, diff);
+    }
+    hooks.fire('updateUser', { id: 'u1' }, { name: 'Ana' });
+    assert.equal(calls, 4);
+    unsubscribe();
+    assert.equal(hooks.count('updateActor') + hooks.count('updateUser'), 0);
+  });
+
+  it('ignores an HP tick, a flag write, a user`s colour, and a pack or token actor', () => {
+    let calls = 0;
+    subscribePlayerRosterChange(() => {
+      calls += 1;
+    });
+    hooks.fire('updateActor', { id: 'a1' }, { system: { attributes: { hp: { value: 3 } } } });
+    hooks.fire('updateActor', { id: 'a1' }, { flags: { fabricate: {} } });
+    hooks.fire('updateActor', { id: 'a1', pack: 'world.heroes' }, { name: 'Brenna' });
+    hooks.fire('updateActor', { id: 'a1', isToken: true }, { name: 'Brenna' });
+    hooks.fire('updateUser', { id: 'u1' }, { color: '#fff' });
+    assert.equal(calls, 0);
+  });
+
+  it('no-ops when Hooks is absent', () => {
+    delete globalThis.Hooks;
+    assert.doesNotThrow(() => subscribePlayerRosterChange(() => {})());
   });
 });
 

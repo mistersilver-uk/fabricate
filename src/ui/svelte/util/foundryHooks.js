@@ -20,6 +20,27 @@ export function subscribeWorldTime(handler) {
   };
 }
 
+// What a player-character roster row shows besides its counts: an actor's name, art or ownership
+// (who plays it), and a user's name. `updateActor` is noisy, so it is key-filtered on the diff, and
+// a compendium or synthetic token actor is never on a world roster.
+export function subscribePlayerRosterChange(handler) {
+  const hooks = globalThis.Hooks;
+  if (!hooks?.on || typeof handler !== 'function') return () => {};
+  const onActor = (actor, changed) => {
+    if (actor?.pack || actor?.isToken === true) return;
+    if (['name', 'img', 'ownership'].some((key) => key in (changed || {}))) handler();
+  };
+  const onUser = (_user, changed) => {
+    if ('name' in (changed || {})) handler();
+  };
+  const actorId = hooks.on('updateActor', onActor);
+  const userId = hooks.on('updateUser', onUser);
+  return () => {
+    hooks.off?.('updateActor', actorId);
+    hooks.off?.('updateUser', userId);
+  };
+}
+
 // Owned-item changes, for inventory-derived views. `isRelevantActor` is load-bearing: the item
 // hooks fire on every connected client, and world/sidebar items have no actor parent at all.
 // Item mutations arrive in BURSTS — crafting deletes N ingredients and creates the product — so the

@@ -21,6 +21,7 @@ export {
   subscribeInventoryChange,
   subscribeJournalAuthorityRestored,
   subscribeJournalDismissalsChange,
+  subscribePlayerRosterChange,
   subscribeSceneChange,
   subscribeSelectedActorRunFlagChanges,
   subscribeTravelMarkerMove,

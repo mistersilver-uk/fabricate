@@ -465,6 +465,28 @@ describe('the actor hooks that republish the memo', () => {
     assert.deepEqual(drained(), ['runs'], 'a create or delete still schedules');
   });
 
+  it('schedules on a Session Supply diff through worldRunsOrSupplyChanged, as Sessions reads (issue 3081)', async () => {
+    const scheduled = [];
+    const store = {
+      iterative: {
+        scheduleActiveRunsRefresh: () => {
+          scheduled.push('runs');
+        },
+      },
+    };
+    const { handlersFor } = await captureHandlers(store);
+    const [onUpdate] = handlersFor('updateActor');
+    const SUPPLY_DIFF = { flags: { fabricate: { fabricate: { sessionSupply: { iw: {} } } } } };
+    onUpdate({}, SUPPLY_DIFF);
+    onUpdate({}, { flags: { fabricate: { fabricate: { sessionSupply: { '-=iw': null } } } } });
+    onUpdate({}, { flags: { fabricate: { fabricate: { '==sessionSupply': {} } } } });
+    assert.deepEqual(scheduled, ['runs', 'runs', 'runs'], 'an entry, a deletion, a replacement');
+    scheduled.length = 0;
+    onUpdate({ pack: 'world.heroes' }, SUPPLY_DIFF);
+    onUpdate({ isToken: true }, SUPPLY_DIFF);
+    assert.deepEqual(scheduled, [], 'the shared predicate keeps its pack and token exclusion');
+  });
+
   it('tolerates a store with no iterative section', async () => {
     const { handlersFor } = await captureHandlers({});
     assert.doesNotThrow(() => handlersFor('createActor')[0]({}));
