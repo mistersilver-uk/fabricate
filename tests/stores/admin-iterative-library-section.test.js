@@ -432,6 +432,24 @@ describe('the iterative library section: keys no Counter or Action write edits',
   });
 });
 
+describe('the iterative library section: a write over an older library with E6 keys', () => {
+  const componentRules = [
+    { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },
+  ];
+
+  it('stamps the build version and writes a copy of each key, not the stored list', async () => {
+    const older = { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION - 1, componentRules };
+    const { section, calls, system } = harness({ iterative: older });
+    const stored = system.iterative.componentRules;
+    await section.addCounter();
+    const written = lastWrite(calls);
+    assert.equal(written.version, ITERATIVE_LIBRARY_VERSION);
+    assert.deepEqual(written.componentRules, componentRules);
+    assert.notEqual(written.componentRules, stored, 'a clone, not the stored list');
+    assert.notEqual(written.componentRules[0], stored[0]);
+  });
+});
+
 describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.
