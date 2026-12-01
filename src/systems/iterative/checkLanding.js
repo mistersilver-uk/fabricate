@@ -1,0 +1,32 @@
+/** The Landing Outcome a rolling action lands on while the iterative check is off. */
+import { routedOutcomeTierOptions } from '../../utils/routedOutcomeKeywords.js';
+import { routedOutcomeOrder } from '../checkRouting.js';
+import { activeCheckEvaluation } from '../checkTarget.js';
+
+/** The least demanding ranked success tier, else the first authored one, else `null`. */
+function leastDemandingSuccess(routed, successIds) {
+  const type = routed.type === 'fixed' ? 'fixed' : 'relative';
+  const order = routedOutcomeOrder({ ...routed, type, evaluation: activeCheckEvaluation(routed) });
+  return order.find((id) => successIds.has(id)) ?? [...successIds][0] ?? null;
+}
+
+function landingOutcomeId(check, routed, successIds) {
+  const landingId = check?.landingOutcomeId ?? null;
+  if (landingId !== null) return successIds.has(landingId) ? landingId : null;
+  return leastDemandingSuccess(routed, successIds);
+}
+
+/**
+ * `{ success: true, outcomeId, value: null, landed: true }` on the named success tier, else the
+ * least demanding one when none is named; `null` for an unknown id or no success tier.
+ */
+export function landedCheckSummary(check, routed) {
+  if (!routed) return null;
+  const successIds = new Set(
+    routedOutcomeTierOptions(routed)
+      .filter((tier) => tier.success)
+      .map((tier) => tier.id)
+  );
+  const outcomeId = landingOutcomeId(check, routed, successIds);
+  return outcomeId === null ? null : { success: true, outcomeId, value: null, landed: true };
+}
