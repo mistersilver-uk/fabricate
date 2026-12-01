@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { Recipe } from '../src/models/Recipe.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import {
   appendAttemptEntry,
@@ -519,6 +520,16 @@ describe('the start contributions a step state records', () => {
     assert.ok(!Object.hasOwn(created.startedWith[1], 'contributions'));
   });
 
+  it('drops a row’s contributions when they are not a list', () => {
+    for (const contributions of ['x', 7, { componentId: 'comp-ore' }]) {
+      const created = createIterativeStepState({
+        counters: [{ counterId: 'heat', value: 4 }],
+        startedWith: [started({ contributions })],
+      });
+      assert.ok(!Object.hasOwn(created.startedWith[0], 'contributions'), String(contributions));
+    }
+  });
+
   it('reads a version-3 state, which has none, as having none, and a second read is equal', () => {
     const read = readIterativeStepState({ ...state(), version: 3, startedWith: [started()] });
     assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
@@ -599,6 +610,31 @@ describe('the terms snapshot of the E6 keys', () => {
     assert.deepEqual(
       iterative.componentRules.map((entry) => entry.componentId),
       ['ore', 'slag', 'coal']
+    );
+  });
+
+  it('reads the components a real Recipe names, in its steps and at any alternative depth', () => {
+    const deep = componentOption('ore', {
+      alternatives: [componentOption('slag', { alternatives: [componentOption('gem')] })],
+    });
+    const real = new Recipe({
+      id: 'blade',
+      name: 'Blade',
+      iterative: recipe.iterative,
+      ingredientSets: [{ id: 'set', ingredientGroups: [{ id: 'g', options: [deep] }] }],
+      steps: [
+        {
+          id: 's-1',
+          ingredientSets: [
+            { id: 'set-2', ingredientGroups: [{ id: 'g2', options: [componentOption('coal')] }] },
+          ],
+        },
+      ],
+    });
+    const { iterative } = iterativeTermsEntry(real, system(), world().store);
+    assert.deepEqual(
+      iterative.componentRules.map((entry) => entry.componentId),
+      ['ore', 'slag', 'coal', 'gem']
     );
   });
 
