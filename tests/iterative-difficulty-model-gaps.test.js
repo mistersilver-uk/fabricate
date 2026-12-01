@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { writable } from 'svelte/store';
 
+import { byCodePoint } from './helpers/codePointOrder.js';
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 
 installFoundryEnv();
@@ -202,7 +203,12 @@ describe('libraryOf: survivors', () => {
   it('writes a check switch to a library that has none, inventing no other key', async () => {
     const { section, writes } = sectionOver({ ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION });
     await section.saveCheck({ enabled: false, landingOutcomeId: null });
-    assert.deepEqual(Object.keys(writes[0]).sort(), ['actions', 'check', 'counters', 'version']);
+    assert.deepEqual(Object.keys(writes[0]).sort(byCodePoint), [
+      'actions',
+      'check',
+      'counters',
+      'version',
+    ]);
   });
 });
 

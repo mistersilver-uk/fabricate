@@ -40,14 +40,14 @@ const SYSTEM = { source: 'system', tierId: null, custom: null, label: null };
 
 describe('resolveActionDifficulty: survivors', () => {
   it('answers the system default for a recipe Check tier the check no longer holds', () => {
-    assert.deepEqual(resolve(hammer(), recipe({ checkTierId: 'deleted' })), SYSTEM);
+    assert.deepEqual(resolve(hammer(undefined), recipe({ checkTierId: 'deleted' })), SYSTEM);
   });
 
   it('lets a tier beat a custom value held in the same pick, on an action and an override', () => {
     const both = { tierId: 'easy', dc: 18 };
     assert.equal(resolve(hammer(both)).custom, null);
     assert.equal(resolve(hammer(both)).tierId, 'easy');
-    const overridden = resolve(hammer(), recipe({ difficulty: both }));
+    const overridden = resolve(hammer(undefined), recipe({ difficulty: both }));
     assert.deepEqual(
       [overridden.source, overridden.tierId, overridden.custom],
       ['recipe', 'easy', null]
