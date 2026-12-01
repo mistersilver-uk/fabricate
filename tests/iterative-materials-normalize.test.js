@@ -194,7 +194,7 @@ describe('a material or option that does not parse', () => {
 
 describe('the library version', () => {
   it('is pinned, and a version-1, -2 or unversioned library reads as this version with no materials', () => {
-    assert.equal(ITERATIVE_LIBRARY_VERSION, 3);
+    assert.equal(ITERATIVE_LIBRARY_VERSION, 4);
     for (const version of [1, 2, undefined]) {
       const read = normalizeIterativeLibrary({ ...libraryWith(undefined), version });
       assert.equal(read.version, ITERATIVE_LIBRARY_VERSION);

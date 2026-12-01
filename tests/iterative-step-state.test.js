@@ -257,7 +257,7 @@ describe('a version-1 step state', () => {
     const read = readIterativeStepState(v1State(null));
     assert.equal(read.supported, true);
     assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
-    assert.equal(ITERATIVE_STEP_STATE_VERSION, 3);
+    assert.equal(ITERATIVE_STEP_STATE_VERSION, 4);
     assert.deepEqual(
       read.state.log.map((entry) => entry.used),
       [[], []]

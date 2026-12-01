@@ -29,7 +29,7 @@ import {
 
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
 
-export const ITERATIVE_LIBRARY_VERSION = 3;
+export const ITERATIVE_LIBRARY_VERSION = 4;
 /** An action holds at most this many materials; a later one does not parse. */
 export const ACTION_MATERIAL_LIMIT = 32;
 export const COUNTER_LIMITS = Object.freeze(['none', 'perRecipe', 'global']);

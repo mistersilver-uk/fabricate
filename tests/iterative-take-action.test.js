@@ -72,7 +72,7 @@ describe('a non-terminal Iterative Attempt', () => {
     assert.equal(world.stepState().attemptCount, 3);
   });
 
-  it('takes an attempt on a version-1 run, writing its step state at version 3', async () => {
+  it('takes an attempt on a version-1 run, writing its step state at this version', async () => {
     const world = await startedWorld();
     await world.take('stoke', { attemptId: 'first' });
     const flag = world.flag();
