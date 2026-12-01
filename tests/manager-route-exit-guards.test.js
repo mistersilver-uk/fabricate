@@ -23,6 +23,7 @@ const CASCADE = [
   'recipe-edit',
   'recipe-item-edit',
   'iterative-action-edit',
+  'iterative-sessions',
   'component-edit',
   'gathering-task-edit',
   'gathering-event-edit',
@@ -127,7 +128,7 @@ describe('the route-exit guard table', () => {
 
   it('answers a raw `true` for a skipped row, never a promise, row by row', () => {
     // Row by row because an all-skipped whole table is unconstructible: the skip shapes answer to
-    // different destinations, and no one `(nextView, nextRouteId)` pair waives all eleven at once.
+    // different destinations, and no one `(nextView, nextRouteId)` pair waives all twelve at once.
     const calls = [];
     const overrides = {};
     for (const { view, skip } of ROUTE_EXIT_GUARDS) {
@@ -135,7 +136,7 @@ describe('the route-exit guard table', () => {
         overrides[view] = prompting({ subject: () => 'subject-1', family: () => true });
     }
     const rows = buildRouteExitGuards(contextOf(overrides, calls)).filter((row) => row.skip);
-    assert.equal(rows.length, 11, 'every skip shape waives a re-entry that keeps its subject');
+    assert.equal(rows.length, 12, 'every skip shape waives a re-entry that keeps its subject');
     for (const row of rows) {
       const answer = runRouteExitGuard(row, row.view, 'subject-1');
       assert.strictEqual(answer, true, `${row.view} waives its own re-entry`);
@@ -196,8 +197,8 @@ describe('the three skip shapes', () => {
     assert.equal(rowFor(unheld, 'essence-edit').skip('essence-edit', ''), false);
   });
 
-  it('waives a same-view navigation on the view token alone for the five rows that must', () => {
-    assert.equal(sameViewRows.length, 5);
+  it('waives a same-view navigation on the view token alone for the six rows that must', () => {
+    assert.equal(sameViewRows.length, 6);
     const rows = buildRouteExitGuards(contextOf());
     for (const { view } of sameViewRows) {
       const { skip } = rowFor(rows, view);
@@ -271,7 +272,7 @@ describe('the prompt each row raises', () => {
       );
       seen.push([guard.view, guard.missing]);
     }
-    assert.equal(seen.length, 15);
+    assert.equal(seen.length, 16);
     assert.deepEqual(
       seen.filter(([, missing]) => missing === false).map(([view]) => view),
       [
@@ -279,11 +280,12 @@ describe('the prompt each row raises', () => {
         'recipe-edit',
         'recipe-item-edit',
         'iterative-action-edit',
+        'iterative-sessions',
         'component-edit',
         'gathering-task-edit',
         'gathering-event-edit',
       ],
-      'seven rows block on a missing helper and the other eight do not'
+      'eight rows block on a missing helper and the other eight do not'
     );
     assert.deepEqual(
       seen.filter(([, missing]) => missing === 'cancel').map(([view]) => view),

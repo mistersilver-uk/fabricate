@@ -15,10 +15,16 @@ import {
 } from './iterativeRecipeIssues.js';
 
 /**
- * The routes that state how many runs are in progress. Crafting Settings reads the counts in every
- * mode, because a switch into `iterative` is refused while any run is active.
+ * The routes that state how many runs are in progress, and Sessions, whose roster re-reads with the
+ * memo. Crafting Settings reads the counts in every mode, because a switch into `iterative` is
+ * refused while any run is active.
  */
-const RUN_ROUTES = Object.freeze(['recipe-edit', 'iterative-action-edit', 'crafting-settings']);
+const RUN_ROUTES = Object.freeze([
+  'recipe-edit',
+  'iterative-action-edit',
+  'iterative-sessions',
+  'crafting-settings',
+]);
 const watchedRoute = (view, iterativeSystem) =>
   RUN_ROUTES.includes(view) && (view === 'crafting-settings' || iterativeSystem);
 

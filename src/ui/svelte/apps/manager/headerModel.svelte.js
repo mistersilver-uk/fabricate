@@ -79,7 +79,10 @@ const SUBTITLE_KEYS = {
   ],
 };
 
-/** The routes whose header actions the crafting family owns, in the order the ladder tests them. */
+/**
+ * The routes whose header actions the crafting family owns, in the order the ladder tests them;
+ * Sessions is one so the systems browser's actions stay off it, and draws none of its own.
+ */
 const CRAFTING_ACTION_VIEWS = [
   'recipes',
   'recipe-edit',
@@ -93,6 +96,7 @@ const CRAFTING_ACTION_VIEWS = [
   'iterative-counters',
   'iterative-actions',
   'iterative-action-edit',
+  'iterative-sessions',
 ];
 
 /** The same, for the gathering family; they also share one action-group name. */

@@ -1,7 +1,7 @@
 /**
- * What the page header says on the three iterative library routes, and on Recipes and Crafting
- * Settings in an iterative system: its title, its lede and the name of its action group, where
- * Crafting Settings answers its lede alone. `null` for any other route, so the header model asks
+ * What the page header says on the iterative library routes, and on Recipes and Crafting Settings
+ * in an iterative system: its title, its lede and the name of its action group, where Crafting
+ * Settings answers its lede alone and Sessions, which has no header actions, no group name. `null` for any other route, so the header model asks
  * this first.
  * Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
@@ -101,6 +101,18 @@ export function iterativeHeaderCopy({ currentView, selectedSystem, text, iterati
         { system }
       ),
       actionsLabel: actionsLabel(),
+    };
+  }
+  if (currentView === 'iterative-sessions') {
+    return {
+      title: text('FABRICATE.Admin.Manager.Iterative.Sessions.Title', 'Sessions'),
+      subtitle: interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
+          'Where {system}’s characters get the sessions they spend on actions.'
+        ),
+        { system }
+      ),
     };
   }
   if (currentView !== 'iterative-action-edit') return null;

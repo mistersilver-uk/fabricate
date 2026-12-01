@@ -350,6 +350,13 @@ const ROUTES = Object.freeze({
     actionsLabel: ITERATIVE_ACTIONS,
     actionsFamily: 'crafting',
   },
+  'iterative-sessions': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Iterative.Sessions.Title',
+    subtitle: 'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
+    actionsLabel: SYSTEM_ACTIONS,
+    actionsFamily: 'crafting',
+  },
 });
 
 /** The nine identity headings, each against the one record or draft that selects it. */
