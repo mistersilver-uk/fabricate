@@ -419,6 +419,10 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-rule-untracked',
   'manager-recipe-edit-iterative-multistep',
   'manager-recipe-edit-iterative-single-locked',
+  // Issue 3081: a step's rest.
+  'manager-recipe-edit-iterative-rest',
+  'manager-recipe-edit-iterative-rest-unnamed',
+  'manager-recipe-edit-iterative-rest-none',
   'manager-recipe-edit-iterative-step-issues',
   'manager-recipe-edit-iterative-enter-multistep',
   'manager-recipe-edit-iterative-collapse-confirm',
@@ -625,6 +629,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewNoCheck: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },
   previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewRest: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewLongNames: {
     base: 'workpiece',
     recipeIds: PREVIEW_IDS,

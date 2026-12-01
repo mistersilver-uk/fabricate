@@ -597,6 +597,29 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
     assert.ok(!$('[data-iterative-step-actions]'), 'All draws no picker');
   });
 
+  it('opens with the rest, which writes the step’s rest time and warns until it is named', async () => {
+    const world = ironworks();
+    const { calls } = await mountEditor(world, await draftOf(world, 'iw-r-blade'));
+    const parts = [...$(STEP_CARD).querySelectorAll('[data-iterative-step-part]')];
+    assert.deepEqual(
+      parts.slice(0, 2).map((part) => part.dataset.iterativeStepPart),
+      ['rest', 'actions']
+    );
+    await press(
+      $(
+        `${STEP_CARD} [data-iterative-step-rest] [data-recipe-duration-unit="days"] [data-stepper-increment]`
+      ),
+      'the rest’s Day increment'
+    );
+    assert.equal(calls.patches.length, 1);
+    assert.deepEqual(lastStep(calls).rest, {
+      time: { years: 0, months: 0, days: 1, hours: 0, minutes: 0 },
+      label: '',
+      description: '',
+    });
+    assert.ok(Boolean($(`${STEP_CARD} [data-iterative-rest-unnamed] .manager-iterative-fault`)));
+  });
+
   it('turns the action mode and the lock off while saving', async () => {
     const world = ironworks();
     const { calls } = await mountEditor(world, await draftOf(world, 'iw-r-hinge'), {
@@ -774,6 +797,20 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.equal(joiner('failure'), 'or');
   });
 
+  it('writes a rest on its own step only', async () => {
+    const world = ironworks();
+    const { calls } = await mountWithHandlers(world, await draftOf(world, 'iw-r-sword'));
+    await press(
+      stepRow('iw-sword-etch').querySelector(
+        ':scope [data-iterative-step-rest] [data-recipe-duration-unit="hours"] [data-stepper-increment]'
+      ),
+      'step 2’s rest Hour increment'
+    );
+    const steps = calls.patches.at(-1).steps;
+    assert.equal(steps[1].iterative.rest.time.hours, 1);
+    assert.equal(Object.hasOwn(steps[0].iterative, 'rest'), false, 'step 1 still has no rest');
+  });
+
   it('counts each step’s blocking issues, else its warnings, as its tally does', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-sword');
@@ -846,6 +883,39 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.equal(opened, 1);
     const codes = (await recipeReads(world)).recipeIssues(draft).map((issue) => issue.code);
     assert.ok(codes.includes('iterativeMultiStepOff'));
+  });
+});
+
+describe('the duration steppers outside a rest (issue 3081)', () => {
+  it('keep the Overview duration reading Instant, with no rest and no label of their own', async () => {
+    const world = ironworks();
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'), { iterative: null });
+    const duration = $('[data-recipe-section="duration"]');
+    assert.equal(
+      duration.querySelector('[data-recipe-duration-summary]').textContent.trim(),
+      'Instant'
+    );
+    assert.ok(Boolean(duration.querySelector('[data-recipe-duration-steppers]')));
+    assert.ok(
+      !duration.querySelector('[data-recipe-duration-label]'),
+      'the card draws its chip only'
+    );
+    assert.ok(!$('[data-iterative-step-rest]'), 'a recipe outside iterative has no rest');
+  });
+
+  it('keep each step’s duration unlabelled on the Steps card, beside its rest', async () => {
+    const world = ironworks();
+    await mountEditor(world, await draftOf(world, 'iw-r-sword'));
+    const row = stepRow('iw-sword-heat');
+    const durations = row.querySelector('.manager-recipe-step-durations');
+    assert.ok(Boolean(durations.querySelector('[data-recipe-duration-steppers]')));
+    assert.ok(!durations.querySelector('[data-recipe-duration-label]'));
+    assert.equal(
+      row
+        .querySelector(':scope [data-iterative-step-rest] [data-recipe-duration-label]')
+        .textContent.trim(),
+      'No rest'
+    );
   });
 });
 

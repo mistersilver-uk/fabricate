@@ -483,6 +483,9 @@ A row states each of its faults on its own line under its counter: a minimum abo
 Each faulted control is marked invalid and described by its line.
 A recipe with no Counter Instances offers to add every library counter, and says so when the library has none, and the adder states when every counter is already used.
 A Counter Instance naming no library counter is marked on its row and links to Counters.
+Each step card opens with "Rests after the goal is met": the shipped duration steppers, reading "No rest" at zero, then Called and What happens, both disabled at zero.
+A rest set to zero is not kept, so its name and what happens are dropped with it.
+A rest with no name warns that players see only "Resting", and the warning describes Called.
 Each step states its allowed actions as all, or as only those chosen through a staged picker, and choosing none is shown as an error and blocks enabling the recipe.
 A multi-step recipe's step hides or locks each Counter Instance for that step, and a Counter Instance the player never sees offers no per-step hide.
 A single-step recipe shows its hide and lock lists once one is non-empty, and keeps them shown until the Overview tab is left, so clearing the last one keeps its focus.

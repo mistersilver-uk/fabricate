@@ -172,6 +172,13 @@ const FIVE_TIERS = Object.freeze([
   tier('botch', 'Botch', -8, false),
 ]);
 
+/** Longsword's first step rests a day as "Tempering" once its goal is met (issue 3081). */
+const TEMPERING = Object.freeze({
+  time: { days: 1 },
+  label: 'Tempering',
+  description: 'Quenched, then left to temper.',
+});
+
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
 export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   preview: (content) => {
@@ -199,6 +206,11 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
       relativeOutcomes: structuredClone(FIVE_TIERS),
     };
     system.craftingCheck = { ...system.craftingCheck, routed };
+  },
+  previewRest: (content) => {
+    if (!seedPreviewRecipes(content)) return;
+    const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
+    longsword.steps[0].iterative.rest = structuredClone(TEMPERING);
   },
   // A 60-character action label, and the first player character renamed to 60 characters.
   previewLongNames: (content, actors = []) => {
