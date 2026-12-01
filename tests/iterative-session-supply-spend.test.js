@@ -52,7 +52,7 @@ describe('a Crafting Session spends one session in its own run write', () => {
 
   it('spends nothing for a free action or under mode none', async () => {
     const limited = await supplyWorld();
-    assert.equal((await limited.take('rest')).success, true);
+    assert.equal((await limited.take('idle')).success, true);
     assert.equal(limited.supply(), undefined, 'a free action writes no supply');
     const unlimited = await supplyWorld(null);
     assert.equal((await unlimited.take('stoke')).success, true);
@@ -249,21 +249,21 @@ describe('the supply under concurrency, replay and refunds', () => {
 
   it('spends nothing on a replayed Attempt id, from the log or compacted', async () => {
     const library = forgeLibrary();
-    library.actions.find((action) => action.id === 'rest').usesSession = true;
+    library.actions.find((action) => action.id === 'idle').usesSession = true;
     const world = await supplyWorld({ mode: 'gm', start: 40 }, { library });
     const revisions = [];
     for (let n = 1; n <= 27; n += 1) {
       revisions.push(world.revision());
-      await world.take('rest', { attemptId: `a-${n}` });
+      await world.take('idle', { attemptId: `a-${n}` });
     }
     const left = world.supply().available;
     assert.equal(left, 40 - 27);
-    const logged = await world.take('rest', {
+    const logged = await world.take('idle', {
       attemptId: 'a-27',
       expectedRevision: revisions[26],
     });
     assert.equal(logged.replayed, true);
-    const folded = await world.take('rest', { attemptId: 'a-1', expectedRevision: revisions[0] });
+    const folded = await world.take('idle', { attemptId: 'a-1', expectedRevision: revisions[0] });
     assert.equal(folded.reason, 'stale-run', 'a compacted id is held by its stale revision');
     assert.equal(world.supply().available, left);
   });

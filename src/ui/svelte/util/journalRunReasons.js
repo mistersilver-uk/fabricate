@@ -102,6 +102,9 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'material-unavailable': 'FABRICATE.App.Journal.Reason.IterativeMaterialUnavailable',
   'session-supply-empty': 'FABRICATE.App.Journal.Reason.IterativeSessionSupplyEmpty',
   'session-supply-unavailable': 'FABRICATE.App.Journal.Reason.IterativeSessionSupplyUnavailable',
+  // ── Post-goal Rest settlement ─────────────────────────────────────────────
+  'rest-not-due': 'FABRICATE.App.Journal.Reason.RestNotDue',
+  'rest-not-pending': 'FABRICATE.App.Journal.Reason.RestNotPending',
   // ── GM session adjustments, worded for the GM ─────────────────────────────
   'session-grants-off': 'FABRICATE.App.Journal.Reason.SessionGrantsOff',
   'session-grant-invalid': 'FABRICATE.App.Journal.Reason.SessionGrantInvalid',
