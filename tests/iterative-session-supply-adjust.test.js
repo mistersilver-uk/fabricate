@@ -8,6 +8,7 @@ import { describe, it } from 'node:test';
 
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { readSupplyPolicy } from '../src/systems/iterative/sessionSupply.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import {
   adjustmentRetry,
   applySessionAdjustments,
@@ -57,7 +58,12 @@ function browser(world, userId, { authority = world.authority, timeoutMs = 10_00
         getActor: (actorId) => world.actors.get(actorId) ?? null,
         readPolicy: () =>
           readSupplyPolicy(
-            { version: 3, counters: [], actions: [], sessionSupply: world.policy },
+            {
+              version: ITERATIVE_LIBRARY_VERSION,
+              counters: [],
+              actions: [],
+              sessionSupply: world.policy,
+            },
             (time) => runManager.durationToSeconds(time)
           ),
         now: () => world.now,

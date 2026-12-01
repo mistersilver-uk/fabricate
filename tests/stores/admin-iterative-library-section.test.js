@@ -4,10 +4,11 @@ import { describe, it } from 'node:test';
 
 import { get, writable } from 'svelte/store';
 
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 
 const LIBRARY = Object.freeze({
-  version: 3,
+  version: ITERATIVE_LIBRARY_VERSION,
   counters: [
     { id: 'iron', label: 'Iron', limit: 'global', min: 0, max: 9 },
     { id: 'heat', label: 'Heat', limit: 'none' },
@@ -78,7 +79,7 @@ describe('the iterative library section: Counters', () => {
   it('starts an empty library from an absent block', async () => {
     const { section, calls } = harness({ iterative: null });
     assert.equal(await section.addCounter(), 'newCounter');
-    assert.equal(lastWrite(calls).version, 3);
+    assert.equal(lastWrite(calls).version, ITERATIVE_LIBRARY_VERSION);
     assert.equal(Object.hasOwn(lastWrite(calls), 'sessionSupply'), false, 'no policy is invented');
     assert.deepEqual(lastWrite(calls).actions, []);
   });
@@ -410,7 +411,11 @@ describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.
     const { section, calls } = harness({
-      iterative: { version: 4, counters: LIBRARY.counters, actions: LIBRARY.actions },
+      iterative: {
+        version: ITERATIVE_LIBRARY_VERSION + 1,
+        counters: LIBRARY.counters,
+        actions: LIBRARY.actions,
+      },
     });
     assert.equal(await section.addCounter(), false);
     assert.equal(await section.updateCounter('iron', { label: 'x' }), false);

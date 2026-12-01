@@ -3,6 +3,8 @@
  * authored in the shape its normalizer emits, so a round trip can compare each field verbatim.
  * Built on a fresh `buildFullAuthoringFixture()` result, which it never edits.
  */
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+
 import { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID } from './fullAuthoringFixture.js';
 
 export const ITERATIVE_SINGLE_RECIPE_ID = 'recipe-tempered-blade';
@@ -12,7 +14,7 @@ const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=',
 
 function iterativeLibrary() {
   return {
-    version: 3,
+    version: ITERATIVE_LIBRARY_VERSION,
     counters: [
       {
         id: 'heat',

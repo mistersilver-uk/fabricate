@@ -296,7 +296,7 @@ describe('readIterativeStepState', () => {
     const read = readIterativeStepState({ ...state(), stray: true });
     assert.equal(read.supported, true);
     assert.deepEqual(Object.keys(read.state), STATE_KEYS);
-    const future = { ...state(), version: 4, stray: true };
+    const future = { ...state(), version: ITERATIVE_STEP_STATE_VERSION + 1, stray: true };
     assert.deepEqual(readIterativeStepState(future), { supported: false, state: future });
     assert.equal(readIterativeStepState(undefined), null);
   });
@@ -385,7 +385,7 @@ describe('the persisted flag', () => {
   });
 
   it('never trims or labels an unsupported state at archive', () => {
-    const future = { ...runAttempts(30).state, version: 4 };
+    const future = { ...runAttempts(30).state, version: ITERATIVE_STEP_STATE_VERSION + 1 };
     const run = {
       termsSnapshot: { iterative: { version: 2, counters: [], actions: [] } },
       steps: [{ iterative: structuredClone(future) }],

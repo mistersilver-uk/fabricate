@@ -89,7 +89,7 @@ const NOISY_RECIPE = {
 describe('the library normalizer', () => {
   it('drops every unknown key at every level and emits the defaults', () => {
     assert.deepEqual(normalizeSystem({ iterative: NOISY_LIBRARY }).iterative, {
-      version: 3,
+      version: ITERATIVE_LIBRARY_VERSION,
       counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
       actions: [
         {
@@ -269,7 +269,11 @@ describe('the library normalizer', () => {
   });
 
   it('keeps a library whose version is above this build verbatim', () => {
-    const future = { version: 4, counters: [{ id: 'heat', aura: 'blue' }], futureKey: { a: 1 } };
+    const future = {
+      version: ITERATIVE_LIBRARY_VERSION + 1,
+      counters: [{ id: 'heat', aura: 'blue' }],
+      futureKey: { a: 1 },
+    };
     assert.deepEqual(normalizeSystem({ iterative: future }).iterative, future);
   });
 });
@@ -589,7 +593,7 @@ describe('the recipe and step normalizers', () => {
 describe('normalization is idempotent across the corpus', () => {
   const systems = [
     { iterative: NOISY_LIBRARY },
-    { iterative: { version: 4, counters: 'opaque' } },
+    { iterative: { version: ITERATIVE_LIBRARY_VERSION + 1, counters: 'opaque' } },
     { iterative: { sessionSupply: { mode: 'time', every: 2, junk: 1 } } },
     { iterative: { sessionSupply: { mode: 'gm', every: 0, junk: 1 } } },
     {

@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { createJournalCommandsForFabricate } from '../src/bootstrap/journalOperations.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
+import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { settlePromptedCheck } from '../src/systems/journalCheckPrompt.js';
 
 import { forgeLibrary, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
@@ -85,7 +86,7 @@ describe('a non-terminal Iterative Attempt', () => {
 
     const reply = await world.take('stoke', { attemptId: 'second' });
     assert.equal(reply.success, true, JSON.stringify(reply));
-    assert.equal(world.stepState().version, 3);
+    assert.equal(world.stepState().version, ITERATIVE_STEP_STATE_VERSION);
     assert.deepEqual(
       world.stepState().log.map((entry) => entry.used),
       [[], []]

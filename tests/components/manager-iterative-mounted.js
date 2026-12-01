@@ -7,6 +7,7 @@ import { afterEach, before, it } from 'node:test';
 
 import { flushSync, tick, unmount } from 'svelte';
 
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
@@ -275,7 +276,7 @@ export function registerIterativeCases() {
   it('refuses every write while the library was made by a newer version', async () => {
     const calls = await openIterativeRoute(
       'Counters',
-      iterative({ version: 4, counters: [], actions: [] })
+      iterative({ version: ITERATIVE_LIBRARY_VERSION + 1, counters: [], actions: [] })
     );
     assert.equal(target.querySelector('[data-iterative-new-counter]').disabled, true);
     assert.ok(target.querySelector('[data-iterative-unsupported]'));

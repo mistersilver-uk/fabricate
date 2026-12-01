@@ -14,6 +14,7 @@ const { reportIterativeMaterialReferences, rewriteIterativeMaterialReferences } 
   await import('../src/systems/iterativeMaterialReferences.js');
 const { keyedRemapper, rewriteSystemReferences } =
   await import('../src/systems/worldScopeReferenceRewrite.js');
+const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
 
 const part = (componentId, id = 'part') => ({
@@ -24,7 +25,7 @@ const part = (componentId, id = 'part') => ({
 const coin = (unit) => ({ id: 'coin', quantity: 1, match: { type: 'currency', unit, amount: 3 } });
 
 /** A system whose counter, action, material and option ids, and a unit, all read `ore`. */
-function system({ version = 3, componentIds = ['ore'] } = {}) {
+function system({ version = ITERATIVE_LIBRARY_VERSION, componentIds = ['ore'] } = {}) {
   return {
     id: 'sys',
     name: 'Forge',
@@ -84,7 +85,7 @@ describe('rewriteIterativeMaterialReferences', () => {
   });
 
   it('leaves a library newer than this build verbatim', () => {
-    const sys = system({ version: 4 });
+    const sys = system({ version: ITERATIVE_LIBRARY_VERSION + 1 });
     const before = structuredClone(sys.iterative);
     rewriteSystemReferences(sys, { remapComponent: keyedRemapper({ ore: 'ingot' }) });
     assert.deepEqual(sys.iterative, before);
@@ -135,7 +136,11 @@ describe('the import report', () => {
       pushed.push(args);
     };
     reportIterativeMaterialReferences(system(), new Set(['ore']), push);
-    reportIterativeMaterialReferences(system({ version: 4 }), new Set(), push);
+    reportIterativeMaterialReferences(
+      system({ version: ITERATIVE_LIBRARY_VERSION + 1 }),
+      new Set(),
+      push
+    );
     assert.deepEqual(pushed, []);
   });
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { ITERATIVE_CRAFT_REFUSAL } from '../src/systems/iterative/iterativeCraftGate.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 
 import {
   forgeLibrary,
@@ -31,7 +32,7 @@ describe('an iterative run start', () => {
       { counterId: 'heat', value: 0, formulaValue: null, rolls: [], clamped: false },
       { counterId: 'fuel', value: 6, formulaValue: null, rolls: [], clamped: false },
     ]);
-    assert.equal(run.termsSnapshot.iterative.version, 3);
+    assert.equal(run.termsSnapshot.iterative.version, ITERATIVE_LIBRARY_VERSION);
     assert.deepEqual(run.steps[0].resolutionSnapshot, { kind: 'none', mode: 'iterative' });
   });
 
