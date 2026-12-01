@@ -45,7 +45,7 @@ describe('actionAdjustmentFault at its edges', () => {
     [{ from: { kind: 'category' } }, 'from'],
     [{ from: ['all'] }, 'from'],
     [{ counterId: '' }, 'counterId'],
-    [{ amount: Number.NaN }, 'amount'],
+    [{ amount: NaN }, 'amount'],
     [{ amount: undefined }, null],
     [{ amount: ' ' }, null],
     [{ when: 'always' }, 'when'],
@@ -73,7 +73,7 @@ describe('startRuleFault and the cap at their edges', () => {
     assert.equal(startRuleFault(rule({ counterId: undefined })), 'counterId');
     assert.equal(startRuleFault(rule({ counterId: null })), 'counterId');
     assert.equal(startRuleFault(rule({ op: 'set' })), 'op');
-    assert.equal(startRuleFault(rule({ amount: Number.POSITIVE_INFINITY })), 'amount');
+    assert.equal(startRuleFault(rule({ amount: Infinity })), 'amount');
     assert.equal(startRuleFault(rule()), null);
   });
 
@@ -85,8 +85,8 @@ describe('startRuleFault and the cap at their edges', () => {
           rules: [
             rule({ id: 'a', cap: 2.5 }),
             rule({ id: 'b', cap: -2 }),
-            rule({ id: 'c', cap: Number.NaN }),
-            rule({ id: 'd', cap: Number.POSITIVE_INFINITY }),
+            rule({ id: 'c', cap: NaN }),
+            rule({ id: 'd', cap: Infinity }),
             rule({ id: 'e', cap: true }),
             rule({ id: 'f', cap: '' }),
             rule({ id: 'g', per: 'ONCE', cap: 3 }),
@@ -234,7 +234,9 @@ describe('the component-rule reference helpers on a hand-edited payload', () => 
       const system = systemWith(value);
       const pushed = [];
       rewriteIterativeComponentRuleReferences(system, () => 'moved');
-      reportIterativeComponentRuleReferences(system, new Set(), (...args) => pushed.push(args));
+      reportIterativeComponentRuleReferences(system, new Set(), (...args) => {
+        pushed.push(args);
+      });
       pruneComponentRules(system, new Set(['ore']));
       assert.deepEqual(system.iterative.componentRules, value);
       assert.deepEqual(pushed, []);
@@ -245,7 +247,9 @@ describe('the component-rule reference helpers on a hand-edited payload', () => 
     const entries = [null, 'ore', { componentId: '' }, { componentId: 7 }];
     const system = systemWith(structuredClone(entries));
     const pushed = [];
-    reportIterativeComponentRuleReferences(system, new Set(), (...args) => pushed.push(args));
+    reportIterativeComponentRuleReferences(system, new Set(), (...args) => {
+      pushed.push(args);
+    });
     assert.deepEqual(pushed, []);
     rewriteIterativeComponentRuleReferences(system, (id) => id);
     pruneComponentRules(system, new Set(['ore']));
