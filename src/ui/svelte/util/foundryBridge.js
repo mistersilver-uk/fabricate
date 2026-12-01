@@ -12,6 +12,7 @@ export { enrichToHtml, primeEnricherCache } from './foundryEnrich.js';
 export {
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
+  RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
   readCraftingDataFallbackCount,
   resetCraftingDataFallbackCount,
   subscribeActorRunFlagChange,
