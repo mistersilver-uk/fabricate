@@ -3982,6 +3982,8 @@ Requirements:
    Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run, are never compared.
    The stored copy is the actor's flag as the writing client last received it, read with no intervening `await` before the write.
    Foundry has no conditional update, so the check closes races between writers on one client and only narrows races with another client's write; the active-GM command authority, not this check, serialises cross-client writers.
+   A persist may carry an extra flag patch, computed from the actor's flags in the same synchronous span as the container read and after its reconciliation.
+   Both are written in one `actor.update`, and a patch that refuses writes nothing.
 
 ### Session Supply Flag
 
@@ -4006,6 +4008,11 @@ Requirements:
    A `null` anchor accrues from the earliest start of the actor's active iterative runs in the system, and the first spend or grant persists it; with no such run, it starts at the current world time with no backlog.
    Under `gm`, a spend or grant writes the later of the stored anchor and the current world time, the later finite one or `null` when neither is finite.
 4. The policy is read live: a changed interval or unit re-reads the elapsed time under the new period, lowering `bankLimit` or turning the bank limit on above it never reduces `available`, and a changed `start` moves only characters with no entry.
+5. A spend is written in the same `actor.update` as its Iterative Attempt's run write.
+   Outside an execution journal it refuses with nothing written when it would take `available` below zero, when the policy is unreadable or when the `systemId` is not one flag-key segment; inside one, the spend the inspection under the claim authorized floors at zero.
+6. An adjustment adds a signed delta to the accrued count, floored at zero and never capped, written through the active-GM authority with one `actor.update` per actor.
+7. Deleting the system removes its key, in the same write as the actor's run clean-up or alone; the corpus-derived run prune also removes keys naming a system outside the Valid Id Basis.
+   A key that is not one flag-key segment is never written or deleted.
 
 ### Gathering Runs Flag
 

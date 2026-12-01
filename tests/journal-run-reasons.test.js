@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../src/systems/iterative/resolveAttempt.js';
+import { ITERATIVE_SUPPLY_REFUSALS } from '../src/systems/iterative/sessionSupply.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 import {
@@ -44,6 +45,8 @@ const EDGE_SOURCES = [
   'src/systems/iterative/iterativeCraftGate.js',
   'src/systems/iterative/iterativeStepStart.js',
   'src/systems/iterative/attemptMaterials.js',
+  'src/systems/iterative/sessionSupply.js',
+  'src/systems/sessionAdjustAuthority.js',
 ];
 
 function authoritySources() {
@@ -212,7 +215,11 @@ describe('journal run reason vocabulary', () => {
     const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
       key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
     );
-    assert.equal(keys.length, 16, 'positive control: every C4 and material sentence was read');
+    assert.equal(
+      keys.length,
+      18,
+      'positive control: every C4, material and supply sentence was read'
+    );
     for (const [reason, key] of keys) {
       const text = langLeaf(key);
       assert.doesNotMatch(text, /\{/, reason);
@@ -222,7 +229,11 @@ describe('journal run reason vocabulary', () => {
       if (reason === 'iterative-not-ready') assert.doesNotMatch(text, /session/, reason);
       else assert.match(text, /the session wasn’t counted\.$/, reason);
     }
-    for (const reason of Object.values(ITERATIVE_ATTEMPT_REFUSALS)) {
+    const refusals = [
+      ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
+    ];
+    for (const reason of refusals) {
       assert.ok(JOURNAL_RUN_REASON_KEYS[reason], `${reason} is mapped`);
     }
   });

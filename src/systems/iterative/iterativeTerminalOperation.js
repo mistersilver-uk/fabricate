@@ -17,6 +17,7 @@ import { materialEffects } from './attemptMaterialEffects.js';
 import { ITERATIVE_MATERIAL_REFUSALS } from './attemptMaterials.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
+import { spendFlagPatch } from './sessionSupply.js';
 
 /** The settlement's working state, seeded from what the step spent when it started. */
 function settlementState(prepared, toolPairs) {
@@ -33,7 +34,11 @@ function settlementState(prepared, toolPairs) {
   };
 }
 
-function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, entry }) {
+/**
+ * Records the attempt and spends its session in one run write. The inspection under the claim
+ * authorized the spend, so it floors at zero under the inspected policy and never refuses.
+ */
+function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, entry, spend }) {
   return {
     effectId: 'record-attempt',
     kind: 'recordIterativeAttempt',
@@ -44,6 +49,7 @@ function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, e
       const saved = await engine._craftingRunManager().updateRun(actor, current, {
         expectedRevision: current.runRevision,
         executionOperationId: trusted.operationId,
+        flagPatch: spend && spendFlagPatch(() => spend.policy, spend, { floor: true }),
       });
       return { runRevision: saved.runRevision };
     },
@@ -212,7 +218,7 @@ function journalledOperation(engine, request) {
     ...(materials
       ? materialEffects(engine, { actor, prepared, selection: materials.selection })
       : []),
-    recordAttemptEffect(engine, { ...request, stepIndex }),
+    recordAttemptEffect(engine, { ...request, stepIndex, spend: inspected.spend }),
     ...(terminal ? terminalEffects(engine, state, request) : []),
   ];
   return {

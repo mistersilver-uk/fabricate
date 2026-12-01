@@ -131,6 +131,7 @@ const BOOTSTRAP_MODULES = [
   'src/bootstrap/journalOperations.js',
   'src/bootstrap/migrations.js',
   'src/bootstrap/publicApi.js',
+  'src/bootstrap/sessionAdjustments.js',
   'src/bootstrap/socketRouter.js',
 ];
 const MANAGER_ROOT = 'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte';

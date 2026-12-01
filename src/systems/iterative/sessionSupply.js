@@ -4,7 +4,11 @@
  * adjustment patches. Accrual is computed when read and written only by a spend or an adjustment;
  * nothing here reads `game` or the clock.
  */
-import { isSafeFlagKeySegment } from '../../config/flags.js';
+import {
+  forcedDeletionEntry,
+  getFabricateFlag,
+  isWritableFlagKeySegment,
+} from '../../config/flags.js';
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { iterativeLibraryVersionUnsupported } from '../normalize/iterativeLibrary.js';
 import {
@@ -136,7 +140,7 @@ function writtenAnchor(read, accrued, policy, now) {
 
 /** The refusal for a policy or system id no write may name, else `null`. */
 const unwritable = (policy, systemId) =>
-  policy.readable && isSafeFlagKeySegment(systemId) ? null : failure(REASON.unavailable);
+  policy.readable && isWritableFlagKeySegment(systemId) ? null : failure(REASON.unavailable);
 
 function supplyPatch({ raw, policy, now, systemId, derived }, change) {
   const read = readSupplyEntry(raw, policy);
@@ -163,6 +167,59 @@ export function spendPatch(raw, policy, now, systemId, derived = null, { floor =
 
 const isAdjustment = (delta) =>
   Number.isSafeInteger(delta) && delta !== 0 && Math.abs(delta) <= SESSION_ADJUSTMENT_LIMIT;
+
+/** The error code a run write throws for each spend refusal, before anything is written. */
+const SPEND_ERROR_CODES = Object.freeze({
+  [REASON.empty]: 'SESSION_SUPPLY_EMPTY',
+  [REASON.unavailable]: 'SESSION_SUPPLY_UNAVAILABLE',
+});
+
+/** `{ raw, derived }`: `actor`'s entry for `systemId` and its derived anchor, read from its flags. */
+export function actorSupplyRead(actor, systemId) {
+  const runs = getFabricateFlag(actor, 'craftingRuns')?.active;
+  return {
+    raw: supplyEntryOf(getFabricateFlag(actor, 'sessionSupply'), systemId),
+    derived: derivedSupplyAnchor(isPlainObject(runs) ? Object.values(runs) : [], systemId),
+  };
+}
+
+/** {@link spendPatch} over `actor`'s own entry and derived anchor, read from its flags now. */
+export function actorSpendPatch(actor, policy, { now, systemId }, options) {
+  const { raw, derived } = actorSupplyRead(actor, systemId);
+  return spendPatch(raw, policy, now, systemId, derived, options);
+}
+
+/**
+ * A run write's `flagPatch` spending one session for `spend` (`{ now, systemId }`) under the policy
+ * `readPolicy()` answers, from the entry of the actor it is handed: the update fields, `null` for
+ * no spend, or a throw whose `code` names the refusal.
+ */
+export function spendFlagPatch(readPolicy, spend, options) {
+  return (actor) => {
+    const patch = actorSpendPatch(actor, readPolicy(), spend, options);
+    if (patch === null) return null;
+    if (!patch.ok) {
+      const error = new Error(`Fabricate | session supply refused: ${patch.reason}`);
+      throw Object.assign(error, { code: SPEND_ERROR_CODES[patch.reason] });
+    }
+    return { [patch.path]: patch.entry };
+  };
+}
+
+/**
+ * A `flagPatch` deleting each `sessionSupply` key `drops(systemId)` names, `null` when the actor
+ * holds none; a key that is not a writable flag-key segment never reaches `forcedDeletionEntry`.
+ */
+export function supplyDeletionPatch(drops) {
+  return (actor) => {
+    const flag = getFabricateFlag(actor, 'sessionSupply');
+    if (!isPlainObject(flag)) return null;
+    const entries = Object.keys(flag)
+      .filter((systemId) => isWritableFlagKeySegment(systemId) && drops(systemId))
+      .map((systemId) => forcedDeletionEntry(SESSION_SUPPLY_FLAG_PATH, systemId));
+    return entries.length > 0 ? Object.fromEntries(entries) : null;
+  };
+}
 
 /**
  * The patch adding the signed `delta` to the accrued count, floored at zero and never capped, or

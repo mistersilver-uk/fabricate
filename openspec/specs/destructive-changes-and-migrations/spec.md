@@ -53,6 +53,7 @@ When `CraftingSystem.resolutionMode` changes:
 1. Delete all recipes in the system.
 2. Apply the same clean-up as mode change.
    This clean-up covers all three actor- and user-scoped stores keyed by the deleted system: crafting runs (both active and history) via the runs clean-up; learned-recipe flags via the learned-recipes clean-up; and per-user progressive-ordering and stale-reference preferences via the preferences clean-up.
+   It also removes each actor's Session Supply key for the system, in the same write as its runs' clean-up, or alone when it has no runs to clean.
    For performance and reliability, once all recipes have been deleted this clean-up is performed as a single bulk pass per store across the actors the deleting client may write, not a per-recipe sequential clean-up that fans out to one flag write per recipe per actor.
    Batching how the clean-up runs does not narrow which categories it covers.
    The deliberately-orphaned per-actor `discoveryProgress` flag remains out of scope.

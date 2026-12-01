@@ -23,3 +23,16 @@ export function worldTimeDueStep(run, { worldTime = null, owesAwardChoice = () =
   if (worldTime !== null && Number(worldTime) < Number(step.timeGate.availableAt || 0)) return null;
   return owesAwardChoice(run) ? null : step;
 }
+
+/** The legacy run's matured time-gated step the crafting world-time resume takes, else null. */
+export function maturedWaitingStep(run, worldTime) {
+  if (run.status !== 'waitingTime' || getRunLifecycleContract(run) !== 'legacy') return null;
+  if (run.pauseState) return null;
+  if (run.executionJournal && run.executionJournal.status !== 'committed') return null;
+  const index = Number(run.currentStepIndex);
+  if (!Number.isFinite(index)) return null;
+  const step = run.steps?.[index];
+  if (!step?.timeGate) return null;
+  if (Number(worldTime) < Number(step.timeGate.availableAt || 0)) return null;
+  return step;
+}

@@ -213,19 +213,30 @@ const RUN_FLAG_BASE_PATHS = Object.freeze([
 const RUN_FLAG_OPERATOR_PREFIXES = Object.freeze(['-=', '==']);
 
 // Each base path plus one per update-operator prefix on its LAST segment, the only segment an
-// operator may sit on. Exported for the drift guard, not as a runtime surface.
-export const RUN_FLAG_DIFF_PATHS = Object.freeze(
-  RUN_FLAG_BASE_PATHS.flatMap((path) => {
+// operator may sit on.
+const withOperatorPaths = (paths) =>
+  paths.flatMap((path) => {
     const lastDot = path.lastIndexOf('.');
     const parent = path.slice(0, lastDot + 1);
     const key = path.slice(lastDot + 1);
     return [path, ...RUN_FLAG_OPERATOR_PREFIXES.map((operator) => `${parent}${operator}${key}`)];
-  })
-);
+  });
 
-// Run-flag writes by ANY client, including the primary-GM world-time resume (issues 733, 739).
-// `updateActor` fires on every HP tick, so BOTH filters — the relevant actor and the run-container
-// flag path — are load-bearing.
+// The run containers only, exported for the drift guard, not as a runtime surface.
+export const RUN_FLAG_DIFF_PATHS = Object.freeze(withOperatorPaths(RUN_FLAG_BASE_PATHS));
+
+// A character's Session Supply, which a GM adjustment writes with no run write.
+const SUPPLY_FLAG_BASE_PATHS = Object.freeze(['flags.fabricate.fabricate.sessionSupply']);
+
+// What a run-flag subscriber diffs: the run containers and the Session Supply.
+export const RUN_OR_SUPPLY_FLAG_DIFF_PATHS = Object.freeze([
+  ...RUN_FLAG_DIFF_PATHS,
+  ...withOperatorPaths(SUPPLY_FLAG_BASE_PATHS),
+]);
+
+// Run-flag writes by ANY client, including the primary-GM world-time resume (issues 733, 739), and
+// Session Supply writes. `updateActor` fires on every HP tick, so BOTH filters — the relevant actor
+// and the flag path — are load-bearing.
 export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {
   const hooks = globalThis.Hooks;
   if (!hooks?.on || typeof handler !== 'function') return () => {};
@@ -235,7 +246,7 @@ export function subscribeActorRunFlagChange(handler, { isRelevantActor } = {}) {
   // which is what the shared matcher's fallback would do; the subscriptions test pins that choice.
   const touchesRunFlag = (changes) =>
     typeof hasProperty === 'function' &&
-    RUN_FLAG_DIFF_PATHS.some((path) => hasProperty(changes, path));
+    RUN_OR_SUPPLY_FLAG_DIFF_PATHS.some((path) => hasProperty(changes, path));
   const onUpdate = (actor, changes) => {
     const actorId = actor?.id ?? null;
     if (actorId && relevant(actorId) && touchesRunFlag(changes)) handler();
