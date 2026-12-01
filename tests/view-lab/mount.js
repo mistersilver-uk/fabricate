@@ -17,6 +17,7 @@ import {
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
 import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
+import { installSessionSupplySeam } from './world/labIterativeSupply.js';
 import { buildLabWorld } from './world/labWorld.js';
 import { installLabChatLog } from './labChatLog.js';
 import { seedRollPromptFixture } from './rollPromptFixtures.js';
@@ -748,6 +749,8 @@ async function mountManagerApp(content, params) {
   }
   const props = app._prepareSvelteProps();
   const services = props.services;
+  // On the shell's whole bag, the one the admin store calls; `props.services` is a subset of it.
+  installSessionSupplySeam(app._services, params.iterative);
   if (params.downtimeProvider) {
     props.managerExtensions.publicApi.registerWorldNavProvider(labDowntimeProvider());
   }

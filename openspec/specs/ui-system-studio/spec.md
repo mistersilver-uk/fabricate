@@ -672,8 +672,8 @@ The tab also carries danger and warning badges in the tab bar reflecting the ope
 
 Issues are grouped by their `kind` —
 `system` (system blockers), `recipe`, `environment`, `task`, `event`, and `salvage` —
-except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`.
-The order is system blockers, Counters, Actions, then the rest, so the system blockers surface first.
+except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`, and `iterativeSessionSupplyInvalid` as `Sessions`, with no link.
+The order is system blockers, Counters, Actions, Sessions, then the rest, so the system blockers surface first.
 Each issue renders one row carrying a severity chip
 (`.manager-chip.is-danger` for `critical`, `.manager-chip.is-warning` for `warning`, `.manager-chip.is-neutral` for `info`),
 the offending entity's name, and the issue message.
@@ -1596,6 +1596,20 @@ Opening an entry opens the Crafting Action editor.
 - "New action" is disabled, with its reason stated, while the system has no Counters, and the empty state says Counters come before any Crafting Action and offers no button.
 - With Counters and no Crafting Actions, the empty state says what an action holds and "New action" is enabled.
 - The screen shows only a blocking notice and lists nothing when the system's iterative settings were made by a newer version of Fabricate.
+
+## Sessions Screen
+
+The Sessions screen holds one Session supply card for the selected iterative system.
+
+- The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
+- The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
+- Its Character sessions table lists each player character's sessions to spend at the current world time, searchable by character or player and paged at 6, 12 or 24, with a per-row stepper and undo, and "+1" for the rows shown.
+- Its own Discard and Save write only the changes, as additions, to each character through `adjustCraftingSessions`, under a heading that says the counts live on the characters.
+  A Save that got no answer is retried under its own `requestId`, so it applies once; once an answer lists rows, only the failed rows are retried, under a fresh one, and a failed row stays unsaved under a danger notice naming the reason.
+- A count re-reads at each world-time tick and on any write to a character's Session Supply, and an unsaved change is held as an addition, so accrual or a spend never changes a grant.
+- Its rows are editable only under GM grants or Both, the table is inert under No limit, and switching to a source without grants discards unsaved rows.
+- Leaving with unsaved rows asks before discarding them.
+- A policy kept as authored shows only a blocking notice naming it, and a library made by a newer version of Fabricate shows only that blocking notice; neither writes.
 
 ## Action Editor
 

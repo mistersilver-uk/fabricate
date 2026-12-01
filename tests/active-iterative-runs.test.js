@@ -407,6 +407,18 @@ describe('the route model counts', () => {
     assert.deepEqual(watched, [false, false, true, false, false, false]);
   });
 
+  it('watches the memo on Sessions, whose roster re-reads with it (issue 3081)', () => {
+    const { model, live, watched } = open('iterative-counters');
+    const stop = effect_root(() => {
+      user_effect(() => model.watchRuns(live.get('view')));
+    });
+    flushSync();
+    live.set('view', 'iterative-sessions');
+    flushSync();
+    stop();
+    assert.deepEqual(watched, [false, false, true, false]);
+  });
+
   it('republishes a count when the memo changes', () => {
     const { model, memo } = open();
     assert.equal(model.activeRunCount('nail'), 1);

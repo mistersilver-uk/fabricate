@@ -9,12 +9,18 @@ import {
   ITERATIVE_LIBRARY_VERSION,
   iterativeLibraryVersionUnsupported,
 } from '../../../systems/normalize/iterativeLibrary.js';
+import {
+  normalizeSessionSupply,
+  SESSION_SUPPLY_DEFAULTS,
+  sessionSupplyFault,
+} from '../../../systems/normalize/iterativeSessionSupply.js';
 import { arrayOrEmpty, cloneJson, trimString } from '../../../utils/scalars.js';
 import {
   counterNameFault,
   deriveIterativeId,
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
+import { createSessionSupplySection } from './adminSessionSupplySection.js';
 import { reorderListByIndex } from './adminStoreInternals.js';
 
 const COUNTER_FIELDS = Object.freeze(['description', 'limit', 'min', 'max']);
@@ -97,6 +103,22 @@ function copiedAction(library, id, copyLabel) {
   return { library, value: copyId };
 }
 
+/**
+ * The library with its Session Supply policy patched, or `null` while the policy is kept as
+ * authored or the patch would leave it unreadable; the mode a policy holds reads `none` when absent.
+ */
+function patchedSupply(library, patch) {
+  if (sessionSupplyFault(library.sessionSupply) !== null) return null;
+  const sessionSupply = {
+    ...(normalizeSessionSupply(library.sessionSupply) ?? SESSION_SUPPLY_DEFAULTS),
+    ...patch,
+  };
+  if (sessionSupplyFault(sessionSupply) !== null) return null;
+  return { library: { ...library, sessionSupply }, value: true };
+}
+
+const GRANTED_MODES = new Set(['gm', 'both']);
+
 /** A blank Crafting Action to stage; its id is minted from its label when it is first saved. */
 const blankAction = () => ({
   id: '',
@@ -114,7 +136,7 @@ const blankAction = () => ({
  * per-system counts of every active run. It walks nothing until watched, and republishes each
  * only when it differs from the last; a plain run moves only the counts.
  */
-function createActiveRunsMemo(services) {
+function createActiveRunsMemo(services, alsoRecompute) {
   const activeRuns = writableStore([]);
   const activeRunCounts = writableStore({});
   let watching = false;
@@ -126,6 +148,7 @@ function createActiveRunsMemo(services) {
   const countsKeyOf = (counts) =>
     JSON.stringify(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : Number(a > b))));
   function recomputeActiveRuns() {
+    alsoRecompute();
     const runs = arrayOrEmpty(services.getActiveIterativeRuns?.());
     const counts = services.getActiveRunCountsBySystem?.() ?? {};
     const nextRunsKey = runsKeyOf(runs);
@@ -212,9 +235,22 @@ export function createIterativeLibrarySection({
   const copyLabel = (label) =>
     localized('FABRICATE.Admin.Manager.Iterative.CopyLabel', `${label} copy`, { label });
 
+  const sessions = createSessionSupplySection({ services, selectedSystemId });
+
+  /** Writes `patch` over the policy; a mode with no GM grants discards the unsaved rows. */
+  async function updateSessionSupply(patch) {
+    const written = await commit((library) => patchedSupply(library, patch ?? {}));
+    if (written && 'mode' in (patch ?? {}) && !GRANTED_MODES.has(patch.mode)) {
+      sessions.discardSessionDraft();
+    }
+    return written;
+  }
+
   return {
     systemRecipes,
-    ...createActiveRunsMemo(services),
+    ...sessions,
+    ...createActiveRunsMemo(services, sessions.refreshSessionRoster),
+    updateSessionSupply,
     /** Adds a Counter under a placeholder name, so its id comes from that name; answers its id. */
     addCounter: () =>
       commit((library) =>
@@ -239,6 +275,11 @@ export function createIterativeLibrarySection({
       confirmDiscardDirty(
         'FABRICATE.Admin.Manager.Iterative.DiscardDirtyContent',
         'The current action has unsaved changes. Save them and continue, or discard them?'
+      ),
+    confirmDiscardDirtySessionDraft: () =>
+      confirmDiscardDirty(
+        'FABRICATE.Admin.Manager.Iterative.Sessions.DiscardDirtyContent',
+        'Some characters’ sessions have unsaved changes. Save them and continue, or discard them?'
       ),
   };
 }

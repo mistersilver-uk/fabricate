@@ -595,6 +595,16 @@ async function callDataService(services, key, world) {
   switch (key) {
     case 'getKnowledgeSnapshot':
       return services.getKnowledgeSnapshot('sys-1');
+    case 'getSessionSupplyRoster': {
+      return services.getSessionSupplyRoster('sys-1');
+    }
+    case 'adjustCraftingSessions': {
+      return await services.adjustCraftingSessions({
+        systemId: 'sys-1',
+        requestId: 'request-1',
+        adjustments: [{ actorId: 'pc-arden', delta: 1 }],
+      });
+    }
     case 'getActorUuidsInSceneRegion':
       return services.getActorUuidsInSceneRegion('Scene.stage.Region.grove', [
         'Actor.pc-arden',

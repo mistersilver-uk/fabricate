@@ -1,20 +1,21 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The iterative library's route root: one `<main>` the Counters, Actions and Crafting Action
-  editor screens mount into, so the route scrolls inside the manager's one `minmax(0, 1fr)` row
+  The iterative library's route root: one `<main>` the Counters, Actions, Crafting Action editor
+  and Sessions screens mount into, so the route scrolls inside the manager's one `minmax(0, 1fr)` row
   instead of growing it.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `route` | the `iterativeRouteModel` instance | — | state and handlers for the screens |
-  | `currentView` | `iterative-counters`, `iterative-actions` or `iterative-action-edit` | `''` | written as `data-iterative-view` |
+  | `currentView` | `iterative-counters`, `iterative-actions`, `iterative-action-edit` or `iterative-sessions` | `''` | written as `data-iterative-view` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 -->
 <script>
   import ActionEditorView from './ActionEditorView.svelte';
   import ActionsBrowserView from './ActionsBrowserView.svelte';
   import CountersView from './CountersView.svelte';
+  import SessionsView from './SessionsView.svelte';
 
   let { route, currentView = '', text = () => '' } = $props();
 
@@ -22,6 +23,7 @@
     'iterative-counters': ['FABRICATE.Admin.Manager.Iterative.CountersTitle', 'Counters'],
     'iterative-actions': ['FABRICATE.Admin.Manager.Iterative.ActionsTitle', 'Actions'],
     'iterative-action-edit': ['FABRICATE.Admin.Manager.Iterative.ActionEditTitle', 'Edit action'],
+    'iterative-sessions': ['FABRICATE.Admin.Manager.Iterative.Sessions.Title', 'Sessions'],
   };
   const label = $derived(text(...(LABELS[currentView] ?? LABELS['iterative-counters'])));
 </script>
@@ -69,6 +71,8 @@
     />
   {:else if currentView === 'iterative-action-edit'}
     <ActionEditorView {route} {text} />
+  {:else if currentView === 'iterative-sessions'}
+    <SessionsView {route} {text} />
   {/if}
 </main>
 

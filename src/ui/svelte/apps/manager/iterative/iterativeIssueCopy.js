@@ -77,8 +77,12 @@ function namedSentence(issue, text) {
     : '';
 }
 
-/** The Validation group of `issue`: its Counter or Crafting Action library entity, else its `kind`. */
+/**
+ * The Validation group of `issue`: `sessions` for the unreadable supply policy, its Counter or
+ * Crafting Action library entity, else its `kind`.
+ */
 export function overviewIssueGroup(issue) {
+  if (issue?.kind === 'system' && issue.code === 'iterativeSessionSupplyInvalid') return 'sessions';
   const entityKind = issue?.entityKind;
   const libraryEntity =
     issue?.kind === 'system' && (entityKind === 'counter' || entityKind === 'action');

@@ -300,6 +300,26 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
+  it('lists the unreadable supply policy as Sessions, after Actions and with no link (issue 3081)', async () => {
+    const target = await harness.mount({
+      report: {
+        ...iterativeReport,
+        issues: [
+          ...iterativeReport.issues,
+          libraryIssue('system', null, 'iterativeSessionSupplyInvalid')
+        ]
+      }
+    });
+    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
+      group.getAttribute('data-system-overview-group')
+    );
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'recipe']);
+    const sessions = target.querySelector('[data-system-overview-group="sessions"]');
+    assert.ok(sessions.querySelector('[data-overview-issue="iterativeSessionSupplyInvalid"]'));
+    assert.ok(sessions.querySelector('[data-overview-link]') === null, 'it has no link');
+    harness.remount();
+  });
+
   it('falls back to the message the issue carries for an iterative code with no localization', async () => {
     const target = await harness.mount({ report: iterativeReport });
     const row = target.querySelector('[data-overview-issue="iterativeBoundsInverted"]');

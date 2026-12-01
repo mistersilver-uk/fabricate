@@ -9621,6 +9621,8 @@ function buildExpectViewPredicate() {
     'src/ui/svelte/apps/manager/gatheringModifierHandlers.svelte.js',
     'src/ui/svelte/apps/manager/worldScopeModel.svelte.js',
     'src/ui/svelte/apps/manager/recipe-item/recipeItemModel.svelte.js',
+    // The iterative library's route root renders Sessions, which owns no header action (issue 3081).
+    'src/ui/svelte/apps/manager/iterative/IterativeLibraryRoute.svelte',
   ]
     .map((file) => readFileSync(resolve(ROOT, file), 'utf8'))
     .join('\n');

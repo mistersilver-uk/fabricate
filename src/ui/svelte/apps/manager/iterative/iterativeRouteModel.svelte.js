@@ -1,7 +1,8 @@
 /**
  * The iterative library's route state: which Counter row is open, the Crafting Action the editor
- * stages with its route-exit guard, and what the recipe and action editors read about the recipe's
- * issues and the active runs. Every input is a thunk read at call time.
+ * stages, the Sessions screen's table, each with its route-exit guard, and what the recipe and
+ * action editors read about the recipe's issues and the active runs. Every input is a thunk read
+ * at call time.
  */
 import { materialBasisOf } from '../../../../../systems/iterative/iterativeReadiness.js';
 import { iterativeLibraryVersionUnsupported } from '../../../../../systems/normalize/iterativeLibrary.js';
@@ -13,6 +14,7 @@ import { createIterativeCounterRoute } from './iterativeCounterRoute.svelte.js';
 import { confirmActionDelete } from './iterativeDeleteConfirm.js';
 import { actionIssueCounts, actionUses } from './iterativeLibraryModel.js';
 import { createIterativeRecipeReads } from './iterativeRecipeReads.svelte.js';
+import { createIterativeSessionsRoute } from './iterativeSessionsRoute.svelte.js';
 
 /** Read-only accessors for `reads`, each a thunk, so the model hands out live values. */
 const accessors = (reads) =>
@@ -45,6 +47,30 @@ const actionExitGuard = ({ staged, section, currentView }) => ({
     return true;
   },
 });
+
+/** The Crafting Action editor's handlers over the staged draft: open, copy, delete, save and leave. */
+function stagedActionHandlers({ staged, section, setView, actions, deleteStaged }) {
+  const openAction = (id) => {
+    const action = actions().find((entry) => entry.id === id);
+    if (action) setView('iterative-action-edit', () => staged.begin(action));
+  };
+  async function duplicateAction() {
+    if (!staged.draft?.id || staged.isDirty) return false;
+    const id = await section().duplicateAction(staged.draft.id);
+    if (id) openAction(id);
+    return Boolean(id);
+  }
+  return {
+    openAction,
+    duplicateAction,
+    deleteAction: deleteStaged,
+    saveAction: staged.save,
+    editAction: staged.edit,
+    startNewAction: () =>
+      setView('iterative-action-edit', () => staged.begin(section().newActionDraft())),
+    backToActions: () => setView('iterative-actions'),
+  };
+}
 
 /** Thunks for the staged action's read-only accessors. */
 const stagedReads = (staged) => ({
@@ -131,41 +157,36 @@ export function createIterativeRouteModel({
   });
 
   const recipeReads = createIterativeRecipeReads({ section, selectedSystem, currentView });
-
-  const openAction = (id) => {
-    const action = actions.find((entry) => entry.id === id);
-    if (action) setView('iterative-action-edit', () => staged.begin(action));
-  };
-
-  async function duplicateAction() {
-    if (!staged.draft?.id || staged.isDirty) return false;
-    const id = await section().duplicateAction(staged.draft.id);
-    if (id) openAction(id);
-    return Boolean(id);
-  }
-
-  const deleteAction = () =>
-    deleteStagedAction({
-      staged,
-      section,
-      services,
-      text,
-      uses: (id) => actionUses(library, recipes, id),
-    });
+  const sessions = createIterativeSessionsRoute({
+    section,
+    library: () => (unsupported ? null : library),
+    systemId: () => selectedSystem()?.id ?? '',
+    currentView,
+  });
 
   const methods = {
-    exitGuard: actionExitGuard({ staged, section, currentView }),
-    openAction,
-    duplicateAction,
-    deleteAction,
-    saveAction: staged.save,
-    editAction: staged.edit,
+    exitGuards: {
+      'iterative-action-edit': actionExitGuard({ staged, section, currentView }),
+      'iterative-sessions': sessions.exitGuard,
+    },
+    ...stagedActionHandlers({
+      staged,
+      section,
+      setView,
+      actions: () => actions,
+      deleteStaged: () =>
+        deleteStagedAction({
+          staged,
+          section,
+          services,
+          text,
+          uses: (id) => actionUses(library, recipes, id),
+        }),
+    }),
     openChecks: () => setView('checks'),
     openCounters: () => setView('iterative-counters'),
     ...counterRoute.handlers,
-    startNewAction: () =>
-      setView('iterative-action-edit', () => staged.begin(section().newActionDraft())),
-    backToActions: () => setView('iterative-actions'),
+    ...sessions.handlers,
     ...recipeReads,
   };
 
@@ -184,6 +205,7 @@ export function createIterativeRouteModel({
       actionCount: () => (unsupported ? null : actions.length),
       recipes: () => recipes,
       ...counterRoute.reads,
+      ...sessions.reads,
       actionsBrowse: () => actionsBrowse,
       actionBlocking: () => issueCounts.blocking,
       actionIssueTotals: () => issueCounts.all,

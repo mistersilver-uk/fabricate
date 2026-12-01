@@ -55,3 +55,20 @@ export function worldCraftingRunsChanged(actor, changes) {
   if (actor?.pack || actor?.isToken === true) return false;
   return runContainersChanged(changes).includes('crafting');
 }
+
+/** The Session Supply flag's diff paths, a sibling of `craftingRuns` (`data-models` Session Supply Flag). */
+const SUPPLY_DIFF_PATHS = Object.freeze(
+  runContainerDiffPaths('flags.fabricate.fabricate.sessionSupply')
+);
+
+/**
+ * Whether an `updateActor` diff touches a world actor's crafting runs or its Session Supply, so a
+ * grant, a spend or a system delete's supply deletion re-reads what the manager shows.
+ */
+export function worldRunsOrSupplyChanged(actor, changes) {
+  if (worldCraftingRunsChanged(actor, changes)) return true;
+  if (actor?.pack || actor?.isToken === true || !changes || typeof changes !== 'object') {
+    return false;
+  }
+  return SUPPLY_DIFF_PATHS.some((path) => hasByPath(changes, path));
+}

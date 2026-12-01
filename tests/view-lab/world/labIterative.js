@@ -7,6 +7,7 @@ import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labCo
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
+import { LAB_SESSIONS_STATES, seedSessionCharacters } from './labIterativeSupply.js';
 import { installLabRunStates } from './labRunStates.js';
 
 const counter = (id, label, extra = {}) => ({ id, label, limit: 'none', ...extra });
@@ -152,6 +153,10 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
       () => state.library(WORKPIECE_LIBRARY),
     ])
   ),
+  // Issue 3081: the Sessions screen's policies over the workpiece library (see labIterativeSupply.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_SESSIONS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
+  ),
   // Enough actions that the ten-row page breaks, so page two and the page size are reachable.
   paged: (library) => ({
     ...library,
@@ -165,7 +170,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
 });
 
 /** The states whose world carries no recipe, whose own readiness the frame is not about. */
-const RECIPELESS_STATES = new Set(['ready', 'supplyInvalid']);
+const RECIPELESS_STATES = new Set(['ready', 'supplyInvalid', ...Object.keys(LAB_SESSIONS_STATES)]);
 
 const ROUTED_HIT = Object.freeze({
   type: 'fixed',
@@ -456,8 +461,12 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
   ...LAB_PREVIEW_RECIPE_STATES,
 });
 
-/** Authors the Ironworks recipes for the named state; any other state, or no Ironworks, changes nothing. */
-export function seedIterativeRecipes(content, actors, state) {
+/**
+ * Authors the Ironworks recipes for the named state; any other state, or no Ironworks, changes
+ * nothing. The `iterative` state's own characters are seeded here too, before the world indexes them.
+ */
+export function seedIterativeRecipes(content, actors, state, iterative = null) {
+  seedSessionCharacters(content, actors, iterative);
   if (!Object.hasOwn(LAB_ITERATIVE_RECIPE_STATES, state)) return;
   LAB_ITERATIVE_RECIPE_STATES[state](content, actors);
 }

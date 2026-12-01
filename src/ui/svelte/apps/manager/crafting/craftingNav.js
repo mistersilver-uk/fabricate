@@ -18,6 +18,7 @@ export const CRAFTING_VIEWS = Object.freeze([
   'iterative-counters',
   'iterative-actions',
   'iterative-action-edit',
+  'iterative-sessions',
 ]);
 
 /** The mode-conditional views in rail order, which is also the redirect's precedence order. */
@@ -35,9 +36,10 @@ const TAB_BY_VIEW = {
   'iterative-counters': 'counters',
   'iterative-actions': 'actions',
   'iterative-action-edit': 'actions',
+  'iterative-sessions': 'sessions',
 };
 
-/** The three views of the iterative library, which share one full-width route family. */
+/** The views of the iterative library, which share one full-width route family. */
 export const isIterativeView = (view) => typeof view === 'string' && view.startsWith('iterative');
 
 /** The visible sub-tabs in rail order; an unknown `visibilityMode` resolves via `craftingEffect`. */
@@ -82,6 +84,15 @@ export function buildCraftingNavItems({
         labelKey: 'FABRICATE.Admin.Manager.Nav.Actions',
         labelFallback: 'Actions',
         count: libraryCount(actionCount),
+        parentBadge: false,
+      },
+      // Count-less until the every-session sections land beside the supply.
+      {
+        id: 'sessions',
+        view: 'iterative-sessions',
+        icon: 'fas fa-hourglass-half',
+        labelKey: 'FABRICATE.Admin.Manager.Nav.Sessions',
+        labelFallback: 'Sessions',
         parentBadge: false,
       }
     );

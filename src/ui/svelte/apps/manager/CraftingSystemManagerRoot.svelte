@@ -2266,7 +2266,7 @@
         return false;
       },
     },
-    'iterative-action-edit': iterativeRoute.exitGuard,
+    ...iterativeRoute.exitGuards,
     // The Checks Studio's route-exit prompt (issue 1096); its route is a family of tabs.
     checks: {
       active: () => isChecksRoute,

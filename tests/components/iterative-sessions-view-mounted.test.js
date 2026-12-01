@@ -1,0 +1,370 @@
+/**
+ * The Sessions screen (issue 3081), mounted over the real route model and library section: the
+ * policy writes, the character table's draft of deltas, its Save and both Retries, the refresh on
+ * a supply-only `updateActor` and on a world-time tick, and the route-exit guard of unsaved rows.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { writable } from 'svelte/store';
+
+import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
+import { worldRunsOrSupplyChanged } from '../../src/systems/runFlagInvalidation.js';
+import { runRouteExitGuard } from '../../src/ui/svelte/apps/manager/routeExitGuards.js';
+import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+
+import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
+
+const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
+const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
+const HOUR = 3600;
+const NOW = 100 * HOUR;
+const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
+const text = (_key, fallback) => fallback;
+
+/** Brenna and Idrin hold entries, Wren none (so `start`), and Idrin is played by Ana. */
+const ACTORS = () =>
+  new Map([
+    [
+      'brenna',
+      { name: 'Brenna Ashfall', playerName: '', entry: { available: 2, accruedThrough: NOW } },
+    ],
+    [
+      'idrin',
+      { name: 'Idrin Vale', playerName: 'Ana', entry: { available: 4, accruedThrough: NOW } },
+    ],
+    ['wren', { name: 'Wren Ashby', playerName: '', entry: undefined }],
+  ]);
+
+let View;
+let createRoute;
+let mounted = null;
+let target = null;
+let ctx = null;
+let hooks = null;
+
+/** A recording `Hooks` with the `updateWorldTime` subscription the screen makes. */
+function installHooks() {
+  const listeners = new Map();
+  let next = 0;
+  // ratchet-exempt(lint): `subscribeWorldTime` reads Foundry's `Hooks` global, as the shell does
+  globalThis.Hooks = {
+    on: (name, fn) => {
+      next += 1;
+      listeners.set(next, [name, fn]);
+      return next;
+    },
+    off: (_name, id) => listeners.delete(id),
+    callAll: (name) => {
+      for (const [hook, fn] of listeners.values()) if (hook === name) fn();
+    },
+  };
+  return globalThis.Hooks;
+}
+
+function makeContext({ policy = BOTH, answers = [], confirm = 'discard' } = {}) {
+  const calls = { updates: [], sent: [], prompts: [] };
+  const actors = ACTORS();
+  const clock = { now: NOW };
+  const queue = [...answers];
+  const live = new SvelteMap([
+    [
+      'system',
+      {
+        id: 'ironworks',
+        name: 'Ironworks',
+        resolutionMode: 'iterative',
+        iterative: { version: 3, counters: [], actions: [], sessionSupply: policy },
+      },
+    ],
+  ]);
+  const services = {
+    notify: { error: () => {} },
+    getRecipeManager: () => ({ getRecipes: () => [] }),
+    getWorldTime: () => clock.now,
+    getSessionSupplyRoster: () =>
+      [...actors].map(([actorId, row]) => ({ actorId, img: '', derived: null, ...row })),
+    adjustCraftingSessions: async (request) => {
+      calls.sent.push(structuredClone(request));
+      const answer = queue.shift();
+      if (answer instanceof Error) throw answer;
+      return answer ? answer(request) : applyAll(request);
+    },
+    getCraftingSystemManager: () => ({
+      getSystem: () => live.get('system'),
+      updateSystem: async (id, patch) => {
+        calls.updates.push(structuredClone(patch.iterative));
+        live.set('system', { ...live.get('system'), ...iterativeLibraryEntry(patch.iterative) });
+      },
+    }),
+  };
+  /** The elected GM's own answer: every row applied to the fake actors as a delta. */
+  function applyAll(request) {
+    const results = request.adjustments.map(({ actorId, delta }) => {
+      const row = actors.get(actorId);
+      const available = Math.max(0, (row.entry?.available ?? 3) + delta);
+      row.entry = { available, accruedThrough: clock.now };
+      return { actorId, success: true, available };
+    });
+    return { success: true, results };
+  }
+  const section = createIterativeLibrarySection({
+    services,
+    selectedSystemId: writable('ironworks'),
+    refresh: async () => {},
+    confirmDiscardDirty: async (key) => {
+      calls.prompts.push(key);
+      return confirm;
+    },
+  });
+  const route = createRoute({
+    store: () => ({ iterative: section }),
+    selectedSystem: () => live.get('system'),
+    currentView: () => 'iterative-sessions',
+    viewState: () => ({}),
+    setView: () => {},
+    services: () => services,
+    text,
+  });
+  return { calls, actors, clock, section, route, live };
+}
+
+const settle = async () => {
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  flushSync();
+};
+
+async function open(options = {}) {
+  ctx = makeContext(options);
+  ctx.route.watchRuns('iterative-sessions');
+  target = document.createElement('div');
+  target.className = 'fabricate-manager';
+  document.body.appendChild(target);
+  mounted = mount(View, { target, props: { route: ctx.route, text } });
+  await settle();
+  return ctx;
+}
+
+const $ = (selector) => target.querySelector(selector);
+const rowOf = (id) => $(`[data-iterative-supply-row="${id}"]`);
+const countOf = (id) => Number($(`[data-iterative-supply-count="${id}"]`).value);
+const dirtyText = () => $('[data-iterative-supply-dirty]').textContent.trim();
+async function press(selector) {
+  const control = $(selector);
+  assert.ok(Boolean(control), `${selector} is not on the page`);
+  control.click();
+  await settle();
+}
+async function choose(attribute, value) {
+  const radio = $(`[${attribute}="${value}"] input`);
+  assert.ok(Boolean(radio), `${attribute}=${value} is not on the page`);
+  radio.checked = true;
+  radio.dispatchEvent(new Event('change', { bubbles: true }));
+  await settle();
+}
+async function search(term) {
+  const input = $('[data-iterative-supply-search]');
+  input.value = term;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+}
+const stepUp = (id) => press(`[data-iterative-supply-row="${id}"] [data-stepper-increment]`);
+
+describe('the Sessions screen (issue 3081)', () => {
+  before(async () => {
+    View = await managerComponent(VIEW);
+    ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+  });
+
+  afterEach(async () => {
+    if (mounted) unmount(mounted);
+    mounted = null;
+    target?.remove();
+    target = null;
+    delete globalThis.Hooks;
+    hooks = null;
+    await new Promise((resolve) => setImmediate(resolve));
+  });
+
+  after(disposeManagerSuite);
+
+  it('draws one supply card with the source, the Game time well and the table, and no page header', async () => {
+    await open();
+    assert.ok(!$('header'), 'the shell draws the header; the screen draws none');
+    assert.ok(!$('h1'));
+    assert.ok($('[data-iterative-supply-mode="both"]').classList.contains('is-active'));
+    assert.match(
+      $('[data-iterative-supply-summary]').textContent,
+      /every 8 hours of game time \(banking up to 5\), and you can grant more/
+    );
+    assert.ok(Boolean($('[data-iterative-supply-card] .fab-well [data-iterative-supply-every]')));
+    assert.deepEqual([countOf('brenna'), countOf('idrin'), countOf('wren')], [2, 4, 3]);
+    assert.match(rowOf('idrin').textContent, /played by Ana/);
+    assert.equal(dirtyText(), 'No changes');
+  });
+
+  it('writes each source as it is chosen, and turns the starting count off under No limit', async () => {
+    const { calls } = await open();
+    for (const mode of ['none', 'time', 'gm', 'both']) {
+      await choose('data-iterative-supply-mode', mode);
+      assert.deepEqual(calls.updates.at(-1).sessionSupply, { ...BOTH, mode }, mode);
+    }
+    await choose('data-iterative-supply-mode', 'none');
+    assert.equal($('[data-iterative-supply-start] input').disabled, true);
+    assert.equal($('[data-iterative-supply-every]').disabled, true, 'the well is off too');
+    assert.equal($('[data-iterative-supply-count="brenna"]').disabled, true, 'and the table');
+  });
+
+  it('turns the bank limit off with its No limit segment', async () => {
+    const { calls } = await open({ policy: { ...BOTH, mode: 'time' } });
+    await choose('data-iterative-supply-bank', 'none');
+    assert.equal(calls.updates.at(-1).sessionSupply.bankLimited, false);
+    assert.equal($('[data-iterative-supply-bank-limit] input').disabled, true);
+    assert.equal($('[data-iterative-supply-count="brenna"]').disabled, true, 'no grants by hand');
+  });
+
+  it('holds a stepped row as a change with its Undo, and undoes it', async () => {
+    await open();
+    await stepUp('brenna');
+    assert.equal(countOf('brenna'), 3);
+    assert.ok(rowOf('brenna').hasAttribute('data-dirty'));
+    const undo = rowOf('brenna').querySelector('[data-iterative-supply-undo]');
+    assert.equal(undo.disabled, false);
+    assert.equal(undo.getAttribute('aria-label'), 'Undo change to Brenna Ashfall (back to 2)');
+    assert.equal(dirtyText(), '1 unsaved');
+    assert.equal(
+      rowOf('idrin').querySelector('[data-iterative-supply-undo]').getAttribute('aria-label'),
+      'No change to undo for Idrin Vale'
+    );
+    await press('[data-iterative-supply-row="brenna"] [data-iterative-supply-undo]');
+    assert.equal(countOf('brenna'), 2);
+    assert.ok(!rowOf('brenna').hasAttribute('data-dirty'));
+  });
+
+  it('adds one to the rows a search shows, then discards every change', async () => {
+    await open();
+    await search('ash');
+    const add = $('[data-iterative-supply-add-all]');
+    assert.equal(add.textContent.trim(), '+1 to these 2');
+    await press('[data-iterative-supply-add-all]');
+    await search('');
+    assert.deepEqual([countOf('brenna'), countOf('idrin'), countOf('wren')], [3, 4, 4]);
+    assert.equal(dirtyText(), '2 unsaved');
+    await press('[data-iterative-supply-discard]');
+    assert.deepEqual([countOf('brenna'), countOf('wren')], [2, 3]);
+    await search('zz');
+    assert.equal($('[data-iterative-supply-table]').dataset.iterativeSupplyEmpty, 'search');
+  });
+
+  it('saves the changes as deltas under one requestId, and keeps a refused row unsaved', async () => {
+    const partly = (request) => ({
+      success: false,
+      results: [
+        { actorId: 'brenna', success: true, available: 4 },
+        { actorId: 'idrin', success: false, reason: 'actor-not-found' },
+      ],
+      retry: { ...request, requestId: 'fresh', adjustments: [request.adjustments[1]] },
+    });
+    const { calls } = await open({ answers: [partly] });
+    await stepUp('brenna');
+    await stepUp('brenna');
+    await stepUp('idrin');
+    await press('[data-iterative-supply-save]');
+    assert.equal(calls.sent.length, 1);
+    assert.deepEqual(calls.sent[0].adjustments, [
+      { actorId: 'brenna', delta: 2 },
+      { actorId: 'idrin', delta: 1 },
+    ]);
+    assert.ok(!rowOf('brenna').hasAttribute('data-dirty'));
+    assert.ok(rowOf('idrin').hasAttribute('data-dirty'), 'the refused row stays unsaved');
+    const notice = $(
+      '[data-iterative-supply-table] [data-iterative-supply-failed="actor-not-found"]'
+    );
+    assert.ok(notice?.classList.contains('is-danger'), 'under a danger Notice naming the reason');
+    await press('[data-iterative-supply-failed] [data-notice-action]');
+    assert.notEqual(calls.sent[1].requestId, calls.sent[0].requestId, 'answered rows: a fresh id');
+    assert.deepEqual(calls.sent[1].adjustments, [{ actorId: 'idrin', delta: 1 }]);
+    assert.ok(!rowOf('idrin').hasAttribute('data-dirty'));
+  });
+
+  it('retries a Save that got no answer under its own requestId', async () => {
+    const { calls } = await open({ answers: [new Error('socket closed')] });
+    await stepUp('wren');
+    await press('[data-iterative-supply-save]');
+    assert.ok(rowOf('wren').hasAttribute('data-dirty'));
+    assert.equal($('[data-iterative-supply-count="wren"]').disabled, true, 'held for the Retry');
+    await press('[data-iterative-supply-failed] [data-notice-action]');
+    assert.equal(calls.sent[1].requestId, calls.sent[0].requestId);
+    assert.deepEqual(calls.sent[1].adjustments, calls.sent[0].adjustments);
+  });
+
+  it('shows the Save busy while it is in flight', async () => {
+    await open({ answers: [() => new Promise(() => {})] });
+    await stepUp('brenna');
+    await press('[data-iterative-supply-save]');
+    assert.equal($('[data-iterative-supply-save]').getAttribute('aria-busy'), 'true');
+  });
+
+  it('discards the draft on a switch to Game time', async () => {
+    const { calls } = await open();
+    await stepUp('brenna');
+    await choose('data-iterative-supply-mode', 'time');
+    assert.equal(calls.updates.at(-1).sessionSupply.mode, 'time');
+    assert.equal(dirtyText(), 'No changes');
+    assert.equal(countOf('brenna'), 2);
+  });
+
+  it('moves a count for a spend landing mid-edit and keeps its change, on a supply-only updateActor', async () => {
+    const { actors, section } = await open();
+    await stepUp('idrin');
+    assert.equal(countOf('idrin'), 5);
+    actors.get('idrin').entry = { available: 3, accruedThrough: NOW };
+    const diff = { flags: { fabricate: { fabricate: { sessionSupply: { ironworks: {} } } } } };
+    // What the app shell's `updateActor` listener does for this diff.
+    if (worldRunsOrSupplyChanged({ id: 'idrin' }, diff)) section.scheduleActiveRunsRefresh();
+    await settle();
+    assert.equal(countOf('idrin'), 4, 'the spend moved the count and left the +1');
+    assert.ok(rowOf('idrin').hasAttribute('data-dirty'));
+  });
+
+  it('re-reads the counts at a world-time tick, with no write', async () => {
+    hooks = installHooks();
+    const { clock, calls } = await open();
+    clock.now = NOW + 8 * HOUR;
+    hooks.callAll('updateWorldTime');
+    await settle();
+    assert.equal(countOf('brenna'), 3, 'one interval accrued one session');
+    assert.equal(calls.sent.length + calls.updates.length, 0);
+  });
+
+  it('asks before leaving unsaved rows, then discards or saves them', async () => {
+    const leave = async (answer) => {
+      const { route, calls } = ctx;
+      ctx.calls.prompts.length = 0;
+      const guard = route.exitGuards['iterative-sessions'];
+      const result = await runRouteExitGuard({ ...guard, skip: () => false }, 'recipes');
+      return { result, prompts: [...calls.prompts], answer };
+    };
+    await open({ confirm: 'discard' });
+    await stepUp('brenna');
+    const discarded = await leave('discard');
+    assert.deepEqual(discarded.prompts, [
+      'FABRICATE.Admin.Manager.Iterative.Sessions.DiscardDirtyContent',
+    ]);
+    assert.equal(discarded.result, true);
+    await settle();
+    assert.equal(dirtyText(), 'No changes');
+    unmount(mounted);
+    target.remove();
+    await open({ confirm: 'save' });
+    await stepUp('brenna');
+    const saved = await leave('save');
+    assert.equal(saved.result, true);
+    assert.deepEqual(ctx.calls.sent[0].adjustments, [{ actorId: 'brenna', delta: 1 }]);
+    const clean = await leave('none');
+    assert.deepEqual(clean.prompts, [], 'a clean table leaves with no prompt');
+  });
+});

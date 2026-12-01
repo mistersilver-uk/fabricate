@@ -37,6 +37,7 @@ test('CRAFTING_VIEWS lists every crafting-group view', () => {
     'iterative-counters',
     'iterative-actions',
     'iterative-action-edit',
+    'iterative-sessions',
   ]);
 });
 
@@ -354,17 +355,19 @@ const ITERATIVE_ARGS = Object.freeze({
   actionCount: 5,
 });
 
-test('an iterative system lists Counters and Actions directly after Recipes', () => {
+test('an iterative system lists Counters, Actions and Sessions directly after Recipes', () => {
   assert.deepEqual(ids(buildCraftingNavItems(ITERATIVE_ARGS)), [
     'recipes',
     'counters',
     'actions',
+    'sessions',
     'settings',
   ]);
   assert.deepEqual(ids(buildCraftingNavItems({ ...ITERATIVE_ARGS, visibilityMode: 'knowledge' })), [
     'recipes',
     'counters',
     'actions',
+    'sessions',
     'books-scrolls',
     'knowledge',
     'settings',
@@ -384,6 +387,12 @@ test('Counters and Actions carry their own counts and stay out of the parent bad
   );
   assert.equal(counters.parentBadge, false);
   assert.equal(actions.parentBadge, false);
+  const sessions = items.find((item) => item.id === 'sessions');
+  assert.deepEqual(
+    [sessions.view, sessions.count, sessions.icon, sessions.parentBadge],
+    ['iterative-sessions', undefined, 'fas fa-hourglass-half', false],
+    'Sessions is count-less'
+  );
   // The root's `craftingNavCount` skips `parentBadge === false`, so only Recipes counts here.
   const parentBadge = items.reduce(
     (sum, item) => sum + (item.parentBadge === false ? 0 : item.count || 0),
@@ -405,9 +414,16 @@ test('a system that is not iterative offers neither entry, with its redirect unc
   for (const resolutionMode of ['simple', 'alchemy', 'progressive', 'routedByCheck']) {
     const args = { ...ITERATIVE_ARGS, resolutionMode };
     assert.ok(
-      ids(buildCraftingNavItems(args)).every((id) => id !== 'counters' && id !== 'actions')
+      ids(buildCraftingNavItems(args)).every(
+        (id) => !['counters', 'actions', 'sessions'].includes(id)
+      )
     );
-    for (const view of ['iterative-counters', 'iterative-actions', 'iterative-action-edit']) {
+    for (const view of [
+      'iterative-counters',
+      'iterative-actions',
+      'iterative-action-edit',
+      'iterative-sessions',
+    ]) {
       assert.equal(isCraftingViewAvailable(view, args), false, `${view} in ${resolutionMode}`);
     }
   }
@@ -424,7 +440,12 @@ test('a system that is not iterative offers neither entry, with its redirect unc
 });
 
 test('every iterative route is a crafting route and the action editor highlights Actions', () => {
-  for (const view of ['iterative-counters', 'iterative-actions', 'iterative-action-edit']) {
+  for (const view of [
+    'iterative-counters',
+    'iterative-actions',
+    'iterative-action-edit',
+    'iterative-sessions',
+  ]) {
     assert.equal(isCraftingRoute(view), true, view);
     assert.equal(isIterativeView(view), true, view);
     assert.equal(isCraftingViewAvailable(view, ITERATIVE_ARGS), true, view);
@@ -432,6 +453,7 @@ test('every iterative route is a crafting route and the action editor highlights
   assert.equal(activeCraftingTab('iterative-counters'), 'counters');
   assert.equal(activeCraftingTab('iterative-actions'), 'actions');
   assert.equal(activeCraftingTab('iterative-action-edit'), 'actions');
+  assert.equal(activeCraftingTab('iterative-sessions'), 'sessions');
   for (const view of ['recipes', 'checks-crafting', 'system-edit', '', undefined, null]) {
     assert.equal(isIterativeView(view), false, String(view));
   }
