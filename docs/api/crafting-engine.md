@@ -64,7 +64,8 @@ When `craft()` is called, the engine:
     The result's own macro does not check the Macro's type: an unresolvable one, or a chat Macro whose text is not valid JavaScript, fails with a "Property macro failed" error notification, and the item is still created without its changes.
     A run that has begun keeps its accepted recipe on the crafting actor, which the actor's owner can edit, and its awards run on the active GM's client.
     So a result macro read from those terms, or from a pending reward choice, runs only when the live recipe still links that same macro on one of its results.
-    Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification naming the recipe and the result.
+    Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification, once per operation, naming the live recipe and the result's id.
+    The recipe's live system, not the one the saved terms name, decides whether result macros are enabled.
     A GM who relinks or removes a result's macro while a run of the recipe is in progress therefore makes that run skip the old macro.
     See [Essences]({% link essences/index.md %}#the-essence-property-macro).
 11. **Transfers effects.**
@@ -112,7 +113,8 @@ The simple pass/fail check can compute its DC from a macro instead of a static v
 Before the macro runs, Fabricate resolves an anchor DC: the recipe's selected difficulty tier's DC when `recipe.checkTierId` names a tier that still exists, and the check's configured static `dc` otherwise.
 When `simple.dcMode` is `"dynamic"`, the engine runs the macro at `system.craftingCheck.simple.macroUuid`, passes it that anchor DC, and uses the macro's returned number as the DC.
 If the macro is absent or throws, the engine falls back to the anchor DC.
-A run that has begun keeps the crafting check it accepted, and runs its dynamic-DC macro only when the live system's crafting check still links that same macro; otherwise the macro is skipped with the same warning and the anchor DC stands.
+A run that has begun keeps the crafting check it accepted, and runs its dynamic-DC macro only when the live system's crafting check still links that same macro; otherwise the macro is skipped with the same warning, once per operation, and the anchor DC stands.
+The check is the one of the live recipe's system, and a forged read macro cannot name the live DC macro.
 
 The routed check's `system.craftingCheck.routed` slot carries the same DC source chooser and DC macro, with the macro at `system.craftingCheck.routed.macroUuid`.
 It resolves through the same anchor-then-macro path the simple slot uses, so the anchor-DC prose above applies to it unchanged.
