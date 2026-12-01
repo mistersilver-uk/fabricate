@@ -7,6 +7,7 @@
 
 import { isPlainObject } from '../utils/scalars.js';
 
+import { rewriteIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
 import { rewriteIterativeMaterialReferences } from './iterativeMaterialReferences.js';
 
 /**
@@ -30,6 +31,7 @@ export const WORLD_SCOPE_REFERENCE_SITES = Object.freeze([
   'systems[].tools[].repairRequirements[].options[].alternatives[].componentId',
   'systems[].tools[].repairRequirements[].options[].alternatives[].match.componentId',
   'systems[].iterative.actions[].materials[].options[].match.componentId',
+  'systems[].iterative.componentRules[].componentId',
   // --- recipes[] ---
   'recipes[].toolIds[]',
   'recipes[].ingredientSets[].toolIds[]',
@@ -429,6 +431,7 @@ export function rewriteSystemReferences(
     rewriteToolReferences(tool, { remapComponent, remapEssence });
   }
   rewriteIterativeMaterialReferences(system, remapComponent);
+  rewriteIterativeComponentRuleReferences(system, remapComponent);
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 } from '../../utils/recipeDeleteImpact.js';
 import { recipeReferencesEssence } from '../../utils/recipeEssenceReferences.js';
 import { ALL_INVALIDATION_DOMAINS } from '../invalidationDomains.js';
+import { pruneComponentRules } from '../iterativeComponentRuleReferences.js';
 import { runGatedMutationCleanup } from '../mutationCleanupComposition.js';
 import { resolvedComponentEssencesById } from '../resolvedComponentEssences.js';
 import { removeScopedMemberships } from '../scopedMembershipPrune.js';
@@ -454,6 +455,7 @@ export async function deleteComponentSet(io, systemId, componentIds) {
   }));
   system.essenceDefinitions = essenceDefinitions; // ratchet-exempt(world-scope): writer
   system.essences = essenceDefinitions.map((def) => def.id);
+  pruneComponentRules(system, removedIdSet);
 
   const { recipesUpdated, recipesDisabled } = await io.stripComponentsFromRecipes(
     systemId,

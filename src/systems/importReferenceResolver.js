@@ -10,6 +10,7 @@
 
 import { randomBase36 } from '../utils/randomId.js';
 
+import { reportIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
 import { reportIterativeMaterialReferences } from './iterativeMaterialReferences.js';
 import { sourceReferencesOf, toolSourceReferences } from './worldScopeEntityGrouping.js';
 import {
@@ -648,9 +649,7 @@ function collectBrokenInternalReferences(payload, out) {
       reportIngredientRef(ingredient, owner, ownerType);
     for (const catalyst of arrayOf(set.catalysts)) reportIngredientRef(catalyst, owner, ownerType);
   };
-  for (const task of arrayOf(slice.tasks)) {
-    reportResultGroups(task?.resultGroups, task, 'task');
-  }
+  for (const task of arrayOf(slice.tasks)) reportResultGroups(task?.resultGroups, task, 'task');
   for (const recipe of arrayOf(payload.recipes)) {
     if (!recipe || typeof recipe !== 'object') continue;
     for (const set of arrayOf(recipe.ingredientSets)) reportIngredientSet(set, recipe, 'recipe');
@@ -680,6 +679,7 @@ function collectBrokenInternalReferences(payload, out) {
 
   reportEssenceSourceLinks(system, componentIds, push);
   reportIterativeMaterialReferences(system, componentIds, push);
+  reportIterativeComponentRuleReferences(system, componentIds, push);
   reportRecipeItemLinks(payload, { recipeIds, recipeItemIds }, push);
 }
 

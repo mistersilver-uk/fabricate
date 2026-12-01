@@ -8,9 +8,14 @@ import { domainsForSystemFields } from '../invalidationDomains.js';
 export const COMPONENT_FACTS = domainsForSystemFields(['components']);
 export const TOOL_FACTS = domainsForSystemFields(['tools']);
 export const RECIPE_ITEM_FACTS = domainsForSystemFields(['recipeItemDefinitions']);
-// A component delete also rewrites the essence definitions that pointed at it, and an essence
-// delete strips the essence from every component: one attribution serves both directions.
-export const ESSENCE_FACTS = domainsForSystemFields(['essenceDefinitions', 'components']);
+// A component delete also rewrites the essence definitions that pointed at it and drops its
+// iterative starting-counter rules, and an essence delete strips the essence from every
+// component: one attribution serves both directions.
+export const ESSENCE_FACTS = domainsForSystemFields([
+  'essenceDefinitions',
+  'components',
+  'iterative',
+]);
 // `repairItemData` refreshes definition names, images and descriptions for both libraries.
 export const ITEM_METADATA_FACTS = domainsForSystemFields(['components', 'tools']);
 
