@@ -686,7 +686,7 @@ A recipe-scoped iterative issue carries `stepId` and `stepIndex`, the explicit s
 In the GM recipe editor an iterative recipe's status is one of "Needs iterative setup", "N blocking" or "Ready", and its Recipes library row shows the same status by the same rule.
 "Ready" means `iterativeStartRefusal` is `null`, and it is withheld while a structural gap still blocks enabling, when the editor header draws the row's own "Incomplete" or "Can't enable" pill instead.
 A library issue counts as blocking in that status and on the recipe's Validation tab, because it refuses the recipe's start, but it carries no `blocks`, so it never blocks enabling the recipe, and activation enforces only a recipe-scoped `blocks: 'enable'` issue.
-The recipe editor offers no Preview tab, and the Recipes page lede says that every recipe in the system resolves as Iterative.
+The recipe editor offers a Preview tab before Validation that runs the staged draft as a dry run for one character, saving, posting and changing nothing, and the Recipes page lede says that every recipe in the system resolves as Iterative.
 For an iterative system the Crafting rail adds Counters and Actions entries after Recipes, and Checks › Crafting shows the **Routed by Check** editor with a callout that one check serves the whole system and each Crafting Action either rolls it or does not.
 The system's iterative issues are grouped under Counters and Actions in the Systems › Validation tab, and none of them blocks the system.
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.

@@ -24,6 +24,7 @@ Each action spends and changes **counters** you define, and rules you set decide
   Fabricate gives no counter a special meaning.
   What a counter does is set by the actions and recipe steps that use it.
 - Players choose from actions, and each action says what it costs, whether it rolls the system's crafting check, and what it changes.
+- An action can also use up **materials**, which are components or currency taken from the character's inventory every time the action is taken.
 - Each step ends by its own success and failure rules, which are checked after every session.
 - The result sets a step produces are chosen by the **Produced when** lines you give them.
 - One crafting check serves the whole system, and each action either rolls it or does not.
@@ -132,7 +133,7 @@ Workpieces already in progress are not affected.
 Open **Crafting** > **Actions** to author the choices players make at the workbench.
 Every action is offered in every session of the system, subject to its prerequisites.
 The screen lists actions as a list or a grid, with a search box and filters for **Rolls check**, **No check**, **Has issues** and category.
-Each row shows its costs and its number of effects, and a count of blocking issues when it has any.
+Each row shows its costs, its materials and its number of effects, and a count of blocking issues when it has any.
 
 **New action** needs counters, because an action spends and changes them.
 When the system has none, the empty state says to add counters first.
@@ -148,6 +149,7 @@ The action editor has one card for each part of an action.
   Each cost takes an amount from a counter.
   With **Needs enough** on, the action cannot be taken while that counter is too low.
   With it off, the action pays what is left.
+  The same card holds the action's **Materials**, described under [Materials](#materials).
 - **Check** is either **Roll the crafting check** or **No check**.
   A failed check still uses up the session, because its costs are paid and any effects that match a failure apply.
 - **Effects** are applied after the check, from top to bottom.
@@ -167,6 +169,86 @@ An **Unsaved** chip shows while you have changes, and leaving the editor asks fi
 Deleting an action asks first and names each recipe step and rule that uses it.
 Workpieces already in progress keep the version of the action they started with.
 An action with a blocking issue still saves, but players cannot take it until you fix it.
+
+---
+
+## Materials
+
+An action can use up materials each time a player takes it.
+A material is a component and a quantity, or an amount of currency.
+Materials are separate from the other two things a piece costs.
+A counter cost comes out of the piece's counters.
+A recipe's ingredients are taken once, when a step starts.
+Materials come out of the character's inventory on every session of the action.
+
+### Authoring Materials
+
+Open an action in **Crafting** > **Actions** and look at the **Costs** card.
+Under the counter costs, **Materials** explains that they are used up from the character’s inventory.
+It adds that a character who does not carry enough cannot take the action.
+An action with none reads **No materials.**
+
+- Press the dashed **Material** button, labelled **Add a material**, to add one.
+  It offers a component, and a currency while the system's currency is turned on.
+- Each material is satisfied by **any one of** its options.
+  A single option is the whole material.
+  To let the character use whichever of several they carry, add an alternative with **or…** on the option or with **Alternative** on the group.
+  The group reads "the character uses whichever one they carry".
+- A component option takes a component and a whole quantity.
+  A currency option takes an amount in one of the world's currency units.
+- Removing the last option of a material removes the material.
+- An action holds up to 32 materials, and the add button goes away at that limit.
+
+The Actions list shows each material on the action's row, with its options joined by "or", such as "Coal ×1 or Charcoal ×2".
+An action with no costs and no materials reads **None**.
+
+A material that cannot work is marked on the action with a line such as "Material 1: choose a component." or "Material 1: currency is turned off for this system."
+An option that names a component no longer in the system shows its id beside a disabled **Missing component** tag.
+An option that names a currency the world no longer has shows **Unknown currency** instead.
+Remove the option and choose another.
+
+- A material that names a missing component or currency is a blocking issue.
+  Players cannot start a recipe while one of its steps allows that action, and a player who is already working a piece cannot take the action.
+  It does not stop you enabling the recipe.
+- A currency option while the system's currency is turned off is marked too.
+  It blocks only when every option of its material is currency, because the character could still use another option.
+  Otherwise it is a warning, and the currency option never counts as available.
+- Both appear under **Actions** in the system's Validation tab.
+
+Deleting a component never changes the actions that use it as a material.
+Each option that names it becomes a blocking issue instead.
+The delete confirmation and the bulk edit note both count the crafting actions affected, and the confirmation names them.
+Workpieces already in progress keep the materials they started with.
+
+### How a Material Is Chosen
+
+A material with one option uses that option.
+A material with several options uses the one the player picks on the action's card in the Journal.
+With no pick, it uses the first option, in the order you listed them, that the character can cover.
+Component options count what the run's component sources hold, which is normally the crafting character's inventory.
+Currency options count what the character can pay.
+
+Fabricate decides a card's materials in the order you listed them, and each counts what the earlier ones take.
+Two materials that name the same component, or that are paid from the same purse, share what is held.
+A component that serves as one of the step's Tools is never used up as a material.
+
+If no option of a material can be covered, the action cannot be taken.
+Nothing is spent and the session is not counted.
+The same holds when a player's pick is no longer held while another option would cover.
+See [Journal]({% link player-app/journal.md %}#materials-on-an-action-card) for what players see.
+
+### Used Up and Never Returned
+
+An action's materials are used up in the same operation that records the session.
+They are used up whatever the check gives, and even when the check fails.
+A session that is refused uses up nothing.
+If Fabricate cannot confirm a spend, the run asks the GM to recover it, as it does for any uncertain change.
+See [Journal]({% link player-app/journal.md %}#gm-authority-and-recovery).
+
+Materials are never refunded.
+Cancelling a workpiece does not return them, whatever the system's cancellation setting says.
+Neither does a failed step, and a step's history and its card on the **Crafting** tab list only the inputs it took when it started.
+With refunds on, the cancel confirmation of a step that used a material adds "Materials already used up stay spent."
 
 ---
 
@@ -267,6 +349,79 @@ Your changes apply to workpieces started after you save.
 
 ---
 
+## Previewing a Recipe
+
+An Iterative system's recipe editor has a **Preview** tab, just before **Validation**.
+It runs the recipe as a dry run for one character, so you can try it before you enable it.
+It uses the recipe as you have it now, with unsaved edits included.
+Nothing is saved, posted to chat or changed, and nothing leaves any inventory.
+
+The **Simulate this recipe** card sets the dry run up.
+
+- **Character** is one of the world's player characters, or **No actor**.
+  With **No actor** the check reads every character value as 0.
+  A start value, cost or effect that reads a character value cannot be worked out, and the Preview says so.
+- **Check** says what the crafting check rolls, or that no crafting check is set up.
+- **Restart** begins the dry run again.
+
+The dry run also starts again when you change the character, the recipe or anything in it that a workpiece would start with, such as a name or the crafting check.
+When the recipe changed, the card says "The recipe changed, so the simulation started over."
+Switching to another tab and back keeps the dry run.
+
+### Starting a Step
+
+Before a step starts, the Preview shows its goal, what it would produce now, and what it has used up.
+A counters table lists each counter's start value, bounds, target and whether players see it.
+**Start crafting**, or **Start step N** for a multi-step recipe, begins the step.
+It works out the start values as a workpiece would, so a formula's dice roll once, and a later step begins with the counters the earlier step ended with.
+
+The button is unavailable while the recipe has a blocking issue.
+Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
+It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
+Warnings do not stop it, and the **Validation** tab lists them.
+A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn’t start the step", with the reason, and changes nothing.
+
+### Taking Actions
+
+Once a step runs, each action it allows is a card.
+A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
+A card that cannot be taken says why.
+Pressing a card takes one simulated session, with the same rules as a real one.
+A refused press says "Couldn’t take that action", changes nothing and is not listed.
+
+When an action rolls the check, **How the check is decided** offers two ways.
+
+- **Roll for** the character, or **Roll the check** with **No actor**, rolls the check with Foundry's dice and posts nothing to chat.
+- **Choose the outcome** lets you pick the **Outcome** to see what it does.
+
+The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
+
+**Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
+**Recent sessions** lists the step's sessions, newest first and five to a page.
+
+### Materials in the Preview
+
+Each action card with materials has a chip reading "Uses" and the materials, separated by commas, with each material's alternatives joined by "or", such as "Uses Coal ×1 or Charcoal ×2".
+The Preview asks for no pick and treats every material as held.
+It counts each material's first option that the system can supply, so a currency option is skipped while currency is off, as a real session would skip it.
+
+The **Used up** strip shows what the dry run has used up in the current step.
+It totals each component or currency separately, in the order they were first used.
+Before anything is used it reads **Nothing yet** and says that nothing leaves anyone’s inventory.
+The next step starts again from nothing.
+
+### Ending a Step
+
+When a rule ends the step, the Preview says it succeeded or failed, which rule ended it and what ended it, and what the step produces.
+For a single-step recipe the headings read **Crafting succeeded** and **Crafting failed**.
+After a success on a step that is not the last, **Start step N** begins the next step.
+After a failure, the Preview says which step failed and tells you to **Restart** to try again.
+**Produced so far**, or **Produced** for a single step, lists what each ended step produces.
+A choice between rewards, a rolled amount, a currency amount and a taught recipe read as you wrote them.
+The dry run does not resolve any of them.
+
+---
+
 ## Multi-Step Recipes in Iterative Mode
 
 A recipe can have several steps only while **Multi-step recipes** is on in the system's features.
@@ -294,14 +449,17 @@ The **Journal** opens the workpiece.
 - **Choose an action**, with a card for each action.
   A card names the action, shows whether it rolls the check and what it costs, and says why it cannot be taken yet when that is the case.
   Costs are paid even if the check fails.
+  An action with materials also shows what it uses up and what the character holds, and a player can pick which option to use.
 - **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
 
 Choosing an action saves it before anything changes, and the GM's client applies it.
 The result appears above the workpiece, naming the session, the action and the check outcome.
+When the action used up materials, the result also lists them in a **Used up** row.
 Each later step starts from a **Start step N** button, where N is the step number, which takes that step's inputs.
 
 A player can cancel a workpiece from the Journal after a confirmation, and there is no pause.
 Whether cancelling returns the inputs taken depends on the system's cancellation setting.
+It never returns materials an action already used up.
 See [Journal]({% link player-app/journal.md %}) for the rest of the Journal.
 
 ---
@@ -333,4 +491,4 @@ See [Crafting Settings]({% link crafting/settings.md %}#features).
 - [Crafting Settings]({% link crafting/settings.md %}): the mode, visibility and feature controls.
 - [Multi-Step Recipes]({% link crafting/recipes/multi-step.md %}): how steps work in the other modes.
 - [Crafting Checks]({% link checks/crafting.md %}): configure the check that actions roll.
-- [Journal]({% link player-app/journal.md %}): where players work a workpiece.
+- [Journal]({% link player-app/journal.md %}): where players work a workpiece and pick an action's materials.
