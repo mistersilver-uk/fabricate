@@ -78,6 +78,13 @@ describe('keep-mode round trip of an iterative system', () => {
       [1, 1],
       'two steps with recipe values'
     );
+    assert.equal(authored.system.check.enabled, false, 'the check switch, turned off');
+    assert.deepEqual(
+      authored.system.actions.map((action) => action.difficulty),
+      [{ dc: 18 }, { tierId: 'tier-hard' }],
+      'a custom and a tier Action Difficulty'
+    );
+    assert.equal(authored.recipes[0].iterative.actionDifficulty.length, 1, 'one recipe override');
   });
 
   it('exports, imports and exports again unchanged', async () => {
@@ -149,5 +156,27 @@ describe('copy mode', () => {
     materialOptions(keys.system)[0].match.componentId = 'ember';
     keys.system.componentRules[0].componentId = 'ember';
     assert.deepEqual(keys, iterativeKeys(first));
+  });
+
+  it('keeps the difficulty tier and landing ids, so no difficulty or landing is remapped', () => {
+    const h = makeHarness(buildIterativeAuthoringFixture());
+    const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+    const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+    const { routed } = copy.system.craftingCheck;
+    assert.deepEqual(
+      routed.tiers.map((tier) => tier.id),
+      ['tier-hard']
+    );
+    assert.deepEqual(
+      routed.fixedOutcomes.map((tier) => tier.id),
+      ['tier-hit']
+    );
+    const { check, actions } = copy.system.iterative;
+    assert.deepEqual(check, { enabled: false, landingOutcomeId: 'tier-hit' });
+    assert.deepEqual(actions[1].difficulty, { tierId: 'tier-hard' });
+    const blade = copy.recipes.find((recipe) => recipe.name === 'Tempered Blade');
+    assert.deepEqual(blade.iterative.actionDifficulty, [
+      { actionId: 'hammer', difficulty: { dc: 14 } },
+    ]);
   });
 });

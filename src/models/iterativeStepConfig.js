@@ -1,5 +1,5 @@
 /**
- * A recipe's iterative configuration: `Recipe.iterative = { counters, step?, prerequisiteIds? }`,
+ * A recipe's iterative configuration: `Recipe.iterative = { counters, step?, prerequisiteIds?, actionDifficulty? }`,
  * `Step.iterative` and `ResultGroup.producedWhen` (`data-models` Recipe 19, Step 4). Each is absent
  * unless authored, and each record is rebuilt with a fixed key set.
  */
@@ -17,6 +17,7 @@ import {
   prerequisiteIdsEntry,
   stepValuesEntry,
 } from '../systems/normalize/iterativeAdjustments.js';
+import { normalizeDifficulty } from '../systems/normalize/iterativeCheck.js';
 import {
   arrayOrEmpty,
   cloneJson,
@@ -110,8 +111,23 @@ export function normalizeStepIterative(raw) {
 }
 
 /**
- * `{ counters, step?, prerequisiteIds? }`, or `null`; `step` is dropped on a recipe with explicit
- * steps.
+ * `{ actionDifficulty }`, one recipe override per action in authored order, an entry with no
+ * `actionId` or a repeated one dropped; an entry's empty `difficulty` forces the check's default.
+ * A present non-array is kept as authored, and an empty list emits `{}`.
+ */
+function actionDifficultyEntry(raw) {
+  if (raw == null) return {};
+  if (!Array.isArray(raw)) return { actionDifficulty: cloneJson(raw) };
+  const actionDifficulty = uniqueIdentified(raw, 'actionId').map((entry) => ({
+    actionId: entry.actionId,
+    difficulty: normalizeDifficulty(entry.difficulty ?? {}),
+  }));
+  return actionDifficulty.length > 0 ? { actionDifficulty } : {};
+}
+
+/**
+ * `{ counters, step?, prerequisiteIds?, actionDifficulty? }`, or `null`; `step` is dropped on a recipe
+ * with explicit steps.
  */
 export function normalizeRecipeIterative(raw, { hasSteps = false } = {}) {
   if (!isPlainObject(raw)) return null;
@@ -120,6 +136,7 @@ export function normalizeRecipeIterative(raw, { hasSteps = false } = {}) {
     counters: uniqueIdentified(raw.counters, 'counterId').map(normalizeCounterInstance),
     ...(step && { step }),
     ...prerequisiteIdsEntry(raw.prerequisiteIds),
+    ...actionDifficultyEntry(raw.actionDifficulty),
   };
 }
 
