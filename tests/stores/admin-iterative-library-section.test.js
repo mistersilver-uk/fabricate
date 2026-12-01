@@ -310,7 +310,13 @@ describe('the iterative library section: writing the session supply policy (issu
     assert.deepEqual(lastWrite(calls).sessionSupply, { ...BOTH, mode: 'none' });
     assert.deepEqual(lastWrite(calls).actions, LIBRARY.actions, 'the library rides along');
     assert.equal(section.sessionDraftDirty(), false, 'No limit has no grants');
-    const newer = harness({ iterative: { ...LIBRARY, version: 4, sessionSupply: { mode: 'x' } } });
+    const newer = harness({
+      iterative: {
+        ...LIBRARY,
+        version: ITERATIVE_LIBRARY_VERSION + 1,
+        sessionSupply: { mode: 'x' },
+      },
+    });
     assert.equal(
       await newer.section.resetSessionSupply(),
       false,
