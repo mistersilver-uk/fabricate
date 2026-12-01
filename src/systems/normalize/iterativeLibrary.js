@@ -1,10 +1,11 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
- * sessionSupply? }`, rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37).
- * A counter or action whose id is missing, malformed or repeated is dropped; a cost, effect,
- * material or material option that does not parse is kept with only its known keys, and a present
- * non-array `availability.rules`, `costs`, `effects` or `materials` is kept as authored. A block
- * whose `version` is above this build's is kept verbatim; an older one needs no migration.
+ * sessionSupply?, actionAdjustments?, recipeValues?, componentRules? }`, rebuilt with a fixed key
+ * set at every level (`data-models` CraftingSystem 37). A counter or action whose id is missing,
+ * malformed or repeated is dropped; a cost, effect, material or material option that does not parse
+ * is kept with only its known keys, and a present non-array `availability.rules`, `costs`,
+ * `effects`, `materials` or `prerequisiteIds` is kept as authored. A block whose `version` is
+ * above this build's is kept verbatim; an older one needs no migration.
  */
 import {
   arrayOrEmpty,
@@ -24,17 +25,25 @@ import {
   normalizeCounterRuleList,
   optionalNumber,
   optionalText,
+  RULE_COMBINES,
   uniqueIdentified,
 } from '../iterative/counterRule.js';
 
+import {
+  actionAdjustmentsEntry,
+  prerequisiteIdsEntry,
+  recipeValuesEntry,
+} from './iterativeAdjustments.js';
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
+import { componentRulesEntry } from './iterativeStartRules.js';
 
-export const ITERATIVE_LIBRARY_VERSION = 3;
+export { RULE_COMBINES } from '../iterative/counterRule.js';
+
+export const ITERATIVE_LIBRARY_VERSION = 4;
 /** An action holds at most this many materials; a later one does not parse. */
 export const ACTION_MATERIAL_LIMIT = 32;
 export const COUNTER_LIMITS = Object.freeze(['none', 'perRecipe', 'global']);
 export const ACTION_CHECKS = Object.freeze(['roll', 'none']);
-export const RULE_COMBINES = Object.freeze(['all', 'any']);
 export const EFFECT_OPS = Object.freeze(['add', 'subtract', 'set']);
 
 const COST_KEYS = Object.freeze(['id', 'counterId', 'amount', 'needsEnough']);
@@ -144,10 +153,14 @@ function materialEntryFaults(raw) {
   }));
 }
 
-/** `true` when `availability.rules`, `costs` and `effects` are lists and `materials` is absent or one. */
+/**
+ * `true` when `availability.rules`, `costs` and `effects` are lists, and `materials` and
+ * `prerequisiteIds` are each absent or one.
+ */
 export function actionListsHold(action) {
   const lists = [action?.availability?.rules, action?.costs, action?.effects];
-  return lists.every(Array.isArray) && !presentNonArray(action?.materials);
+  const optional = [action?.materials, action?.prerequisiteIds];
+  return lists.every(Array.isArray) && !optional.some(presentNonArray);
 }
 
 /** Every cost, effect, material and material option kept as authored, as `{ kind, entry, fault }`. */
@@ -282,6 +295,7 @@ function normalizeAction(raw) {
     check: enumOrDefault(raw.check, 'none'),
     effects: listOrAuthored(raw.effects, normalizeEffects),
     ...materialsEntry(raw.materials),
+    ...prerequisiteIdsEntry(raw.prerequisiteIds),
   };
 }
 
@@ -294,6 +308,9 @@ export function normalizeIterativeLibrary(raw) {
     counters: uniqueIdentified(raw.counters).map(normalizeCounter),
     actions: uniqueIdentified(raw.actions).map(normalizeAction),
     ...sessionSupplyEntry(raw.sessionSupply),
+    ...actionAdjustmentsEntry(raw.actionAdjustments),
+    ...recipeValuesEntry(raw.recipeValues),
+    ...componentRulesEntry(raw.componentRules),
   };
 }
 

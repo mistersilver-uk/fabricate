@@ -33,7 +33,10 @@ const { buildAttemptLibrary, iterativeLabels } =
 const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');
 const { ATTEMPT_PHASES, ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt, resolveAttempt } =
   await import('../src/systems/iterative/resolveAttempt.js');
-const { iterativeEntryFault } = await import('../src/systems/normalize/iterativeLibrary.js');
+const { ITERATIVE_LIBRARY_VERSION, iterativeEntryFault } =
+  await import('../src/systems/normalize/iterativeLibrary.js');
+const { ITERATIVE_STEP_STATE_VERSION } =
+  await import('../src/systems/iterative/preflightAttempt.js');
 
 after(() => assert.deepEqual(reads, [], 'no resolver module reads a Foundry global'));
 
@@ -105,8 +108,8 @@ const BAD_RULE = { source: 'counter', counterId: 'heat', op: '~', value: 1 };
 
 /** Each refusal reason with one input that raises it. */
 const REFUSALS = [
-  ['version-unsupported', { state: { version: 4 } }],
-  ['version-unsupported', { library: { version: 4 } }],
+  ['version-unsupported', { state: { version: ITERATIVE_STEP_STATE_VERSION + 1 } }],
+  ['version-unsupported', { library: { version: ITERATIVE_LIBRARY_VERSION + 1 } }],
   ['step-ended', { state: { terminal: { kind: 'success', attempt: 1, resultGroupId: null } } }],
   ['invalid-entry', { action: { availability: { combine: 'all', rules: [BAD_RULE] } } }],
   ['invalid-entry', { action: { costs: [{ id: 'c', amount: '1' }] } }],
@@ -235,7 +238,7 @@ describe('refusals', () => {
 
   it('refuses in the order version, ended, invalid, allowed, counter, availability, expression, cost, check', () => {
     const chain = [
-      ['version-unsupported', (i) => (i.state.version = 4)],
+      ['version-unsupported', (i) => (i.state.version = ITERATIVE_STEP_STATE_VERSION + 1)],
       [
         'step-ended',
         (i) => (i.state.terminal = { kind: 'failure', attempt: 1, resultGroupId: null }),
@@ -781,7 +784,7 @@ describe('the entry and the next state', () => {
       { counterId: 'ember', value: 5 },
       { counterId: 'fuel', value: 3 },
     ]);
-    assert.equal(next.version, 3);
+    assert.equal(next.version, ITERATIVE_STEP_STATE_VERSION);
     assert.equal(next.terminal, null);
   });
 

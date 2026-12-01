@@ -21,14 +21,19 @@ const {
   supplyView,
 } = await import('../src/systems/iterative/sessionSupply.js');
 
+const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
+
 const runManager = new CraftingRunManager();
 const toSeconds = (time) => runManager.durationToSeconds(time);
 const HOUR = 3600;
 const P = 8 * HOUR;
 
-/** The live policy of a version-3 library holding `sessionSupply`. */
+/** The live policy of a library at this version holding `sessionSupply`. */
 const policyOf = (sessionSupply) =>
-  readSupplyPolicy({ version: 3, counters: [], actions: [], sessionSupply }, toSeconds);
+  readSupplyPolicy(
+    { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [], sessionSupply },
+    toSeconds
+  );
 const timed = (fields = {}) =>
   policyOf({ mode: 'time', start: 3, every: 8, unit: 'hours', ...fields });
 const gm = (fields = {}) => policyOf({ mode: 'gm', ...fields });
@@ -36,7 +41,7 @@ const entry = (available, accruedThrough = null) => ({ available, accruedThrough
 const run = (startedAt, fields = {}) => ({
   craftingSystemId: 'forge',
   startedAt,
-  termsSnapshot: { iterative: { version: 3 } },
+  termsSnapshot: { iterative: { version: ITERATIVE_LIBRARY_VERSION } },
   ...fields,
 });
 
@@ -68,7 +73,10 @@ describe('the policy', () => {
   it('reads a policy kept as authored, or a newer library, as unreadable', () => {
     assert.equal(policyOf({ mode: 'time', every: 0 }).readable, false);
     assert.equal(policyOf('time').readable, false);
-    const newer = readSupplyPolicy({ version: 4, sessionSupply: { mode: 'time' } }, toSeconds);
+    const newer = readSupplyPolicy(
+      { version: ITERATIVE_LIBRARY_VERSION + 1, sessionSupply: { mode: 'time' } },
+      toSeconds
+    );
     assert.equal(newer.readable, false);
     assert.equal(newer.mode, null, 'an unreadable policy names no mode, so no limit is lifted');
   });
@@ -270,7 +278,10 @@ describe('spend and adjustment patches', () => {
   });
 
   it('refuses an unreadable policy, a newer library or an unsafe system id', () => {
-    const newer = readSupplyPolicy({ version: 4, sessionSupply: { mode: 'gm' } }, toSeconds);
+    const newer = readSupplyPolicy(
+      { version: ITERATIVE_LIBRARY_VERSION + 1, sessionSupply: { mode: 'gm' } },
+      toSeconds
+    );
     for (const [policy, systemId] of [
       [policyOf({ mode: 'gm', bankLimit: 0 }), 'forge'],
       [newer, 'forge'],

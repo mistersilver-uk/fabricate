@@ -17,11 +17,10 @@ const POLICY = { mode: 'both', start: 2, every: 6, unit: 'days', bankLimited: fa
 const library = (sessionSupply) => ({ version: 2, counters: [], actions: [], sessionSupply });
 
 describe('the session supply policy', () => {
-  it('reads version 2 as version 3 with no policy, which emits no key', () => {
-    assert.equal(ITERATIVE_LIBRARY_VERSION, 3);
+  it('reads version 2 as this version with no policy, which emits no key', () => {
     for (const absent of [undefined, null]) {
       assert.deepEqual(normalizeIterativeLibrary(library(absent)), {
-        version: 3,
+        version: ITERATIVE_LIBRARY_VERSION,
         counters: [],
         actions: [],
       });
@@ -112,7 +111,12 @@ describe('the session supply policy', () => {
   });
 
   it('keeps a newer library verbatim, its policy untouched', () => {
-    const newer = { version: 4, counters: [], actions: [], sessionSupply: { mode: 'later' } };
+    const newer = {
+      version: ITERATIVE_LIBRARY_VERSION + 1,
+      counters: [],
+      actions: [],
+      sessionSupply: { mode: 'later' },
+    };
     assert.deepEqual(normalizeIterativeLibrary(newer), newer);
   });
 

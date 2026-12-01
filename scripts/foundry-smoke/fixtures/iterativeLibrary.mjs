@@ -3,6 +3,7 @@
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
  * and the one-step recipe block that succeeds at 10 heat.
  */
+import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
 const action = (id, extra) => ({
   id,
@@ -36,7 +37,7 @@ export const ROUTED_D20_CHECK = Object.freeze({
 
 /** The system's `iterative` library: an unbounded Heat, a global Fuel, Stoke and a rolled Hammer. */
 export const ITERATIVE_SMOKE_LIBRARY = Object.freeze({
-  version: 3,
+  version: ITERATIVE_LIBRARY_VERSION,
   counters: [
     { id: 'heat', label: 'Heat', limit: 'none' },
     { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },

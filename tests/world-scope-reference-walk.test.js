@@ -136,6 +136,13 @@ function producedSystem() {
           ],
         },
       ],
+      // A component's starting-counter rules: only the entry's componentId names a component.
+      componentRules: [
+        {
+          componentId: 'comp-1',
+          rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'unit' }],
+        },
+      ],
     },
   });
 }
@@ -174,6 +181,10 @@ function producedRecipe() {
             quantity: 1,
             match: { type: 'component', componentId: 'comp-1' },
             alternatives: [{ quantity: 1, match: { type: 'component', componentId: 'comp-1' } }],
+            // A recipe's override names no component of its own: its option's match does.
+            startingCounterRules: [
+              { id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'once' },
+            ],
           },
           essenceOption(),
         ],
@@ -483,6 +494,7 @@ const NON_SITE_KEY_NAMES = new Set([
   'consumeIngredientsOnFail',
   'countDice',
   'countEnabled',
+  'counterId',
   'crafting',
   'craftingChecks',
   'craftingSystemId',
@@ -541,9 +553,11 @@ const NON_SITE_KEY_NAMES = new Set([
   'name',
   'offerDisadvantage',
   'offerSituationalBonus',
+  'op',
   'originItemUuid',
   'outcomeRouting',
   'outcomes',
+  'per',
   'propertyMacroUuid',
   'propertyMacros',
   'quantity',

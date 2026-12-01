@@ -3,6 +3,8 @@
  * unbounded counter, an action, a step and a persisted step state, each overridable by key.
  * Every builder returns fresh data, and `deepFreeze` skips functions such as a die source.
  */
+import { ITERATIVE_STEP_STATE_VERSION } from '../../src/systems/iterative/preflightAttempt.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 
 export const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
 
@@ -59,7 +61,7 @@ export const RESULT_GROUPS = Object.freeze([
 
 /** heat is `perRecipe` (instance bounds 1 to 18), ember is unbounded and fuel is `global` (0 to 10). */
 export const library = (extra = {}) => ({
-  version: 3,
+  version: ITERATIVE_LIBRARY_VERSION,
   counters: [
     counter('heat', { limit: 'perRecipe', min: 0, max: 20 }),
     counter('ember'),
@@ -80,7 +82,7 @@ export const library = (extra = {}) => ({
 export function state({ values = {}, ...extra } = {}) {
   const held = { heat: 2, ember: 5, fuel: 3, ...values };
   return {
-    version: 3,
+    version: ITERATIVE_STEP_STATE_VERSION,
     counters: Object.entries(held).map(([counterId, value]) => ({ counterId, value })),
     attemptCount: 0,
     sessionCount: 0,

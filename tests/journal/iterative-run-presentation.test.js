@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import {
   listText,
   ruleText,
@@ -260,7 +261,7 @@ describe('card notes, in order, for each rule source', () => {
 
   test('a library newer than this release asks the GM to review every card', () => {
     const entry = model('iterative-cards', {
-      mutate: (run) => (run.termsSnapshot.iterative.version = 4),
+      mutate: (run) => (run.termsSnapshot.iterative.version = ITERATIVE_LIBRARY_VERSION + 1),
     });
     assert.equal(entry.iterative.supported, false);
     assert.equal(entry.actions.takeAction, false);

@@ -17,6 +17,7 @@ import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
 import { readSupplyPolicy } from '../../src/systems/iterative/sessionSupply.js';
 import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
 import {
   applySessionAdjustments,
@@ -51,7 +52,7 @@ const plainAction = (id, extra = {}) => ({
  */
 export function forgeLibrary() {
   return {
-    version: 3,
+    version: ITERATIVE_LIBRARY_VERSION,
     counters: [
       { id: 'heat', label: 'Heat', limit: 'none' },
       { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },

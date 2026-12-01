@@ -9,6 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { confirmCounterDelete } from '../../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 
@@ -215,7 +216,7 @@ describe('the Counters screen (issue 3009)', () => {
     assert.equal(systemId, 'sys');
     const expected = structuredClone(LIBRARY);
     expected.counters[1].label = 'Fire';
-    expected.version = 3;
+    expected.version = ITERATIVE_LIBRARY_VERSION;
     assert.deepEqual(patch, { iterative: expected });
     assert.ok(!target.querySelector('[data-iterative-name-error]'));
     assert.equal(

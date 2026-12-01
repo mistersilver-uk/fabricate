@@ -19,6 +19,7 @@ import {
 } from '../../../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../../../src/systems/iterative/iterativeTerms.js';
 import { resolveAttempt } from '../../../src/systems/iterative/resolveAttempt.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { materialJudge } from '../../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import { cloneJson } from '../../../src/utils/scalars.js';
 import { scriptedRollDie } from '../../helpers/scriptedRollDie.js';
@@ -71,7 +72,7 @@ export const HIDDEN_COUNTER = Object.freeze({
 });
 
 export const WORKPIECE_LIBRARY = Object.freeze({
-  version: 3,
+  version: ITERATIVE_LIBRARY_VERSION,
   counters: [
     counter('shape', 'Shape', {
       description: 'How close the blade is to its form.',

@@ -15,6 +15,9 @@ const ID_FALLBACKS = Object.freeze({
   cost: 'cost',
   effect: 'effect',
   material: 'material',
+  actionAdjustment: 'actionAdjustment',
+  recipeValue: 'recipeValue',
+  startRule: 'startRule',
 });
 
 const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -32,9 +35,9 @@ function camelCase(label) {
 }
 
 /**
- * The id a new `counter`, `action`, `cost`, `effect` or `material` is created with: its label in camelCase, or
- * the kind's fallback when the label holds no ASCII letter or digit, with a numeric suffix until it
- * is absent from `takenIds`. It is minted once and never rewritten, so a rename edits no reference.
+ * The id a new entry of an `ID_FALLBACKS` kind is created with: its label in camelCase, or the
+ * kind's fallback when the label holds no ASCII letter or digit, with a numeric suffix until it is
+ * absent from `takenIds`. It is minted once and never rewritten, so a rename edits no reference.
  */
 export function deriveIterativeId(label, kind, takenIds = []) {
   const fallback = ID_FALLBACKS[kind];

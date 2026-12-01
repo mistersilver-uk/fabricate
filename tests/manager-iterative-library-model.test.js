@@ -39,7 +39,8 @@ describe('deriveIterativeId', () => {
   });
 
   it('falls back to the list kind when the label has no ASCII letter or digit', () => {
-    for (const kind of ['counter', 'action', 'cost', 'effect']) {
+    const kinds = ['counter', 'action', 'cost', 'effect', 'material'];
+    for (const kind of [...kinds, 'actionAdjustment', 'recipeValue', 'startRule']) {
       assert.equal(deriveIterativeId('', kind), kind);
       assert.equal(deriveIterativeId('  ', kind), kind);
       assert.equal(deriveIterativeId('日本語 ✨', kind), kind);
@@ -64,6 +65,12 @@ describe('deriveIterativeId', () => {
       assert.equal(id, deriveIterativeId(label, 'counter', ['abc']));
       assert.ok(isIterativeId(id), `${label} -> ${id}`);
     }
+  });
+
+  it('mints an Action Adjustment, Recipe Value or Starting Counter Rule id from its label', () => {
+    assert.equal(deriveIterativeId('Half cost', 'actionAdjustment', ['halfCost']), 'halfCost2');
+    assert.equal(deriveIterativeId('Quench time', 'recipeValue'), 'quenchTime');
+    assert.equal(deriveIterativeId('2 heat', 'startRule'), 'startRule2Heat');
   });
 
   it('refuses a kind it has no fallback for', () => {

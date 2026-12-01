@@ -18,6 +18,7 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
 }
 
 const { resolveStartedWith } = await import('../src/systems/iterative/resolveAttempt.js');
+const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 
 after(() => assert.deepEqual(reads, [], 'no start-value module reads a Foundry global'));
 
@@ -126,7 +127,7 @@ describe('resolveStartedWith', () => {
 
   describe('refuses', () => {
     it('a library from a newer build', () => {
-      const { result } = start({ version: 4 });
+      const { result } = start({ version: ITERATIVE_LIBRARY_VERSION + 1 });
       assert.equal(result.ok, false);
       assert.equal(result.reason, 'version-unsupported');
     });

@@ -3,6 +3,8 @@
  * the lab only when a frame asks for it through `query.iterative`, so no existing frame changes.
  * Each state names how the seeded library differs from the populated one.
  */
+import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
+
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
@@ -93,7 +95,7 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
     ),
   }),
   // Written by a newer build, so the screens read it and refuse every write.
-  newer: (library) => ({ ...library, version: 4 }),
+  newer: (library) => ({ ...library, version: ITERATIVE_LIBRARY_VERSION + 1 }),
   // A timed supply that hands out nothing, kept as authored: Validation raises its library issue.
   supplyInvalid: (library) => ({ ...library, sessionSupply: { mode: 'time', every: 0 } }),
   // Counters to spend, and no action using them yet.
@@ -210,7 +212,7 @@ const IRONWORKS_RECIPES = [
 export function seedIterativeState(content, stateId) {
   if (!Object.hasOwn(LAB_ITERATIVE_STATES, stateId)) return;
   const library = LAB_ITERATIVE_STATES[stateId]({
-    version: 3,
+    version: ITERATIVE_LIBRARY_VERSION,
     counters: structuredClone(IRONWORKS_COUNTERS),
     actions: ironworksActions(),
   });
@@ -424,7 +426,7 @@ function installMidRunWorkpieces(content, actors) {
       recipe: structuredClone(blade),
       craftingCheck: structuredClone(system.craftingCheck),
       iterative: {
-        version: 3,
+        version: ITERATIVE_LIBRARY_VERSION,
         counters: structuredClone(system.iterative.counters),
         actions: structuredClone([strike]),
       },

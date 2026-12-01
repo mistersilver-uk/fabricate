@@ -185,6 +185,9 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   // (issue 1135) — mechanical, like every other entry in this block.
   'src/models/reconstructibleDefaults.js',
   'src/models/IngredientGroup.js',
+  'src/models/componentStartRules.js',
+  'src/systems/normalize/iterativeStartRules.js',
+  'src/systems/iterative/counterRule.js',
   'src/models/Tool.js',
   'src/models/match/matchTypes.js',
   'src/systems/itemStackQuantity.js',

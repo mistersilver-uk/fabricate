@@ -9,6 +9,7 @@ installFoundryEnv();
 const availability = await import('../src/systems/resolutionModeAvailability.js');
 const { importModeRefusal, modeChangeRefusal, RESOLUTION_MODES } = availability;
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 const { CompendiumImporter } = await import('../src/systems/CompendiumImporter.js');
 
 const normalizedMode = (resolutionMode) =>
@@ -103,7 +104,11 @@ describe('the importer', () => {
   it('refuses an iterative block newer than the build before any write or progress toast', async () => {
     const { importer, writes } = recordingImporter();
     const payload = {
-      system: { ...ITERATIVE_PAYLOAD.system, resolutionMode: 'simple', iterative: { version: 4 } },
+      system: {
+        ...ITERATIVE_PAYLOAD.system,
+        resolutionMode: 'simple',
+        iterative: { version: ITERATIVE_LIBRARY_VERSION + 1 },
+      },
       recipes: [],
     };
     await assert.rejects(importer.importFromPackData(payload), (error) => {
@@ -142,6 +147,12 @@ describe('the importer', () => {
     for (const resolutionMode of [...RESOLUTION_MODES, 'tiered', 'unknown-mode', undefined]) {
       assert.equal(importModeRefusal({ resolutionMode }), null, String(resolutionMode));
     }
-    assert.equal(importModeRefusal({ resolutionMode: 'simple', iterative: { version: 3 } }), null);
+    assert.equal(
+      importModeRefusal({
+        resolutionMode: 'simple',
+        iterative: { version: ITERATIVE_LIBRARY_VERSION },
+      }),
+      null
+    );
   });
 });

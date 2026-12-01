@@ -7,7 +7,8 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
-const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
+const { ITERATIVE_LIBRARY_VERSION, normalizeIterativeLibrary } =
+  await import('../src/systems/normalize/iterativeLibrary.js');
 const {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
@@ -185,7 +186,9 @@ const FIRES = {
   iterativeUnknownCheckOutcome: ({ library }) => {
     library.actions[0].effects[0].when.checkOutcomeIds = ['crit'];
   },
-  iterativeVersionUnsupported: () => ({ iterative: { version: 4, counters: 'opaque' } }),
+  iterativeVersionUnsupported: () => ({
+    iterative: { version: ITERATIVE_LIBRARY_VERSION + 1, counters: 'opaque' },
+  }),
   iterativeUnknownMaterial: ({ library }) => {
     library.actions[0].materials = [material(componentOption('ghost'))];
     return { components: [{ id: 'coal' }] };
@@ -487,7 +490,7 @@ describe('iterativeStartBlockers', () => {
   });
 
   it('answers iterativeVersionUnsupported for every recipe', () => {
-    const sys = { ...system(), iterative: { version: 4 } };
+    const sys = { ...system(), iterative: { version: ITERATIVE_LIBRARY_VERSION + 1 } };
     const issues = evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))]);
     assert.deepEqual(iterativeStartBlockers(issues, clone(RECIPE)).map(tag), [
       'iterativeVersionUnsupported@system:null',

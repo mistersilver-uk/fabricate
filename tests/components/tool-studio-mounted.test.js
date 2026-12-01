@@ -53,6 +53,10 @@ const harness = createMountedComponentHarness({
     // (issue 1135). Same rule as every other entry here: omit it and the suite hangs.
     'src/models/reconstructibleDefaults.js',
     'src/models/IngredientGroup.js',
+    'src/models/componentStartRules.js',
+    'src/systems/normalize/iterativeStartRules.js',
+    'src/systems/iterative/counterRule.js',
+    'src/utils/scalars.js',
     'src/models/Tool.js',
     'src/models/match/matchTypes.js',
     'src/systems/characterModifierPrerequisiteCopy.js',

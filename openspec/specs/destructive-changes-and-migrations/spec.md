@@ -21,7 +21,7 @@ A change into or out of `iterative` is refused, with nothing written, while the 
 While runs are active, Crafting Settings states the block on each card it refuses and in the warning, and disables Save.
 The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
-Out of `iterative`, `sessionSupply`, every `rest` and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
+Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Recipe Values, Starting Counter Rules and their recipe overrides, step values, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
@@ -246,6 +246,7 @@ For systems in `alchemy` mode:
 ### Delete Component and Action Materials
 
 1. Deleting a component runs the cascade of `data-models/spec.md` § Component scope requirement 5, which does not rewrite a Crafting Action's material options.
+   It removes the component's iterative Starting Counter Rules (`iterative.componentRules`) in the same `craftingSystems` write, which invalidates resolution configuration, because the rules belong to the component; a recipe override leaves with its stripped option.
 2. The confirmation names each Crafting Action with a material option naming the component and states that each will need another component, and that workpieces in progress keep the materials their terms snapshot holds.
 3. Deletion is WARNED, not BLOCKED.
    Each remaining option raises the blocking `iterativeUnknownMaterial` on its action, never `blocks: 'system'`.

@@ -12,6 +12,7 @@ import {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
 } from '../../src/systems/iterative/iterativeReadiness.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import {
   createActionEditorHarness,
   settle as settleEditor,
@@ -756,7 +757,9 @@ describe('the Crafting Action editor (issue 3009)', () => {
   });
 
   it('is read-only, drawing only its Notice, when the library is newer than this build', async () => {
-    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 4 } });
+    const { calls } = await openEditor(null, {
+      library: { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION + 1 },
+    });
     assert.ok(Boolean($('[data-iterative-unsupported-notice]')));
     assert.equal($$('[data-iterative-section]').length, 0);
     assert.equal(calls.updates.length, 0);

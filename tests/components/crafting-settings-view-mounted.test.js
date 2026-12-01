@@ -35,6 +35,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/checks/checkRangeGaps.js',
     'src/systems/normalize/iterativeLibrary.js',
     'src/systems/normalize/iterativeSessionSupply.js',
+    'src/systems/normalize/iterativeAdjustments.js',
+    'src/systems/normalize/iterativeStartRules.js',
     'src/systems/checkTarget.js',
     'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',

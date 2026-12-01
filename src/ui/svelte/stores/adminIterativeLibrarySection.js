@@ -28,11 +28,12 @@ const isUnset = (value) => [null, undefined, ''].includes(value);
 const indexOf = (list, id) => list.findIndex((entry) => entry.id === id);
 const idsOf = (list) => list.map((entry) => entry.id);
 
+/** The whole library cloned, so every key a write does not edit survives it. */
 const libraryOf = (raw) => ({
+  ...cloneJson(raw ?? {}),
   version: ITERATIVE_LIBRARY_VERSION,
   counters: cloneJson(arrayOrEmpty(raw?.counters)),
   actions: cloneJson(arrayOrEmpty(raw?.actions)),
-  ...(raw?.sessionSupply !== undefined && { sessionSupply: cloneJson(raw.sessionSupply) }),
 });
 
 /** A label no other Counter holds: `base`, then `base 2`, `base 3` and so on. */

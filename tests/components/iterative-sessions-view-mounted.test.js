@@ -10,7 +10,10 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
-import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
+import {
+  ITERATIVE_LIBRARY_VERSION,
+  iterativeLibraryEntry,
+} from '../../src/systems/normalize/iterativeLibrary.js';
 import { worldRunsOrSupplyChanged } from '../../src/systems/runFlagInvalidation.js';
 import { runRouteExitGuard } from '../../src/ui/svelte/apps/manager/routeExitGuards.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
@@ -76,7 +79,12 @@ function makeContext({ policy = BOTH, answers = [], confirm = 'discard' } = {}) 
         id: 'ironworks',
         name: 'Ironworks',
         resolutionMode: 'iterative',
-        iterative: { version: 3, counters: [], actions: [], sessionSupply: policy },
+        iterative: {
+          version: ITERATIVE_LIBRARY_VERSION,
+          counters: [],
+          actions: [],
+          sessionSupply: policy,
+        },
       },
     ],
   ]);

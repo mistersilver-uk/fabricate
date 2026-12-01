@@ -12,6 +12,7 @@ import {
 
 export const ITERATIVE_ID_PATTERN = /^[a-z][A-Za-z0-9]*$/u;
 export const COUNTER_RULE_OPS = Object.freeze(['>=', '<=', '>', '<', '=']);
+export const RULE_COMBINES = Object.freeze(['all', 'any']);
 
 const RULE_KEYS = Object.freeze(['source', 'counterId', 'op', 'value', 'actionIds']);
 const COMPARISON_KEYS = Object.freeze(['op', 'value']);

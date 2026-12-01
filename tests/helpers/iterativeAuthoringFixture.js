@@ -1,8 +1,11 @@
 /**
  * The full authoring fixture switched to `iterative` mode, with every persisted iterative key
- * authored in the shape its normalizer emits, so a round trip can compare each field verbatim.
+ * authored in the shape its normalizer emits, so a round trip can compare each field verbatim:
+ * one of each library key, a recipe ingredient's start-rule override and step recipe values.
  * Built on a fresh `buildFullAuthoringFixture()` result, which it never edits.
  */
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+
 import { buildFullAuthoringFixture, FIXTURE_SYSTEM_ID } from './fullAuthoringFixture.js';
 
 export const ITERATIVE_SINGLE_RECIPE_ID = 'recipe-tempered-blade';
@@ -10,9 +13,12 @@ export const ITERATIVE_MULTI_RECIPE_ID = 'recipe-forged-shield';
 
 const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
 
+/** The world Character Prerequisite the hammer and the blade name; ids are world scope. */
+export const STRONG_PREREQUISITE_ID = 'prereq-strong';
+
 function iterativeLibrary() {
   return {
-    version: 3,
+    version: ITERATIVE_LIBRARY_VERSION,
     counters: [
       {
         id: 'heat',
@@ -77,6 +83,7 @@ function iterativeLibrary() {
             amount: '1d4 + @counter.ember',
           },
         ],
+        prerequisiteIds: [STRONG_PREREQUISITE_ID],
       },
     ],
     sessionSupply: {
@@ -87,6 +94,35 @@ function iterativeLibrary() {
       bankLimited: true,
       bankLimit: 4,
     },
+    actionAdjustments: [
+      {
+        id: 'hotStrike',
+        name: 'Hot strike',
+        op: 'multiply',
+        target: 'cost',
+        counterId: 'ember',
+        from: { kind: 'category', category: 'shaping' },
+        amount: '0.5',
+        when: { combine: 'all', rules: [atLeast('heat', 10)] },
+      },
+    ],
+    recipeValues: [
+      {
+        id: 'quench',
+        label: 'Quench time',
+        description: 'Minutes in the trough.',
+        defaultValue: 2,
+      },
+    ],
+    componentRules: [
+      {
+        componentId: 'ember',
+        rules: [
+          { id: 'emberHeat', counterId: 'heat', op: 'add', amount: '1d4', per: 'unit', cap: 6 },
+          { id: 'emberDraw', counterId: 'heat', op: 'subtract', amount: '1', per: 'once' },
+        ],
+      },
+    ],
   };
 }
 
@@ -95,6 +131,8 @@ const REST = {
   label: 'Quench',
   description: 'Let the steel settle.',
 };
+
+const quenchFor = (value) => [{ recipeValueId: 'quench', value }];
 
 const stepConfig = (actionIds, extra = {}) => ({
   actions: { mode: 'only', actionIds },
@@ -150,8 +188,29 @@ function singleStepRecipe() {
         { counterId: 'ember', start: 3, visible: false },
       ],
       step: stepConfig(['inspect', 'hammer']),
+      prerequisiteIds: [STRONG_PREREQUISITE_ID],
     },
-    ingredientSets: ingredientSets('blade-set'),
+    ingredientSets: [
+      {
+        id: 'blade-set',
+        ingredientGroups: [
+          {
+            id: 'blade-embers',
+            name: 'Embers',
+            // The recipe's override replaces the ember component's own rules.
+            options: [
+              {
+                quantity: 1,
+                match: { type: 'component', componentId: 'ember' },
+                startingCounterRules: [
+                  { id: 'bladeEmber', counterId: 'heat', op: 'add', amount: '2', per: 'once' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
     resultGroups: resultGroups('blade'),
   };
 }
@@ -176,8 +235,8 @@ function multiStepRecipe() {
     enabled: true,
     iterative: { counters: [{ counterId: 'heat', start: 0, visible: true }] },
     steps: [
-      step('shield-rough', 'Rough out', ['hammer'], { rest: REST }),
-      step('shield-finish', 'Finish', ['inspect']),
+      step('shield-rough', 'Rough out', ['hammer'], { rest: REST, values: quenchFor(3) }),
+      step('shield-finish', 'Finish', ['inspect'], { values: quenchFor(5) }),
     ],
   };
 }

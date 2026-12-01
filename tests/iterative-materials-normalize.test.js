@@ -193,18 +193,22 @@ describe('a material or option that does not parse', () => {
 });
 
 describe('the library version', () => {
-  it('is 3, and a version-1, -2 or unversioned library reads as version 3 with no materials', () => {
-    assert.equal(ITERATIVE_LIBRARY_VERSION, 3);
+  it('is pinned, and a version-1, -2 or unversioned library reads as this version with no materials', () => {
+    assert.equal(ITERATIVE_LIBRARY_VERSION, 4);
     for (const version of [1, 2, undefined]) {
       const read = normalizeIterativeLibrary({ ...libraryWith(undefined), version });
-      assert.equal(read.version, 3);
+      assert.equal(read.version, ITERATIVE_LIBRARY_VERSION);
       assert.ok(!Object.hasOwn(read.actions[0], 'materials'));
       assert.deepEqual(normalizeIterativeLibrary(read), read, 'a second normalization is equal');
     }
   });
 
-  it('keeps a version-4 library verbatim and refuses it on import', () => {
-    const newer = { ...libraryWith([{ id: 'Bad' }]), version: 4, futureKey: true };
+  it('keeps a newer library verbatim and refuses it on import', () => {
+    const newer = {
+      ...libraryWith([{ id: 'Bad' }]),
+      version: ITERATIVE_LIBRARY_VERSION + 1,
+      futureKey: true,
+    };
     assert.deepEqual(normalizeIterativeLibrary(newer), newer);
     assert.equal(importModeRefusal({ iterative: newer })?.reason, 'iterativeVersionUnsupported');
     assert.equal(importModeRefusal({ iterative: libraryWith([fuel()]) }), null);
