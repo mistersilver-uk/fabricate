@@ -79,10 +79,11 @@ test('the pager hold is released, and its collapse awaited, before the toggle is
 
 test('the walk releases the pager hold before the first enabled-toggle press', () => {
   const walk = readFileSync('scripts/foundry-smoke/scenarios/d0-tools-pointer-targets.mjs', 'utf8');
-  assert.match(
-    walk,
-    /replaceToolStudioTools\(page, systemId, parityTools\);\s*\/\/[^\n]*\s*await releaseToolLibraryPagerHold\(page\);[\s\S]*?enabledToggle\.click\(\)/
-  );
+  const release = walk.indexOf('await releaseToolLibraryPagerHold(page);');
+  const replaced = walk.indexOf('replaceToolStudioTools(page, systemId, parityTools);');
+  const firstPress = walk.indexOf('enabledToggle.click()');
+  assert.ok(replaced > -1 && release > replaced, 'the release follows the parity replace');
+  assert.ok(firstPress > release, 'the release precedes the first enabled-toggle press');
 });
 
 /** An editor whose locators record what is asked of them, with one card in a given state. */
