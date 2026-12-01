@@ -598,6 +598,22 @@ A `preUpdateActor`/`_preUpdate` veto, a validation failure, and an empty diff al
 The additional-dice stored-path spend (`spendAdditionalDice` in `src/systems/additionalDice.js`) checks the return value rather than assuming success, through `requireDocumentAcknowledgment` (`src/systems/runHistoryEvidence.js`), which also rejects a resolved value that is not the SAME document instance passed in.
 - **A synthetic (unlinked-token) actor's `update` resolves to the same `token.actor` instance, not a new object.**
 So the identity check above still passes for a token actor exactly as it does for a world actor, and one acknowledgment helper covers both without special-casing either.
+  - In 13.351 and 14.365 a synthetic token actor's `actor.update` resolves the synthetic Actor through `#adjustActorDeltaResponse`, never the ActorDelta (`client/data/client-backend.mjs`, 13.351 L316 and L587-628, 14.365 L354 and L759-800; read, not run; issue 3070).
+    So "an answer of `undefined` means nothing was written" is safe for a token actor too, and a successful spend on one is never read as `wroteNothing`.
+- **Every spend or debit Fabricate makes must judge `Document#update`'s return, because a veto and an empty diff resolve `undefined` in 13.351 and 14.365** (`common/abstract/document.mjs` L700-706 and L740-746; `client/data/client-backend.mjs` L175-176 and L193-194; read, not run; issue 3070).
+`ActorPropertyCoinSpender#spend` (`src/systems/CoinSpenders.js`) answers `{ valid: false, wroteNothing: true }` for such a return, as `refund` does, and `runSpendGroups` (`src/systems/currencyAffordance.js`) carries `wroteNothing` onto the group record.
+A spender that threw stays uncertain, which is the conservative reading.
+`spendMaterialsEffect` (`src/systems/iterative/attemptMaterialEffects.js`) then raises a Definite Effect Refusal only when no group settled and every group was unattempted or wrote nothing.
+  - **A settled currency spend has its own receipt mapper.** `historyReceipt` in `src/systems/runHistoryEvidence.js` sends an entry carrying a `unit` to `currencyCreditRecord`, which needs a `resultId`, and a spend `{ unit, amount, ingredient }` has none.
+    Without `currencySpendRecord` ahead of `itemReceipt` it degrades to a blank Item receipt, so a partly settled spend would retain a phantom Item and lose the currency actually spent.
+    `RunJournalBuilder#_safeEffectReceipt` then projects the receipt as a currency row, not an Item row.
+- **A Definite Effect Refusal thrown out of a `CraftingLifecycleExecutor` lane after a mutating grant was consumed turns the whole authority recovery-required, so a lane maps it to a reply.**
+`failedHandlerResponse` (`src/systems/journalRunSettlement.js`) marks any throw after a mutating grant `recoveryRequired`, and `recordSettlement` keeps the claim, so the Journal reports recovery-required for every run until a GM reconciles it.
+`settleJournalledAttempt` (`src/systems/iterative/iterativeTerminalOperation.js`) therefore catches `isDefiniteEffectRefusal(error)` and answers a `material-short` refusal as a reply, so the request settles and nothing changes.
+Only a first effect can be abandoned this way.
+A partial or unconfirmed effect stays recovery-required with its confirmed prefix retained by `_captureVersionedEffectPrefixes`.
+- **The iterative library is frozen into `run.termsSnapshot` when the run starts, so a smoke seeds materials, costs and actions before `craft()`.**
+`inspectIterativeAttempt` reads `run.termsSnapshot` (`src/systems/iterative/iterativeAttemptCheck.js`), so an action added to the system afterwards is not offered to a run already begun.
 - **A resource Fabricate intends to WRITE must be read from `_source`, never from prepared data, and a path present in `actor.overrides` must be treated as not writable even though it still reads a number** (issue 2008).
 `readStoredResource` (`src/systems/additionalDiceReach.js`) reads `foundry.utils.getProperty(actor._source, path)` for exactly this reason: prepared data can show a value an Active Effect is holding in place, and writing underneath that effect would not change what anyone sees.
 `foundry.utils.hasProperty(actor.overrides, path)` is the standing check for "an Active Effect currently overrides this path", and additional dice refuse to spend from an overridden path (`resourceOverridden`) rather than writing a value the effect would immediately mask again.
