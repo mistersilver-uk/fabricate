@@ -13,6 +13,7 @@ import {
 import { buildRecipeActivationIssue } from '../../utils/recipeActivationMessages.js';
 import { routedOutcomeTierOptions } from '../../utils/routedOutcomeKeywords.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js';
+import { difficultyFault, normalizeIterativeCheck } from '../normalize/iterativeCheck.js';
 import {
   ACTION_CHECKS,
   actionEntryFaults,
@@ -25,7 +26,9 @@ import {
 import { hasActiveCheck } from '../salvageCheckUsability.js';
 import { resolvedComponentsFor } from '../scopedEntityReads.js';
 
+import { difficultyIssueCodes } from './actionDifficulty.js';
 import { effectiveBounds } from './attemptLibrary.js';
+import { landedCheckSummary } from './checkLanding.js';
 import { counterRuleFault } from './counterRule.js';
 import {
   addressedEntry,
@@ -65,6 +68,12 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeMaterialCurrencyOff:
     "A material can be paid in currency while this system's currency is turned off.",
   iterativeSessionSupplyInvalid: 'This system’s session supply settings can’t be read.',
+  iterativeCheckLandingUnknown:
+    'The crafting check is turned off, but the outcome every session lands on can’t be found.',
+  iterativeUnknownDifficultyTier:
+    'An action difficulty names a difficulty tier that does not exist.',
+  iterativeDifficultyInvalidForKind:
+    'An action difficulty’s custom adjustment isn’t valid for how the check adjusts its target.',
 });
 
 export const ITERATIVE_READINESS_CODES = Object.freeze(Object.keys(ITERATIVE_READINESS_MESSAGES));
@@ -157,6 +166,7 @@ function actionCodes(action, context) {
       actionIds: context.libraryActionIds,
     }).map((entry) => entry.code),
     ...libraryExpressionCodes(action, context),
+    ...difficultyIssueCodes(action.difficulty, context.routed, context.difficultyTierIds),
   ];
 }
 
@@ -232,12 +242,22 @@ function libraryIssue(system, record, code, entityKind, severity = codeSeverity(
   };
 }
 
+/** While the live check is off and an action rolls it, whether no Landing Outcome resolves. */
+function landingUnknown({ library, check, routed }) {
+  if (check.enabled) return false;
+  const rolls = arrayOrEmpty(library.actions).some((action) => action?.check === 'roll');
+  return rolls && landedCheckSummary(check, routed) === null;
+}
+
 function libraryIssues(system, context) {
   const { library } = context;
   return [
     ...(supplyPolicyOf(library).readable
       ? []
       : [libraryIssue(system, null, 'iterativeSessionSupplyInvalid', 'system')]),
+    ...(landingUnknown(context)
+      ? [libraryIssue(system, null, 'iterativeCheckLandingUnknown', 'system')]
+      : []),
     ...arrayOrEmpty(library.counters).flatMap((counter) =>
       uniqueCodes(counterCodes(counter)).map((code) =>
         libraryIssue(system, counter, code, 'counter')
@@ -332,7 +352,7 @@ function stepConfigEntries(config, references, context) {
     ...stepActionEntries(config.actions, references),
     ...unknownEntries('iterativeUnknownCounter', 'counterId', named, references.counterIds),
     ...ruleEntries([...arrayOrEmpty(config.success), ...arrayOrEmpty(config.failure)], references),
-    ...(roller && !context.routedCheckActive
+    ...(roller && context.check.enabled && !context.routedCheckActive
       ? [addressedEntry('iterativeCheckUnavailable', 'actionId', roller.id)]
       : []),
   ];
@@ -351,6 +371,29 @@ function producedWhenEntries(group, references) {
 
 const producesOnSuccess = (groups) =>
   groups.some((group) => arrayOrEmpty(group.producedWhen).some((line) => line?.end === 'success'));
+
+/**
+ * The recipe's Action Difficulty overrides: a list or an entry difficulty that does not parse, an
+ * override naming no library action, and each override's difficulty codes, addressed to its action.
+ */
+function overrideEntries(recipe, context) {
+  const overrides = recipe?.iterative?.actionDifficulty;
+  if (overrides == null) return [];
+  if (!Array.isArray(overrides)) return bareEntries(['iterativeInvalidEntry']);
+  return overrides.flatMap((entry) => {
+    if (difficultyFault(entry?.difficulty)) return bareEntries(['iterativeInvalidEntry']);
+    const codes = difficultyIssueCodes(entry.difficulty, context.routed, context.difficultyTierIds);
+    return [
+      ...unknownEntries(
+        'iterativeUnknownAction',
+        'actionId',
+        [entry.actionId],
+        context.libraryActionIds
+      ),
+      ...codes.map((code) => addressedEntry(code, 'actionId', entry.actionId)),
+    ];
+  });
+}
 
 /** Whether the recipe authors explicit steps, which an iterative start needs Multi-step on to run. */
 export const hasExplicitSteps = (recipe) => Array.isArray(recipe?.steps) && recipe.steps.length > 0;
@@ -404,6 +447,7 @@ function recipeEntries(recipe, system, context) {
         actions: views.flatMap((view) => allowedActions(view.iterative, context)),
       })
     ),
+    ...entries(overrideEntries(recipe, context)),
   ];
 }
 
@@ -470,6 +514,9 @@ function readinessContext(system, references) {
     libraryActionIds: new Set(arrayOrEmpty(library.actions).map((action) => action.id)),
     tierIds: new Set(routedOutcomeTierOptions(routed).map((tier) => tier.id)),
     routedCheckActive: hasActiveCheck(routed),
+    routed,
+    check: normalizeIterativeCheck(library.check),
+    difficultyTierIds: new Set(arrayOrEmpty(routed?.tiers).map((tier) => tier?.id)),
   };
 }
 
@@ -506,6 +553,7 @@ function recipeAllowsAction(recipe) {
 const SYSTEM_START_BLOCKERS = new Set([
   'iterativeVersionUnsupported',
   'iterativeSessionSupplyInvalid',
+  'iterativeCheckLandingUnknown',
 ]);
 
 /**
