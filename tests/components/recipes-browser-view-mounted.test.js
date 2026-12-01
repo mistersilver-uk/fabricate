@@ -86,6 +86,7 @@ const RECIPE_RAW_MODULES = [
   'src/models/match/matchTypes.js',
   'src/models/reconstructibleDefaults.js',
   'src/models/Ingredient.js',
+  'src/models/componentStartRules.js',
   'src/config/stackQuantityPathPresets.js',
   'src/models/IngredientGroup.js',
   'src/models/Tool.js',
