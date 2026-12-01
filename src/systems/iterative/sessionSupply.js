@@ -4,7 +4,11 @@
  * adjustment patches. Accrual is computed when read and written only by a spend or an adjustment;
  * nothing here reads `game` or the clock.
  */
-import { forcedDeletionEntry, getFabricateFlag, isSafeFlagKeySegment } from '../../config/flags.js';
+import {
+  forcedDeletionEntry,
+  getFabricateFlag,
+  isWritableFlagKeySegment,
+} from '../../config/flags.js';
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { iterativeLibraryVersionUnsupported } from '../normalize/iterativeLibrary.js';
 import {
@@ -136,7 +140,7 @@ function writtenAnchor(read, accrued, policy, now) {
 
 /** The refusal for a policy or system id no write may name, else `null`. */
 const unwritable = (policy, systemId) =>
-  policy.readable && isSafeFlagKeySegment(systemId) ? null : failure(REASON.unavailable);
+  policy.readable && isWritableFlagKeySegment(systemId) ? null : failure(REASON.unavailable);
 
 function supplyPatch({ raw, policy, now, systemId, derived }, change) {
   const read = readSupplyEntry(raw, policy);
@@ -204,16 +208,15 @@ export function spendFlagPatch(readPolicy, spend, options) {
 
 /**
  * A `flagPatch` deleting each `sessionSupply` key `drops(systemId)` names, `null` when the actor
- * holds none; a key that is not one flag-key segment never reaches `forcedDeletionEntry`.
+ * holds none; a key that is not a writable flag-key segment never reaches `forcedDeletionEntry`.
  */
 export function supplyDeletionPatch(drops) {
   return (actor) => {
     const flag = getFabricateFlag(actor, 'sessionSupply');
     if (!isPlainObject(flag)) return null;
     const entries = Object.keys(flag)
-      .filter((systemId) => isSafeFlagKeySegment(systemId) && drops(systemId))
-      .map((systemId) => forcedDeletionEntry(SESSION_SUPPLY_FLAG_PATH, systemId))
-      .filter(Boolean);
+      .filter((systemId) => isWritableFlagKeySegment(systemId) && drops(systemId))
+      .map((systemId) => forcedDeletionEntry(SESSION_SUPPLY_FLAG_PATH, systemId));
     return entries.length > 0 ? Object.fromEntries(entries) : null;
   };
 }

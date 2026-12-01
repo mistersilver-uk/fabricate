@@ -146,13 +146,16 @@ describe('a run write carrying a flag patch', () => {
     assert.equal(new CraftingRunManager().getActiveRun(actor, run.id).runRevision, 0);
   });
 
-  it('refuses a supply path from an unsafe system id, building nothing', () => {
+  it('refuses a supply path from an unsafe or prototype system id, building nothing', () => {
     const actor = flagActor('Smith');
-    const patch = spendFlagPatch(() => GM_POLICY, { now: 1000, systemId: 'for.ge' });
-    assert.throws(
-      () => patch(actor),
-      (error) => error.code === 'SESSION_SUPPLY_UNAVAILABLE'
-    );
+    for (const systemId of ['for.ge', '__proto__', 'constructor', 'prototype']) {
+      const patch = spendFlagPatch(() => GM_POLICY, { now: 1000, systemId });
+      assert.throws(
+        () => patch(actor),
+        (error) => error.code === 'SESSION_SUPPLY_UNAVAILABLE',
+        systemId
+      );
+    }
   });
 });
 
@@ -187,7 +190,7 @@ describe('deleting a crafting system removes its Session Supply key', () => {
     const actor = flagActor('Odd');
     actor._flags.fabricate = {};
     actor._flags.fabricate['fabricate.sessionSupply'] = JSON.parse(
-      '{"a.b":{"available":1},"__proto__":{"available":1}}'
+      '{"a.b":{"available":1},"__proto__":{"available":1},"constructor":{"available":1}}'
     );
     assert.equal(supplyDeletionPatch(() => true)(actor), null);
   });
