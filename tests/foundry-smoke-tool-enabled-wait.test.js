@@ -82,7 +82,7 @@ test('the walk releases the pager hold before the first enabled-toggle press', (
   const release = walk.indexOf('await releaseToolLibraryPagerHold(page);');
   const replaced = walk.indexOf('replaceToolStudioTools(page, systemId, parityTools);');
   const firstPress = walk.indexOf('enabledToggle.click()');
-  assert.ok(replaced > -1 && release > replaced, 'the release follows the parity replace');
+  assert.ok(replaced !== -1 && release > replaced, 'the release follows the parity replace');
   assert.ok(firstPress > release, 'the release precedes the first enabled-toggle press');
 });
 
