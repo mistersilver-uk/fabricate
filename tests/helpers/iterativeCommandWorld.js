@@ -3,7 +3,8 @@
  * crafting operations over a real `CraftingEngine` with a scripted `rollDie`, a real
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
  * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests;
- * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests.
+ * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests, and
+ * `rest`, `setWorldTime`, `settle` and `sendAs` seat Post-goal Rest tests.
  */
 import { after } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
@@ -45,7 +46,7 @@ const plainAction = (id, extra = {}) => ({
 
 /**
  * `heat` ends a step at 4 and an empty `fuel` fails it. `stoke` burns 1 fuel for 1 heat, `hammer`
- * rolls the routed check for 1 heat on a hit, `rest` changes nothing, `blast` adds 3 heat and
+ * rolls the routed check for 1 heat on a hit, `idle` changes nothing, `blast` adds 3 heat and
  * `heave` costs 5 fuel.
  */
 export function forgeLibrary() {
@@ -92,7 +93,7 @@ export function forgeLibrary() {
           },
         ],
       },
-      plainAction('rest'),
+      plainAction('idle'),
       plainAction('blast', {
         effects: [
           {
@@ -110,6 +111,14 @@ export function forgeLibrary() {
     ],
   };
 }
+
+/** An eight-hour Post-goal Rest: begun at the world's time of 1000, it is ready at 29800. */
+export const COOLING = Object.freeze({
+  time: { years: 0, months: 0, days: 0, hours: 8, minutes: 0 },
+  label: 'Cooling',
+  description: 'Let the blade cool.',
+});
+export const COOLING_READY_AT = 1000 + 8 * 3600;
 
 const stepConfig = (extra = {}) => ({
   actions: { mode: 'all', actionIds: [] },
@@ -131,14 +140,19 @@ const oreSet = (id) => ({
   ],
 });
 
-/** A two-step forge recipe, or a one-step one, each step consuming one ore; `rewards` join Plain. */
+/**
+ * A two-step forge recipe, or a one-step one, each step consuming one ore; `rewards` join Plain and
+ * every step rests for `rest`, when given.
+ */
 export function forgeRecipe({
   steps = 2,
   timeRequirement = null,
   toolIds = [],
   fuel = 6,
   rewards = [],
+  rest = null,
 } = {}) {
+  const stepIterative = () => stepConfig(rest ? { rest: structuredClone(rest) } : {});
   const groups = (prefix) => [
     {
       id: `${prefix}-fine`,
@@ -171,7 +185,7 @@ export function forgeRecipe({
     resultGroups: index === steps - 1 ? groups(`s${index}`) : groups(`s${index}`).slice(0, 2),
     toolIds,
     timeRequirement,
-    iterative: stepConfig(),
+    iterative: stepIterative(),
   });
   if (steps === 1) {
     const only = step(0);
@@ -184,7 +198,7 @@ export function forgeRecipe({
       resultGroups: only.resultGroups,
       toolIds,
       timeRequirement,
-      iterative: { counters, step: stepConfig() },
+      iterative: { counters, step: stepIterative() },
     });
   }
   return new Recipe({
@@ -443,6 +457,7 @@ export function iterativeCommandWorld({
   stocks = {},
   purse = null,
   currencyUnits = null,
+  rest = null,
 } = {}) {
   const toolIds = tools.map((componentId) => `tool-${componentId}`);
   const system = forgeSystem({
@@ -460,7 +475,7 @@ export function iterativeCommandWorld({
     systems: { getSystem: (id) => (id === system.id ? system : null) },
     actor: forgeActor({ ore, tools, stocks }),
     resolvable: new Map(),
-    recipe: recipe ?? forgeRecipe({ steps, timeRequirement, toolIds, fuel }),
+    recipe: recipe ?? forgeRecipe({ steps, timeRequirement, toolIds, fuel, rest }),
     messages: [],
     nextTotal: 15,
     die: scriptedRollDie(rolls, { fill: 1 }),
@@ -675,6 +690,34 @@ function worldCommands(world) {
         { interactive: false }
       ),
     revision: () => run()?.runRevision ?? 0,
+    setWorldTime: (worldTime) => {
+      globalThis.game.time.worldTime = worldTime;
+    },
+    /** `settleRest` on the run, sent by the elected GM. */
+    settle: ({ runId = world.runId, expectedRevision } = {}) =>
+      world.service.executeJournalRunCommand({
+        actorUuid: world.actor.uuid,
+        runType: 'crafting',
+        runId,
+        expectedRevision: expectedRevision ?? run(runId)?.runRevision ?? 0,
+        action: 'settleRest',
+        payload: {},
+      }),
+    /** `action` on the run as the elected GM's authority receives it from `senderId`. */
+    sendAs: (senderId, action, payload = {}) =>
+      world.service.handleRequest(
+        {
+          requestId: `sent-${++world.attempts}`,
+          sessionId: 'session',
+          actorUuid: world.actor.uuid,
+          runType: 'crafting',
+          runId: world.runId,
+          expectedRevision: run()?.runRevision ?? 0,
+          action,
+          payload,
+        },
+        senderId
+      ),
     stepState: (index = run()?.currentStepIndex ?? 0) => run()?.steps?.[index]?.iterative,
     flag: () => structuredClone(world.actor.getFlag('fabricate', 'fabricate.craftingRuns')),
     async start(payload = {}) {

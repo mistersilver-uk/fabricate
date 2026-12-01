@@ -178,17 +178,17 @@ describe('every material card agrees with the authority (issue 3070)', () => {
     match: { type: 'currency', unit: 'sp', amount },
   });
 
-  /** The forge with `materials` on `rest`, started; `stocks` and `currency` seat the sources. */
+  /** The forge with `materials` on `idle`, started; `stocks` and `currency` seat the sources. */
   async function materialWorld(materials, options = {}) {
     const library = forgeLibrary();
-    library.actions.find((action) => action.id === 'rest').materials = structuredClone(materials);
+    library.actions.find((action) => action.id === 'idle').materials = structuredClone(materials);
     const world = iterativeCommandWorld({ library, ...options });
     const started = await world.start();
     assert.equal(started.success, true, JSON.stringify(started));
     return world;
   }
 
-  /** The `rest` card as the player's Journal draws it, reading the run's real sources and purse. */
+  /** The `idle` card as the player's Journal draws it, reading the run's real sources and purse. */
   function restCard(world) {
     const seams = () => world.engine._currencySeams();
     const builder = new RunJournalBuilder({
@@ -211,7 +211,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
         affordsCurrencySpends(actor, recipe, currencySpends, seams()),
     });
     const run = builder.buildListing({ actor: world.actor, viewer: PLAYER }).activeRuns[0];
-    const card = run.iterative.cards.find((entry) => entry.actionId === 'rest');
+    const card = run.iterative.cards.find((entry) => entry.actionId === 'idle');
     return { card, judge: run.iterative.materialJudge };
   }
 
@@ -261,7 +261,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
       assert.equal(card.enabled, ok, `${name}: ${card.note} ${card.noteText}`);
       if (!ok) assert.deepEqual([card.note, card.reason], ['materials', 'material-short']);
       const choices = materialChoices(card.materials, judge);
-      const reply = await world.take('rest', { payload: { materialChoices: choices } });
+      const reply = await world.take('idle', { payload: { materialChoices: choices } });
       if (ok) assert.equal(reply.success, true, JSON.stringify(reply));
       else assert.equal(reply.reason, 'material-short', JSON.stringify(reply));
     });
@@ -282,7 +282,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
     const reading = (id) => toll.options.find((entry) => entry.id === id);
     assert.deepEqual([reading('dear').disabled, reading('dear').reason], [true, 'Not enough']);
     assert.equal(reading('cheap').disabled, false);
-    const reply = await world.take('rest', {
+    const reply = await world.take('idle', {
       payload: { materialChoices: materialChoices(card.materials, judge) },
     });
     assert.equal(reply.success, true, JSON.stringify(reply));

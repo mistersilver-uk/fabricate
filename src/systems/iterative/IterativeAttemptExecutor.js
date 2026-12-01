@@ -42,18 +42,23 @@ const PRE_PLAN_REASONS = new Map([
 
 const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
-function prePlanRefusal({ code, message }) {
+export function prePlanRefusal({ code, message }) {
   const reason = PRE_PLAN_REASONS.get(code);
   if (!reason) return null;
   return reason === 'lifecycle-refused' ? failure(reason, { message }) : failure(reason);
 }
 
-/** The run under the claim, or the refusal that keeps it unchanged. */
-function claimedRun(engine, { actor, runId, expectedRevision }) {
+/** The run under the claim, or the refusal that keeps it unchanged, `inactive` for no active run. */
+export function claimedRun(engine, { actor, runId, expectedRevision }) {
   const runManager = engine._craftingRunManager();
   runManager?.invalidateCache?.(actor?.id);
   const run = runManager?.getActiveRun?.(actor, runId) ?? null;
-  if (!run) return { refusal: failure('lifecycle-refused', { message: 'The run is not active.' }) };
+  if (!run) {
+    return {
+      refusal: failure('lifecycle-refused', { message: 'The run is not active.' }),
+      inactive: true,
+    };
+  }
   assertRunLifecycleMutation(run, { currentOnly: true, expectedRevision });
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
     return { refusal: failure('recoveryRequired') };
@@ -78,6 +83,14 @@ function latchToolBreak(engine, { next, entry, recipe, trusted, checked }) {
     trusted.resolvedCheckResult
   );
   return decision.forceBreak ? { ...next, toolBreakOwed: { attempt: entry.attempt } } : next;
+}
+
+/** `next` resting from the inspection's `now` when it meets its step's goal and the step has a rest. */
+function restingAtGoal(engine, next, { library, now }) {
+  const rest = library.step?.rest;
+  if (next.terminal?.kind !== 'success' || !rest) return next;
+  const readyAt = now + engine._craftingRunManager().durationToSeconds(rest.time);
+  return { ...next, rest: { readyAt } };
 }
 
 /** The one run write of a material-free non-terminal attempt, its session spent in it. */
@@ -111,13 +124,14 @@ async function resolveAndPersist(engine, request, settleJournalled) {
   const used = inspected.materials?.used ?? [];
   const entry = { ...resolved.entry, requestId: request.attemptId, used };
   const appended = appendAttemptEntry(resolved.next, entry, request.attemptId);
-  const next = latchToolBreak(engine, {
+  const latched = latchToolBreak(engine, {
     next: appended,
     entry,
     recipe: inspected.recipe,
     trusted: request.trusted,
     checked,
   });
+  const next = restingAtGoal(engine, latched, inspected);
   if (resolved.terminal || inspected.materials) {
     return settleJournalled(engine, { ...request, run, inspected, next, entry, checked });
   }
@@ -125,21 +139,20 @@ async function resolveAndPersist(engine, request, settleJournalled) {
   if (saved?.success === false) return saved;
   return {
     ...versionedTransitionResult(saved, { success: true }),
-    iterative: { attempt: next.log.at(-1), stepEnd: null, replayed: false },
+    iterative: { attempt: next.log.at(-1), stepEnd: null, rest: null, replayed: false },
   };
 }
 
 /**
- * One Iterative Attempt of `actionId` under `executionGrant`, recorded as `attemptId`. A committed
- * attempt answers `success: true` with `iterative: { attempt, stepEnd, replayed: false }`, even
- * when its step failed; `success: false` is a refusal unless it carries `recoveryRequired: true`.
+ * Runs `body({ ...request, trusted })` once `operation`'s execution grant is consumed, answering
+ * each code thrown before a plan is written as its refusal.
  */
-export async function takeIterativeAttempt(engine, request, { settleJournalled }) {
+export async function underConsumedGrant(engine, request, operation, body) {
   const { actor, runId, expectedRevision, requestId, executionGrant } = request;
   let trusted;
   try {
     trusted = await engine._consumeVersionedGrant(executionGrant, {
-      operation: ITERATIVE_LANE.operation,
+      operation,
       actor,
       runId,
       expectedRevision,
@@ -150,10 +163,21 @@ export async function takeIterativeAttempt(engine, request, { settleJournalled }
     throw error;
   }
   try {
-    return await resolveAndPersist(engine, { ...request, trusted }, settleJournalled);
+    return await body({ ...request, trusted });
   } catch (error) {
     const refusal = prePlanRefusal(error ?? {});
     if (refusal) return refusal;
     throw error;
   }
+}
+
+/**
+ * One Iterative Attempt of `actionId` under `executionGrant`, recorded as `attemptId`. A committed
+ * attempt answers `success: true` with `iterative: { attempt, stepEnd, rest, replayed: false }`,
+ * even when its step failed; `success: false` is a refusal unless it carries `recoveryRequired`.
+ */
+export function takeIterativeAttempt(engine, request, { settleJournalled }) {
+  return underConsumedGrant(engine, request, ITERATIVE_LANE.operation, (trustedRequest) =>
+    resolveAndPersist(engine, trustedRequest, settleJournalled)
+  );
 }

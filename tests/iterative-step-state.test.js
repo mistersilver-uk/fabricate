@@ -10,6 +10,7 @@ import {
   findAttemptEntry,
   ITERATIVE_ARCHIVE_LOG_LIMIT,
   ITERATIVE_LOG_LIMIT,
+  pendingRestOf,
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
@@ -146,8 +147,12 @@ describe('the attempt log', () => {
     assert.deepEqual(findAttemptEntry(run, attemptIdOf(2)), {
       attempt: ended.log[1],
       stepEnd: ended.terminal,
+      rest: null,
     });
     assert.equal(findAttemptEntry(run, attemptIdOf(1)).stepEnd, null);
+    run.steps[0].iterative = { ...ended, rest: { readyAt: 5000 } };
+    assert.deepEqual(findAttemptEntry(run, attemptIdOf(2)).rest, { readyAt: 5000 });
+    assert.equal(findAttemptEntry(run, attemptIdOf(1)).rest, null, 'only the end began it');
     assert.equal(findAttemptEntry(run, 'never-taken'), null);
     assert.equal(findAttemptEntry(run, ''), null);
   });
@@ -458,5 +463,31 @@ describe('the terms snapshot', () => {
       terms.iterative.actions.map((entry) => entry.id),
       ['stoke', 'idle']
     );
+  });
+});
+
+describe('a pending Post-goal Rest', () => {
+  const resting = (terminal, rest, status = 'inProgress') => ({
+    currentStepIndex: 0,
+    steps: [{ status, iterative: { ...createIterativeStepState({}), terminal, rest } }],
+  });
+  const success = { kind: 'success', attempt: 3, resultGroupId: 'plain' };
+
+  it('is the current step once its goal is met with a rest, until the step completes', () => {
+    assert.deepEqual(pendingRestOf(resting(success, { readyAt: 900 })), {
+      stepIndex: 0,
+      readyAt: 900,
+      terminal: success,
+    });
+    assert.equal(pendingRestOf(resting(success, { readyAt: 900 }, 'succeeded')), null);
+  });
+
+  it('is nothing for a failure, an unrested success or a newer state', () => {
+    const failure = { ...success, kind: 'failure' };
+    assert.equal(pendingRestOf(resting(failure, { readyAt: 900 })), null);
+    assert.equal(pendingRestOf(resting(success, null)), null);
+    const newer = resting(success, { readyAt: 900 });
+    newer.steps[0].iterative.version = ITERATIVE_STEP_STATE_VERSION + 1;
+    assert.equal(pendingRestOf(newer), null);
   });
 });
