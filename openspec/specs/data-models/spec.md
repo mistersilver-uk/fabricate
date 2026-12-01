@@ -848,7 +848,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       An adjustment with a missing, malformed or repeated id is dropped (the first wins).
       An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
     - A Recipe Value is `{ id, label, description?, defaultValue }`, unique by id, with `defaultValue` read as a number and an unreadable one written `null`.
-    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first naming it wins), and an entry with no rule is dropped.
+    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
       A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap? }`, unique by id within its list.
       `cap` and `per` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, and `cap` is dropped unless `per` is `unit` and it is a positive number.
 
@@ -2210,7 +2210,7 @@ Ingredient = {
    `componentId` is a canonical field omitted when `null`, which does not weaken the canonical-write policy: the top-level field is DERIVED by the constructor from `match` (`match.type === 'component' ? match.componentId : null`), the canonical component reference is `match.componentId` and is always emitted, and `null` means "this option is not a component match" — which absence says identically to every reader, each of which coerces through `componentId || systemItemId`.
    The omission set is a hand-maintained mirror of the constructor, guarded mechanically by `tests/ingredient-serialization-payload.test.js`.
 10. A component option may hold `startingCounterRules`, which replaces its component's Starting Counter Rules (CraftingSystem requirement 37) for this recipe; any other option, and any entry of `alternatives[]`, holds none, so the key is dropped there.
-    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is dropped.
+    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is kept as authored and blocks.
     It needs no copy-mode remap, because the option's own `match.componentId` names the component.
 
 ### Currency-Alternative Spend (Craft-Time)
