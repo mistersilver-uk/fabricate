@@ -407,6 +407,31 @@ describe('the iterative library section: saving the Sessions table (issue 3081)'
   });
 });
 
+describe('the iterative library section: keys no Counter or Action write edits', () => {
+  const EXTENSIONS = {
+    actionAdjustments: [{ id: 'halfCost', op: 'multiply', target: 'cost', amount: '0.5' }],
+    recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 2 }],
+    componentRules: [
+      { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add' }] },
+    ],
+    futureKey: { kept: true },
+  };
+
+  it('every write keeps each of them deep-equal, so the whole library survives', async () => {
+    const { section, calls } = harness({ iterative: { ...LIBRARY, ...EXTENSIONS } });
+    await section.addCounter();
+    await section.updateCounter('iron', { label: 'Iron ore' });
+    await section.deleteCounter('heat');
+    await section.duplicateAction('stoke');
+    assert.equal(calls.updates.length, 4);
+    for (const [, patch] of calls.updates) {
+      for (const [key, value] of Object.entries(EXTENSIONS)) {
+        assert.deepEqual(patch.iterative[key], value, key);
+      }
+    }
+  });
+});
+
 describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.

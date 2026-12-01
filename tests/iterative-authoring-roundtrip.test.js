@@ -20,6 +20,11 @@ const { emptyCopyOptions } = await import('./helpers/worldEntityIndex.js');
  */
 function iterativeKeys({ system, recipes }) {
   const producedWhen = (groups) => (groups ?? []).map((group) => group.producedWhen);
+  const startRules = (sets) =>
+    (sets ?? [])
+      .flatMap((set) => set.ingredientGroups ?? [])
+      .flatMap((group) => group.options ?? [])
+      .map((option) => option.startingCounterRules);
   return {
     system: system.iterative,
     recipes: recipes
@@ -27,6 +32,7 @@ function iterativeKeys({ system, recipes }) {
       .map((recipe) => ({
         iterative: recipe.iterative,
         producedWhen: producedWhen(recipe.resultGroups),
+        startRules: startRules(recipe.ingredientSets),
         steps: (recipe.steps ?? []).map((step) => ({
           iterative: step.iterative,
           producedWhen: producedWhen(step.resultGroups),
@@ -60,6 +66,18 @@ describe('keep-mode round trip of an iterative system', () => {
     assert.equal(authored.system.actions.length, 2);
     assert.equal(authored.system.sessionSupply.mode, 'both', 'a session supply policy');
     assert.equal(restOf(authored).label, 'Quench', 'one rested step');
+    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+      assert.equal(authored.system[key].length, 1, key);
+    }
+    assert.ok(authored.system.actions[1].prerequisiteIds.length > 0, 'an action prerequisite');
+    const [blade, shield] = authored.recipes;
+    assert.ok(blade.iterative.prerequisiteIds.length > 0, 'a recipe prerequisite');
+    assert.equal(blade.startRules[0].length, 1, 'an ingredient override');
+    assert.deepEqual(
+      shield.steps.map((entry) => entry.iterative.values.length),
+      [1, 1],
+      'two steps with recipe values'
+    );
   });
 
   it('exports, imports and exports again unchanged', async () => {
@@ -125,7 +143,11 @@ describe('copy mode', () => {
     const keys = iterativeKeys(copy);
     assert.deepEqual(keys.system.sessionSupply, first.system.iterative.sessionSupply);
     assert.deepEqual(restOf(keys), restOf(iterativeKeys(first)), 'no remap touches a rest');
+    assert.equal(keys.system.componentRules[0].componentId, ember, 'the rules moved with it');
+    assert.deepEqual(keys.recipes[0].startRules, iterativeKeys(first).recipes[0].startRules);
+    assert.deepEqual(keys.system.actions[1].prerequisiteIds, ['prereq-strong'], 'world ids kept');
     materialOptions(keys.system)[0].match.componentId = 'ember';
+    keys.system.componentRules[0].componentId = 'ember';
     assert.deepEqual(keys, iterativeKeys(first));
   });
 });
