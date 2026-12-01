@@ -1,12 +1,14 @@
 /**
- * S-1: a result macro read from a run record runs on the elected GM's client only when the live
+ * A result macro read from a run record runs on the elected GM's client only when the live
  * recipe links that same uuid. Each award path that reads a run record is driven end to end with a
- * uuid forged into the actor flags the owning player can write.
+ * uuid forged into the actor flags the owning player can write (`recipes-and-steps � A begun run
+ * keeps its accepted terms, req 6`).
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
+import { resolveAdditionalDiceBudget } from '../src/systems/additionalDice.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { resolveRunRecipe } from '../src/systems/runTerms.js';
 
@@ -121,6 +123,24 @@ test('(a) a versioned execute never runs a macro forged into the accepted terms'
   assert.doesNotMatch(warnings[0], /__trustRan/, 'the notification never quotes a macro body');
 });
 
+test('(a) a forged label or recipe name reaches the console only, never a GM notification', async (t) => {
+  const consoleWarn = t.mock.method(console, 'warn', () => {});
+  const { ran, warnings, executed } = await versionedAward(({ actor }) => {
+    const flag = runsFlag(actor);
+    forge(flag, terms, 'result-0', FORGED);
+    for (const row of runRecords(flag).flatMap((run) => rowsWithId(terms(run), 'result-0'))) {
+      row.label = 'EVIL LABEL';
+    }
+    for (const run of runRecords(flag)) terms(run).recipe.name = 'EVIL RECIPE';
+  });
+  assert.equal(executed.success, true, executed.message);
+  assert.deepEqual(ran, []);
+  assert.equal(warnings.length, 1, JSON.stringify(warnings));
+  assert.match(warnings[0], /Recipe "Recorded tonic": the macro on result "result-0"/);
+  assert.doesNotMatch(warnings[0], /EVIL|Macro\.forged/, 'the toast names live data only');
+  assert.match(consoleWarn.mock.calls.map((call) => call.arguments[0]).join(' '), /EVIL LABEL/);
+});
+
 test('(a) a versioned execute still runs the macro the live recipe links', async () => {
   const { ran, warnings, executed, items } = await versionedAward();
   assert.equal(executed.success, true, executed.message);
@@ -185,7 +205,7 @@ test('(b) an iterative terminal award never runs a macro forged into the accepte
   assert.deepEqual(trust.ran, [], 'the forged macro body never ran');
   assert.deepEqual(marks(world.actor.created), [null]);
   assert.equal(trust.warnings.length, 1, JSON.stringify(trust.warnings));
-  assert.match(trust.warnings[0], /Forged Blade/);
+  assert.match(trust.warnings[0], /result "s0-fine-r"/);
 });
 
 test('(b) an iterative terminal award still runs the linked macro', async () => {
@@ -256,12 +276,12 @@ test('(d) a late pick on an archived run never runs a macro forged into the pend
   const marked = world.actor.items.filter((item) => item.system?.mark);
   assert.equal(marked.length, 0, 'the pick stacked unmarked: no macro wrote to it');
   assert.equal(warnings.length, 1, JSON.stringify(warnings));
-  assert.match(warnings[0], /Forged Blade/);
+  assert.match(warnings[0], /result "gem"/);
 });
 
 test('(d) a late pick on an active run never runs a macro forged into the pending choice', async () => {
   const world = choiceWorld({ steps: 2 });
-  const { ran, settled } = await pickAfter(world, () =>
+  const { ran, warnings, settled } = await pickAfter(world, () =>
     forge(flagOf(world), pending, 'gem', FORGED)
   );
   const active = world.manager.getActiveRun(world.actor, world.runId);
@@ -270,6 +290,7 @@ test('(d) a late pick on an active run never runs a macro forged into the pendin
   assert.deepEqual(ran, []);
   const marked = world.actor.items.filter((item) => item.system?.mark);
   assert.equal(marked.length, 0, 'the pick stacked unmarked: no macro wrote to it');
+  assert.equal(warnings.length, 1, JSON.stringify(warnings));
 });
 
 test('(d) a late pick still runs the macro the live recipe links', async () => {
@@ -354,7 +375,7 @@ test('(f) the dynamic DC macro the live system links still runs', async () => {
   assert.deepEqual(world.warnings, []);
 });
 
-test('(f) forged additional-dice macros never reach the accepted check', () => {
+test('(f) forged additional-dice macros never reach the accepted check', async () => {
   const pair = { source: 'macro', readMacroUuid: FORGED, spendMacroUuid: LINKED };
   const world = acceptedCheckWorld(dynamicCheck(LINKED, pair));
   world.live.craftingCheck.simple.evaluation.pool.additionalDice = {
@@ -366,7 +387,101 @@ test('(f) forged additional-dice macros never reach the accepted check', () => {
   const accepted = system.craftingCheck.simple.evaluation.pool.additionalDice;
   assert.equal(accepted.readMacroUuid, null, 'the forged read macro is dropped');
   assert.equal(accepted.spendMacroUuid, LINKED, 'the linked spend macro is kept');
+  assert.deepEqual(
+    await resolveAdditionalDiceBudget({ additionalDice: accepted, actor: null, user: null }),
+    { ok: false, reason: 'sourceMissing' },
+    'with its read macro gone the budget has no source'
+  );
+  assert.deepEqual(world.ran, [], 'no macro ran to read it');
   assert.equal(world.warnings.length, 1, JSON.stringify(world.warnings));
   world.engine._getRecipeSystem(world.termsRecipe);
   assert.equal(world.warnings.length, 1, 'one terms recipe reports its drop once');
+});
+
+// ---------------------------------------------------------------------------------------------
+// The feature gate and the accepted-check lookup take their system from the live recipe.
+
+/** A live recipe in `cloth` (macros off) linking `LINKED`, and a forged system with them on. */
+function gateWorld({ liveMacros = false, keepRecipe = true } = {}) {
+  const trust = installTrustGlobals();
+  const systems = {
+    cloth: {
+      id: 'cloth',
+      features: { propertyMacros: liveMacros },
+      craftingCheck: dynamicCheck(LINKED),
+    },
+    forged: {
+      id: 'forged',
+      features: { propertyMacros: true },
+      craftingCheck: dynamicCheck(FORGED),
+    },
+  };
+  Object.assign(globalThis, {
+    game: {
+      user: { isGM: true },
+      fabricate: { getCraftingSystemManager: () => ({ getSystem: (id) => systems[id] ?? null }) },
+    },
+  });
+  const live = Recipe.fromJSON({
+    id: 'dye',
+    name: 'Dyed cloth',
+    craftingSystemId: 'cloth',
+    steps: [
+      {
+        id: 'dye',
+        name: 'Dye',
+        resultGroups: [
+          {
+            id: 'g',
+            results: [
+              { id: 'cloth', componentId: 'cloth', quantity: 1, propertyMacroUuid: LINKED },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const forgedJson = { ...live.toJSON(), craftingSystemId: 'forged' };
+  const recipes = { getRecipe: () => (keepRecipe ? live : null) };
+  const run = {
+    recipeId: 'dye',
+    termsSnapshot: { recipe: forgedJson, craftingCheck: dynamicCheck(FORGED) },
+  };
+  const termsRecipe = resolveRunRecipe(run, recipes);
+  assert.equal(termsRecipe.craftingSystemId, 'forged', 'the terms name the forged system');
+  return { ...trust, engine: new CraftingEngine(recipes, null, null), termsRecipe };
+}
+
+const runLinked = (world) =>
+  world.engine._runPropertyMacro(LINKED, world.termsRecipe, null, { id: 'cloth' }, [], []);
+
+test('a forged craftingSystemId cannot turn on a system whose macros the live recipe has off', async () => {
+  const world = gateWorld();
+  assert.equal(await runLinked(world), null);
+  assert.deepEqual(world.ran, [], 'nothing ran under the live system');
+});
+
+test('the live recipe system decides the gate: macros on there run the linked macro', async () => {
+  const world = gateWorld({ liveMacros: true });
+  assert.deepEqual(await runLinked(world), { 'system.mark': 'linked' });
+  assert.deepEqual(world.ran, ['linked']);
+});
+
+test('a deleted live recipe runs no result macro, whatever system the terms name', async () => {
+  const world = gateWorld({ liveMacros: true, keepRecipe: false });
+  assert.equal(await runLinked(world), null);
+  assert.deepEqual(world.ran, []);
+});
+
+test('the accepted check is linked against the live recipe system, not the forged one', async () => {
+  const world = gateWorld({ liveMacros: true });
+  const system = world.engine._getRecipeSystem(world.termsRecipe);
+  assert.equal(
+    system.craftingCheck.simple.macroUuid,
+    null,
+    'the forged system links it, not the live'
+  );
+  assert.equal(world.warnings.length, 1, JSON.stringify(world.warnings));
+  assert.match(world.warnings[0], /Recipe "Dyed cloth": the macro on the crafting check/);
+  assert.doesNotMatch(world.warnings[0], /simple|forged/i, 'the toast names no claimed field');
 });
