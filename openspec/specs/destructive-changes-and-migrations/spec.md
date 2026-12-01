@@ -21,6 +21,7 @@ A change into or out of `iterative` is refused, with nothing written, while the 
 While runs are active, Crafting Settings states the block on each card it refuses and in the warning, and disables Save.
 The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
+Out of `iterative`, `sessionSupply`, every `rest` and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.

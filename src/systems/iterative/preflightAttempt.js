@@ -22,7 +22,7 @@ import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression } from './expression.js';
 
-export const ITERATIVE_STEP_STATE_VERSION = 2;
+export const ITERATIVE_STEP_STATE_VERSION = 3;
 
 /** Every reason an attempt, or the start of a step, can be refused. */
 export const ITERATIVE_ATTEMPT_REFUSALS = Object.freeze({

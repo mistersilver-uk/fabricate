@@ -80,6 +80,9 @@ const RECIPE_RAW_MODULES = [
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  // ... and the Session Supply policy readiness judges, with the flag key it writes under.
+  'src/systems/iterative/sessionSupply.js',
+  'src/config/flags.js',
   // ... which reads the components a material may name through the shared read seam.
   'src/systems/scopedEntityReads.js',
   'src/utils/sourceReferenceUnion.js',
@@ -97,6 +100,7 @@ const RECIPE_RAW_MODULES = [
   'src/systems/iterative/expression.js',
   'src/systems/iterative/iterativeTerms.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/salvageCheckUsability.js',
   'src/models/iterativeStepConfig.js',
   'src/utils/scalars.js',

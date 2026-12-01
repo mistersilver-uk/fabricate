@@ -35,6 +35,7 @@ import {
   unknownEntries,
 } from './expressionReadiness.js';
 import { iterativeTermsSubset } from './iterativeTerms.js';
+import { supplyPolicyOf } from './sessionSupply.js';
 
 /** Headless English per code; the manager localizes by `code`. */
 export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
@@ -63,6 +64,7 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownMaterial: 'A material names a component or currency unit that does not exist.',
   iterativeMaterialCurrencyOff:
     "A material can be paid in currency while this system's currency is turned off.",
+  iterativeSessionSupplyInvalid: 'This system’s session supply settings can’t be read.',
 });
 
 export const ITERATIVE_READINESS_CODES = Object.freeze(Object.keys(ITERATIVE_READINESS_MESSAGES));
@@ -233,6 +235,9 @@ function libraryIssue(system, record, code, entityKind, severity = codeSeverity(
 function libraryIssues(system, context) {
   const { library } = context;
   return [
+    ...(supplyPolicyOf(library).readable
+      ? []
+      : [libraryIssue(system, null, 'iterativeSessionSupplyInvalid', 'system')]),
     ...arrayOrEmpty(library.counters).flatMap((counter) =>
       uniqueCodes(counterCodes(counter)).map((code) =>
         libraryIssue(system, counter, code, 'counter')
@@ -497,10 +502,16 @@ function recipeAllowsAction(recipe) {
   return (actionId) => named.has(actionId);
 }
 
+/** The system-wide codes that refuse every new start, whatever the recipe. */
+const SYSTEM_START_BLOCKERS = new Set([
+  'iterativeVersionUnsupported',
+  'iterativeSessionSupplyInvalid',
+]);
+
 /**
  * The critical issues that refuse a new start of `recipe`: its own recipe-scoped ones, those on an
  * action one of its steps allows or on a counter its Counter Instances use or the terms subset
- * of `system` carries, and `iterativeVersionUnsupported`.
+ * of `system` carries, and the system-wide {@link SYSTEM_START_BLOCKERS}.
  */
 export function iterativeStartBlockers(issues, recipe, system = null) {
   const allows = recipeAllowsAction(recipe);
@@ -510,7 +521,7 @@ export function iterativeStartBlockers(issues, recipe, system = null) {
   ]);
   return arrayOrEmpty(issues).filter((issue) => {
     if (issue?.severity !== 'critical') return false;
-    if (issue.code === 'iterativeVersionUnsupported') return true;
+    if (SYSTEM_START_BLOCKERS.has(issue.code)) return true;
     if (issue.entityKind === 'recipe') return issue.entityId === recipe?.id;
     if (issue.entityKind === 'counter') return carried.has(issue.entityId);
     return issue.entityKind === 'action' && allows(issue.entityId);

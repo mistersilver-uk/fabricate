@@ -42,7 +42,7 @@ const plainAction = (id, extra = {}) => ({
  */
 export function forgeLibrary() {
   return {
-    version: 2,
+    version: 3,
     counters: [
       { id: 'heat', label: 'Heat', limit: 'none' },
       { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },

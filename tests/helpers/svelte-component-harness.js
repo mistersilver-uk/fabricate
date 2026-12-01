@@ -456,6 +456,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeSessionSupply.js',
   'src/ui/presenters/iterative/iterativeMaterials.js',
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
@@ -621,6 +622,7 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/iterative/iterativeStepState.js',
   'src/systems/iterative/preflightAttempt.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeSessionSupply.js',
 ]);
 
 export const CRAFTING_APP_RAW_MODULES = Object.freeze([

@@ -1255,6 +1255,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
     It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
   - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names a tier the routed crafting check does not define.
   - `iterativeVersionUnsupported`: the library's `version` is above the build's, reported alone because the block cannot be read, with `entityKind: 'system'` and `entityId: null`.
+  - `iterativeSessionSupplyInvalid`: a `sessionSupply` kept as authored (`data-models` CraftingSystem 37), with `entityKind: 'system'` and `entityId: null`.
+    It refuses every new start of the system's recipes.
 - `counterRuleFault`, `iterativeEntryFault` and `producedWhenLineFault` judge every rule and entry, for the normalizers and the readiness codes alike.
 - Expression codes judge every cost and effect amount and every start formula by the analysis the resolver's evaluator shares, so readiness and resolution agree on what parses.
   - `iterativeInvalidExpression`: a library cost or effect amount fails its profile, as a syntax fault, a die or `@check` in a cost, an unknown function, a forbidden root, a dice count past 1000, or a reserved root in braces or with extra segments.
@@ -1266,7 +1268,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A library warning has no `blocks`, and the other new codes follow their kind's severity and blocking above.
 - `iterativeNoCounters` and `iterativeNoSuccessRule` form the derived "Needs iterative setup" tier (`needsIterativeSetup`), and no setup marker is persisted.
 - Each code carries headless English from `ITERATIVE_READINESS_MESSAGES`, so no `message` equals its code.
-- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, or while its system's iterative library version is unsupported.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
+  An active workpiece keeps its free actions while the policy is unreadable.
   `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.
   The refusal is `{ success: false, reason: 'iterative-not-ready', detail: { code, message } }` from the first blocker, with no top-level `message`, so the localized reason sentence shows.
 - Recipe activation (enabling, bulk enabling and a strict create through `validateRecipeForActivation`) refuses an `iterative` recipe while it has a recipe-scoped issue with `blocks: 'enable'`, adding one `iterativeNotReady` activation issue whose `count` is their number; a library issue never blocks activation.

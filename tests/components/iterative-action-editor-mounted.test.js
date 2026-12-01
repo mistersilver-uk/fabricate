@@ -239,6 +239,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeFinalStepProducesNothing',
       'iterativeVersionUnsupported',
       'iterativeExpressionBoundUnset',
+      'iterativeSessionSupplyInvalid',
     ];
     assert.deepEqual(
       new Set([...Object.keys(CODES), ...Object.keys(MATERIAL_CODES), ...recipeOrSystem]),
@@ -755,7 +756,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
   });
 
   it('is read-only, drawing only its Notice, when the library is newer than this build', async () => {
-    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 3 } });
+    const { calls } = await openEditor(null, { library: { ...LIBRARY, version: 4 } });
     assert.ok(Boolean($('[data-iterative-unsupported-notice]')));
     assert.equal($$('[data-iterative-section]').length, 0);
     assert.equal(calls.updates.length, 0);

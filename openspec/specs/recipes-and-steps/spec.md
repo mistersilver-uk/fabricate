@@ -251,7 +251,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
   Run start starts the first step, and the begin operation starts each later step.
 - Starting an iterative step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes its Iterative Step State in that commit.
 - Counter Instance start formulas resolve against live actor roll data before anything is consumed, and a formula that cannot resolve refuses the start with nothing spent.
-- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, or while its system's iterative library version is unsupported.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
 - A timed step arms its gate in the start commit, and the run and the step stay `waitingTime` until the first Iterative Attempt after maturity sets both to `inProgress`.
 - Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.

@@ -43,6 +43,8 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
   iterativeUnknownMaterial: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownMaterial',
   iterativeMaterialCurrencyOff:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeMaterialCurrencyOff',
+  iterativeSessionSupplyInvalid:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeSessionSupplyInvalid',
 });
 
 /** The codes whose sentence names the issue's counter (`{counter}`) or action (`{action}`), by `SystemOverview` lang key. */

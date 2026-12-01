@@ -3151,6 +3151,7 @@
           "IssueIterativeStartOutOfBounds": "A counter starts outside its minimum or maximum.",
           "IssueIterativeUnknownMaterial": "A material names a component or currency unit that does not exist.",
           "IssueIterativeMaterialCurrencyOff": "A material can be paid in currency while this system's currency is turned off.",
+          "IssueIterativeSessionSupplyInvalid": "This system’s session supply settings can’t be read.",
           "IssueIterativeUnknownCounterNamed": "{counter} is not a counter this recipe can use.",
           "IssueIterativeInvalidNumberNamed": "{counter} has a start, start formula, bound or target that cannot be read.",
           "IssueIterativeBoundsInvertedNamed": "The minimum of {counter} is above its maximum.",

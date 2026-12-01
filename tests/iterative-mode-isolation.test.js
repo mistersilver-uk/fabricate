@@ -33,6 +33,7 @@ const LIBRARY = {
     { id: 'cold', label: 'Cold', limit: 'sideways' },
   ],
   actions: [{ id: 'stoke', label: '  ', check: 'never' }],
+  sessionSupply: { mode: 'time', every: 0 },
 };
 
 /** Two ingredient sets, an unrollable amount and no Counter Instance. */
@@ -117,6 +118,7 @@ describe('the system report carries every iterative issue in full', () => {
     assert.deepEqual(
       library.map((issue) => [issue.entityId, issue.entityName, issue.code]),
       [
+        [null, 'Forge', 'iterativeSessionSupplyInvalid'],
         ['cold', 'Cold', 'iterativeInvalidEntry'],
         ['stoke', 'stoke', 'iterativeInvalidEntry'],
       ]
@@ -135,7 +137,9 @@ describe('iterative issues never hide the system or a recipe', () => {
   });
 
   it('raises nothing for inert iterative data in a simple system', () => {
-    const withData = codesOf(report(systemIn('simple', LIBRARY)).issues);
+    const inert = systemIn('simple', LIBRARY);
+    assert.deepEqual(inert.iterative.sessionSupply, LIBRARY.sessionSupply, 'the policy is kept');
+    const withData = codesOf(report(inert).issues);
     assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
     assert.ok(withData.every((code) => !ITERATIVE_CODE.test(code)));
   });

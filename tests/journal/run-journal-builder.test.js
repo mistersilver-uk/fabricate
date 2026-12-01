@@ -4444,8 +4444,8 @@ test('3011: takeAction holds only on a mutable, current, unpaused, matured and s
     paused: { mutate: (run) => (run.pauseState = { pausedAt: 1, remainingSeconds: 60 }) },
     immature: { state: 'iterative-waiting' },
     'unsupported lifecycle': { state: 'iterative-unsupported' },
-    'unsupported state': { mutate: (run) => (run.steps[0].iterative.version = 3) },
-    'unsupported library': { mutate: (run) => (run.termsSnapshot.iterative.version = 3) },
+    'unsupported state': { mutate: (run) => (run.steps[0].iterative.version = 4) },
+    'unsupported library': { mutate: (run) => (run.termsSnapshot.iterative.version = 4) },
     ended: { mutate: (run) => (run.steps[0].iterative.terminal = { kind: 'failure', attempt: 3, resultGroupId: null }) },
     'not owned': { actor: { ...WORKPIECE_ACTOR, isOwner: false } },
     'authority unavailable': { authority: { available: false, reason: 'authorityUnavailable' } },
@@ -4500,7 +4500,7 @@ test('3011: a begun step reports no stage blocker, while a boundary reports the 
   assert.equal(begun.actions.takeAction, true, 'the authority, not the projection, refuses a lost Tool');
   assert.equal(begun.actions.disabledReason, null, 'a started step reports no stage blocker');
   const unsupported = iterativeModel('iterative-starting', {
-    mutate: (run) => (run.steps[0].iterative.version = 3),
+    mutate: (run) => (run.steps[0].iterative.version = 4),
   });
   assert.deepEqual(
     [unsupported.actions.beginStep, unsupported.actions.disabledReason],

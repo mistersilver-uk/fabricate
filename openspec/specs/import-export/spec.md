@@ -489,6 +489,8 @@ After ANY import, every membership record the import wrote MUST name the DESTINA
 
 A keep-mode `export → import → export` of an `iterative` system MUST be equivalent modulo the volatile fields and the `enabled` flag of a recipe imported disabled for `iterativeNotReady`.
 Each iterative key on both exports MUST equal its authored value, and re-normalizing the second export through `_normalizeSystem` and `Recipe.fromJSON().toJSON()` MUST change none of them.
+`sessionSupply` and each step's `rest` round-trip in keep and copy mode, and no remap rewrites them; actors' Session Supply flags are not part of a system export.
+A copy-mode import mints a new system id, so its characters start from the policy's `start`.
 
 `Component.complications` MUST round-trip under keep mode in full, macro uuids included, and an ABSENT `complications` MUST stay absent — absence and an empty list are the same state by `data-models/spec.md` § Component requirement 20, so a round trip that materialized an empty array would be inventing a key the normalizer refuses to write.
 

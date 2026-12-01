@@ -185,13 +185,16 @@ const FIRES = {
   iterativeUnknownCheckOutcome: ({ library }) => {
     library.actions[0].effects[0].when.checkOutcomeIds = ['crit'];
   },
-  iterativeVersionUnsupported: () => ({ iterative: { version: 3, counters: 'opaque' } }),
+  iterativeVersionUnsupported: () => ({ iterative: { version: 4, counters: 'opaque' } }),
   iterativeUnknownMaterial: ({ library }) => {
     library.actions[0].materials = [material(componentOption('ghost'))];
     return { components: [{ id: 'coal' }] };
   },
   iterativeMaterialCurrencyOff: ({ library }) => {
     library.actions[0].materials = [material(currencyOption('gp'))];
+  },
+  iterativeSessionSupplyInvalid: ({ library }) => {
+    library.sessionSupply = { mode: 'time', every: 0 };
   },
 };
 
@@ -484,11 +487,33 @@ describe('iterativeStartBlockers', () => {
   });
 
   it('answers iterativeVersionUnsupported for every recipe', () => {
-    const sys = { ...system(), iterative: { version: 3 } };
+    const sys = { ...system(), iterative: { version: 4 } };
     const issues = evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))]);
     assert.deepEqual(iterativeStartBlockers(issues, clone(RECIPE)).map(tag), [
       'iterativeVersionUnsupported@system:null',
     ]);
+  });
+
+  it('answers an unreadable session supply policy for every recipe, as a critical system issue', () => {
+    const library = { ...clone(LIBRARY), sessionSupply: { mode: 'time', unit: 'weeks' } };
+    const recipes = [new Recipe(clone(RECIPE)), new Recipe({ ...clone(RECIPE), id: 'r-other' })];
+    const issues = evaluateIterativeReadiness(system({ library }), recipes);
+    assert.deepEqual(issues.map(tag), ['iterativeSessionSupplyInvalid@system:null']);
+    assert.equal(issues[0].severity, 'critical');
+    assert.equal(issues[0].blocks, undefined, 'a library issue never blocks activation');
+    for (const recipe of recipes) {
+      assert.deepEqual(iterativeStartBlockers(issues, recipe).map(tag), [
+        'iterativeSessionSupplyInvalid@system:null',
+      ]);
+    }
+  });
+
+  it('raises nothing for an absent or readable policy', () => {
+    for (const sessionSupply of [undefined, { mode: 'both', every: 2, unit: 'days' }]) {
+      const library = { ...clone(LIBRARY), sessionSupply };
+      const issues = evaluateIterativeReadiness(system({ library }), [new Recipe(clone(RECIPE))]);
+      assert.deepEqual(issues.map(tag), []);
+    }
   });
 });
 
