@@ -43,7 +43,7 @@ function host() {
 }
 
 /** The step card over `raw`, writing each emitted config back as its caller does. */
-async function mountStep(raw) {
+async function mountStep(raw, extra = {}) {
   const live = new SvelteMap([['config', raw]]);
   const writes = [];
   mounted = mount(StepConfig, {
@@ -54,6 +54,7 @@ async function mountStep(raw) {
       },
       instances: [],
       iterative: ITERATIVE,
+      ...extra,
       onChange: (next) => {
         writes.push(structuredClone(next));
         live.set('config', next);
@@ -110,12 +111,23 @@ describe('a step’s rest after its goal is met', () => {
     );
   });
 
+  it('names a multi-step card’s group by its step, and a single step’s by the heading alone', async () => {
+    await mountStep({}, { multi: true, stepNumber: 2 });
+    assert.equal(rest().getAttribute('aria-label'), 'Step 2 rest after the goal is met');
+  });
+
   it('reads No rest at zero, and disables Called and What happens', async () => {
     await mountStep({});
     assert.equal(rest().hasAttribute('data-has-rest'), false);
     assert.equal(pill(), 'No rest');
     assert.equal(called().disabled, true, 'Called is off at zero');
     assert.equal(happens().disabled, true, 'What happens is off at zero');
+    for (const field of [
+      $('[data-iterative-rest-label]'),
+      $('[data-iterative-rest-description]'),
+    ]) {
+      assert.ok(field.classList.contains('is-disabled'), 'both words fields read as off at zero');
+    }
     assert.ok(!$('[data-iterative-rest-unnamed]'), 'no rest is not an unnamed one');
     assert.equal(rest().querySelectorAll('.manager-iterative-fault').length, 0);
   });
@@ -131,6 +143,8 @@ describe('a step’s rest after its goal is met', () => {
     assert.equal(pill(), '1 day');
     assert.equal(called().disabled, false);
     assert.equal(happens().disabled, false);
+    assert.equal($('[data-iterative-rest-label]').classList.contains('is-disabled'), false);
+    assert.equal($('[data-iterative-rest-description]').classList.contains('is-disabled'), false);
 
     await change(called(), 'Tempering');
     assert.equal(writes.at(-1).rest.label, 'Tempering', 'the name is kept as authored');
@@ -161,6 +175,34 @@ describe('a step’s rest after its goal is met', () => {
     assert.equal(rest().hasAttribute('data-iterative-rest-unnamed'), false);
     assert.equal(rest().querySelectorAll('.manager-iterative-fault').length, 0);
     assert.equal(called().hasAttribute('aria-describedby'), false);
+  });
+
+  it('still warns when the name is only blanks, because the card reads the config as saved', async () => {
+    await mountStep({ rest: { time: { hours: 6 }, label: '', description: '' } });
+    await change(called(), '   ');
+    assert.ok(rest().hasAttribute('data-iterative-rest-unnamed'), 'blanks are not a name');
+    assert.equal(rest().querySelectorAll('.manager-iterative-fault').length, 1);
+  });
+
+  it('keeps the name when only what happens is edited, and the reverse', async () => {
+    const writes = await mountStep({ rest: { ...TEMPERING, description: '' } });
+    await change(happens(), 'Left to cool.');
+    assert.deepEqual(writes.at(-1).rest, { ...TEMPERING, description: 'Left to cool.' });
+    await change(called(), 'Cooling');
+    assert.deepEqual(writes.at(-1).rest, {
+      ...TEMPERING,
+      label: 'Cooling',
+      description: 'Left to cool.',
+    });
+    assert.equal(writes.length, 2, 'one write per committed field');
+  });
+
+  it('reads a rest of one unit from a config carrying a non-zero time and no words', async () => {
+    await mountStep({ rest: { time: { minutes: 1 }, label: '', description: '' } });
+    assert.equal(pill(), '1 min');
+    assert.equal(called().disabled, false);
+    assert.equal(happens().disabled, false);
+    assert.ok(rest().hasAttribute('data-iterative-rest-unnamed'));
   });
 
   it('turns every rest control off while the card is disabled', async () => {
@@ -197,6 +239,13 @@ describe('the duration steppers’ empty label', () => {
 
   it('reads Instant for an all-zero duration with no emptyLabel', async () => {
     assert.equal(await mountSteppers({ timeRequirement: { ...ZERO } }), 'Instant');
+  });
+
+  it('reads the caller’s emptyLabel for an all-zero duration object too', async () => {
+    assert.equal(
+      await mountSteppers({ timeRequirement: { ...ZERO }, emptyLabel: 'No rest' }),
+      'No rest'
+    );
   });
 
   it('reads the caller’s emptyLabel only while there is no duration', async () => {
