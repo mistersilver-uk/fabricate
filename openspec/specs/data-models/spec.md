@@ -4921,6 +4921,12 @@ A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-st
   `speaker`, `actor` and `token` are therefore supplied explicitly on the scope, resolved GM-side from the addressing; a complication macro that needs the acting player's own client, such as any UI prompt, cannot work.
   The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the other macro surfaces rest on, which is false of a GM client.
 
+#### A macro read from a run record runs only when live world data links it
+
+A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, with no check of the Macro's `type`: an unresolvable uuid, or a body that throws, logs an error and raises a `Property macro failed` notification, and the item is still created without the macro's changes.
+When the result was read from a run record — a begun run's `termsSnapshot` or a pending award choice's member snapshot — the uuid MUST also be linked by the live recipe, as `recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 6 states; otherwise it is skipped before resolution.
+Essence property macros and salvage results read their uuids from the live crafting system and are not affected.
+
 ### Success Macro Contract (Removed in 1.8.0)
 
 The step-level success macro has been removed.

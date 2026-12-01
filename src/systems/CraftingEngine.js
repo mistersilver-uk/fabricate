@@ -134,6 +134,7 @@ import {
   stageAwardHistory,
   versionedAwardEffects,
 } from './resultKindAward.js';
+import { resultMacroRuns } from './resultMacroTrust.js';
 import {
   resolveRolledAmount,
   rolledAwardRecord,
@@ -6010,14 +6011,12 @@ export class CraftingEngine {
     resolveComponent = findMatchingComponent
   ) {
     if (!macroUuid) return null;
-
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
     const craftingSystem = recipe?.craftingSystemId
       ? systemManager?.getSystem(recipe.craftingSystemId)
       : null;
-    const features = craftingSystem?.features || {};
-    const enabled = features.propertyMacros === true;
-    if (!enabled) return null;
+    const gate = { system: craftingSystem, recipe, result, recipes: this.recipeManager };
+    if (!resultMacroRuns(macroUuid, gate)) return null;
 
     const essenceContext = this._buildEssenceContext(
       consumedItems,

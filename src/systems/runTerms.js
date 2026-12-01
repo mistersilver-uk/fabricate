@@ -8,6 +8,7 @@ import { Recipe } from '../models/Recipe.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../utils/scalars.js';
 
 import { iterativeTermsEntry } from './iterative/iterativeTerms.js';
+import { dropUnlinkedCheckMacros, markRunRecord } from './resultMacroTrust.js';
 
 /** An own enumerable key, so every step view spread from a terms recipe carries it too. */
 const ACCEPTED_CRAFTING_CHECK = Symbol('fabricate.acceptedCraftingCheck');
@@ -22,19 +23,27 @@ export function snapshotRunTerms(recipe, system) {
   };
 }
 
-/** The recipe a begun run resolves against: its accepted terms, else the live recipe. */
+/**
+ * The recipe a begun run resolves against: its accepted terms, marked as a run record so its result
+ * macros run only when the live recipe links them (`resultMacroTrust.js`), else the live recipe.
+ */
 export function resolveRunRecipe(run, recipeManager) {
   const terms = run?.termsSnapshot;
   if (!terms?.recipe) return recipeManager?.getRecipe?.(run?.recipeId) ?? null;
   const recipe = Recipe.fromJSON(cloneJson(terms.recipe));
   recipe[ACCEPTED_CRAFTING_CHECK] = cloneJson(terms.craftingCheck ?? null);
-  return recipe;
+  return markRunRecord(recipe);
 }
 
-/** The live system, with a terms recipe's accepted crafting check in place of its own. */
+/**
+ * The live system, with a terms recipe's accepted crafting check in place of its own, less any
+ * macro uuid the live check does not link.
+ */
 export function withAcceptedCraftingCheck(system, recipe) {
   if (!system || !recipe || !Object.hasOwn(recipe, ACCEPTED_CRAFTING_CHECK)) return system;
-  return { ...system, craftingCheck: cloneJson(recipe[ACCEPTED_CRAFTING_CHECK]) };
+  const accepted = recipe[ACCEPTED_CRAFTING_CHECK];
+  dropUnlinkedCheckMacros(accepted, system.craftingCheck, recipe);
+  return { ...system, craftingCheck: cloneJson(accepted) };
 }
 
 /** Every recipe id an active run of these actors resolves against, so an import prune spares it. */
