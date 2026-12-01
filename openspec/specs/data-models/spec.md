@@ -444,7 +444,7 @@ CraftingSystem = {
   // The iterative library (requirement 37). Absent unless authored, and kept, inert, under
   // every other mode.
   iterative?: {
-    version: 3,
+    version: 4,
     counters: [{ id, label, description?, limit: "none" | "perRecipe" | "global", min?, max? }],
     actions: [{
       id, label, description?, icon?, categories: string[], usesSession: boolean,
@@ -455,12 +455,24 @@ CraftingSystem = {
                   target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
       materials?: [{ id, options: [{ id, quantity,
                      match: { type: "component", componentId } | { type: "currency", unit, amount } }] }],
+      prerequisiteIds?: string[], // world Character Prerequisite ids
     }],
     // The Session Supply policy, emitted only when authored; absent reads as mode "none".
     sessionSupply?: { mode: "none" | "time" | "gm" | "both", start: number, every: number,
                       unit: "hours" | "days", bankLimited: boolean, bankLimit: number },
+    // Action Adjustments (GM label "Modifiers"), emitted only when non-empty.
+    actionAdjustments?: [{ id, name, op: "add" | "subtract" | "multiply",
+      target: "cost" | "increase" | "reduction", counterId: string | null, // null: every counter
+      from: { kind: "all" } | { kind: "category", category } | { kind: "action", actionId },
+      amount: string, when: { combine: "all" | "any", rules: CounterRule[] } }],
+    // Recipe Values, read as @recipe.<id>, emitted only when non-empty.
+    recipeValues?: [{ id, label, description?, defaultValue: number | null }],
+    // Each component's Starting Counter Rules, emitted only when non-empty.
+    componentRules?: [{ componentId, rules: StartRule[] }],
   },
 }
+
+StartRule = { id, counterId, op: "add" | "subtract", amount: string, per: "unit" | "once", cap?: number }
 
 CounterRule =
   | { source: "counter", counterId, op: ">=" | "<=" | ">" | "<" | "=", value: number }
@@ -788,9 +800,11 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
-    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials? }`.
+    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds? }`.
+    - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
+      A present `prerequisiteIds` that is not an array is kept as authored and raises `iterativeInvalidEntry`.
     - A cost is `{ id, counterId, amount, needsEnough }`.
     - An effect is `{ id, name?, description?, when, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`.
     - A material is `{ id, options }`, used up once per Iterative Attempt by any one of its options, and `materials` is emitted only when non-empty.
@@ -800,8 +814,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - `description`, `icon` and `name` are trimmed strings emitted only when non-empty, and `categories` holds unique trimmed strings.
     - `amount` is a trimmed string, and a finite number becomes its string.
     - An absent, `null` or non-object `iterative` normalizes to absent, so a system that never authored it persists no `iterative` key.
-    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`3`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
+    - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`4`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
       A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
+      A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
     - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
@@ -829,6 +844,13 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       The defaults are `mode: 'none'`, `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
       A non-object `sessionSupply`, or one with a present field outside its range (`mode` not `none`, `time`, `gm` or `both`; `start` not a non-negative integer; `every` or `bankLimit` not a positive integer; `unit` not `hours` or `days`; `bankLimited` not a boolean), is kept whole as authored and raises `iterativeSessionSupplyInvalid`.
     - Iterative data is kept, inert, in a system of any other mode.
+    - An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }`: `name` is a trimmed string, `counterId` `null` (every counter) or a counter id, `from` defaults to `{ kind: 'all' }`, and `when` to `{ combine: 'all', rules: [] }`.
+      An adjustment with a missing, malformed or repeated id is dropped (the first wins).
+      An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
+    - A Recipe Value is `{ id, label, description?, defaultValue }`, unique by id, with `defaultValue` read as a number and an unreadable one written `null`.
+    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first naming it wins), and an entry with no rule is dropped.
+      A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap? }`, unique by id within its list.
+      `cap` and `per` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, and `cap` is dropped unless `per` is `unit` and it is a positive number.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
@@ -1742,6 +1764,7 @@ Recipe = {
   iterative?: {
     counters: [{ counterId, start: number, startFormula?: string, min?, max?, target?, visible: boolean }],
     step?: StepIterative, // a recipe with no explicit steps only
+    prerequisiteIds?: string[], // world Character Prerequisite ids gating the start of step 1
   },
 }
 
@@ -1753,6 +1776,8 @@ StepIterative = {
   failure: CounterRule[], // OR
   // The Post-goal Rest, emitted only when its units sum above zero.
   rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
+  // This step's Recipe Values, emitted only when non-empty.
+  values?: [{ recipeValueId: string, value: number | null }],
 }
 ```
 
@@ -1852,7 +1877,8 @@ StepIterative = {
     A result group emits `checkOutcomeIds` only when it names at least one routed outcome tier, at recipe level and step level alike, through the one serializer both emitters share; `_normalizeResultGroups` rebuilds `[]` from absence and the only two arbiters that read it — `ResolutionModeService`'s routed-group filters — treat an omitted key and `[]` identically.
     The nested ingredient rows are recorded under § IngredientSet, § IngredientGroup and § Ingredient, whose omissions are far larger than the recipe's own: on the corpus this rule was measured against, everything removable is 36.89% of a simple serialized corpus and 58.79% of a rich one, and the whole `ingredientSets` subtree is 54.66% / 93.68% of it.
 
-19. `Recipe.iterative`, when present, is `{ counters: CounterInstance[], step?: StepIterative }`.
+19. `Recipe.iterative`, when present, is `{ counters: CounterInstance[], step?: StepIterative, prerequisiteIds? }`.
+    - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids (`caps.learn.prerequisiteIds`), following CraftingSystem requirement 37's rules for an action's, and is emitted only when non-empty, so a recipe without it is byte-identical.
     - A Counter Instance is `{ counterId, start, startFormula?, min?, max?, target?, visible }`, unique by `counterId`, with `start` defaulting to `0` and `visible` to `true`.
     - A Counter Instance with a missing, malformed or repeated `counterId` is dropped (the first wins).
     - When present, `startFormula` replaces `start`, which is kept so switching back to a fixed start restores it.
@@ -2046,6 +2072,7 @@ Step = {
    A `rest` is coerced rather than kept as authored, because a malformed one can only lose a wait: a unit whose `Number()` is not a positive finite number reads `0`, a fractional one is truncated, and a non-object `rest`, or one whose units sum to zero, emits no key.
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
+   `values?: [{ recipeValueId, value }]` overrides Recipe Values for this step, one row per Recipe Value id (the first wins), with `value` read as a number and an unreadable one written `null`; it is emitted only when non-empty, on `Step.iterative` and `Recipe.iterative.step` alike.
 
 ## IngredientSet
 
@@ -2131,6 +2158,8 @@ Represent one consumable ingredient requirement.
 Ingredient = {
   quantity: number,
   extractEffects: boolean,
+  // A component option's override of its component's Starting Counter Rules; absent unless authored.
+  startingCounterRules?: StartRule[],
 
   match: {
     type: "component" | "tags" | "currency" | "essence",
@@ -2180,6 +2209,9 @@ Ingredient = {
    `extractEffects` and `effectFilter` have NO readers at all — the ingredient-level effect-extraction path was removed — and are worth 7.00% of a simple corpus between them.
    `componentId` is a canonical field omitted when `null`, which does not weaken the canonical-write policy: the top-level field is DERIVED by the constructor from `match` (`match.type === 'component' ? match.componentId : null`), the canonical component reference is `match.componentId` and is always emitted, and `null` means "this option is not a component match" — which absence says identically to every reader, each of which coerces through `componentId || systemItemId`.
    The omission set is a hand-maintained mirror of the constructor, guarded mechanically by `tests/ingredient-serialization-payload.test.js`.
+10. A component option may hold `startingCounterRules`, which replaces its component's Starting Counter Rules (CraftingSystem requirement 37) for this recipe; any other option, and any entry of `alternatives[]`, holds none, so the key is dropped there.
+    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is dropped.
+    It needs no copy-mode remap, because the option's own `match.componentId` names the component.
 
 ### Currency-Alternative Spend (Craft-Time)
 
@@ -3629,7 +3661,9 @@ CraftingRun = {
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
-   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions }`, the library subset the recipe's steps can reach.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites? }`, the library subset the recipe's steps can reach.
+   `actionAdjustments` holds those whose `from` can match a reachable action, plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
+   An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
    It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
    Its `actions` are the union of the actions each step allows, where a step allowing `all` reaches every action, and its `counters` are those a Counter Instance or a reachable action names, in library order.
    It is absent for every other system, and it is removed at archive with the rest of the snapshot.
@@ -3873,7 +3907,8 @@ IterativeStepState = {
   counters: Array<{ counterId: string, value: number }>,
   attemptCount: number,
   sessionCount: number,
-  startedWith: Array<{ counterId, value, formulaValue: number | null, rolls: number[], clamped: boolean }>,
+  startedWith: Array<{ counterId, value, formulaValue: number | null, rolls: number[], clamped: boolean,
+                       contributions?: StartContribution[] }>,
   log: AttemptEntry[],
   compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[],
                       used: MaterialTotal[] },
@@ -3896,6 +3931,8 @@ AttemptEntry = {
 }
 
 CounterTotal = { counterId: string, total: number }
+StartContribution = { componentId: string, ruleId: string, source: 'component' | 'recipe', units: number,
+                      delta: number, rolls: number[] }
 UsedMatch = { type: 'component', componentId: string } | { type: 'currency', unit: string }
 MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total: number }
 ```
@@ -3906,6 +3943,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    A later step starts with the previous step's final values verbatim, and `attemptCount` and `sessionCount` start at 0 on every step.
 3. `startedWith` holds one row per Counter Instance.
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
+   `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
 4. An `AttemptEntry` holds ids and numbers only.
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
@@ -3920,8 +3958,8 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
-    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`3`).
-    A version-2 step state reads as version 3 with `rest: null`.
+    A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
+    A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence
