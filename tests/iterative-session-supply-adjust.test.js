@@ -164,6 +164,34 @@ describe('a GM adjustment', () => {
     );
     assert.equal(supplyOf(first).available, 3);
     assert.equal(supplyOf(last).available, 3);
+    assert.notEqual(answer.retry.requestId, answer.requestId);
+    assert.deepEqual(answer.retry.adjustments, [{ actorId: broken.id, delta: 1 }]);
+  });
+
+  it('answers a removal that changes nothing as applied, with no write', async () => {
+    const smith = supplyActor('Smith', { available: 0, accruedThrough: 1000 });
+    const world = adjustWorld({ actors: [smith] });
+    const answer = await browser(world, 'gm').submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: smith.id, delta: -1 }],
+    });
+    assert.deepEqual(answer.results, [{ actorId: smith.id, success: true, available: 0 }]);
+    assert.equal(answer.retry, null, 'no Retry can clear a row that is already right');
+    assert.deepEqual(smith.updates, [], 'Foundry would resolve undefined for an empty diff');
+  });
+
+  it('writes a first removal, then answers a repeat of it as applied without a write', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    const service = browser(world, 'gm');
+    const request = { systemId: 'forge', adjustments: [{ actorId: smith.id, delta: -5 }] };
+    const first = await service.submit(request);
+    const second = await service.submit(request);
+    for (const answer of [first, second]) {
+      assert.deepEqual(answer.results, [{ actorId: smith.id, success: true, available: 0 }]);
+    }
+    assert.equal(smith.updates.length, 1, 'the first write made the key; the repeat changed none');
+    assert.deepEqual(supplyOf(smith), { available: 0, accruedThrough: 1000 });
   });
 
   it('refuses outside gm and both, and a delta that is not a whole number up to 999', async () => {
@@ -186,6 +214,45 @@ describe('a GM adjustment', () => {
       ['session-grant-invalid', 'session-grant-invalid', 'session-grant-invalid']
     );
     assert.equal(supplyOf(smith), undefined);
+  });
+});
+
+describe('a request id', () => {
+  it('refuses an id that is not one flag-key segment of up to 64 characters', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    const service = browser(world, 'gm');
+    for (const requestId of ['a.b', '-=x', 'a b', '', 'x'.repeat(65)]) {
+      const answer = await service.submit({
+        systemId: 'forge',
+        requestId,
+        adjustments: [{ actorId: smith.id, delta: 1 }],
+      });
+      assert.deepEqual(answer, { success: false, reason: 'invalid-command' }, requestId);
+    }
+    assert.equal(world.applied, 0);
+    const accepted = await service.submit({
+      systemId: 'forge',
+      requestId: `${'x'.repeat(63)}-`,
+      adjustments: [{ actorId: smith.id, delta: 1 }],
+    });
+    assert.equal(accepted.success, true, 'a 64-character id of letters, digits, _ and - is kept');
+  });
+
+  it('refuses a relayed id that is not one flag-key segment', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    const reply = await browser(world, 'gm').handleSocketMessage(
+      {
+        kind: SESSION_ADJUST_SOCKET_KIND.REQUEST,
+        systemId: 'forge',
+        requestId: 'grant.1',
+        sessionId: 's',
+        adjustments: [{ actorId: 'smith', delta: 1 }],
+      },
+      'gm2'
+    );
+    assert.equal(reply.response.reason, 'invalid-command');
+    assert.equal(world.applied, 0);
   });
 });
 
@@ -262,6 +329,52 @@ describe('who may adjust, and where it is applied', () => {
 });
 
 describe('a Retry', () => {
+  it('takes a fresh requestId after a handler that threw before any row', async () => {
+    const smith = supplyActor('Smith');
+    const world = adjustWorld({ actors: [smith] });
+    let broken = true;
+    Object.defineProperty(world, 'now', {
+      get() {
+        if (broken) {
+          broken = false;
+          throw new Error('the clock is unreadable');
+        }
+        return 1000;
+      },
+    });
+    const service = browser(world, 'gm');
+    const failed = await service.submit({
+      systemId: 'forge',
+      adjustments: [{ actorId: smith.id, delta: 1 }],
+    });
+    assert.equal(failed.reason, 'operation-failed');
+    assert.equal(failed.results, undefined);
+    assert.notEqual(failed.retry.requestId, failed.requestId, 'a settled id replays its failure');
+    assert.deepEqual(failed.retry.adjustments, [{ actorId: smith.id, delta: 1 }]);
+    const retried = await service.submit(failed.retry);
+    assert.equal(retried.success, true, JSON.stringify(retried));
+    assert.equal(supplyOf(smith).available, 3);
+  });
+
+  it('answers operation-failed, keeping the requestId, when the authority rejects', async () => {
+    const world = adjustWorld({ actors: [supplyActor('Smith')] });
+    const rejecting = {
+      run: async () => {
+        throw new Error('the settle write was rejected');
+      },
+    };
+    const request = {
+      systemId: 'forge',
+      requestId: 'keep-me',
+      adjustments: [{ actorId: 'a', delta: 1 }],
+    };
+    const answer = await browser(world, 'gm', { authority: rejecting }).submit(request);
+    assert.equal(answer.success, false);
+    assert.equal(answer.reason, 'operation-failed');
+    assert.equal(answer.requestId, 'keep-me');
+    assert.deepEqual(answer.retry, request, 'rows may have applied, so only the same id is safe');
+  });
+
   it('reuses the requestId when no answer arrived, so the ledger applies it once', async () => {
     const smith = supplyActor('Smith');
     const world = adjustWorld({ actors: [smith] });
@@ -275,6 +388,39 @@ describe('a Retry', () => {
     const retried = await submitted(world, relaying, lost.retry);
     assert.equal(retried.success, true, JSON.stringify(retried));
     assert.equal(supplyOf(smith).available, 4, 'applied once');
+  });
+
+  it('replays a lost partial answer, then re-sends only its failed rows', async () => {
+    const smith = supplyActor('Smith');
+    const late = supplyActor('Late');
+    const world = adjustWorld({ actors: [smith] });
+    browser(world, 'gm');
+    const relaying = browser(world, 'gm2', { timeoutMs: 500 });
+    const request = {
+      systemId: 'forge',
+      adjustments: [
+        { actorId: smith.id, delta: 1 },
+        { actorId: late.id, delta: 1 },
+      ],
+    };
+    const lost = await submitted(world, relaying, request, { dropReplies: true });
+    assert.equal(lost.reason, 'command-timeout');
+    assert.equal(lost.retry.requestId, lost.requestId);
+    const replayed = await submitted(world, relaying, lost.retry);
+    assert.equal(world.applied, 1, 'the ledger answered the Retry');
+    assert.deepEqual(
+      replayed.results?.map((row) => row.success),
+      [true, false],
+      JSON.stringify(replayed)
+    );
+    assert.equal(supplyOf(smith).available, 3, 'applied once');
+    assert.notEqual(replayed.retry.requestId, lost.requestId);
+    assert.deepEqual(replayed.retry.adjustments, [{ actorId: late.id, delta: 1 }]);
+    world.actors.set(late.id, late);
+    const settled = await submitted(world, relaying, replayed.retry);
+    assert.equal(settled.success, true, JSON.stringify(settled));
+    assert.equal(supplyOf(smith).available, 3);
+    assert.equal(supplyOf(late).available, 3);
   });
 
   it('re-sends only the failed rows under a fresh requestId once rows were answered', async () => {

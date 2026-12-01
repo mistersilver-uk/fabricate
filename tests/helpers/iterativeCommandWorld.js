@@ -6,6 +6,7 @@
  * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests.
  */
 import { after } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 
 import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOperations.js';
 import { Recipe } from '../../src/models/Recipe.js';
@@ -537,21 +538,28 @@ function writeFlagPath(actor, [, key, inner], value) {
 
 /**
  * `actor.update` writing the run and supply flag paths as Foundry does and handing every other
- * path to the actor's own `update`; `actor.updates` records each call's paths.
+ * path to the actor's own `update`, which an actor without one fails on; `actor.updates` records
+ * each call's paths. Like Foundry's `Document#update`, it resolves `undefined` for an empty diff.
  */
 export function installFlagUpdate(actor) {
   const own = actor.update?.bind(actor);
   actor.updates = [];
   actor.update = async (changes) => {
     actor.updates.push(Object.keys(changes));
+    const before = structuredClone(actor._flags);
     const rest = {};
     for (const [path, value] of Object.entries(changes)) {
       const flag = RUN_AND_SUPPLY_FLAGS.exec(path);
       if (flag) writeFlagPath(actor, flag, value);
       else rest[path] = value;
     }
-    if (Object.keys(rest).length > 0) await own?.(rest);
-    return actor;
+    const unhandled = Object.keys(rest);
+    if (unhandled.length > 0) {
+      if (!own) throw new Error(`unexpected actor.update: ${unhandled}`);
+      await own(rest);
+      return actor;
+    }
+    return isDeepStrictEqual(before, actor._flags) ? undefined : actor;
   };
 }
 

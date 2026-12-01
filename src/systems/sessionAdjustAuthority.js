@@ -4,6 +4,7 @@
  * the shared Journal authority's claim, any other GM relays it over the module socket, and a
  * repeated `requestId` is answered from the ledger instead of being applied again.
  */
+import { isSafeFlagKeySegment } from '../config/flags.js';
 import { isPlainObject } from '../utils/scalars.js';
 
 import { actorSupplyRead, adjustPatch } from './iterative/sessionSupply.js';
@@ -23,14 +24,26 @@ const failure = (reason) => ({ success: false, reason });
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
+/** The longest `requestId` accepted; it is a key of the ledger's `requests` map, one flag segment. */
+const REQUEST_ID_LIMIT = 64;
+
+const isRequestId = (value) => isSafeFlagKeySegment(value) && value.length <= REQUEST_ID_LIMIT;
+
 function wellFormed({ systemId, requestId, sessionId, adjustments }) {
   return (
-    [systemId, requestId, sessionId].every(isText) &&
+    [systemId, sessionId].every(isText) &&
+    isRequestId(requestId) &&
     Array.isArray(adjustments) &&
     adjustments.length > 0 &&
     adjustments.every((row) => isPlainObject(row) && isText(row.actorId))
   );
 }
+
+/** Whether the stored `raw` already is `entry`; an absent entry never is, so a first write lands. */
+const sameEntry = (raw, entry) =>
+  isPlainObject(raw) &&
+  raw.available === entry.available &&
+  raw.accruedThrough === entry.accruedThrough;
 
 /** One row's outcome; a throw answers `operation-failed` for this row alone. */
 async function adjustRow({ actorId, delta }, { systemId, now, getActor, readPolicy }) {
@@ -40,7 +53,10 @@ async function adjustRow({ actorId, delta }, { systemId, now, getActor, readPoli
     const { raw, derived } = actorSupplyRead(actor, systemId);
     const patch = adjustPatch(raw, readPolicy(systemId), now, systemId, delta, derived);
     if (!patch.ok) return { actorId, success: false, reason: patch.reason };
-    requireDocumentAcknowledgment(actor, await actor.update({ [patch.path]: patch.entry }));
+    // Foundry resolves `undefined` for an empty diff, so a write that changes nothing is skipped.
+    if (!sameEntry(raw, patch.entry)) {
+      requireDocumentAcknowledgment(actor, await actor.update({ [patch.path]: patch.entry }));
+    }
     return { actorId, success: true, available: patch.entry.available };
   } catch {
     return { actorId, success: false, reason: 'operation-failed' };
@@ -63,10 +79,14 @@ export async function applySessionAdjustments({ systemId, adjustments }, deps) {
  * The request a Retry of `request` sends after `answer`: `null` once every row applied; the same
  * request, `requestId` included, when no row was answered, so a request that did apply is replayed
  * from the ledger; else only the failed rows under a fresh `requestId`, since a settled one replays
- * its recorded answer.
+ * its recorded answer. A handler that threw before any row (`operation-failed`, no `results`)
+ * settled that failure, so it too takes a fresh `requestId`.
  */
 export function adjustmentRetry(request, answer, randomId) {
   if (answer?.success === true) return null;
+  if (answer?.reason === 'operation-failed' && !Array.isArray(answer.results)) {
+    return { ...request, requestId: randomId() };
+  }
   if (!Array.isArray(answer?.results)) return request;
   const adjustments = request.adjustments.filter((_, index) => !answer.results[index]?.success);
   return { ...request, requestId: randomId(), adjustments };
@@ -178,8 +198,14 @@ export function createSessionAdjustAuthority({
     const gmId = activeGM?.()?.id;
     let answer;
     if (!gmId) answer = failure('active-gm-missing');
-    else if (elected()) answer = await apply(submission, user.id);
-    else answer = await relayTo(gmId, submission);
+    else if (elected()) {
+      try {
+        answer = await apply(submission, user.id);
+      } catch {
+        // The settle write rejected after rows may have applied: only the same `requestId` is safe.
+        return { ...failure('operation-failed'), requestId: request.requestId, retry: request };
+      }
+    } else answer = await relayTo(gmId, submission);
     return {
       ...answer,
       requestId: request.requestId,
