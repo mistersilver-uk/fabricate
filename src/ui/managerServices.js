@@ -13,6 +13,7 @@ import { getSetting, setSetting } from '../config/settings.js';
 import { getTokenSceneUuid } from '../gatheringBootstrapAdapters.js';
 import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
+import { actorSupplyRead } from '../systems/iterative/sessionSupply.js';
 import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange.js';
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
 import { descriptionTextCandidate, plainTextDescription } from '../utils/plainTextDescription.js';
@@ -113,6 +114,20 @@ function describeAccessActor(actor) {
   };
 }
 
+/** One row of the Sessions table: who the character is, and its raw supply entry and derived anchor. */
+function sessionSupplyRow(actor, systemId) {
+  const { raw, derived } = actorSupplyRead(actor, systemId);
+  const playerName = describeAccessActor(actor).controlledBy[0]?.name ?? '';
+  return {
+    actorId: actor.id,
+    name: actor.name,
+    img: actor.img || '',
+    playerName,
+    entry: raw,
+    derived,
+  };
+}
+
 /** The module settings seam and the world stores the manager reaches through `game.fabricate`. */
 function worldStoreServices() {
   return {
@@ -124,6 +139,10 @@ function worldStoreServices() {
       activeIterativeRuns(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
     getActiveRunCountsBySystem: () =>
       activeRunCountsBySystem(game?.fabricate?.getCraftingRunManager?.() ?? null, game?.actors),
+    // GM Session Supply adjustments through the active GM; answers carry `requestId` and `retry`.
+    adjustCraftingSessions: (request) =>
+      game?.fabricate?.adjustCraftingSessions?.(request) ??
+      Promise.resolve({ success: false, reason: 'authority-unavailable' }),
     getGatheringEnvironmentStore: () => game?.fabricate?.getGatheringEnvironmentStore?.() ?? null,
     getGatheringPartyStore: () => game?.fabricate?.getGatheringPartyStore?.() ?? null,
     getCurrencyConfigStore: () => game?.fabricate?.getCurrencyConfigStore?.() ?? null,
@@ -293,6 +312,13 @@ function rosterServices() {
         .filter((actor) => isPlayerCharacterActor(actor))
         .map((actor) => describeAccessActor(actor))
         .filter((actor) => actor.id && actor.name)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    // The Sessions table's rows over the same predicate, each actor's raw entry for `systemId`.
+    getSessionSupplyRoster: (systemId) =>
+      [...(game.actors?.contents || [])]
+        .filter((actor) => isPlayerCharacterActor(actor))
+        .map((actor) => sessionSupplyRow(actor, systemId))
+        .filter((row) => row.actorId && row.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
     // Every world actor, deliberately not the filtered roster above: the runtime access predicate
     // applies no type filter, so resolving the editor's granted ids over the filtered list would
@@ -637,6 +663,7 @@ function worldTimeServices() {
   return {
     getWorldTimeComponents: (worldTime) =>
       game?.fabricate?.getWorldTimeComponents?.(worldTime) ?? null,
+    getWorldTime: () => Number(game?.fabricate?.getWorldTime?.() ?? 0),
   };
 }
 

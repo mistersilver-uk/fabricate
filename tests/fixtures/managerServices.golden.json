@@ -1,5 +1,6 @@
 {
   "manager.typeof": {
+    "adjustCraftingSessions": "function",
     "choiceDialog": "function",
     "confirmDialog": "function",
     "copyToClipboard": "function",
@@ -31,11 +32,13 @@
     "getRecipeManager": "function",
     "getSceneOptions": "function",
     "getScriptMacros": "function",
+    "getSessionSupplyRoster": "function",
     "getSetting": "function",
     "getToolScopeStore": "function",
     "getVocabularyScopeStore": "function",
     "getWorldActors": "function",
     "getWorldItemOptions": "function",
+    "getWorldTime": "function",
     "getWorldTimeComponents": "function",
     "getWorldUsers": "function",
     "isFabricateReady": "function",
@@ -64,6 +67,12 @@
     ]
   ],
   "manager.data": {
+    "adjustCraftingSessions": {
+      "requestId": "request-1",
+      "results": [],
+      "retry": null,
+      "success": true
+    },
     "enrichToHtml": "<enriched><p>@UUID[Item.hammer]</p></enriched>",
     "getAccessCharacterActors": [
       {
@@ -348,6 +357,27 @@
         "uuid": "Macro.zed"
       }
     ],
+    "getSessionSupplyRoster": [
+      {
+        "actorId": "pc-arden",
+        "derived": null,
+        "entry": {
+          "accruedThrough": 100,
+          "available": 4
+        },
+        "img": "icons/arden.webp",
+        "name": "Arden",
+        "playerName": "Alice"
+      },
+      {
+        "actorId": "pc-brisa",
+        "derived": null,
+        "entry": "<undefined>",
+        "img": "",
+        "name": "Brisa",
+        "playerName": ""
+      }
+    ],
     "getSetting": "on",
     "getWorldItemOptions": [
       {
@@ -365,6 +395,7 @@
         "uuid": "Item.hammer"
       }
     ],
+    "getWorldTime": 3600,
     "getWorldTimeComponents": {
       "hour": 14,
       "hoursPerDay": 24,
