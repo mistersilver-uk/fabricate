@@ -5,19 +5,28 @@
  */
 import { fromStore } from 'svelte/store';
 
-import { sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';
+import { SESSION_SAVE_IDLE, sessionSaveLocked } from '../../../stores/adminSessionSupplySection.js';
+
+import { GRANTED_SESSION_MODES, sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';
 
 const EMPTY_ROSTER = Object.freeze({ systemId: '', now: 0, rows: [] });
-const EMPTY_SAVE = Object.freeze({ status: 'idle', reason: '', failedIds: [], retry: null });
 
-/** The guard of unsaved rows, in the shape the shell's confirm-discard chain reads. */
-const sessionsExitGuard = ({ section, currentView, dirty }) => ({
+/**
+ * The guard of unsaved rows, in the shape the shell's confirm-discard chain reads. Its Save is the
+ * table's: the pending Retry while one holds the rows, and nothing while the mode grants none.
+ */
+const sessionsExitGuard = ({ section, currentView, dirty, granted }) => ({
   active: () => currentView() === 'iterative-sessions',
   isDirty: dirty,
   confirm: () => section()?.confirmDiscardDirtySessionDraft(),
   finish: async (action) => {
     if (action === 'cancel' || action === false) return false;
-    if (action === 'save') return (await section().saveSessionDraft()) === true;
+    if (action === 'save') {
+      if (!granted()) return false;
+      const held = section();
+      const saved = held.sessionDraftLocked() ? held.retrySessionSave() : held.saveSessionDraft();
+      return (await saved) === true;
+    }
     section().discardSessionDraft();
     return true;
   },
@@ -44,7 +53,7 @@ export function createIterativeSessionsRoute({ section, library, systemId, curre
   const browse = $state({ searchTerm: '', page: 0, perPage: 6 });
   const roster = storeRead(section, 'sessionRoster', EMPTY_ROSTER);
   const draft = storeRead(section, 'sessionDraft', { systemId: '', deltas: {} });
-  const save = storeRead(section, 'sessionSave', EMPTY_SAVE);
+  const save = storeRead(section, 'sessionSave', SESSION_SAVE_IDLE);
 
   const policy = $derived(sessionsPolicy(library()));
   const deltas = $derived(draft().systemId === systemId() ? draft().deltas : {});
@@ -52,10 +61,13 @@ export function createIterativeSessionsRoute({ section, library, systemId, curre
     roster().systemId === systemId() ? sessionRows(roster(), policy.policy, deltas) : []
   );
   const dirty = () => Object.keys(deltas).length > 0;
+  const granted = () => GRANTED_SESSION_MODES.includes(policy.fields?.mode);
 
   const handlers = {
     updateSessionSupply: (patch) => section()?.updateSessionSupply(patch) ?? false,
     refreshSessionRoster: () => section()?.refreshSessionRoster(),
+    watchSessionRoster: (on) => section()?.watchSessionRoster(on),
+    resetSessionSupply: () => section()?.resetSessionSupply() ?? false,
     /** Holds `count` for the character as a change from the count it has now. */
     setSessionCount: (row, count) => section()?.setSessionDelta(row.actorId, count - row.effective),
     undoSession: (actorId) => section()?.setSessionDelta(actorId, 0),
@@ -78,13 +90,14 @@ export function createIterativeSessionsRoute({ section, library, systemId, curre
 
   return {
     handlers,
-    exitGuard: sessionsExitGuard({ section, currentView, dirty }),
+    exitGuard: sessionsExitGuard({ section, currentView, dirty, granted }),
     reads: {
       sessionsPolicy: () => policy,
       sessionRows: () => rows,
       sessionsDirtyCount: () => Object.keys(deltas).length,
-      sessionsSave: () => save(),
-      sessionsLocked: () => save().status === 'saving' || save().retry !== null,
+      // Another system's Save, and its pending Retry, read as at rest here.
+      sessionsSave: () => (save().systemId === systemId() ? save() : SESSION_SAVE_IDLE),
+      sessionsLocked: () => sessionSaveLocked(save(), systemId()),
       sessionsBrowse: () => browse,
     },
   };

@@ -118,6 +118,12 @@ function patchedSupply(library, patch) {
   return { library: { ...library, sessionSupply }, value: true };
 }
 
+/** The library with the default Session Supply policy, which replaces one kept as authored. */
+const defaultSupply = (library) => ({
+  library: { ...library, sessionSupply: { ...SESSION_SUPPLY_DEFAULTS } },
+  value: true,
+});
+
 const GRANTED_MODES = new Set(['gm', 'both']);
 
 /** A blank Crafting Action to stage; its id is minted from its label when it is first saved. */
@@ -247,11 +253,19 @@ export function createIterativeLibrarySection({
     return written;
   }
 
+  /** Writes the default policy, the way out of one kept as authored; its No limit has no grants. */
+  async function resetSessionSupply() {
+    const written = await commit(defaultSupply);
+    if (written) sessions.discardSessionDraft();
+    return written;
+  }
+
   return {
     systemRecipes,
     ...sessions,
-    ...createActiveRunsMemo(services, sessions.refreshSessionRoster),
+    ...createActiveRunsMemo(services, sessions.refreshWatchedSessionRoster),
     updateSessionSupply,
+    resetSessionSupply,
     /** Adds a Counter under a placeholder name, so its id comes from that name; answers its id. */
     addCounter: () =>
       commit((library) =>
