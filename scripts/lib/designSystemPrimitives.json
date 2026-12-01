@@ -1136,7 +1136,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The table for records compared down columns: a `<table>` whose visible `<caption>` is the `heading` and the `count` and names it, a caller `search` snippet at the caption's end, a `hint` as a second caption line that describes the table outside its name, a `cell` snippet, sortable column headers, a pager at the `pagerDensity` it is handed, and a caller `footer` inside the frame after the pager.",
+        "The table for records compared down columns: a `<table>` whose visible `<caption>` is the `heading` and the `count` and names it, a caller `search` snippet at the caption's end, a `hint` as a second caption line that describes the table outside its name, a `cell` snippet, a per-row `rowTone` of `info` or `danger`, sortable column headers, a pager at the `pagerDensity` it is handed, and a caller `footer` inside the frame after the pager.",
         "`library.html`'s `<DataTable>` specifies it, and it is shared."
       ]
     },

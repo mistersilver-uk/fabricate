@@ -6907,6 +6907,42 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint"><code>pagerDensity="compact"</code> hands the table&rsquo;s pager the compact bar, one line in a narrow pane with its page sizes at the <code>inline</code> rung, closing the frame as its <code>edge</code> so it carries the section inset itself; an omitted or unknown value draws the default bar.</span>
       </div>
     </div>
+    <div class="stage col" style="border-top:1px solid var(--fab-border)">
+      <div class="unit" style="width:100%">
+        <span class="cap">row tone &mdash; a row the caller marks changed or failed</span>
+        <div style="border:1px solid var(--fab-border);border-radius:11px;background:var(--fab-bg-2);overflow:hidden">
+          <div style="overflow-x:auto">
+            <table style="border-collapse:collapse;width:100%">
+              <caption style="caption-side:top;text-align:left;padding:12px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span style="font-family:var(--fab-font-serif);font-size:15px;font-weight:600;color:var(--fab-text)">Character sessions</span>
+                  <span class="k-count">3</span>
+                </span></caption>
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0 12px 8px 12px;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Character</th>
+                  <th style="text-align:left;padding:0 12px 8px 0;font-family:var(--fab-font-mono);font-size:8.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fab-text-subtle);white-space:nowrap">Sessions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary)">Akra</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);font-size:12px;color:var(--fab-text-secondary);font-family:var(--fab-font-mono);font-variant-numeric:tabular-nums">5</td>
+                </tr>
+                <tr class="is-tone-info">
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);box-shadow:inset 3px 0 0 var(--fab-info-border);background:var(--fab-info-soft);font-size:12px;color:var(--fab-text-secondary)">Brenna</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);background:var(--fab-info-soft);font-size:12px;color:var(--fab-text-secondary);font-family:var(--fab-font-mono);font-variant-numeric:tabular-nums">3</td>
+                </tr>
+                <tr class="is-tone-danger">
+                  <td style="padding:8px 12px;border-top:1px solid var(--fab-border);box-shadow:inset 3px 0 0 var(--fab-danger-border);background:var(--fab-danger-soft);font-size:12px;color:var(--fab-text-secondary)">Idrin</td>
+                  <td style="padding:8px 12px 8px 0;border-top:1px solid var(--fab-border);background:var(--fab-danger-soft);font-size:12px;color:var(--fab-text-secondary);font-family:var(--fab-font-mono);font-variant-numeric:tabular-nums">5</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <span class="k-hint">Info marks a change not yet saved, danger one that failed; the row says so in words too. It paints the soft ground and the first cell&rsquo;s bar, as selection does, so nothing moves.</span>
+      </div>
+    </div>
     <div class="notes">
       <div>
         <h5>Canonical spec</h5>
@@ -6936,6 +6972,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>loading &middot; error</b> &mdash; a store-fed table reaches both in ordinary use</li>
         <li><b>empty</b> {icon, title, hint, action}, <code>action</code> a snippet</li>
         <li><b>selectedKey</b> &middot; <b>onSelectRow</b> (row) &mdash; selection is <code>is-selected</code> on the <code>&lt;tr&gt;</code> alone, set by a pointer click or by focus entering a control in the row; the row is never focusable, and the cell&rsquo;s own button, carrying <code>aria-current</code>, is the keyboard path</li>
+        <li><b>rowTone</b> (row) &rarr; <code>''</code> | <code>info</code> | <code>danger</code> &mdash; writes <code>is-tone-info</code> or <code>is-tone-danger</code> on the row&rsquo;s <code>&lt;tr&gt;</code>, painting the tone&rsquo;s soft ground and a 3px first-cell bar in its border colour; any other answer writes nothing, and a selected row&rsquo;s face wins</li>
         <li><b>rowData</b> (row), attributes spread on each <code>&lt;tr&gt;</code>, a function for the reason <code>&lt;SortableList&gt;</code>&rsquo;s is &middot; <b>rowAction</b> an action run on each <code>&lt;tr&gt;</code> with its row, the drop table&rsquo;s drag and drop &middot; <b>class</b> and a rest spread on the root</li>
       </ul>
       </div>
