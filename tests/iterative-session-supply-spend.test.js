@@ -151,6 +151,35 @@ describe('an empty or unreadable supply refuses with nothing written', () => {
     assert.equal(next.success, true, `the authority stays available: ${JSON.stringify(next)}`);
   });
 
+  it('spends a journalled session under the inspected policy, the live one unreadable', async () => {
+    const world = await supplyWorld({ mode: 'gm', start: 1 });
+    await toTheGoal(world);
+    world.beforePersist(() => {
+      world.system.iterative.sessionSupply = { mode: 'gm', every: 0 };
+    });
+    const reply = await world.take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(reply.recoveryRequired, undefined);
+    assert.deepEqual(world.supply(), { available: 0, accruedThrough: 1000 });
+    assert.equal(world.run().executionJournal.status, 'committed');
+    world.system.iterative.sessionSupply = { mode: 'gm', start: 1 };
+    const next = await world.begin();
+    assert.equal(next.success, true, `the authority stays available: ${JSON.stringify(next)}`);
+  });
+
+  it('uses the inspection world time for a journalled spend, never a second read', async () => {
+    const world = await supplyWorld({ mode: 'time', every: 1, unit: 'hours', bankLimited: false });
+    await toTheGoal(world);
+    world.setSupply({ available: 1, accruedThrough: 1000 });
+    world.beforePersist(() => {
+      game.time.worldTime = 1000 + 5 * 3600;
+    });
+    const reply = await world.take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.deepEqual(reply.iterative.stepEnd?.kind, 'success');
+    assert.deepEqual(world.supply(), { available: 0, accruedThrough: 1000 });
+  });
+
   it('refuses a stale revision with the supply unchanged', async () => {
     const world = await supplyWorld();
     const revision = world.revision();
@@ -177,6 +206,28 @@ describe('the supply under concurrency, replay and refunds', () => {
     );
     assert.equal(replies.find((reply) => !reply.success).reason, 'session-supply-empty');
     assert.equal(supplyWrites(world).length, 1, 'one supply write');
+    assert.equal(world.supply().available, 0);
+  });
+
+  it('lets one of two journalled takes spend the last session, the other refused', async () => {
+    const world = await supplyWorld({ mode: 'gm', start: 1 });
+    const second = await world.secondRun();
+    assert.ok(second, 'the second run started');
+    for (const runId of [world.runId, second]) {
+      const blast = await world.take('blast', { runId });
+      assert.equal(blast.success, true, JSON.stringify(blast));
+    }
+    world.actor.updates.length = 0;
+    const runIds = [world.runId, second];
+    const replies = await Promise.all(runIds.map((runId) => world.take('stoke', { runId })));
+    const won = replies.findIndex((reply) => reply.success === true);
+    assert.notEqual(won, -1, JSON.stringify(replies));
+    const lost = replies[1 - won];
+    assert.equal(replies[won].iterative.stepEnd?.kind, 'success', 'the winner settled its journal');
+    assert.equal(lost.reason, 'session-supply-empty', JSON.stringify(lost));
+    assert.equal(lost.recoveryRequired, undefined);
+    assert.equal(world.run(runIds[1 - won]).steps[0].iterative.attemptCount, 1, 'only the blast');
+    assert.equal(supplyWrites(world).length, 1, 'the floored spend was never written twice');
     assert.equal(world.supply().available, 0);
   });
 
@@ -213,7 +264,7 @@ describe('the supply under concurrency, replay and refunds', () => {
     });
     assert.equal(logged.replayed, true);
     const folded = await world.take('rest', { attemptId: 'a-1', expectedRevision: revisions[0] });
-    assert.equal(folded.success, false, 'a compacted id is not taken again');
+    assert.equal(folded.reason, 'stale-run', 'a compacted id is held by its stale revision');
     assert.equal(world.supply().available, left);
   });
 

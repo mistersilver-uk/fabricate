@@ -215,7 +215,11 @@ describe('journal run reason vocabulary', () => {
     const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
       key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
     );
-    assert.equal(keys.length, 18, 'positive control: every C4, material and supply sentence was read');
+    assert.equal(
+      keys.length,
+      18,
+      'positive control: every C4, material and supply sentence was read'
+    );
     for (const [reason, key] of keys) {
       const text = langLeaf(key);
       assert.doesNotMatch(text, /\{/, reason);
@@ -225,7 +229,11 @@ describe('journal run reason vocabulary', () => {
       if (reason === 'iterative-not-ready') assert.doesNotMatch(text, /session/, reason);
       else assert.match(text, /the session wasn’t counted\.$/, reason);
     }
-    for (const reason of [...Object.values(ITERATIVE_ATTEMPT_REFUSALS), ...Object.values(ITERATIVE_SUPPLY_REFUSALS)]) {
+    const refusals = [
+      ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
+    ];
+    for (const reason of refusals) {
       assert.ok(JOURNAL_RUN_REASON_KEYS[reason], `${reason} is mapped`);
     }
   });
