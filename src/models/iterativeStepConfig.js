@@ -1,7 +1,7 @@
 /**
- * A recipe's iterative configuration: `Recipe.iterative = { counters, step? }`, `Step.iterative`
- * and `ResultGroup.producedWhen` (`data-models` Recipe 19, Step 4). Each is absent unless authored,
- * and each record is rebuilt with a fixed key set.
+ * A recipe's iterative configuration: `Recipe.iterative = { counters, step?, prerequisiteIds? }`,
+ * `Step.iterative` and `ResultGroup.producedWhen` (`data-models` Recipe 19, Step 4). Each is absent
+ * unless authored, and each record is rebuilt with a fixed key set.
  */
 import {
   enumOrDefault,
@@ -13,6 +13,10 @@ import {
   optionalNumber,
   uniqueIdentified,
 } from '../systems/iterative/counterRule.js';
+import {
+  prerequisiteIdsEntry,
+  stepValuesEntry,
+} from '../systems/normalize/iterativeAdjustments.js';
 import {
   arrayOrEmpty,
   cloneJson,
@@ -89,8 +93,8 @@ function restEntry(raw) {
 }
 
 /**
- * `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest? }`,
- * or `null`.
+ * `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest?,
+ * values? }`, or `null`.
  */
 export function normalizeStepIterative(raw) {
   if (!isPlainObject(raw)) return null;
@@ -101,16 +105,21 @@ export function normalizeStepIterative(raw) {
     success: normalizeCounterRuleList(raw.success),
     failure: normalizeCounterRuleList(raw.failure),
     ...restEntry(raw.rest),
+    ...stepValuesEntry(raw.values),
   };
 }
 
-/** `{ counters, step? }`, or `null`; `step` is dropped on a recipe with explicit steps. */
+/**
+ * `{ counters, step?, prerequisiteIds? }`, or `null`; `step` is dropped on a recipe with explicit
+ * steps.
+ */
 export function normalizeRecipeIterative(raw, { hasSteps = false } = {}) {
   if (!isPlainObject(raw)) return null;
   const step = hasSteps ? null : normalizeStepIterative(raw.step);
   return {
     counters: uniqueIdentified(raw.counters, 'counterId').map(normalizeCounterInstance),
     ...(step && { step }),
+    ...prerequisiteIdsEntry(raw.prerequisiteIds),
   };
 }
 

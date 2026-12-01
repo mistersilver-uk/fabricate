@@ -143,6 +143,22 @@ describe('iterative issues never hide the system or a recipe', () => {
     assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
     assert.ok(withData.every((code) => !ITERATIVE_CODE.test(code)));
   });
+
+  it('keeps the E6 keys inert in a simple system, one kept as authored included', () => {
+    const extensions = {
+      actions: [{ id: 'stoke', label: 'Stoke', prerequisiteIds: 'strong' }],
+      actionAdjustments: [{ id: 'odd', op: 'divide', target: 'cost', amount: '1' }],
+      recipeValues: [{ id: 'quench', label: 'Quench', defaultValue: 'x' }],
+      componentRules: [{ componentId: 'blade', rules: [{ id: 'warm', op: 'x' }] }],
+    };
+    const inert = systemIn('simple', { ...LIBRARY, ...extensions });
+    for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
+      assert.equal(inert.iterative[key].length, 1, `${key} is kept`);
+    }
+    assert.equal(inert.iterative.actions[0].prerequisiteIds, 'strong');
+    const withData = codesOf(report(inert).issues);
+    assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
+  });
 });
 
 describe('iterative differs from progressive for the same recipe', () => {

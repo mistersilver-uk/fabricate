@@ -177,6 +177,9 @@ const RAW_MODULES = [
   'src/systems/expressionReader.js',
   'src/systems/normalize/iterativeLibrary.js',
   'src/systems/normalize/iterativeSessionSupply.js',
+  'src/systems/normalize/iterativeAdjustments.js',
+  'src/systems/normalize/iterativeStartRules.js',
+  'src/models/componentStartRules.js',
   'src/ui/svelte/components/stepperLabels.js',
   // The iterative step card's config reading, its rule copy, and the issues its chips count.
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeStepConfig.js',

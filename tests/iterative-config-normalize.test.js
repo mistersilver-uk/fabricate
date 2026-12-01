@@ -632,6 +632,44 @@ describe('normalization is idempotent across the corpus', () => {
         ],
       },
     },
+    {
+      iterative: {
+        actions: [
+          { id: 'stoke', prerequisiteIds: [' strong', 'strong', 3] },
+          { id: 'idle', prerequisiteIds: 'x' },
+        ],
+        actionAdjustments: [
+          {
+            id: 'half',
+            op: 'multiply',
+            target: 'cost',
+            amount: 0.5,
+            from: { kind: 'category', category: ' fire ' },
+            junk: 1,
+          },
+          {
+            id: 'odd',
+            op: 'divide',
+            from: { kind: 'tag', junk: 1 },
+            when: { combine: 'some', rules: [{ source: 'x', junk: 1 }] },
+          },
+        ],
+        recipeValues: [
+          { id: 'quench', label: ' Quench ', defaultValue: ' 4 ' },
+          { id: 'odd', defaultValue: {} },
+        ],
+        componentRules: [
+          {
+            componentId: ' comp-ore ',
+            rules: [
+              { id: 'warm', counterId: 'heat', op: 'add', amount: 2, per: 'once', cap: 3 },
+              { id: 'bad', op: 'x', cap: -1 },
+            ],
+          },
+          { componentId: 'comp-ore', rules: [{ id: 'later', counterId: 'heat', op: 'add' }] },
+        ],
+      },
+    },
   ];
   const recipes = [
     NOISY_RECIPE,
@@ -663,6 +701,43 @@ describe('normalization is idempotent across the corpus', () => {
         },
         { id: 's-3', iterative: { actions: 'all' } },
         { id: 's-4', iterative: { actions: ['stoke'] } },
+      ],
+    },
+    {
+      iterative: { counters: [], prerequisiteIds: [' strong', 'strong'] },
+      steps: [
+        {
+          id: 's-1',
+          iterative: {
+            values: [{ recipeValueId: 'quench', value: ' 2 ' }, { recipeValueId: 'quench' }],
+          },
+        },
+      ],
+      ingredientSets: [
+        {
+          id: 'set',
+          ingredientGroups: [
+            {
+              id: 'g',
+              options: [
+                {
+                  quantity: 1,
+                  match: { type: 'component', componentId: 'ore' },
+                  startingCounterRules: [
+                    { id: 'warm', counterId: 'heat', op: 'add', amount: '1', per: 'once', cap: 2 },
+                  ],
+                  alternatives: [
+                    {
+                      quantity: 1,
+                      match: { type: 'component', componentId: 'slag' },
+                      startingCounterRules: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
   ];
