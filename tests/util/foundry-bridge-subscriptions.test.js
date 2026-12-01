@@ -14,6 +14,7 @@ import {
   subscribeSelectedActorRunFlagChanges,
   CRAFTING_DATA_CHANGED_HOOK,
   RUN_FLAG_DIFF_PATHS,
+  RUN_OR_SUPPLY_FLAG_DIFF_PATHS,
   readCraftingDataFallbackCount,
   resetCraftingDataFallbackCount,
 } from '../../src/ui/svelte/util/foundryHooks.js';
@@ -364,6 +365,32 @@ describe('subscribeActorRunFlagChange', () => {
       [...derived].sort(),
       'foundryHooks RUN_FLAG_DIFF_PATHS has drifted from runFlagInvalidation; mirror it'
     );
+  });
+
+  it('diffs the run containers and the Session Supply flag, the run list unchanged', () => {
+    const byText = (left, right) => left.localeCompare(right);
+    const supply = 'flags.fabricate.fabricate.sessionSupply';
+    assert.deepEqual(
+      [...RUN_OR_SUPPLY_FLAG_DIFF_PATHS].sort(byText),
+      [
+        ...RUN_FLAG_DIFF_PATHS,
+        supply,
+        'flags.fabricate.fabricate.-=sessionSupply',
+        'flags.fabricate.fabricate.==sessionSupply',
+      ].sort(byText)
+    );
+    assert.ok(!RUN_FLAG_DIFF_PATHS.includes(supply), 'the drift-guarded run list stays run-only');
+  });
+
+  it('fires for a supply-only write: a grant, a V13 key deletion and a V14 operator', () => {
+    const entry = { available: 2, accruedThrough: null };
+    assert.ok(firesFor('flags.fabricate.fabricate.sessionSupply.forge', entry), 'a grant');
+    assert.ok(firesFor('flags.fabricate.fabricate.sessionSupply.-=forge', null), 'V13 delete');
+    assert.ok(
+      firesFor('flags.fabricate.fabricate.sessionSupply.forge', new FakeForcedDeletion()),
+      'V14 delete'
+    );
+    assert.ok(!firesFor('flags.fabricate.sessionSupply.forge', entry), 'not at the wrong depth');
   });
 
   for (const operator of ['==', '-=']) {

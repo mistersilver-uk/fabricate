@@ -22,6 +22,9 @@ function terminalOf(terminal) {
   return { kind, attempt, resultGroupId };
 }
 
+const restOf = (rest) =>
+  isPlainObject(rest) ? { readyAt: Number.isFinite(rest.readyAt) ? rest.readyAt : 0 } : null;
+
 /** A logged entry, or a non-null `compacted`, with its `used` rows, `[]` when it has none. */
 const withUsed = (record) =>
   isPlainObject(record) ? { ...cloneJson(record), used: listOf(record.used) } : orNull(record);
@@ -39,9 +42,7 @@ function closedState(raw) {
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
-    rest: isPlainObject(raw.rest)
-      ? { readyAt: Number.isFinite(raw.rest.readyAt) ? raw.rest.readyAt : 0 }
-      : null,
+    rest: restOf(raw.rest),
   };
 }
 
@@ -124,7 +125,10 @@ export function appendAttemptEntry(state, entry, attemptId) {
   return trimLog({ ...state, log: [...arrayOrEmpty(state.log), stamped] }, ITERATIVE_LOG_LIMIT);
 }
 
-/** The logged entry an Attempt id names on any step, and the step end it caused, or `null`. */
+/**
+ * The logged entry an Attempt id names on any step, with the step end it caused and the rest that
+ * end began, or `null`.
+ */
 export function findAttemptEntry(run, attemptId) {
   if (typeof attemptId !== 'string' || attemptId === '') return null;
   for (const step of arrayOrEmpty(run?.steps)) {
@@ -132,9 +136,27 @@ export function findAttemptEntry(run, attemptId) {
     const entry = arrayOrEmpty(state?.log).find((logged) => logged?.requestId === attemptId);
     if (!entry) continue;
     const ended = state.terminal?.attempt === entry.attempt;
-    return { attempt: withUsed(entry), stepEnd: ended ? terminalOf(state.terminal) : null };
+    return {
+      attempt: withUsed(entry),
+      stepEnd: ended ? terminalOf(state.terminal) : null,
+      rest: ended ? restOf(state.rest) : null,
+    };
   }
   return null;
+}
+
+/**
+ * The current step's pending Post-goal Rest, `{ stepIndex, readyAt, terminal }`: a supported state
+ * whose goal was met with a rest, on a step not yet completed. Else `null`.
+ */
+export function pendingRestOf(run) {
+  const stepIndex = Number(run?.currentStepIndex);
+  const record = run?.steps?.[stepIndex];
+  const read = readIterativeStepState(record?.iterative);
+  if (!read?.supported || ['succeeded', 'failed'].includes(record.status)) return null;
+  const { terminal, rest } = read.state;
+  if (terminal?.kind !== 'success' || rest === null) return null;
+  return { stepIndex, readyAt: rest.readyAt, terminal };
 }
 
 /**

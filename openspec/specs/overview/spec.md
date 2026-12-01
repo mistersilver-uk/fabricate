@@ -158,6 +158,7 @@ User (per user, per world):
 - `flags.fabricate.salvageRuns.history` for completed/failed/cancelled salvage run history
 - `flags.fabricate.gatheringRuns.active` for in-progress time-gated gathering runs
 - `flags.fabricate.gatheringRuns.history` for completed/failed/cancelled gathering run history
+- `flags.fabricate.sessionSupply` (stored at `flags.fabricate.fabricate.sessionSupply`), each character's sessions to spend per crafting system
 - `flags.fabricate.learnedRecipes` for learned recipe records
 - `flags.fabricate.discoveredGatheringRealms` for actor-scoped gathering realm discovery (keyed by realm)
 

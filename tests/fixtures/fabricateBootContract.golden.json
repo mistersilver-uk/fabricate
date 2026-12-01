@@ -420,6 +420,14 @@
       "length": null
     },
     {
+      "name": "sessionAdjustments",
+      "enumerable": true,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": null
+    },
+    {
       "name": "toolScopeStore",
       "enumerable": true,
       "writable": true,
@@ -671,6 +679,14 @@
     },
     {
       "name": "_worldCurrencySeams",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 0
+    },
+    {
+      "name": "adjustCraftingSessions",
       "enumerable": false,
       "writable": true,
       "configurable": true,

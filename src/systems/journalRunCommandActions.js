@@ -1,3 +1,8 @@
+/** The journal-run command actions, their request shape, request id and authorization. */
+import { validTakeActionRequest } from './iterative/iterativeJournalOperation.js';
+import { authorizeAwardChoice, validAwardChoicePayload } from './journalRunAwardChoice.js';
+import { validText } from './journalRunReply.js';
+
 /** The journal-run command actions the authority mutates a run for. */
 export const MUTATING_ACTIONS = new Set([
   'start',
@@ -10,6 +15,7 @@ export const MUTATING_ACTIONS = new Set([
   'cancel',
   'chooseAward',
   'takeAction',
+  'settleRest',
 ]);
 
 /** The actions that may prepare a check and settle it under a one-use prepare token. */
@@ -18,3 +24,27 @@ export const CHECKED_ACTIONS = new Set(['execute', 'takeAction']);
 /** The action a `releaseCheck` releases the token of: its payload's `releases`, else `execute`. */
 export const releasedAction = (payload) =>
   CHECKED_ACTIONS.has(payload?.releases) ? payload.releases : 'execute';
+
+export function validRequest(request) {
+  if (!validText(request?.requestId) || !validText(request?.sessionId)) return false;
+  if (!validText(request?.actorUuid) || !validText(request?.runType)) return false;
+  if (!MUTATING_ACTIONS.has(request?.action) && request?.action !== 'releaseCheck') return false;
+  if (request.action !== 'start' && !validText(request?.runId)) return false;
+  if (request.action === 'chooseAward' && !validAwardChoicePayload(request.payload)) return false;
+  if (request.action === 'takeAction' && !validTakeActionRequest(request)) return false;
+  return Number.isInteger(request?.expectedRevision) && request.expectedRevision >= 0;
+}
+
+/**
+ * Only a settle keeps the request id its caller names, so an API caller can replay it from the
+ * ledger; any other command mints its own, as a check's follow-up sends must (issue 1773).
+ */
+export function requestIdFor(command, randomId) {
+  const kept = command.action === 'chooseAward' && validText(command.requestId);
+  return kept ? command.requestId : randomId();
+}
+
+/** A settle spends nothing, so the sender's owner-or-GM check is its whole authorization. */
+export function commandAuthorizer(request, operation) {
+  return request.action === 'chooseAward' ? authorizeAwardChoice : operation.authorize;
+}

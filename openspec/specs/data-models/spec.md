@@ -3762,6 +3762,10 @@ CraftingRunStepState = {
     spared?: boolean,      // matched but not broken
     skippedImmune?: boolean,
   }>,
+  // A resting iterative step's Tools as its goal used them, written by `hold-rest` beside
+  // `usedTools`, for the rest's settlement to award and post with: each one Item snapshot
+  // `{ actorUuid, itemUuid, data }` and its Tool's JSON.
+  toolPairs?: Array<{ item: object, tool: object | null }>,
   createdResults?: Array<{
     actorUuid: string,
     itemUuid: string,
@@ -3907,6 +3911,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards.
 6. `terminal` is set once, by the terminal Iterative Attempt.
+   A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
@@ -3982,6 +3987,8 @@ Requirements:
    Only `runRevision` is compared, and only when both copies are version 1; legacy and unsupported runs, and therefore every salvage run, are never compared.
    The stored copy is the actor's flag as the writing client last received it, read with no intervening `await` before the write.
    Foundry has no conditional update, so the check closes races between writers on one client and only narrows races with another client's write; the active-GM command authority, not this check, serialises cross-client writers.
+   A persist may carry an extra flag patch, computed from the actor's flags in the same synchronous span as the container read and after its reconciliation.
+   Both are written in one `actor.update`, and a patch that refuses writes nothing.
 
 ### Session Supply Flag
 
@@ -4006,6 +4013,11 @@ Requirements:
    A `null` anchor accrues from the earliest start of the actor's active iterative runs in the system, and the first spend or grant persists it; with no such run, it starts at the current world time with no backlog.
    Under `gm`, a spend or grant writes the later of the stored anchor and the current world time, the later finite one or `null` when neither is finite.
 4. The policy is read live: a changed interval or unit re-reads the elapsed time under the new period, lowering `bankLimit` or turning the bank limit on above it never reduces `available`, and a changed `start` moves only characters with no entry.
+5. A spend is written in the same `actor.update` as its Iterative Attempt's run write.
+   Outside an execution journal it refuses with nothing written when it would take `available` below zero, when the policy is unreadable or when the `systemId` is not one flag-key segment; inside one, the spend the inspection under the claim authorized floors at zero.
+6. An adjustment adds a signed delta to the accrued count, floored at zero and never capped, written through the active-GM authority with one `actor.update` per actor.
+7. Deleting the system removes its key, in the same write as the actor's run clean-up or alone; the corpus-derived run prune also removes keys naming a system outside the Valid Id Basis.
+   A key that is not one flag-key segment is never written or deleted.
 
 ### Gathering Runs Flag
 

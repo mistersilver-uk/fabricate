@@ -2,9 +2,12 @@
  * One iterative crafting world driven through the real Journal command service: the composed
  * crafting operations over a real `CraftingEngine` with a scripted `rollDie`, a real
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
- * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests.
+ * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests;
+ * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests, and
+ * `rest`, `setWorldTime`, `settle` and `sendAs` seat Post-goal Rest tests.
  */
 import { after } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 
 import { createJournalCommandsForFabricate } from '../../src/bootstrap/journalOperations.js';
 import { Recipe } from '../../src/models/Recipe.js';
@@ -12,11 +15,17 @@ import { Tool } from '../../src/models/Tool.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
+import { readSupplyPolicy } from '../../src/systems/iterative/sessionSupply.js';
 import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
+import {
+  applySessionAdjustments,
+  createSessionAdjustAuthority,
+} from '../../src/systems/sessionAdjustAuthority.js';
 
 import { rewardableCrafter } from './companionRewardWorld.js';
 import { makeWorldCurrencyConfig } from './currency-spend-fixtures.js';
+import { mergeHistoryFlag } from './journal-fixtures.js';
 import { replicatedAuthorityFixture } from './replicatedJournalAuthority.js';
 import { FakeActor } from './run-manager-fakes.js';
 import { scriptedRollDie } from './scriptedRollDie.js';
@@ -37,7 +46,7 @@ const plainAction = (id, extra = {}) => ({
 
 /**
  * `heat` ends a step at 4 and an empty `fuel` fails it. `stoke` burns 1 fuel for 1 heat, `hammer`
- * rolls the routed check for 1 heat on a hit, `rest` changes nothing, `blast` adds 3 heat and
+ * rolls the routed check for 1 heat on a hit, `idle` changes nothing, `blast` adds 3 heat and
  * `heave` costs 5 fuel.
  */
 export function forgeLibrary() {
@@ -84,7 +93,7 @@ export function forgeLibrary() {
           },
         ],
       },
-      plainAction('rest'),
+      plainAction('idle'),
       plainAction('blast', {
         effects: [
           {
@@ -102,6 +111,14 @@ export function forgeLibrary() {
     ],
   };
 }
+
+/** An eight-hour Post-goal Rest: begun at the world's time of 1000, it is ready at 29800. */
+export const COOLING = Object.freeze({
+  time: { years: 0, months: 0, days: 0, hours: 8, minutes: 0 },
+  label: 'Cooling',
+  description: 'Let the blade cool.',
+});
+export const COOLING_READY_AT = 1000 + 8 * 3600;
 
 const stepConfig = (extra = {}) => ({
   actions: { mode: 'all', actionIds: [] },
@@ -123,14 +140,19 @@ const oreSet = (id) => ({
   ],
 });
 
-/** A two-step forge recipe, or a one-step one, each step consuming one ore; `rewards` join Plain. */
+/**
+ * A two-step forge recipe, or a one-step one, each step consuming one ore; `rewards` join Plain and
+ * every step rests for `rest`, when given.
+ */
 export function forgeRecipe({
   steps = 2,
   timeRequirement = null,
   toolIds = [],
   fuel = 6,
   rewards = [],
+  rest = null,
 } = {}) {
+  const stepIterative = () => stepConfig(rest ? { rest: structuredClone(rest) } : {});
   const groups = (prefix) => [
     {
       id: `${prefix}-fine`,
@@ -163,7 +185,7 @@ export function forgeRecipe({
     resultGroups: index === steps - 1 ? groups(`s${index}`) : groups(`s${index}`).slice(0, 2),
     toolIds,
     timeRequirement,
-    iterative: stepConfig(),
+    iterative: stepIterative(),
   });
   if (steps === 1) {
     const only = step(0);
@@ -176,7 +198,7 @@ export function forgeRecipe({
       resultGroups: only.resultGroups,
       toolIds,
       timeRequirement,
-      iterative: { counters, step: stepConfig() },
+      iterative: { counters, step: stepIterative() },
     });
   }
   return new Recipe({
@@ -297,7 +319,8 @@ function forgeSystem({ library, routed, toolBreakage, timeEnabled, tools, curren
 function recipeManagerFor(world) {
   const tools = () => world.system.tools.map((tool) => Tool.fromJSON({ ...tool }));
   return {
-    getRecipe: (id) => (id === world.recipe.id ? world.recipe : null),
+    getRecipe: (id) =>
+      [world.recipe, world.otherRecipe].find((recipe) => recipe?.id === id) ?? null,
     canCraft: () => ({ canCraft: true, missing: { ingredients: [], essences: [], tools: [] } }),
     getToolsForSet: (recipe) => tools().filter((tool) => recipe?.toolIds?.includes(tool.id)),
     toolMatchesItem: (_recipe, tool, item) => item?.componentId === tool?.componentId,
@@ -434,6 +457,7 @@ export function iterativeCommandWorld({
   stocks = {},
   purse = null,
   currencyUnits = null,
+  rest = null,
 } = {}) {
   const toolIds = tools.map((componentId) => `tool-${componentId}`);
   const system = forgeSystem({
@@ -451,7 +475,7 @@ export function iterativeCommandWorld({
     systems: { getSystem: (id) => (id === system.id ? system : null) },
     actor: forgeActor({ ore, tools, stocks }),
     resolvable: new Map(),
-    recipe: recipe ?? forgeRecipe({ steps, timeRequirement, toolIds, fuel }),
+    recipe: recipe ?? forgeRecipe({ steps, timeRequirement, toolIds, fuel, rest }),
     messages: [],
     nextTotal: 15,
     die: scriptedRollDie(rolls, { fill: 1 }),
@@ -463,6 +487,7 @@ export function iterativeCommandWorld({
   };
   if (currency) rewardableCrafter(world.actor);
   if (currency && purse) world.actor._source.system.currency = { ...purse };
+  installFlagUpdate(world.actor);
   world.modes = new ResolutionModeService(world.systems);
   world.visibility = {
     guardCraftStart: () => ({ craftable: true }),
@@ -507,6 +532,85 @@ export function iterativeCommandWorld({
   return world;
 }
 
+const RUN_AND_SUPPLY_FLAGS =
+  /^flags\.fabricate\.(fabricate\.(?:craftingRuns|sessionSupply))(?:\.(.+))?$/;
+
+/** Writes one dotted flag path as Foundry merges it, a `-=` key or forced deletion deleting. */
+function writeFlagPath(actor, [, key, inner], value) {
+  const flags = (actor._flags.fabricate ??= {});
+  if (!inner) {
+    flags[key] = mergeHistoryFlag(flags[key], value);
+    return;
+  }
+  const segments = inner.split('.');
+  const leaf = segments.pop();
+  const node = segments.reduce((target, segment) => (target[segment] ??= {}), (flags[key] ??= {}));
+  if (leaf.startsWith('-=')) delete node[leaf.slice(2)];
+  else if (value instanceof (globalThis.foundry?.data?.operators?.ForcedDeletion ?? class {})) {
+    delete node[leaf];
+  } else node[leaf] = structuredClone(value);
+}
+
+/**
+ * `actor.update` writing the run and supply flag paths as Foundry does and handing every other
+ * path to the actor's own `update`, which an actor without one fails on; `actor.updates` records
+ * each call's paths. Like Foundry's `Document#update`, it resolves `undefined` for an empty diff.
+ */
+export function installFlagUpdate(actor) {
+  const own = actor.update?.bind(actor);
+  actor.updates = [];
+  actor.update = async (changes) => {
+    actor.updates.push(Object.keys(changes));
+    const before = structuredClone(actor._flags);
+    const rest = {};
+    for (const [path, value] of Object.entries(changes)) {
+      const flag = RUN_AND_SUPPLY_FLAGS.exec(path);
+      if (flag) writeFlagPath(actor, flag, value);
+      else rest[path] = value;
+    }
+    const unhandled = Object.keys(rest);
+    if (unhandled.length > 0) {
+      if (!own) throw new Error(`unexpected actor.update: ${unhandled}`);
+      await own(rest);
+      return actor;
+    }
+    return isDeepStrictEqual(before, actor._flags) ? undefined : actor;
+  };
+}
+
+/** The GM adjustment service on the world's own authority, as the elected GM's browser runs it. */
+function worldSessionAdjustments(world) {
+  const runManager = world.manager;
+  let ids = 0;
+  return createSessionAdjustAuthority({
+    authority: world.authority,
+    currentUser: () => game.user,
+    activeGM: () => game.users.activeGM,
+    getUser: (id) => game.users.get(id),
+    emit: () => {},
+    randomId: () => `adjust-${++ids}`,
+    adjust: (request) =>
+      applySessionAdjustments(request, {
+        getActor: (actorId) => (actorId === world.actor.id ? world.actor : null),
+        readPolicy: (systemId) =>
+          readSupplyPolicy(world.systems.getSystem(systemId)?.iterative, (time) =>
+            runManager.durationToSeconds(time)
+          ),
+        now: () => runManager._nowWorldTime(),
+      }),
+  });
+}
+
+/** `fn` runs before the next run-container write, after the attempt was inspected. */
+function installBeforePersist(world, fn) {
+  const persist = world.manager._persist.bind(world.manager);
+  world.manager._persist = async (...args) => {
+    world.manager._persist = persist;
+    await fn();
+    return persist(...args);
+  };
+}
+
 /**
  * `beforePlan(fn)` runs `fn` as the next execution plan is written, then writes it asserted at
  * the run's fresh revision, so only the plan's own base revision stands between them.
@@ -522,13 +626,36 @@ function installBeforePlan(world, fn) {
 }
 
 function worldCommands(world) {
-  const run = () => {
+  const run = (runId = world.runId) => {
     world.manager.invalidateCache(world.actor.id);
-    return world.manager.getRun(world.actor, world.runId);
+    return world.manager.getRun(world.actor, runId);
   };
+  let sessions = null;
   return {
     run,
     beforePlan: (fn) => installBeforePlan(world, fn),
+    beforePersist: (fn) => installBeforePersist(world, fn),
+    /** The actor's stored Session Supply entry for the forge, `undefined` when it holds none. */
+    supply: () =>
+      structuredClone(world.actor.getFlag('fabricate', 'fabricate.sessionSupply')?.forge),
+    setSupply(entry) {
+      world.actor._flags.fabricate ??= {};
+      world.actor._flags.fabricate['fabricate.sessionSupply'] = { forge: structuredClone(entry) };
+    },
+    /** `Fabricate#adjustCraftingSessions` on the forge, submitted by the elected GM. */
+    adjust: (adjustments, { requestId } = {}) => {
+      sessions ??= worldSessionAdjustments(world);
+      return sessions.submit({ systemId: 'forge', requestId, adjustments });
+    },
+    /** Starts a second run of the forge recipe under another id, answering its run id. */
+    async secondRun() {
+      const first = world.runId;
+      world.otherRecipe = new Recipe({ ...world.recipe.toJSON(), id: 'forge-recipe-2' });
+      const reply = await world.start({ recipeId: world.otherRecipe.id });
+      const second = world.runId;
+      world.runId = first;
+      return reply?.success ? second : null;
+    },
     /** Another manager moves the run on by one revision, as a concurrent write would. */
     async bumpRevision() {
       const other = new CraftingRunManager();
@@ -563,6 +690,34 @@ function worldCommands(world) {
         { interactive: false }
       ),
     revision: () => run()?.runRevision ?? 0,
+    setWorldTime: (worldTime) => {
+      globalThis.game.time.worldTime = worldTime;
+    },
+    /** `settleRest` on the run, sent by the elected GM. */
+    settle: ({ runId = world.runId, expectedRevision } = {}) =>
+      world.service.executeJournalRunCommand({
+        actorUuid: world.actor.uuid,
+        runType: 'crafting',
+        runId,
+        expectedRevision: expectedRevision ?? run(runId)?.runRevision ?? 0,
+        action: 'settleRest',
+        payload: {},
+      }),
+    /** `action` on the run as the elected GM's authority receives it from `senderId`. */
+    sendAs: (senderId, action, payload = {}) =>
+      world.service.handleRequest(
+        {
+          requestId: `sent-${++world.attempts}`,
+          sessionId: 'session',
+          actorUuid: world.actor.uuid,
+          runType: 'crafting',
+          runId: world.runId,
+          expectedRevision: run()?.runRevision ?? 0,
+          action,
+          payload,
+        },
+        senderId
+      ),
     stepState: (index = run()?.currentStepIndex ?? 0) => run()?.steps?.[index]?.iterative,
     flag: () => structuredClone(world.actor.getFlag('fabricate', 'fabricate.craftingRuns')),
     async start(payload = {}) {
@@ -599,18 +754,21 @@ function worldCommands(world) {
         },
         { interactive: false }
       ),
-    take: (actionId, { attemptId, expectedRevision, payload = {}, interactive = false } = {}) =>
-      world.service.executeJournalRunCommand(
+    take: (actionId, options = {}) => {
+      const { attemptId, expectedRevision, payload = {}, interactive = false } = options;
+      const runId = options.runId ?? world.runId;
+      return world.service.executeJournalRunCommand(
         {
           actorUuid: world.actor.uuid,
           runType: 'crafting',
-          runId: world.runId,
-          expectedRevision: expectedRevision ?? run().runRevision,
+          runId,
+          expectedRevision: expectedRevision ?? run(runId).runRevision,
           action: 'takeAction',
           payload: { actionId, attemptId: attemptId ?? `attempt-${++world.attempts}`, ...payload },
         },
         { interactive }
-      ),
+      );
+    },
     attempts: 0,
   };
 }

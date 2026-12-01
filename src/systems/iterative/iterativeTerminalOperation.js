@@ -1,8 +1,9 @@
 /**
  * The journalled Iterative Attempt's settlement (`resolution-modes` § Iterative Terminal Routing,
- * `recipes-and-steps` § Action Materials on Iterative Attempts): one execution journal that uses up
- * the attempt's materials and records it, then at a terminal uses the step's Tools, awards the
- * selected result group at most once, completes the step, records recipe use and posts the card.
+ * `recipes-and-steps` § Action Materials on Iterative Attempts, § Post-goal Rest): one execution
+ * journal that uses up the attempt's materials and records it, then at a terminal uses the step's
+ * Tools and either holds a resting goal or awards the selected result group at most once,
+ * completes the step, records recipe use and posts the card.
  */
 import { cloneJson } from '../../utils/scalars.js';
 import { checkDisplayForCard, rollTotalForCard, tierStepForCard } from '../craftCardFields.js';
@@ -10,6 +11,7 @@ import { CraftingLifecycleExecutor } from '../CraftingLifecycleExecutor.js';
 import { craftingStepHistoryEvidence } from '../craftingStepHistoryEvidence.js';
 import { stageAwardHistory, versionedAwardEffects } from '../resultKindAward.js';
 import { isDefiniteEffectRefusal, mapConsumedIngredientRef } from '../runHistoryEvidence.js';
+import { snapshotVersionedToolPair } from '../startedConsumptionState.js';
 import { effectiveToolBreakageAuthority } from '../toolBreakageAuthority.js';
 import { versionedTransitionResult } from '../versionedCommandResults.js';
 
@@ -17,9 +19,10 @@ import { materialEffects } from './attemptMaterialEffects.js';
 import { ITERATIVE_MATERIAL_REFUSALS } from './attemptMaterials.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
+import { spendFlagPatch } from './sessionSupply.js';
 
 /** The settlement's working state, seeded from what the step spent when it started. */
-function settlementState(prepared, toolPairs) {
+export function settlementState(prepared, toolPairs) {
   const started = prepared.startedConsumption ?? {};
   return {
     consumedItems: started.consumedItems ?? [],
@@ -33,7 +36,11 @@ function settlementState(prepared, toolPairs) {
   };
 }
 
-function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, entry }) {
+/**
+ * Records the attempt and spends its session in one run write. The inspection under the claim
+ * authorized the spend, so it floors at zero under the inspected policy and never refuses.
+ */
+function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, entry, spend }) {
   return {
     effectId: 'record-attempt',
     kind: 'recordIterativeAttempt',
@@ -44,6 +51,7 @@ function recordAttemptEffect(engine, { actor, runId, stepIndex, next, checked, e
       const saved = await engine._craftingRunManager().updateRun(actor, current, {
         expectedRevision: current.runRevision,
         executionOperationId: trusted.operationId,
+        flagPatch: spend && spendFlagPatch(() => spend.policy, spend, { floor: true }),
       });
       return { runRevision: saved.runRevision };
     },
@@ -69,9 +77,29 @@ function applyToolsEffect(engine, state, { prepared, next }) {
   };
 }
 
+/** At a resting goal: records the Tools the goal used on the step, for the rest's settlement. */
+function holdRestEffect(engine, state, { actor, runId, stepIndex }) {
+  return {
+    effectId: 'hold-rest',
+    kind: 'holdIterativeRest',
+    planned: { runId, stepIndex },
+    apply: async ({ trusted }) => {
+      const current = engine._freshVersionedRun(actor, runId);
+      const record = current.steps[stepIndex];
+      record.usedTools = cloneJson(state.usedTools);
+      record.toolPairs = state.toolPairs.map(snapshotVersionedToolPair);
+      const saved = await engine._craftingRunManager().updateRun(actor, current, {
+        expectedRevision: current.runRevision,
+        executionOperationId: trusted.operationId,
+      });
+      return { runRevision: saved.runRevision };
+    },
+  };
+}
+
 /** The selected group's award effects, none when the terminal selected no group. */
-function awardEffects(engine, state, { actor, runId, inspected, terminal, checkResult }) {
-  const { prepared, step, selectedSet } = inspected;
+function awardEffects(engine, state, { actor, runId, prepared, step, selectedSet, ...facts }) {
+  const { terminal, checkResult } = facts;
   const group = (step.resultGroups ?? []).find((entry) => entry?.id === terminal.resultGroupId);
   if (!group) return [];
   const createItems = () =>
@@ -185,7 +213,26 @@ function postChatEffect(engine, state, { actor, recipe, success, checkResult }) 
   };
 }
 
-/** The step-end effects after `record-attempt`: Tools, the award, the step, recipe use, the card. */
+/** The step end's tool half: the step's Tools used, and broken when owed, at its goal. */
+export function terminalToolEffects(engine, state, { prepared, next }) {
+  return state.toolPairs.length > 0 ? [applyToolsEffect(engine, state, { prepared, next })] : [];
+}
+
+/**
+ * The step end's award half: the selected group's awards, the step completed, recipe use and the
+ * card. `facts` holds the actor, run, step, selected set, preparation, recipe, recipe visibility,
+ * component sources, `terminal`, `success` and the card's `checkResult`.
+ */
+export function terminalAwardEffects(engine, state, facts) {
+  return [
+    ...awardEffects(engine, state, facts),
+    finalizeEffect(engine, state, facts),
+    ...(facts.success ? recordRecipeUseEffect(facts) : []),
+    postChatEffect(engine, state, facts),
+  ];
+}
+
+/** The step-end effects after `record-attempt`: Tools, then the rest's hold or the award half. */
 function terminalEffects(engine, state, request) {
   const { inspected, next, checked, trusted } = request;
   const { terminal } = next;
@@ -193,26 +240,23 @@ function terminalEffects(engine, state, request) {
   const checkResult = checked ? trusted.resolvedCheckResult : null;
   const facts = { ...request, ...inspected, success, terminal, checkResult };
   return [
-    ...(state.toolPairs.length > 0
-      ? [applyToolsEffect(engine, state, { prepared: inspected.prepared, next })]
-      : []),
-    ...awardEffects(engine, state, facts),
-    finalizeEffect(engine, state, facts),
-    ...(success ? recordRecipeUseEffect(facts) : []),
-    postChatEffect(engine, state, facts),
+    ...terminalToolEffects(engine, state, { prepared: inspected.prepared, next }),
+    ...(next.rest
+      ? [holdRestEffect(engine, state, facts)]
+      : terminalAwardEffects(engine, state, facts)),
   ];
 }
 
 function journalledOperation(engine, request) {
   const { actor, runId, inspected, next } = request;
   const { recipe, stepIndex, prepared, tools, materials } = inspected;
-  const { terminal } = next;
+  const { terminal, rest } = next;
   const state = settlementState(prepared, tools);
   const effects = [
     ...(materials
       ? materialEffects(engine, { actor, prepared, selection: materials.selection })
       : []),
-    recordAttemptEffect(engine, { ...request, stepIndex }),
+    recordAttemptEffect(engine, { ...request, stepIndex, spend: inspected.spend }),
     ...(terminal ? terminalEffects(engine, state, request) : []),
   ];
   return {
@@ -227,6 +271,7 @@ function journalledOperation(engine, request) {
       iterative: {
         attempt: next.log.at(-1),
         stepEnd: terminal ? { ...terminal } : null,
+        rest: rest ? { readyAt: rest.readyAt } : null,
         replayed: false,
       },
     }),

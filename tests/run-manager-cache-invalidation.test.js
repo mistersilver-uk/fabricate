@@ -286,12 +286,16 @@ test('the updateActor hook drops only the cache its diff touches, via core hasPr
   const manager = (kind) => ({ invalidateCache: (key) => invalidated.push([kind, key]) });
   const actor = { id: 'actor-1', uuid: 'Actor.actor-1' };
   const update = (changes) => registered.get('updateActor')(actor, changes, {}, 'user-1');
+  const scanned = [];
   try {
     registerModuleHooks({
       fabricate: {
         craftingRunManager: manager('crafting'),
         salvageRunManager: manager('salvage'),
         gatheringRunManager: manager('gathering'),
+      },
+      processIterativeRests: ({ actors }) => {
+        scanned.push(actors);
       },
     });
     update({ system: { attributes: { hp: { value: 3 } } } });
@@ -305,6 +309,7 @@ test('the updateActor hook drops only the cache its diff touches, via core hasPr
       ['salvage', 'actor-1'],
       ['gathering', 'Actor.actor-1'],
     ]);
+    assert.deepEqual(scanned, [[actor]], 'only a crafting run write asks the rest scan');
   } finally {
     Object.assign(globalThis, previous);
   }

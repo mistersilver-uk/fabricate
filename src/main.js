@@ -43,6 +43,7 @@ import { registerModuleHooks } from './bootstrap/hooks.js';
 import { Fabricate } from './bootstrap/Fabricate.js';
 import { installIdentityRepairs } from './bootstrap/migrations.js';
 import { bindFabricateGlobal, buildMacroApi } from './bootstrap/publicApi.js';
+import { createIterativeRestScan } from './systems/iterative/iterativeRestScan.js';
 import './ui/SvelteFabricateApp.svelte.js';
 import './ui/InteractableBrowserApp.svelte.js';
 import './ui/InteractionPromptApp.svelte.js';
@@ -84,6 +85,20 @@ function reportStaleEntryScript() {
   ui.notifications?.warn?.(message, { console: false });
 }
 
+/** The active GM's Post-goal Rest scan; whether this client is the active GM is read per request. */
+const iterativeRestScan = createIterativeRestScan({
+  requestSettleRest: (request) =>
+    game.fabricate?.getCraftingEngine?.()?.versionedRunAuthority?.requestSettleRest?.(request) ??
+    { success: false, reason: 'authority-unavailable' },
+  isActiveGM: () => game.user?.id === game.users?.activeGM?.id,
+});
+
+/** Requests `settleRest` for each due Post-goal Rest among `actors`, every world actor by default. */
+function processIterativeRests({ actors = game.actors, worldTime } = {}) {
+  const runManager = game.fabricate?.getCraftingRunManager?.();
+  return iterativeRestScan({ actors, runManager, worldTime });
+}
+
 /** Startup and `updateWorldTime` processing; gathering goes to the module-internal engine. */
 function processFabricateWorldTime(worldTime = Number(game.time?.worldTime || 0)) {
   return Promise.all(processWorldTimeCallbacksSafely([
@@ -92,6 +107,7 @@ function processFabricateWorldTime(worldTime = Number(game.time?.worldTime || 0)
       callback: async () => {
         await game.fabricate?.getCraftingRunManager?.()?.processWorldTime?.(worldTime);
         await game.fabricate?.getCraftingEngine?.()?.processVersionedWorldTime?.({ worldTime });
+        await processIterativeRests({ worldTime });
       }
     },
     {
@@ -378,6 +394,7 @@ const io = {
   bindFabricateGlobal: () => bindFabricateGlobal(fabricate, io),
   loadCraftingSystemManagerAppClass,
   processFabricateWorldTime,
+  processIterativeRests,
   reportManagerLoadFailure: reportDeferredChunkFailure,
   reportStaleEntryScript,
   runComponentFlagAutoStamp,

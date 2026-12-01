@@ -307,7 +307,7 @@ describe('cancelling an iterative run', () => {
     const before = oreCount(world);
     assert.equal((await world.start()).success, true);
     assert.equal(oreCount(world), before - 1, 'the start spent one ore');
-    await takeAll(world, ['stoke', 'rest']);
+    await takeAll(world, ['stoke', 'idle']);
     const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.refunded, true);
@@ -319,7 +319,7 @@ describe('cancelling an iterative run', () => {
     assert.equal(run.steps[0].iterative.log.length, 2);
     assert.deepEqual(
       run.steps[0].iterative.labels.actions.map((entry) => entry.id),
-      ['stoke', 'hammer', 'rest', 'blast', 'heave']
+      ['stoke', 'hammer', 'idle', 'blast', 'heave']
     );
   });
 
@@ -328,7 +328,7 @@ describe('cancelling an iterative run', () => {
     world.system.features.refundOnPlayerCancel = false;
     const before = oreCount(world);
     await world.start();
-    await takeAll(world, ['stoke', 'rest']);
+    await takeAll(world, ['stoke', 'idle']);
     const cancelled = await world.cancel();
     assert.equal(cancelled.success, true, JSON.stringify(cancelled));
     assert.equal(cancelled.refunded, false);

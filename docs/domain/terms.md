@@ -894,15 +894,15 @@ Each unit is a non-negative integer, a fractional one is truncated, and `label` 
 A malformed rest is coerced rather than kept as authored, because it can only lose a wait, so a non-object one or one whose units sum to zero emits no key.
 `rest` in code and copy always means a Post-goal Rest, and it never means a game system's short or long rest.
 The persisted key is a bare `rest`, so the word needs this entry to stay unambiguous.
-The planned contract is that the step's Tools are used at the goal, the rest does not hold them, and a Crafting Session cannot shorten it.
+The step's Tools are used at the goal, the rest does not hold them, and a Crafting Session cannot shorten it.
 **Step state.** An Iterative Step State carries `rest: null | { readyAt }`, where `readyAt` is a world-time second, and a version-2 state reads as version 3 with `rest: null`.
 A present `rest` is rebuilt as `{ readyAt }` alone.
 `readyAt` is a **commitment deadline** of the World-Time Anchor taxonomy: it is an absolute maturity instant for work in flight, and a world-time rewind never moves it.
-The planned contract is that a run whose step rests is active, so a change out of `iterative` is refused while one rests.
-**Shipped and planned.** What ships is the authored `rest` on a step and the `rest` field on the step state.
-Nothing yet starts a rest at the goal or awards the result group when `readyAt` passes, so the wait itself is planned and not yet available.
+A run whose step rests is active, so a change out of `iterative` is refused while one rests.
+**Settlement.** The goal's journal records the attempt, uses the Tools and ends with `hold-rest`, which records them on the step; when world time reaches `readyAt`, the active GM's scan sends `settleRest`, which awards the selected group, completes the step, records recipe use and posts the card with no roll.
+The rest scan and `worldTimeDueStep` never take one run, because the latter skips iterative steps.
 
-Canonical mapping: `Step.iterative.rest`, `normalizeStepIterative` and `REST_TIME_UNITS` (`src/models/iterativeStepConfig.js`), `IterativeStepState.rest`, `readIterativeStepState` and `createIterativeStepState` (`src/systems/iterative/iterativeStepState.js`)
+Canonical mapping: `Step.iterative.rest`, `normalizeStepIterative` and `REST_TIME_UNITS` (`src/models/iterativeStepConfig.js`), `IterativeStepState.rest`, `readIterativeStepState`, `createIterativeStepState` and `pendingRestOf` (`src/systems/iterative/iterativeStepState.js`), `settleRestedStep` (`src/systems/iterative/iterativeRestSettlement.js`), `createIterativeRestScan` and `dueRest` (`src/systems/iterative/iterativeRestScan.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 

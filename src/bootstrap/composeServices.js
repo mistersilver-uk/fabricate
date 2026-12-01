@@ -88,6 +88,7 @@ import {
   createJournalAuthorityForFabricate,
   createJournalCommandsForFabricate,
 } from './journalOperations.js';
+import { createSessionAdjustmentsForFabricate } from './sessionAdjustments.js';
 import {
   applyComplicationDelivery,
   applyGatheringBlindStart,
@@ -250,6 +251,10 @@ function buildCoreManagers(fabricate) {
     runManagers: { crafting: fabricate.craftingRunManager, salvage: fabricate.salvageRunManager },
   });
   fabricate.companionOperations = createCompanionOperationsForFabricate({
+    authority: journalAuthority,
+  });
+  fabricate.sessionAdjustments = createSessionAdjustmentsForFabricate({
+    fabricate,
     authority: journalAuthority,
   });
 }

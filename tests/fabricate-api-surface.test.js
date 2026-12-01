@@ -76,6 +76,7 @@ const PUBLIC_MEMBERS = Object.freeze([
   member('startGatheringAttempt', 0),
   member('getGatheringDropBreakdown', 0),
   member('takeCraftingAction', 0),
+  member('adjustCraftingSessions', 0),
   ...published('macroApiKeys', 'deleteRecipe', 'craft'),
   ...published(
     'apiKeys',

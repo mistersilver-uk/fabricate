@@ -214,6 +214,21 @@ Hooks.once('fabricate.ready', async () => {
   A checked attempt that ends its step is carried by the craft card, which includes the roll.
   A checked attempt that does not end its step has its roll posted as its own chat message, by this call when `interactive` is `false` in the self roll mode, and by the prompt flow when `interactive` is `true`.
   An action's effect dice always use Foundry's random generator (`CONFIG.Dice.randomUniform`) and bypass any configured dice fulfillment, such as manual or physical dice entry; they post no roll.
+  A Crafting Session (an action whose `usesSession` is not `false`) spends one of the character's sessions for the run's system in the same actor write as the attempt, unless the system's session supply mode is `none`.
+  An empty supply refuses `session-supply-empty`, and an unreadable policy refuses `session-supply-unavailable`, both before any check is prepared and with nothing spent; a replayed `attemptId` spends nothing, and sessions are never refunded.
+- `adjustCraftingSessions({ systemId, requestId, adjustments })` adds or removes sessions per character, GM only.
+  `adjustments` is a list of `{ actorId, delta }`, where `delta` is a non-zero whole number from -999 to 999; a negative delta removes sessions.
+  Each delta is added to the character's current count, including any that time has accrued, floored at zero and never capped by the bank limit.
+  Deltas, never absolute counts, are sent, so a session spent between your read and the call is never overwritten.
+  The system's supply mode must be `gm` or `both`, else each row refuses `session-grants-off`, and a malformed delta refuses `session-grant-invalid`.
+  A non-GM caller is refused `gm-required` before anything is sent, and with no GM connected the call answers `active-gm-missing`.
+  The active GM applies the request; another GM's call is relayed to it.
+  It answers `{ success, results, requestId, retry }`, where `results` holds one `{ actorId, success, available?, reason? }` per row, in order, `available` being the new count; `success` is `true` only when every row applied, and one row's failure, such as `actor-not-found`, never blocks another.
+  When no row was answered it is `{ success: false, reason, requestId, retry }`; `gm-required` and `invalid-command` carry no `requestId` or `retry`.
+  `requestId` defaults to a new id; when given, it is 1 to 64 letters, digits, `_` or `-`, else the call answers `invalid-command`.
+  To retry, send the answer's `retry`, which is `null` once every row applied.
+  When no rows were answered, such as a `command-timeout`, it is the same request with the same `requestId`, so a request that did apply is answered from the authority's record and never applied twice.
+  Once rows were answered, it holds only the failed rows under a fresh `requestId`, because a settled `requestId` answers its recorded result again.
 
 ### Gathering Runtime Facade
 

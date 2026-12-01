@@ -32,6 +32,7 @@ import {
   routeGatheringNodeDepleteMessage,
 } from '../systems/gatheringNodeSocket.js';
 import { JOURNAL_RUN_SOCKET_KIND } from '../systems/journalRunCommands.js';
+import { SESSION_ADJUST_SOCKET_KIND } from '../systems/sessionAdjustAuthority.js';
 import { buildGmComplicationCardContent } from '../ui/presenters/ComplicationChatCard.js';
 import { renderDialog, viewScene } from '../ui/svelte/util/foundryBridge.js';
 import { MacroExecutor } from '../utils/MacroExecutor.js';
@@ -406,6 +407,12 @@ export function installSocketRouter(io) {
     ) {
       Promise.resolve(fabricate.companionOperations?.handleSocketMessage(payload, senderId)).catch(
         (error) => console.error('Fabricate | Companion operation socket message failed', error)
+      );
+    }
+    // GM-only, as above: only the elected GM applies, and only to a server-attested GM sender.
+    if (Object.values(SESSION_ADJUST_SOCKET_KIND).includes(payload?.kind)) {
+      Promise.resolve(fabricate.sessionAdjustments?.handleSocketMessage(payload, senderId)).catch(
+        (error) => console.error('Fabricate | Session adjustment socket message failed', error)
       );
     }
     try {

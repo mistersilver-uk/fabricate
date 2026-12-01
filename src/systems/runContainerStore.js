@@ -11,6 +11,7 @@ import {
   holdsUncertainSettlement,
   itemReceipt,
   preserveSettledHistory,
+  requireDocumentAcknowledgment,
   writeAcknowledgedRunContainer,
 } from './runHistoryEvidence.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
@@ -80,7 +81,12 @@ export class RunContainerManagerBase {
     );
   }
 
-  async _persist(actor, container) {
+  /**
+   * Write `container` coherently. `flagPatch(actor)` answers update fields that ride the same
+   * `actor.update`, read after the reconciliation and before any `await`, so a stale write still
+   * refuses first; a throw from it writes nothing.
+   */
+  async _persist(actor, container, { flagPatch } = {}) {
     const current = this._normalizeContainer(getFabricateFlag(actor, this._flagKey, null));
     const next = this._normalizeContainer(JSON.parse(JSON.stringify(container)));
     next.history = preserveSettledHistory(current.history, next.history);
@@ -94,12 +100,14 @@ export class RunContainerManagerBase {
         historyLimit: HISTORY_LIMIT,
       });
       for (const run of reconciled.history) delete reconciled.active[run.id];
+      const extraEntries = flagPatch?.(actor) ?? null;
       await writeAcknowledgedRunContainer(
         actor,
         'fabricate',
         `fabricate.${this._flagKey}`,
         current,
-        reconciled
+        reconciled,
+        extraEntries
       );
       Object.assign(container, reconciled);
       this._cache.set(actor.id, structuredClone(reconciled));
@@ -108,6 +116,13 @@ export class RunContainerManagerBase {
       this.invalidateCache(actor.id);
       throw error;
     }
+  }
+
+  /** Persist a pruned `container` when `dirty`, else write only `flagPatch`'s entries, if any. */
+  async _persistPruned(actor, container, { dirty, flagPatch }) {
+    if (dirty) return this._persist(actor, container, { flagPatch });
+    const entries = flagPatch?.(actor);
+    if (entries) requireDocumentAcknowledgment(actor, await actor.update(entries));
   }
 
   _recordBaseline(actorId, container) {

@@ -1,5 +1,4 @@
 import { settleCardRolls } from './checkCardRolls.js';
-import { validTakeActionRequest } from './iterative/iterativeJournalOperation.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
   describePreparedJournalCheck,
@@ -7,8 +6,13 @@ import {
   withSpentAdditionalDice,
 } from './journalPreparedCheck.js';
 import { cardOffer, executedCheckFor, withEntitledFacts } from './journalRollFacts.js';
-import { authorizeAwardChoice, validAwardChoicePayload } from './journalRunAwardChoice.js';
-import { CHECKED_ACTIONS, MUTATING_ACTIONS, releasedAction } from './journalRunCommandActions.js';
+import {
+  CHECKED_ACTIONS,
+  commandAuthorizer,
+  releasedAction,
+  requestIdFor,
+  validRequest,
+} from './journalRunCommandActions.js';
 import { createJournalRunDismissals } from './journalRunDismissals.js';
 import { serializedOperationResult, validText } from './journalRunReply.js';
 import { createJournalRunProgress, createJournalRunReplyWaiter } from './journalRunReplyWaiter.js';
@@ -43,30 +47,6 @@ function failure(reason, extra = {}) {
 function currentRevision(run) {
   const value = Number(run?.runRevision);
   return Number.isInteger(value) && value >= 0 ? value : 0;
-}
-
-function validRequest(request) {
-  if (!validText(request?.requestId) || !validText(request?.sessionId)) return false;
-  if (!validText(request?.actorUuid) || !validText(request?.runType)) return false;
-  if (!MUTATING_ACTIONS.has(request?.action) && request?.action !== 'releaseCheck') return false;
-  if (request.action !== 'start' && !validText(request?.runId)) return false;
-  if (request.action === 'chooseAward' && !validAwardChoicePayload(request.payload)) return false;
-  if (request.action === 'takeAction' && !validTakeActionRequest(request)) return false;
-  return Number.isInteger(request?.expectedRevision) && request.expectedRevision >= 0;
-}
-
-/**
- * Only a settle keeps the request id its caller names, so an API caller can replay it from the
- * ledger; any other command mints its own, as a check's follow-up sends must (issue 1773).
- */
-function requestIdFor(command, randomId) {
-  const kept = command.action === 'chooseAward' && validText(command.requestId);
-  return kept ? command.requestId : randomId();
-}
-
-/** A settle spends nothing, so the sender's owner-or-GM check is its whole authorization. */
-function commandAuthorizer(request, operation) {
-  return request.action === 'chooseAward' ? authorizeAwardChoice : operation.authorize;
 }
 
 export function operationUnavailable() {
@@ -242,7 +222,7 @@ export function createJournalExecutionReconstructor({
 }
 
 /**
- * Install crafting start, execute and cancel requests through the command service.
+ * Install crafting start, execute, cancel and rest-settlement requests through the command service.
  * Resolved Actor inputs become UUID targets, whose sender ownership is checked by the authority.
  * A station's `presentTools` is a start or execute payload key only when the caller supplied one.
  * @returns {object} The supplied engine with its versioned authority adapter installed.
@@ -324,6 +304,15 @@ export function installCraftingJournalRunAuthority({ engine, service } = {}) {
         payload: {
           sourceActorUuids: actorUuidList(componentSourceActors, componentSourceActorUuids),
         },
+      }),
+    requestSettleRest: ({ actor, runId, expectedRevision }) =>
+      service.executeJournalRunCommand({
+        actorUuid: actor?.uuid,
+        runType: 'crafting',
+        runId,
+        expectedRevision,
+        action: 'settleRest',
+        payload: {},
       }),
     consumeExecutionGrant: (grant, context) => service.consumeExecutionGrant(grant, context),
   });
