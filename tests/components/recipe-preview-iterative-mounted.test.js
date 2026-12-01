@@ -1415,6 +1415,7 @@ describe('the ended face', () => {
     assert.match(end.textContent, /Step 1 succeeded/);
     assert.match(end.textContent, /Success rule met: Shape ≥ 20\. The session that ended it/);
     assert.match(preview().textContent, /Nothing is produced\. Step 2 is next\./);
+    assert.ok(!$('[data-iterative-preview-rest]'), 'a step with no rest states none');
     const next = $('[data-iterative-preview-next]');
     assert.equal(next.textContent.trim(), 'Start step 2');
     assert.ok(document.activeElement === next, 'focus on Next');
@@ -1427,6 +1428,23 @@ describe('the ended face', () => {
       $('[data-iterative-preview-counter="shape"]').children[1].textContent.trim(),
       '20'
     );
+  });
+
+  it('states the rest that would follow a success, its name as authored, and never waits', async () => {
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewRest') });
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    assert.ok(Boolean(target.querySelector(CASE('rest-end'))));
+    const notice = $('[data-iterative-preview-end="success"] [data-iterative-preview-rest]');
+    assert.ok(notice.classList.contains('is-success'), 'the success End carries the rest');
+    assert.match(
+      notice.textContent,
+      /Success rule met: Shape ≥ 20\. The session that ended it: .+\. Then it rests 1 day \(Tempering\) before the result is ready\./
+    );
+    const next = $('[data-iterative-preview-next]');
+    assert.ok(document.activeElement === next, 'Next is offered at once: the dry run never waits');
+    await click(next, 'Next');
+    assert.equal(hook('step'), '1');
   });
 
   it('finishes the recipe, listing what it produced, and focuses the end', async () => {

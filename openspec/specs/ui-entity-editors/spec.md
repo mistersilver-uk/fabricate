@@ -533,6 +533,7 @@ A simulated Iterative Attempt is resolved as a workpiece's is, and a refused sta
 The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid, changed and used up.
 Recent sessions lists the step's Iterative Attempts newest first, five per page.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
+A success on a step that rests states the rest that would follow, its duration and its name as authored, and the dry run never waits for it.
 After a success on a non-final step it offers the next step.
 Produced lists, by step, what each ended step's selected result set produces.
 A choice between rewards, a rolled amount, a currency amount and a taught recipe read as authored, and the dry run resolves none of them.

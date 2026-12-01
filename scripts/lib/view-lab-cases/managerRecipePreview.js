@@ -77,6 +77,7 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('refusal')]: [{ action: 'warp' }],
   [id('sessions')]: Array.from({ length: 6 }, () => ({ action: 'stoke' })),
   [id('step-done')]: [HIT, HIT],
+  [id('rest-end')]: [HIT, HIT],
   [id('next-ready')]: [HIT, HIT, 'next'],
   [id('finished')]: [HIT, HIT, 'next', HIT, HIT],
   [id('failed')]: [MISS, MISS, MISS],
@@ -290,6 +291,18 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, step succeeded',
     recipeId: 'iw-r-longsword',
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="ended"]:has([data-iterative-preview-next])`,
+    expectCenterHit: [NEXT],
+  }),
+  // Issue 3081: Longsword's first step rests as "Tempering", which its End states.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-rest-end',
+    steps: script('rest-end', [
+      { selector: `${PREVIEW} [data-iterative-preview-end]`, scroll: true },
+    ]),
+    label: 'Manager — Recipe edit iterative preview, a success that rests',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRest',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="ended"] [data-iterative-preview-rest]`,
     expectCenterHit: [NEXT],
   }),
   previewCase({

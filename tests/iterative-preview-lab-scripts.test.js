@@ -90,6 +90,11 @@ const EXPECTED = Object.freeze({
   'step-done': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 0, 'success']);
   },
+  // Issue 3081: the step that ends rests in the terms, and the dry run ends it without waiting.
+  'rest-end': (dry) => {
+    assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 0, 'success']);
+    assert.equal(dry.terms.recipe.steps[0].iterative.rest.label, 'Tempering');
+  },
   'next-ready': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex], ['ready', 1]);
     const carried = startDryRunStep(dry).state.counters;
