@@ -1,8 +1,9 @@
 /**
- * Only linked macros run off a run record (S-1). A run's accepted terms and a pending award
- * choice's snapshot live on actor flags the owning player can write, and their awards run on the
- * elected GM's client, so a macro uuid read from either runs only when live world data links it.
- * The marker is set where a run record is read, so every award built from one inherits the bound.
+ * Only linked macros run off a run record. A run's accepted terms and a pending award choice's
+ * snapshot live on actor flags the owning player can write, and their awards run on the elected
+ * GM's client, so a macro uuid read from either runs only when live world data links it
+ * (`recipes-and-steps § A begun run keeps its accepted terms, req 6`). The marker is set where a
+ * run record is read, so every award built from one inherits the bound.
  */
 
 const RUN_RECORD = Symbol('fabricate.runRecord');
@@ -18,13 +19,15 @@ export const isRunRecord = (value) => value?.[RUN_RECORD] === true;
 const isResultMacroKey = (key) => key === 'propertyMacroUuid';
 const isCheckMacroKey = (key) => key === 'macroUuid' || key.endsWith('MacroUuid');
 
-/** Every non-empty string under a key `matches` accepts, anywhere in `value`. */
-function macroUuidsUnder(value, matches, found = new Set(), seen = new WeakSet()) {
+/** Every non-empty string under a key `matches` accepts, anywhere in `value`, by its key. */
+function macroUuidsByKey(value, matches, found = new Map(), seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return found;
   seen.add(value);
   for (const [key, entry] of Object.entries(value)) {
-    if (matches(key) && typeof entry === 'string' && entry) found.add(entry);
-    else macroUuidsUnder(entry, matches, found, seen);
+    if (!matches(key) || typeof entry !== 'string' || !entry) {
+      macroUuidsByKey(entry, matches, found, seen);
+    } else if (found.has(key)) found.get(key).add(entry);
+    else found.set(key, new Set([entry]));
   }
   return found;
 }
@@ -33,15 +36,35 @@ function macroUuidsUnder(value, matches, found = new Set(), seen = new WeakSet()
 export function linkedResultMacros(recipe) {
   if (!recipe) return new Set();
   const sources = [recipe.toJSON?.() ?? recipe, recipe.getExecutionSteps?.()];
-  return macroUuidsUnder(sources, isResultMacroKey);
+  return macroUuidsByKey(sources, isResultMacroKey).get('propertyMacroUuid') ?? new Set();
 }
 
-/** Logs a skipped macro, and notifies a GM client; it names the macro's uuid, never its body. */
-export function reportSkippedMacro(recipe, subject, macroUuid) {
-  const name = recipe?.name || recipe?.id || 'unknown recipe';
-  const message = `Fabricate | Recipe "${name}": the macro on ${subject} is not linked by the live world data, so it was skipped`;
-  console.warn(`${message} (${macroUuid})`);
-  if (globalThis.game?.user?.isGM === true) globalThis.ui?.notifications?.warn?.(`${message}.`);
+/**
+ * The id of the system whose gates a recipe's macros answer to. A run record's own
+ * `craftingSystemId` is player-writable, so a marked recipe or result row takes the live recipe's
+ * (`recipes.getRecipe(recipe.id)`), and a deleted recipe has none.
+ */
+export function trustedSystemId(recipe, result, recipes) {
+  if (!isRunRecord(recipe) && !isRunRecord(result)) return recipe?.craftingSystemId ?? null;
+  return recipes?.getRecipe?.(recipe?.id)?.craftingSystemId ?? null;
+}
+
+/**
+ * Logs a skipped macro and notifies a GM client. The console line may name what the run record
+ * claims; the notification names only live data (`live`'s name, else the recipe id, and the
+ * result's id), so a player cannot write a GM's toast. It never quotes a macro's body.
+ */
+export function reportSkippedMacro({ live, recipe, subject, resultId = null }, macroUuid) {
+  const claimed = live?.name ?? (recipe?.name || recipe?.id || 'unknown recipe');
+  console.warn(
+    `Fabricate | Recipe "${claimed}": the macro on ${subject} is not linked by the live world data, so it was skipped (${macroUuid})`
+  );
+  if (globalThis.game?.user?.isGM !== true) return;
+  const name = live?.name ?? recipe?.id ?? 'unknown recipe';
+  const where = resultId === null ? 'the crafting check' : `result "${resultId}"`;
+  globalThis.ui?.notifications?.warn?.(
+    `Fabricate | Recipe "${name}": the macro on ${where} is not linked by the live world data, so it was skipped.`
+  );
 }
 
 const resultSubject = (result) =>
@@ -56,7 +79,7 @@ export function resultMacroLinked(macroUuid, recipe, result, recipes, report = r
   if (!isRunRecord(recipe) && !isRunRecord(result)) return true;
   const live = recipes?.getRecipe?.(recipe?.id) ?? null;
   if (linkedResultMacros(live).has(macroUuid)) return true;
-  report(live ?? recipe, resultSubject(result), macroUuid);
+  report({ live, recipe, subject: resultSubject(result), resultId: result?.id ?? '?' }, macroUuid);
   return false;
 }
 
@@ -68,18 +91,26 @@ export function resultMacroRuns(macroUuid, { system, recipe, result, recipes }) 
 
 /**
  * Null every macro uuid in a run's accepted crafting check (`accepted`, edited in place, so one
- * terms recipe reports a drop once) that the live system's check (`liveCheck`) does not link.
+ * terms recipe reports a drop once) that the live system's check (`liveCheck`) does not link under
+ * the same key, so a forged read macro cannot name the live dynamic-DC macro. `live` is the live
+ * recipe, if any, that a notification names.
  */
-export function dropUnlinkedCheckMacros(accepted, liveCheck, recipe, report = reportSkippedMacro) {
-  const linked = macroUuidsUnder(liveCheck, isCheckMacroKey);
+export function dropUnlinkedCheckMacros(
+  accepted,
+  liveCheck,
+  recipe,
+  report = reportSkippedMacro,
+  live = null
+) {
+  const linked = macroUuidsByKey(liveCheck, isCheckMacroKey);
   const visit = (node, path) => {
     if (!node || typeof node !== 'object') return;
     for (const [key, entry] of Object.entries(node)) {
       const at = path ? `${path}.${key}` : key;
       if (!isCheckMacroKey(key)) visit(entry, at);
-      else if (typeof entry === 'string' && entry && !linked.has(entry)) {
+      else if (typeof entry === 'string' && entry && !linked.get(key)?.has(entry)) {
         node[key] = null;
-        report(recipe, `crafting check "${at}"`, entry);
+        report({ live, recipe, subject: `crafting check "${at}"` }, entry);
       }
     }
   };

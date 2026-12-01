@@ -134,7 +134,7 @@ import {
   stageAwardHistory,
   versionedAwardEffects,
 } from './resultKindAward.js';
-import { resultMacroRuns } from './resultMacroTrust.js';
+import { resultMacroRuns, trustedSystemId } from './resultMacroTrust.js';
 import {
   resolveRolledAmount,
   rolledAwardRecord,
@@ -5777,7 +5777,8 @@ export class CraftingEngine {
   /** The system for a recipe or a salvage synthetic recipe. */
   _getRecipeSystem(recipe) {
     const manager = game.fabricate?.getCraftingSystemManager?.();
-    return withAcceptedCraftingCheck(manager?.getSystem(recipe?.craftingSystemId) ?? null, recipe);
+    const system = manager?.getSystem(recipe?.craftingSystemId) ?? null;
+    return withAcceptedCraftingCheck(system, recipe, manager, this.recipeManager);
   }
 
   /** Whether the recipe's system applies time requirements; only an explicit `false` disables. */
@@ -6012,9 +6013,8 @@ export class CraftingEngine {
   ) {
     if (!macroUuid) return null;
     const systemManager = game.fabricate?.getCraftingSystemManager?.();
-    const craftingSystem = recipe?.craftingSystemId
-      ? systemManager?.getSystem(recipe.craftingSystemId)
-      : null;
+    const systemId = trustedSystemId(recipe, result, this.recipeManager);
+    const craftingSystem = systemId ? systemManager?.getSystem(systemId) : null;
     const gate = { system: craftingSystem, recipe, result, recipes: this.recipeManager };
     if (!resultMacroRuns(macroUuid, gate)) return null;
 
