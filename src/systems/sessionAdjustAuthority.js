@@ -4,7 +4,7 @@
  * the shared Journal authority's claim, any other GM relays it over the module socket, and a
  * repeated `requestId` is answered from the ledger instead of being applied again.
  */
-import { isSafeFlagKeySegment } from '../config/flags.js';
+import { isWritableFlagKeySegment } from '../config/flags.js';
 import { isPlainObject } from '../utils/scalars.js';
 
 import { actorSupplyRead, adjustPatch } from './iterative/sessionSupply.js';
@@ -27,7 +27,7 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 /** The longest `requestId` accepted; it is a key of the ledger's `requests` map, one flag segment. */
 const REQUEST_ID_LIMIT = 64;
 
-const isRequestId = (value) => isSafeFlagKeySegment(value) && value.length <= REQUEST_ID_LIMIT;
+const isRequestId = (value) => isWritableFlagKeySegment(value) && value.length <= REQUEST_ID_LIMIT;
 
 function wellFormed({ systemId, requestId, sessionId, adjustments }) {
   return (

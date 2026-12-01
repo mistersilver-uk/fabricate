@@ -222,7 +222,7 @@ describe('a request id', () => {
     const smith = supplyActor('Smith');
     const world = adjustWorld({ actors: [smith] });
     const service = browser(world, 'gm');
-    for (const requestId of ['a.b', '-=x', 'a b', '', 'x'.repeat(65)]) {
+    for (const requestId of ['a.b', '-=x', 'a b', '', 'x'.repeat(65), '__proto__', 'constructor']) {
       const answer = await service.submit({
         systemId: 'forge',
         requestId,
