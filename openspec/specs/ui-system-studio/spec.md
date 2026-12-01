@@ -1603,13 +1603,17 @@ The Sessions screen holds one Session supply card for the selected iterative sys
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
 - The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
-- Its Character sessions table lists each player character's sessions to spend at the current world time, searchable by character or player and paged at 6, 12 or 24, with a per-row stepper and undo, and "+1" for the rows shown.
-- Its own Discard and Save write only the changes, as additions, to each character through `adjustCraftingSessions`, under a heading that says the counts live on the characters.
-  A Save that got no answer is retried under its own `requestId`, so it applies once; once an answer lists rows, only the failed rows are retried, under a fresh one, and a failed row stays unsaved under a danger notice naming the reason.
+- Its Character sessions table lists each player character's sessions to spend at the current world time, searchable by character or player and paged at 6, 12 or 24, with a per-row stepper and undo, and "+1" for the rows shown; its count of the rows shown is stated once, in its caption, and an empty roster offers no search.
+- Its own Discard and Save write only the changes, as additions, to each character through `adjustCraftingSessions`, under a hint that says the counts live on the characters; Save reads "Saving…" while it is out.
+  A Save that got no answer is retried under its own `requestId`, so it applies once; once an answer lists rows, only the failed rows are retried, under a fresh one, and a failed row stays unsaved under an assertive danger notice above the table that names the failed characters and the reason.
+- A changed row is marked in the table's info tone and a failed row in its danger tone, and the row's own text and control names state the change too.
+- While a Save is out or its Retry is pending, the rows and "+1" are held, so the Retry re-sends exactly what may already have applied; Discard drops the rows and the pending Retry together, and the leave prompt's Save is that Retry.
+- A Save, its Retry and the lock belong to the system they were made in, and an answer arriving after a discard or a source switch settles nothing.
 - A count re-reads at each world-time tick and on any write to a character's Session Supply, and an unsaved change is held as an addition, so accrual or a spend never changes a grant.
-- Its rows are editable only under GM grants or Both, the table is inert under No limit, and switching to a source without grants discards unsaved rows.
-- Leaving with unsaved rows asks before discarding them.
-- A policy kept as authored shows only a blocking notice naming it, and a library made by a newer version of Fabricate shows only that blocking notice; neither writes.
+- Its rows are editable only under GM grants or Both; under No limit its rows stay readable, searchable and paged, while its steppers, adders, undo and Save are off; and switching to a source without grants discards unsaved rows.
+- Leaving with unsaved rows, a switch to another system included, asks before discarding them.
+- A row re-reads when its character's name, art or player changes, and the roster is walked only while this screen shows it.
+- A policy kept as authored shows only a blocking notice naming it, whose Reset to defaults writes the default policy, its one way out; a library made by a newer version of Fabricate shows only that blocking notice and writes nothing.
 
 ## Action Editor
 
