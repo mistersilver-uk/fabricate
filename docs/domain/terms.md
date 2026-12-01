@@ -863,7 +863,7 @@ The policy is `CraftingSystem.iterative.sessionSupply`, `{ mode, start, every, u
 `mode` is `none`, `time`, `gm` or `both`, `unit` is `hours` or `days`, and the defaults are `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
 A policy with a present field outside its range is kept whole as authored, because coercing it would hand out sessions the GM never granted.
 It raises the library issue `iterativeSessionSupplyInvalid`, refuses a new run's start, and leaves an active workpiece its free actions.
-A library of version 2 reads as version 3 with no policy, and the built library version is 3.
+A library of version 2 reads as version 3 with no policy, a library of version 3 reads as version 4, and the built library version is 4.
 **Bank limit.** The bank limit is the most a character's supply reaches by accrual.
 The persisted fields are `bankLimited` and `bankLimit`, and the words "cap" and "capped" name no field.
 Lowering `bankLimit`, or turning the limit on above it, never reduces what a character holds.
@@ -878,7 +878,7 @@ Under `gm`, a write keeps the later of the stored anchor and the current world t
 The word "grant" survives only in the refusal reasons and the `gm` mode name.
 A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
 The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
-**Shipped and planned.** What ships is the policy: its normalizer, its library version 3, its readiness issue and its start refusal, with the pure accrual, spend and adjustment arithmetic in `sessionSupply.js`.
+**Shipped and planned.** What ships is the policy: its normalizer, its library version (3 when it landed, now 4), its readiness issue and its start refusal, with the pure accrual, spend and adjustment arithmetic in `sessionSupply.js`.
 The actor flag is not yet read or written, so no policy changes what a player can take until the planned spend, the `adjustCraftingSessions` command and the supply display arrive.
 Those are planned and not yet available.
 
