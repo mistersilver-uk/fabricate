@@ -69,7 +69,7 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
     "A material can be paid in currency while this system's currency is turned off.",
   iterativeSessionSupplyInvalid: 'This system’s session supply settings can’t be read.',
   iterativeCheckLandingUnknown:
-    'The crafting check is turned off, but the outcome every session lands on can’t be found.',
+    'The crafting check is turned off, but the outcome a rolling action lands on can’t be found.',
   iterativeUnknownDifficultyTier:
     'An action difficulty names a difficulty tier that does not exist.',
   iterativeDifficultyInvalidForKind:
@@ -217,11 +217,14 @@ function materialIssues(action, { materialBasis }) {
 /** One issue per code, in first-raised order. */
 const uniqueCodes = (codes) => [...new Set(codes)];
 
-/** The first entry per code and step index, in first-raised order. */
+/**
+ * The first entry per code and step index, in first-raised order; an entry marked `perAction`
+ * is kept once per action it names.
+ */
 function uniqueEntries(entries) {
   const seen = new Map();
   for (const entry of entries) {
-    const key = `${entry.code}@${entry.stepIndex}`;
+    const key = `${entry.code}@${entry.stepIndex}${entry.perAction ? `@${entry.actionId}` : ''}`;
     if (!seen.has(key)) seen.set(key, entry);
   }
   return [...seen.values()];
@@ -382,15 +385,21 @@ function overrideEntries(recipe, context) {
   if (!Array.isArray(overrides)) return bareEntries(['iterativeInvalidEntry']);
   return overrides.flatMap((entry) => {
     if (difficultyFault(entry?.difficulty)) return bareEntries(['iterativeInvalidEntry']);
-    const codes = difficultyIssueCodes(entry.difficulty, context.routed, context.difficultyTierIds);
+    const codes = difficultyIssueCodes(
+      entry?.difficulty,
+      context.routed,
+      context.difficultyTierIds
+    );
     return [
-      ...unknownEntries(
-        'iterativeUnknownAction',
-        'actionId',
-        [entry.actionId],
-        context.libraryActionIds
-      ),
-      ...codes.map((code) => addressedEntry(code, 'actionId', entry.actionId)),
+      ...(context.libraryActionIds.has(entry?.actionId)
+        ? []
+        : [
+            {
+              ...addressedEntry('iterativeUnknownAction', 'actionId', entry?.actionId),
+              perAction: true,
+            },
+          ]),
+      ...codes.map((code) => addressedEntry(code, 'actionId', entry?.actionId)),
     ];
   });
 }
