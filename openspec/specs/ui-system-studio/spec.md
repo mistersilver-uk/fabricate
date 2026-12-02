@@ -1666,7 +1666,8 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Each effect edits its name, its description, when it applies, and the Counter it increments, decrements or sets by an amount expression.
 - An effect may instead apply a Workpiece Status for a Status Duration, an expression in Sessions, or until removed when the duration is empty, or remove it.
   Removing clears and hides the duration.
-  An effect naming a status the Sessions screen lacks marks its target with "This status isn’t set up in Sessions. Choose another."
+  An effect naming a status the Sessions screen lacks marks its target.
+  The mark reads "This status isn’t set up in Sessions. Choose another."
 - When it applies covers the outcome tiers, check success or failure, a check-value comparison and workpiece rules, all combined by the effect's All or Any.
 - An effect that reads a check fact on a Crafting Action with no check is shown as a warning.
 - "Duplicate" copies the Crafting Action under a new id, and "Delete" removes it after confirmation.
