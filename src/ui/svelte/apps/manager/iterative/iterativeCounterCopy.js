@@ -71,6 +71,7 @@ const useKinds = (text) => ({
   costEffect: text('FABRICATE.Admin.Manager.Iterative.UseCostEffect', '{name} · cost and effect'),
   rule: text('FABRICATE.Admin.Manager.Iterative.UseRule', '{name} · rule'),
   actionAdjustment: text('FABRICATE.Admin.Manager.Iterative.UseModifier', '{name} · modifier'),
+  everySession: text('FABRICATE.Admin.Manager.Iterative.UseEverySession', '{name} · every session'),
   startRule: text('FABRICATE.Admin.Manager.Iterative.UseStartRule', '{name} · starting counters'),
 });
 

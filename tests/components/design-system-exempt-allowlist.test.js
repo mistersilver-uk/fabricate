@@ -183,6 +183,30 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte': 1 },
   ],
   [
+    "a composition of SegmentedControl, Select and ActionExpressionField for one counter change, shared by a Crafting Action's effects and the Sessions screen's every-session effects rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/EffectLine.svelte': 1 },
+  ],
+  [
+    'the connective word (from, by, to, Check) between controls on an iterative editor row, sharing one rung rule across the action editor and the Sessions screen rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte': 1 },
+  ],
+  [
+    'a composition of EffectLine, CounterRuleList, Kicker and Field for one every-session effect rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's Every session card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': 1 },
+  ],
+  [
+    "a composition of Chip and the row's name and usage text for a library row on the Counters screen and the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/LibraryRowSummary.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, Chip, EmptyState and Button for the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
+  ],
+  [
     'a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and ' +
       'CounterRuleList for one recipe step, shared by the single-step Working the recipe card ' +
       'and the multi-step Steps card rather than offered as a vocabulary member',

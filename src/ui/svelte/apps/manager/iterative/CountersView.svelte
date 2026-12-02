@@ -28,7 +28,6 @@
 
   import Button from '../../../components/Button.svelte';
   import Callout from '../../../components/Callout.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import FilterBar from '../../../components/FilterBar.svelte';
   import SearchField from '../../../components/SearchField.svelte';
@@ -38,9 +37,11 @@
   import { interpolate } from '../checks/checksCopy.js';
 
   import CounterRowBody from './CounterRowBody.svelte';
+  import LibraryRowSummary from './LibraryRowSummary.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import { counterLimitText, counterUsageText } from './iterativeCounterCopy.js';
-  import { counterUses, duplicateCounterIds } from './iterativeLibraryModel.js';
+  import { counterUses, duplicateLibraryIds } from './iterativeLibraryModel.js';
+  import { focusAfterLibraryDelete } from './libraryRowFocus.js';
 
   let {
     counters = [],
@@ -81,7 +82,7 @@
       ? counters.filter((counter) => counter.label.toLowerCase().includes(needle))
       : counters
   );
-  const duplicates = $derived(duplicateCounterIds(counters));
+  const duplicates = $derived(duplicateLibraryIds(counters));
   const openId = $derived(
     counters.some((counter) => counter.id === expandedId)
       ? expandedId
@@ -106,14 +107,6 @@
     })
   );
 
-  /** Focuses the row now at `index`, else the one before it, else the adder. */
-  function focusAfterDelete(index) {
-    const rows = [...(screen?.querySelectorAll('[data-iterative-counter]') ?? [])];
-    const row = rows[index] ?? rows[index - 1];
-    const next = row?.querySelector('[data-sortable-disclosure]');
-    (next ?? screen?.querySelector('[data-iterative-add-counter]'))?.focus();
-  }
-
   async function remove(counter) {
     const index = visible.indexOf(counter);
     const deleted = await onDelete(counter, usage.get(counter.id));
@@ -124,7 +117,14 @@
       text('FABRICATE.Admin.Manager.Iterative.CounterDeleted', '{name} deleted.'),
       { name: counter.label }
     );
-    focusAfterDelete(index);
+    focusAfterLibraryDelete(
+      screen,
+      {
+        rowSelector: '[data-iterative-counter]',
+        adderSelector: '[data-iterative-add-counter]',
+      },
+      index
+    );
   }
 
   $effect(() => {
@@ -222,20 +222,18 @@
         removeData={(counter) => ({ 'data-iterative-counter-delete': counter.id })}
       >
         {#snippet row(counter)}
-          <span class="manager-iterative-counter-label" title={counter.label}>{counter.label}</span>
-          {#if duplicates.has(counter.id)}
-            <Chip tone="danger" data-iterative-duplicate-chip>
-              {text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
-            </Chip>
-          {/if}
-          <span class="manager-iterative-counter-facts">
-            <Chip tone="neutral" data-iterative-counter-limit
-              >{counterLimitText(counter, text)}</Chip
-            >
-            <span class="manager-iterative-counter-usage" data-iterative-counter-usage>
-              {counterUsageText(usage.get(counter.id), text)}
-            </span>
-          </span>
+          <LibraryRowSummary
+            label={counter.label}
+            labelClass="manager-iterative-counter-label"
+            duplicate={duplicates.has(counter.id)}
+            duplicateText={text(
+              'FABRICATE.Admin.Manager.Iterative.DuplicateName',
+              'Duplicate name'
+            )}
+            chip={counterLimitText(counter, text)}
+            usage={counterUsageText(usage.get(counter.id), text)}
+            kind="counter"
+          />
         {/snippet}
         {#snippet body(counter)}
           <CounterRowBody
@@ -264,30 +262,3 @@
   {/if}
   <p class="visually-hidden" aria-live="polite" data-iterative-counters-status>{announcement}</p>
 </div>
-
-<style>
-  .manager-iterative-counter-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--fab-text);
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .manager-iterative-counter-facts {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: var(--fab-space-3);
-    margin-left: auto;
-  }
-
-  .manager-iterative-counter-usage {
-    color: var(--fab-text-subtle);
-    font-size: 0.66rem;
-    white-space: nowrap;
-  }
-</style>

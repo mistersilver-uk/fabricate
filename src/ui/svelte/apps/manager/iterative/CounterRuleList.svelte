@@ -11,6 +11,7 @@
   | `rules` / `combine` | `CounterRule[]` / `'all'` \| `'any'` | `[]` / `'all'` | the rules as drafted, and how they combine |
   | `counterSources` | `{ id, label }[]` | `[]` | the counter sources, a PROP: a caller narrows it, so it is never read from the store |
   | `actions` | `{ id, label }[]` | `[]` | the actions a Previous action rule may name |
+  | `statuses` | `{ id, label }[]` | unset | the statuses an Active status rule may name; the source is offered only when it is non-empty, and a rule that already names one keeps its row; unset judges no status rule's ids, `[]` marks every one unknown |
   | `combineControl` | boolean | `true` | `false` hides the All/Any control, for a caller whose `combine` is set elsewhere |
   | `sourceScope` | `'library'` \| `'step'` | `'library'` | `'step'` words a rule whose counter is not among `counterSources` as "{Counter} isn't tracked in this step." and its source as "{Counter} (not tracked)"; the rule still renders, with its stored id, and keeps its remove control |
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
@@ -23,10 +24,12 @@
 
   Invariants:
   - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, then
-    Previous action. A counter or Session number then takes an op and a value; Previous action takes
-    a `SetPicker` of actions and has no "is not", because the rule carries only `actionIds`.
-  - A rule that does not parse, or names a counter or action the lists lack, draws its mark, which
-    describes its source.
+    Previous action, then Active status. A counter or Session number then takes an op and a value;
+    Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries only
+    `actionIds`; Active status takes an includes / doesn't include `Select` (`op` `in` or `notIn`)
+    and a `SetPicker` of statuses.
+  - A rule that does not parse, or names a counter, action or status the lists lack, draws its mark,
+    which describes its source.
   - Every edit starts from `rules` as passed, so a rule that is not an object is written back as it
     was, and removing a rule hands focus to the adder.
 -->
@@ -53,6 +56,7 @@
     sourceScope = 'library',
     counterNames = [],
     actions = [],
+    statuses = null,
     combineControl = true,
     showFaults = true,
     joiner = '',
@@ -71,12 +75,46 @@
     counter: 'fas fa-gauge-simple-high',
     sessionCount: 'fas fa-hashtag',
     previousAction: 'fas fa-clock-rotate-left',
+    status: 'fas fa-hourglass-half',
   };
 
   const list = $derived(arrayOrEmpty(rules).map((rule) => (isPlainObject(rule) ? rule : {})));
   const context = $derived({
     counterIds: new Set(counterSources.map((counter) => counter.id)),
     actionIds: new Set(actions.map((action) => action.id)),
+    statusIds: statuses ? new Set(statuses.map((status) => status.id)) : undefined,
+  });
+  const polarityOptions = $derived([
+    {
+      value: 'in',
+      label: text('FABRICATE.Admin.Manager.Iterative.RulePolarityIn', 'includes'),
+    },
+    {
+      value: 'notIn',
+      label: text('FABRICATE.Admin.Manager.Iterative.RulePolarityNotIn', 'doesn’t include'),
+    },
+  ]);
+  /** The list-membership sources: each names its id list, its choices and its `SetPicker` copy. */
+  const listSources = $derived({
+    previousAction: {
+      ids: 'actionIds',
+      choices: actions,
+      label: text('FABRICATE.Admin.Manager.Iterative.RuleActionsLabel', 'Previous action is'),
+      search: text('FABRICATE.Admin.Manager.Iterative.RuleActionsSearch', 'Search actions'),
+      empty: text('FABRICATE.Admin.Manager.Iterative.RuleActionsEmpty', 'No actions yet.'),
+      add: text('FABRICATE.Admin.Manager.Iterative.RuleActionsAdd', 'Choose actions'),
+      hook: 'data-counter-rule-actions',
+    },
+    status: {
+      ids: 'statusIds',
+      choices: statuses ?? [],
+      polarity: true,
+      label: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesLabel', 'Active status is'),
+      search: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesSearch', 'Search statuses'),
+      empty: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesEmpty', 'No statuses yet.'),
+      add: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesAdd', 'Choose statuses'),
+      hook: 'data-counter-rule-statuses',
+    },
   });
 
   const joinerWord = $derived(
@@ -128,6 +166,7 @@
         hint: counterWord,
       });
     }
+    const offersStatus = (statuses?.length ?? 0) > 0 || rule.source === 'status';
     return [
       ...options,
       {
@@ -138,6 +177,15 @@
         value: 'previousAction',
         label: text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action'),
       },
+      ...(offersStatus
+        ? [
+            {
+              value: 'status',
+              label: text('FABRICATE.Admin.Manager.Iterative.SourceStatus', 'Active status'),
+              hint: text('FABRICATE.Admin.Manager.Iterative.SourceStatusHint', 'from Sessions'),
+            },
+          ]
+        : []),
     ];
   }
 
@@ -146,6 +194,9 @@
   function ruleFromSource(rule, key) {
     if (key === 'previousAction') {
       return { source: 'previousAction', actionIds: arrayOrEmpty(rule.actionIds) };
+    }
+    if (key === 'status') {
+      return { source: 'status', op: 'in', statusIds: arrayOrEmpty(rule.statusIds) };
     }
     if (key === 'sessionCount') return { source: 'sessionCount', ...comparison(rule) };
     return { source: 'counter', counterId: key.slice('counter:'.length), ...comparison(rule) };
@@ -186,6 +237,8 @@
       return text('FABRICATE.Admin.Manager.Iterative.SourceSession', 'Session number');
     if (rule.source === 'previousAction')
       return text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action');
+    if (rule.source === 'status')
+      return text('FABRICATE.Admin.Manager.Iterative.SourceStatus', 'Active status');
     return counterLabel(rule.counterId);
   }
 
@@ -234,16 +287,27 @@
 {/snippet}
 
 {#snippet predicateStep(rule, change)}
-  {#if rule.source === 'previousAction'}
+  {#if listSources[rule.source]}
+    {@const list = listSources[rule.source]}
+    {#if list.polarity}
+      <Select
+        size="inline"
+        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RulePolarityLabel', 'Membership')}
+        value={rule.op === 'notIn' ? 'notIn' : 'in'}
+        options={polarityOptions}
+        triggerProps={{ 'data-counter-rule-polarity': '' }}
+        onChange={(op) => change({ ...rule, op })}
+      />
+    {/if}
     <SetPicker
-      value={arrayOrEmpty(rule.actionIds)}
-      options={actions.map((action) => ({ id: action.id, label: action.label }))}
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsLabel', 'Previous action is')}
-      searchLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsSearch', 'Search actions')}
-      emptyLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsEmpty', 'No actions yet.')}
-      addLabel={text('FABRICATE.Admin.Manager.Iterative.RuleActionsAdd', 'Choose actions')}
-      addProps={{ 'data-counter-rule-actions': '' }}
-      onChange={(next) => change({ source: 'previousAction', actionIds: next })}
+      value={arrayOrEmpty(rule[list.ids])}
+      options={list.choices.map((entry) => ({ id: entry.id, label: entry.label }))}
+      ariaLabel={list.label}
+      searchLabel={list.search}
+      emptyLabel={list.empty}
+      addLabel={list.add}
+      addProps={{ [list.hook]: '' }}
+      onChange={(next) => change({ ...rule, [list.ids]: next })}
     />
   {:else}
     <Select

@@ -287,6 +287,87 @@ function sessionsCases() {
     }),
   ];
 }
+
+const EVERY_SESSION = (id) => `[data-iterative-every-session="${id}"]`;
+const STATUS = (id) => `[data-iterative-status="${id}"]`;
+
+/** The Every session and Statuses cards (issue 3089), over the status library in `labWorkpieceStatuses.js`. */
+function sessionRulesCases() {
+  const rules = ({ suffix, label, state = 'sessionRules', ...entry }) =>
+    sessionsCase({
+      suffix,
+      label,
+      state,
+      ...entry,
+    });
+  return [
+    rules({
+      suffix: '-every-session',
+      label: 'Every session, populated',
+      expectSelector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`,
+      steps: [{ selector: `${EVERY_SESSION('strain')} [data-counter-rule="0"]`, scroll: true }],
+    }),
+    rules({
+      suffix: '-every-session-empty',
+      label: 'Every session, empty',
+      state: 'sessionRulesEmpty',
+      expectSelector: '[data-iterative-every-session-empty]',
+      steps: [{ selector: '[data-iterative-add-every-session]', scroll: true }],
+    }),
+    rules({
+      suffix: '-every-session-invalid',
+      label: 'Every session, a malformed amount',
+      state: 'sessionRulesInvalid',
+      expectSelector: `${EVERY_SESSION('cool')} [aria-invalid="true"]`,
+      steps: [{ selector: `${EVERY_SESSION('cool')} [aria-invalid="true"]`, scroll: true }],
+    }),
+    rules({
+      suffix: '-statuses',
+      label: 'Statuses, populated',
+      expectSelector: `${STATUS('veneration')} [data-iterative-status-usage]`,
+      steps: [{ selector: STATUS('veneration'), scroll: true }],
+    }),
+    rules({
+      suffix: '-statuses-empty',
+      label: 'Statuses, empty',
+      state: 'sessionRulesEmpty',
+      expectSelector: '[data-iterative-status-list-empty]',
+      steps: [{ selector: '[data-iterative-add-status]', scroll: true }],
+    }),
+    rules({
+      suffix: '-status-open',
+      label: 'a status open',
+      steps: [{ selector: `${STATUS('roaring')} [data-sortable-disclosure]` }],
+      expectSelector: `${STATUS('roaring')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-status-stacks]`,
+    }),
+    rules({
+      suffix: '-status-duplicate',
+      label: 'a status name another holds',
+      state: 'sessionRulesInvalid',
+      steps: [{ selector: `${STATUS('roaringAgain')} [data-sortable-disclosure]` }],
+      expectSelector: `${STATUS('roaringAgain')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-name-error="duplicate"]`,
+    }),
+    iterativeCase({
+      id: 'manager-iterative-rail-sessions-count',
+      label: 'Manager — Iterative rail, the Sessions count',
+      state: 'sessionRules',
+      steps: ['Crafting'],
+      expectView: 'recipes',
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("6")',
+    }),
+    iterativeCase({
+      id: 'manager-system-edit-validation-statuses',
+      label: 'Manager — System edit validation tab, the Statuses group',
+      state: 'sessionRulesInvalid',
+      steps: VALIDATION_STEPS,
+      expectView: 'system-edit',
+      expectSelector:
+        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeStatusNameInvalid"]',
+      sourceMatches: OVERVIEW_SOURCES,
+    }),
+  ];
+}
+
 const OVERVIEW_SOURCES = [
   ITERATIVE_SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
@@ -633,6 +714,8 @@ export const CASES = Object.freeze([
   ...materialCases(),
   // Issue 3081: the Sessions screen over the workpiece library (`labIterativeSupply.js`).
   ...sessionsCases(),
+  // Issue 3089: the Every session and Statuses cards (`labWorkpieceStatuses.js`).
+  ...sessionRulesCases(),
   iterativeCase({
     id: 'manager-system-edit-validation-iterative-ready',
     label: 'Manager — System edit validation tab, iterative ready',

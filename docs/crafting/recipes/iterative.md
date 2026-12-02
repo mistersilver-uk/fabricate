@@ -252,6 +252,54 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 
 ---
 
+## Sessions
+
+Open **Crafting** > **Sessions** to set what changes between sessions and the statuses that actions share.
+The Every session and Statuses cards save as you edit, so they have no Save button.
+
+### Every Session
+
+**Every session** lists effects that apply in order after each session that does not end the step.
+The list is always open, and each effect shows its own **Only when** rules.
+
+- **Add every-session effect** creates an effect.
+  Give it an operation, a counter and an amount.
+- **Only when** holds optional rules.
+  Leave it empty to apply the effect after every session.
+  Choose whether **All must hold** or **Any one** is enough.
+- **Description** is shown to players, for example "The piece cools between sessions."
+- Remove an effect with its remove button.
+  It is removed at once, with no confirmation.
+
+An every-session effect reads the state after the action has run.
+
+### Statuses
+
+**Statuses** lists the statuses that actions can apply to a workpiece.
+A status counts down by one after each session, except the session that applied it.
+
+- **Add status** creates a status with a name, a description shown to players and **Max stacks**.
+  The name must not be empty and must not repeat another status's name in the system.
+- Each status shows **Applied by N actions**, or **Not applied by any action yet**.
+
+Deleting a status asks first and names every place that uses it.
+Each of those will need another status, because Fabricate does not rewrite them.
+Workpieces already in progress keep the statuses they started with.
+
+### Status Rules
+
+A rule list offers **Active status** as a source, next to counters, the session number and the previous action.
+Choose the statuses and whether the active status **includes** or **doesn’t include** them.
+
+### Validation and the Rail
+
+The **Sessions** item in the Crafting menu counts every-session effects plus statuses.
+A status issue is listed under **Statuses and modifiers** in the system's Validation tab.
+An every-session issue is listed under **Sessions**.
+Both link to the Sessions screen with **Open sessions**.
+
+---
+
 ## The Crafting Check
 
 An Iterative system has one crafting check for the whole system.
@@ -376,7 +424,7 @@ A recipe in an Iterative system carries one of three statuses in the recipe edit
 The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
 An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
-The system's own iterative issues are also grouped under **Counters** and **Actions** in the system's Validation tab, and none of them hides the system from players.
+The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses and modifiers** in the system's Validation tab, and none of them hides the system from players.
 
 While recipes in the system still need iterative setup, the Recipes library shows a warning above its filters.
 It reads **{n} recipes need iterative setup.** and explains that recipes which came across in a mode switch kept their ingredients, tools, time and result sets.

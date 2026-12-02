@@ -1,11 +1,16 @@
-import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
+import { describe, it, before, after } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import { CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
+import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { createOverviewDeepLinks } from '../../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { LAB_ITERATIVE_STATES } from '../view-lab/world/labIterative.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
@@ -15,7 +20,11 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-system-overview-',
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
-    'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js'
+    'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+    'src/ui/svelte/apps/manager/iterative/everySessionName.js',
+    'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
+    'src/ui/svelte/apps/manager/checks/checksCopy.js',
+    'src/utils/scalars.js'
   ],
   compiledModules: [
     // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
@@ -140,6 +149,33 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
+  it('names an every-session issue by its description or its change, never its id', async () => {
+    const issue = (entityId) => ({
+      kind: 'system',
+      entityKind: 'everySession',
+      entityId,
+      entityName: entityId,
+      severity: 'critical',
+      code: 'iterativeUnknownCounter',
+      message: 'x',
+      nav: { view: 'system-overview' }
+    });
+    const library = {
+      counters: [{ id: 'heat', label: 'Heat' }],
+      everySession: [
+        { id: 'cool', target: { kind: 'counter', counterId: 'heat' }, op: 'subtract', amount: '1' },
+        { id: 'warm', description: 'The piece warms.', target: { kind: 'counter', counterId: 'heat' }, op: 'add', amount: '2' }
+      ]
+    };
+    const target = await harness.mount({
+      report: { issues: [issue('cool'), issue('warm'), issue('gone')], counts: { critical: 3, warning: 0, info: 0, blockers: 0 } },
+      system: { iterative: library }
+    });
+    const names = [...target.querySelectorAll('.manager-system-overview-entity')].map((el) => el.textContent);
+    assert.deepEqual(names, ['Decrement Heat by 1', 'The piece warms.', 'gone']);
+    harness.remount();
+  });
+
   // Every issue the recipe editor's checks own can reach this list, so each has its own words
   // rather than the raw id or the headless fallback (issue 1773).
   it('labels every recipe readiness issue a check owns', async () => {
@@ -171,7 +207,7 @@ describe('SystemOverviewView (mounted)', () => {
     const target = await harness.mount({ report: populatedReport, onSelectIssue: () => {} });
     await flushRender();
 
-    const links = Array.from(target.querySelectorAll('[data-overview-link]'));
+    const links = [...target.querySelectorAll('[data-overview-link]')];
     assert.equal(links.length, 4, 'one deep link per deep-linkable issue kind in this report');
     for (const link of links) {
       const kind = link.getAttribute('data-overview-link');
@@ -362,9 +398,38 @@ describe('SystemOverviewView (mounted)', () => {
     const statuses = target.querySelector('[data-system-overview-group="statuses"]');
     assert.match(statuses.textContent, /Statuses and modifiers/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
-    assert.ok(statuses.querySelector('[data-overview-link]') === null, 'it has no link');
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeInvalidExpression"]'));
+    for (const group of [statuses, sessions]) {
+      const link = group.querySelector('[data-overview-link]');
+      assert.equal(link?.getAttribute('data-overview-link'), group.getAttribute('data-system-overview-group'));
+      assert.match(link.textContent, /Open sessions/);
+    }
+    harness.remount();
+  });
+
+  it("reaches the lab's Validation case selector from the readiness report of its invalid library (#3089)", async () => {
+    const lab = CASES.find((entry) => entry.id === 'manager-system-edit-validation-statuses');
+    const issues = evaluateIterativeReadiness(
+      {
+        id: 'lab-ironworks',
+        name: 'Ironworks',
+        resolutionMode: 'iterative',
+        iterative: LAB_ITERATIVE_STATES.sessionRulesInvalid()
+      },
+      []
+    ).map((issue) => ({
+      ...issue,
+      severity: 'critical',
+      nav: { view: 'system-overview' }
+    }));
+    const target = await harness.mount({
+      report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+    });
+    assert.ok(
+      target.querySelector(lab.expectSelector),
+      `the case selector ${lab.expectSelector} matches a rendered row`
+    );
     harness.remount();
   });
 
@@ -458,5 +523,19 @@ describe('SystemOverviewView (mounted)', () => {
       'no blocker banner with no blocker'
     );
     harness.remount();
+  });
+});
+
+describe('the Validation deep links to Sessions (#3089)', () => {
+  it('opens Sessions for a status and for an every-session issue', () => {
+    const opened = [];
+    const { selectIssue } = createOverviewDeepLinks({
+      openSessions: (id) => {
+        opened.push(id);
+      }
+    });
+    selectIssue({ kind: 'system', entityKind: 'status', entityId: 'roaring' });
+    selectIssue({ kind: 'system', entityKind: 'everySession', entityId: 'cool' });
+    assert.deepEqual(opened, ['roaring', 'cool']);
   });
 });

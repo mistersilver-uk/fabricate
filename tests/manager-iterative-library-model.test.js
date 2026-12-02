@@ -22,13 +22,18 @@ import {
 import {
   actionIssueCounts,
   actionUses,
-  counterNameFault,
+  libraryNameFault,
   counterUses,
   deriveIterativeId,
-  duplicateCounterIds,
+  duplicateLibraryIds,
   recipeValueUses,
+  uniqueLibraryLabel,
   usageCounts,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
+import {
+  statusAppliedCount,
+  statusUses,
+} from '../src/ui/svelte/apps/manager/iterative/workpieceStatusModel.js';
 
 describe('deriveIterativeId', () => {
   it('derives a camelCase id from the label with a lower-case first character', () => {
@@ -92,16 +97,16 @@ describe('the Counter name rule', () => {
   ];
 
   it('refuses an empty name and a name another counter holds, ignoring case and space', () => {
-    assert.equal(counterNameFault(counters, 'heat', ''), 'empty');
-    assert.equal(counterNameFault(counters, 'heat', ' '.repeat(3)), 'empty');
-    assert.equal(counterNameFault(counters, 'heat', ' iron '), 'duplicate');
-    assert.equal(counterNameFault(counters, 'heat', 'IRON'), 'duplicate');
+    assert.equal(libraryNameFault(counters, 'heat', ''), 'empty');
+    assert.equal(libraryNameFault(counters, 'heat', ' '.repeat(3)), 'empty');
+    assert.equal(libraryNameFault(counters, 'heat', ' iron '), 'duplicate');
+    assert.equal(libraryNameFault(counters, 'heat', 'IRON'), 'duplicate');
   });
 
   it('allows a counter its own name, including a change of case alone', () => {
-    assert.equal(counterNameFault(counters, 'iron', 'Iron'), null);
-    assert.equal(counterNameFault(counters, 'iron', 'IRON'), null);
-    assert.equal(counterNameFault(counters, 'iron', 'Iron ore'), null);
+    assert.equal(libraryNameFault(counters, 'iron', 'Iron'), null);
+    assert.equal(libraryNameFault(counters, 'iron', 'IRON'), null);
+    assert.equal(libraryNameFault(counters, 'iron', 'Iron ore'), null);
   });
 
   it('finds the counters whose persisted names collide', () => {
@@ -113,10 +118,10 @@ describe('the Counter name rule', () => {
       { id: 'e', label: '  ' },
     ];
     assert.deepEqual(
-      [...duplicateCounterIds(persisted)].sort((a, b) => a.localeCompare(b)),
+      [...duplicateLibraryIds(persisted)].sort((a, b) => a.localeCompare(b)),
       ['a', 'b']
     );
-    assert.deepEqual([...duplicateCounterIds(undefined)], []);
+    assert.deepEqual([...duplicateLibraryIds(undefined)], []);
   });
 });
 
@@ -395,6 +400,190 @@ describe('Modifier, start-rule and Recipe Value uses (E6, #3018)', () => {
   });
 });
 
+describe('Every-session and Status uses (#3089)', () => {
+  const everySession = (id, extra = {}) => ({
+    id,
+    when: { combine: 'all' },
+    target: { kind: 'counter', counterId: 'idle' },
+    op: 'subtract',
+    amount: '1',
+    ...extra,
+  });
+  const statusRule = (op = 'in') => ({ source: 'status', op, statusIds: ['roaring'] });
+  const apply = (id, statusId, op = 'apply') => ({
+    id,
+    when: { combine: 'all' },
+    target: { kind: 'status', statusId },
+    op,
+    amount: op === 'apply' ? '2' : '',
+  });
+  const action = (id, extra) => ({
+    id,
+    label: id,
+    availability: { combine: 'all', rules: [] },
+    costs: [],
+    effects: [],
+    ...extra,
+  });
+  const library = {
+    ...LIBRARY,
+    statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }],
+    everySession: [
+      everySession('cools', { target: { kind: 'counter', counterId: 'heat' } }),
+      everySession('reads', { amount: '@counter.ember' }),
+      everySession('gated', { when: { combine: 'all', rules: [counterRule('ember')] } }),
+      everySession('drawn', { when: { combine: 'all', rules: [statusRule()] } }),
+      everySession('unrelated'),
+    ],
+  };
+
+  it('lists the every-session effects that target a counter, read it or gate on it', () => {
+    const others = (id) =>
+      counterUses(library, [], id).others.filter((use) => use.kind === 'everySession');
+    assert.deepEqual(
+      others('heat').map((use) => use.id),
+      ['cools']
+    );
+    assert.deepEqual(
+      others('ember').map((use) => use.id),
+      ['reads', 'gated']
+    );
+    assert.deepEqual(others('ghost'), []);
+  });
+
+  it('labels an every-session use by its description, else its id', () => {
+    const described = {
+      ...library,
+      everySession: [everySession('cools', { description: 'The piece cools.' })],
+    };
+    assert.deepEqual(counterUses(described, [], 'idle').others, [
+      { kind: 'everySession', id: 'cools', label: 'The piece cools.' },
+    ]);
+    assert.equal(
+      counterUses({ ...described, everySession: [everySession('plain')] }, [], 'idle').others[0]
+        .label,
+      'plain'
+    );
+  });
+
+  it('lists the actions that apply, remove or are gated by a status, and the every-session rules', () => {
+    const withActions = {
+      ...library,
+      actions: [
+        action('stoke', { effects: [apply('kindle', 'roaring')] }),
+        action('douse', { effects: [apply('douse', 'roaring', 'remove')] }),
+        action('hammer', { availability: { combine: 'all', rules: [statusRule('notIn')] } }),
+        action('idle', { effects: [apply('other', 'sealed')] }),
+      ],
+    };
+    const uses = statusUses(withActions, [], 'roaring');
+    assert.deepEqual(
+      uses.actions.map(({ id, kind }) => [id, kind]),
+      [
+        ['stoke', 'effect'],
+        ['douse', 'effect'],
+        ['hammer', 'rule'],
+      ]
+    );
+    assert.deepEqual(
+      uses.others.map(({ kind, id }) => [kind, id]),
+      [['everySession', 'drawn']]
+    );
+    assert.deepEqual(statusUses(withActions, [], 'unused').actions, []);
+    assert.equal(statusAppliedCount(withActions, 'roaring'), 2, 'apply and remove both count');
+    assert.equal(statusAppliedCount(withActions, 'unused'), 0);
+    assert.equal(statusAppliedCount(undefined, 'roaring'), 0);
+  });
+
+  it('lists an effect amount, a Modifier amount and an every-session amount that read @status', () => {
+    const reading = {
+      ...library,
+      actions: [
+        action('scald', {
+          effects: [{ ...everySession('scalds'), amount: '@status.roaring' }],
+        }),
+        action('plain', { effects: [{ ...everySession('p'), amount: '1' }] }),
+      ],
+      actionAdjustments: [
+        {
+          id: 'fireTax',
+          name: 'Fire tax',
+          op: 'add',
+          target: 'cost',
+          counterId: 'heat',
+          from: { kind: 'all' },
+          amount: '@status.roaring',
+          when: { combine: 'all', rules: [] },
+        },
+      ],
+      everySession: [everySession('stoked', { amount: '@status.roaring' })],
+    };
+    const uses = statusUses(reading, [], 'roaring');
+    assert.deepEqual(
+      uses.actions.map(({ id, kind }) => [id, kind]),
+      [['scald', 'effect']]
+    );
+    assert.deepEqual(
+      uses.others.map(({ kind, id }) => [kind, id]),
+      [
+        ['actionAdjustment', 'fireTax'],
+        ['everySession', 'stoked'],
+      ]
+    );
+    assert.deepEqual(statusUses(reading, [], 'sealed').others, []);
+  });
+
+  it('reports a cost that reads @status as a cost use', () => {
+    const costing = {
+      ...library,
+      actions: [
+        action('pay', {
+          costs: [{ id: 'c', counterId: 'ember', amount: '@status.roaring', needsEnough: true }],
+        }),
+      ],
+    };
+    assert.deepEqual(
+      statusUses(costing, [], 'roaring').actions.map(({ id, kind }) => [id, kind]),
+      [['pay', 'cost']]
+    );
+  });
+
+  it('lists the recipe steps whose rules name a status', () => {
+    const recipes = [
+      {
+        id: 'blade',
+        name: 'Blade',
+        iterative: { counters: [], step: { success: [statusRule()] } },
+      },
+    ];
+    const uses = statusUses(library, recipes, 'roaring');
+    assert.deepEqual(
+      uses.steps.map((step) => step.recipeId),
+      ['blade']
+    );
+  });
+});
+
+describe('the library name helpers (#3089)', () => {
+  it('names a status or a counter by one rule', () => {
+    const statuses = [
+      { id: 'a', label: 'Roaring' },
+      { id: 'b', label: 'Sealed' },
+    ];
+    assert.equal(libraryNameFault(statuses, 'b', ' roaring '), 'duplicate');
+    assert.equal(libraryNameFault(statuses, 'a', 'Roaring'), null);
+    assert.equal(libraryNameFault(statuses, 'a', ''), 'empty');
+    assert.equal(uniqueLibraryLabel(statuses, 'Sealed'), 'Sealed 2');
+    assert.equal(uniqueLibraryLabel(statuses, 'Fresh'), 'Fresh');
+  });
+
+  it('mints an id for a status and for an every-session effect', () => {
+    assert.equal(deriveIterativeId('Roaring fire', 'status', ['roaringFire']), 'roaringFire2');
+    assert.equal(deriveIterativeId('', 'status'), 'status');
+    assert.equal(deriveIterativeId('', 'everySession', ['everySession']), 'everySession2');
+  });
+});
+
 describe('actionIssueCounts', () => {
   const system = {
     resolutionMode: 'iterative',
@@ -529,6 +718,22 @@ describe('the field marks of the Crafting Action editor', () => {
       'iterativeUnknownAction'
     );
     assert.equal(ruleFault('rule', context).code, 'iterativeInvalidRule');
+  });
+
+  it('marks a status rule naming a status the lists lack, and judges none without a status list', () => {
+    const rule = { source: 'status', op: 'in', statusIds: ['roaring', 'ghost'] };
+    const judged = { ...context, statusIds: new Set(['roaring']) };
+    assert.equal(ruleFault(rule, judged).code, 'iterativeUnknownStatus');
+    assert.equal(ruleFault({ ...rule, statusIds: ['roaring'] }, judged), null);
+    assert.equal(
+      ruleFault(rule, { ...context, statusIds: new Set() }).code,
+      'iterativeUnknownStatus'
+    );
+    assert.equal(ruleFault(rule, context), null, 'a context with no statusIds is not judged');
+    assert.equal(
+      ruleFault({ source: 'status', statusIds: [] }, judged).code,
+      'iterativeInvalidRule'
+    );
   });
 
   it('marks a cost and an effect once per fault, and skips the amount of an entry that does not parse', () => {

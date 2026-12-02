@@ -59,8 +59,8 @@ function whenSummary(count, text) {
   );
 }
 
-/** "Increment Heat by 2 · every session", the line under an effect's name. */
-export function effectSummary(effect, { counterLabel }, text) {
+/** "Increment Heat by 2", an effect's change in words. */
+export function effectLine(effect, { counterLabel }, text) {
   const data = { counter: counterLabel, amount: effect.amount ?? '' };
   const lines = {
     subtract: text(
@@ -73,6 +73,10 @@ export function effectSummary(effect, { counterLabel }, text) {
       'Increment {counter} by {amount}'
     ),
   };
-  const line = interpolate(lines[effect.op] ?? lines.add, data);
-  return `${line} · ${whenSummary(conditionCount(effect.when), text)}`;
+  return interpolate(lines[effect.op] ?? lines.add, data);
+}
+
+/** "Increment Heat by 2 · every session", the line under an effect's name. */
+export function effectSummary(effect, names, text) {
+  return `${effectLine(effect, names, text)} · ${whenSummary(conditionCount(effect.when), text)}`;
 }

@@ -20,6 +20,7 @@ import {
   resolveCraftingRedirect,
 } from '../src/ui/svelte/apps/manager/crafting/craftingNav.js';
 import { craftingEffect } from '../src/ui/svelte/apps/manager/crafting/craftingVisibility.js';
+import { sessionsCount } from '../src/ui/svelte/apps/manager/iterative/sessionsRailCount.js';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
@@ -353,6 +354,7 @@ const ITERATIVE_ARGS = Object.freeze({
   recipeCount: 4,
   counterCount: 3,
   actionCount: 5,
+  sessionsCount: 4,
 });
 
 test('an iterative system lists Counters, Actions and Sessions directly after Recipes', () => {
@@ -374,7 +376,7 @@ test('an iterative system lists Counters, Actions and Sessions directly after Re
   ]);
 });
 
-test('Counters and Actions carry their own counts and stay out of the parent badge', () => {
+test('Counters, Actions and Sessions carry their own counts and stay out of the parent badge', () => {
   const items = buildCraftingNavItems(ITERATIVE_ARGS);
   const [counters, actions] = ['counters', 'actions'].map((id) => items.find((i) => i.id === id));
   assert.deepEqual(
@@ -390,8 +392,8 @@ test('Counters and Actions carry their own counts and stay out of the parent bad
   const sessions = items.find((item) => item.id === 'sessions');
   assert.deepEqual(
     [sessions.view, sessions.count, sessions.icon, sessions.parentBadge],
-    ['iterative-sessions', undefined, 'fas fa-hourglass-half', false],
-    'Sessions is count-less'
+    ['iterative-sessions', 4, 'fas fa-hourglass-half', false],
+    'Sessions counts what sessionsCount sums'
   );
   // The root's `craftingNavCount` skips `parentBadge === false`, so only Recipes counts here.
   const parentBadge = items.reduce(
@@ -401,9 +403,14 @@ test('Counters and Actions carry their own counts and stay out of the parent bad
   assert.equal(parentBadge, 4);
 });
 
-test('a library newer than this build draws Counters and Actions with no count', () => {
-  const items = buildCraftingNavItems({ ...ITERATIVE_ARGS, counterCount: null, actionCount: null });
-  for (const id of ['counters', 'actions']) {
+test('a library newer than this build draws Counters, Actions and Sessions with no count', () => {
+  const items = buildCraftingNavItems({
+    ...ITERATIVE_ARGS,
+    counterCount: null,
+    actionCount: null,
+    sessionsCount: null,
+  });
+  for (const id of ['counters', 'actions', 'sessions']) {
     assert.equal(items.find((item) => item.id === id).count, undefined, id);
   }
   const unset = buildCraftingNavItems({ ...ITERATIVE_ARGS, counterCount: undefined });
@@ -457,4 +464,12 @@ test('every iterative route is a crafting route and the action editor highlights
   for (const view of ['recipes', 'checks-crafting', 'system-edit', '', undefined, null]) {
     assert.equal(isIterativeView(view), false, String(view));
   }
+});
+
+test('sessionsCount sums the every-session effects and the statuses', () => {
+  assert.equal(sessionsCount({ everySession: [{}, {}], statuses: [{}, {}, {}] }), 5);
+  assert.equal(sessionsCount({ statuses: [{}] }), 1, 'statuses alone count');
+  assert.equal(sessionsCount({ everySession: [{}] }), 1, 'every-session effects alone count');
+  assert.equal(sessionsCount({ everySession: 'kept as authored', statuses: null }), 0);
+  assert.equal(sessionsCount(null), 0);
 });

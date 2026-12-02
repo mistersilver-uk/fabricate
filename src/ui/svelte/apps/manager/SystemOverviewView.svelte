@@ -13,6 +13,7 @@
   import Chip from '../../components/Chip.svelte';
   import Button from '../../components/Button.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import { everySessionName } from './iterative/everySessionName.js';
   import { iterativeIssueSentence, overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
 
   let {
@@ -22,12 +23,27 @@
       counts: { critical: 0, warning: 0, info: 0, blockers: 0 },
       blocksSystem: false,
     },
+    // The selected system, whose iterative library names an every-session issue by its change.
+    system = null,
     onSelectIssue = () => {},
   } = $props();
 
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
+  }
+
+  // An every-session effect has no name of its own, so its row reads its description or change.
+  function entityName(issue) {
+    if (issue.entityKind !== 'everySession') return issue.entityName;
+    const library = system?.iterative;
+    const list = Array.isArray(library?.everySession) ? library.everySession : [];
+    const entry = list.find((candidate) => candidate?.id === issue.entityId);
+    if (!entry) return issue.entityName;
+    const counters = (Array.isArray(library?.counters) ? library.counters : []).map(
+      ({ id, label }) => ({ id, label: label || id })
+    );
+    return everySessionName(entry, counters, text);
   }
 
   // Stable group order so the system blockers surface first, then the library, then per-entity gaps.
@@ -62,6 +78,8 @@
   const KIND_LINK_LABELS = {
     counter: ['LinkCounter', 'Open counter'],
     action: ['LinkAction', 'Open action'],
+    sessions: ['LinkSessions', 'Open sessions'],
+    statuses: ['LinkSessions', 'Open sessions'],
     recipe: ['LinkRecipe', 'Open recipe'],
     environment: ['LinkEnvironment', 'Open environment'],
     task: ['LinkTask', 'Open gathering task'],
@@ -237,12 +255,18 @@
   // the OWNING environment, so they need an `environmentId` to resolve; recipe
   // and salvage issues resolve via their own `entityId`. The `system` kind is
   // the overview itself, so it has no per-row deep link.
+  // Sessions-screen groups link only the entities that screen lists; Modifier and Recipe Value
+  // issues in the same group have their own owners.
+  const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statuses']);
+  const SESSIONS_LINK_ENTITIES = new Set(['status', 'everySession']);
   const ENVIRONMENT_KINDS = new Set(['environment', 'task', 'event']);
 
   function canDeepLink(issue) {
     const group = overviewIssueGroup(issue);
     if (!KIND_LINK_LABELS[group]) return false;
     if (ENVIRONMENT_KINDS.has(group)) return Boolean(issue.environmentId);
+    if (SESSIONS_LINK_GROUPS.has(group) && !SESSIONS_LINK_ENTITIES.has(issue.entityKind))
+      return false;
     return Boolean(issue.entityId);
   }
 </script>
@@ -335,7 +359,7 @@
               <Chip tone={severityTone(issue.severity)} data-overview-severity={issue.severity}
                 >{severityLabel(issue.severity)}</Chip
               >
-              <span class="manager-system-overview-entity">{issue.entityName}</span>
+              <span class="manager-system-overview-entity">{entityName(issue)}</span>
               <span class="manager-system-overview-message">{issueMessage(issue)}</span>
               {#if canDeepLink(issue)}
                 <!-- Ghost (issue 1118, row 21). The quiet NAVIGATIONAL verb of

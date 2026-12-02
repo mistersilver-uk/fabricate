@@ -36,6 +36,7 @@
   import ActionExpressionField from './ActionExpressionField.svelte';
   import ActionMaterialsSection from './ActionMaterialsSection.svelte';
   import FaultLine from './FaultLine.svelte';
+  import IterativeWord from './IterativeWord.svelte';
   import { costFaults, isAmountFault, listEntryFaults } from './iterativeFieldFaults.js';
   import { deriveIterativeId } from './iterativeLibraryModel.js';
 
@@ -153,8 +154,8 @@
                       entry.amount = next;
                     })}
                 />
-                <span class="manager-iterative-word"
-                  >{text('FABRICATE.Admin.Manager.Iterative.CostFrom', 'from')}</span
+                <IterativeWord
+                  >{text('FABRICATE.Admin.Manager.Iterative.CostFrom', 'from')}</IterativeWord
                 >
                 <Select
                   size="inline"

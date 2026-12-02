@@ -27,7 +27,7 @@
 
   import FaultLine from './FaultLine.svelte';
   import { counterBoundsError } from './iterativeCounterCopy.js';
-  import { counterNameFault } from './iterativeLibraryModel.js';
+  import { libraryNameFault } from './iterativeLibraryModel.js';
 
   let {
     counter,
@@ -39,7 +39,7 @@
 
   let typed = $state(null);
 
-  const fault = $derived(counterNameFault(counters, counter.id, typed ?? counter.label));
+  const fault = $derived(libraryNameFault(counters, counter.id, typed ?? counter.label));
   const shownName = $derived(typed ?? counter.label);
   const nameId = $derived(`iterative-counter-name-note-${counter.id}`);
   const boundsId = $derived(`iterative-counter-bounds-note-${counter.id}`);
@@ -96,7 +96,7 @@
 
   function commitName(event) {
     const value = event.currentTarget.value;
-    if (counterNameFault(counters, counter.id, value)) return;
+    if (libraryNameFault(counters, counter.id, value)) return;
     typed = null;
     if (value.trim() !== counter.label) onUpdate({ label: value });
   }

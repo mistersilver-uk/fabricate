@@ -73,6 +73,22 @@ const checksCraftingCopy = (text, system) => ({
   ),
 });
 
+/** The Sessions lede's three clauses, which its one localized pattern places. */
+const sessionsClauses = (text) => ({
+  supply: text(
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseSupply',
+    'where sessions come from'
+  ),
+  everySession: text(
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseEverySession',
+    'effects after every session'
+  ),
+  statuses: text(
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseStatuses',
+    'statuses that actions share'
+  ),
+});
+
 const SYSTEM_ROUTE_COPY = Object.freeze({
   recipes: recipesCopy,
   'crafting-settings': craftingSettingsCopy,
@@ -131,9 +147,9 @@ export function iterativeHeaderCopy({
       subtitle: interpolate(
         text(
           'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
-          'Where {system}’s characters get the sessions they spend on actions.'
+          'What changes between sessions in {system}: {supply}, {everySession}, and {statuses}.'
         ),
-        { system }
+        { system, ...sessionsClauses(text) }
       ),
     };
   }

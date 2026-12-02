@@ -97,3 +97,9 @@ export function reorderListByIndex(list, fromIndex, toIndex) {
   next.splice(to, 0, moved);
   return next;
 }
+
+/** Whether a patched field is unset: `null`, `undefined` or the empty string. */
+export const isUnset = (value) => [null, undefined, ''].includes(value);
+
+/** The `id` of every entry of `list`. */
+export const idsOf = (list) => list.map((entry) => entry.id);

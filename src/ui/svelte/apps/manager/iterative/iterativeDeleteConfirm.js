@@ -1,7 +1,7 @@
 /**
- * The confirmation before a Counter or Crafting Action is deleted, through the manager's
- * `confirmDialog`. The body is HTML, so every name and use is escaped; an unused entry confirms with
- * no list. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
+ * The confirmation before a Counter, Workpiece Status or Crafting Action is deleted, through the
+ * manager's `confirmDialog`. The body is HTML, so every name and use is escaped; an unused entry
+ * confirms with no list. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { esc } from '../../../../presenters/htmlEscape.js';
@@ -56,6 +56,28 @@ const ACTION_COPY = (text) => ({
   ),
 });
 
+const STATUS_COPY = (text) => ({
+  kind: 'status',
+  confirm: text('FABRICATE.Admin.Manager.Iterative.DeleteStatusConfirm', 'Delete status'),
+  title: text('FABRICATE.Admin.Manager.Iterative.DeleteStatusTitle', 'Delete {name}?'),
+  unused: text(
+    'FABRICATE.Admin.Manager.Iterative.DeleteStatusUnused',
+    '{name} is not used by any action or rule yet.'
+  ),
+  usedOne: text(
+    'FABRICATE.Admin.Manager.Iterative.DeleteStatusUsedOne',
+    '{name} is used in 1 place:'
+  ),
+  used: text(
+    'FABRICATE.Admin.Manager.Iterative.DeleteStatusUsed',
+    '{name} is used in {count} places:'
+  ),
+  consequence: text(
+    'FABRICATE.Admin.Manager.Iterative.DeleteStatusConsequence',
+    'Each of these will need another status. Workpieces in progress keep the statuses they started with.'
+  ),
+});
+
 /** "Recipe · difficulty override" for each recipe whose override names the action. */
 const overrideLines = (uses, text) =>
   arrayOrEmpty(uses.overrides).map((use) =>
@@ -102,6 +124,10 @@ async function confirmDelete({ confirmDialog, text, entry, uses, copyOf }) {
  */
 export const confirmCounterDelete = ({ counter, ...rest }) =>
   confirmDelete({ ...rest, entry: counter, copyOf: COUNTER_COPY });
+
+/** As {@link confirmCounterDelete}, for a Workpiece Status and the `statusUses` that name it. */
+export const confirmStatusDelete = ({ status, ...rest }) =>
+  confirmDelete({ ...rest, entry: status, copyOf: STATUS_COPY });
 
 /**
  * As {@link confirmCounterDelete}, for a Crafting Action: the steps that allow it, the rules that
