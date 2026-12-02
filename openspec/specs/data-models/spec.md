@@ -3394,7 +3394,9 @@ Result = {
    The RESOLVED amount of a rolled result is a separate value, and only it may be zero.
    A zero resolved amount is an EMPTY AWARD: the result creates no item, and the award states the roll that produced nothing rather than omitting the result.
    Zero is the floor, so a negative total clamps to it.
-3. `propertyMacroUuid` is only valid when `features.propertyMacros` is true, and only on a `component` result.
+3. `propertyMacroUuid` is only meaningful on a `component` result.
+   It runs only while `features.propertyMacros` is true.
+   While the feature is off the stored uuid is kept, inert and not validated.
 4. `kind` is a closed set, and an absent `kind` IS `"component"`.
    Every result persisted before this change carries no `kind` and reads unchanged, so the discriminator is additive and needs no migration.
    An unrecognized `kind` is a misconfiguration rather than a new state, and is reported where an unknown resolution mode is.
@@ -4940,6 +4942,14 @@ Input context must include:
 - `checkResult`
 - `result`
 - `step`
+- `iterative` — present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
+  It holds the step's final counter values and how the step ended.
+  `check` is the terminal attempt's logged check, cloned whole.
+  It is `null` only when that attempt's action rolled no check (`check: 'none'`), and `value` is `null` on a landed check.
+  Each macro call, result or essence, receives its own copy, so a macro cannot change the run or another macro's view.
+  In iterative mode `checkResult` takes three shapes: unrested, checked terminal: the evaluated roll plus `resolutionMeta`; after a Post-goal Rest or an unchecked terminal: `{ resolutionMeta }` with no roll keys; a choice settled later: `null`.
+  A macro tests `iterative.check`, not `checkResult.success`, because a missing roll reads `undefined`, which looks like failure.
+  `checkResult.resolutionMeta.disposition` reads `success` whenever a group is selected, so a macro reads `iterative.terminal.kind` for how the step ended.
 
 An essence property macro (`EssenceDefinition.propertyMacroUuid`, see `recipes-and-steps/spec.md` _Essence Property Macros_) receives two further context members the result's own property macro does not:
 
@@ -4960,7 +4970,12 @@ Two macros writing the same path is supported, resolves last-writer-wins, and is
 A path that cannot be written (for example because an intermediate segment is `null` or a primitive) is logged and skipped.
 For the essence property macro loop specifically, that failure is isolated to the essence whose macro produced the unwritable path: every other essence's macro, and the result's own macro, still runs and still applies.
 
-#### The complication macro is the one macro surface that does NOT run on the acting client
+A result's own property macro runs only when its uuid resolves to a `script` Macro with a string command.
+Otherwise it is logged and skipped silently, as an essence property macro is, and only a macro body throw raises a notification.
+An iterative award is a GM-authority execution, so its result and essence property macros run on the active GM's client.
+Their bound is the live-recipe rule below (_A macro read from a run record runs only when live world data links it_).
+
+#### The complication macro runs on a GM client whatever the activity
 
 A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-steps/spec.md` _Complication Macros_) shares this contract's execution SHAPE and departs from it in three stated ways.
 
@@ -4971,11 +4986,12 @@ A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-st
 - **It executes on a GM client rather than on the current user's**, so that a complication's authority does not depend on whether the activity was time-gated.
   The consequence is that `game.user.character` is the GM's (normally none), `canvas` is whatever scene the GM is viewing and may not be ready, the token selection is the GM's, and `game.user.isGM` is TRUE — so a macro branching on it flips.
   `speaker`, `actor` and `token` are therefore supplied explicitly on the scope, resolved GM-side from the addressing; a complication macro that needs the acting player's own client, such as any UI prompt, cannot work.
-  The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the other macro surfaces rest on, which is false of a GM client.
+  The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the acting-client macro surfaces rest on, which is false of a GM client.
+  A run-record award's property macros also run on a GM client, and the live-recipe rule below bounds them.
 
 #### A macro read from a run record runs only when live world data links it
 
-A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, with no check of the Macro's `type`: an unresolvable uuid, or a body that throws, logs an error and raises a `Property macro failed` notification, and the item is still created without the macro's changes.
+A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, as a `script` Macro only: an unresolvable or non-script uuid is logged and skipped, and a body that throws logs an error and raises a `Property macro failed` notification; either way the item is still created without the macro's changes.
 When the result was read from a run record — a begun run's `termsSnapshot` or a pending award choice's member snapshot — the uuid MUST also be linked by the live recipe, as `recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 6 states; otherwise it is skipped before resolution.
 Essence property macros and salvage results read their uuids from the live crafting system and are not affected.
 

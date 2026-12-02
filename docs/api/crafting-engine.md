@@ -60,8 +60,13 @@ When `craft()` is called, the engine:
     When `system.features.propertyMacros` is `true`, first runs each contributing, **enabled** essence's own `propertyMacroUuid` macro (in `essenceDefinitions` order), then the result's own `propertyMacroUuid` macro, applying each returned property change to the created item as it is returned.
     Requires `system.features.essences` for the per-essence half.
     A macro whose return cannot be applied, or an essence macro whose own body throws, is skipped in isolation, leaving every other essence macro and the result's own macro unaffected.
-    An essence's macro runs only when it resolves to a script Macro; a non-script or unresolvable one is logged to the console and skipped, with no notification.
-    The result's own macro does not check the Macro's type: an unresolvable one, or a chat Macro whose text is not valid JavaScript, fails with a "Property macro failed" error notification, and the item is still created without its changes.
+    Each macro runs only when it resolves to a script Macro; a non-script or unresolvable one is logged to the console and skipped, with no notification, and the item is still created without its changes.
+    Only a macro whose own body throws raises a "Property macro failed" error notification.
+    On an iterative step's award every macro's context also carries `iterative`: `{ counters, terminal, check }`, the step's final counter values keyed by counter id, how the step ended (`terminal.kind` is `success` or `failure`) and the terminal attempt's logged check, or `null` when its action rolled none.
+    Each macro gets its own copy, so changing it changes neither the run nor the next macro.
+    Its `checkResult` is the evaluated roll plus `resolutionMeta` for a checked end; after a Post-goal Rest, or for an unchecked end, it carries no roll, only `{ resolutionMeta }`; and a reward choice picked later reads `null`.
+    Read `iterative.check` and `iterative.terminal.kind` rather than `checkResult`, whose `resolutionMeta.disposition` reads `success` for a failure group too.
+    An iterative award runs on the active GM's client, so `game.user` is that GM, a body throw notifies the GM, and `context.craftingActor` is the crafter.
     A run that has begun keeps its accepted recipe on the crafting actor, which the actor's owner can edit, and its awards run on the active GM's client.
     So a result macro read from those terms, or from a pending reward choice, runs only when the live recipe still links that same macro on one of its results.
     Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification, once per operation, naming the live recipe and the result's id.

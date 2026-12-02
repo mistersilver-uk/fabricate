@@ -10,6 +10,7 @@ import { rehydrateVersionedToolPair, startedConsumptionState } from '../startedC
 import { versionedTransitionResult } from '../versionedCommandResults.js';
 
 import { claimedRun, underConsumedGrant } from './IterativeAttemptExecutor.js';
+import { iterativeMacroFacts } from './iterativeMacroContext.js';
 import { pendingRestOf } from './iterativeStepState.js';
 import { settlementState, terminalAwardEffects } from './iterativeTerminalOperation.js';
 
@@ -41,7 +42,8 @@ function restedStep(engine, run, pending) {
   const state = settlementState(prepared, toolPairs);
   state.usedTools = cloneJson(arrayOrEmpty(record.usedTools));
   const selectedSet = engine._selectedIngredientSet(step, selectedId);
-  return { recipe, stepIndex, step, selectedSet, prepared, state };
+  const macroIterative = iterativeMacroFacts(record.iterative);
+  return { recipe, stepIndex, step, selectedSet, prepared, state, macroIterative };
 }
 
 function restOperation(engine, request, { pending, rested }) {

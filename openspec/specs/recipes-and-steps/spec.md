@@ -274,7 +274,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - A committed checked Iterative Attempt whose visible roll does not ride the craft card answers a `rollHandoff`, which the requesting client posts once, and `takeCraftingAction` with `interactive: false` posts it itself.
   Effect dice post no roll.
 - Tools are checked for presence when the step starts and at every Iterative Attempt's preflight, and their check bonuses apply to every checked Iterative Attempt.
-- A terminal Iterative Attempt records the attempt, uses Tools, awards the selected result group at most once, completes the step, and advances or ends the run, all through one execution journal.
+- A terminal Iterative Attempt records the attempt, uses Tools, awards the selected result group at most once, whose property macros receive the step's final counters, end and terminal check (`data-models` § Property Macro Contract), completes the step, and advances or ends the run, all through one execution journal.
 - After a terminal success, the run advances to its next step, unstarted, or completes `succeeded`.
 - After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
 - Tools are used and broken once per step, at its end, whether it succeeded or failed.
@@ -316,7 +316,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - The attempt that met the goal is recorded with its session spent, then uses the step's Tools, then `hold-rest` records the Tools it used on the step; the result group is not awarded and the step does not complete until the rest has passed, so the run and step stay in progress.
 - The run's accepted terms carry the rest, so a begun workpiece keeps the rest it started with.
 - When world time reaches `readyAt`, the active GM sends `settleRest`, which awards the selected group, if any, once, completes the step, records recipe use and posts the craft card, as a terminal success does.
-  Its card shows no roll, and a result macro reads no check result.
+  Its card shows no roll, and a result macro's `checkResult` carries no roll; the macro reads the terminal attempt's check through `iterative.check`.
   The active GM requests it at startup, as world time passes, when it becomes the active GM, and when a run flag changes, once per due rest; a paused run, or one with an uncommitted journal, is not requested.
   Only the active GM's client scans.
   A refusal that says nothing about the run, such as `rest-not-due` or an authority recovery refusal, is requested again at the next trigger; a run-level refusal holds the run until its revision moves.
