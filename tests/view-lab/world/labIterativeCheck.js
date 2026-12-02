@@ -25,6 +25,36 @@ const RELATIVE_CHECK = Object.freeze({
   fixedOutcomes: [],
 });
 
+/** A character-value check: Delicate adds 2 and Rough takes 3 off. */
+const ADJUST_CHECK = Object.freeze({
+  ...RELATIVE_CHECK,
+  evaluation: { target: { source: 'attribute', expression: '@abilities.str.value' } },
+  tiers: [
+    { id: 'delicate', name: 'Delicate', adjustment: 2 },
+    { id: 'rough', name: 'Rough', adjustment: -3 },
+  ],
+});
+
+/** A count check: Delicate needs 3 successes and Rough 1. */
+const COUNT_CHECK = Object.freeze({
+  ...RELATIVE_CHECK,
+  rollFormula: '4d10',
+  evaluation: {
+    product: 'count',
+    pool: { die: 10, base: '4', threshold: '6', required: 2 },
+  },
+  tiers: [
+    { id: 'delicate', name: 'Delicate', successes: 3 },
+    { id: 'rough', name: 'Rough', successes: 1 },
+  ],
+});
+
+/** A roll-under check: the tiers' DCs are targets to stay under. */
+const UNDER_CHECK = Object.freeze({
+  ...RELATIVE_CHECK,
+  evaluation: { direction: 'under' },
+});
+
 /** `stoke` rolls the check at the Delicate tier. */
 const tieredLibrary = (library) => ({
   ...library,
@@ -32,6 +62,14 @@ const tieredLibrary = (library) => ({
     action.id === 'stoke'
       ? { ...action, check: 'roll', difficulty: { tierId: 'delicate' } }
       : action
+  ),
+});
+
+/** `stoke` picks a tier the check does not have. */
+const unknownTierLibrary = (library) => ({
+  ...tieredLibrary(library),
+  actions: tieredLibrary(library).actions.map((action) =>
+    action.id === 'stoke' ? { ...action, difficulty: { tierId: 'gone' } } : action
   ),
 });
 
@@ -71,4 +109,8 @@ export const LAB_CHECK_STATES = Object.freeze({
   // Off, landing on Success; and off with a landing naming no outcome tier.
   checkOff: { library: offLibrary('success'), routed: RELATIVE_CHECK, recipes: overrideRecipes },
   checkOffNoLanding: { library: offLibrary('shattered'), routed: RELATIVE_CHECK },
+  checkAdjust: { library: tieredLibrary, routed: ADJUST_CHECK, recipes: overrideRecipes },
+  checkCount: { library: tieredLibrary, routed: COUNT_CHECK, recipes: overrideRecipes },
+  checkUnder: { library: tieredLibrary, routed: UNDER_CHECK, recipes: overrideRecipes },
+  checkUnknownTier: { library: unknownTierLibrary, routed: RELATIVE_CHECK },
 });

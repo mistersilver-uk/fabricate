@@ -82,3 +82,14 @@ manager-system-edit-validation-iterative-ready
 manager-system-edit-validation-iterative
 manager-system-edit-validation-iterative-supply
 manager-iterative-checks-crafting
+manager-iterative-difficulty-default
+manager-iterative-difficulty-tier
+manager-iterative-difficulty-custom
+manager-iterative-difficulty-outcomes
+manager-iterative-difficulty-adjust
+manager-iterative-difficulty-count
+manager-iterative-difficulty-under
+manager-iterative-difficulty-fixed
+manager-iterative-difficulty-unusable
+manager-iterative-difficulty-unknown
+manager-iterative-check-off
