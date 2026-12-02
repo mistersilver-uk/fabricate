@@ -119,6 +119,7 @@ import { iterativeStartRefusal } from './iterative/iterativeCraftGate.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
 import { pairPlannedTools } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
+import { buildPropertyMacroContext, iterativeMember } from './propertyMacroContext.js';
 import { resolveCheckTriggerMatches } from './ResolutionModeService.js';
 import { postResultCard } from './resultCardPost.js';
 import {
@@ -134,7 +135,8 @@ import {
   stageAwardHistory,
   versionedAwardEffects,
 } from './resultKindAward.js';
-import { resultMacroRuns, trustedSystemId } from './resultMacroTrust.js';
+import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
+import { applyResultMacro, runResultPropertyMacro } from './resultPropertyMacro.js';
 import {
   resolveRolledAmount,
   rolledAwardRecord,
@@ -4809,6 +4811,7 @@ export class CraftingEngine {
       resolveComponent = findMatchingComponent,
       deferRewards = false,
       runId = null,
+      macro = null,
     } = {}
   ) {
     const step = { ...sourceStep, resultGroups: linkResultGroups(sourceStep?.resultGroups) };
@@ -4857,6 +4860,7 @@ export class CraftingEngine {
           resolveComponent,
           receiptCollector,
           rolledAwards,
+          macro,
         }
       );
       // Return each physical Item once; the collector retains every row's delta.
@@ -4902,6 +4906,7 @@ export class CraftingEngine {
       resolveComponent,
       receiptCollector = null,
       rolledAwards = null,
+      macro = null,
     } = {}
   ) {
     let sourceItem;
@@ -4960,7 +4965,7 @@ export class CraftingEngine {
     // Every CONTRIBUTING essence's property macro runs FIRST (issue 1036), in `essenceDefinitions`
     // order, so the result's own macro is the LAST writer at any path the two share.
     const essenceMacrosApplied = await this._runEssencePropertyMacros(itemData, {
-      system,
+      system: trustedSystem(recipe, result, this.recipeManager, systemManager),
       recipe,
       craftingActor,
       result,
@@ -4971,6 +4976,7 @@ export class CraftingEngine {
       precomputedEssences,
       essenceEnabled,
       resolveComponent,
+      macro,
     });
     const propertyUpdates = await this._runPropertyMacro(
       result.propertyMacroUuid,
@@ -4982,17 +4988,10 @@ export class CraftingEngine {
       checkResult,
       step,
       precomputedEssences,
-      resolveComponent
+      resolveComponent,
+      macro
     );
-    const resultMacroApplied =
-      propertyUpdates &&
-      typeof propertyUpdates === 'object' &&
-      Object.keys(propertyUpdates).length > 0;
-    if (resultMacroApplied) {
-      for (const [path, value] of Object.entries(propertyUpdates)) {
-        foundry.utils.setProperty(itemData, path, value);
-      }
-    }
+    const resultMacroApplied = applyResultMacro(itemData, propertyUpdates, foundry.utils);
     // The veto is the OR across every macro that applied a path (issue 1036), because
     // `createOrStackComponentItem` discards `itemData` when it stacks, losing every mutation.
     const hasPropertyUpdates = Boolean(essenceMacrosApplied || resultMacroApplied);
@@ -5155,22 +5154,9 @@ export class CraftingEngine {
    * @returns {Promise<boolean>} whether any essence macro applied a path, the essence half of the
    *   `hasPropertyUpdates` stacking veto.
    */
-  async _runEssencePropertyMacros(
-    itemData,
-    {
-      system,
-      recipe,
-      craftingActor,
-      result,
-      consumedItems,
-      toolItems,
-      checkResult = null,
-      step = null,
-      precomputedEssences = null,
-      essenceEnabled = null,
-      resolveComponent = findMatchingComponent,
-    } = {}
-  ) {
+  async _runEssencePropertyMacros(itemData, parts = {}) {
+    const { system, recipe, consumedItems, precomputedEssences = null, macro = null } = parts;
+    const { essenceEnabled = null, resolveComponent = findMatchingComponent } = parts;
     const features = system?.features || {};
     if (features.propertyMacros !== true || features.essences !== true) return false;
 
@@ -5184,48 +5170,32 @@ export class CraftingEngine {
       this._essenceCarriesBehaviour(definition, definition.id, essenceEnabled);
     if (!definitions.some(carriesRunnableMacro)) return false;
 
-    const { resolvedEssences, essenceSources } = this._buildEssenceContext(
+    const essences = this._buildEssenceContext(
       consumedItems,
       recipe,
       precomputedEssences,
       resolveComponent
     );
+    const { resolvedEssences } = essences;
     const runnable = definitions.filter(
       (definition) =>
         carriesRunnableMacro(definition) && Object.hasOwn(resolvedEssences, definition.id)
     );
     if (runnable.length === 0) return false;
 
-    const context = {
-      recipe: recipe?.toJSON?.() || recipe,
-      craftingSystem: system,
-      craftingActor,
-      ingredientPool: consumedItems.map(({ item, quantity, ingredient }) => ({
-        item,
-        quantity,
-        ingredient,
-      })),
-      resolvedIngredients: consumedItems.map(({ item, quantity, ingredient }) => ({
-        item,
-        quantity,
-        ingredient,
-      })),
-      resolvedTools: toolItems.map(({ item, tool }) => ({ item, tool })),
-      resolvedEssences,
-      essenceSources,
-      checkResult,
-      result: result?.toJSON?.() || result,
-      step,
-    };
+    const context = buildPropertyMacroContext(parts, essences);
 
     let applied = false;
     for (const definition of runnable) {
-      // Each macro is isolated: a throw fails that essence only. `essence` and `essenceQuantity`
-      // let a shared macro find its own contribution.
+      // Each macro is isolated: a throw, or facts it cannot be handed, skip that essence only.
+      // `essence` and `essenceQuantity` let a shared macro find its own contribution.
+      const member = iterativeMember(macro?.iterative, definition.propertyMacroUuid);
+      if (!member) continue;
       const updates = await this._runOneEssencePropertyMacro(definition, {
         ...context,
         essence: definition,
         essenceQuantity: resolvedEssences[definition.id],
+        ...member,
       });
       if (!updates) continue;
       if (this._applyEssencePropertyUpdates(itemData, updates, definition)) applied = true;
@@ -5999,6 +5969,10 @@ export class CraftingEngine {
     await postResultCard({ actor, content, rolls, check, label: 'salvage' });
   }
 
+  /**
+   * The result's own property macro, through {@link runResultPropertyMacro}, past the run-record
+   * link gate (`resultMacroRuns`).
+   */
   async _runPropertyMacro(
     macroUuid,
     recipe,
@@ -6009,59 +5983,37 @@ export class CraftingEngine {
     checkResult = null,
     step = null,
     precomputedEssences = null,
-    resolveComponent = findMatchingComponent
+    resolveComponent = findMatchingComponent,
+    macro = null
   ) {
     if (!macroUuid) return null;
-    const systemManager = game.fabricate?.getCraftingSystemManager?.();
-    const systemId = trustedSystemId(recipe, result, this.recipeManager);
-    const craftingSystem = systemId ? systemManager?.getSystem(systemId) : null;
-    const gate = { system: craftingSystem, recipe, result, recipes: this.recipeManager };
-    if (!resultMacroRuns(macroUuid, gate)) return null;
-
-    const essenceContext = this._buildEssenceContext(
-      consumedItems,
+    const systems = game.fabricate?.getCraftingSystemManager?.();
+    const system = trustedSystem(recipe, result, this.recipeManager, systems);
+    const gate = { system, recipe, result, recipes: this.recipeManager };
+    const parts = {
       recipe,
-      precomputedEssences,
-      resolveComponent
-    );
-    const context = {
-      recipe: recipe?.toJSON?.() || recipe,
-      craftingSystem,
+      system,
       craftingActor,
-      ingredientPool: consumedItems.map(({ item, quantity, ingredient }) => ({
-        item,
-        quantity,
-        ingredient,
-      })),
-      resolvedIngredients: consumedItems.map(({ item, quantity, ingredient }) => ({
-        item,
-        quantity,
-        ingredient,
-      })),
-      resolvedTools: toolItems.map(({ item, tool }) => ({
-        item,
-        tool,
-      })),
-      resolvedEssences: essenceContext.resolvedEssences,
-      essenceSources: essenceContext.essenceSources,
+      consumedItems,
+      toolItems,
       checkResult,
-      result: result?.toJSON?.() || result,
+      result,
       step,
     };
-
-    try {
-      const updates = await MacroExecutor.run(macroUuid, context);
-      if (updates == null) return null;
-      if (typeof updates !== 'object' || Array.isArray(updates)) {
-        console.warn(`Fabricate | Property macro ${macroUuid} did not return an object`);
-        return null;
-      }
-      return updates;
-    } catch (error) {
-      console.error(`Fabricate | Property macro failed (${macroUuid})`, error);
-      ui.notifications.error(`Property macro failed: ${error.message || macroUuid}`);
-      return null;
-    }
+    const essences = () =>
+      this._buildEssenceContext(consumedItems, recipe, precomputedEssences, resolveComponent);
+    return runResultPropertyMacro({
+      macroUuid,
+      isAllowed: (uuid) => resultMacroRuns(uuid, gate),
+      buildContext: () => {
+        const member = iterativeMember(macro?.iterative, macroUuid);
+        return member && { ...buildPropertyMacroContext(parts, essences()), ...member };
+      },
+      resolveMacro: (uuid) => fromUuid(uuid),
+      execute: (uuid, context) => MacroExecutor.run(uuid, context),
+      warn: (message) => console.warn(message),
+      notifyError: (message) => ui.notifications.error(message),
+    });
   }
 
   /** The essence context for consumed items. Timed FINISH supplies `precomputedEssences`, used

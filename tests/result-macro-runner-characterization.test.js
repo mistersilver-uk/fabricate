@@ -1,15 +1,13 @@
-/**
- * The shipped result property macro runner, pinned through `_createSingleResult` with the real
- * `MacroExecutor` before the run-record trust bound wraps it.
- */
+/** The result property macro runner, pinned through `_createSingleResult` with the real `MacroExecutor`. */
 import assert from 'node:assert/strict';
-import test, { mock } from 'node:test';
+import test from 'node:test';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 
 import {
   installEngineGlobals,
   makeCapturingActor,
+  makeOwnedStack,
   makeScriptMacro,
   publishSystem,
 } from './helpers/essenceFixtures.js';
@@ -33,8 +31,7 @@ function world(command, { propertyMacros = true } = {}) {
   return calls;
 }
 
-async function award() {
-  const actor = makeCapturingActor();
+async function award(actor = makeCapturingActor()) {
   const engine = new CraftingEngine({ canCraft: () => ({ canCraft: false }) }, null, null);
   const result = {
     id: 'out',
@@ -82,32 +79,41 @@ test("a result macro's returned path lands on the created item data", async () =
   assert.equal(actor.captured[0].system.flavor, 'smoky');
 });
 
-test('an unresolvable result macro raises an error notification, never a silent skip', async () => {
-  const error = mock.method(console, 'error', () => {});
-  try {
-    world(null);
-    const actor = await award();
-    assert.equal(notifications.errors.length, 1, JSON.stringify(notifications.errors));
-    assert.match(notifications.errors[0], /Macro not found or invalid: Macro\.result/);
-    assert.equal(actor.captured.length, 1, 'the item is still created');
-  } finally {
-    error.mock.restore();
-  }
-});
+/** The two skips: `fromUuid` misses, or it answers a chat Macro. */
+const SKIPS = [
+  ['an unresolvable', null],
+  ['a chat', { type: 'chat', command: 'Hello table' }],
+];
 
-test('a chat macro is not type-checked: its text is evaluated and fails with a notification', async () => {
-  const error = mock.method(console, 'error', () => {});
-  try {
+for (const [label, macro] of SKIPS) {
+  test(`${label} result macro is warned to the console and skipped, with no notification`, async (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
     world(null);
-    const chat = { type: 'chat', command: 'Hello table' };
     Object.assign(globalThis, {
-      fromUuid: async (uuid) => (uuid === 'Macro.result' ? chat : null),
+      fromUuid: async (uuid) => (uuid === 'Macro.result' ? macro : null),
     });
     const actor = await award();
-    assert.equal(notifications.errors.length, 1, JSON.stringify(notifications.errors));
-    assert.match(notifications.errors[0], /^Property macro failed: /);
+    assert.deepEqual(notifications.errors, [], 'no error notification');
+    assert.deepEqual(notifications.warnings, [], 'no warning notification');
+    const lines = warn.mock.calls
+      .map((call) => String(call.arguments[0]))
+      .filter((line) => /macro/.test(line));
+    assert.equal(lines.length, 1, lines.join(' | '));
+    assert.match(lines[0], /to a script macro and was skipped \(Macro\.result\)$/);
     assert.equal(actor.captured.length, 1, 'the item is still created');
-  } finally {
-    error.mock.restore();
+    assert.equal(actor.captured[0].system?.flavor, undefined, 'unchanged');
+  });
+}
+
+test('a result macro that applied a path is never stacked; one that returned null stacks', async () => {
+  for (const [command, created, quantity] of [
+    ['return { "system.flavor": "smoky" };', 1, 3],
+    ['return null;', 0, 4],
+  ]) {
+    world(command);
+    const owned = makeOwnedStack(INGOT.name, 3);
+    const actor = await award(makeCapturingActor([owned]));
+    assert.equal(actor.captured.length, created, command);
+    assert.equal(owned.system.quantity, quantity, command);
   }
 });
