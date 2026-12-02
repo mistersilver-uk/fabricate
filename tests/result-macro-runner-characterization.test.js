@@ -10,6 +10,7 @@ import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import {
   installEngineGlobals,
   makeCapturingActor,
+  makeOwnedStack,
   makeScriptMacro,
   publishSystem,
 } from './helpers/essenceFixtures.js';
@@ -33,8 +34,7 @@ function world(command, { propertyMacros = true } = {}) {
   return calls;
 }
 
-async function award() {
-  const actor = makeCapturingActor();
+async function award(actor = makeCapturingActor()) {
   const engine = new CraftingEngine({ canCraft: () => ({ canCraft: false }) }, null, null);
   const result = {
     id: 'out',
@@ -109,5 +109,18 @@ test('a chat macro is not type-checked: its text is evaluated and fails with a n
     assert.equal(actor.captured.length, 1, 'the item is still created');
   } finally {
     error.mock.restore();
+  }
+});
+
+test('a result macro that applied a path is never stacked; one that returned null stacks', async () => {
+  for (const [command, created, quantity] of [
+    ['return { "system.flavor": "smoky" };', 1, 3],
+    ['return null;', 0, 4],
+  ]) {
+    world(command);
+    const owned = makeOwnedStack(INGOT.name, 3);
+    const actor = await award(makeCapturingActor([owned]));
+    assert.equal(actor.captured.length, created, command);
+    assert.equal(owned.system.quantity, quantity, command);
   }
 });
