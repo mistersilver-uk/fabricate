@@ -125,7 +125,7 @@
 </script>
 
 {#if shown}
-  <InspectorCard data-iterative-action-difficulty>
+  <InspectorCard data-iterative-action-difficulty="">
     {#snippet title()}{text(
         'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.Title',
         'Action difficulty'

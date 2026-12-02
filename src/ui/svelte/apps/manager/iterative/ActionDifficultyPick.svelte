@@ -72,6 +72,7 @@
       stops: MULTIPLIER_STOPS,
     })
   );
+  const labels = $derived(stepperLabels(name));
   const choose = (choice) => onChange(difficultyForChoice(choice, { routed, difficulty, shown }));
   const edit = (value) => {
     if (Number.isFinite(value)) onChange(customDifficulty(routed, value, difficulty));
@@ -95,6 +96,7 @@
       value={selection}
       {options}
       ariaLabel={name}
+      class="manager-iterative-difficulty-select"
       placeholder={text('FABRICATE.Admin.Manager.Iterative.Difficulty.Unknown', 'Unknown tier')}
       {disabled}
       triggerProps={{ 'data-iterative-difficulty-select': '' }}
@@ -105,8 +107,15 @@
         value={shown}
         size={size === 'inline' ? '26' : ''}
         disabled={disabled || !custom}
-        {...stepper}
-        {...stepperLabels(name)}
+        min={stepper.min}
+        max={stepper.max}
+        step={stepper.step}
+        formatValue={stepper.formatValue}
+        parseValue={stepper.parseValue}
+        stops={stepper.stops}
+        ariaLabel={labels.ariaLabel}
+        decrementLabel={labels.decrementLabel}
+        incrementLabel={labels.incrementLabel}
         inputProps={{ 'data-iterative-difficulty-custom': '' }}
         onChange={edit}
       />
@@ -133,7 +142,7 @@
     flex-wrap: nowrap;
   }
 
-  .manager-iterative-difficulty-controls.is-fill :global(.fabricate-select-fill) {
+  .manager-iterative-difficulty-controls.is-fill :global(.manager-iterative-difficulty-select) {
     flex: 1 1 0;
     min-width: 0;
   }
