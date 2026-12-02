@@ -53,10 +53,7 @@ describe('handleFabricateSettingChange', () => {
     assert.equal(emitted.length, 2);
     assert.equal(emitted[0][0], 'fabricate.recipesChanged');
     assert.deepEqual(emitted[0][1], { action: 'external', recipes: [{ id: 'r1' }] });
-    assert.deepEqual(emitted[1], [
-      'fabricate.craftingDataChanged',
-      { source: 'recipes', scopes: [] },
-    ]);
+    assert.deepEqual(emitted[1], ['fabricate.craftingDataChanged', { source: 'recipes', scopes: [] }]);
   });
 
   it('reloads the gathering environment store and re-emits the change hook', () => {
@@ -255,8 +252,9 @@ describe('handleFabricateSettingChange', () => {
   });
 
   // E6 (#3018): iterative readiness judges an action's or recipe's Character Prerequisite ids
-  // against the live library, so a world prerequisite edit must reach its resolution config.
-  it('invalidates resolution-config for an iterative system that names a character prerequisite', () => {
+  // against the live library, so a world prerequisite edit must reach the resolution config of every
+  // system. The bridge reads no system's mode or library, so a non-iterative system is announced alike.
+  it('character libraries: announces resolution-config to every system, iterative or not', () => {
     const emitted = [];
     handleFabricateSettingChange('fabricate.characterLibraries', {
       characterLibrariesStore: { load: () => {} },
@@ -267,6 +265,7 @@ describe('handleFabricateSettingChange', () => {
             resolutionMode: 'iterative',
             iterative: { actions: [{ id: 'hammer', prerequisiteIds: ['strong'] }] },
           },
+          { id: 'plain', resolutionMode: 'standard' },
         ],
       },
       callAll: (hook, payload) => {
@@ -275,8 +274,10 @@ describe('handleFabricateSettingChange', () => {
     });
     const change = emitted.find(([hook]) => hook === 'fabricate.craftingDataChanged');
     assert.ok(change, 'the change is announced');
-    const scope = change[1].scopes.find((entry) => entry.systemId === 'forge');
-    assert.ok(scope?.domains.includes('resolution-config'), JSON.stringify(change[1].scopes));
+    for (const systemId of ['forge', 'plain']) {
+      const scope = change[1].scopes.find((entry) => entry.systemId === systemId);
+      assert.ok(scope?.domains.includes('resolution-config'), JSON.stringify(change[1].scopes));
+    }
   });
 
   it('character libraries: emits NOTHING in a world with no crafting systems', () => {
@@ -474,73 +475,69 @@ function recordFacadeFields(facade) {
 }
 
 describe('the boot-registered settings listener', () => {
-  it(
-    'reloads the LIVE collaborator each key names, and hands the bridge nothing without a key',
-    { timeout: 300000 },
-    async () => {
-      await withFabricateLifecycleReplay(async ({ ready, loadModule }) => {
-        const { default: facade } = await loadModule('/src/main.js');
-        await ready();
-        const listener = handlerOf('createSetting');
-        const hooks = globalThis.Hooks;
-        const { callAll } = hooks;
-        const emitted = [];
-        hooks.callAll = (hook, payload) => emitted.push([hook, payload]);
-        const fields = recordFacadeFields(facade);
-        const change = (key) => {
-          fields.reached.length = 0;
-          emitted.length = 0;
-          listener({ key, value: null }, {}, 'user-lab-gm');
-          return { reached: [...fields.reached], emitted: [...emitted] };
-        };
-        try {
-          fields.read.clear();
-          change('fabricate.theme');
-          const handed = [...fields.read].sort();
+  it('reloads the LIVE collaborator each key names, and hands the bridge nothing without a key', { timeout: 300000 }, async () => {
+    await withFabricateLifecycleReplay(async ({ ready, loadModule }) => {
+      const { default: facade } = await loadModule('/src/main.js');
+      await ready();
+      const listener = handlerOf('createSetting');
+      const hooks = globalThis.Hooks;
+      const { callAll } = hooks;
+      const emitted = [];
+      hooks.callAll = (hook, payload) => emitted.push([hook, payload]);
+      const fields = recordFacadeFields(facade);
+      const change = (key) => {
+        fields.reached.length = 0;
+        emitted.length = 0;
+        listener({ key, value: null }, {}, 'user-lab-gm');
+        return { reached: [...fields.reached], emitted: [...emitted] };
+      };
+      try {
+        fields.read.clear();
+        change('fabricate.theme');
+        const handed = [...fields.read].sort();
 
-          const reloadedByKey = {};
-          for (const setting of Object.values(SETTING_KEYS)) {
-            const { reached } = change(`fabricate.${setting}`);
-            if (reached.length > 0) reloadedByKey[`fabricate.${setting}`] = reached;
-          }
-          assert.deepEqual(reloadedByKey, RELOADED_BY_KEY);
-          const reloaded = new Set(Object.values(reloadedByKey).flatMap((calls) => calls));
-          assert.deepEqual(
-            handed,
-            [...reloaded].map((call) => call.split('.')[0]).sort(),
-            'every collaborator the listener hands the bridge is reloaded by some key; one with no ' +
-              'leg would no-op silently'
-          );
-
-          assert.deepEqual(change('fabricate.currencyConfig').emitted, [
-            ['fabricate.craftingSystemsChanged', LIVE_SYSTEMS],
-          ]);
-          assert.deepEqual(
-            change('fabricate.componentScope').emitted,
-            [
-              ['fabricate.craftingSystemsChanged', LIVE_SYSTEMS],
-              [
-                'fabricate.craftingDataChanged',
-                {
-                  source: 'systems',
-                  scopes: [
-                    { systemId: 'probe-system', domains: domainsForSystemFields(['components']) },
-                  ],
-                },
-              ],
-            ],
-            'each hook carries its payload through the live Hooks.callAll'
-          );
-          assert.deepEqual(
-            change(`fabricate.${SETTING_KEYS.ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES}`).emitted,
-            [['fabricate.playerCharacterTypesChanged', undefined]],
-            'the create leg carries the player-character types too, on the live Hooks.callAll'
-          );
-        } finally {
-          fields.restore();
-          hooks.callAll = callAll;
+        const reloadedByKey = {};
+        for (const setting of Object.values(SETTING_KEYS)) {
+          const { reached } = change(`fabricate.${setting}`);
+          if (reached.length > 0) reloadedByKey[`fabricate.${setting}`] = reached;
         }
-      });
-    }
-  );
+        assert.deepEqual(reloadedByKey, RELOADED_BY_KEY);
+        const reloaded = new Set(Object.values(reloadedByKey).flatMap((calls) => calls));
+        assert.deepEqual(
+          handed,
+          [...reloaded].map((call) => call.split('.')[0]).sort(),
+          'every collaborator the listener hands the bridge is reloaded by some key; one with no ' +
+            'leg would no-op silently'
+        );
+
+        assert.deepEqual(change('fabricate.currencyConfig').emitted, [
+          ['fabricate.craftingSystemsChanged', LIVE_SYSTEMS],
+        ]);
+        assert.deepEqual(
+          change('fabricate.componentScope').emitted,
+          [
+            ['fabricate.craftingSystemsChanged', LIVE_SYSTEMS],
+            [
+              'fabricate.craftingDataChanged',
+              {
+                source: 'systems',
+                scopes: [
+                  { systemId: 'probe-system', domains: domainsForSystemFields(['components']) },
+                ],
+              },
+            ],
+          ],
+          'each hook carries its payload through the live Hooks.callAll'
+        );
+        assert.deepEqual(
+          change(`fabricate.${SETTING_KEYS.ADDITIONAL_PLAYER_CHARACTER_ACTOR_TYPES}`).emitted,
+          [['fabricate.playerCharacterTypesChanged', undefined]],
+          'the create leg carries the player-character types too, on the live Hooks.callAll'
+        );
+      } finally {
+        fields.restore();
+        hooks.callAll = callAll;
+      }
+    });
+  });
 });

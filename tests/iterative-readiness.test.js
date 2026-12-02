@@ -91,13 +91,19 @@ function system({ library = LIBRARY, multiStep = true, routed = true } = {}) {
   };
 }
 
-/** The issues a world raises, after `edit` mutates a copy of the library and the recipe. */
-function issuesAfter(edit = () => {}, options = {}) {
+/** The system, recipe and references a world holds, after `edit` mutates a copy of the library and the recipe. */
+function worldAfter(edit = () => {}, options = {}) {
   const library = clone(LIBRARY);
   const recipe = clone(RECIPE);
   const { references = {}, ...overrides } = edit({ library, recipe }) ?? {};
   const sys = { ...system({ library, ...options }), ...overrides };
-  return evaluateIterativeReadiness(sys, [new Recipe(recipe)], references);
+  return { sys, recipe: new Recipe(recipe), references };
+}
+
+/** The issues a world raises, after `edit` mutates a copy of the library and the recipe. */
+function issuesAfter(edit = () => {}, options = {}) {
+  const { sys, recipe, references } = worldAfter(edit, options);
+  return evaluateIterativeReadiness(sys, [recipe], references);
 }
 
 function codesAfter(edit = () => {}, options = {}) {
@@ -600,8 +606,9 @@ describe('iterativeStartBlockers', () => {
 
 describe('Modifiers, Recipe Values, prerequisites and start rules (E6, #3018)', () => {
   const blockersAfter = (edit) => {
-    const issues = issuesAfter(edit);
-    return iterativeStartBlockers(issues, new Recipe(clone(RECIPE))).map((issue) => issue.code);
+    const { sys, recipe, references } = worldAfter(edit);
+    const issues = evaluateIterativeReadiness(sys, [recipe], references);
+    return iterativeStartBlockers(issues, recipe, sys).map((issue) => issue.code);
   };
   const severityOf = (edit, code) =>
     issuesAfter(edit).find((issue) => issue.code === code)?.severity;
@@ -723,6 +730,61 @@ describe('Modifiers, Recipe Values, prerequisites and start rules (E6, #3018)', 
     assert.deepEqual(codesAfter(reaches), []);
   });
 
+  it('blocks a start only for a critical Modifier its steps can reach, or one kept as authored', () => {
+    const onOther =
+      (allowOther) =>
+      ({ library, recipe }) => {
+        library.actions.push({
+          id: 'other',
+          label: 'Other',
+          check: 'none',
+          costs: [],
+          effects: [],
+        });
+        library.actionAdjustments = [
+          adjustment({
+            from: { kind: 'action', actionId: 'other' },
+            target: 'increase',
+            op: 'add',
+            counterId: null,
+            amount: '@counter.ghost',
+          }),
+        ];
+        if (allowOther) step(recipe).actions = { mode: 'only', actionIds: ['stoke', 'other'] };
+      };
+    assertRaisedOn(
+      onOther(false),
+      'iterativeUnknownCounter',
+      onLibrary('actionAdjustment', 'thrift')
+    );
+    assert.deepEqual(blockersAfter(onOther(false)), [], 'a recipe only allowing stoke is not held');
+    assert.ok(blockersAfter(onOther(true)).includes('iterativeUnknownCounter'));
+    const reachesAll = ({ library, recipe }) => {
+      onOther(false)({ library, recipe });
+      step(recipe).actions = { mode: 'all' };
+    };
+    assert.ok(blockersAfter(reachesAll).includes('iterativeUnknownCounter'));
+    const keptOnOther = ({ library, recipe }) => {
+      onOther(false)({ library, recipe });
+      library.actionAdjustments[0].op = 'divide';
+    };
+    assert.deepEqual(blockersAfter(keptOnOther), ['iterativeInvalidAdjustment']);
+  });
+
+  it('warns for a Modifier whose counter the library lacks, though a cost still names it', () => {
+    const edit = ({ library }) => {
+      library.counters = library.counters.filter((counter) => counter.id !== 'heat');
+      library.actionAdjustments = [adjustment({ counterId: 'heat' })];
+    };
+    assert.equal(severityOf(edit, 'iterativeAdjustmentMatchesNothing'), 'warning');
+    assert.deepEqual(
+      issuesAfter(edit)
+        .filter((issue) => issue.entityKind === 'actionAdjustment')
+        .map((issue) => issue.code),
+      ['iterativeAdjustmentMatchesNothing']
+    );
+  });
+
   it('judges a cost Modifier under the cost profile, so reading @check is invalid', () => {
     const edit = ({ library }) => {
       library.actionAdjustments = [adjustment({ amount: '@check.value' })];
@@ -808,6 +870,41 @@ describe('Modifiers, Recipe Values, prerequisites and start rules (E6, #3018)', 
       'a recipe using no ore raises nothing, and the library row blocks no start'
     );
     assert.deepEqual(blockersAfter(unused), []);
+  });
+
+  it('warns, and blocks nothing, for a start rule naming a counter the library lacks', () => {
+    const edit = ({ library, recipe }) => {
+      library.componentRules = [{ componentId: 'ore', rules: [startRule({ counterId: 'cold' })] }];
+      useOre(recipe);
+    };
+    assertRaisedOn(edit, 'iterativeUnknownCounter', ON_RECIPE);
+    assert.equal(severityOf(edit, 'iterativeUnknownCounter'), 'warning');
+    assert.equal(
+      issuesAfter(edit).find((issue) => issue.code === 'iterativeUnknownCounter').blocks,
+      undefined
+    );
+    assert.deepEqual(blockersAfter(edit), []);
+    const alsoInstance = ({ library, recipe }) => {
+      edit({ library, recipe });
+      recipe.iterative.counters.push({ counterId: 'ghost', start: 0 });
+    };
+    assert.equal(
+      severityOf(alsoInstance, 'iterativeUnknownCounter'),
+      'critical',
+      'a blocking entry of the same code is not hidden by the warning'
+    );
+  });
+
+  it('names the start-rule library row by its component, falling back to the id', () => {
+    const rowName = (references) =>
+      issuesAfter(({ library }) => {
+        library.componentRules = [{ componentId: 'ore', rules: 'warm' }];
+        return { references };
+      }).find((issue) => issue.entityKind === 'componentRule')?.entityName;
+    assert.equal(rowName({ components: [{ id: 'ore', name: 'Iron ore' }] }), 'Iron ore');
+    assert.equal(rowName({ components: [{ id: 'ore', name: ' ' }] }), 'ore');
+    assert.equal(rowName({ components: [{ id: 'coal', name: 'Coal' }] }), 'ore');
+    assert.equal(rowName({ components: [] }), 'ore');
   });
 
   it('judges the override over the component rules, and an alternative by its component', () => {

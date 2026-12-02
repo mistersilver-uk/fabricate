@@ -587,7 +587,7 @@ describe('RecipeValidationTab (mounted)', () => {
       assert.ok(stepsGroup.contains(library), 'an Overview issue no check claims joins Steps');
       assert.equal(
         library.querySelector('.manager-recipe-val-title').textContent,
-        'Heat: A counter start, start formula, bound or target cannot be read.'
+        'Heat: A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.'
       );
       assert.ok(library.classList.contains('is-block'));
       const onFailure = rowOf(target, 'iterativeSuccessLineOnFailureGroup:0');

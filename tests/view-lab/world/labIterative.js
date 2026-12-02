@@ -74,11 +74,35 @@ function ironworksActions() {
   ];
 }
 
+/** A Modifier (an Action Adjustment) over Strike's Temper gain, so Temper reads "1 other use". */
+const forgeBonus = () => ({
+  id: 'forgeBonus',
+  name: 'Forge bonus',
+  op: 'add',
+  target: 'increase',
+  counterId: 'temper',
+  from: { kind: 'action', actionId: 'strike' },
+  amount: '1',
+  when: { combine: 'all', rules: [] },
+});
+
+/** A Modifier whose counter the library lacks, so Validation lists its "matches nothing" warning. */
+const oreTithe = () => ({
+  id: 'oreTithe',
+  name: 'Ore tithe',
+  op: 'subtract',
+  target: 'cost',
+  counterId: 'ore',
+  from: { kind: 'all' },
+  amount: '1',
+  when: { combine: 'all', rules: [] },
+});
+
 /** Each state's library, from the populated one; later states edit it rather than restate it. */
 export const LAB_ITERATIVE_STATES = Object.freeze({
   populated: (library) => library,
   // No counters, so no action can be authored either.
-  empty: (library) => ({ ...library, counters: [], actions: [] }),
+  empty: (library) => ({ ...library, counters: [], actions: [], actionAdjustments: [] }),
   // Two counters whose names collide once case and space are ignored, as an import can carry.
   duplicate: (library) => ({
     ...library,
@@ -99,13 +123,15 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   // A timed supply that hands out nothing, kept as authored: Validation raises its library issue.
   supplyInvalid: (library) => ({ ...library, sessionSupply: { mode: 'time', every: 0 } }),
   // Counters to spend, and no action using them yet.
-  noActions: (library) => ({ ...library, actions: [] }),
+  noActions: (library) => ({ ...library, actions: [], actionAdjustments: [] }),
   // Nothing to fix, and no recipe to fault (see `RECIPELESS_STATES`): Validation reads ready.
   ready: (library) => library,
   // Actions costing counters the library does not hold or amounts it cannot read, and a counter
-  // whose minimum is above its maximum, so Validation lists both library groups.
+  // whose minimum is above its maximum, and a Modifier on a counter the library lacks, so Validation
+  // lists the counter, action and statuses groups.
   invalid: (library) => ({
     ...LAB_ITERATIVE_STATES.inverted(library),
+    actionAdjustments: [...library.actionAdjustments, oreTithe()],
     actions: [
       ...library.actions,
       baseAction('smelt', 'Smelt ore', {
@@ -215,6 +241,7 @@ export function seedIterativeState(content, stateId) {
     version: ITERATIVE_LIBRARY_VERSION,
     counters: structuredClone(IRONWORKS_COUNTERS),
     actions: ironworksActions(),
+    actionAdjustments: [forgeBonus()],
   });
   content.systems.push({
     id: LAB_SYSTEM_IDS.IRONWORKS,
