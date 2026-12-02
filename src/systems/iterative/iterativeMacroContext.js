@@ -32,8 +32,10 @@ function finiteOf(value) {
 function boundedCheck(check) {
   if (check == null) return null;
   try {
-    const text = JSON.stringify(check);
-    return text && text.length <= MACRO_FACTS_CHECK_LIMIT ? JSON.parse(text) : null;
+    const serialised = JSON.stringify(check);
+    return serialised && serialised.length <= MACRO_FACTS_CHECK_LIMIT
+      ? JSON.parse(serialised)
+      : null;
   } catch {
     return null;
   }
