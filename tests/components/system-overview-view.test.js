@@ -320,6 +320,30 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
+  it('lists Modifier and Recipe Value issues as Statuses and modifiers, after Sessions (#3018)', async () => {
+    const target = await harness.mount({
+      report: {
+        ...iterativeReport,
+        issues: [
+          ...iterativeReport.issues,
+          libraryIssue('actionAdjustment', 'thrift', 'iterativeInvalidAdjustment'),
+          libraryIssue('recipeValue', 'temper', 'iterativeInvalidRecipeValue'),
+          libraryIssue('system', null, 'iterativeSessionSupplyInvalid')
+        ]
+      }
+    });
+    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
+      group.getAttribute('data-system-overview-group')
+    );
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statuses', 'recipe']);
+    const statuses = target.querySelector('[data-system-overview-group="statuses"]');
+    assert.match(statuses.textContent, /Statuses and modifiers/);
+    assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
+    assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidRecipeValue"]'));
+    assert.ok(statuses.querySelector('[data-overview-link]') === null, 'it has no link');
+    harness.remount();
+  });
+
   it('falls back to the message the issue carries for an iterative code with no localization', async () => {
     const target = await harness.mount({ report: iterativeReport });
     const row = target.querySelector('[data-overview-issue="iterativeBoundsInverted"]');

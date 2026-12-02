@@ -197,6 +197,8 @@ const RAW_MODULES = [
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeTerms.js',
   'src/systems/iterative/expressionReadiness.js',
+  'src/systems/iterative/adjustmentReadiness.js',
+  'src/systems/iterative/startRuleReadiness.js',
   // The iterative Preview's dry run, check, model and tab ids, and what they import (issue 3013).
   'src/bootstrap/iterativeRollDie.js',
   'src/config/currencyPresets.js',

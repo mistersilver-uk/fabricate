@@ -173,7 +173,7 @@ const CASES = [
     'system',
     'a forbidden root',
     ({ library }) => {
-      stoke(library).effects[0].amount = '@recipe.x';
+      stoke(library).effects[0].amount = '@circumstance.x';
     },
     ({ library }) => {
       stoke(library).effects[0].amount = '@abilities.x';

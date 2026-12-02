@@ -51,6 +51,19 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownDifficultyTier',
   iterativeDifficultyInvalidForKind:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeDifficultyInvalidForKind',
+  iterativeUnknownPrerequisite:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownPrerequisite',
+  iterativeInvalidAdjustment:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidAdjustment',
+  iterativeAdjustmentMatchesNothing:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeAdjustmentMatchesNothing',
+  iterativeInvalidRecipeValue:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidRecipeValue',
+  iterativeUnknownRecipeValue:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownRecipeValue',
+  iterativeStepValueUnused: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStepValueUnused',
+  iterativeInvalidStartRule:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidStartRule',
 });
 
 /** The codes whose sentence names the issue's counter (`{counter}`) or action (`{action}`), by `SystemOverview` lang key. */
@@ -83,16 +96,24 @@ function namedSentence(issue, text) {
     : '';
 }
 
+/** The Validation group of each library entity kind that has its own; the table is append-only. */
+const LIBRARY_ENTITY_GROUPS = Object.freeze({
+  counter: 'counter',
+  action: 'action',
+  actionAdjustment: 'statuses',
+  recipeValue: 'statuses',
+});
+
 /**
- * The Validation group of `issue`: `sessions` for the unreadable supply policy, its Counter or
- * Crafting Action library entity, else its `kind`.
+ * The Validation group of `issue`: `sessions` for the unreadable supply policy, the group of its
+ * library entity in `LIBRARY_ENTITY_GROUPS`, else its `kind`.
  */
 export function overviewIssueGroup(issue) {
   if (issue?.kind === 'system' && issue.code === 'iterativeSessionSupplyInvalid') return 'sessions';
   const entityKind = issue?.entityKind;
   const libraryEntity =
-    issue?.kind === 'system' && (entityKind === 'counter' || entityKind === 'action');
-  return libraryEntity ? entityKind : issue?.kind;
+    issue?.kind === 'system' && Object.hasOwn(LIBRARY_ENTITY_GROUPS, entityKind);
+  return libraryEntity ? LIBRARY_ENTITY_GROUPS[entityKind] : issue?.kind;
 }
 
 /** The localized sentence for an iterative `issue`, or `''` when its code is not an iterative one. */

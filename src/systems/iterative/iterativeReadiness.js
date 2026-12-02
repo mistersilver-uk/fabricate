@@ -27,18 +27,20 @@ import { hasActiveCheck } from '../salvageCheckUsability.js';
 import { resolvedComponentsFor } from '../scopedEntityReads.js';
 
 import { difficultyIssueCodes } from './actionDifficulty.js';
+import * as adjustments from './adjustmentReadiness.js';
 import { effectiveBounds } from './attemptLibrary.js';
 import { landedCheckSummary } from './checkLanding.js';
-import { counterRuleFault } from './counterRule.js';
 import {
   addressedEntry,
   bareEntries,
   libraryExpressionCodes,
   recipeExpressionCodes,
+  ruleEntries,
   unknownEntries,
 } from './expressionReadiness.js';
 import { iterativeTermsSubset } from './iterativeTerms.js';
 import { supplyPolicyOf } from './sessionSupply.js';
+import * as startRules from './startRuleReadiness.js';
 
 /** Headless English per code; the manager localizes by `code`. */
 export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
@@ -74,6 +76,8 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
     'An action difficulty names a difficulty tier that does not exist.',
   iterativeDifficultyInvalidForKind:
     'An action difficulty’s custom adjustment isn’t valid for how the check adjusts its target.',
+  ...adjustments.ADJUSTMENT_READINESS_MESSAGES,
+  ...startRules.START_RULE_READINESS_MESSAGES,
 });
 
 export const ITERATIVE_READINESS_CODES = Object.freeze(Object.keys(ITERATIVE_READINESS_MESSAGES));
@@ -83,6 +87,7 @@ const WARNING_CODES = new Set([
   'iterativeSuccessLineOnFailureGroup',
   'iterativeFinalStepProducesNothing',
   'iterativeCheckFactWithoutCheck',
+  ...adjustments.ADJUSTMENT_WARNING_CODES,
 ]);
 
 const codeSeverity = (code) => (WARNING_CODES.has(code) ? 'warning' : 'critical');
@@ -105,24 +110,6 @@ export function iterativeStepModeIssues(steps, { requireComplete = true } = {}) 
           }),
         ]
   );
-}
-
-/** The entries `rules` raise against the ids they may name, each addressed to the id it names. */
-function ruleEntries(rules, { counterIds, actionIds }) {
-  return arrayOrEmpty(rules).flatMap((rule) => {
-    if (counterRuleFault(rule)) return bareEntries(['iterativeInvalidRule']);
-    if (rule.source === 'counter' && !counterIds.has(rule.counterId)) {
-      return [addressedEntry('iterativeUnknownCounter', 'counterId', rule.counterId)];
-    }
-    return rule.source === 'previousAction'
-      ? unknownEntries(
-          'iterativeUnknownAction',
-          'actionId',
-          arrayOrEmpty(rule.actionIds),
-          actionIds
-        )
-      : [];
-  });
 }
 
 const isNumber = (value) => typeof value === 'number';
@@ -167,6 +154,7 @@ function actionCodes(action, context) {
     }).map((entry) => entry.code),
     ...libraryExpressionCodes(action, context),
     ...difficultyIssueCodes(action.difficulty, context.routed, context.difficultyTierIds),
+    ...adjustments.prerequisiteCodes(action.prerequisiteIds, context),
   ];
 }
 
@@ -274,6 +262,10 @@ function libraryIssues(system, context) {
         libraryIssue(system, action, code, 'action', severity)
       ),
     ]),
+    ...[
+      ...adjustments.adjustmentLibraryRows(context),
+      ...startRules.startRuleLibraryRows(library),
+    ].map(({ record, code, entityKind }) => libraryIssue(system, record, code, entityKind)),
   ];
 }
 
@@ -454,9 +446,12 @@ function recipeEntries(recipe, system, context) {
         library: context.library,
         instances,
         actions: views.flatMap((view) => allowedActions(view.iterative, context)),
+        recipeValueIds: context.recipeValueIds,
       })
     ),
     ...entries(overrideEntries(recipe, context)),
+    ...adjustments.recipeReferenceEntries({ recipe, views, addressOf }, context),
+    ...entries(startRules.startRuleEntries(recipe, context)),
   ];
 }
 
@@ -508,7 +503,7 @@ export function materialBasisOf(system, { components, currencyUnits } = {}) {
   };
 }
 
-function readinessContext(system, references) {
+function readinessContext(system, references, recipes) {
   const library = system?.iterative ?? {};
   const counters = arrayOrEmpty(library.counters);
   const routed = system?.craftingCheck?.routed;
@@ -526,6 +521,8 @@ function readinessContext(system, references) {
     routed,
     check: normalizeIterativeCheck(library.check),
     difficultyTierIds: new Set(arrayOrEmpty(routed?.tiers).map((tier) => tier?.id)),
+    characterPrerequisiteIds: adjustments.prerequisiteBasis(system, recipes, references),
+    recipeValueIds: idSetOf(library.recipeValues),
   };
 }
 
@@ -539,7 +536,7 @@ export function evaluateIterativeReadiness(system, recipes, references = {}) {
   if (iterativeLibraryVersionUnsupported(system.iterative)) {
     return [libraryIssue(system, null, 'iterativeVersionUnsupported', 'system')];
   }
-  const context = readinessContext(system, references);
+  const context = readinessContext(system, references, recipes);
   return [
     ...libraryIssues(system, context),
     ...arrayOrEmpty(recipes).flatMap((recipe) =>
@@ -563,6 +560,7 @@ const SYSTEM_START_BLOCKERS = new Set([
   'iterativeVersionUnsupported',
   'iterativeSessionSupplyInvalid',
   'iterativeCheckLandingUnknown',
+  ...adjustments.ADJUSTMENT_START_BLOCKERS,
 ]);
 
 /**
@@ -579,6 +577,7 @@ export function iterativeStartBlockers(issues, recipe, system = null) {
   return arrayOrEmpty(issues).filter((issue) => {
     if (issue?.severity !== 'critical') return false;
     if (SYSTEM_START_BLOCKERS.has(issue.code)) return true;
+    if (issue.entityKind === 'actionAdjustment') return true;
     if (issue.entityKind === 'recipe') return issue.entityId === recipe?.id;
     if (issue.entityKind === 'counter') return carried.has(issue.entityId);
     return issue.entityKind === 'action' && allows(issue.entityId);
