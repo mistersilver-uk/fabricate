@@ -592,6 +592,11 @@ The **Journal** opens the workpiece.
   An action with materials also shows what it uses up and what the character holds, and a player can pick which option to use.
 - **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
 
+When the system limits sessions, a chip in the Journal shows how many a player has left, and a player with none cannot take any action except a free one.
+A card reads "No sessions left to spend", and it is available again when a session arrives.
+During a rest after a step's goal, the card reads "{rest} until {when}", and the verdict says sessions can't speed the rest up.
+Cancel returns once the rest has passed.
+See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for what each looks like.
 Choosing an action saves it before anything changes, and the GM's client applies it.
 The result appears above the workpiece, naming the session, the action and the check outcome.
 When the action used up materials, the result also lists them in a **Used up** row.
