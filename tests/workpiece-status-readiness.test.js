@@ -386,7 +386,9 @@ describe('QE gaps: what a status reaches, and what an every-session list refuses
   });
 
   it('refuses every start for a repeated every-session id', () => {
-    const w = world((lib) => lib.everySession.push(everySession('cool', { amount: '2' })));
+    const w = world((lib) => {
+      lib.everySession.push(everySession('cool', { amount: '2' }));
+    });
     const blocked = 'iterativeInvalidEntry@everySession:cool';
     assert.ok(tags(w.issues).includes(blocked), tags(w.issues).join(', '));
     assert.ok(blockersOf(w, TAPPER).includes(blocked), 'a recipe that reaches no status');
