@@ -451,7 +451,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal($('[data-iterative-uses-session]').getAttribute('aria-pressed'), 'false');
     assert.equal(
       $('[data-iterative-session-note]').textContent.trim(),
-      'Free action: nothing counts down, and every-session effects don’t apply.'
+      'Free action: nothing counts down, every-session effects don’t apply and the circumstance stays.'
     );
     assert.equal($('[data-iterative-session-note]').dataset.iterativeSessionNote, 'off');
   });

@@ -9313,7 +9313,7 @@
           "CreateCategory": "Create category",
           "CategoryCreated": "Category added.",
           "UsesSessionOn": "Taking it uses a session.",
-          "UsesSessionOff": "Free action: nothing counts down, and every-session effects don’t apply.",
+          "UsesSessionOff": "Free action: nothing counts down, every-session effects don’t apply and the circumstance stays.",
           "SectionTaken": "How it is taken",
           "SectionTakenNote": "Checked before every session. Leave the restrictions empty to allow it in every session.",
           "UsesSession": "Uses a session",

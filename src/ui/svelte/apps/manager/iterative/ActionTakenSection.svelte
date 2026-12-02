@@ -44,7 +44,7 @@
       ? text('FABRICATE.Admin.Manager.Iterative.UsesSessionOn', 'Taking it uses a session.')
       : text(
           'FABRICATE.Admin.Manager.Iterative.UsesSessionOff',
-          'Free action: nothing counts down, and every-session effects don’t apply.'
+          'Free action: nothing counts down, every-session effects don’t apply and the circumstance stays.'
         )
   );
 
