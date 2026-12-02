@@ -10,7 +10,13 @@ import test from 'node:test';
 import { createJournalRunCommandService } from '../src/systems/journalRunCommands.js';
 import { serializedOperationResult } from '../src/systems/journalRunReply.js';
 
-import { coin, craftWithGroup, lore, pickGroup } from './helpers/choiceGroupWorld.js';
+import { coin, craftWithGroup, gem, lore, pickGroup } from './helpers/choiceGroupWorld.js';
+import {
+  CAPTURE,
+  chooseAward,
+  installCaptureMacros,
+  macroWorld,
+} from './helpers/iterativeMacroWorld.js';
 
 const USERS = new Map([
   ['player', { id: 'player', isGM: false }],
@@ -354,4 +360,46 @@ test('1773 PR4 V&A 12: a GM settles a player run and the credit lands on the run
   assert.equal(two.success, false, 'two picks under any one of');
   assert.equal(settled.success, true, settled.message ?? settled.reason);
   assert.equal(gp, 4, "the run actor's purse was credited");
+});
+
+for (const [label, steps, status] of [
+  ['an archived', 1, 'succeeded'],
+  ['an active', 2, 'inProgress'],
+]) {
+  test(`#3020: a late pick on ${label} run reads the iterative facts its step ended with`, async () => {
+    const world = macroWorld({ choice: true, steps });
+    assert.equal((await world.start()).success, true);
+    await world.take('blast');
+    await world.take('stoke');
+    const settled = await chooseAward(world, ['gem']);
+    assert.equal(settled.success, true, JSON.stringify(settled));
+    const run = world.manager.getRun(world.actor, world.runId) ?? world.historyRun();
+    assert.equal(run.status, status);
+    const [award, pick] = world.seen;
+    assert.equal(world.seen.length, 2, 'the award, then the pick');
+    assert.deepEqual(pick.iterative, award.iterative);
+    assert.deepEqual(pick.iterative.terminal, {
+      kind: 'success',
+      attempt: 2,
+      resultGroupId: 's0-plain',
+    });
+    assert.equal(pick.context.checkResult, null);
+  });
+}
+
+test('#3020: a pick on a non-iterative versioned step hands its macro no iterative key', async () => {
+  const seen = [];
+  const group = pickGroup({ alternatives: [gem({ propertyMacroUuid: CAPTURE }), coin()] });
+  await craftWithGroup(group, {
+    act: async (world) => {
+      world.system.features.propertyMacros = true;
+      const calls = installCaptureMacros();
+      await world.execute();
+      const settled = await world.settle(['gem']);
+      assert.equal(settled.success, true, JSON.stringify(settled));
+      seen.push(...calls);
+    },
+  });
+  assert.equal(seen.length, 1, 'the member macro ran');
+  assert.equal(Object.hasOwn(seen[0].context, 'iterative'), false);
 });
