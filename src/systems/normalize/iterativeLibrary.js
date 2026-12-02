@@ -1,6 +1,6 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
- * sessionSupply?, actionAdjustments?, recipeValues?, componentRules? }`, rebuilt with a fixed key
+ * sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check? }`, rebuilt with a fixed key
  * set at every level (`data-models` CraftingSystem 37). A counter or action whose id is missing,
  * malformed or repeated is dropped; a cost, effect, material or material option that does not parse
  * is kept with only its known keys, and a present non-array `availability.rules`, `costs`,
@@ -34,6 +34,7 @@ import {
   prerequisiteIdsEntry,
   recipeValuesEntry,
 } from './iterativeAdjustments.js';
+import { difficultyEntry, difficultyFault, iterativeCheckEntry } from './iterativeCheck.js';
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
 import { componentRulesEntry } from './iterativeStartRules.js';
 
@@ -163,7 +164,10 @@ export function actionListsHold(action) {
   return lists.every(Array.isArray) && !optional.some(presentNonArray);
 }
 
-/** Every cost, effect, material and material option kept as authored, as `{ kind, entry, fault }`. */
+/**
+ * Every cost, effect, material and material option kept as authored, and a malformed
+ * `difficulty`, as `{ kind, entry, fault }`.
+ */
 export function actionEntryFaults(action) {
   const faulted = (kind, list) =>
     list.filter(({ fault }) => fault !== null).map(({ entry, fault }) => ({ kind, entry, fault }));
@@ -174,6 +178,9 @@ export function actionEntryFaults(action) {
     ...faults('effect', action?.effects),
     ...faulted('material', materialEntryFaults(materials)),
     ...materials.flatMap((material) => faults('materialOption', material?.options)),
+    ...faulted('difficulty', [
+      { entry: action?.difficulty, fault: difficultyFault(action?.difficulty) },
+    ]),
   ];
 }
 
@@ -296,6 +303,7 @@ function normalizeAction(raw) {
     effects: listOrAuthored(raw.effects, normalizeEffects),
     ...materialsEntry(raw.materials),
     ...prerequisiteIdsEntry(raw.prerequisiteIds),
+    ...difficultyEntry(raw.difficulty),
   };
 }
 
@@ -311,6 +319,7 @@ export function normalizeIterativeLibrary(raw) {
     ...actionAdjustmentsEntry(raw.actionAdjustments),
     ...recipeValuesEntry(raw.recipeValues),
     ...componentRulesEntry(raw.componentRules),
+    ...iterativeCheckEntry(raw.check),
   };
 }
 

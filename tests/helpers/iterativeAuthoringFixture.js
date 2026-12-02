@@ -40,6 +40,7 @@ function iterativeLibrary() {
         costs: [],
         check: 'none',
         effects: [],
+        difficulty: { dc: 18 },
       },
       {
         id: 'hammer',
@@ -57,6 +58,7 @@ function iterativeLibrary() {
         },
         costs: [{ id: 'stoke', counterId: 'ember', amount: '1', needsEnough: true }],
         check: 'roll',
+        difficulty: { tierId: 'tier-hard' },
         materials: [
           {
             id: 'fuel',
@@ -123,6 +125,7 @@ function iterativeLibrary() {
         ],
       },
     ],
+    check: { enabled: false, landingOutcomeId: 'tier-hit' },
   };
 }
 
@@ -189,6 +192,7 @@ function singleStepRecipe() {
       ],
       step: stepConfig(['inspect', 'hammer']),
       prerequisiteIds: [STRONG_PREREQUISITE_ID],
+      actionDifficulty: [{ actionId: 'hammer', difficulty: { dc: 14 } }],
     },
     ingredientSets: [
       {
@@ -251,6 +255,7 @@ export function buildIterativeAuthoringFixture() {
     type: 'fixed',
     rollFormula: '1d20',
     fixedOutcomes: [{ id: 'tier-hit', name: 'Hit', success: true, start: 10 }],
+    tiers: [{ id: 'tier-hard', name: 'Hard', dc: 5, adjustment: null, successes: null }],
   };
   system.components.push({
     id: 'ember',

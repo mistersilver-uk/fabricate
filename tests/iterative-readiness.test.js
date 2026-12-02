@@ -132,6 +132,17 @@ const currencyOption = (unit, id = 'coin') => ({
 const material = (...options) => ({ id: 'fuel', options });
 const cost = (library) => library.actions[0].costs[0];
 
+/** A relative routed check with one difficulty tier, `hard`, and the outcome `hit`. */
+const relativeRouted = (evaluation = null) => ({
+  type: 'relative',
+  rollFormula: '1d20',
+  dc: 12,
+  tiers: [{ id: 'hard', name: 'Hard', dc: 5, adjustment: 2, successes: null }],
+  relativeOutcomes: [{ id: 'hit', name: 'Hit', success: true, dc: 0 }],
+  ...(evaluation && { evaluation }),
+});
+const MULTIPLY = { product: 'sum', target: { source: 'attribute', adjustmentKind: 'multiply' } };
+
 /** Each code with one minimal edit that raises it. */
 const FIRES = {
   iterativeNoCounters: ({ recipe }) => {
@@ -198,6 +209,17 @@ const FIRES = {
   },
   iterativeSessionSupplyInvalid: ({ library }) => {
     library.sessionSupply = { mode: 'time', every: 0 };
+  },
+  iterativeCheckLandingUnknown: ({ library }) => {
+    library.check = { enabled: false, landingOutcomeId: 'ghost' };
+  },
+  iterativeUnknownDifficultyTier: ({ library }) => {
+    library.actions[0].difficulty = { tierId: 'ghost' };
+    return { craftingCheck: { routed: relativeRouted() } };
+  },
+  iterativeDifficultyInvalidForKind: ({ library }) => {
+    library.actions[0].difficulty = { adjustment: 0 };
+    return { craftingCheck: { routed: relativeRouted(MULTIPLY) } };
   },
 };
 
@@ -1194,5 +1216,132 @@ describe('Action Materials', () => {
       { id: 'fuel', options: [{ ...componentOption('ghost'), id: 'Bad id' }] },
     ]);
     assert.deepEqual(issues, []);
+  });
+});
+
+describe('the check switch and Action Difficulty (#3019)', () => {
+  const tag = (issue) => `${issue.code}@${issue.entityKind}:${issue.entityId}`;
+  const OFF = { enabled: false, landingOutcomeId: null };
+  /** A routed check with a success tier to land on and no roll formula. */
+  const UNROLLABLE = { type: 'fixed', fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true }] };
+  const worldWith = ({ check, routed, editLibrary = () => {}, editRecipe = () => {} }) => {
+    const library = { ...clone(LIBRARY), ...(check && { check }) };
+    editLibrary(library);
+    const recipe = clone(RECIPE);
+    editRecipe(recipe);
+    const sys = system({ library });
+    if (routed) sys.craftingCheck = { routed };
+    const recipes = [new Recipe(recipe)];
+    return { issues: evaluateIterativeReadiness(sys, recipes), recipe: recipes[0] };
+  };
+  const codesOf = (options) => worldWith(options).issues.map((issue) => issue.code);
+  const override =
+    (difficulty, actionId = 'stoke') =>
+    (recipe) => {
+      recipe.iterative.actionDifficulty = [{ actionId, difficulty }];
+    };
+  const pick = (difficulty) => (library) => {
+    library.actions[0].difficulty = difficulty;
+  };
+
+  it('raises no iterativeCheckUnavailable while the live check is off', () => {
+    assert.deepEqual(codesOf({ routed: UNROLLABLE }), ['iterativeCheckUnavailable']);
+    assert.deepEqual(codesOf({ routed: UNROLLABLE, check: OFF }), []);
+  });
+
+  it('raises iterativeCheckLandingUnknown while off with a rolling action and no landing', () => {
+    assert.deepEqual(codesOf({ check: OFF }), [], 'the least demanding success tier lands');
+    assert.deepEqual(codesOf({ check: { ...OFF, landingOutcomeId: 'hit' } }), []);
+    const unknown = worldWith({ check: { ...OFF, landingOutcomeId: 'ghost' } }).issues;
+    assert.deepEqual(unknown.map(tag), ['iterativeCheckLandingUnknown@system:null']);
+    assert.equal(unknown[0].severity, 'critical');
+    const noSuccess = { type: 'fixed', rollFormula: '1d20', fixedOutcomes: [{ id: 'miss' }] };
+    assert.ok(codesOf({ check: OFF, routed: noSuccess }).includes('iterativeCheckLandingUnknown'));
+  });
+
+  it('raises no iterativeCheckLandingUnknown while on, or when no action rolls', () => {
+    const ghost = { landingOutcomeId: 'ghost' };
+    const on = codesOf({ check: { enabled: true, ...ghost } });
+    assert.ok(!on.includes('iterativeCheckLandingUnknown'), on.join(', '));
+    const noRoller = (library) => {
+      library.actions[0].check = 'none';
+    };
+    const codes = codesOf({ check: { ...OFF, ...ghost }, editLibrary: noRoller });
+    assert.ok(!codes.includes('iterativeCheckLandingUnknown'), codes.join(', '));
+  });
+
+  it('refuses every new start with iterativeCheckLandingUnknown', () => {
+    const { issues, recipe } = worldWith({ check: { ...OFF, landingOutcomeId: 'ghost' } });
+    assert.deepEqual(iterativeStartBlockers(issues, recipe).map(tag), [
+      'iterativeCheckLandingUnknown@system:null',
+    ]);
+    const other = new Recipe({ ...clone(RECIPE), id: 'r-other' });
+    assert.equal(iterativeStartBlockers(issues, other).length, 1);
+  });
+
+  it('judges a difficulty tierId against the difficulty tiers, never the outcome tiers', () => {
+    const routed = relativeRouted();
+    assert.deepEqual(codesOf({ routed, editLibrary: pick({ tierId: 'hard' }) }), []);
+    const issues = worldWith({ routed, editLibrary: pick({ tierId: 'hit' }) }).issues;
+    assert.deepEqual(issues.map(tag), ['iterativeUnknownDifficultyTier@action:stoke']);
+    assert.equal(issues[0].severity, 'critical');
+  });
+
+  it('addresses an override naming no tier to the recipe and its action', () => {
+    const { issues, recipe } = worldWith({
+      routed: relativeRouted(),
+      editRecipe: override({ tierId: 'hit' }),
+    });
+    assert.deepEqual(issues.map(tag), ['iterativeUnknownDifficultyTier@recipe:r-blade']);
+    assert.equal(issues[0].actionId, 'stoke');
+    assert.equal(issues[0].actionName, 'Stoke');
+    assert.equal(issues[0].blocks, 'enable');
+    assert.deepEqual(iterativeStartBlockers(issues, recipe).map(tag), [
+      'iterativeUnknownDifficultyTier@recipe:r-blade',
+    ]);
+  });
+
+  it('raises iterativeDifficultyInvalidForKind for a custom multiplier at or below zero', () => {
+    const multiply = relativeRouted(MULTIPLY);
+    const issues = worldWith({ routed: multiply, editLibrary: pick({ adjustment: 0 }) }).issues;
+    assert.deepEqual(issues.map(tag), ['iterativeDifficultyInvalidForKind@action:stoke']);
+    assert.deepEqual(codesOf({ routed: multiply, editLibrary: pick({ adjustment: -1 }) }), [
+      'iterativeDifficultyInvalidForKind',
+    ]);
+    assert.deepEqual(codesOf({ routed: multiply, editLibrary: pick({ adjustment: 1.5 }) }), []);
+    const add = relativeRouted({ ...MULTIPLY, target: { source: 'attribute' } });
+    const added = codesOf({ routed: add, editLibrary: pick({ adjustment: 0 }) });
+    assert.deepEqual(added, [], 'an added 0 is valid');
+    const overridden = worldWith({ routed: multiply, editRecipe: override({ adjustment: 0 }) });
+    assert.deepEqual(overridden.issues.map(tag), [
+      'iterativeDifficultyInvalidForKind@recipe:r-blade',
+    ]);
+  });
+
+  it('judges no difficulty on a fixed routed check, which reads none', () => {
+    const codes = codesOf({
+      editLibrary: pick({ tierId: 'ghost' }),
+      editRecipe: override({ tierId: 'ghost' }),
+    });
+    assert.deepEqual(codes, []);
+  });
+
+  it('raises iterativeUnknownAction for an override naming no library action', () => {
+    const issues = worldWith({ editRecipe: override({}, 'quench') }).issues;
+    assert.deepEqual(issues.map(tag), ['iterativeUnknownAction@recipe:r-blade']);
+    assert.equal(issues[0].actionId, 'quench');
+  });
+
+  it('raises iterativeInvalidEntry for a malformed difficulty or override list', () => {
+    const onAction = worldWith({ editLibrary: pick({ dc: '12' }) });
+    assert.deepEqual(onAction.issues.map(tag), ['iterativeInvalidEntry@action:stoke']);
+    const notAList = (recipe) => {
+      recipe.iterative.actionDifficulty = { stoke: 'hard' };
+    };
+    for (const edit of [override('hard'), notAList]) {
+      assert.deepEqual(worldWith({ editRecipe: edit }).issues.map(tag), [
+        'iterativeInvalidEntry@recipe:r-blade',
+      ]);
+    }
   });
 });

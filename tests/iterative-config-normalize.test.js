@@ -791,3 +791,128 @@ describe('normalization is idempotent across the corpus', () => {
     ]);
   });
 });
+
+describe('the check switch and Action Difficulty (#3019)', () => {
+  const library = (extra) =>
+    normalizeSystem({ iterative: { version: ITERATIVE_LIBRARY_VERSION - 1, ...extra } }).iterative;
+  const actionWith = (difficulty) =>
+    library({ actions: [{ id: 'hammer', label: 'Hammer', check: 'roll', difficulty }] }).actions[0];
+  const overridesOf = (actionDifficulty) =>
+    normalizeRecipeIterative({ counters: [], actionDifficulty }).actionDifficulty;
+
+  it('reads a previous-version library as current, with no check and no difficulty', () => {
+    const read = library({ actions: [{ id: 'hammer', label: 'Hammer', check: 'roll' }] });
+    assert.equal(read.version, ITERATIVE_LIBRARY_VERSION);
+    assert.ok(!Object.hasOwn(read, 'check'));
+    assert.ok(!Object.hasOwn(read.actions[0], 'difficulty'));
+  });
+
+  it('emits no check for an absent, null or non-object block', () => {
+    for (const check of [undefined, null, 'off', false, 0, ['off']]) {
+      assert.ok(!Object.hasOwn(library({ check }), 'check'), JSON.stringify(check));
+    }
+  });
+
+  it('coerces an authored check, off only for exactly false', () => {
+    assert.deepEqual(library({ check: { enabled: false, landingOutcomeId: ' hit ' } }).check, {
+      enabled: false,
+      landingOutcomeId: 'hit',
+    });
+    for (const enabled of [undefined, null, 'false', 0, '', true]) {
+      assert.deepEqual(library({ check: { enabled, landingOutcomeId: 7, junk: 1 } }).check, {
+        enabled: true,
+        landingOutcomeId: null,
+      });
+    }
+  });
+
+  it('keeps a well-formed difficulty with its known keys, a tierId trimmed', () => {
+    assert.deepEqual(actionWith({ tierId: ' hard ', junk: 1 }).difficulty, { tierId: 'hard' });
+    const custom = { dc: 18, adjustment: -1.5, successes: 3 };
+    assert.deepEqual(actionWith(custom).difficulty, custom);
+  });
+
+  it('emits no difficulty for an absent, null or empty one', () => {
+    for (const difficulty of [undefined, null, {}, { tierId: null, dc: undefined }]) {
+      assert.ok(!Object.hasOwn(actionWith(difficulty), 'difficulty'), JSON.stringify(difficulty));
+    }
+  });
+
+  it('keeps a malformed difficulty as authored and faults it, never coercing it', () => {
+    const malformed = [
+      ['difficulty', 'hard'],
+      ['difficulty', [{ tierId: 'hard' }]],
+      ['tierId', { tierId: ' ' }],
+      ['tierId', { tierId: 5 }],
+      ['dc', { dc: '12' }],
+      ['dc', { dc: 12.5 }],
+      ['adjustment', { adjustment: '2' }],
+      ['adjustment', { adjustment: true }],
+      ['successes', { successes: 25 }],
+      ['successes', { successes: 1.5 }],
+    ];
+    for (const [fault, difficulty] of malformed) {
+      const action = actionWith(difficulty);
+      const expected = JSON.parse(JSON.stringify(difficulty));
+      assert.deepEqual(action.difficulty, expected, JSON.stringify(difficulty));
+      assert.deepEqual(
+        actionEntryFaults(action).map((entry) => [entry.kind, entry.fault]),
+        [['difficulty', fault]],
+        JSON.stringify(difficulty)
+      );
+    }
+    assert.deepEqual(actionWith({ dc: 'x', junk: 1 }).difficulty, { dc: 'x' });
+  });
+
+  it('keeps one override per action in authored order, an empty difficulty kept', () => {
+    assert.deepEqual(
+      overridesOf([
+        { actionId: 'hammer', difficulty: { tierId: 'hard', junk: 1 } },
+        { actionId: 'stoke', difficulty: {} },
+        { actionId: 'hammer', difficulty: { dc: 3 } },
+        { difficulty: { dc: 3 } },
+        { actionId: 'Bad id', difficulty: { dc: 3 } },
+        { actionId: 'quench' },
+      ]),
+      [
+        { actionId: 'hammer', difficulty: { tierId: 'hard' } },
+        { actionId: 'stoke', difficulty: {} },
+        { actionId: 'quench', difficulty: {} },
+      ]
+    );
+  });
+
+  it('keeps a non-array override list and a malformed override difficulty as authored', () => {
+    assert.deepEqual(overridesOf({ hammer: 'hard' }), { hammer: 'hard' });
+    assert.deepEqual(overridesOf([{ actionId: 'hammer', difficulty: 'hard' }]), [
+      { actionId: 'hammer', difficulty: 'hard' },
+    ]);
+    assert.ok(
+      !Object.hasOwn(normalizeRecipeIterative({ actionDifficulty: [] }), 'actionDifficulty')
+    );
+    assert.ok(!Object.hasOwn(normalizeRecipeIterative({}), 'actionDifficulty'));
+  });
+
+  it('rides Recipe.toJSON, and a second normalization changes nothing', () => {
+    const iterative = {
+      counters: [],
+      actionDifficulty: [
+        { actionId: 'hammer', difficulty: { tierId: 'hard' } },
+        { actionId: 'stoke', difficulty: { dc: 'x' } },
+      ],
+    };
+    const once = recipeJson({ iterative });
+    assert.deepEqual(once.iterative.actionDifficulty, iterative.actionDifficulty);
+    assert.deepEqual(recipeJson(JSON.parse(JSON.stringify(once))), once);
+    const system = normalizeSystem({
+      iterative: {
+        check: { enabled: false, landingOutcomeId: 'hit' },
+        actions: [
+          { id: 'a', label: 'A', difficulty: { tierId: 'hard' } },
+          { id: 'b', label: 'B', difficulty: { dc: 'x' } },
+        ],
+      },
+    });
+    assert.deepEqual(normalizeSystem(JSON.parse(JSON.stringify(system))), system);
+  });
+});
