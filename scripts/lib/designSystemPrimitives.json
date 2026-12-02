@@ -811,7 +811,7 @@
       "status": "shipped",
       "evidence": "broad",
       "scope": "shared",
-      "why": "A tiled strip of spans whose dividers are dragged, as `library.html`'s `<RangeBar>` entry states, with three callers: `checks/CraftingCheckEditor.svelte`, `checks/SimpleCraftingCheckEditor.svelte` and the Times of day panel."
+      "why": "A tiled strip of spans whose dividers are dragged, as `library.html`'s `<RangeBar>` entry states, with four callers: `checks/CraftingCheckEditor.svelte`, `checks/SimpleCraftingCheckEditor.svelte`, the Times of day panel and the iterative Action editor's difficulty field."
     },
     {
       "path": "src/ui/svelte/components/RunProgress.svelte",

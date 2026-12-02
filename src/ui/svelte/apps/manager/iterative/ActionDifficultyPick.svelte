@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(design-system): a composition of the Select and Stepper members, shared by the action's difficulty field and the recipe's override rows as the editor's one difficulty picker rather than offered as a vocabulary member -->
 <!-- Svelte 5 runes mode -->
 <!--
   The one Action Difficulty picker: a Select over Default, each tier and Custom, and the Stepper for
