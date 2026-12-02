@@ -1059,6 +1059,28 @@
     ]
   },
   {
+    "spec": "<Field> <Select> <Search>",
+    "draws": ".k-lbl",
+    "path": "src/ui/svelte/components/Field.svelte",
+    "props": {
+      "as": "label"
+    },
+    "content": [
+      {
+        "tag": "span",
+        "text": "Locked"
+      },
+      {
+        "tag": "input",
+        "attrs": {
+          "type": "text",
+          "value": "Frontier Outpost",
+          "disabled": true
+        }
+      }
+    ]
+  },
+  {
     "spec": "<Typeahead>",
     "cap": "open — the second suggestion active from the keyboard, the first under the pointer",
     "draws": ":scope > div",
