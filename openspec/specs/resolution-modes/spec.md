@@ -1194,6 +1194,12 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - `success` and `outcomeId` come from the matched tier.
   Routing first clamps a relative miss to the least demanding tier, as `routedByCheck` does, and a total that still matches no tier gives `success: false` and `outcomeId: null`.
 - `minSuccessOutcomeId`, `failureResultPolicy` and `breakToolsOnFail` are never read.
+- An action's check is measured against its Action Difficulty: the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
+  A difficulty tier is one of `craftingCheck.routed.tiers`, and a custom value is read from the field the check's evaluation reads: `successes` under a count, `adjustment` for a character-value target, else `dc`.
+  A custom value for another field is a Dormant Override, ignored and never cleared, and an override whose `difficulty` is empty, or names no tier and holds no value for that field, forces the check's default.
+  A `fixed`-type routed check reads no difficulty.
+- The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success tier by the check's worst-first ranking (the first authored success tier when none can be ranked).
+  An id naming no success tier of the active outcome list, or a check with no success tier, resolves no Landing Outcome.
 
 ### Iterative Terminal Routing
 
@@ -1227,7 +1233,11 @@ The gate evaluates a candidate as though its activation had already landed, whet
     Only a present bound is judged, and it is not raised for a start formula, a `null` start or inverted bounds.
   - `iterativeInvalidRule`: a `CounterRule` kept as authored.
   - `iterativeInvalidEntry`: a `producedWhen` line kept as authored, or an `actions.mode` outside its enum.
-  - `iterativeCheckUnavailable`: an allowed action has `check: 'roll'` and the routed crafting check has no active roll.
+  - `iterativeCheckUnavailable`: an allowed action has `check: 'roll'` and the routed crafting check has no active roll, while the live `iterative.check` is on.
+  - `iterativeUnknownAction` also fires for an `actionDifficulty` override naming no library action, and `iterativeInvalidEntry` for a non-array `actionDifficulty` or an override `difficulty` kept as authored.
+  - `iterativeUnknownDifficultyTier`: an override's `difficulty.tierId` names no difficulty tier of `craftingCheck.routed.tiers`, never an Outcome Tier.
+  - `iterativeDifficultyInvalidForKind`: an override's custom `adjustment`, read while the check's evaluation reads an adjustment, is one the live `adjustmentKind` rejects, a multiplier at or below zero.
+  - Neither difficulty code is raised under a `fixed`-type routed check, which reads no difficulty.
   - `iterativeMultiStepOff`: the recipe has explicit steps while `features.multiStepRecipes` is off.
 - Two recipe-scoped codes are warnings with no `blocks`:
   - `iterativeSuccessLineOnFailureGroup`: an `end: 'success'` line on the `role: 'failure'` group.
@@ -1240,7 +1250,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - A recipe raises one issue per code and step address, in first-raised order, with every step's configuration codes before any `producedWhen` code.
     A fault repeated in two steps is two issues, and the recipe-wide issues of one code are one.
   - A recipe-scoped issue whose fault is one Counter Instance or counter reference also carries `counterId` and `counterName`, and one whose fault is one action reference carries `actionId` and `actionName`.
-    `counterId` belongs to `iterativeUnknownCounter`, `iterativeInvalidNumber`, `iterativeBoundsInverted`, `iterativeStartOutOfBounds` and `iterativeExpressionBoundUnset`, and `actionId` to `iterativeUnknownAction` and `iterativeCheckUnavailable`; no other code carries an address, `iterativeNoAllowedActions` included.
+    `counterId` belongs to `iterativeUnknownCounter`, `iterativeInvalidNumber`, `iterativeBoundsInverted`, `iterativeStartOutOfBounds` and `iterativeExpressionBoundUnset`, and `actionId` to `iterativeUnknownAction`, `iterativeCheckUnavailable`, `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`; no other code carries an address, `iterativeNoAllowedActions` included.
     The name is the library label, else the stored id, and the address is the first-raised offender of that code and step address, so an issue names one offender at a time.
     Expression roots are read in counter, min, max, target order, and an offender with no readable id leaves the issue unaddressed.
   - Library issues carry neither `stepId`/`stepIndex` nor an address, and no severity, `blocks`, message, `nav` or issue count depends on an address.
@@ -1249,7 +1259,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeUnknownCounter`, `iterativeUnknownAction` and `iterativeInvalidRule` over availability rules, effect `when` rules, cost counters and effect targets.
   - `iterativeInvalidNumber`: a counter's `null` `min` or `max`.
   - `iterativeBoundsInverted`: a counter whose `min` is above its `max`, except under `limit: 'none'`, whose bounds are unread.
-  - `iterativeInvalidEntry`: a cost, effect, material, material option, `availability`, `availability.rules`, `costs`, `effects` or `materials` kept as authored, or a `check`, `limit` or `combine` outside its enum.
+  - `iterativeInvalidEntry`: a cost, effect, material, material option, `availability`, `availability.rules`, `costs`, `effects`, `materials` or `difficulty` kept as authored, or a `check`, `limit` or `combine` outside its enum.
+  - `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`: an action's own `difficulty`, judged as a recipe override's is.
   - `iterativeUnknownMaterial`: a material option that parses names a component outside the system's components, or a currency unit outside the world currency ladder.
     A component list or ladder that nothing supplies judges nothing.
   - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
@@ -1258,6 +1269,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeVersionUnsupported`: the library's `version` is above the build's, reported alone because the block cannot be read, with `entityKind: 'system'` and `entityId: null`.
   - `iterativeSessionSupplyInvalid`: a `sessionSupply` kept as authored (`data-models` CraftingSystem 37), with `entityKind: 'system'` and `entityId: null`.
     It refuses every new start of the system's recipes.
+  - `iterativeCheckLandingUnknown`: the live `iterative.check` is off, a library action has `check: 'roll'`, and no Landing Outcome resolves, with `entityKind: 'system'` and `entityId: null`.
+    It is not raised while the check is on or when no action rolls, and it refuses every new start of the system's recipes.
 - `counterRuleFault`, `iterativeEntryFault` and `producedWhenLineFault` judge every rule and entry, for the normalizers and the readiness codes alike.
 - Expression codes judge every cost and effect amount and every start formula by the analysis the resolver's evaluator shares, so readiness and resolution agree on what parses.
   - `iterativeInvalidExpression`: a library cost or effect amount fails its profile, as a syntax fault, a die or `@check` in a cost, an unknown function, a forbidden root, a dice count past 1000, or a reserved root in braces or with extra segments.
@@ -1269,7 +1282,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A library warning has no `blocks`, and the other new codes follow their kind's severity and blocking above.
 - `iterativeNoCounters` and `iterativeNoSuccessRule` form the derived "Needs iterative setup" tier (`needsIterativeSetup`), and no setup marker is persisted.
 - Each code carries headless English from `ITERATIVE_READINESS_MESSAGES`, so no `message` equals its code.
-- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
+- A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, while its system's Session Supply policy is kept as authored, or while its check is off with no Landing Outcome.
   An active workpiece keeps its free actions while the policy is unreadable.
   `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.
   The refusal is `{ success: false, reason: 'iterative-not-ready', detail: { code, message } }` from the first blocker, with no top-level `message`, so the localized reason sentence shows.

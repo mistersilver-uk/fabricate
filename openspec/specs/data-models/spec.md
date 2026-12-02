@@ -800,9 +800,9 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
-    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds? }`.
+    - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
       A present `prerequisiteIds` that is not an array is kept as authored and raises `iterativeInvalidEntry`.
     - A cost is `{ id, counterId, amount, needsEnough }`.
@@ -817,6 +817,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - `version` is written as the build's `ITERATIVE_LIBRARY_VERSION` (`4`), and an absent `version` reads as `1`; a version-1 block needs no migration, because no version-1 build wrote `materials`, so it reads as a version-2 block whose actions have none.
       A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
       A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
+      A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
     - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
@@ -843,12 +844,19 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - `sessionSupply` is `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored; an absent one reads as `mode: 'none'`, and an absent field takes its default.
       The defaults are `mode: 'none'`, `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
       A non-object `sessionSupply`, or one with a present field outside its range (`mode` not `none`, `time`, `gm` or `both`; `start` not a non-negative integer; `every` or `bankLimit` not a positive integer; `unit` not `hours` or `days`; `bankLimited` not a boolean), is kept whole as authored and raises `iterativeSessionSupplyInvalid`.
+    - `check` is `{ enabled, landingOutcomeId }`, the iterative crafting check's switch, emitted only when authored.
+      An absent, `null` or non-object `check` reads `{ enabled: true, landingOutcomeId: null }`; `enabled` is off only when it is exactly `false`, and `landingOutcomeId` is a trimmed non-empty string or `null`.
+      A malformed `check` is coerced rather than kept, because it can only make the check roll.
+    - An action's `difficulty`, its Action Difficulty, is `{ tierId?, dc?, adjustment?, successes? }`, emitted only when non-empty.
+      `tierId` names one of `craftingCheck.routed.tiers`; `dc` is a safe integer, `adjustment` a finite number and `successes` an integer from 0 to 20.
+      A non-object `difficulty`, or one with a present field of another type or out of range, is kept as authored with its known keys and raises `iterativeInvalidEntry`, because coercing it would move the difficulty silently.
+      A well-typed custom `adjustment` that the check's `adjustmentKind` rejects (a multiplier at or below zero) is kept as authored and raises `iterativeDifficultyInvalidForKind`, judged against the live kind.
     - Iterative data is kept, inert, in a system of any other mode.
     - An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }`: `name` is a trimmed string, `counterId` `null` (every counter) or a counter id, `from` defaults to `{ kind: 'all' }`, and `when` to `{ combine: 'all', rules: [] }`.
       An adjustment with a missing, malformed or repeated id is dropped (the first wins).
       An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
     - A Recipe Value is `{ id, label, description?, defaultValue }`, unique by id, with `defaultValue` read as a number and an unreadable one written `null`.
-    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first naming it wins), and an entry with no rule is dropped.
+    - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
       A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap? }`, unique by id within its list.
       `cap` and `per` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, and `cap` is dropped unless `per` is `unit` and it is a positive number.
 
@@ -1877,7 +1885,7 @@ StepIterative = {
     A result group emits `checkOutcomeIds` only when it names at least one routed outcome tier, at recipe level and step level alike, through the one serializer both emitters share; `_normalizeResultGroups` rebuilds `[]` from absence and the only two arbiters that read it — `ResolutionModeService`'s routed-group filters — treat an omitted key and `[]` identically.
     The nested ingredient rows are recorded under § IngredientSet, § IngredientGroup and § Ingredient, whose omissions are far larger than the recipe's own: on the corpus this rule was measured against, everything removable is 36.89% of a simple serialized corpus and 58.79% of a rich one, and the whole `ingredientSets` subtree is 54.66% / 93.68% of it.
 
-19. `Recipe.iterative`, when present, is `{ counters: CounterInstance[], step?: StepIterative, prerequisiteIds? }`.
+19. `Recipe.iterative`, when present, is `{ counters: CounterInstance[], step?: StepIterative, prerequisiteIds?, actionDifficulty?: Array<{ actionId, difficulty }> }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids (`caps.learn.prerequisiteIds`), following CraftingSystem requirement 37's rules for an action's, and is emitted only when non-empty, so a recipe without it is byte-identical.
     - A Counter Instance is `{ counterId, start, startFormula?, min?, max?, target?, visible }`, unique by `counterId`, with `start` defaulting to `0` and `visible` to `true`.
     - A Counter Instance with a missing, malformed or repeated `counterId` is dropped (the first wins).
@@ -1890,6 +1898,10 @@ StepIterative = {
     - A write that gives a recipe its first explicit step moves `Recipe.iterative.step` to that step's `Step.iterative` in the same write.
       A write that leaves it with no explicit step moves the first prior step's `Step.iterative` to `Recipe.iterative.step`, or removes `step` when that step had none, because the normalizer drops it.
     - `getExecutionSteps()` gives the implicit step that configuration, and plain-JSON readers use `iterativeStepsOf`.
+    - `actionDifficulty` holds the recipe's Action Difficulty overrides, one per action in authored order, each `difficulty` judged as CraftingSystem requirement 37 judges an action's; an entry with a missing or malformed `actionId`, or a repeated one, is dropped (the first wins).
+      An entry's empty `difficulty` is kept, because it forces the check's default for that action; an absent one reads as empty.
+      A present non-array `actionDifficulty` is kept as authored and raises `iterativeInvalidEntry`, and an empty list emits no key.
+      An override naming no library action raises `iterativeUnknownAction`, and one whose `tierId` names no difficulty tier raises `iterativeUnknownDifficultyTier`.
     - `iterativeStepsOf` answers one `{ stepIndex, iterative, resultGroups }` per execution step, the implicit step included, where `resultGroups` holds each group's `id`, `role` and `producedWhen`, and an implicit step's groups are the recipe-level groups.
     - `toJSON()` emits `iterative` and each step's `iterative` as deep clones, so `termsSnapshot.recipe` carries them.
     - An out-of-enum `actions.mode`, and a `producedWhen` line that does not parse, are kept as authored and raise `iterativeInvalidEntry`.
@@ -2210,7 +2222,7 @@ Ingredient = {
    `componentId` is a canonical field omitted when `null`, which does not weaken the canonical-write policy: the top-level field is DERIVED by the constructor from `match` (`match.type === 'component' ? match.componentId : null`), the canonical component reference is `match.componentId` and is always emitted, and `null` means "this option is not a component match" — which absence says identically to every reader, each of which coerces through `componentId || systemItemId`.
    The omission set is a hand-maintained mirror of the constructor, guarded mechanically by `tests/ingredient-serialization-payload.test.js`.
 10. A component option may hold `startingCounterRules`, which replaces its component's Starting Counter Rules (CraftingSystem requirement 37) for this recipe; any other option, and any entry of `alternatives[]`, holds none, so the key is dropped there.
-    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is dropped.
+    A present list, even an empty one, is an override, and an empty one means no change; a present non-array is kept as authored and blocks.
     It needs no copy-mode remap, because the option's own `match.componentId` names the component.
 
 ### Currency-Alternative Spend (Craft-Time)
@@ -3643,7 +3655,7 @@ CraftingRun = {
   termsSnapshot?: {
     recipe: object,
     craftingCheck: object | null,
-    iterative?: { version: number, counters: object[], actions: object[] },
+    iterative?: { version: number, counters: object[], actions: object[], check?: object },
   },
 
   // Native Reconciliation's record; see requirement 6.
@@ -3661,9 +3673,10 @@ CraftingRun = {
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
-   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites? }`, the library subset the recipe's steps can reach.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites?, check? }`, the library subset the recipe's steps can reach, with the library's `check` when it authors one.
    `actionAdjustments` holds those whose `from` can match a reachable action, plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
    An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
+   A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
    It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
    Its `actions` are the union of the actions each step allows, where a step allowing `all` reaches every action, and its `counters` are those a Counter Instance or a reachable action names, in library order.
    It is absent for every other system, and it is removed at archive with the rest of the snapshot.
@@ -3959,7 +3972,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
     A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
-    A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`.
+    A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence

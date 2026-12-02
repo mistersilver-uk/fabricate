@@ -568,6 +568,24 @@ describe('the iterative library section: keys no Counter or Action write edits',
   });
 });
 
+describe('the iterative library section: a write over an older library with E6 keys', () => {
+  const componentRules = [
+    { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },
+  ];
+
+  it('stamps the build version and writes a copy of each key, not the stored list', async () => {
+    const older = { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION - 1, componentRules };
+    const { section, calls, system } = harness({ iterative: older });
+    const stored = system.iterative.componentRules;
+    await section.addCounter();
+    const written = lastWrite(calls);
+    assert.equal(written.version, ITERATIVE_LIBRARY_VERSION);
+    assert.deepEqual(written.componentRules, componentRules);
+    assert.notEqual(written.componentRules, stored, 'a clone, not the stored list');
+    assert.notEqual(written.componentRules[0], stored[0]);
+  });
+});
+
 describe('the iterative library section: refusals', () => {
   it('writes nothing while the library was made by a newer version', async () => {
     // Every call has a real target, so only the version guard can refuse it.
@@ -600,5 +618,50 @@ describe('the iterative library section: refusals', () => {
     assert.equal(await section.addCounter(), false);
     assert.deepEqual(calls.notices, ['disk full']);
     assert.equal(calls.refreshes, 0);
+  });
+});
+
+describe('the iterative library section: the check switch (#3019)', () => {
+  const CHECK = { enabled: false, landingOutcomeId: 'hit' };
+
+  it('every Counter and Action write keeps check, and any other key, deep-equal', async () => {
+    const iterative = { ...LIBRARY, check: CHECK, sessionSupply: { mode: 'gm' }, laterKey: [1] };
+    const { section, calls } = harness({ iterative });
+    await section.addCounter();
+    await section.updateCounter('iron', { label: 'Iron ore' });
+    await section.reorderCounters(0, 1);
+    await section.deleteCounter('heat');
+    await section.saveAction({ ...LIBRARY.actions[0], label: 'Stoke up' });
+    await section.duplicateAction('stoke');
+    await section.deleteAction('stoke');
+    assert.equal(calls.updates.length, 7);
+    for (const [, patch] of calls.updates) {
+      assert.deepEqual(patch.iterative.check, CHECK);
+      assert.deepEqual(patch.iterative.laterKey, [1]);
+      assert.equal(patch.iterative.version, ITERATIVE_LIBRARY_VERSION);
+    }
+  });
+
+  it('saves the check switch through one write, keeping the rest of the library', async () => {
+    const { section, calls } = harness({
+      iterative: { ...LIBRARY, sessionSupply: { mode: 'gm' } },
+    });
+    assert.equal(await section.saveCheck({ enabled: false, landingOutcomeId: ' hit ' }), true);
+    assert.equal(calls.updates.length, 1);
+    assert.equal(calls.refreshes, 1);
+    assert.deepEqual(lastWrite(calls), {
+      ...LIBRARY,
+      sessionSupply: { mode: 'gm' },
+      check: { enabled: false, landingOutcomeId: 'hit' },
+    });
+    assert.equal(await section.saveCheck({ enabled: true }), true);
+    assert.deepEqual(lastWrite(calls).check, { enabled: true, landingOutcomeId: null });
+  });
+
+  it('refuses to save the check switch on a newer library', async () => {
+    const newer = { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION + 1 };
+    const { section, calls } = harness({ iterative: newer });
+    assert.equal(await section.saveCheck(CHECK), false);
+    assert.equal(calls.updates.length, 0);
   });
 });

@@ -413,6 +413,8 @@ No remap rewrites any value under `iterative` or `producedWhen`, including a cou
 A recipe ingredient option's `startingCounterRules` needs no remap, because the option's own `match.componentId` is remapped.
 Character Prerequisite ids on an action or `Recipe.iterative` are world scope and preserved.
 A material option naming a component the payload does not carry is reported as a component link, owned by its Crafting Action, and a `componentRules` entry naming one is reported as a component link owned by that component.
+`iterative.check`, each action's `difficulty` and each recipe's `actionDifficulty` round-trip in keep and copy mode.
+No exporter or importer remaps a `craftingCheck.routed.tiers` id or an outcome tier id, so a difficulty `tierId` and the check's `landingOutcomeId` stay valid in copy mode.
 
 ### Environment persistence
 

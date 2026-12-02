@@ -5,6 +5,7 @@
  */
 import { get, writable as writableStore } from 'svelte/store';
 
+import { normalizeIterativeCheck } from '../../../systems/normalize/iterativeCheck.js';
 import {
   ITERATIVE_LIBRARY_VERSION,
   iterativeLibraryVersionUnsupported,
@@ -286,6 +287,12 @@ export function createIterativeLibrarySection({
     duplicateAction: (id) => commit((library) => copiedAction(library, id, copyLabel)),
     /** Removes the action and rewrites no reference to it; the caller has confirmed. */
     deleteAction: (id) => commit((library) => withoutEntry(library, 'actions', id)),
+    /** Writes the check switch, `{ enabled, landingOutcomeId }`, keeping every other key. */
+    saveCheck: (block) =>
+      commit((library) => ({
+        library: { ...library, check: normalizeIterativeCheck(block) },
+        value: true,
+      })),
     confirmDiscardDirtyActionDraft: () =>
       confirmDiscardDirty(
         'FABRICATE.Admin.Manager.Iterative.DiscardDirtyContent',

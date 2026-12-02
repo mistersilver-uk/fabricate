@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
+import { Recipe } from '../src/models/Recipe.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import {
   appendAttemptEntry,
@@ -309,6 +310,16 @@ describe('readIterativeStepState', () => {
     assert.deepEqual(readIterativeStepState(read.state).state, read.state, 'a second read');
   });
 
+  it('reads the prior version as this version, its entries unchanged and none landed', () => {
+    const entry = { ...runAttempts(1).state.log[0] };
+    const previous = { ...state(), version: ITERATIVE_STEP_STATE_VERSION - 1, log: [entry] };
+    const read = readIterativeStepState(structuredClone(previous));
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.deepEqual(read.state.log, [entry]);
+    assert.ok(!Object.hasOwn(read.state.log[0], 'landed'));
+    assert.ok(!Object.hasOwn(read.state.log[0].check ?? {}, 'landed'));
+  });
+
   it('keeps a rest as its readyAt alone, and anything else as null', () => {
     const rest = { readyAt: 86_400, stray: true };
     assert.deepEqual(readIterativeStepState({ ...state(), rest }).state.rest, { readyAt: 86_400 });
@@ -441,6 +452,16 @@ describe('the terms snapshot', () => {
     assert.deepEqual(Object.keys(terms.iterative), ['version', 'counters', 'actions']);
   });
 
+  it('carries the check switch when the library authors one, so a begun workpiece keeps it', () => {
+    const checked = system('iterative');
+    checked.iterative.check = { enabled: false, landingOutcomeId: 'hit' };
+    const only = { actions: { mode: 'only', actionIds: ['stoke'] } };
+    const terms = snapshotRunTerms(recipe(only), checked);
+    assert.deepEqual(terms.iterative.check, { enabled: false, landingOutcomeId: 'hit' });
+    checked.iterative.check.enabled = true;
+    assert.equal(terms.iterative.check.enabled, false, 'the terms hold a copy');
+  });
+
   it('copies an action whole, so a begun workpiece keeps the materials it started with', () => {
     const materials = [
       {
@@ -517,6 +538,16 @@ describe('the start contributions a step state records', () => {
     });
     assert.deepEqual(created.startedWith[0].contributions, [contribution]);
     assert.ok(!Object.hasOwn(created.startedWith[1], 'contributions'));
+  });
+
+  it('drops a row’s contributions when they are not a list', () => {
+    for (const contributions of ['x', 7, { componentId: 'comp-ore' }]) {
+      const created = createIterativeStepState({
+        counters: [{ counterId: 'heat', value: 4 }],
+        startedWith: [started({ contributions })],
+      });
+      assert.ok(!Object.hasOwn(created.startedWith[0], 'contributions'), String(contributions));
+    }
   });
 
   it('reads a version-3 state, which has none, as having none, and a second read is equal', () => {
@@ -599,6 +630,31 @@ describe('the terms snapshot of the E6 keys', () => {
     assert.deepEqual(
       iterative.componentRules.map((entry) => entry.componentId),
       ['ore', 'slag', 'coal']
+    );
+  });
+
+  it('reads the components a real Recipe names, in its steps and at any alternative depth', () => {
+    const deep = componentOption('ore', {
+      alternatives: [componentOption('slag', { alternatives: [componentOption('gem')] })],
+    });
+    const real = new Recipe({
+      id: 'blade',
+      name: 'Blade',
+      iterative: recipe.iterative,
+      ingredientSets: [{ id: 'set', ingredientGroups: [{ id: 'g', options: [deep] }] }],
+      steps: [
+        {
+          id: 's-1',
+          ingredientSets: [
+            { id: 'set-2', ingredientGroups: [{ id: 'g2', options: [componentOption('coal')] }] },
+          ],
+        },
+      ],
+    });
+    const { iterative } = iterativeTermsEntry(real, system(), world().store);
+    assert.deepEqual(
+      iterative.componentRules.map((entry) => entry.componentId),
+      ['ore', 'slag', 'coal', 'gem']
     );
   });
 
