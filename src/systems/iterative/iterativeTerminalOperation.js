@@ -18,6 +18,7 @@ import { versionedTransitionResult } from '../versionedCommandResults.js';
 import { materialEffects } from './attemptMaterialEffects.js';
 import { ITERATIVE_MATERIAL_REFUSALS } from './attemptMaterials.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
+import { iterativeMacroFacts } from './iterativeMacroContext.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
 import { spendFlagPatch } from './sessionSupply.js';
 
@@ -99,7 +100,7 @@ function holdRestEffect(engine, state, { actor, runId, stepIndex }) {
 
 /** The selected group's award effects, none when the terminal selected no group. */
 function awardEffects(engine, state, { actor, runId, prepared, step, selectedSet, ...facts }) {
-  const { terminal, checkResult } = facts;
+  const { terminal, checkResult, macroIterative } = facts;
   const group = (step.resultGroups ?? []).find((entry) => entry?.id === terminal.resultGroupId);
   if (!group) return [];
   const createItems = () =>
@@ -117,6 +118,7 @@ function awardEffects(engine, state, { actor, runId, prepared, step, selectedSet
         essenceEnabled: state.essenceEnabled,
         resolveComponent: prepared.resolveComponent,
         deferRewards: true,
+        macro: { iterative: macroIterative },
       }
     );
   const recipe = prepared.executionRecipe;
@@ -238,7 +240,8 @@ function terminalEffects(engine, state, request) {
   const { terminal } = next;
   const success = terminal.kind === 'success';
   const checkResult = checked ? trusted.resolvedCheckResult : null;
-  const facts = { ...request, ...inspected, success, terminal, checkResult };
+  const macroIterative = iterativeMacroFacts(next);
+  const facts = { ...request, ...inspected, success, terminal, checkResult, macroIterative };
   return [
     ...terminalToolEffects(engine, state, { prepared: inspected.prepared, next }),
     ...(next.rest

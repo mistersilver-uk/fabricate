@@ -16,6 +16,7 @@ import {
 } from './choiceGroupAward.js';
 import { isRecipeKnown } from './companionKnowledgeGrant.js';
 import { CraftingLifecycleExecutor } from './CraftingLifecycleExecutor.js';
+import { iterativeMacroFacts } from './iterative/iterativeMacroContext.js';
 import {
   applyRewardPlan,
   attachRewardAwards,
@@ -329,7 +330,7 @@ export class AwardChoiceSettler {
         kind: 'awardChoice',
         planned: { choiceId, picks },
         apply: async () => {
-          state.items = await this._awardPicks(state.resolved, { actor, recipe, run });
+          state.items = await this._awardPicks(state.resolved, { actor, recipe, run, stepIndex });
           state.receipt = {
             createdResults: awardReceipts(state.items),
             ...historyEvidenceFields(state.items.rewardAwards),
@@ -369,12 +370,13 @@ export class AwardChoiceSettler {
   }
 
   /** The resolved picks written: their Items, then their credits and grants. */
-  async _awardPicks({ rows, plan }, { actor, recipe, run }) {
+  async _awardPicks({ rows, plan }, { actor, recipe, run, stepIndex }) {
     const receiptCollector = createItemReceiptCollector();
+    const macro = { iterative: iterativeMacroFacts(run.steps?.[stepIndex]?.iterative) };
     const items = [];
     try {
       for (const row of rows) {
-        const options = { receiptCollector };
+        const options = { receiptCollector, macro };
         const item = await this.awardComponent(actor, markRunRecord(row), recipe, options);
         if (item && !items.includes(item)) items.push(item);
       }

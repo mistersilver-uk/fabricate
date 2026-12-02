@@ -10,6 +10,7 @@ import {
   iterativeCommandWorld,
   ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { macroWorld } from './helpers/iterativeMacroWorld.js';
 
 async function startedWorld(options = {}) {
   const world = iterativeCommandWorld(options);
@@ -389,5 +390,48 @@ describe('a terminal attempt that landed', () => {
     assert.deepEqual(step.resolutionSnapshot, { kind: 'none', mode: 'iterative' });
     assert.equal(step.iterative.toolBreakOwed, null);
     assert.equal(step.usedTools[0].broken, false);
+  });
+});
+
+describe('result macros on a terminal award (#3020)', () => {
+  const persistedHeat = (world) =>
+    historyRun(world).steps[0].iterative.counters.find((row) => row.counterId === 'heat').value;
+
+  it('hands a checked end its final counters, end and logged check, its roll in checkResult', async () => {
+    const world = macroWorld({ body: 'context.iterative.counters.heat = 999;' });
+    await world.start();
+    await takeAll(world, ['blast', 'hammer']);
+    assert.equal(world.seen.length, 1, 'the Plain result macro ran once');
+    const [{ context, iterative }] = world.seen;
+    const state = historyRun(world).steps[0].iterative;
+    const terminal = { kind: 'success', attempt: 2, resultGroupId: 's0-plain' };
+    const check = { success: true, outcomeId: 'hit', value: 15 };
+    assert.deepEqual(iterative, { counters: { heat: 4, fuel: 6 }, terminal, check });
+    assert.deepEqual(state.log.find((entry) => entry.attempt === 2).check, check);
+    assert.equal(context.checkResult.data.total, 15, 'the evaluated roll rides checkResult');
+    assert.equal(context.checkResult.resolutionMeta.disposition, 'success');
+    assert.equal(persistedHeat(world), 4, "the macro's write never reached the run");
+  });
+
+  it('runs no macro when Property macros is turned off before the award', async () => {
+    const world = macroWorld();
+    await world.start();
+    await world.take('blast');
+    world.system.features.propertyMacros = false;
+    await world.take('stoke');
+    assert.equal(world.actor.created.length, 1, 'the award still happened');
+    assert.deepEqual(world.seen, []);
+  });
+
+  it('a failure set reads terminal.kind failure though resolutionMeta reads success', async () => {
+    const world = macroWorld({ fuel: 1 });
+    await world.start();
+    const ended = await world.take('stoke');
+    assert.equal(ended.iterative.stepEnd.kind, 'failure', JSON.stringify(ended));
+    const [{ context, iterative }] = world.seen;
+    assert.deepEqual(iterative.terminal, { kind: 'failure', attempt: 1, resultGroupId: 's0-slag' });
+    assert.deepEqual(iterative.counters, { heat: 1, fuel: 0 });
+    assert.equal(iterative.check, null, 'stoke rolls no check');
+    assert.deepEqual(context.checkResult, { resolutionMeta: { disposition: 'success' } });
   });
 });

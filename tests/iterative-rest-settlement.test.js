@@ -16,6 +16,7 @@ import {
   forgeRecipe,
   iterativeCommandWorld,
 } from './helpers/iterativeCommandWorld.js';
+import { chooseAward, macroWorld } from './helpers/iterativeMacroWorld.js';
 
 async function restingWorld(options = {}) {
   const world = iterativeCommandWorld({ steps: 1, rest: COOLING, ...options });
@@ -531,5 +532,71 @@ describe('the rest scan', () => {
     assert.equal(world.actor.created.length, 1, 'awarded once');
     assert.equal(world.recipeUses, 1);
     assert.equal(cards(world).length, 1);
+  });
+});
+
+describe('result macros on a rested award (#3020)', () => {
+  /** Each macro call of one step ended by `finisher`, unrested or after its rest, then its pick. */
+  async function macroCalls(finisher, rested) {
+    const world = macroWorld({ choice: true, tools: ['tongs'], ...(rested && { rest: COOLING }) });
+    assert.equal((await world.start()).success, true);
+    await toTheGoal(world, finisher);
+    if (rested) {
+      world.setWorldTime(READY_AT);
+      assert.equal((await world.settle()).success, true);
+    }
+    assert.equal((await chooseAward(world, ['gem'])).success, true);
+    assert.equal(world.seen.length, 2, 'the award, then the late pick');
+    return { world, award: world.seen[0], pick: world.seen[1] };
+  }
+
+  /** Every `rest` key dropped, the one way the rested recipe differs from the unrested one. */
+  const restless = (value) =>
+    JSON.parse(JSON.stringify(value, (key, v) => (key === 'rest' ? undefined : v)));
+  const view = ({ context, iterative }) => ({
+    iterative,
+    step: restless(context.step),
+    recipe: restless(context.recipe),
+    tools: context.resolvedTools.map(({ item }) => item?.uuid),
+  });
+
+  it('an unchecked end reads the same context unrested, after its rest and on a late pick', async () => {
+    const unrested = await macroCalls('stoke', false);
+    const rested = await macroCalls('stoke', true);
+    assert.deepEqual(view(rested.award), view(unrested.award));
+    assert.deepEqual(view(unrested.award).tools, ['Actor.smith.Item.tongs-0']);
+    for (const { award } of [unrested, rested]) {
+      assert.deepEqual(award.context.checkResult, { resolutionMeta: { disposition: 'success' } });
+    }
+    for (const { award, pick } of [unrested, rested]) {
+      assert.deepEqual(pick.iterative, award.iterative, 'a late pick reads the same facts');
+      assert.equal(pick.context.checkResult, null);
+    }
+  });
+
+  it("a checked end's rested award loses only checkResult's roll, never iterative.check", async () => {
+    const unrested = await macroCalls('hammer', false);
+    const rested = await macroCalls('hammer', true);
+    const { checkResult } = unrested.award.context;
+    assert.equal(checkResult.data.total, 15, 'the unrested award carries the roll');
+    assert.deepEqual(rested.award.context.checkResult, {
+      resolutionMeta: checkResult.resolutionMeta,
+    });
+    assert.deepEqual(view(rested.award), view(unrested.award));
+    const state = historyRun(rested.world).steps[0].iterative;
+    const terminal = state.log.find((entry) => entry.attempt === state.terminal.attempt);
+    assert.deepEqual(rested.award.iterative.check, terminal.check);
+    assert.deepEqual(terminal.check, { success: true, outcomeId: 'hit', value: 15 });
+  });
+
+  it('runs no macro when Property macros is on at hold-rest and off at settleRest', async () => {
+    const world = macroWorld({ rest: COOLING });
+    assert.equal((await world.start()).success, true);
+    await toTheGoal(world);
+    world.system.features.propertyMacros = false;
+    world.setWorldTime(READY_AT);
+    assert.equal((await world.settle()).success, true);
+    assert.equal(world.actor.created.length, 1, 'the award still happened');
+    assert.deepEqual(world.seen, []);
   });
 });

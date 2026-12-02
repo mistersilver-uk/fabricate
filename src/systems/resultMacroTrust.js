@@ -50,6 +50,15 @@ export function trustedSystemId(recipe, result, recipes) {
 }
 
 /**
+ * The system ({@link trustedSystemId}) whose result and essence macros an award runs, read from
+ * `systems`, or `null`, so a run record cannot choose which live system's macros run.
+ */
+export function trustedSystem(recipe, result, recipes, systems) {
+  const id = trustedSystemId(recipe, result, recipes);
+  return id ? (systems?.getSystem?.(id) ?? null) : null;
+}
+
+/**
  * Logs a skipped macro and notifies a GM client. The console line may name what the run record
  * claims; the notification names only live data (`live`'s name, else the recipe id, and the
  * result's id), so a player cannot write a GM's toast. It never quotes a macro's body.

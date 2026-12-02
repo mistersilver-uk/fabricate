@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { markRunRecord } from '../src/systems/resultMacroTrust.js';
 
 import {
   installEngineGlobals,
@@ -540,3 +541,41 @@ test('a versioned timed finish hands the property macro the start snapshot\'s na
     { name: 'Heartwood 2', flags: { mythwright: { grove: 1 } } },
   ]);
 });
+
+// A run record's `craftingSystemId` is player-writable, so it never chooses whose essence macros run
+// (`data-models` § A macro read from a run record runs only when live world data links it).
+for (const [label, marked, liveRecipe, expected] of [
+  ['a run record runs the live recipe system', true, true, ['live']],
+  ['a run record whose live recipe is gone runs none', true, false, []],
+  ['a world-data recipe runs its own system', false, true, ['forged']],
+]) {
+  test(`essence macros under a forged craftingSystemId: ${label}`, async () => {
+    installEngineGlobals();
+    const seen = [];
+    Object.assign(globalThis, { __essenceSeen: seen });
+    const essenceSystem = (id, macroUuid) => ({
+      id,
+      components: [INGOT],
+      essenceDefinitions: [makeEssence({ id: 'fire', propertyMacroUuid: macroUuid })],
+      features: { essences: true, propertyMacros: true },
+    });
+    const systems = {
+      'live-sys': essenceSystem('live-sys', 'Macro.live'),
+      'forged-sys': essenceSystem('forged-sys', 'Macro.forged'),
+    };
+    const record = (name) =>
+      makeScriptMacro(`globalThis.__essenceSeen.push(${JSON.stringify(name)}); return null;`);
+    publishSystem(null, { 'Macro.live': record('live'), 'Macro.forged': record('forged') });
+    game.fabricate.getCraftingSystemManager = () => ({ getSystem: (id) => systems[id] ?? null });
+    const live = { id: 'r-1', craftingSystemId: 'live-sys', getExecutionSteps: () => [] };
+    const engine = new CraftingEngine({ getRecipe: () => (liveRecipe ? live : null) }, null, null);
+    const recipe = { id: 'r-1', craftingSystemId: 'forged-sys', toJSON: () => ({ id: 'r-1' }) };
+    const result = { id: 'out', componentId: 'ingot', quantity: 1 };
+    if (marked) markRunRecord(recipe);
+    await engine._createSingleResult(makeCapturingActor(), result, [], [], recipe, null, {
+      precomputedEssences: { fire: 1 },
+    });
+    delete globalThis.__essenceSeen;
+    assert.deepEqual(seen, expected);
+  });
+}
