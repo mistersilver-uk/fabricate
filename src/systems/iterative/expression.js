@@ -34,6 +34,7 @@ export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
     true,
     ALL_ROOTS.filter((root) => root !== 'check')
   ),
+  circumstanceRoll: profile(true, ['counter', 'min', 'max', 'target', 'sessionCount', 'recipe']),
 });
 
 /** `@counter`, `@min`, `@max`, `@target` and `@recipe` with `.<id>`, `@sessionCount`, `@check.value`. */

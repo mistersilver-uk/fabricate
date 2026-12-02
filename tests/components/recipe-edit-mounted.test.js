@@ -196,6 +196,7 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/checks/checksCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
   'src/systems/iterative/workpieceStatusReadiness.js',
+  'src/systems/iterative/circumstanceReadiness.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/iterative/sessionSupply.js',

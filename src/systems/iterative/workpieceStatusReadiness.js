@@ -22,13 +22,14 @@ export const STATUS_READINESS_MESSAGES = Object.freeze({
 /** The library entity kinds whose issues {@link statusStartBlocks} judges. */
 export const STATUS_ENTITY_KINDS = new Set(['status', 'everySession']);
 
-/** The every-session codes phase 7 refuses on, so each refuses every new start. */
+/** The every-session codes phase 7 refuses on, so each refuses every new start; an unknown circumstance joins them. */
 const EVERY_SESSION_START_BLOCKERS = new Set([
   'iterativeInvalidEntry',
   'iterativeInvalidRule',
   'iterativeInvalidExpression',
   'iterativeExplodeUnbounded',
   'iterativeUnknownStatus',
+  'iterativeUnknownCircumstance',
   'iterativeUnknownRecipeValue',
 ]);
 

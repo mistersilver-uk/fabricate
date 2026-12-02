@@ -8,6 +8,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, unmount } from 'svelte';
 
+import { CIRCUMSTANCE_READINESS_MESSAGES } from '../../src/systems/iterative/circumstanceReadiness.js';
 import {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
@@ -265,6 +266,8 @@ describe('the Crafting Action editor (issue 3009)', () => {
     ];
     // E4 (#3016): a status library row, which has no editor until E4b's Statuses section.
     const e4Codes = ['iterativeStatusNameInvalid'];
+    // Raised on the circumstance library or a recipe; an action's circumstance rule field is E5b's.
+    const circumstanceCodes = Object.keys(CIRCUMSTANCE_READINESS_MESSAGES);
     assert.deepEqual(
       new Set([
         ...Object.keys(CODES),
@@ -273,6 +276,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
         ...difficultyCodes,
         ...e6Codes,
         ...e4Codes,
+        ...circumstanceCodes,
       ]),
       new Set(ITERATIVE_READINESS_CODES)
     );

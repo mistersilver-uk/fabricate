@@ -23,6 +23,7 @@ The count covers the cached active runs of world actors, and is a check, not a l
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
 Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Recipe Values, Starting Counter Rules and their recipe overrides, step values, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
 The check switch, each action's `difficulty` and each recipe's `actionDifficulty` are kept but inert too.
+So are `circumstances`, each step's `circumstances` and every circumstance rule.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
@@ -261,6 +262,13 @@ For systems in `alchemy` mode:
 1. Deleting a world Character Prerequisite rewrites no iterative reference.
 2. An iterative action or recipe that requires it raises the blocking `iterativeUnknownPrerequisite`, judged against the live Character Prerequisite union, and so blocks new workpieces until it is removed there.
 3. Workpieces in progress keep the definitions their accepted terms hold.
+
+### Delete Circumstance
+
+1. Removing a circumstance is WARNED, not BLOCKED, and the confirmation names its references: the start, each follower naming it, each step list and each rule.
+2. References are deliberately NOT rewritten or re-pointed, because an authored follower, list or rule is content an unrelated delete must not silently edit.
+   A `startId` or a `next` left naming it raises `iterativeCircumstanceStartMissing` or `iterativeCircumstanceFollowerMissing`, and a step list or rule raises `iterativeUnknownCircumstance` on its recipe or action; each blocks, and none is `blocks: 'system'`.
+3. Active workpieces read their terms snapshot and are unaffected.
 
 ### Delete Check Difficulty Tier
 

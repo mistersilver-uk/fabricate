@@ -11,6 +11,7 @@ import {
 } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
+import { circumstanceRuleCodes } from './circumstanceReadiness.js';
 import { counterRuleFault, isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 import { bareEntries, idsRead, readsUnknownValue } from './expressionReadiness.js';
@@ -115,7 +116,8 @@ function matchesNothing({ target, counterId, from, when }, context) {
 
 /**
  * One adjustment's codes: `iterativeInvalidAdjustment` alone when it or a While rule does not
- * parse, else its amount judged under `cost` or `actionAdjustment`, and whether it matches nothing.
+ * parse, else its amount judged under `cost` or `actionAdjustment`, whether it matches nothing, and
+ * the codes its circumstance While rules raise.
  */
 function adjustmentCodes(adjustment, context) {
   const rules = arrayOrEmpty(adjustment?.when?.rules);
@@ -131,6 +133,7 @@ function adjustmentCodes(adjustment, context) {
       : []),
     ...(readsUnknownValue(analysis, context.recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
     ...(matchesNothing(adjustment, context) ? ['iterativeAdjustmentMatchesNothing'] : []),
+    ...circumstanceRuleCodes(rules, context),
   ];
 }
 
