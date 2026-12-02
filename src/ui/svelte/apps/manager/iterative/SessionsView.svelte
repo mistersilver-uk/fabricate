@@ -14,8 +14,11 @@
   Invariants:
   - A library newer than this build shows only `UnsupportedLibraryNotice`, and a policy kept as
     authored only a blocking Notice naming its readiness code: neither screen writes.
-  - The roster re-reads at every world-time tick and when the system changes, so accrual moves a
-    count with no write; the GM's unsaved change is a delta, so it never moves with it.
+  - The roster re-reads at every world-time tick, when the system changes, when a character's
+    name, art or player changes, and with the run memo (a grant or a spend) while this screen is
+    shown, so accrual moves a count with no write; the GM's unsaved change is a delta, so it never
+    moves with it.
+  - A policy kept as authored offers one way out, Reset to defaults, which writes the defaults.
 -->
 <script>
   import InspectorCard from '../../../components/InspectorCard.svelte';
@@ -23,7 +26,7 @@
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import Well from '../../../components/Well.svelte';
-  import { subscribeWorldTime } from '../../../util/foundryBridge.js';
+  import { subscribePlayerRosterChange, subscribeWorldTime } from '../../../util/foundryBridge.js';
   import { ITERATIVE_READINESS_MESSAGES } from '../../../../../systems/iterative/iterativeReadiness.js';
 
   import SessionSupplyTable from './SessionSupplyTable.svelte';
@@ -51,8 +54,13 @@
 
   $effect(() => {
     if (!route.systemId) return;
-    route.refreshSessionRoster();
-    return subscribeWorldTime(() => route.refreshSessionRoster());
+    route.watchSessionRoster(true);
+    const reread = () => route.refreshSessionRoster();
+    const stops = [subscribeWorldTime(reread), subscribePlayerRosterChange(reread)];
+    return () => {
+      route.watchSessionRoster(false);
+      for (const stop of stops) stop();
+    };
   });
 
   const MODE_OPTIONS = $derived([
@@ -129,8 +137,15 @@
       title={iterativeIssueSentence(INVALID, text)}
       detail={text(
         'FABRICATE.Admin.Manager.Iterative.Sessions.InvalidDetail',
-        'They are kept as they were saved, so no character can spend a session. Nothing here can be changed until they are fixed.'
+        'They are kept as they were saved, so no character can spend a session. Reset them to the defaults to change them here.'
       )}
+      action={{
+        label: text(
+          'FABRICATE.Admin.Manager.Iterative.Sessions.ResetDefaults',
+          'Reset to defaults'
+        ),
+        onClick: () => route.resetSessionSupply(),
+      }}
       data-iterative-blocking-notice
       data-issue-code="iterativeSessionSupplyInvalid"
     />

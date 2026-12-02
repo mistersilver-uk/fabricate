@@ -119,6 +119,12 @@ function patchedSupply(library, patch) {
   return { library: { ...library, sessionSupply }, value: true };
 }
 
+/** The library with the default Session Supply policy, which replaces one kept as authored. */
+const defaultSupply = (library) => ({
+  library: { ...library, sessionSupply: { ...SESSION_SUPPLY_DEFAULTS } },
+  value: true,
+});
+
 const GRANTED_MODES = new Set(['gm', 'both']);
 
 /** A blank Crafting Action to stage; its id is minted from its label when it is first saved. */
@@ -193,6 +199,28 @@ function createActiveRunsMemo(services, alsoRecompute) {
  * @param {() => Promise<void>} deps.refresh Republishes the store after a write.
  * @param {Function} deps.confirmDiscardDirty The store's shared unsaved-changes prompt.
  */
+/**
+ * The Session Supply policy writers over the section's `commit`: a patch, and the reset to the
+ * defaults that is the way out of a policy kept as authored. A mode with no GM grants, and the
+ * defaults' No limit, discard the unsaved rows.
+ */
+function sessionSupplyWriters(commit, sessions) {
+  return {
+    async updateSessionSupply(patch) {
+      const written = await commit((library) => patchedSupply(library, patch ?? {}));
+      if (written && 'mode' in (patch ?? {}) && !GRANTED_MODES.has(patch.mode)) {
+        sessions.discardSessionDraft();
+      }
+      return written;
+    },
+    async resetSessionSupply() {
+      const written = await commit(defaultSupply);
+      if (written) sessions.discardSessionDraft();
+      return written;
+    },
+  };
+}
+
 export function createIterativeLibrarySection({
   services,
   selectedSystemId,
@@ -239,20 +267,11 @@ export function createIterativeLibrarySection({
 
   const sessions = createSessionSupplySection({ services, selectedSystemId });
 
-  /** Writes `patch` over the policy; a mode with no GM grants discards the unsaved rows. */
-  async function updateSessionSupply(patch) {
-    const written = await commit((library) => patchedSupply(library, patch ?? {}));
-    if (written && 'mode' in (patch ?? {}) && !GRANTED_MODES.has(patch.mode)) {
-      sessions.discardSessionDraft();
-    }
-    return written;
-  }
-
   return {
     systemRecipes,
     ...sessions,
-    ...createActiveRunsMemo(services, sessions.refreshSessionRoster),
-    updateSessionSupply,
+    ...createActiveRunsMemo(services, sessions.refreshWatchedSessionRoster),
+    ...sessionSupplyWriters(commit, sessions),
     /** Adds a Counter under a placeholder name, so its id comes from that name; answers its id. */
     addCounter: () =>
       commit((library) =>

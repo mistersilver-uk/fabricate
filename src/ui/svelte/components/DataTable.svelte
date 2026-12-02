@@ -8,6 +8,11 @@
   through `aria-describedby`. `footer` is a snippet drawn inside the frame after the scroll container
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
+
+  `rowTone(row)` answers `''`, `info` or `danger`, and writes `is-tone-info` or `is-tone-danger` on
+  that row's `<tr>`; any other answer writes nothing, so a caller passing none renders as before. A
+  toned row takes the tone's soft ground and a 3px first-cell bar in its border colour, drawn as
+  the selected row's bar is; a selected row's face wins. The tone never states the state alone.
 -->
 <script>
   import EmptyState from './EmptyState.svelte';
@@ -38,6 +43,7 @@
     selectedKey = '',
     onSelectRow = null,
     rowData = () => ({}),
+    rowTone = () => '',
     rowAction = () => {},
     class: extraClass = '',
     ...rest
@@ -66,6 +72,12 @@
   }
 
   const ALIGN_CLASSES = Object.freeze({ center: 'is-align-center', end: 'is-align-end' });
+  const ROW_TONES = new Set(['info', 'danger']);
+
+  function toneOf(row) {
+    const tone = rowTone(row);
+    return ROW_TONES.has(tone) ? tone : '';
+  }
 
   function cellClass(base, column) {
     return [base, ALIGN_CLASSES[column.align] ?? '', column.mono ? 'is-mono' : '']
@@ -133,12 +145,15 @@
         {#if phase === 'rows'}
           {#each rows as row, index (rowKey(row, index))}
             {@const selected = selectedKey !== '' && rowKey(row, index) === selectedKey}
+            {@const tone = toneOf(row)}
             <!-- Never focusable (issue 1512): a focusable row is invisible to Foundry's
                  `KeyboardManager#hasFocus`, so focus entering a cell's control selects it instead. -->
             <tr
               {...rowData(row)}
               class="fabricate-data-table-row"
               class:is-selected={selected}
+              class:is-tone-info={tone === 'info'}
+              class:is-tone-danger={tone === 'danger'}
               use:rowAction={row}
               onclick={onSelectRow ? () => onSelectRow(row) : undefined}
               onfocusin={onSelectRow && !selected ? () => onSelectRow(row) : undefined}
@@ -200,6 +215,52 @@
     font-size: 11.5px;
     font-weight: 400;
     line-height: 1.4;
+  }
+
+  /* A toned row: the tone's soft ground, and its border colour as the first cell's 3px bar, drawn as
+     the selected row's accent bar is, so nothing moves; a selected row keeps its own face. */
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row.is-tone-info:not(.is-selected)
+      > .fabricate-data-table-cell
+  ) {
+    background: var(--fab-info-soft);
+  }
+
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
+      > .fabricate-data-table-cell
+  ) {
+    background: var(--fab-danger-soft);
+  }
+
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected)
+      > .fabricate-data-table-cell:first-child
+  ) {
+    position: relative;
+  }
+
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row:is(.is-tone-info, .is-tone-danger):not(.is-selected)
+      > .fabricate-data-table-cell:first-child::before
+  ) {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--fab-info-border);
+  }
+
+  :global(
+    .fabricate-data-table
+      .fabricate-data-table-row.is-tone-danger:not(.is-selected)
+      > .fabricate-data-table-cell:first-child::before
+  ) {
+    background: var(--fab-danger-border);
   }
 
   /* Inside the frame, below the scroll container and the pager, on the pager's own band. */

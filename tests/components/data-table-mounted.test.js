@@ -362,15 +362,18 @@ describe('DataTable', () => {
     assert.deepEqual(sorts, [{ key: 'name', dir: 'desc' }]);
   });
 
-  it('renders every caller that passes no hint or footer as it rendered before', async () => {
+  /** The caller-visible HTML: Svelte's block anchors and inter-tag whitespace are not drawn. */
+  const drawnHtml = (root) =>
+    root.innerHTML
+      .replaceAll(/\bc\d+-(heading|count)\b/g, 'id-$1')
+      .replaceAll('<!---->', '')
+      .replaceAll(/>\s+</g, '><');
+
+  it('renders every caller that passes no hint, footer or rowTone as it rendered before', async () => {
     const found = {};
     for (const [caller, props] of Object.entries(CALLERS)) {
       const root = await harness.mount(props);
-      // Svelte's block anchors and the whitespace between tags are not part of what a caller draws.
-      found[caller] = root.innerHTML
-        .replaceAll(/\bc\d+-(heading|count)\b/g, 'id-$1')
-        .replaceAll('<!---->', '')
-        .replaceAll(/>\s+</g, '><');
+      found[caller] = drawnHtml(root);
       harness.remount();
     }
     if (process.env.WRITE_BASELINE) {
@@ -411,6 +414,36 @@ describe('DataTable', () => {
     harness.remount();
     const unpaged = await harness.mount(base({ pagerDensity: 'compact' }));
     assert.ok(!unpaged.querySelector('.fabricate-pagination'), 'perPage 0 draws no pager');
+  });
+
+  it('tones a row info or danger by its rowTone, and writes nothing for any other answer', async () => {
+    const tones = { r1: 'info', r2: 'danger', r3: 'warning' };
+    const root = await harness.mount(base({ rowTone: (row) => tones[row.id] }));
+    assert.deepEqual(
+      bodyRows(root).map((row) => row.className),
+      [
+        'fabricate-data-table-row is-tone-info',
+        'fabricate-data-table-row is-tone-danger',
+        'fabricate-data-table-row',
+      ],
+      'an unknown tone writes no class'
+    );
+    assert.ok(
+      bodyRows(root).every((row) => !row.hasAttribute('aria-describedby') && !row.role),
+      'the tone adds no ARIA: the row states its own state'
+    );
+    harness.remount();
+    const selected = await harness.mount(
+      base({ rowTone: () => 'info', selectedKey: 'r1', onSelectRow: noop })
+    );
+    assert.equal(
+      bodyRows(selected)[0].className,
+      'fabricate-data-table-row is-selected is-tone-info'
+    );
+    harness.remount();
+    const quiet = drawnHtml(await harness.mount(base({ rowTone: () => '' })));
+    harness.remount();
+    assert.equal(quiet, drawnHtml(await harness.mount(base())), 'no tone draws the plain HTML');
   });
 
   it('describes the table by its hint, outside the name the heading and count give it', async () => {

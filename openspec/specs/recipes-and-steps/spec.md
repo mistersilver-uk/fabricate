@@ -266,6 +266,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
   It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
 - A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
+- A landed attempt, taken while the check in the run's accepted terms is off, prepares and posts no roll; an unresolvable landing refuses `roll-unavailable` with nothing spent.
 - A non-terminal Iterative Attempt whose action uses no material is one run write that advances `runRevision` by one.
 - A refused Iterative Attempt changes no counter, count, Tool, item, currency or Session Supply.
   An attempt whose material consumption or spend leaves the run requiring recovery is not a refusal, and what its receipts confirm stands.

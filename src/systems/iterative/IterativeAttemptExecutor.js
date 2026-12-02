@@ -11,6 +11,7 @@ import {
   versionedTransitionResult,
 } from '../versionedCommandResults.js';
 
+import { iterativeCheckOff, landedCheckSummary } from './checkLanding.js';
 import { inspectIterativeAttempt, iterativeCheckSummary } from './iterativeAttemptCheck.js';
 import { appendAttemptEntry, recordAttemptOnRun } from './iterativeStepState.js';
 import { resolveAttempt } from './resolveAttempt.js';
@@ -67,10 +68,23 @@ export function claimedRun(engine, { actor, runId, expectedRevision }) {
 }
 
 /** Whether the grant's prepared check is this action's own: one for a roll, none otherwise. */
-function checkMatches(action, trusted) {
+function checkMatches({ action, library }, trusted) {
   const prepared = trusted?.preparedActionId;
-  if (action.check !== 'roll') return !prepared;
+  if (action.check !== 'roll' || iterativeCheckOff(library.check)) return !prepared;
   return prepared === action.id && Boolean(trusted?.resolvedCheckResult);
+}
+
+/**
+ * `{ check }`: `null` for an action with no check, the Landing Outcome while the terms' check is
+ * off, else the rolled summary; or the `roll-unavailable` refusal of a landing that resolves none.
+ */
+function attemptCheck({ action, library }, run, trusted) {
+  if (action.check !== 'roll') return { check: null };
+  if (!iterativeCheckOff(library.check)) {
+    return { check: iterativeCheckSummary(trusted.resolvedCheckResult) };
+  }
+  const check = landedCheckSummary(library.check, run.termsSnapshot.craftingCheck?.routed);
+  return check ? { check } : { refusal: failure('roll-unavailable') };
 }
 
 /** `next` with `toolBreakOwed` latched by the first checked attempt whose trigger fires. */
@@ -112,15 +126,14 @@ async function resolveAndPersist(engine, request, settleJournalled) {
   const { run } = claimed;
   const inspected = await inspectIterativeAttempt(engine, { ...request, run });
   if (inspected.refusal) return inspected.refusal;
-  const { action } = inspected;
-  if (!checkMatches(action, request.trusted)) {
+  if (!checkMatches(inspected, request.trusted)) {
     return failure('check-mismatch', { detail: { actionId: request.actionId } });
   }
-  const check =
-    action.check === 'roll' ? iterativeCheckSummary(request.trusted.resolvedCheckResult) : null;
+  const { check, refusal } = attemptCheck(inspected, run, request.trusted);
+  if (refusal) return refusal;
   const resolved = resolveAttempt({ ...inspected, check, rollDie: engine.rollDie });
   if (!resolved.ok) return failure(resolved.reason, { detail: resolved.detail });
-  const checked = check !== null;
+  const checked = check !== null && check.landed !== true;
   const used = inspected.materials?.used ?? [];
   const entry = { ...resolved.entry, requestId: request.attemptId, used };
   const appended = appendAttemptEntry(resolved.next, entry, request.attemptId);

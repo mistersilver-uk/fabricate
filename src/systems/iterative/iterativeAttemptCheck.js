@@ -1,18 +1,20 @@
 /**
  * What the authority checks of an Iterative Attempt before it rolls and again under its claim:
  * the step state, the gate, the action, Tool presence, preflight with the character's Session
- * Supply, and the action's materials. A `check: 'roll'` action describes the routed check, keyed
- * to its action id.
+ * Supply, and the action's materials. A `check: 'roll'` action describes the routed check at its
+ * Action Difficulty, keyed to its action id, unless the check in the run's terms is off.
  */
 import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
 import { getRunLifecycleContract } from '../runLifecycleState.js';
-import { resolveRunRecipe } from '../runTerms.js';
+import { recipeWithDifficulty, resolveRunRecipe } from '../runTerms.js';
 import { describeVersionedCheck } from '../versionedCheckDescriptor.js';
 
+import { resolveActionDifficulty } from './actionDifficulty.js';
 import { buildAttemptLibrary } from './attemptLibrary.js';
 import { resolveAttemptMaterials } from './attemptMaterialEffects.js';
 import { materialsOf } from './attemptMaterials.js';
+import { iterativeCheckOff } from './checkLanding.js';
 import { readIterativeStepState } from './iterativeStepState.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt } from './resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
@@ -133,10 +135,17 @@ function describableRun(engine, actor, runId) {
   );
 }
 
+/** The run's terms recipe as the action's check is described: at its resolved Action Difficulty. */
+function difficultyRecipe(run, { recipe, action }) {
+  const routed = run.termsSnapshot.craftingCheck?.routed ?? null;
+  const resolved = resolveActionDifficulty({ routed, recipe, action });
+  return recipeWithDifficulty(recipe, resolved, action.label ?? '');
+}
+
 /**
  * Describes the check of one Iterative Attempt under a `describeCheck` grant: a refusal as
- * `{ required: false, blocked, detail }`, nothing for a `check: 'none'` action, else the routed
- * descriptor whose private evaluation names `actionId`.
+ * `{ required: false, blocked, detail }`, nothing for a `check: 'none'` action or while the terms'
+ * check is off, else the routed descriptor, at the action's difficulty, naming `actionId`.
  */
 export async function describeIterativeAttemptCheck(
   engine,
@@ -161,12 +170,12 @@ export async function describeIterativeAttemptCheck(
     const { reason, detail } = inspected.refusal;
     return { required: false, blocked: reason, detail: { detail } };
   }
-  if (inspected.action.check !== 'roll') return { required: false };
-  const { recipe, step, stepIndex, selectedSet, tools } = inspected;
+  const { action, library, step, stepIndex, selectedSet, tools } = inspected;
+  if (action.check !== 'roll' || iterativeCheckOff(library.check)) return { required: false };
   const descriptor = await describeVersionedCheck(engine, {
     actor,
     componentSourceActors,
-    recipe,
+    recipe: difficultyRecipe(run, inspected),
     step,
     stepIndex,
     selectedSet,

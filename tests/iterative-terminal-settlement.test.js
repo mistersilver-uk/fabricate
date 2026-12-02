@@ -4,7 +4,12 @@ import { describe, it } from 'node:test';
 
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
-import { forgeRecipe, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  iterativeCommandWorld,
+  ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
 
 async function startedWorld(options = {}) {
   const world = iterativeCommandWorld(options);
@@ -356,5 +361,33 @@ describe('cancelling an iterative run', () => {
     const run = historyRun(world);
     assert.equal(run.steps[0].status, 'succeeded');
     assert.deepEqual(run.steps[1].iterative.log, [], 'step 1 started and took no attempt');
+  });
+});
+
+describe('a terminal attempt that landed', () => {
+  it('settles with the evidence kept none and no Tool latched or broken', async () => {
+    const library = forgeLibrary();
+    library.check = { enabled: false, landingOutcomeId: null };
+    const shatter = {
+      id: 'shatter',
+      breakTools: true,
+      condition: { type: 'outcomeTier', tierIds: ['hit'] },
+    };
+    const world = await startedWorld({
+      steps: 1,
+      library,
+      tools: ['tongs'],
+      toolBreakage: { authority: 'checkDriven' },
+      routed: { ...ROUTED_CHECK, checkBreakage: { triggers: [shatter] } },
+    });
+    await takeAll(world, ['stoke', 'stoke', 'stoke']);
+    const ended = await world.take('hammer');
+    assert.equal(ended.success, true, JSON.stringify(ended));
+    assert.equal(ended.iterative.attempt.check.landed, true);
+    assert.equal(ended.iterative.stepEnd.kind, 'success');
+    const [step] = historyRun(world).steps;
+    assert.deepEqual(step.resolutionSnapshot, { kind: 'none', mode: 'iterative' });
+    assert.equal(step.iterative.toolBreakOwed, null);
+    assert.equal(step.usedTools[0].broken, false);
   });
 });
