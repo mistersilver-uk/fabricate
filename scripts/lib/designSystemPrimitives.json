@@ -695,10 +695,10 @@
       "library": "<TintPicker>",
       "status": "shipped",
       "evidence": "broad",
-      "scope": "manager-only",
+      "scope": "shared",
       "why": [
         "The swatch trigger that opens the `<TintPicker>` panel as its popover, its unit in that entry: a square swatch in the chosen tint, or a neutral one while `unset`, named by `ariaLabel`.",
-        "Two manager callers draw it, the New-biome swatch in `src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte` and each circumstance's colour in `src/ui/svelte/apps/manager/iterative/CircumstanceRowLine.svelte`, so it is manager-only."
+        "Two manager callers draw it, the New-biome swatch in `src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte` and each circumstance's colour in `src/ui/svelte/apps/manager/iterative/CircumstanceRowLine.svelte`, and the area-scope suite proves it paints under the shared root as well as the manager one, so it is shared like its panel."
       ]
     },
     {
