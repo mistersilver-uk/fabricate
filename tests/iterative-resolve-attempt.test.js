@@ -1022,3 +1022,39 @@ describe('a landed attempt while the check is off', () => {
     assert.deepEqual(off.entry, on.entry);
   });
 });
+
+describe('a landed attempt, the gaps around its summary and its @check reads', () => {
+  const OFF = Object.freeze({ enabled: false, landingOutcomeId: null });
+  const LANDED = Object.freeze({ success: true, outcomeId: 'hit', value: null, landed: true });
+  const offLibrary = { library: { check: OFF, step: step({ success: [atLeast('heat', 99)] }) } };
+
+  it('skips an amount that reads @check.value however deep it sits in the expression', () => {
+    const nested = [
+      'max(2, (@check.value + 1) * 2) + 1d4',
+      'abs(min(@check.value, 3) - 1)',
+      '((1d4 + @check.value))',
+    ];
+    for (const amount of nested) {
+      const { next, die, entry } = succeeds({
+        action: { check: 'roll', ...effectsOn(effect('a', 'heat', 'add', amount)) },
+        check: LANDED,
+        ...offLibrary,
+      });
+      assert.equal(counterValues(next).heat, 2, amount);
+      assert.deepEqual(die.requested, [], amount);
+      assert.deepEqual(entry.rolls, [], amount);
+    }
+  });
+
+  it('writes no landed key on a rolled summary that carries landed: false or other keys', () => {
+    for (const rolled of [
+      { ...HIT, landed: false },
+      { ...HIT, total: 99, formula: '1d20' },
+    ]) {
+      for (const library of [offLibrary.library, { step: offLibrary.library.step }]) {
+        const { entry } = succeeds({ action: { check: 'roll' }, check: rolled, library });
+        assert.deepEqual(entry.check, HIT);
+      }
+    }
+  });
+});

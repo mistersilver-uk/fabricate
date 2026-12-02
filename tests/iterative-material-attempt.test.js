@@ -858,3 +858,24 @@ describe('a material attempt on a rolling action while the check is off', () => 
     assert.equal(world.run().steps[0].resolutionSnapshot.kind, 'none');
   });
 });
+
+describe('a material attempt on a rolling action whose landing resolves none', () => {
+  it('refuses roll-unavailable before any plan is written or material used', async () => {
+    const library = materialLibrary(FUEL, 'hammer');
+    library.check = { enabled: false, landingOutcomeId: null };
+    const world = iterativeCommandWorld({ library, stocks: { coal: 3 } });
+    assert.equal((await world.start()).success, true);
+    const journal = structuredClone(world.run().executionJournal);
+    world.editTerms((terms) => {
+      terms.iterative.check = { enabled: false, landingOutcomeId: 'nope' };
+    });
+    const reply = await unchangedBy(world, () =>
+      world.service.handleRequest(describeRequest(world), 'gm')
+    );
+    assert.equal(reply.reason, 'roll-unavailable', JSON.stringify(reply));
+    assert.deepEqual(world.run().executionJournal, journal, 'no plan was written');
+    assert.ok(!effectIds(world).includes('consume-materials'), 'no material plan');
+    assert.equal(held(world), 3);
+    assert.deepEqual(world.stepState().log, []);
+  });
+});

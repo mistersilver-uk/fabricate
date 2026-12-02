@@ -792,6 +792,20 @@ describe("an action's difficulty on its prepared check", () => {
     assert.equal(await required({ pick: { successes: 3 }, recipe: override({ successes: 4 }) }), 4);
   });
 
+  it('moves a character-value target by a custom adjustment pick', async () => {
+    const routed = {
+      ...RELATIVE_ROUTED_CHECK,
+      evaluation: {
+        product: 'sum',
+        direction: 'over',
+        target: { source: 'attribute', expression: '@skill', adjustmentKind: 'add' },
+      },
+    };
+    const world = await difficultyWorld({ routed, pick: { adjustment: 2 } });
+    await world.take('hammer');
+    assert.equal(preparedPolicy(world).target, 3 + 2);
+  });
+
   it("ignores the recipe's Check tier for an action with its own pick, and rolls one without", async () => {
     const recipe = { checkTierId: 'tier-easy' };
     const own = await difficultyWorld({ pick: { tierId: 'tier-hard' }, recipe });
@@ -903,5 +917,43 @@ describe('an Iterative Attempt while the check is off', () => {
     assert.deepEqual(reply.iterative.attempt.check, { success: true, outcomeId: 'hit', value: 15 });
     assert.equal(Object.hasOwn(world.stepState().log[0].check, 'landed'), false);
     assert.ok(reply.rollHandoff, 'the rolled check hands its roll off');
+  });
+});
+
+describe('an Iterative Attempt while the check is off, the gaps', () => {
+  const OFF = Object.freeze({ enabled: false, landingOutcomeId: null });
+  const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
+
+  it('refuses a roll prepared before the terms turned the check off as check-mismatch', async () => {
+    const world = await startedWorld();
+    world.afterDescribe(() =>
+      world.editTerms((terms) => {
+        terms.iterative.check = { ...OFF };
+      })
+    );
+    world.nextTotal = 15;
+    const reply = await world.take('hammer');
+    assert.equal(reply.success, false, JSON.stringify(reply));
+    assert.equal(reply.reason, 'check-mismatch', JSON.stringify(reply));
+    assert.deepEqual(world.stepState().log, []);
+  });
+
+  it('answers a replayed landed Attempt id from the log, still landed and rolling nothing', async () => {
+    const library = forgeLibrary();
+    library.check = { ...OFF };
+    const world = await startedWorld({ library, routed: RELATIVE_ROUTED_CHECK });
+    await world.take('hammer', { attemptId: 'first' });
+    const revision = world.revision();
+    await world.take('stoke', { attemptId: 'second' });
+    const replay = await unchangedBy(world, () =>
+      world.take('hammer', { attemptId: 'first', expectedRevision: revision - 1 })
+    );
+    assert.equal(replay.success, true, JSON.stringify(replay));
+    assert.equal(replay.replayed, true);
+    assert.deepEqual(replay.iterative.attempt.check, landed);
+    assert.deepEqual(
+      world.messages.filter((message) => message.rolls?.length > 0),
+      []
+    );
   });
 });

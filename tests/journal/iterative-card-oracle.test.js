@@ -306,3 +306,18 @@ describe('every material card agrees with the authority (issue 3070)', () => {
     assert.equal(reply.success, true, JSON.stringify(reply));
   });
 });
+
+describe('every card agrees with the authority while the check is off, at each fuel', () => {
+  for (const fuel of [6, 3]) {
+    test(`fuel ${fuel}`, async () => {
+      const library = oracleLibrary();
+      library.check = { enabled: false, landingOutcomeId: null };
+      const { iterative } = drawn(await startedWorld({ library, fuel }));
+      await pressEach(iterative.cards, { library, fuel });
+      const hammer = iterative.cards.find((card) => card.actionId === 'hammer');
+      if (!hammer.enabled) return;
+      const world = await startedWorld({ library, fuel });
+      assert.equal((await world.take('hammer')).iterative.attempt.check.landed, true);
+    });
+  }
+});

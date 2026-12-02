@@ -1,10 +1,11 @@
 /** A begun crafting run keeps the terms it accepted, and an import prune does not destroy it. */
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
 import { evaluatePreparedCraftingCheck } from '../src/systems/checkRoll.js';
 import { CompendiumImporter } from '../src/systems/CompendiumImporter.js';
+import { isRunRecord } from '../src/systems/resultMacroTrust.js';
 import {
   ACTION_DIFFICULTY_TIER_ID,
   activeRunRecipeIds,
@@ -397,4 +398,62 @@ test('a difficulty view keeps the terms recipe whole and only its own accepted t
   ]);
   assert.deepEqual(withAcceptedCraftingCheck(system, recipe).craftingCheck, craftingCheck);
   assert.equal(withAcceptedCraftingCheck(system, none).craftingCheck.routed.tiers.length, 1);
+});
+
+describe('a difficulty view of a terms recipe', () => {
+  const termsRecipe = (craftingCheck) =>
+    resolveRunRecipe(
+      { recipeId: 'r', termsSnapshot: { recipe: { id: 'r', name: 'R' }, craftingCheck } },
+      null
+    );
+  const RESOLVED = [
+    ['the default', { tierId: null, custom: null }],
+    ['a tier', { tierId: 'tier-easy', custom: null }],
+    ['a custom value', { tierId: null, custom: { field: 'dc', value: 14 } }],
+  ];
+
+  for (const [name, resolved] of RESOLVED) {
+    test(`stays marked as a run record for ${name}`, () => {
+      const recipe = termsRecipe({ routed: { type: 'relative', dc: 10, tiers: [] } });
+      assert.equal(isRunRecord(recipe), true);
+      assert.equal(isRunRecord(recipeWithDifficulty(recipe, resolved, 'Hammer')), true);
+    });
+  }
+
+  test('names a custom adjustment or success count on its own tier record', () => {
+    const system = { id: 's', craftingCheck: null };
+    for (const field of ['adjustment', 'successes']) {
+      const recipe = termsRecipe({ routed: { type: 'relative', dc: 10, tiers: [] } });
+      const view = recipeWithDifficulty(recipe, { tierId: null, custom: { field, value: 3 } }, 'H');
+      assert.deepEqual(withAcceptedCraftingCheck(system, view).craftingCheck.routed.tiers, [
+        { id: ACTION_DIFFICULTY_TIER_ID, name: 'H', [field]: 3 },
+      ]);
+    }
+  });
+
+  test('describes a recipe with no accepted routed check by its tier id alone', () => {
+    const custom = { tierId: null, custom: { field: 'dc', value: 14 } };
+    for (const accepted of [null, {}]) {
+      const recipe = termsRecipe(accepted);
+      const view = recipeWithDifficulty(recipe, custom, 'Hammer');
+      assert.equal(view.checkTierId, null, 'no tier is invented without a routed check');
+      assert.equal(isRunRecord(view), true);
+    }
+    const live = Recipe.fromJSON({ id: 'live', name: 'Live', checkTierId: 'tier-easy' });
+    const view = recipeWithDifficulty(live, { tierId: 'tier-hard', custom: null });
+    assert.equal(view.checkTierId, 'tier-hard');
+    assert.equal(live.checkTierId, 'tier-easy', 'the recipe is never edited');
+  });
+
+  test('grows each view by its own one tier, however many are drawn', () => {
+    const craftingCheck = { routed: { type: 'relative', dc: 10, tiers: [] } };
+    const recipe = termsRecipe(craftingCheck);
+    const system = { id: 's', craftingCheck: null };
+    const custom = { tierId: null, custom: { field: 'dc', value: 14 } };
+    for (let draw = 0; draw < 3; draw += 1) {
+      const view = recipeWithDifficulty(recipe, custom, 'Hammer');
+      assert.equal(withAcceptedCraftingCheck(system, view).craftingCheck.routed.tiers.length, 1);
+    }
+    assert.deepEqual(withAcceptedCraftingCheck(system, recipe).craftingCheck, craftingCheck);
+  });
 });
