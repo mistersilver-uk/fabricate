@@ -41,6 +41,7 @@ function snapshotOf(library, facts) {
     sessionCount: snapshot.sessionCount,
     checkValue: null,
     statuses: snapshot.statuses,
+    circumstanceId: snapshot.circumstanceId,
   });
   return { facts: snapshot, roots };
 }

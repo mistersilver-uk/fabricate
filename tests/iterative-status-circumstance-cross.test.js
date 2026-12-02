@@ -218,10 +218,10 @@ describe('the circumstance advance after the status countdown (#3016 x #3017)', 
   };
   const held = (statusId, remaining) => ({ statusId, remaining, stacks: 1 });
 
-  /** One unended Crafting Session worked in Normal (1–50; Good is 51 and up) on frozen inputs. */
-  function attempt({ roll = '1d100', effects = [], statuses = [], everySession = [], ...rest }) {
+  /** One unended Crafting Session worked in Normal (1–60; Good is 61 and up) on frozen inputs. */
+  function resolved({ roll = '1d100', effects = [], statuses = [], everySession = [], ...rest }) {
     const inputs = fixtures.deepFreeze({
-      state: fixtures.state({ statuses, circumstanceId: 'normal' }),
+      state: fixtures.state({ statuses, circumstanceId: rest.circumstanceId ?? 'normal' }),
       action: fixtures.action({
         effects,
         ...(rest.availability && { availability: rest.availability }),
@@ -239,7 +239,11 @@ describe('the circumstance advance after the status countdown (#3016 x #3017)', 
       check: null,
     });
     const die = scriptedRollDie(rest.script ?? []);
-    const result = resolveAttempt({ ...inputs, rollDie: die.rollDie });
+    return { result: resolveAttempt({ ...inputs, rollDie: die.rollDie }), die };
+  }
+
+  function attempt(options) {
+    const { result, die } = resolved(options);
     assert.equal(result.ok, true, `refused as ${result.reason} ${JSON.stringify(result.detail)}`);
     return { ...result, die };
   }
@@ -304,5 +308,48 @@ describe('the circumstance advance after the status countdown (#3016 x #3017)', 
       script: [10],
     });
     assert.equal(gated.next.attemptCount, 1, 'the state holds molten and Normal');
+    const refusals = [
+      { statuses: [held('molten', 3)], circumstanceId: 'good' },
+      { statuses: [], circumstanceId: 'normal' },
+    ].map((state) => resolved({ ...state, availability: { combine: 'all', rules: both } }).result);
+    for (const refused of refusals) {
+      assert.equal(refused.ok, false);
+      assert.equal(refused.reason, 'action-unavailable');
+    }
+  });
+
+  it('reads @circumstance and a circumstance rule in an Every-session Effect as the session was worked', () => {
+    const drift = (amount, rules = []) => ({
+      id: 'drift',
+      when: { combine: 'all', rules },
+      target: { kind: 'counter', counterId: 'ember' },
+      op: 'add',
+      amount,
+    });
+    const read = attempt({
+      everySession: [drift('@circumstance.normal * 5 + @circumstance.good')],
+      script: [10],
+    });
+    assert.equal(read.entry.everySession[0].delta, 5);
+    const gated = attempt({
+      everySession: [drift('2', [circumstanceRule('notIn', 'normal')])],
+      script: [10],
+    });
+    assert.deepEqual(gated.entry.everySession, [], 'skipped in Normal');
+  });
+
+  it('reads @status and @circumstance in a Status Duration as the state held them', () => {
+    const { next } = attempt({
+      effects: [{ ...applyMolten, amount: '@status.brittle + @circumstance.normal * 2' }],
+      statuses: [held('brittle', 3)],
+      script: [10],
+    });
+    assert.deepEqual(next.statuses, [held('brittle', 2), held('molten', 3)]);
+  });
+
+  it('reads @circumstance in the circumstance roll as the circumstance being left', () => {
+    const { entry, next } = attempt({ roll: '@circumstance.normal * 60 + 1d10', script: [4] });
+    assert.deepEqual(entry.circumstance.rolls, [{ kind: 'roll', total: 64 }]);
+    assert.equal(next.circumstanceId, 'good');
   });
 });
