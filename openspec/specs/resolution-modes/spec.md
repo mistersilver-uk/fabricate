@@ -1133,22 +1133,23 @@ The gate evaluates a candidate as though its activation had already landed, whet
   `x` placed after `kh` or `kl`, and every other dice form (`d%`, `dF`, `r`, `xo`, `cs`), is invalid.
 - A dice term whose count exceeds 1000 refuses as `explode-limit` before any draw, as does a term whose results would pass 1000.
 - A die source returns an integer from 1 to the face count, and any other value or a throw refuses as `roll-unavailable`.
-- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
+- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
   A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one.
   A reserved root in braces or with extra segments, and an unknown id under one, is an unresolved path.
 - An unbounded side of `@min` or `@max`, and an absent `@target`, is an unresolved path.
 - `@recipe.<id>` reads a Recipe Value: the starting step's own `values` entry for it, else the value's `defaultValue`.
   A Recipe Value is configuration, not workpiece state, so every field profile reads it; an id the library does not define, and an unreadable default, is an unresolved path.
-- `@circumstance` and `@status` are reserved roots that refuse as `forbidden-root` until their extensions define them.
+- `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise; an id the terms do not define is an unresolved path.
+- `@circumstance` is a reserved root that refuses as `forbidden-root` until its extension defines it.
   `@check.value` is the only check fact an expression reads, and any other check form is `forbidden-root`.
 - Every other root reads actor roll data in the Foundry path mode, so a roll-data string such as "2d6" refuses as dice.
 - Each expression field has a profile.
   A cost reads no dice and no `@check`.
-  A start formula rolls its dice once, reads no `@counter`, `@sessionCount` or `@check`, and reads `@min`, `@max` and `@target`.
+  A start formula rolls its dice once, reads no `@counter`, `@sessionCount`, `@status` or `@check`, and reads `@min`, `@max` and `@target`.
   An effect reads everything, and an Action Adjustment reads no dice.
   Every profile reads `@recipe`.
   A Status Duration (`duration`) reads dice and everything an effect reads, and an Every-session Effect amount (`everySession`) reads dice and every root but `@check`, so a check total never reaches an effect applied between sessions.
-  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe` and `@sessionCount`, and never `@check`, because the roll happens between sessions.
+  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe`, `@status` and `@sessionCount`, and never `@check`, because the roll happens between sessions.
 - An evaluation returns the value with each dice term's faces, results and value, or one reason: `invalid`, `dice`, `forbidden-root`, `unresolved-path`, `non-finite`, `explode-limit` or `roll-unavailable`.
 - An analysis needs no roll data and no dice.
   It reports the same syntax, profile and limit faults, the reserved roots and ids an expression reads, and whether an explosion could never stop.
@@ -1166,6 +1167,9 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An empty log matches no `previousAction` rule.
 - Preflight refuses, with nothing spent and in this order, an unsupported version, an ended step, an invalid entry, a disallowed action, an unknown counter, an unavailable action, an invalid cost amount and an unaffordable cost.
   An entry is invalid when `counterRuleFault`, `iterativeEntryFault`, `producedWhenLineFault` or `stepIdListFault` faults it, when an action, the step or a counter it uses holds a value outside its enum or a list kept as authored, or when a bound, target, start or state value is `null` or missing.
+  A status row in the state is invalid without an id `statusId`, with a `remaining` that is neither `null` nor a positive integer, or with `stacks` that is not a positive integer.
+  A status the action's effects, rules or amounts, the step's rules, `producedWhen` lines or a state row names, and that the terms lack or keep as authored, refuses as an invalid entry with `{ entryId, kind: 'status' }`.
+  On a Crafting Session an Every-session Effect kept as authored, a `when` rule of one that does not parse, an `everySession` that is not a list, and a status an Every-session Effect tests or reads that the terms lack also refuse as an invalid entry, before any draw; a free action runs no Every-session Effect, so none of these refuse it.
 - Preflight evaluates every cost amount before any check is prepared, and a negative amount refuses as an invalid expression.
   Each `needsEnough` cost refuses on its own when its counter holds less than its amount, so two costs on one counter are each checked alone.
   The refusal names the cost entry, its counter, the amount and the value the counter held, as `{ entryId, counterId, amount, value }`.
@@ -1179,20 +1183,41 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A failed check is not terminal.
   The step ends in success only when it has at least one success rule and every success rule holds, and otherwise in failure when any failure rule holds.
 - At a terminal the attempt records the outcome, its attempt number and the selected result group, with an explicit `null` when none matches.
-- Dice are drawn in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions.
-  A skipped effect draws nothing, and a cost draws nothing.
+- Dice are drawn in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions.
+  A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 - A refused attempt changes no counter, no attempt count and no session count.
   Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.
 - An expression failure refuses as an invalid expression naming the entry and the failing reason, and an unavailable die refuses on its own naming the entry.
 - A resolved attempt returns the next state, a log entry and the terminal.
-  The next state holds exactly the persisted step-state keys, with its counters, attempt count, session count and terminal updated and every other key carried unchanged.
-  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice, and the paid and changed deltas.
+  The next state holds exactly the persisted step-state keys, with its counters, statuses, attempt count, session count and terminal updated and every other key carried unchanged.
+  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, and one `statusChanges` row per status change.
   Paid deltas are negative, a `set` delta is taken against the draft at that point, and both are recorded before the clamp, per counter in first-touch order with zeros omitted.
 - Start values resolve once, in Counter Instance order, each clamped to its effective bounds.
   Each is recorded with its formula value, one dice total per term and whether it was clamped, and a plain start records no formula value and no dice.
 - The die source is injected, so the recipe editor's Preview resolves its step starts and Iterative Attempts through this resolution with a die drawn from its own seeded Mersenne Twister, mapped as the runtime source is.
   It never reads, replaces or reseeds `CONFIG.Dice.randomUniform` for those dice.
 - The same seed, presses and check outcomes draw the same dice and reach the same states.
+
+### Workpiece Statuses and Every-session Effects
+
+- Phase 4 applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
+  A locked counter never affects a status effect, and an Action Adjustment never applies to a Status Duration.
+- An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
+  An inactive status starts with one stack.
+  An active one gains a stack up to its `maxStacks`, and keeps the longer of its remaining and the new duration, with until removed the longest.
+- A remove deletes an active status, clearing every stack, and does nothing to an inactive one.
+- Each change appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
+  The state's `statuses` keep their first-application order, and a re-apply keeps its position.
+- Phase 7 runs only on a Crafting Session that did not end the step.
+  It takes one snapshot of the post-effect, post-clamp draft as it begins, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active, and every entry reads that snapshot, never a value an earlier entry wrote.
+  Each entry in authored order is skipped, drawing nothing, when the step locks its counter or the recipe does not track it; otherwise its `when` rules are judged, its amount is evaluated under the `everySession` profile, and it is applied, `add` and `subtract` accumulating and `set` replacing.
+  Each entry that runs appends `{ everySessionId, counterId, delta, rolled }`, with `rolled` the dice total or `null`, even when its delta is 0.
+  An amount that fails at evaluation refuses the attempt as an effect's does, naming the Every-session Effect, with nothing spent.
+- Phase 8 reclamps and judges the end again after the Every-session Effects.
+- Phase 9 counts statuses down, by one, on every Crafting Session including the one that ends the step: each status with a numeric remaining that was not applied in this attempt loses one, and ends at 0.
+  A free action counts nothing down.
+- Routing reads the statuses the end was judged on, before the countdown.
+- A later step starts with the statuses the previous step ended with, as its counters carry, and a first step starts with none.
 
 ### Iterative Check Slot
 
@@ -1283,7 +1308,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
     It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
   - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names a tier the routed crafting check does not define.
-  - `iterativeUnknownStatus`: a status effect's `statusId`, or a status rule's `statusIds` in availability, effect `when` or every-session `when` rules, names no library status.
+  - `iterativeUnknownStatus`: a status effect's `statusId`, a status rule's `statusIds` in availability, effect `when` or every-session `when` rules, or an `@status.<id>` read in a cost, effect, Status Duration or Every-session Effect amount, names no library status.
   - `iterativeStatusNameInvalid`, a warning: a status has a blank label, or shares its trimmed, case-insensitive label with another status.
   - `iterativeInvalidEntry` also fires for a status or Every-session Effect kept as authored, and for a `statuses` or `everySession` that is not a list (`entityId: null`).
   - An Every-session Effect raises `iterativeUnknownCounter` when its target or a reserved root of its amount names no library counter, `iterativeInvalidRule`, `iterativeUnknownCounter`, `iterativeUnknownAction`, `iterativeUnknownStatus` and `iterativeUnknownCircumstance` over its `when` rules, and `iterativeCircumstanceRuleWhileOff` as a warning when a circumstance rule there reads circumstances while they are off, and `iterativeInvalidExpression` or `iterativeExplodeUnbounded` for its amount under the `everySession` profile, `@check` included.

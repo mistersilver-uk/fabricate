@@ -4008,11 +4008,12 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    A started iterative step also carries `preparedConsumption`, timed or not.
 2. `counters` holds one row per Counter Instance, in instance order.
    A later step starts with the previous step's final values verbatim, and `attemptCount` and `sessionCount` start at 0 on every step.
+   `statuses` likewise carry verbatim from the previous step's final state, and a first step starts with `statuses: []`.
 3. `startedWith` holds one row per Counter Instance.
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
    `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
 4. An `AttemptEntry` holds ids and numbers only.
-   `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
+   `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, a Status Duration's included, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
    `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
    `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and `statusChanges` one row per status change in change order: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.

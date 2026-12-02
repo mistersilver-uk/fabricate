@@ -419,13 +419,16 @@ describe('an @status read reaches its status (#3016 P2)', () => {
   const TAP_READS = [
     [
       'a cost',
-      (lib) =>
-        lib.actions[1].costs.push({ id: 'pay', counterId: 'heat', amount: '@status.brittle' }),
+      (lib) => {
+        lib.actions[1].costs.push({ id: 'pay', counterId: 'heat', amount: '@status.brittle' });
+      },
     ],
     ['an effect', (lib) => (lib.actions[1].effects[0].amount = '1 + @status.brittle')],
     [
       'a Status Duration',
-      (lib) => lib.actions[1].effects.push(applies('molten', '@status.brittle')),
+      (lib) => {
+        lib.actions[1].effects.push(applies('molten', '@status.brittle'));
+      },
     ],
   ];
 

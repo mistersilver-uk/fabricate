@@ -22,7 +22,7 @@ const STATUSES = Object.freeze([
   { id: 'brittle', label: 'Brittle', maxStacks: 1 },
 ]);
 
-const every = (id, counterId, op, amount, rules) => ({
+const every = (id, counterId, op, amount, rules = null) => ({
   id,
   when: { combine: 'all', ...(rules && { rules }) },
   target: { kind: 'counter', counterId },
