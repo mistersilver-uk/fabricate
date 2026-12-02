@@ -14,6 +14,7 @@ import {
   effectiveBounds,
   stateFacts,
 } from '../../../../../../../systems/iterative/attemptLibrary.js';
+import { iterativeCheckOff } from '../../../../../../../systems/iterative/checkLanding.js';
 import {
   evaluateCounterRule,
   iterativeNumber,
@@ -623,7 +624,13 @@ export function iterativePreviewModel(input) {
     cards: actions.cards,
     noActions: actions.allowed === 0 ? localize(multi ? K.noActionsStep : K.noActionsRecipe) : '',
     fxKey: actions.fxKey,
-    checks: previewCheckControls({ plan: ctx.plan, actor: dryRun.actor, actorName, localize }),
+    checks: previewCheckControls({
+      plan: ctx.plan,
+      actor: dryRun.actor,
+      actorName,
+      localize,
+      off: iterativeCheckOff(ctx.terms.iterative?.check),
+    }),
     last: previewLast(ctx, { sessions }),
     sessions,
     end: endOf(ctx),

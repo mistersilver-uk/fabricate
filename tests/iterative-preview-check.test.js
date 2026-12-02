@@ -14,12 +14,18 @@ import {
   choosablePreviewOutcomes,
   chosenCheckSummary,
   decideDryRunCheck,
+  previewAgainst,
   previewCheckPlan,
   previewCheckUsable,
   rollPreviewCheck,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 
-import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  RELATIVE_ROUTED_CHECK,
+  ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
@@ -54,9 +60,13 @@ const started = (terms = termsOf()) =>
 describe('previewCheckPlan', () => {
   it('rolls the terms check at the recipe tier, with its picked modifiers and no Tool', () => {
     const json = forgeJson({ checkTierId: 'hard', craftingModifier: { modifierIds: ['steady'] } });
-    const terms = termsOf(forgeSystem(), json);
+    const relative = routedWith({
+      ...RELATIVE_ROUTED_CHECK,
+      tiers: [{ id: 'hard', name: 'Hard', dc: 18 }],
+    });
+    const terms = termsOf(forgeSystem(relative), json);
     const live = forgeSystem(
-      routedWith({ rollFormula: '1d6', tiers: [{ id: 'hard', name: 'Hard', dc: 5 }] })
+      routedWith({ ...relative, rollFormula: '1d6', tiers: [{ id: 'hard', name: 'Hard', dc: 5 }] })
     );
     live.craftingCheck.defaultModifierIds = ['steady'];
     const plan = previewCheckPlan({ terms, system: live });
@@ -69,8 +79,49 @@ describe('previewCheckPlan', () => {
     assert.equal(plan.args.craftingModifier.defaultModifierIds, undefined, 'policy is the terms');
     const who = { id: 'a', getRollData: () => ({}) };
     assert.equal(previewCheckPlan({ terms, system: live, actor: who }).args.actor, who);
-    const untiered = previewCheckPlan({ terms: termsOf(), system: live });
+    const untiered = previewCheckPlan({ terms: termsOf(forgeSystem(relative)), system: live });
     assert.equal(untiered.dc, 10, 'no checkTierId reads the default record');
+  });
+
+  describe('for the pressed action', () => {
+    const relative = routedWith({
+      ...RELATIVE_ROUTED_CHECK,
+      tiers: [
+        { id: 'easy', name: 'Easy', dc: 6 },
+        { id: 'hard', name: 'Hard', dc: 18 },
+      ],
+    });
+    const planOf = ({ difficulty, recipe = {} }) => {
+      const terms = termsOf(forgeSystem(relative), forgeJson(recipe));
+      return previewCheckPlan({
+        terms,
+        system: {},
+        action: { id: 'hammer', label: 'Hammer', difficulty },
+      });
+    };
+
+    it('rolls an action with its own pick against that pick, not the recipe Check tier', () => {
+      assert.equal(
+        planOf({ difficulty: { tierId: 'easy' }, recipe: { checkTierId: 'hard' } }).dc,
+        6
+      );
+    });
+
+    it('rolls a custom pick against the custom value and an override over the pick', () => {
+      assert.equal(planOf({ difficulty: { dc: 14 } }).dc, 14);
+      const overridden = {
+        iterative: {
+          ...forgeJson().iterative,
+          actionDifficulty: [{ actionId: 'hammer', difficulty: { tierId: 'hard' } }],
+        },
+      };
+      assert.equal(planOf({ difficulty: { tierId: 'easy' }, recipe: overridden }).dc, 18);
+    });
+
+    it('falls back to the recipe Check tier, then the default, for an action with no pick', () => {
+      assert.equal(planOf({ recipe: { checkTierId: 'hard' } }).dc, 18);
+      assert.equal(planOf({}).dc, 10);
+    });
   });
 
   it('is unusable with no tier or no formula', () => {
@@ -258,7 +309,10 @@ describe('decideDryRunCheck', () => {
     assert.deepEqual(calls, [plan]);
     const next = takeDryRunAction(dry, 'hammer', decided.check, decided);
     assert.equal(next.last.entry.check.outcomeId, 'hit');
-    assert.deepEqual(next.last.checkResult, { mode: 'rolled' });
+    assert.deepEqual(next.last.checkResult, {
+      mode: 'rolled',
+      against: { kind: 'over', target: 10, comparison: 'meet' },
+    });
     assert.deepEqual(await decideDryRunCheck(dry, 'stoke', { plan, rollCheck }), {
       check: null,
       checkResult: null,
@@ -269,6 +323,56 @@ describe('decideDryRunCheck', () => {
     const missing = await decideDryRunCheck(dry, 'nope', { plan, rollCheck });
     assert.equal(missing.refusal.reason, 'action-not-found');
     assert.equal(calls.length, 1);
+  });
+
+  it('lands the press on the Landing Outcome while the terms check is off, with no runner call', async () => {
+    const { calls, rollCheck } = spyRoll();
+    const terms = termsOf(
+      { ...forgeSystem(), iterative: { ...forgeLibrary(), check: { enabled: false } } },
+      forgeJson()
+    );
+    const decided = await decideDryRunCheck(started(terms), 'hammer', { plan, rollCheck });
+    assert.deepEqual(decided, {
+      check: { success: true, outcomeId: 'hit', value: null, landed: true },
+      checkResult: { mode: 'landed' },
+    });
+    assert.deepEqual(await decideDryRunCheck(started(terms), 'stoke', { plan, rollCheck }), {
+      check: null,
+      checkResult: null,
+    });
+    assert.equal(calls.length, 0);
+  });
+
+  it('states what a roll was measured against', () => {
+    const counted = { product: 'count' };
+    assert.deepEqual(previewAgainst({ evaluation: counted, dc: 2 }), {
+      kind: 'count',
+      required: 2,
+    });
+    const under = {
+      evaluation: {
+        direction: 'under',
+        target: { source: 'attribute', expression: '@dex', adjustmentKind: 'add' },
+      },
+      target: {
+        ok: true,
+        target: 14,
+        terms: [
+          { kind: 'anchor', value: 12 },
+          { kind: 'adjustment', value: 2 },
+        ],
+      },
+      dc: 0,
+      args: { thresholdMode: 'meet' },
+    };
+    assert.deepEqual(previewAgainst(under), {
+      kind: 'under',
+      target: 14,
+      comparison: 'meet',
+      attr: '@dex',
+      value: 12,
+      adjustment: { kind: 'add', value: 2 },
+    });
   });
 
   it('chooses an outcome without the runner', async () => {

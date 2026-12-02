@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `actors` / `actorId` | `listPreviewActors()` rows / id \| `NO_ACTOR_ID` | `[]` / `NO_ACTOR_ID` | The roster and the chosen character. |
   | `checkSentence` | string | `''` | `previewCheckSentence`'s reading of the check. |
+  | `checkOff` | boolean | `false` | The run's terms have the check off, so the sentence is the check-off one. |
   | `resetNotice` / `disabled` | booleans | `false` | Draws the reset notice; disables Restart and the picker while a press is pending. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
@@ -26,6 +27,7 @@
     actors = [],
     actorId = NO_ACTOR_ID,
     checkSentence = '',
+    checkOff = false,
     resetNotice = false,
     disabled = false,
     text,
@@ -72,7 +74,11 @@
     </Field>
     <Field as="div">
       <span>{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Check', 'Check')}</span>
-      <p class="iterative-preview-setup-check" data-iterative-preview-check-sentence>
+      <p
+        class="iterative-preview-setup-check"
+        data-iterative-preview-check-sentence
+        data-iterative-preview-check={checkOff ? 'off' : undefined}
+      >
         {checkSentence}
       </p>
     </Field>

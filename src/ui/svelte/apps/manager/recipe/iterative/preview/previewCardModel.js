@@ -4,6 +4,10 @@
  * choosable check tier, each passing `refusingRollDie`, so building a card draws no die, and the
  * materials it uses up, every one counted as held (issue 3070).
  */
+import {
+  iterativeCheckOff,
+  landedCheckSummary,
+} from '../../../../../../../systems/iterative/checkLanding.js';
 import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
   applyingEffects,
@@ -21,7 +25,10 @@ import {
   withoutUnspent,
 } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import { commaText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
-import { deltaChips } from '../../../../../../presenters/iterative/iterativeSessions.js';
+import {
+  deltaChips,
+  outcomeNames,
+} from '../../../../../../presenters/iterative/iterativeSessions.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';
@@ -188,6 +195,22 @@ function previewCard(card, ctx) {
   };
 }
 
+/** The choosable tiers and the cases a rolling card reads: the one Landing Outcome while the check is off. */
+function checkCases(ctx) {
+  const routed = ctx.terms?.craftingCheck?.routed ?? null;
+  if (iterativeCheckOff(ctx.library?.check)) {
+    const landed = landedCheckSummary(ctx.library.check, routed);
+    const tier = outcomeNames(ctx.terms.craftingCheck).get(landed?.outcomeId) ?? '';
+    return { tiers: [], cases: landed ? [{ tier, check: landed }] : [] };
+  }
+  const tiers = previewCheckUsable(ctx.plan) ? choosablePreviewOutcomes(ctx.plan) : [];
+  const cases = tiers.map((tier) => ({
+    tier: tier.name,
+    check: chosenCheckSummary(ctx.plan, tier.id),
+  }));
+  return { tiers, cases };
+}
+
 /**
  * `{ cards, allowed, fxKey }` of the running step `state`: one card per allowed action, how many
  * the step allows, and the key to the tier amounts, `''` with no usable check. `ctx` holds the
@@ -195,20 +218,16 @@ function previewCard(card, ctx) {
  * material `names` and `localize`.
  */
 export function previewCards(ctx) {
-  const usable = previewCheckUsable(ctx.plan);
-  const tiers = usable ? choosablePreviewOutcomes(ctx.plan) : [];
+  const { tiers, cases } = checkCases(ctx);
   const rollData = cloneRollData(ctx.actor);
-  const cases = tiers.map((tier) => ({
-    tier: tier.name,
-    check: chosenCheckSummary(ctx.plan, tier.id),
-  }));
   const context = { ...ctx, rollData, cases };
   const views = ctx.state
     ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
     : [];
-  const fxKey = usable
-    ? ctx.localize(K.fxKey, { tiers: tiers.map((tier) => tier.name).join(' / ') })
-    : '';
+  const fxKey =
+    tiers.length > 0
+      ? ctx.localize(K.fxKey, { tiers: tiers.map((tier) => tier.name).join(' / ') })
+      : '';
   return {
     cards: views.map((card) => previewCard(card, context)),
     allowed: allowedActions(ctx.library).length,

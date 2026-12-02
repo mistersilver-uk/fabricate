@@ -10,6 +10,7 @@ import {
   outcomeNames,
   sessionRows,
 } from '../../../../../../presenters/iterative/iterativeSessions.js';
+import { formatSigned } from '../../../checks/checksCopy.js';
 
 import { bestPreviewOutcome, choosablePreviewOutcomes } from './previewCheck.js';
 
@@ -26,6 +27,15 @@ const K = Object.freeze({
   resultFailure: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ResultFailure',
   resultNoCheck: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ResultNoCheck',
   chosen: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.OutcomeChosen',
+  checkOff: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckOff',
+  checkOffLabel: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckOffLabel',
+  againstDc: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AgainstDc',
+  againstCount: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AgainstCount',
+  againstCountOne: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AgainstCountOne',
+  againstUnder: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AgainstUnder',
+  againstUnderPlain: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AgainstUnderPlain',
+  meetOrBeat: 'FABRICATE.Check.Evidence.MeetOrBeat',
+  beat: 'FABRICATE.Check.Evidence.Beat',
   refusalTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RefusalTitle',
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
 });
@@ -34,8 +44,8 @@ const K = Object.freeze({
  * The mode and outcome controls, or `null` with no usable check: Roll or Choose, and every
  * choosable tier, the best one the default (`proto:5272`, whose list is worst first).
  */
-export function previewCheckControls({ plan, actor, actorName, localize }) {
-  const tiers = choosablePreviewOutcomes(plan);
+export function previewCheckControls({ plan, actor, actorName, localize, off = false }) {
+  const tiers = off ? [] : choosablePreviewOutcomes(plan);
   if (tiers.length === 0) return null;
   const roll =
     actor && actorName ? localize(K.modeRoll, { name: actorName }) : localize(K.modeRollNoActor);
@@ -68,6 +78,24 @@ export function previewSessions({ dryRun, library, labels, terms, names, localiz
   return { rows, compacted: Number(dryRun.state?.compacted?.attempts ?? 0) };
 }
 
+/** "Against DC 14, meet or beat", "Needed 2 successes" or "Rolled under @dex 12 + 2 = 14". */
+function againstText(against, localize) {
+  if (against.kind === 'count') {
+    const { required: count } = against;
+    return localize(count === 1 ? K.againstCountOne : K.againstCount, { count });
+  }
+  if (against.kind === 'under') {
+    const { adjustment: shift, target } = against;
+    if (!shift) return localize(K.againstUnderPlain, { target });
+    const sign =
+      shift.kind === 'multiply' ? `×${shift.value}` : formatSigned(shift.value, { plus: true });
+    const data = { attr: against.attr, value: against.value, adjustment: sign, target };
+    return localize(K.againstUnder, data);
+  }
+  const comparison = localize(against.comparison === 'exceed' ? K.beat : K.meetOrBeat);
+  return localize(K.againstDc, { target: against.target, comparison });
+}
+
 function resultOf(last, ctx, ledger) {
   const { entry, checkResult } = last;
   const { labels, localize, terms } = ctx;
@@ -85,8 +113,10 @@ function resultOf(last, ctx, ledger) {
   if (entry.check) {
     detail = localize(entry.check.success ? K.resultSuccess : K.resultFailure, { outcome });
     tone = entry.check.success ? 'success' : 'warning';
-    check = checkResult?.mode === 'rolled' ? 'rolled' : 'chosen';
+    check = checkResult?.mode ?? 'chosen';
   }
+  const landed = check === 'landed';
+  if (landed) detail = localize(K.checkOff);
   return {
     state: 'result',
     check,
@@ -96,6 +126,9 @@ function resultOf(last, ctx, ledger) {
     detail,
     raw: check === 'rolled' ? checkResult.raw : null,
     chosen: check === 'chosen' ? localize(K.chosen, { outcome }) : '',
+    against:
+      check === 'rolled' && checkResult.against ? againstText(checkResult.against, localize) : '',
+    checkOff: landed ? { value: '—', label: localize(K.checkOffLabel) } : null,
     ledger,
   };
 }

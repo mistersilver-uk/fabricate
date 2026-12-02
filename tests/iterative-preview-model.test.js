@@ -535,6 +535,15 @@ describe('the cards', () => {
     assert.equal(card(ready, 'lost').effect.line, 'Apply ghost for 2 sessions · every session');
   });
 
+  it('reads each rolling card at the one Landing Outcome while the terms check is off', () => {
+    const sys = system({ ...library(), check: { enabled: false } });
+    const { dryRun, model } = preview(oneStep(), { sys });
+    const ready = model(startDryRunStep(dryRun));
+    assert.equal(ready.fxKey, '', 'no per-tier key without tiers');
+    assert.equal(ready.checks, null, 'Choose mode is not offered');
+    assert.deepEqual(card(ready, 'hammer').effect, { line: 'Heat +1', detail: 'Hit: Heat +1' });
+  });
+
   it('lists a refused tier’s effects that hold against the counters now', () => {
     const lib = library();
     lib.actions.push(
