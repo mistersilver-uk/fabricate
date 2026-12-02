@@ -132,16 +132,10 @@ async function seedForge(page, crafterId) {
       ]);
       const probe = { events: [], afterSeed: crafter.items.map((i) => [i.id, i.name]) };
       globalThis.__coalProbe = probe;
-      for (const hook of ['preDeleteItem', 'deleteItem', 'preUpdateItem', 'updateItem', 'createItem']) {
+      for (const hook of ['deleteItem', 'updateItem', 'createItem']) {
         Hooks.on(hook, (item, a, b, c) => {
           if (item?.parent?.id !== crafterId) return;
-          probe.events.push({
-            hook,
-            id: item.id,
-            name: item.name,
-            coal: item.id === heldCoal.id,
-            args: JSON.stringify([a, b, c]).slice(0, 200),
-          });
+          probe.events.push([hook, item.id, item.name]);
         });
       }
       return {
