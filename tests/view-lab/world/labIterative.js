@@ -154,6 +154,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
         ],
       }),
     ],
+    // A status with no name, so the Statuses and modifiers group raises its warning.
+    statuses: [{ id: 'molten', label: '', maxStacks: 1 }],
   }),
   // The routed crafting check has no roll formula (see `ROUTED_CHECKS`), so a rolling action warns.
   noCheck: (library) => ({

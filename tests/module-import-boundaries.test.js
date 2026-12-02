@@ -42,12 +42,14 @@ const NORMALIZE_PRIVATE = Object.freeze([
 const NORMALIZE_SHARED = Object.freeze([
   'checkAdvantage',
   'checkEvaluation',
+  'everySessionEffects',
   'gatheringConditionOptions',
   'iterativeAdjustments',
   'iterativeCheck',
   'iterativeLibrary',
   'iterativeSessionSupply',
   'iterativeStartRules',
+  'workpieceStatuses',
 ]);
 
 /** Below these the walk or the model layer was truncated rather than measured. */

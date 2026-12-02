@@ -13,8 +13,10 @@ import {
 export const ITERATIVE_ID_PATTERN = /^[a-z][A-Za-z0-9]*$/u;
 export const COUNTER_RULE_OPS = Object.freeze(['>=', '<=', '>', '<', '=']);
 export const RULE_COMBINES = Object.freeze(['all', 'any']);
+/** The polarity of a list-membership rule; an absent `op` reads `'in'`. */
+export const LIST_RULE_OPS = Object.freeze(['in', 'notIn']);
 
-const RULE_KEYS = Object.freeze(['source', 'counterId', 'op', 'value', 'actionIds']);
+const RULE_KEYS = Object.freeze(['source', 'counterId', 'op', 'value', 'actionIds', 'statusIds']);
 const COMPARISON_KEYS = Object.freeze(['op', 'value']);
 
 export function isIterativeId(value) {
@@ -93,16 +95,22 @@ export function normalizeComparison(raw) {
   return comparisonFault(raw) ? keepKnownKeys(raw, COMPARISON_KEYS) : buildComparison(raw);
 }
 
+const isIdList = (ids) => Array.isArray(ids) && ids.length > 0 && ids.every(isIterativeId);
+
+/** A status rule's fault: `'statusIds'` for an empty or malformed list, `'op'` for an unknown polarity. */
+function statusRuleFault(rule) {
+  if (!isIdList(rule.statusIds)) return 'statusIds';
+  return rule.op == null || LIST_RULE_OPS.includes(rule.op) ? null : 'op';
+}
+
 /**
  * `null` for a well-formed `CounterRule`, else its first fault: `'rule'`, `'source'`,
- * `'actionIds'`, `'counterId'`, `'op'` or `'value'`.
+ * `'actionIds'`, `'statusIds'`, `'counterId'`, `'op'` or `'value'`.
  */
 export function counterRuleFault(rule) {
   if (!isPlainObject(rule)) return 'rule';
-  if (rule.source === 'previousAction') {
-    const ids = rule.actionIds;
-    return Array.isArray(ids) && ids.length > 0 && ids.every(isIterativeId) ? null : 'actionIds';
-  }
+  if (rule.source === 'previousAction') return isIdList(rule.actionIds) ? null : 'actionIds';
+  if (rule.source === 'status') return statusRuleFault(rule);
   if (rule.source !== 'counter' && rule.source !== 'sessionCount') return 'source';
   if (rule.source === 'counter' && !isIterativeId(rule.counterId)) return 'counterId';
   return comparisonFault(rule);
@@ -113,6 +121,9 @@ export function normalizeCounterRule(raw) {
   if (counterRuleFault(raw)) return keepKnownKeys(raw, RULE_KEYS);
   if (raw.source === 'previousAction') {
     return { source: 'previousAction', actionIds: [...new Set(raw.actionIds)] };
+  }
+  if (raw.source === 'status') {
+    return { source: 'status', op: raw.op ?? 'in', statusIds: [...new Set(raw.statusIds)] };
   }
   const comparison = buildComparison(raw);
   return raw.source === 'counter'
@@ -134,13 +145,18 @@ export const COMPARISONS = Object.freeze({
 });
 
 /**
- * Whether `rule` holds against `facts`, `{ counters: Map<counterId, number>, sessionCount, previousActionId }`.
+ * Whether `rule` holds against `facts`, `{ counters: Map<counterId, number>, sessionCount,
+ * previousActionId, statuses?: Map<statusId, object> }`, absent `statuses` holding none active.
  * A rule that does not parse, a counter with no value, and `previousAction` with no previous action hold nothing.
  */
 export function evaluateCounterRule(rule, facts) {
   if (counterRuleFault(rule)) return false;
   if (rule.source === 'previousAction') {
     return facts.previousActionId !== null && rule.actionIds.includes(facts.previousActionId);
+  }
+  if (rule.source === 'status') {
+    const active = rule.statusIds.some((id) => facts.statuses?.has(id) === true);
+    return (rule.op ?? 'in') === 'in' ? active : !active;
   }
   const actual =
     rule.source === 'counter' ? facts.counters.get(rule.counterId) : facts.sessionCount;

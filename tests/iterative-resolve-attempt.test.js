@@ -584,6 +584,28 @@ describe('the effects phase', () => {
     assert.deepEqual(die.requested, []);
   });
 
+  it('leaves the counters alone for a status effect, which only a later resolver applies', () => {
+    const apply = {
+      id: 'glow',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'molten' },
+      op: 'apply',
+      amount: '2',
+    };
+    const remove = { ...apply, id: 'cool', op: 'remove', amount: '' };
+    const { next, entry } = succeeds({
+      action: effectsOn(apply, effect('a', 'heat', 'add', '3'), remove),
+      ...OPEN_STEP,
+    });
+    assert.equal(counterValues(next).heat, 5);
+    assert.equal(counterValues(next).ember, 5);
+    assert.equal(
+      next.counters.every((row) => Number.isFinite(row.value)),
+      true
+    );
+    assert.deepEqual(entry.changed, [{ counterId: 'heat', delta: 3 }]);
+  });
+
   it('never rounds an amount implicitly', () => {
     const { next } = succeeds({
       action: effectsOn(effect('a', 'ember', 'add', '1 / 4')),
@@ -900,6 +922,8 @@ describe('the attempt library', () => {
       actionAdjustments: [],
       recipeValues: [],
       prerequisites: [],
+      statuses: [],
+      everySession: [],
       instances: [{ counterId: 'heat', start: 1 }],
       step: stepConfig,
       resultGroups: [

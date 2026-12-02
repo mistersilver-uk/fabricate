@@ -3169,6 +3169,8 @@
           "IssueIterativeUnknownRecipeValue": "An amount reads a recipe value that doesn’t exist.",
           "IssueIterativeStepValueUnused": "A step sets a recipe value that doesn’t exist.",
           "IssueIterativeInvalidStartRule": "A starting-counter rule can’t be read.",
+          "IssueIterativeUnknownStatus": "A status reference names a status that does not exist.",
+          "IssueIterativeStatusNameInvalid": "A status has no name, or shares its name with another.",
           "IssueIterativeUnknownCounterNamed": "{counter} is not a counter this recipe can use.",
           "IssueIterativeInvalidNumberNamed": "{counter} has a start, start formula, bound or target that cannot be read.",
           "IssueIterativeBoundsInvertedNamed": "The minimum of {counter} is above its maximum.",

@@ -161,6 +161,33 @@ describe('iterative issues never hide the system or a recipe', () => {
   });
 });
 
+describe('the E4 keys stay inert outside iterative (#3016)', () => {
+  const E4_KEYS = {
+    statuses: [
+      { id: 'molten', label: '', maxStacks: 0 },
+      { id: 'brittle', label: 'Brittle' },
+    ],
+    everySession: [{ id: 'cool', target: { kind: 'counter', counterId: 'gone' }, op: 'x' }],
+  };
+
+  it('keeps both lists, one entry kept as authored, and raises nothing a simple system lacks', () => {
+    const inert = systemIn('simple', { ...LIBRARY, ...E4_KEYS });
+    assert.equal(inert.iterative.statuses.length, 2, 'statuses are kept');
+    assert.equal(inert.iterative.statuses[0].maxStacks, 0, 'kept as authored');
+    assert.equal(inert.iterative.everySession.length, 1, 'everySession is kept');
+    const withData = codesOf(report(inert).issues);
+    assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
+    assert.ok(withData.every((code) => !ITERATIVE_CODE.test(code)));
+  });
+
+  it('raises their issues once the same system is iterative', () => {
+    const codes = codesOf(report(systemIn('iterative', { ...LIBRARY, ...E4_KEYS })).issues);
+    for (const code of ['iterativeStatusNameInvalid', 'iterativeInvalidEntry']) {
+      assert.ok(codes.includes(code), code);
+    }
+  });
+});
+
 describe('iterative differs from progressive for the same recipe', () => {
   const service = (system) => new ResolutionModeService({ getSystem: () => system });
 

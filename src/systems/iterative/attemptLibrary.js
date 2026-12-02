@@ -38,9 +38,11 @@ export function clampToBounds(value, { min, max }) {
 
 /**
  * Gathers one step's data: the system's counters, actions, check switch (`null` for none), Action
- * Adjustments, Recipe Values and Character Prerequisite definitions, the recipe's Counter
- * Instances, and the step's configuration and result groups, from live or terms-snapshot JSON
- * alike. A step index past the last gives `step: null` and no groups.
+ * Adjustments, Recipe Values, Character Prerequisite definitions, statuses and every-session
+ * effects, the recipe's Counter Instances, and the step's configuration and result groups, from
+ * live or terms-snapshot JSON alike. A step index past the last gives `step: null` and no groups.
+ * `statuses` and `everySession` are `[]` when absent, and a present non-array is kept so phase 1
+ * can refuse it.
  */
 export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
@@ -52,6 +54,8 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
     actionAdjustments: arrayOrEmpty(systemIterative?.actionAdjustments),
     recipeValues: arrayOrEmpty(systemIterative?.recipeValues),
     prerequisites: arrayOrEmpty(systemIterative?.prerequisites),
+    statuses: systemIterative?.statuses ?? [],
+    everySession: systemIterative?.everySession ?? [],
     instances: arrayOrEmpty(recipeLike?.iterative?.counters),
     step: view?.iterative ?? null,
     resultGroups: view?.resultGroups ?? [],

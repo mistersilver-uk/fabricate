@@ -26,6 +26,7 @@ import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 const STATE_KEYS = [
   'version',
   'counters',
+  'statuses',
   'attemptCount',
   'sessionCount',
   'startedWith',
@@ -113,6 +114,8 @@ describe('the attempt log', () => {
       'paid',
       'changed',
       'used',
+      'everySession',
+      'statusChanges',
     ]);
     assert.deepEqual(held.log[0].used, [], 'an action with no materials uses none');
   });
@@ -274,7 +277,7 @@ describe('a version-1 step state', () => {
   it('adds used to a non-null compacted, and a second read changes nothing', () => {
     const compacted = { attempts: 4, sessions: 4, paid: [], changed: [] };
     const read = readIterativeStepState(v1State(compacted));
-    assert.deepEqual(read.state.compacted, { ...compacted, used: [] });
+    assert.deepEqual(read.state.compacted, { ...compacted, used: [], everySession: [] });
     assert.deepEqual(readIterativeStepState(read.state).state, read.state);
   });
 
@@ -726,5 +729,96 @@ describe('a landed attempt in the log', () => {
     });
     const held = appendAttemptEntry(resolved.next, resolved.entry, 'rolled');
     assert.deepEqual(Object.keys(held.log[0].check), ['success', 'outcomeId', 'value']);
+  });
+});
+
+describe('statuses, every-session rows and status changes (#3016)', () => {
+  const MOLTEN = { statusId: 'molten', remaining: 2, stacks: 1 };
+  const entryOf = (attempt, extra = {}) => ({
+    attempt,
+    sessionNumber: attempt,
+    actionId: 'stoke',
+    paid: [],
+    changed: [],
+    ...extra,
+  });
+  const cool = (delta) => ({ everySessionId: 'cool', counterId: 'heat', delta, rolled: null });
+  const flare = (delta) => ({ everySessionId: 'flare', counterId: 'ember', delta, rolled: delta });
+
+  it('reads a version-3 state with no statuses and empty rows on every entry', () => {
+    const older = { ...state(), version: 3, log: [entryOf(1), entryOf(2)] };
+    const read = readIterativeStepState(older);
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.deepEqual(read.state.statuses, []);
+    for (const entry of read.state.log) {
+      assert.deepEqual(entry.everySession, [], 'everySession');
+      assert.deepEqual(entry.statusChanges, [], 'statusChanges');
+    }
+    assert.deepEqual(readIterativeStepState(read.state).state, read.state);
+    const logged = { ...older, log: [{ ...entryOf(1), requestId: 'a1' }] };
+    const { attempt } = findAttemptEntry({ steps: [{ iterative: logged }] }, 'a1');
+    assert.deepEqual(
+      [attempt.everySession, attempt.statusChanges],
+      [[], []],
+      'a replay reads both'
+    );
+  });
+
+  it('keeps the statuses in order, and an older compacted gains an empty everySession', () => {
+    const compacted = { attempts: 2, sessions: 2, paid: [], changed: [], used: [] };
+    const read = readIterativeStepState({
+      ...state(),
+      statuses: [MOLTEN, { statusId: 'brittle', remaining: null, stacks: 2 }],
+      compacted,
+    });
+    assert.deepEqual(
+      read.state.statuses.map((row) => row.statusId),
+      ['molten', 'brittle']
+    );
+    assert.deepEqual(read.state.compacted, { ...compacted, everySession: [] });
+    assert.ok(!Object.hasOwn(read.state.compacted, 'statusChanges'));
+  });
+
+  it('stamps both lists on an appended entry, and replays them', () => {
+    const change = { statusId: 'molten', change: 'applied', remaining: 2, stacks: 1 };
+    const written = appendAttemptEntry(
+      { ...state(), statuses: [MOLTEN] },
+      entryOf(1, { everySession: [cool(-1)], statusChanges: [change] }),
+      'attempt-1'
+    );
+    assert.deepEqual(written.statuses, [MOLTEN]);
+    assert.deepEqual(written.log[0].everySession, [cool(-1)]);
+    assert.deepEqual(written.log[0].statusChanges, [change]);
+    const bare = appendAttemptEntry(state(), entryOf(1), 'attempt-1');
+    assert.deepEqual([bare.log[0].everySession, bare.log[0].statusChanges], [[], []]);
+    const replay = findAttemptEntry({ steps: [{ iterative: written }] }, 'attempt-1');
+    assert.deepEqual(replay.attempt.statusChanges, [change]);
+    assert.deepEqual(replay.attempt.everySession, [cool(-1)]);
+  });
+
+  it('folds every-session rows per counter into compacted, and never folds status changes', () => {
+    let held = state();
+    const totals = { heat: 0, ember: 0 };
+    for (let attempt = 1; attempt <= ITERATIVE_LOG_LIMIT + 3; attempt += 1) {
+      const rows = [cool(-1), flare(attempt % 4), cool(-2)];
+      for (const row of rows) totals[row.counterId] += row.delta;
+      const change = { statusId: 'molten', change: 'ended', remaining: 1, stacks: 1 };
+      held = appendAttemptEntry(
+        held,
+        entryOf(attempt, { everySession: rows, statusChanges: [change] }),
+        `attempt-${attempt}`
+      );
+    }
+    assert.equal(held.compacted.attempts, 3);
+    const logged = (counterId) =>
+      held.log
+        .flatMap((entry) => entry.everySession)
+        .filter((row) => row.counterId === counterId)
+        .reduce((sum, row) => sum + row.delta, 0);
+    const folded = new Map(held.compacted.everySession.map((row) => [row.counterId, row.total]));
+    assert.deepEqual([...folded.keys()], ['heat', 'ember'], 'first-touch order');
+    assert.equal(folded.get('heat') + logged('heat'), totals.heat);
+    assert.equal(folded.get('ember') + logged('ember'), totals.ember);
+    assert.ok(!Object.hasOwn(held.compacted, 'statusChanges'), 'status changes are not folded');
   });
 });

@@ -452,7 +452,9 @@ CraftingSystem = {
       costs: [{ id, counterId, amount: string, needsEnough: boolean }],
       check: "roll" | "none",
       effects: [{ id, name?, description?, when: EffectWhen,
-                  target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
+                  target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }
+              | { id, name?, description?, when: EffectWhen, // a status effect; amount is the Status Duration
+                  target: { kind: "status", statusId }, op: "apply" | "remove", amount: string }],
       materials?: [{ id, options: [{ id, quantity,
                      match: { type: "component", componentId } | { type: "currency", unit, amount } }] }],
       prerequisiteIds?: string[], // world Character Prerequisite ids
@@ -469,6 +471,11 @@ CraftingSystem = {
     recipeValues?: [{ id, label, description?, defaultValue: number | null }],
     // Each component's Starting Counter Rules, emitted only when non-empty.
     componentRules?: [{ componentId, rules: StartRule[] }],
+    // Workpiece Statuses (GM label "Statuses"), emitted only when non-empty.
+    statuses?: [{ id, label, description?, maxStacks: number }],
+    // Every-session Effects, emitted only when non-empty.
+    everySession?: [{ id, description?, when: { combine: "all" | "any", rules?: CounterRule[] },
+                      target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
   },
 }
 
@@ -478,6 +485,7 @@ CounterRule =
   | { source: "counter", counterId, op: ">=" | "<=" | ">" | "<" | "=", value: number }
   | { source: "sessionCount", op, value: number }
   | { source: "previousAction", actionIds: string[] }
+  | { source: "status", op: "in" | "notIn", statusIds: string[] }
 
 EffectWhen = { combine: "all" | "any", checkOutcomeIds?: string[], success?: boolean,
                value?: { op, value: number }, rules?: CounterRule[] }
@@ -800,13 +808,14 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?, everySession? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
     - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
       A present `prerequisiteIds` that is not an array is kept as authored and raises `iterativeInvalidEntry`.
     - A cost is `{ id, counterId, amount, needsEnough }`.
-    - An effect is `{ id, name?, description?, when, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`.
+    - An effect is `{ id, name?, description?, when, target, op, amount }`.
+      Its `target` is `{ kind: 'counter', counterId }` with `op` `add`, `subtract` or `set`, or `{ kind: 'status', statusId }` with `op` `apply` or `remove`; a status effect's `amount` is its Status Duration in Crafting Sessions, blank for until removed, and always blank on `remove`.
     - A material is `{ id, options }`, used up once per Iterative Attempt by any one of its options, and `materials` is emitted only when non-empty.
       An action holds at most 32 materials, and more raises `iterativeInvalidEntry`.
     - A material option is `{ id, quantity, match: { type: 'component', componentId } }`, whose `quantity` is a positive integer defaulting to `1`, or `{ id, quantity: 1, match: { type: 'currency', unit, amount } }`, whose `amount` is a positive finite number and whose `quantity` is written as `1`.
@@ -818,6 +827,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       A version-2 block needs none either: it reads as version 3 with no `sessionSupply`, which means no limit.
       A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
       A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
+      A version-3 block likewise reads as version 4 with no `statuses` and no `everySession`, which means none.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
     - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
@@ -834,6 +844,8 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - An absent or `null` enum value takes its default.
       A present value outside the enum (`check`, `limit`, `combine`) is kept as authored and raises `iterativeInvalidEntry`, never falling back to the default.
     - A `CounterRule` is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }` or `{ source: 'previousAction', actionIds }`, where `op` is one of `>=`, `<=`, `>`, `<`, `=` and `value` is finite.
+      It may also be `{ source: 'status', op: 'in' | 'notIn', statusIds }`, which holds with `in` when any named status is active, and with `notIn` when none is; `statusIds` is a non-empty, de-duplicated id list, an absent `op` reads `in`, and the normalizer always emits it.
+      A status rule with an empty or malformed `statusIds`, or an `op` outside `in` and `notIn`, does not parse.
     - `EffectWhen` is `{ combine, checkOutcomeIds?, success?, value?: { op, value }, rules? }`, with `combine` (`'all' | 'any'`) defaulting to `'all'`.
       `checkOutcomeIds` and `rules` are emitted only when non-empty, `success` only as a boolean, and `value` only as `{ op, value }`.
       A present `success` that is not a boolean, a present `checkOutcomeIds` or `rules` that is not an array, or a `checkOutcomeIds` entry that is not a non-empty string makes the `when` not parse, so its effect is kept as authored and never narrowed.
@@ -859,6 +871,11 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - A `componentRules` entry is `{ componentId, rules }`, one per component (the first holding a rule wins), an entry with no rule is dropped, and one whose `rules` is present and not a list is kept as authored and blocks.
       A Starting Counter Rule is `{ id, counterId, op: 'add' | 'subtract', amount, per, cap? }`, unique by id within its list.
       `cap` and `per` are coerced, because they can only narrow a contribution: `per` defaults to `'unit'`, and `cap` is dropped unless `per` is `unit` and it is a positive number.
+    - A Workpiece Status is `{ id, label, description?, maxStacks }`, and `statuses` is emitted only when non-empty; an absent, `null` or empty list emits no key, and a present non-array is kept as authored and raises `iterativeInvalidEntry`.
+      A status with a missing, malformed or repeated id is dropped (the first wins), `label` is trimmed, and an absent `maxStacks` reads `1`.
+      A present `maxStacks` that is not a positive integer keeps the whole status as authored, with its known keys, and raises `iterativeInvalidEntry`, because coercing it would change what `@status` reads.
+    - An Every-session Effect is `{ id, description?, when: { combine, rules? }, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`, and `everySession` is emitted only when non-empty; a present non-array is kept as authored and raises `iterativeInvalidEntry`.
+      Its `when` keeps only `combine` and `rules`, so any check key is dropped, and an entry that does not parse is kept with only its known keys and raises `iterativeInvalidEntry`.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
@@ -3657,7 +3674,8 @@ CraftingRun = {
   termsSnapshot?: {
     recipe: object,
     craftingCheck: object | null,
-    iterative?: { version: number, counters: object[], actions: object[], check?: object },
+    iterative?: { version: number, counters: object[], actions: object[], check?: object,
+                  statuses?: object[], everySession?: object[] },
   },
 
   // Native Reconciliation's record; see requirement 6.
@@ -3679,6 +3697,7 @@ CraftingRun = {
    `actionAdjustments` holds those whose `from` can match a reachable action, plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
    An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
    A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
+   It carries the library's `statuses` and `everySession` whole when the library holds them, because `@status` and rules can name any status.
    It never carries `sessionSupply`, a character resource read live from the system, while a step's `rest` rides `termsSnapshot.recipe`, so a begun workpiece keeps the rest it started with.
    Its `actions` are the union of the actions each step allows, where a step allowing `all` reaches every action, and its `counters` are those a Counter Instance or a reachable action names, in library order.
    It is absent for every other system, and it is removed at archive with the rest of the snapshot.
@@ -3920,13 +3939,15 @@ CraftingRunStepState = {
 IterativeStepState = {
   version: number,
   counters: Array<{ counterId: string, value: number }>,
+  // Active Workpiece Statuses in first-application order; remaining is null until removed.
+  statuses: Array<{ statusId: string, remaining: number | null, stacks: number }>,
   attemptCount: number,
   sessionCount: number,
   startedWith: Array<{ counterId, value, formulaValue: number | null, rolls: number[], clamped: boolean,
                        contributions?: StartContribution[] }>,
   log: AttemptEntry[],
   compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[],
-                      used: MaterialTotal[] },
+                      used: MaterialTotal[], everySession: CounterTotal[] },
   labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }> },
   toolBreakOwed: null | { attempt: number },
   terminal: null | { kind: "success" | "failure", attempt: number, resultGroupId: string | null },
@@ -3943,6 +3964,9 @@ AttemptEntry = {
   paid: Array<{ counterId: string, delta: number }>,
   changed: Array<{ counterId: string, delta: number }>,
   used: Array<{ materialId: string, optionId: string, match: UsedMatch, quantity: number }>,
+  everySession: Array<{ everySessionId: string, counterId: string, delta: number, rolled: number | null }>,
+  statusChanges: Array<{ statusId: string, change: "applied" | "removed" | "ended",
+                         remaining: number | null, stacks: number }>,
 }
 
 CounterTotal = { counterId: string, total: number }
@@ -3963,19 +3987,24 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
    `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
+   `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and `statusChanges` one row per status change in change order: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
+   The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
 6. `terminal` is set once, by the terminal Iterative Attempt.
    A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
+   `everySession` folds per counter into `compacted.everySession`; `statusChanges` rows are not folded, because the state's `statuses` holds the current set.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
 9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId` and `rest` are written as explicit `null` when empty, so every stored state has the closed key set.
    A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
+    With every-session effects, each Crafting Session's entry also carries one row per every-session effect that ran, so a step's 25 logged entries can add 25 × N rows for N every-session effects to each write.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
     A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
     A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.
+    A version-3 step state likewise reads as version 4 with `statuses: []`, its entries with `everySession: []` and `statusChanges: []`, and a non-null `compacted` with `everySession: []`.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence

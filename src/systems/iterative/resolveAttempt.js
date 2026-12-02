@@ -164,6 +164,7 @@ function whenHolds(when, check, facts) {
  * on a landed attempt, not with an amount reading `@check`, which has no value to read.
  */
 function effectApplies(entry, ctx) {
+  if (entry.target?.kind !== 'counter') return false;
   if (arrayOrEmpty(ctx.step.lockedCounterIds).includes(entry.target.counterId)) return false;
   const amountReadsCheck = analyzeIterativeExpression(entry.amount, 'effect').roots.check;
   if (ctx.check === null && (namesCheckFact(entry.when) || amountReadsCheck)) return false;

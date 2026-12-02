@@ -212,6 +212,10 @@ describe('the Crafting Action editor (issue 3009)', () => {
     iterativeUnknownRecipeValue: (d) => {
       d.costs[0].amount = '@recipe.ghost';
     },
+    // E4 (#3016): a status rule naming no status; its field mark arrives with E4b's status source.
+    iterativeUnknownStatus: (d) => {
+      d.availability.rules = [{ source: 'status', op: 'in', statusIds: ['ghost'] }];
+    },
   };
 
   for (const [code, change] of Object.entries(MATERIAL_CODES)) {
@@ -259,6 +263,8 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeInvalidStartRule',
       'iterativeUnknownPrerequisite',
     ];
+    // E4 (#3016): a status library row, which has no editor until E4b's Statuses section.
+    const e4Codes = ['iterativeStatusNameInvalid'];
     assert.deepEqual(
       new Set([
         ...Object.keys(CODES),
@@ -266,6 +272,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
         ...recipeOrSystem,
         ...difficultyCodes,
         ...e6Codes,
+        ...e4Codes,
       ]),
       new Set(ITERATIVE_READINESS_CODES)
     );

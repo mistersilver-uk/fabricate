@@ -62,6 +62,10 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
     [{ kind: 'system', entityKind: 'recipeValue' }, 'statuses'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
+    // E4 (#3016): statuses list under the shared `statuses` group, every-session effects under Sessions.
+    [{ kind: 'system', entityKind: 'status' }, 'statuses'],
+    [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
+    [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
     [{ kind: 'system', entityKind: 'system' }, 'system'],
     [{ kind: 'system' }, 'system'],
     [{ kind: 'recipe', entityKind: 'recipe' }, 'recipe'],
@@ -227,4 +231,10 @@ test('each material mark reads its lang sentence, its place and its subject (iss
     'This setting cannot be read. Choose it again.',
     'a mark on no material keeps the shared sentence'
   );
+});
+
+test('overviewIssueGroup reads only its own table, so an inherited name is a plain system issue (#3016 QE)', () => {
+  for (const entityKind of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    assert.equal(overviewIssueGroup({ kind: 'system', entityKind }), 'system', entityKind);
+  }
 });

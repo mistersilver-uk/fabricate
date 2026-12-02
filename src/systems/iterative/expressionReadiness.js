@@ -7,6 +7,7 @@
  * resolution never disagree on what parses.
  */
 import { arrayOrEmpty } from '../../utils/scalars.js';
+import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { iterativeEntryFault } from '../normalize/iterativeLibrary.js';
 
 import { effectiveBounds, namesCheckFact } from './attemptLibrary.js';
@@ -31,9 +32,14 @@ export function unknownEntries(code, key, ids, known) {
 }
 
 /** The entries `rules` raise against the ids they may name, each addressed to the id it names. */
-export function ruleEntries(rules, { counterIds, actionIds }) {
+export function ruleEntries(rules, { counterIds, actionIds, statusIds }) {
   return arrayOrEmpty(rules).flatMap((rule) => {
     if (counterRuleFault(rule)) return bareEntries(['iterativeInvalidRule']);
+    if (rule.source === 'status') {
+      return rule.statusIds.some((id) => !statusIds.has(id))
+        ? bareEntries(['iterativeUnknownStatus'])
+        : [];
+    }
     if (rule.source === 'counter' && !counterIds.has(rule.counterId)) {
       return [addressedEntry('iterativeUnknownCounter', 'counterId', rule.counterId)];
     }
@@ -60,15 +66,21 @@ export const idsRead = ({ roots }) => [
 export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
   analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
 
+/** A status effect's amount is a Status Duration, and a blank one lasts until removed. */
+const isStatusEffect = (entry) => entry.target.kind === 'status';
+export const analyzedEffect = (entry) => !isStatusEffect(entry) || entry.amount !== '';
+export const effectAnalysis = (entry) =>
+  analyzeIterativeExpression(entry.amount, isStatusEffect(entry) ? 'duration' : 'effect');
+
 /** An action's cost and effect amounts that parse as entries, each with the profile it is judged under. */
 function amountsOf(action) {
-  const amounts = (kind, entries, profile) =>
-    arrayOrEmpty(entries)
-      .filter((entry) => iterativeEntryFault(kind, entry) === null)
-      .map((entry) => analyzeIterativeExpression(entry.amount, profile));
+  const parsed = (kind, entries) =>
+    arrayOrEmpty(entries).filter((entry) => iterativeEntryFault(kind, entry) === null);
   return [
-    ...amounts('cost', action?.costs, 'cost'),
-    ...amounts('effect', action?.effects, 'effect'),
+    ...parsed('cost', action?.costs).map((entry) =>
+      analyzeIterativeExpression(entry.amount, 'cost')
+    ),
+    ...parsed('effect', action?.effects).filter(analyzedEffect).map(effectAnalysis),
   ];
 }
 
@@ -78,8 +90,30 @@ function readsCheckWithoutOne(action) {
     .filter((entry) => iterativeEntryFault('effect', entry) === null)
     .some(
       (entry) =>
-        namesCheckFact(entry.when) || analyzeIterativeExpression(entry.amount, 'effect').roots.check
+        namesCheckFact(entry.when) || (analyzedEffect(entry) && effectAnalysis(entry).roots.check)
     );
+}
+
+/** The amount analyses of the every-session entries that parse and whose target `known` holds. */
+const everySessionAnalyses = (library, known) =>
+  everySessionEntryFaults(Array.isArray(library?.everySession) ? library.everySession : [])
+    .filter(({ entry, fault }) => fault === null && known.has(entry.target.counterId))
+    .map(({ entry }) => analyzeIterativeExpression(entry.amount, 'everySession'));
+
+/**
+ * The library codes one parsed every-session entry's amount raises: a fault under the
+ * `everySession` profile, an explosion that cannot stop, a root naming no library counter, and one naming no Recipe Value.
+ */
+export function everySessionExpressionCodes(entry, { libraryCounterIds, recipeValueIds }) {
+  const analysis = analyzeIterativeExpression(entry.amount, 'everySession');
+  return [
+    ...(analysis.ok ? [] : ['iterativeInvalidExpression']),
+    ...(analysis.explodeUnbounded ? ['iterativeExplodeUnbounded'] : []),
+    ...(idsRead(analysis).some((id) => !libraryCounterIds.has(id))
+      ? ['iterativeUnknownCounter']
+      : []),
+    ...(readsUnknownValue(analysis, recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
+  ];
 }
 
 /**
@@ -125,7 +159,8 @@ const startFormulasOf = (instances) =>
  * exploding or reads no Recipe Value of `recipeValueIds`, a reserved root naming no Counter
  * Instance, and a bound or target left unset. The last two carry the first offending root as
  * `counterId`. `actions` are the library actions the recipe's steps allow; `formulas` are the
- * start-profile texts judged, the instances' start formulas unless given.
+ * start-profile texts judged, the instances' start formulas unless given. Every-session amounts are
+ * read too when the recipe tracks their target.
  */
 export function recipeExpressionCodes({
   library,
@@ -135,8 +170,12 @@ export function recipeExpressionCodes({
   recipeValueIds,
 }) {
   const starts = formulas.map((formula) => analyzeIterativeExpression(formula, 'start'));
-  const analyses = [...starts, ...arrayOrEmpty(actions).flatMap(amountsOf)];
   const known = new Set(instances.map((instance) => instance?.counterId));
+  const analyses = [
+    ...starts,
+    ...arrayOrEmpty(actions).flatMap(amountsOf),
+    ...everySessionAnalyses(library, known),
+  ];
   const unset = analyses.map((analysis) => firstUnsetRoot(analysis, { instances, library }));
   const unsetId = unset.find((id) => id !== undefined);
   return [

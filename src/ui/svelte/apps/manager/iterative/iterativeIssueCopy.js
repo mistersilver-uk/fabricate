@@ -64,6 +64,9 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
   iterativeStepValueUnused: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStepValueUnused',
   iterativeInvalidStartRule:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidStartRule',
+  iterativeUnknownStatus: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownStatus',
+  iterativeStatusNameInvalid:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStatusNameInvalid',
 });
 
 /** The codes whose sentence names the issue's counter (`{counter}`) or action (`{action}`), by `SystemOverview` lang key. */
@@ -102,6 +105,8 @@ const LIBRARY_ENTITY_GROUPS = Object.freeze({
   action: 'action',
   actionAdjustment: 'statuses',
   recipeValue: 'statuses',
+  status: 'statuses',
+  everySession: 'sessions',
 });
 
 /**

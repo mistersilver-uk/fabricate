@@ -461,6 +461,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeAdjustments.js',
   'src/systems/normalize/iterativeStartRules.js',
+  'src/systems/normalize/everySessionEffects.js',
+  'src/systems/normalize/workpieceStatuses.js',
   'src/ui/presenters/iterative/iterativeMaterials.js',
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
@@ -631,6 +633,8 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeAdjustments.js',
   'src/systems/normalize/iterativeStartRules.js',
+  'src/systems/normalize/everySessionEffects.js',
+  'src/systems/normalize/workpieceStatuses.js',
 ]);
 
 export const CRAFTING_APP_RAW_MODULES = Object.freeze([

@@ -85,6 +85,11 @@ describe('keep-mode round trip of an iterative system', () => {
       'a custom and a tier Action Difficulty'
     );
     assert.equal(authored.recipes[0].iterative.actionDifficulty.length, 1, 'one recipe override');
+    assert.equal(authored.system.statuses.length, 2, 'two statuses');
+    assert.equal(authored.system.everySession.length, 2, 'two every-session effects');
+    const melt = authored.system.actions[1].effects[1];
+    assert.equal(melt.target.kind, 'status', 'a status effect');
+    assert.equal(melt.when.rules[0].source, 'status', 'a status rule');
   });
 
   it('exports, imports and exports again unchanged', async () => {
@@ -156,6 +161,25 @@ describe('copy mode', () => {
     materialOptions(keys.system)[0].match.componentId = 'ember';
     keys.system.componentRules[0].componentId = 'ember';
     assert.deepEqual(keys, iterativeKeys(first));
+  });
+
+  it('keeps every status and every-session id, and the status effect and rule ids', () => {
+    const first = exportCurrent(makeHarness(buildIterativeAuthoringFixture()), FIXTURE_SYSTEM_ID);
+    const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+    const { statuses, everySession, actions } = copy.system.iterative;
+    assert.deepEqual(statuses, first.system.iterative.statuses);
+    assert.deepEqual(everySession, first.system.iterative.everySession);
+    assert.deepEqual(
+      statuses.map((status) => status.id),
+      ['molten', 'brittle']
+    );
+    assert.deepEqual(
+      everySession.map((entry) => entry.id),
+      ['cool', 'flare']
+    );
+    const melt = actions[1].effects[1];
+    assert.deepEqual(melt.target, { kind: 'status', statusId: 'molten' });
+    assert.deepEqual(melt.when.rules, [{ source: 'status', op: 'notIn', statusIds: ['brittle'] }]);
   });
 
   it('keeps the difficulty tier and landing ids, so no difficulty or landing is remapped', () => {

@@ -171,7 +171,9 @@ function unknownCounterId(action, step, library) {
   const known = new Set(arrayOrEmpty(library?.instances).map((entry) => entry.counterId));
   const named = [
     ...arrayOrEmpty(action.costs).map((entry) => entry.counterId),
-    ...arrayOrEmpty(action.effects).map((entry) => entry.target.counterId),
+    ...arrayOrEmpty(action.effects)
+      .filter((entry) => entry.target?.kind === 'counter')
+      .map((entry) => entry.target.counterId),
     ...ruleLists(action, step, library)
       .filter((rule) => rule.source === 'counter')
       .map((rule) => rule.counterId),
