@@ -394,6 +394,51 @@ A landed action is not rolled, so it records a success with no value.
 If an action rolls the check, the check is off and no success tier resolves, the setup is blocked.
 Choose a success tier under **When off, every session lands on** to clear it.
 
+#### Setting an action's difficulty
+
+In the Action editor, the **Check** section of an action that rolls the check shows a difficulty control.
+Its title names the check's unit, such as **DC · this action**, **Target · this action**, **Successes needed · this action** or **Difficulty adjustment · this action**.
+It appears only while the check is on and reads a difficulty.
+
+The pick has three kinds of choice.
+
+- **Default** uses the recipe's Check tier when the recipe has one, and the check's base difficulty otherwise.
+  Its second line reads **A recipe's Check tier, else the base**.
+- A **difficulty tier** uses that tier's value, shown beside its name.
+- **Custom** uses a number you set for this action only.
+  The number is a field that is enabled only on Custom.
+  On any other pick it shows the value that pick resolves to, so choosing Custom starts from the number you were just looking at.
+
+Under the pick, the bands and the outcome ladder show what the check gives at that difficulty.
+Under an adjustment check, an example says what target a character value of 10 gives at the chosen adjustment.
+
+A pick writes either a tier or a custom value, never both.
+Every write keeps the values the check does not read, so a Dormant Override is never cleared.
+When the action holds a custom value for another kind of check, a note names that value and says the check does not read it.
+The value is named and not edited.
+An action whose tier no longer exists keeps a warning, and a multiplier at or below zero is refused.
+
+While the check is off, the section says every session of every action succeeds and links to **Checks**, and it shows no difficulty.
+A fixed check reads no difficulty, so it shows no control.
+An action with **No check** shows none either, and it keeps any difficulty it already holds, which does nothing until the action rolls again.
+
+#### Setting a difficulty for one recipe
+
+The recipe **Overview** has an **Action difficulty** card after its steps.
+It lists the actions this recipe overrides, one row each, with a control to pick a tier or a custom value for that recipe only.
+Under each action's name a line says what the action would use without the override, such as the action's own tier or the recipe's Check tier.
+The card is hidden while the check is off, and when the check is fixed.
+
+**+ Override an action** adds a row for a rolling action that the recipe's steps allow and that has no override yet.
+It is not shown when every such action already has one.
+The new row starts at the difficulty the action would use without the override.
+**Default** on an override row is the check's base difficulty, because the override replaces the action's own pick and the recipe's Check tier.
+The **×** button on a row stops overriding that action.
+
+An override whose action no longer rolls, or is no longer allowed by the recipe's steps, stays on the card with a warning that it does nothing.
+The recipe's **Check tier** is the base for every action that has no difficulty of its own.
+Its picker carries the hint **Actions without their own difficulty roll against this tier.**
+
 #### Which difficulty a roll uses
 
 A roll is measured against the first of these that applies:
