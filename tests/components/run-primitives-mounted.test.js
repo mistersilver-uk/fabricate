@@ -1262,6 +1262,33 @@ describe('run primitives mounted behavior', () => {
     }
   });
 
+  it('draws neither the cancel nor its armed decision for a null cancel, and keeps begin and completion', async () => {
+    const completion = { label: 'Complete', value: 'manual', options: [{ value: 'manual', label: 'By hand' }] };
+    const begin = { enabled: true, label: 'Start step 2' };
+    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel: null, pause: null, primary: null };
+    const actionsOf = (target) => [...target.querySelectorAll('[data-run-action]')].map((control) => control.dataset.runAction);
+    const empty = await runActionHarness.mount(bar);
+    assert.deepEqual(actionsOf(empty), [], 'a resting bar holds nothing');
+    assert.ok(empty.querySelector('[data-run-action-bar]'), 'the bar itself is still drawn');
+    runActionHarness.remount();
+    const kept = await runActionHarness.mount({ ...bar, begin, completion });
+    assert.deepEqual(actionsOf(kept), ['begin'], 'begin stays and no cancel is drawn');
+    assert.ok(kept.querySelector('[data-run-completion]'), 'the completion switch stays');
+    runActionHarness.remount();
+  });
+
+  it('never arms a null cancel, even when the bar is told it is armed', async () => {
+    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel: null, pause: null, primary: null };
+    const target = await runActionHarness.mount({ ...bar, armed: true });
+    assert.ok(target.querySelector('[data-run-action-bar]'), 'the bar is drawn');
+    assert.ok(!target.querySelector('[data-run-cancel-decision], [data-run-cancel-prompt]'), 'no decision');
+    assert.ok(!target.querySelector('[data-run-action^="cancel"]'), 'no cancel control of either kind');
+    runActionHarness.remount();
+    const live = await runActionHarness.mount({ ...bar, cancel: { ariaLabel: 'Cancel', confirmLabel: 'Cancel run', keepLabel: 'Keep it' }, armed: true });
+    assert.ok(live.querySelector('[data-run-cancel-decision]'), 'a cancel that is passed still arms');
+    runActionHarness.remount();
+  });
+
   it('draws every shipped ActionsPanel state as it drew before a null primary or pause', async () => {
     const bar = {
       run: { id: 'run-1' },
