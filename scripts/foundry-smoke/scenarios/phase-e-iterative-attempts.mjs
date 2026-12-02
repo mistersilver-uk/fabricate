@@ -130,11 +130,27 @@ async function seedForge(page, crafterId) {
         { name: ingot.name, type, img: ingot.img, flags: { core: { sourceId: ingot.uuid } } },
         { name: coal.name, type, img: coal.img, flags: { core: { sourceId: coal.uuid } } },
       ]);
+      const probe = { events: [], afterSeed: crafter.items.map((i) => [i.id, i.name]) };
+      globalThis.__coalProbe = probe;
+      for (const hook of ['preDeleteItem', 'deleteItem', 'preUpdateItem', 'updateItem', 'createItem']) {
+        Hooks.on(hook, (item, a, b, c) => {
+          if (item?.parent?.id !== crafterId) return;
+          probe.events.push({
+            hook,
+            id: item.id,
+            name: item.name,
+            coal: item.id === heldCoal.id,
+            args: JSON.stringify([a, b, c]).slice(0, 400),
+            stack: String(new Error().stack).split('\n').slice(2, 14).join(' | '),
+          });
+        });
+      }
       return {
         systemId: system.id,
         recipeId: recipe.id,
         itemIds: [ingot.id, coal.id],
         coalItemId: heldCoal.id,
+        heldIds: crafter.items.map((i) => [i.id, i.name]),
       };
     },
     {
@@ -400,7 +416,18 @@ async function proveMaterialUsed(ctx, player, staged, forge) {
   const { crafterId } = ctx.shared.cleanup;
   const ids = { ...staged, crafterId, coalItemId: forge.coalItemId };
   const before = await readMaterialState(ctx.page, ids);
-  if (!before.coalHeld) throw new Error('the crafter holds no Coal to use up');
+  if (!before.coalHeld) {
+    const probe = await ctx.page.evaluate(
+      ({ crafterId }) => ({
+        ...globalThis.__coalProbe,
+        now: game.actors.get(crafterId)?.items.map((i) => [i.id, i.name]),
+      }),
+      { crafterId }
+    );
+    process.stdout.write(`  COAL PROBE seed=${JSON.stringify(forge.heldIds)}\n`);
+    process.stdout.write(`  COAL PROBE ${JSON.stringify(probe)}\n`);
+    throw new Error('the crafter holds no Coal to use up');
+  }
   const reply = await withinTime(
     takeFrom(player.clientPage, {
       ...staged,
