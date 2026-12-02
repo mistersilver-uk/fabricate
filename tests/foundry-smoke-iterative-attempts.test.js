@@ -1,7 +1,4 @@
-/**
- * The iterative smoke's seed finds the crafter's held Coal by name: Foundry may answer
- * `createEmbeddedDocuments` in any order, and a positional pick hands the run the Ingot instead.
- */
+/** The iterative smoke's seed returns the crafter's held Coal by name, in either reply order. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -64,13 +61,13 @@ test('the world Ingot and Coal are the items handed to cleanup', async () => {
 test('a reply holding no Coal fails naming the count', async () => {
   await assert.rejects(
     seedWith((created) => created.filter((item) => item !== coalOf(created))),
-    /found 0/
+    /expected one held Smoke Iterative Coal, found 0/
   );
 });
 
 test('a reply holding two Coals fails naming the count', async () => {
   await assert.rejects(
     seedWith((created) => [...created, { ...coalOf(created), id: 'second-coal' }]),
-    /found 2/
+    /expected one held Smoke Iterative Coal, found 2/
   );
 });
