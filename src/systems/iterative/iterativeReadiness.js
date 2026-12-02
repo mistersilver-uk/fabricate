@@ -242,13 +242,15 @@ function landingUnknown({ library, check, routed }) {
 }
 
 /** The name of each known component by id, for a row that would otherwise show the raw id. */
-const componentNames = (system, references) =>
-  new Map(
-    arrayOrEmpty(componentCatalogue(system, references?.components)).map((component) => [
+const componentNames = (system, references) => {
+  const given = references?.components; // ratchet-exempt(world-scope): not-a-system
+  return new Map(
+    arrayOrEmpty(componentCatalogue(system, given)).map((component) => [
       component?.id,
       trimString(component?.name),
     ])
   );
+};
 
 function libraryIssues(system, context, references) {
   const { library } = context;
