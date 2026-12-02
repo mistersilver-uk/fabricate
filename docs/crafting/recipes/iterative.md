@@ -361,12 +361,12 @@ A run that has started follows the check in its accepted terms, so switching the
 ## Circumstances
 
 A **Circumstance** is the state one Crafting Session is worked in, such as a steady fire or a flaring one.
-A system lists its circumstances, and a workpiece is always in one of them while circumstances are on.
-A system with no circumstances, or with them switched off, plays exactly as it did before, and its attempts record no circumstance.
+A system lists its circumstances, and while circumstances are on a workpiece is in one of them unless its step allows none.
+A system with no circumstances, or with them switched off, picks no circumstance and adds no bonus, and its attempts record no circumstance.
 Each circumstance has a label and these optional parts.
 
 - A **range** is the inclusive span of Circumstance Roll totals that picks it.
-  Either end can be left open.
+  Either end can be left open, and a circumstance with no range is reached only as a follower.
 - A **check bonus** is a whole number added to the crafting check while the workpiece is in that circumstance.
 - A **follower** is the circumstance that comes next.
   It is taken **always**, or, when it is rolled, only when its own roll lands in its own range.
@@ -382,8 +382,8 @@ After a Crafting Session that does not end the step, Fabricate picks the circums
 1. If the current circumstance has a follower the step allows, it is taken when it is set to always, or when its own roll lands in its range.
 2. Otherwise Fabricate draws the **Circumstance Roll**, which is a dice formula the system sets.
    The first circumstance in the list whose range holds the total is taken when the step allows it.
-3. A total that lands on a circumstance the step does not allow is rolled again, up to 20 times.
-   A total that lands in no range, or 20 rerolls that find nothing allowed, keep the current circumstance.
+3. A total that lands on a circumstance the step does not allow is rolled again, up to 20 rolls in all.
+   A total that lands in no range, or 20 rolls that find nothing allowed, keep the current circumstance.
 
 A free action, a step that is resting, and an attempt that ends its step keep the circumstance and roll nothing.
 The Circumstance Roll and a rolled follower's roll can read counters and the session number, and the `@circumstance.<id>` value described below.
@@ -402,7 +402,7 @@ The Circumstance Roll and a rolled follower's roll can read counters and the ses
 - **`@circumstance.<id>`.** An amount, cost, effect or roll formula can read `@circumstance.<id>`, which is 1 while that circumstance is the current one and 0 otherwise.
   A counter's start formula cannot read it.
 
-Each logged attempt records the circumstance it was worked in, the bonus its check applied, every follower and Circumstance Roll total in the order drawn, and the circumstance in force afterwards.
+Each logged attempt records the circumstance it was worked in, the bonus its check applied, every follower roll and Circumstance Roll total in the order drawn, and the circumstance in force afterwards.
 A workpiece keeps the circumstances it started with, so a later edit to the system changes no workpiece in progress.
 
 ---

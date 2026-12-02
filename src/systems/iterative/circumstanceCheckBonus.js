@@ -8,7 +8,10 @@ import { currentCircumstance } from './circumstanceAdvance.js';
 
 const SOURCE = 'circumstance';
 
-/** The scalar `circumstance` contribution, placed as a Tool bonus is and labelled `Circumstance`. */
+/**
+ * The scalar `circumstance` contribution, placed as a Tool bonus is and labelled `Circumstance`;
+ * none while off or for a bonus of 0.
+ */
 export function circumstanceCheckContributions(library, state) {
   const checkBonus = currentCircumstance(library, state?.circumstanceId)?.checkBonus;
   if (!Number.isSafeInteger(checkBonus) || checkBonus === 0) return [];
