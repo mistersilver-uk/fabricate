@@ -1148,7 +1148,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An effect reads everything, and an Action Adjustment reads no dice.
   Every profile reads `@recipe`.
   A Status Duration (`duration`) reads dice and everything an effect reads, and an Every-session Effect amount (`everySession`) reads dice and every root but `@check`, so a check total never reaches an effect applied between sessions.
-  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target` and `@sessionCount`, and never `@check`, because the roll happens between sessions.
+  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe` and `@sessionCount`, and never `@check`, because the roll happens between sessions.
 - An evaluation returns the value with each dice term's faces, results and value, or one reason: `invalid`, `dice`, `forbidden-root`, `unresolved-path`, `non-finite`, `explode-limit` or `roll-unavailable`.
 - An analysis needs no roll data and no dice.
   It reports the same syntax, profile and limit faults, the reserved roots and ids an expression reads, and whether an explosion could never stop.
@@ -1252,13 +1252,13 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeMultiStepOff`: the recipe has explicit steps while `features.multiStepRecipes` is off.
   - `iterativeUnknownStatus`: a status rule in a step's success or failure rules or a `producedWhen` line names no library status.
   - `iterativeUnknownCounter` and `iterativeExpressionBoundUnset` also judge the amount of each Every-session Effect that parses and whose target the recipe tracks: a reserved root naming no Counter Instance, or a bound or target left unset, raises them as recipe issues.
-  - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off.
+  - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off; a Modifier's While rule raises it on the Modifier (`entityKind: 'actionAdjustment'`).
   - `iterativeStepNoCircumstance`: while circumstances are on, a step after the first has an `only` list naming no listed circumstance.
   - `iterativeInvalidEntry` also fires for a step `circumstances` kept as authored, or whose `mode` is outside its enum.
 - Two recipe-scoped codes are warnings with no `blocks`:
   - `iterativeSuccessLineOnFailureGroup`: an `end: 'success'` line on the `role: 'failure'` group.
   - `iterativeFinalStepProducesNothing`: no final-step group has an `end: 'success'` line.
-  - `iterativeCircumstanceRuleWhileOff`: a step, `producedWhen` or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule.
+  - `iterativeCircumstanceRuleWhileOff`: a step, `producedWhen`, Modifier While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Modifier for a While rule.
 - Each recipe-scoped issue carries `stepId` and `stepIndex`: the id and zero-based position in `recipe.steps` of the explicit step whose configuration or result groups raise it.
   Both are `null` on a recipe with no explicit steps and on a recipe-wide issue.
   - The step-scoped codes are `iterativeNoSuccessRule`, `iterativeSuccessLineOnFailureGroup`, and a step's `iterativeInvalidEntry`, `iterativeUnknownAction`, `iterativeNoAllowedActions`, `iterativeUnknownCounter`, `iterativeInvalidRule`, `iterativeUnknownCircumstance` (from a step list or rule), `iterativeStepNoCircumstance` and `iterativeCircumstanceRuleWhileOff`.
@@ -1299,7 +1299,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
     - `iterativeCircumstancesEmpty`: the list is empty, raised alone.
     - `iterativeCircumstanceStartMissing`: `startId` names no listed circumstance.
     - `iterativeCircumstanceUnnamed`: a blank label; `iterativeCircumstanceNameRepeated`: a later label equal to an earlier one, case-insensitively.
-    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile or explodes a die it can never leave.
+    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a Recipe Value the library lacks.
     - `iterativeCircumstanceRangeInverted`: a range, or a rolled follower's range, whose `min` is above its `max`; `iterativeCircumstanceRangesOverlap`: a later range sharing a total with an earlier one.
     - `iterativeCircumstanceFollowerMissing`: a `next` names no listed circumstance.
     - Warnings: `iterativeCircumstanceRollGaps` when an exact `NdF ± k` roll can total a whole number no range holds; `iterativeCircumstanceUnreachable` for a range that holds no whole total of an exact roll; and `iterativeCircumstanceNeverChanges` when no circumstance has a range or a follower.

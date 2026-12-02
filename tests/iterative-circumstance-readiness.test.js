@@ -102,7 +102,7 @@ function issuesAfter(edit = () => {}) {
     iterative: normalizeIterativeLibrary(library),
   };
   const recipes = [new Recipe(recipe)];
-  return { issues: evaluateIterativeReadiness(system, recipes), recipe: recipes[0] };
+  return { issues: evaluateIterativeReadiness(system, recipes), recipe: recipes[0], system };
 }
 
 const tagsAfter = (edit = () => {}) => issuesAfter(edit).issues.map(tag);
@@ -487,5 +487,62 @@ describe('iterativeStartBlockers and the circumstances', () => {
       library.actions[0].availability.rules = [{ ...GOOD_ONLY, circumstanceIds: ['fair'] }];
     };
     assert.deepEqual(blockers(unknown), ['iterativeUnknownCircumstance@action:stoke']);
+  });
+});
+
+describe('a circumstance rule inside a Modifier’s While (E5 × E6, issue 3017)', () => {
+  const modifier = (rule) => ({
+    id: 'steady',
+    name: 'Steady',
+    op: 'add',
+    target: 'increase',
+    counterId: 'heat',
+    from: { kind: 'action', actionId: 'stoke' },
+    amount: '1',
+    when: { combine: 'all', rules: [rule] },
+  });
+  const withModifier = (rule) => (world) => {
+    world.library.actionAdjustments = [modifier(rule)];
+  };
+
+  it('raises nothing for a circumstance the list holds', () => {
+    assert.deepEqual(tagsAfter(withModifier(GOOD_ONLY)), []);
+  });
+
+  it('raises the unknown-circumstance code on the Modifier, and refuses its recipes’ starts', () => {
+    const unknown = withModifier({ ...GOOD_ONLY, circumstanceIds: ['fair'] });
+    assert.deepEqual(tagsAfter(unknown), ['iterativeUnknownCircumstance@actionAdjustment:steady']);
+    const { issues, recipe, system } = issuesAfter(unknown);
+    assert.deepEqual(iterativeStartBlockers(issues, recipe, system).map(tag), [
+      'iterativeUnknownCircumstance@actionAdjustment:steady',
+    ]);
+  });
+
+  it('warns, and refuses nothing, for a rule read while circumstances are off', () => {
+    const off = (world) => {
+      withoutReferences(world);
+      world.library.circumstances.enabled = false;
+      withModifier(GOOD_ONLY)(world);
+    };
+    assert.deepEqual(tagsAfter(off), ['iterativeCircumstanceRuleWhileOff@actionAdjustment:steady']);
+    const { issues, recipe, system } = issuesAfter(off);
+    assert.deepEqual(iterativeStartBlockers(issues, recipe, system), []);
+  });
+});
+
+describe('a circumstance roll that reads a Recipe Value (E5 × E6, issue 3017)', () => {
+  const rollWith = (formula) => (world) => {
+    block(world.library).roll = formula;
+  };
+
+  it('reads a known Recipe Value, and flags an unknown one as an invalid roll', () => {
+    const known = (world) => {
+      world.library.recipeValues = [{ id: 'temper', label: 'Temper', defaultValue: 1 }];
+      rollWith('1d100 + @recipe.temper')(world);
+    };
+    assert.deepEqual(tagsAfter(known), []);
+    assert.deepEqual(tagsAfter(rollWith('1d100 + @recipe.temper')), [
+      'iterativeCircumstanceRollInvalid@circumstance:null',
+    ]);
   });
 });
