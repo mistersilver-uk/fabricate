@@ -6,15 +6,20 @@
  * (`recipes-and-steps § A begun run keeps its accepted terms, req 7`).
  */
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
 import { AwardChoiceSettler } from '../src/systems/awardChoiceSettle.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { resolveRunRecipe } from '../src/systems/runTerms.js';
 
+import { CHOOSE, pickGroup } from './helpers/choiceGroupWorld.js';
 import { rewardableCrafter } from './helpers/companionRewardWorld.js';
-import { iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import {
+  COOLING,
+  COOLING_READY_AT,
+  iterativeCommandWorld,
+} from './helpers/iterativeCommandWorld.js';
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
 
 const FORGED = 'forged-system';
@@ -154,6 +159,34 @@ test('B3: a forged terms system id cannot teach a recipe of another crafting sys
   assert.equal(record.steps[1].preparedConsumption ?? null, null);
 });
 
+test('B3 control: a knowledge reward teaches when the live system matches the taught recipe', async () => {
+  const { executed, record } = await runWithForgedSystem({
+    stageCount: 2,
+    prepare: () => {},
+    forge: false,
+    tamper: ({ actor, engine, recipe }) => {
+      forgeKnowledgeRow(actor);
+      const taught = { id: 'taught', name: 'Taught', craftingSystemId: recipe.craftingSystemId };
+      engine.recipeManager.getRecipe = (id) => (id === 'taught' ? taught : recipe);
+      const visibility = game.fabricate.getRecipeVisibilityService();
+      game.fabricate.getRecipeVisibilityService = () => ({
+        ...visibility,
+        isLearnedKnowledgeObservable: () => true,
+      });
+    },
+    around: async ({ execute, begin }) => {
+      await execute('first');
+      return begin().catch((error) => ({ success: false, error }));
+    },
+  });
+  assert.notEqual(
+    executed.error?.message ?? '',
+    'Knowledge reward recipe "taught" is not in this crafting system'
+  );
+  assert.equal(executed.success, true, String(executed.error?.message ?? executed.message));
+  assert.ok(record.steps[1].preparedConsumption, 'the second stage began');
+});
+
 /** Give each item the crafter's `createEmbeddedDocuments` creates a recorder for its effects. */
 function recordEffects(actor) {
   const effects = [];
@@ -191,10 +224,11 @@ function effectRun({ liveTransfers }) {
       forged.features.effectTransfer = true;
       effects.length = 0;
     },
-  }).then((outcome) => {
-    Object.assign(globalThis, { fromUuid: previous });
-    return { ...outcome, effects: effects.map((effect) => effect.name) };
-  });
+  })
+    .then((outcome) => ({ ...outcome, effects: effects.map((effect) => effect.name) }))
+    .finally(() => {
+      Object.assign(globalThis, { fromUuid: previous });
+    });
 }
 
 test('B1 control: effects transfer when the live system has effect transfer on', async () => {
@@ -288,12 +322,20 @@ test('an iterative take spends the live system supply, not the one its forged ru
   assert.equal(world.supply().available, 2, 'the live system supply paid for the session');
 });
 
+/** The `game` global `refundEngine` replaced, put back after each test. */
+let savedGame = null;
+afterEach(() => {
+  if (savedGame) Object.assign(globalThis, { game: savedGame.value });
+  savedGame = null;
+});
+
 /** An engine whose live recipe `dye` is in `live` (refund off) and whose forged system refunds. */
 function refundEngine({ keepLive = true } = {}) {
   const systems = {
     live: { id: 'live', features: { refundOnPlayerCancel: false } },
     [FORGED]: { id: FORGED, features: { refundOnPlayerCancel: true } },
   };
+  savedGame = { value: globalThis.game };
   Object.assign(globalThis, {
     game: { fabricate: { getCraftingSystemManager: () => ({ getSystem: (id) => systems[id] }) } },
   });
@@ -323,4 +365,94 @@ test('an award choice resolves its recipe from the live recipe, whatever system 
     FORGED,
     'a deleted recipe keeps the system the run began under'
   );
+});
+
+const choiceCoin = { id: 'coin', kind: 'currency', unit: 'gp', quantity: 3 };
+
+/**
+ * A stage that credits a plain coin and offers a pick of coins, whose accepted terms name a system
+ * with currency `forgedCurrency` while the live system's is `liveCurrency`; the plain coin is
+ * awarded by the stage and the pick settled after it.
+ */
+function settledChoice({ forge, forgedCurrency }) {
+  const pick = pickGroup({ alternatives: [choiceCoin, { ...choiceCoin, id: 'coin2' }] });
+  return runWithForgedSystem({
+    forge,
+    prepare: ({ steps }) => {
+      withReward(steps, { ...choiceCoin, id: 'plain' });
+      withReward(steps, pick);
+    },
+    tamper: ({ forged }) => {
+      forged.requirements.currency.enabled = forgedCurrency;
+    },
+    around: async ({ execute, engine, actor, runId, manager }) => {
+      const executed = await execute();
+      const settled = await engine
+        .settleAwardChoice({
+          actor,
+          runId,
+          expectedRevision: manager().getRun(actor, runId).runRevision,
+          requestId: 'choose',
+          executionGrant: CHOOSE,
+          choiceId: 'pick',
+          picks: ['coin'],
+        })
+        .catch((error) => ({ success: false, error }));
+      return { executed, settled };
+    },
+  });
+}
+
+test('B2 award choice control: a stage and its pending choice credit under the live system', async () => {
+  const { executed, gold } = await settledChoice({ forge: false, forgedCurrency: true });
+  assert.equal(executed.settled.success, true, executed.settled.message);
+  assert.equal(gold, 7, 'the plain coin and the picked coin both landed');
+});
+
+test('B2 award choice: a forged terms system with currency off cannot block the live system', async () => {
+  const { executed, gold } = await settledChoice({ forge: true, forgedCurrency: false });
+  assert.equal(executed.executed.success, true, JSON.stringify(executed.executed));
+  assert.equal(executed.settled.success, true, executed.settled.message);
+  assert.equal(gold, 7, 'the pending choice settled under the live system gate');
+});
+
+/** A resting iterative run whose coin award is gated by the live currency toggle, terms forged. */
+async function restSettled({ liveCurrency }) {
+  const world = iterativeCommandWorld({ steps: 1, rest: COOLING, currency: true });
+  for (const step of world.recipe.getExecutionSteps()) {
+    for (const [index, group] of step.resultGroups.entries()) {
+      const id = `rest-coin-${step.id}-${index}`;
+      group.results.push(new group.results[0].constructor({ ...choiceCoin, id }));
+    }
+  }
+  const started = await world.start();
+  assert.equal(started.success, true, JSON.stringify(started));
+  world.system.requirements = { ...world.system.requirements, currency: { enabled: liveCurrency } };
+  assert.equal((await world.take('blast')).success, true);
+  const finished = await world.take('stoke');
+  assert.equal(finished.iterative?.stepEnd?.kind, 'success', JSON.stringify(finished));
+  const live = world.system;
+  const forged = structuredClone(live);
+  forged.id = FORGED;
+  forged.requirements.currency = { enabled: true };
+  world.systems.getSystem = (id) => ({ [live.id]: live, [FORGED]: forged })[id] ?? null;
+  forgeTermsSystem(world.actor, FORGED);
+  world.manager.invalidateCache(world.actor.id);
+  world.setWorldTime(COOLING_READY_AT);
+  const before = world.actor._source.system.currency.gp;
+  const reply = await world.settle();
+  return { world, reply, credited: world.actor._source.system.currency.gp - before };
+}
+
+test('a rest settled by world time credits when the live system has currency on', async () => {
+  const { reply, credited } = await restSettled({ liveCurrency: true });
+  assert.equal(reply.success, true, JSON.stringify(reply));
+  assert.equal(credited, 3);
+});
+
+test('a rest settled by world time awards under the live system, not the forged terms id', async () => {
+  const { reply, credited } = await restSettled({ liveCurrency: false });
+  assert.equal(reply.recoveryRequired, true, JSON.stringify(reply));
+  assert.match(reply.message, /award-rewards" requires recovery/);
+  assert.equal(credited, 0, 'no credit landed');
 });
