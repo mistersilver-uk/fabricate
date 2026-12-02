@@ -346,3 +346,43 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
     assert.ok(!target.querySelector('[data-tier-successes]'));
   });
 });
+
+describe('an iterative check’s own tier copy (issue 3087)', () => {
+  const COPY = {
+    title: 'Action difficulty tiers',
+    lead: 'An action picks one of these.',
+    emptyText: 'No difficulty tiers yet.',
+  };
+
+  it('draws the caller’s title, lead and usage, the usage before the unit and titled whole', async () => {
+    const target = await harness.mount({
+      tiers: TIERS,
+      ...COPY,
+      usage: (tier) => `Used by ${tier.name}`,
+    });
+    assert.equal(target.querySelector('h3').textContent.trim(), COPY.title);
+    assert.equal(target.querySelector('[role="list"], ul')?.getAttribute('aria-label'), COPY.title);
+    assert.equal(
+      target.querySelector('.manager-checks-card-description').textContent.trim(),
+      COPY.lead
+    );
+    const row = target.querySelector('[data-tier-row="t-mid"]');
+    const usage = row.querySelector('[data-tier-usage]');
+    assert.equal(usage.textContent.trim(), 'Used by Journeyman work');
+    assert.equal(usage.getAttribute('title'), 'Used by Journeyman work');
+    assert.ok(
+      usage.compareDocumentPosition(row.querySelector('.manager-checks-tier-unit')) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      'the usage sits before the unit, as the prototype draws it'
+    );
+  });
+
+  it('draws the caller’s empty text, and no usage or copy of its own without them', async () => {
+    const empty = await harness.mount({ tiers: [], ...COPY });
+    assert.equal(empty.querySelector('[data-tiers-empty]').textContent.trim(), COPY.emptyText);
+    harness.remount();
+    const plain = await harness.mount({ tiers: TIERS });
+    assert.equal(plain.querySelector('h3').textContent.trim(), 'Recipe difficulty tiers');
+    assert.ok(!plain.querySelector('[data-tier-usage]'), 'a routed check draws no usage');
+  });
+});

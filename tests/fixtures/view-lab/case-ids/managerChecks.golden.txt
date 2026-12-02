@@ -145,3 +145,14 @@ manager-checks-crafting-advantage-count
 manager-checks-crafting-advantage-count-off
 manager-checks-validation-advantage
 manager-checks-validation-advantage-reference
+manager-checks-iterative-roll
+manager-checks-iterative-no-tiers
+manager-checks-iterative-callout
+manager-checks-iterative-outcomes
+manager-checks-iterative-sections
+manager-checks-iterative-landing-on
+manager-checks-iterative-off
+manager-checks-iterative-landing-open
+manager-checks-iterative-landing-unknown
+manager-checks-iterative-preview-against
+manager-checks-iterative-test-roll

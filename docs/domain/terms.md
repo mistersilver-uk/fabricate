@@ -687,7 +687,13 @@ In the GM recipe editor an iterative recipe's status is one of "Needs iterative 
 "Ready" means `iterativeStartRefusal` is `null`, and it is withheld while a structural gap still blocks enabling, when the editor header draws the row's own "Incomplete" or "Can't enable" pill instead.
 A library issue counts as blocking in that status and on the recipe's Validation tab, because it refuses the recipe's start, but it carries no `blocks`, so it never blocks enabling the recipe, and activation enforces only a recipe-scoped `blocks: 'enable'` issue.
 The recipe editor offers a Preview tab before Validation that runs the staged draft as a dry run for one character, saving, posting and changing nothing, and the Recipes page lede says that every recipe in the system resolves as Iterative.
-For an iterative system the Crafting rail adds Counters and Actions entries after Recipes, and Checks › Crafting shows the **Routed by Check** editor with a callout that one check serves the whole system and each Crafting Action either rolls it or does not.
+For an iterative system the Crafting rail adds Counters and Actions entries after Recipes.
+Checks › Crafting shows the routed check editor with an Iterative callout reading Check · Optional, Outcomes · {n} tiers and Difficulty · Per action.
+The callout says that actions that roll the check roll it once per session, and that the outcome decides which of their effects apply.
+Its tiers card is "Action difficulty tiers", and each tier names the actions, recipe overrides and recipe Check tiers that use it, or "Not used yet" only when nothing does.
+Its sections are The roll, Outcomes, Triggers and Modifiers, and it draws no On failure section, because those policies are inert for an iterative check.
+The rail's switch stages and saves the library's iterative check with Save checks, and beneath it "When off, every session lands on" stages the **Landing Outcome**, disabled while the check is on.
+While the check is off the shared off pane replaces the editor, says every session succeeds and keeps the difficulty and outcome tiers.
 The system's iterative issues are grouped under Counters and Actions in the Systems › Validation tab, and none of them blocks the system.
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
 A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
@@ -753,6 +759,33 @@ Deleting an action is WARNED, not BLOCKED, and follows the Counter delete rule: 
 Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFECT_OPS`, `normalizeEffectWhen`, `iterativeEntryFault` and `actionEntryFaults` (`src/systems/normalize/iterativeLibrary.js`), `Step.iterative.actions` (`src/models/iterativeStepConfig.js`), `createIterativeActionDraft` (`src/ui/svelte/apps/manager/iterative/iterativeActionDraft.svelte.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
+
+## Landing Outcome
+
+The Landing Outcome is the success Outcome Tier an iterative step's rolling Crafting Action lands on while the system's iterative check is switched off.
+It is `iterative.check.landingOutcomeId`, and when that is unset it is the least demanding success tier of the routed check.
+An id naming no success tier, or a check with no success tier, resolves no Landing Outcome, and readiness then raises the blocking `iterativeCheckLandingUnknown` while an action rolls.
+A landed action is not rolled: it records `success: true` with no value, and an action with no check is unchanged.
+The check in the run's accepted terms decides whether a take lands, so switching the check afterwards does not change a started run.
+On Checks › Crafting the Landing Outcome is chosen under "When off, every session lands on", and the choice is staged and saved with the switch.
+
+Canonical mapping: `iterative.check.landingOutcomeId`; `iterativeLandingUnknown` (`src/systems/iterative/checkLanding.js`); `CheckLandingField` (`src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md
+
+## Action Difficulty
+
+An Action Difficulty is what a rolling Crafting Action's check is measured against.
+It is the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
+A difficulty tier is one of the routed check's tiers, shown on Checks › Crafting as an "Action difficulty tier" with a "Used by" line.
+A custom value is read from the one field the check's evaluation reads, and a value held for another field is a **Dormant Override**.
+The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
+A `fixed`-type routed check reads no difficulty.
+Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.
+
+Canonical mapping: `craftingCheck.routed.tiers`; the action's `difficulty`; `Recipe.iterative.actionDifficulty[]`; `src/systems/iterative/actionDifficulty.js`; the described tier `iterative-action-difficulty`
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md
 
 ## Action Material
 

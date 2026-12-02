@@ -35,6 +35,12 @@
     // two true sentences; one sentence would be wrong on one of the two screens.
     anchorsBands = false,
     evaluation = null,
+    // An iterative check's own copy: the card's title, lead and empty text, and
+    // `usage(tier)`, the sentence naming what uses each tier.
+    title = '',
+    lead = '',
+    emptyText = '',
+    usage = null,
     onChange = () => {},
   } = $props();
 
@@ -71,7 +77,7 @@
 
   // Named once: the card's heading and the list's own `aria-label` are the same sentence.
   const tiersTitle = $derived(
-    text('FABRICATE.Admin.Manager.Checks.Crafting.TiersTitle', 'Recipe difficulty tiers')
+    title || text('FABRICATE.Admin.Manager.Checks.Crafting.TiersTitle', 'Recipe difficulty tiers')
   );
 
   // A counting tier also starts at the check's own successes needed; a summing one adds none, so a
@@ -104,6 +110,7 @@
   }
 
   const tiersLead = $derived.by(() => {
+    if (lead) return lead;
     if (count) {
       return text(
         'FABRICATE.Admin.Manager.Checks.Count.Tiers.Lead',
@@ -154,15 +161,16 @@
 <div class="manager-checks-card-body is-stack">
   {#if list.length === 0}
     <p class="manager-muted" data-tiers-empty>
-      {count
-        ? text(
-            'FABRICATE.Admin.Manager.Checks.Crafting.NoTiersCount',
-            'No tiers yet. Add named tiers a recipe can select to set how many successes it needs.'
-          )
-        : text(
-            'FABRICATE.Admin.Manager.Checks.Crafting.NoTiers',
-            'No tiers yet. Add named tiers a recipe can select to override the DC.'
-          )}
+      {emptyText ||
+        (count
+          ? text(
+              'FABRICATE.Admin.Manager.Checks.Crafting.NoTiersCount',
+              'No tiers yet. Add named tiers a recipe can select to set how many successes it needs.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Checks.Crafting.NoTiers',
+              'No tiers yet. Add named tiers a recipe can select to override the DC.'
+            ))}
     </p>
     <!-- The adder follows the empty message (issue 1512): with no tiers there is no list for it to
          be a footer of, and an empty state that says "add one" with nothing to press is a dead end. -->
@@ -206,6 +214,10 @@
                   'Set an adjustment'
                 )}
           </span>
+        {/if}
+        {#if usage}
+          {@const used = usage(tier)}
+          <span class="manager-checks-tier-usage" data-tier-usage title={used}>{used}</span>
         {/if}
         <!-- The number is labelled in the row rather than in a column header, so the row stays
              self-describing with no header row above it. `aria-hidden`, because the stepper already
@@ -286,6 +298,29 @@
   /* The prototype's recipe tier stepper width, on the row's 28px rung. */
   .manager-checks-tier-stepper.is-recipe {
     width: 90px;
+  }
+
+  /* The prototype's usage sentence takes the row's slack and truncates, its `title` whole, and the
+     name beside it keeps the prototype's 220px basis rather than growing over it: scoped under
+     `.fabricate-manager`, one class above the stylesheet's base rule, so it wins on specificity
+     rather than on load order. Its ink is `--fab-text-muted`, the design system's floor for small
+     text a reader needs, where the prototype's subtle ink fails contrast. */
+  :global(
+    .fabricate-manager
+      .manager-checks-tier-row
+      input.manager-checks-tier-name:has(~ .manager-checks-tier-usage)
+  ) {
+    flex: 0 1 220px;
+  }
+
+  .manager-checks-tier-usage {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fab-text-muted);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .manager-checks-tier-missing {

@@ -6,6 +6,7 @@
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { LAB_CHECK_STATES } from './labIterativeCheck.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
@@ -187,6 +188,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   ...Object.fromEntries(
     Object.entries(LAB_SESSIONS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
+  // Issue 3087: the iterative check's switch, tiers and overrides (see labIterativeCheck.js).
+  ...Object.fromEntries(Object.entries(LAB_CHECK_STATES).map(([id, state]) => [id, state.library])),
   // Enough actions that the ten-row page breaks, so page two and the page size are reachable.
   paged: (library) => ({
     ...library,
@@ -259,7 +262,9 @@ export function seedIterativeState(content, stateId) {
       consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: false },
       failureResultPolicy: 'perRecord',
       routed: structuredClone(
-        ROUTED_CHECKS[stateId] ?? (isWorkpieceState(stateId) ? WORKPIECE_CHECK : ROUTED_HIT)
+        ROUTED_CHECKS[stateId] ??
+          LAB_CHECK_STATES[stateId]?.routed ??
+          (isWorkpieceState(stateId) ? WORKPIECE_CHECK : ROUTED_HIT)
       ),
     },
     features: { recipeCategories: true, itemTags: true, gathering: false },
@@ -278,6 +283,7 @@ export function seedIterativeState(content, stateId) {
     LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
   } else if (!RECIPELESS_STATES.has(stateId)) {
     content.recipes.push(...structuredClone(IRONWORKS_RECIPES));
+    LAB_CHECK_STATES[stateId]?.recipes?.(content);
   }
 }
 

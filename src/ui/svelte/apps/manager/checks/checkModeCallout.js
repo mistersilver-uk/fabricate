@@ -17,12 +17,14 @@ const FACT_ICONS = Object.freeze({
   check: 'fas fa-dice-d20',
   outcomes: 'fas fa-code-branch',
   results: 'fas fa-box-open',
+  difficulty: 'fas fa-gauge-high',
 });
 
 const FACT_LABELS = Object.freeze({
-  check: ['Check', 'Check'],
-  outcomes: ['Outcomes', 'Outcomes'],
-  results: ['Results', 'Results'],
+  check: ['FactCheck', 'Check'],
+  outcomes: ['FactOutcomes', 'Outcomes'],
+  results: ['FactResults', 'Results'],
+  difficulty: ['FactDifficulty', 'Difficulty'],
 });
 
 /** Resolve a `[key, fallback]` pair to its localization key under the mode namespace. */
@@ -34,7 +36,7 @@ function fact(id, value) {
   return {
     id,
     icon: FACT_ICONS[id],
-    label: copy([`Fact${FACT_LABELS[id][0]}`, FACT_LABELS[id][1]]),
+    label: copy(FACT_LABELS[id]),
     value: copy(value),
   };
 }
@@ -43,7 +45,7 @@ function fact(id, value) {
 const REQUIRED = ['StateRequired', 'Required'];
 const OPTIONAL = ['StateOptional', 'Optional'];
 const FIXED_D100 = ['StateFixedD100', 'Fixed d100'];
-// Iterative: the routed slot has no off state, yet a Crafting Action may roll no check.
+// Iterative: each Crafting Action rolls at its own difficulty.
 const PER_ACTION = ['StatePerAction', 'Per action'];
 
 /**
@@ -143,13 +145,14 @@ const BASE_MODES = {
     facts: ['check:required', 'outcomes:ordered', 'results:spent'],
   },
   'crafting:iterative': {
-    icon: 'fas fa-dice-d20',
+    icon: 'fas fa-arrows-rotate',
     title: ['Iterative', 'Iterative'],
     body: [
       'IterativeBody',
-      'One check for the whole system. Each action either rolls it or doesn’t.',
+      'Actions that roll the check roll it once per session. The outcome decides which of their ' +
+        'effects apply.',
     ],
-    facts: ['check:perAction', 'outcomes:tiers', 'results:counters'],
+    facts: ['check:optional', 'outcomes:tiers', 'difficulty:perAction'],
   },
   'gathering:d100': {
     icon: 'fas fa-percent',
@@ -187,7 +190,6 @@ const FACT_VALUES = Object.freeze({
   'check:required': REQUIRED,
   'check:optional': OPTIONAL,
   'check:fixedD100': FIXED_D100,
-  'check:perAction': PER_ACTION,
   'outcomes:tier': ['OutcomesTier', '{count} tier'],
   'outcomes:tiers': ['OutcomesTiers', '{count} tiers'],
   'outcomes:passFail': ['OutcomesPassFail', 'Pass or fail'],
@@ -199,7 +201,7 @@ const FACT_VALUES = Object.freeze({
   'results:spent': ['ResultsSpent', 'Spent down the list'],
   'results:successFailure': ['ResultsSuccessFailure', 'Success or failure set'],
   'results:perDrop': ['ResultsPerDrop', 'Rolled per drop'],
-  'results:counters': ['ResultsCounters', 'Moves counters'],
+  'difficulty:perAction': PER_ACTION,
 });
 
 /** Every key this module can describe, for the exhaustiveness gate. */

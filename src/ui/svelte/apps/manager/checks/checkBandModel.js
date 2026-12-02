@@ -48,6 +48,24 @@ export function bandToneFor(position, count) {
   return BAND_TONES[Math.round((position * (BAND_TONES.length - 1)) / (count - 1))];
 }
 
+// THE RAMP IS BOUNDED BY THE BAND NAME'S CONTRAST, and is mixed into an OPAQUE base for that
+// reason: each band carries its tier's NAME as normal-size text, so WCAG AA wants 4.5:1, and
+// a TRANSLUCENT surface token makes the mix percentage double as an opacity, dropping the
+// ink to 1.74:1. Each tone brings its OWN ink rather than one `--fab-text`, which is what
+// buys the headroom: measured across five tones, seven palettes and every band count the
+// floor is 7.12:1 — see the AA gate in tests/components/manager-layout.test.js.
+const BAND_TONE_MIX = 26;
+const BAND_TONE_BASE = 'var(--fab-bg-0)';
+
+/** One band's paint at `tone`: its fill, its own tone-text ink and its full-strength swatch. */
+export function paintBandTone(tone) {
+  return {
+    color: `color-mix(in oklab, var(--fab-${tone}) ${BAND_TONE_MIX}%, ${BAND_TONE_BASE})`,
+    ink: `var(--fab-${tone}-text)`,
+    swatch: `var(--fab-${tone})`,
+  };
+}
+
 /**
  * An odds row's tone: its ramp position bounded by its outcome (`ui-system-studio` odds bars); a
  * row with no boolean `success` keeps the plain ramp.

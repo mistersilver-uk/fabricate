@@ -42,9 +42,13 @@
     dcMode = 'static',
     showDcSource = false,
     recordNoun = 'recipe',
+    // Whose tiers the descriptions name: a recipe's, or an action's on the iterative screen.
+    tierOwner = 'recipe',
     evaluation = null,
     character = null,
     countTiers = null,
+    // A caller's own lead, which replaces the evaluation's.
+    description = '',
     onChange = () => {},
   } = $props();
 
@@ -62,6 +66,8 @@
   function sentence(key, fallback) {
     return interpolate(text(key, fallback), { record: recordNoun });
   }
+
+  const owner = (key, fallback) => interpolate(text(key, fallback), { owner: tierOwner });
 
   const comparison = $derived(thresholdMode === 'exceed' ? 'exceed' : 'meet');
   const resolvedDcMode = $derived(dcMode === 'dynamic' ? 'dynamic' : 'static');
@@ -94,7 +100,7 @@
       labelKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixed',
       fallback: 'Fixed difficulty',
       descKey: 'FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixedDesc',
-      descFallback: 'The same number for every character, set here and per recipe tier.',
+      descFallback: 'The same number for every character, set here and per {owner} tier.',
     },
     {
       value: 'attribute',
@@ -172,15 +178,15 @@
 
   function staticDescription() {
     if (count) {
-      return text(
+      return owner(
         'FABRICATE.Admin.Manager.Checks.Count.Difficulty.StaticDesc',
-        'Successes needed, set here and per recipe tier. The intended route for counting checks.'
+        'Successes needed, set here and per {owner} tier. The intended route for counting checks.'
       );
     }
     return attribute
-      ? text(
+      ? owner(
           'FABRICATE.Admin.Manager.Checks.Evaluation.AdjustmentStaticDesc',
-          'A base adjustment here, with one per recipe tier.'
+          'A base adjustment here, with one per {owner} tier.'
         )
       : sentence(
           'FABRICATE.Admin.Manager.Checks.Crafting.DcStaticDesc',
@@ -278,7 +284,7 @@
         {text('FABRICATE.Admin.Manager.Checks.Crafting.DifficultyTitle', 'Difficulty')}
       </h3>
       <p class="manager-checks-card-description">
-        {lead}
+        {description || lead}
       </p>
     </div>
   </div>
@@ -290,7 +296,10 @@
           'What the roll is measured against'
         )}
         legendVisible
-        options={localizeOptions(SOURCE_OPTIONS)}
+        options={localizeOptions(SOURCE_OPTIONS).map((option) => ({
+          ...option,
+          description: interpolate(option.description, { owner: tierOwner }),
+        }))}
         value={normalized.target.source}
         groupName="check-target-source"
         columns={2}

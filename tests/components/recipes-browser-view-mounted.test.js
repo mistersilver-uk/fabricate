@@ -83,6 +83,7 @@ const RECIPE_RAW_MODULES = [
   'src/systems/iterative/workpieceStatusReadiness.js',
   'src/systems/iterative/workpieceStatusPhase.js',
   'src/systems/iterative/circumstanceReadiness.js',
+  'src/systems/iterative/iterativeReadinessMessages.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/normalize/iterativeCheck.js',

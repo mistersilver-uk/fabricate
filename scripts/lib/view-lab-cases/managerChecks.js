@@ -406,6 +406,22 @@ const rolledCase = ({
     ...rest,
   });
 
+const ITERATIVE_LANDING = '[data-iterative-check-landing]';
+/** One Checks › Crafting frame of the iterative Ironworks in check `state` (issue 3087). */
+const iterativeChecksCase = ({ id, label, state, steps = [], ...rest }) =>
+  managerCase({
+    id,
+    label: `Manager — Checks crafting, iterative, ${label}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    query: { system: 'lab-ironworks', iterative: state },
+    steps: [...PARITY_NAV, ...steps],
+    expectView: 'checks-crafting',
+    kinds: ['manager', 'checks', 'iterative'],
+    sourceMatches: PARITY_SOURCES,
+    ...rest,
+  });
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-checks-gathering',
@@ -2865,5 +2881,87 @@ export const CASES = Object.freeze([
       ':has-text("advantage still applies only to 1d20")',
     kinds: ['manager', 'checks'],
     sourceMatches: ADVANTAGE_VALIDATION_SOURCES,
+  }),
+  // Issue 3087: Checks › Crafting for an iterative system, on Ironworks in each check state.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-roll',
+    label: 'difficulty tiers with their usage',
+    state: 'checkTiered',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tier-row] [data-tier-usage]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-no-tiers',
+    label: 'no difficulty tiers',
+    state: 'checkNoTiers',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tiers-empty]',
+    expectCenterHit: '[data-routed-tiers] [data-add-tier]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-callout',
+    label: 'the mode callout',
+    state: 'checkTiered',
+    expectSelector: '[data-checks-mode-fact="difficulty"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-outcomes',
+    label: 'outcomes',
+    state: 'checkTiered',
+    steps: [{ selector: '#checks-section-outcomes' }],
+    expectSelector: '[data-checks-pane-head="outcomes"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-sections',
+    label: 'sections without On failure',
+    state: 'checkTiered',
+    // Positive and post-change only: Modifiers is the fourth and LAST section once On failure goes.
+    expectSelector:
+      '[data-checks-sections] > [data-checks-section-button="modifiers"]:nth-child(4):last-child',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-on',
+    label: 'landing disabled while the check is on',
+    state: 'checkTiered',
+    expectSelector: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]:disabled`,
+    expectCenterHit: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]`,
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-off',
+    label: 'check off',
+    state: 'checkOff',
+    expectSelector:
+      '[data-checks-panel="crafting"][data-checks-off][data-iterative-check-off] [data-checks-off-empty]',
+    expectCenterHit: '[data-checks-turn-on]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-open',
+    label: 'landing picker open',
+    state: 'checkOff',
+    steps: [{ selector: `${ITERATIVE_LANDING} button[aria-haspopup="listbox"]` }],
+    expectSelector: `${ITERATIVE_LANDING} [aria-expanded="true"]`,
+    expectCenterHit: '.fabricate-select-popover [data-popover-option="great"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-landing-unknown',
+    label: 'landing unknown',
+    state: 'checkOffNoLanding',
+    expectSelector:
+      '[data-checks-off] .fab-notice[role="alert"][data-iterative-check-landing-unknown]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-preview-against',
+    label: 'preview against a difficulty tier',
+    state: 'checkTiered',
+    steps: [{ selector: '[data-checks-preview-record]' }],
+    expectSelector: '[data-checks-preview-record][aria-expanded="true"]',
+    expectCenterHit: '.fabricate-select-popover [data-popover-option="delicate"]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-test-roll',
+    label: 'a test roll and its chances',
+    state: 'checkTiered',
+    steps: [...parityPreview(1), ...ROLL_PREVIEW],
+    expectSelector: '[data-checks-simulator-readout] [data-checks-simulator-band]',
   }),
 ]);

@@ -11,6 +11,7 @@ import {
   CHECKS_TREE_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
 import { installCountDice } from '../helpers/countEngineDice.js';
+import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
 // The three record controls are driven by open-then-click on a portaled panel (issue 1510).
 import {
   assertSelectHasResolvedName,
@@ -58,87 +59,13 @@ const WORLD_ACTORS = [
   { id: 'balehound', name: 'Balehound', type: 'npc', getRollData: () => ({ prof: 9 }) },
 ];
 
-/** A `Roll` that always rolls the same face — a preview must be reproducible in a test. */
-function installRoll(face) {
-  globalThis.Roll = class {
-    static replaceFormulaData(formula, data = {}, { missing = 'NaN' } = {}) {
-      return String(formula).replaceAll(/@([\w.]+)/g, (_match, path) => {
-        const value = String(path)
-          .split('.')
-          .reduce((current, part) => (current == null ? undefined : current[part]), data);
-        return value === undefined || value === null ? missing : String(value);
-      });
-    }
-
-    static validate(formula) {
-      return !/NaN|@/.test(String(formula));
-    }
-
-    static parse(formula, data = {}) {
-      const replaced = globalThis.Roll.replaceFormulaData(formula, data, { missing: '0' });
-      const match = /(\d*)d(\d+)/i.exec(replaced);
-      if (!match) throw new SyntaxError(`no die in ${replaced}`);
-      const faces = Number(match[2]);
-      const modifier = /^(cs(?:[<>=]+\d+)?|cf(?:[<>=]+\d+)?|even|odd|df(?:[<>=]+\d+)?|sf(?:[<>=]+\d+)?|ms(?:[<>=]+\d+)?)/i.exec(
-        replaced.slice(match.index + match[0].length)
-      )?.[0];
-      return [
-        {
-          faces,
-          number: match[1] === '' ? 1 : Number(match[1]),
-          denomination: `d${faces}`,
-          modifiers: modifier ? [modifier] : [],
-          isDeterministic: false,
-        },
-        ...[...replaced.replaceAll(/\[[^\]]*]/g, '').matchAll(/(\d+)/g)].slice(1).flatMap(() => [
-          { class: 'OperatorTerm', isDeterministic: true },
-          { class: 'NumericTerm', isDeterministic: true },
-        ]),
-      ];
-    }
-
-    constructor(formula, data = {}) {
-      this.formula = String(formula);
-      this.data = data;
-      this.dice = [];
-    }
-
-    async evaluate() {
-      const resolved = globalThis.Roll.replaceFormulaData(this.formula, this.data, {
-        missing: '0',
-      });
-      const masked = resolved.replaceAll(/\[[^\]]*]/g, '');
-      const rolled = masked.replaceAll(/(\d*)d(\d+)/gi, (_match, count, sides) => {
-        const number = count === '' ? 1 : Number(count);
-        this.dice.push({
-          number,
-          faces: Number(sides),
-          total: face * number,
-          results: Array.from({ length: number }, () => ({ result: face, active: true })),
-        });
-        return String(face * number);
-      });
-      let total = 0;
-      for (const [, sign, value] of rolled.matchAll(/([+-]?)\s*(\d+)/g)) {
-        total += (sign === '-' ? -1 : 1) * Number(value);
-      }
-      this.total = total;
-      return this;
-    }
-
-    async toMessage() {
-      assert.fail('the preview posted a chat message');
-    }
-  };
-}
-
 before(async () => {
   await harness.setup();
   globalThis.game.actors = {
     contents: WORLD_ACTORS,
     get: (id) => WORLD_ACTORS.find((a) => a.id === id),
   };
-  installRoll(9);
+  installFixedFaceRoll(9);
 });
 after(() => {
   delete globalThis.Roll;
@@ -988,7 +915,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
   });
 
   it('reads no target, margin or note for a roll landing on Otherwise', async () => {
-    installRoll(15);
+    installFixedFaceRoll(15);
     try {
       const root = await mountChecks({ craftingCheck: UNDER_ROUTED });
       await choosePreviewActor(root, 'sera');
@@ -1005,7 +932,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
         'a 15 is over every threshold, and Otherwise has no target to measure a margin from'
       );
     } finally {
-      installRoll(9);
+      installFixedFaceRoll(9);
     }
   });
 

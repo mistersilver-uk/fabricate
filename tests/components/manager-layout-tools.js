@@ -1271,7 +1271,7 @@ test('every outcome band name clears WCAG AA in every shipped theme', async () =
   assert.match(
     checkEditorSource,
     /color-mix\(in oklab, var\(--fab-\$\{tone\}\) \$\{BAND_TONE_MIX\}%, \$\{BAND_TONE_BASE\}\)/,
-    'bandFill still composes exactly the expression measured here'
+    'paintBandTone still composes exactly the expression measured here'
   );
   // Each tone brings its OWN ink, which is the headroom this ramp is spending. Pinning the
   // expression stops the component quietly reverting to one `--fab-text` for the whole strip

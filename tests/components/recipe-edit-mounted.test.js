@@ -197,6 +197,7 @@ const RAW_MODULES = [
   'src/systems/iterative/iterativeReadiness.js',
   'src/systems/iterative/workpieceStatusReadiness.js',
   'src/systems/iterative/circumstanceReadiness.js',
+  'src/systems/iterative/iterativeReadinessMessages.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/iterative/sessionSupply.js',

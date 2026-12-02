@@ -255,7 +255,7 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 ## The Crafting Check
 
 An Iterative system has one crafting check for the whole system.
-Set it up in **Checks** > **Crafting**, which shows the routed check editor with a note that one check serves the whole system and each action either rolls it or does not.
+Set it up in **Checks** > **Crafting**, which shows the routed check editor described in [Check and difficulty](#check-and-difficulty).
 See [Crafting Checks]({% link checks/crafting.md %}) for how checks work.
 
 An action that rolls the check cannot be taken while the check has no roll formula.
@@ -264,6 +264,49 @@ The action editor then says that the system has no crafting check set up and poi
 **Crafting** > **Settings** shows the check's facts in a read-only **Crafting check** section, with an **Open Checks** button.
 It edits nothing, and it appears only while the saved mode is Iterative.
 When the check has no usable roll, it reads **Not set up.**
+
+### Check and difficulty
+
+**Checks** > **Crafting** opens with an **Iterative** callout.
+It reads **Check** · Optional, **Outcomes** · the number of tiers, and **Difficulty** · Per action.
+It says that actions that roll the check roll it once per session, and that the outcome decides which of their effects apply.
+
+The **Action difficulty tiers** card lists the tiers an action can pick as its difficulty.
+Each tier carries a **Used by** line naming the actions, recipe overrides and recipe Check tiers that use it.
+A tier nothing uses reads **Not used yet**.
+
+The editor has four sections: The roll, Outcomes, Triggers and Modifiers.
+It has no On failure section, because those policies do nothing for an iterative check.
+
+#### Turning the check off
+
+The switch on the Crafting rail turns the check on or off.
+It is staged, and it is saved with **Save checks**.
+
+Under it, **When off, every session lands on** picks the success tier, called the **Landing Outcome**, that every rolling action lands on while the check is off.
+The picker is disabled while the check is on.
+When no Landing Outcome is chosen, the least demanding success tier is used.
+
+While the check is off, a pane replaces the editor.
+It says every session succeeds, and it keeps the difficulty tiers and outcome tiers for when you turn the check back on.
+A landed action is not rolled, so it records a success with no value.
+
+If an action rolls the check, the check is off and no success tier resolves, the setup is blocked.
+Choose a success tier under **When off, every session lands on** to clear it.
+
+#### Which difficulty a roll uses
+
+A roll is measured against the first of these that applies:
+
+1. The recipe's override for that action.
+2. The action's own difficulty tier or custom value.
+3. The recipe's Check tier.
+4. The check's default.
+
+A custom value is read from the one field the check's evaluation reads, and a value held for another field is a Dormant Override that does nothing until the check reads that field again.
+A fixed check reads no difficulty.
+The difficulty is captured when the attempt is described, so a take never works it out again.
+A run that has started follows the check in its accepted terms, so switching the check afterwards does not change it.
 
 ---
 

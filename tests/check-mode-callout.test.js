@@ -10,6 +10,9 @@ import {
   describeCheckMode,
 } from '../src/ui/svelte/apps/manager/checks/checkModeCallout.js';
 
+import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
+
+const ROUTE_MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 
 /** Every (activity, mode) pair the Checks Studio can render. */
@@ -47,9 +50,11 @@ test('every mode the studio can render is described', () => {
       described.body.fallback.length > 40,
       `${described.key} has no explanation worth the name`
     );
+    // An iterative check's results are each action's effects, so its third fact is the
+    // difficulty each action picks (`proto:5508`).
     assert.deepEqual(
       described.facts.map((entry) => entry.id),
-      ['check', 'outcomes', 'results'],
+      ['check', 'outcomes', mode === 'iterative' ? 'difficulty' : 'results'],
       `${described.key} does not state the prototype's three facts`
     );
   }
@@ -189,12 +194,40 @@ test('the outcome-tier fact reads singular at exactly one tier and plural at 0 a
   }
 });
 
-test('iterative states its check per action, never Optional beside a slot with no off state', () => {
-  const iterative = describeCheckMode({ activity: 'crafting', mode: 'iterative' });
-  const check = iterative.facts.find((entry) => entry.id === 'check').value;
-  assert.equal(check.fallback, 'Per action', 'the slot is always on; each action rolls it or not');
-  assert.equal(
-    check.key.split('.').reduce((node, part) => node?.[part], LANG),
-    check.fallback
-  );
+// The `Check ·` fact reads Optional exactly where the rail draws a live switch (issue 3087): an
+// iterative check has one, in its library, and states its difficulty per action instead.
+test('every crafting and salvage callout reads Optional exactly where its activation is optional', async () => {
+  const compiler = createSvelteModuleCompiler('fabricate-check-mode-activation-');
+  try {
+    const { createChecksRouteModel } = await compiler.loadWithClosure(ROUTE_MODEL);
+    const rows = REACHABLE.filter(([activity]) => activity !== 'gathering');
+    for (const [activity, mode, alchemyCheckMode] of rows) {
+      const system = {
+        id: 'sys',
+        resolutionMode: activity === 'crafting' ? mode : 'simple',
+        salvageResolutionMode: activity === 'salvage' ? mode : 'simple',
+        alchemy: { checkMode: alchemyCheckMode || 'none' },
+        iterative: { actions: [] },
+      };
+      const { checkActivation } = createChecksRouteModel({
+        selectedSystem: () => system,
+        gatheringResolutionMode: () => 'd100',
+      });
+      const described = describeCheckMode({ activity, mode, alchemyCheckMode });
+      const check = described.facts.find((entry) => entry.id === 'check').value;
+      assert.equal(
+        check.fallback === 'Optional',
+        checkActivation[activity].optional,
+        `${described.key} reads ${check.fallback} beside an activation that is ` +
+          `${checkActivation[activity].optional ? '' : 'not '}optional`
+      );
+    }
+    const iterative = describeCheckMode({ activity: 'crafting', mode: 'iterative' });
+    const difficulty = iterative.facts.find((entry) => entry.id === 'difficulty');
+    assert.equal(difficulty.value.fallback, 'Per action');
+    assert.equal(lookup(difficulty.label.key), 'Difficulty');
+    assert.equal(lookup(difficulty.value.key), difficulty.value.fallback);
+  } finally {
+    compiler.cleanup();
+  }
 });

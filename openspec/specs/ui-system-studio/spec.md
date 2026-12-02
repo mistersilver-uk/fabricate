@@ -123,7 +123,7 @@ A section's notices sort blocking issues first, then warnings, as the Validation
 A notice's Review action focuses the control the issue names, and otherwise focuses the section, as a Validation row's View does.
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
 That mode callout (`CheckModeCallout`) sits in the section's heading block, after the pane heading and below the section's notices.
-In an `iterative` system Checks › Crafting renders the routed check's five sections over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares, and its callout states that one check serves the whole system and each Crafting Action either rolls it or does not.
+In an `iterative` system Checks › Crafting renders the routed check over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares; "Iterative Checks › Crafting" states what differs.
 The check is required only when an allowed Crafting Action rolls it, and a missing roll is reported as `iterativeCheckUnavailable`.
 A dot whose only explanation is on another route is a signal with no legend, and two surfaces describing one issue from two copies of the sentence is how they come to describe it differently.
 When ranking leaves an entry out — `highest` over two or more eligible entries, or `playerPicks` whose pick cap is below the number of eligible entries — Modifiers readiness emits one non-blocking `warning`-severity issue, `modifierAverageUnavailable`, naming every eligible transformed-quantity entry with sound bounds and a resolving expression, whose average cannot be compared; the entry remains selectable and rollable, and the warning never becomes `modifierExpressionInvalid`.
@@ -135,6 +135,7 @@ Modifiers renders in every mode too, INCLUDING the two that roll nothing — gat
 Any section that cannot apply renders the shared `EmptyState` naming the mode, preserving the shipped d100 explanation rather than blanking the route.
 
 A check that is switched off — the route has a LIVE Active toggle and it is not on — collapses the strip to a single section and renders the shared `EmptyState` with a "Turn this check on" action; its right rail keeps the documentation/quickstart pair, the activation card and an `OFF` digest.
+Every activity's off state renders through one off pane (`ChecksOffPane`), which takes the title, the hint and an optional blocking `Notice` drawn above the empty state, never inside it.
 "Switched off" is not `optional && !enabled`: `optional` does not mean the same thing per activity (on gathering it is `mode === 'd100'`, the one mode with no toggle at all), so the predicate is stated per activity and gathering `d100` is INERT rather than off.
 Alchemy `checkMode: "none"` is the opposite case and is OFF, not inert: it is what the Active switch writes when the GM turns an alchemy check off, so it takes this same collapsed panel and its "Turn this check on" action.
 
@@ -363,7 +364,7 @@ Under a roll-under check the Formula card notes `The total must stay {cmp} the t
 Its inset reads the formula, the comparison, the target chip (`Target {dc}` for a fixed target, the authored expression for a character value) and the modifier chips, never joining the chips with `+`, and `avg —` stays visible for a transformed formula under every direction, source and kind.
 Its rule sentence reads `The dice are compared raw. Every modifier that applies raises the target instead of being added to the roll.`, naming the previewed tier's adjustment first when one applies.
 
-Every summed check that grades against a target offers the target source as a `RadioCardGroup`, `What the roll is measured against`: `Fixed difficulty` (`The same number for every character, set here and per recipe tier.`) or `Character value` (`Read from the crafting character. Difficulty adjusts it rather than replacing it.`).
+Every summed check that grades against a target offers the target source as a `RadioCardGroup`, `What the roll is measured against`: `Fixed difficulty` (`The same number for every character, set here and per recipe tier.`, which reads `per action tier` on the iterative screen) or `Character value` (`Read from the crafting character. Difficulty adjusts it rather than replacing it.`).
 The Difficulty card's lead names the direction: fixed roll-under "The number the roll must stay {cmp}, and where that number comes from.", character value "The character value the roll must reach, and how difficulty adjusts it." or "…must stay {cmp}, and how difficulty adjusts it."
 A character value is a `RollDataExpressionInput` that shows and writes the stored text unchanged, whose help shows `@skills.craft.value - 2`, never Foundry's V14-only `@{path}` form.
 With a Preview-as actor chosen it passes the field a resolver over that actor's roll data, and the field draws the reading: `= {value}` where the expression reduces to a number, and `Unresolved` where it does not.
@@ -532,6 +533,20 @@ Each trigger pairs an expressive dice-matching condition with three effects (iss
 - Two readiness rules back the control, both `warning` severity and both reported only once at least one trigger sets `target`: `danglingTierStepTarget` (the target names no tier on the active list, including "no tier chosen at all") and `multipleTierStepTargets` (two or more triggers set a target; if more than one matches, the lowest-ranked wins).
   The second is guidance rather than breakage — it is a static authoring count that cannot know which conditions will match or whether a roll will be forced.
   Both are satisfied by a single paired check entry (`tierStepTargetsResolve`), because to a GM they assert one thing: the targets on this check name exactly one existing tier.
+
+### Iterative Checks › Crafting
+
+An `iterative` system's Checks › Crafting is the routed check's screen with these differences:
+
+- The roll section's callout reads Check · Optional, Outcomes · {n} tiers and Difficulty · Per action, and says that actions that roll the check roll it once per session and that the outcome decides which of their effects apply.
+- The record noun is "action", so the difficulty copy reads per action.
+- The tiers card is "Action difficulty tiers": an action picks one, and its value replaces the base; a recipe can override the pick for any of its actions.
+  Each tier says which library actions, how many recipes override it and how many recipe Check tiers use it, or "Not used yet" only when nothing names it.
+- The sections are The roll, Outcomes, Triggers and Modifiers; On failure is not drawn, because its policies are inert for an iterative check.
+- The rail's switch is the library's `iterative.check.enabled`, never `craftingCheck.enabled`, and it is staged and saved with Save checks like every Active switch.
+  Beneath it, "When off, every session lands on" picks a success outcome tier as the Landing Outcome, staged the same way, and is disabled while the check is on.
+- While off, the shared off pane states that every session succeeds and that difficulty and outcome tiers are kept.
+  When an action rolls and no Landing Outcome resolves, a blocking notice above the pane names `iterativeCheckLandingUnknown`, and the landing field shows the same error.
 
 ### Requirements Controls
 
