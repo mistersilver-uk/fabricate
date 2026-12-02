@@ -90,7 +90,11 @@ export function libraryNameFault(entries, id, label) {
 /** A label no other entry of `entries` holds: `base`, then `base 2`, `base 3` and so on. */
 export function uniqueLibraryLabel(entries, base) {
   let label = base;
-  for (let n = 2; libraryNameFault(entries, '', label); n += 1) label = `${base} ${n}`;
+  let n = 2;
+  while (libraryNameFault(entries, '', label)) {
+    label = `${base} ${n}`;
+    n += 1;
+  }
   return label;
 }
 
@@ -127,7 +131,7 @@ function expressionReads(text, profile, id) {
 }
 
 /** Every rule list an action carries: its availability and each effect's `when`. */
-const actionRuleLists = (action) => [
+export const actionRuleLists = (action) => [
   action?.availability?.rules,
   ...arrayOrEmpty(action?.effects).map((effect) => effect?.when?.rules),
 ];

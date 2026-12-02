@@ -36,6 +36,7 @@
   import CounterRuleList from './CounterRuleList.svelte';
   import EffectLine from './EffectLine.svelte';
   import FaultLine from './FaultLine.svelte';
+  import IterativeWord from './IterativeWord.svelte';
   import { counterOpOptions, effectOpOptions, whenFootnote } from './iterativeEffectCopy.js';
   import { isAmountFault } from './iterativeFieldFaults.js';
 
@@ -139,8 +140,11 @@
     />
     {#if rolls}
       <div class="manager-iterative-when-line">
-        <span class="manager-iterative-word"
-          >{text('FABRICATE.Admin.Manager.Iterative.OutcomeAnyOf', 'Outcome is any of')}</span
+        <IterativeWord
+          >{text(
+            'FABRICATE.Admin.Manager.Iterative.OutcomeAnyOf',
+            'Outcome is any of'
+          )}</IterativeWord
         >
         {#each tiers as tier, position (tier.id)}
           <SelectionCheckbox
@@ -166,8 +170,8 @@
         {/if}
       </div>
       <div class="manager-iterative-when-line">
-        <span class="manager-iterative-word"
-          >{text('FABRICATE.Admin.Manager.Iterative.CheckResult', 'Check')}</span
+        <IterativeWord
+          >{text('FABRICATE.Admin.Manager.Iterative.CheckResult', 'Check')}</IterativeWord
         >
         <SegmentedControl
           options={successOptions}
@@ -178,8 +182,8 @@
         />
       </div>
       <div class="manager-iterative-when-line">
-        <span class="manager-iterative-word"
-          >{text('FABRICATE.Admin.Manager.Iterative.CheckTotal', 'Check total')}</span
+        <IterativeWord
+          >{text('FABRICATE.Admin.Manager.Iterative.CheckTotal', 'Check total')}</IterativeWord
         >
         {#if compare}
           <Select
@@ -258,7 +262,6 @@
         op={effect.op}
         opOptions={effectOpOptions(text)}
         opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
-        opDataAttr="data-iterative-effect-op"
         target={effect.target?.counterId ?? null}
         targetOptions={counterOptions}
         targetLabel={text(

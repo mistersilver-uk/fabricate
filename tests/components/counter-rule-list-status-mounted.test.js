@@ -48,7 +48,9 @@ async function open(props = {}) {
       actions: ACTIONS,
       statuses: STATUSES,
       text,
-      onChange: (next) => calls.push(structuredClone(next)),
+      onChange: (next) => {
+        calls.push(structuredClone(next));
+      },
       ...props,
     },
   });
@@ -93,7 +95,15 @@ describe('CounterRuleList, the Active status source (issue 3089)', () => {
     assert.deepEqual(sourceValues(0), ['counter:heat', 'sessionCount', 'previousAction']);
   });
 
-  it('keeps an imported status rule, its row and its mark, with no statuses prop', async () => {
+  it('keeps an imported status rule and its row, and judges no ids, with no statuses prop', async () => {
+    await open({ statuses: undefined, showFaults: true });
+    assert.ok(Boolean($(`${rule(0)} [data-counter-rule-statuses]`)), 'the status rule renders');
+    assert.equal($(`${rule(0)} [data-counter-rule-source]`).textContent.trim(), 'Active status');
+    assert.ok(!$('[data-issue-code]'), 'a caller passing no statuses leaves the rule unmarked');
+    assert.ok(sourceValues(0).includes('status'), 'its own source stays chosen and listed');
+  });
+
+  it('keeps an imported status rule, its row and its mark, with an empty statuses prop', async () => {
     await open({ statuses: [], showFaults: true });
     assert.ok(Boolean($(`${rule(0)} [data-counter-rule-statuses]`)), 'the status rule renders');
     assert.equal($(`${rule(0)} [data-counter-rule-source]`).textContent.trim(), 'Active status');

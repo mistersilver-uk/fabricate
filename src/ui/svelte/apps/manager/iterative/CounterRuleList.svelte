@@ -11,7 +11,7 @@
   | `rules` / `combine` | `CounterRule[]` / `'all'` \| `'any'` | `[]` / `'all'` | the rules as drafted, and how they combine |
   | `counterSources` | `{ id, label }[]` | `[]` | the counter sources, a PROP: a caller narrows it, so it is never read from the store |
   | `actions` | `{ id, label }[]` | `[]` | the actions a Previous action rule may name |
-  | `statuses` | `{ id, label }[]` | `[]` | the statuses an Active status rule may name; the source is offered only when it is non-empty, and a rule that already names one keeps its row |
+  | `statuses` | `{ id, label }[]` | unset | the statuses an Active status rule may name; the source is offered only when it is non-empty, and a rule that already names one keeps its row; unset judges no status rule's ids, `[]` marks every one unknown |
   | `combineControl` | boolean | `true` | `false` hides the All/Any control, for a caller whose `combine` is set elsewhere |
   | `sourceScope` | `'library'` \| `'step'` | `'library'` | `'step'` words a rule whose counter is not among `counterSources` as "{Counter} isn't tracked in this step." and its source as "{Counter} (not tracked)"; the rule still renders, with its stored id, and keeps its remove control |
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
@@ -56,7 +56,7 @@
     sourceScope = 'library',
     counterNames = [],
     actions = [],
-    statuses = [],
+    statuses = null,
     combineControl = true,
     showFaults = true,
     joiner = '',
@@ -82,7 +82,7 @@
   const context = $derived({
     counterIds: new Set(counterSources.map((counter) => counter.id)),
     actionIds: new Set(actions.map((action) => action.id)),
-    statusIds: new Set(statuses.map((status) => status.id)),
+    statusIds: statuses ? new Set(statuses.map((status) => status.id)) : undefined,
   });
   const polarityOptions = $derived([
     {
@@ -107,7 +107,7 @@
     },
     status: {
       ids: 'statusIds',
-      choices: statuses,
+      choices: statuses ?? [],
       polarity: true,
       label: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesLabel', 'Active status is'),
       search: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesSearch', 'Search statuses'),
@@ -166,7 +166,7 @@
         hint: counterWord,
       });
     }
-    const offersStatus = statuses.length > 0 || rule.source === 'status';
+    const offersStatus = (statuses?.length ?? 0) > 0 || rule.source === 'status';
     return [
       ...options,
       {

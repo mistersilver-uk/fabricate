@@ -16,7 +16,7 @@
   Invariants:
   - An empty Only when applies the effect after every session.
   - The amount shows what was typed until the library echoes it back, so a write in flight never
-    rewinds the field.
+    rewinds the field; a write that is refused or fails gives the field back to the library.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
@@ -76,7 +76,7 @@
       op={entry.op}
       opOptions={effectOpOptions(text)}
       opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
-      opDataAttr="data-iterative-every-session-op"
+      scope="everySession"
       {target}
       targetOptions={counterOptions}
       targetLabel={text(
@@ -94,9 +94,9 @@
       amountLabel={text('FABRICATE.Admin.Manager.Iterative.EffectAmountLabel', 'Effect value')}
       onOp={(op) => onUpdate({ op })}
       onTarget={(counterId) => onUpdate({ target: { kind: 'counter', counterId } })}
-      onAmount={(amount) => {
+      onAmount={async (amount) => {
         typed = amount;
-        onUpdate({ amount });
+        if ((await onUpdate({ amount })) === false) typed = null;
       }}
     />
   </div>
@@ -174,15 +174,5 @@
   .manager-iterative-every-session-note {
     color: var(--fab-text-subtle);
     font-size: 0.66rem;
-  }
-
-  /* The connective word sits on the 30px control rung, as in the action editor. */
-  .manager-iterative-every-session-line :global(.manager-iterative-word) {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    min-height: 30px;
-    color: var(--fab-text-secondary);
-    font-size: 0.72rem;
   }
 </style>

@@ -9,7 +9,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `op` / `opOptions` | string / `SegmentedControl` options | — / `[]` | the chosen operation, and its choices |
-  | `opLabel` / `opDataAttr` | strings | `''` | the operation control's name and its option hook |
+  | `opLabel` / `scope` | string / `'effect'` \| `'everySession'` | `''` / `'effect'` | the operation control's name, and which option hook it carries (a literal on each branch) |
   | `target` / `targetOptions` | string / `Select` options | `null` / `[]` | the chosen counter's value, and the choices |
   | `targetLabel` / `targetProps` | string / `{ 'data-x': '' }` | `''` / `{}` | the picker's name and the hooks on its trigger |
   | `targetInvalid` / `targetDescribedBy` | boolean / id | `false` / `''` | the picker's mark and the id of the line that explains it |
@@ -26,12 +26,13 @@
   import Select from '../../../components/Select.svelte';
 
   import ActionExpressionField from './ActionExpressionField.svelte';
+  import IterativeWord from './IterativeWord.svelte';
 
   let {
     op,
     opOptions = [],
     opLabel = '',
-    opDataAttr = '',
+    scope = 'effect',
     target = null,
     targetOptions = [],
     targetLabel = '',
@@ -50,13 +51,23 @@
   } = $props();
 </script>
 
-<SegmentedControl
-  options={opOptions}
-  value={op}
-  ariaLabel={opLabel}
-  optionDataAttr={opDataAttr}
-  onChange={onOp}
-/>
+{#if scope === 'everySession'}
+  <SegmentedControl
+    options={opOptions}
+    value={op}
+    ariaLabel={opLabel}
+    optionDataAttr="data-iterative-every-session-op"
+    onChange={onOp}
+  />
+{:else}
+  <SegmentedControl
+    options={opOptions}
+    value={op}
+    ariaLabel={opLabel}
+    optionDataAttr="data-iterative-effect-op"
+    onChange={onOp}
+  />
+{/if}
 <Select
   size="inline"
   ariaLabel={targetLabel}
@@ -67,11 +78,11 @@
   triggerProps={targetProps}
   onChange={onTarget}
 />
-<span class="manager-iterative-word">
+<IterativeWord>
   {op === 'set'
     ? text('FABRICATE.Admin.Manager.Iterative.EffectTo', 'to')
     : text('FABRICATE.Admin.Manager.Iterative.EffectBy', 'by')}
-</span>
+</IterativeWord>
 <ActionExpressionField
   value={amount}
   {profile}

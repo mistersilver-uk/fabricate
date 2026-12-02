@@ -150,17 +150,6 @@
     min-width: 0;
   }
 
-  /* The connective words ("from", "by") sit on the 30px control rung, not centred on a field's token row. */
-  .manager-iterative-editor :global(.manager-iterative-word) {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    min-height: 30px;
-    color: var(--fab-text-secondary);
-    font-size: 0.72rem;
-  }
-
-  /* A card's caption: its Kicker over the note that explains it. */
   .manager-iterative-editor :global(.manager-iterative-caption) {
     display: grid;
     gap: var(--fab-space-1);

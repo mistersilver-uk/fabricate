@@ -50,7 +50,7 @@ function sessionsLibraryHandlers({ section, services, text }) {
         status,
         uses,
       });
-      return confirmed && (await section().deleteStatus(status.id));
+      return confirmed && ((await section()?.deleteStatus(status.id)) ?? false);
     },
     addEverySession: () => section()?.addEverySession(),
     updateEverySession: (id, patch) => section()?.updateEverySession(id, patch) ?? false,

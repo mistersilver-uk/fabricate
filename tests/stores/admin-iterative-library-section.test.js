@@ -803,7 +803,7 @@ describe('the iterative library section: Statuses (#3089)', () => {
   it('refuses a duplicate or empty name, and writes nothing', async () => {
     const { section, calls } = harness({ iterative: WITH_STATUSES });
     assert.equal(await section.updateStatus('roaring', { label: ' veneration ' }), false);
-    assert.equal(await section.updateStatus('roaring', { label: '   ' }), false);
+    assert.equal(await section.updateStatus('roaring', { label: ' '.repeat(3) }), false);
     assert.deepEqual(calls.updates, [], 'commit is never reached');
     assert.equal(calls.refreshes, 0);
   });

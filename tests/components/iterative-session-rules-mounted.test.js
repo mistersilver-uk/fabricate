@@ -4,7 +4,7 @@
  * forwards, the warned delete, the empty states and a library newer than this build.
  */
 import assert from 'node:assert/strict';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -15,7 +15,7 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
-import { chooseSelectOption } from '../helpers/select-control.js';
+import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
@@ -87,7 +87,7 @@ let mounted = null;
 let target = null;
 let ctx = null;
 
-function makeContext({ library = LIBRARY, confirmed = true } = {}) {
+function makeContext({ library = LIBRARY, confirmed = true, hold = null, fail = false } = {}) {
   const calls = { updates: [], dialogs: [] };
   const live = new SvelteMap([
     [
@@ -113,6 +113,8 @@ function makeContext({ library = LIBRARY, confirmed = true } = {}) {
       getSystem: () => live.get('system'),
       updateSystem: async (id, patch) => {
         calls.updates.push([id, structuredClone(patch)]);
+        await hold;
+        if (fail) throw new Error('refused');
         live.set('system', { ...live.get('system'), ...iterativeLibraryEntry(patch.iterative) });
       },
     }),
@@ -271,21 +273,74 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       assert.equal(persisted().everySession[0].when.combine, 'any');
       await press(`${EFFECT('cool')} [data-counter-rule="1"] [data-rule-row-remove]`);
       await press(`${EFFECT('cool')} [data-counter-rule="0"] [data-rule-row-remove]`);
-      assert.equal(
-        Object.hasOwn(persisted().everySession[0].when, 'rules'),
-        false,
-        'an emptied Only when drops its key'
+      assert.deepEqual(
+        lastLibrary().everySession[0].when,
+        { combine: 'any' },
+        'an emptied Only when sends no rules key'
       );
     });
 
-    it('offers Active status in an Only when rule and writes the description', async () => {
+    it('offers Active status in an Only when rule, writes it, and marks no known status', async () => {
       await open();
-      assert.ok(Boolean($(`${EFFECT('draw')} [data-counter-rule-statuses]`)));
+      await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
+      const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
+      assert.ok(selectOptionValues(target, source).includes('status'), 'Active status is offered');
+      chooseSelectOption(target, source, 'status');
+      await settle();
+      $(`${EFFECT('cool')} [data-counter-rule-statuses]`).click();
+      await settle();
+      document
+        .querySelector('.fabricate-set-picker-popover [role="option"][title="Roaring"]')
+        .click();
+      await settle();
+      document.querySelector('[data-set-picker-apply]').click();
+      await settle();
+      assert.deepEqual(persisted().everySession[0].when.rules, [
+        { source: 'status', op: 'in', statusIds: ['roaring'] },
+      ]);
+      assert.ok(
+        !$(`${EFFECT('draw')} [data-issue-code]`),
+        'a rule naming a known status is unmarked'
+      );
+    });
+
+    it('writes the description', async () => {
+      await open();
       await change(
         `[data-iterative-every-session-description="cool"]`,
         'The piece cools between sessions.'
       );
       assert.equal(persisted().everySession[0].description, 'The piece cools between sessions.');
+    });
+
+    it('keeps the typed amount while a save is in flight', async () => {
+      let release;
+      await open({ hold: new Promise((resolve) => (release = resolve)) });
+      const field = `${EFFECT('cool')} [data-iterative-amount]`;
+      await change(field, '3');
+      assert.equal($(field).value, '3', 'the field reads what was typed before the save lands');
+      const system = ctx.live.get('system');
+      const everySession = system.iterative.everySession.map((entry) =>
+        entry.id === 'cool' ? { ...entry, amount: '2' } : entry
+      );
+      ctx.live.set('system', { ...system, iterative: { ...system.iterative, everySession } });
+      await settle();
+      assert.equal($(field).value, '3', 'an older echo does not rewind the field');
+      release();
+      await settle();
+      assert.equal($(field).value, '3');
+    });
+
+    it('gives the amount back to the library when the save fails', async () => {
+      const quiet = mock.method(console, 'error', () => {});
+      try {
+        await open({ fail: true });
+        const field = `${EFFECT('cool')} [data-iterative-amount]`;
+        await change(field, '3');
+        assert.equal($(field).value, '1', 'a refused write does not leave the typed text');
+      } finally {
+        quiet.mock.restore();
+      }
     });
 
     it('reorders the effects', async () => {
@@ -320,6 +375,12 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       assert.ok(Boolean($('[data-iterative-every-session-empty]')));
       assert.equal($('[data-iterative-add-every-session]').disabled, true);
     });
+
+    it('says so with no effects and still offers the adder while a counter exists', async () => {
+      await open({ library: BARE });
+      assert.ok(Boolean($('[data-iterative-every-session-empty]')));
+      assert.equal($('[data-iterative-add-every-session]').disabled, false);
+    });
   });
 
   describe('Statuses', () => {
@@ -353,7 +414,10 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
         Boolean($(`${STATUS('newStatus')} .fabricate-sortable-list-body:not([hidden])`)),
         'the new row is open'
       );
-      assert.equal(document.activeElement, $('[data-iterative-status-name="newStatus"]'));
+      assert.ok(
+        document.activeElement === $('[data-iterative-status-name="newStatus"]'),
+        'focus lands there'
+      );
     });
 
     it('renames a status, and refuses a duplicate or empty name without calling commit', async () => {
@@ -361,12 +425,11 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       await press(`${STATUS('veneration')} [data-sortable-disclosure]`);
       await change('[data-iterative-status-name="veneration"]', 'Blessing');
       assert.equal(ctx.calls.updates.length, 1);
-      assert.deepEqual(lastLibrary().statuses[1], {
-        id: 'veneration',
-        label: 'Blessing',
-        description: 'Blessed.',
-        maxStacks: 2,
-      });
+      assert.equal(ctx.calls.updates[0][0], 'ironworks', 'commit forwards the system id');
+      assert.deepEqual(lastLibrary().statuses, [
+        { id: 'roaring', label: 'Roaring', maxStacks: 1 },
+        { id: 'veneration', label: 'Blessing', description: 'Blessed.', maxStacks: 2 },
+      ]);
       await change('[data-iterative-status-name="veneration"]', ' roaring ');
       assert.equal(ctx.calls.updates.length, 1, 'a duplicate writes nothing');
       assert.ok(Boolean($(`${STATUS('veneration')} [data-iterative-name-error="duplicate"]`)));
@@ -375,7 +438,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
         ' roaring ',
         'the text stays'
       );
-      await change('[data-iterative-status-name="veneration"]', '   ');
+      await change('[data-iterative-status-name="veneration"]', ' '.repeat(3));
       assert.equal(ctx.calls.updates.length, 1, 'an empty name writes nothing');
       assert.ok(Boolean($(`${STATUS('veneration')} [data-iterative-name-error="empty"]`)));
       assert.equal(persisted().statuses[1].label, 'Blessing');
@@ -431,12 +494,35 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       await press(`[data-iterative-status-delete="roaring"]`);
       assert.deepEqual(rowIds('data-iterative-status'), ['veneration']);
       assert.match($('[data-iterative-statuses-status]').textContent, /Roaring deleted\./);
-      assert.equal(document.activeElement, $(`${STATUS('veneration')} [data-sortable-disclosure]`));
+      assert.equal($('[data-iterative-statuses-status]').getAttribute('aria-live'), 'polite');
+      assert.ok(
+        document.activeElement === $(`${STATUS('veneration')} [data-sortable-disclosure]`),
+        'focus lands there'
+      );
       assert.equal(ctx.route.navCounts.sessionsCount, 3);
       assert.ok(
         persisted().everySession[1].when.rules.length === 1,
         'the rule keeps naming it and will be marked'
       );
+    });
+
+    it('hands focus to the row before when the last row is deleted', async () => {
+      await open();
+      await press(`[data-iterative-status-delete="veneration"]`);
+      assert.deepEqual(rowIds('data-iterative-status'), ['roaring']);
+      assert.ok(
+        document.activeElement === $(`${STATUS('roaring')} [data-sortable-disclosure]`),
+        'focus lands there'
+      );
+    });
+
+    it('hands focus to the adder and announces when the only status is deleted', async () => {
+      await open({
+        library: { ...BARE, statuses: [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }] },
+      });
+      await press(`[data-iterative-status-delete="roaring"]`);
+      assert.ok(document.activeElement === $('[data-iterative-add-status]'), 'focus lands there');
+      assert.match($('[data-iterative-statuses-status]').textContent, /Roaring deleted\./);
     });
 
     it('asks first even for an unused status', async () => {
@@ -459,7 +545,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
     await open({ library: { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION + 1 } });
     assert.ok(!$('[data-iterative-every-session-card]'));
     assert.ok(!$('[data-iterative-statuses-card]'));
-    assert.ok(Boolean($('[data-iterative-unsupported]') || $('[data-iterative-sessions]')));
+    assert.ok(Boolean($('[data-iterative-unsupported-notice]')));
     assert.equal(ctx.route.navCounts.sessionsCount, null, 'the rail draws no count for it');
     assert.deepEqual(ctx.calls.updates, []);
   });

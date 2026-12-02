@@ -6,17 +6,16 @@
  * with no counter to change.
  */
 import { arrayOrEmpty, trimString } from '../../../utils/scalars.js';
-import { reorderListByIndex } from './adminStoreInternals.js';
 import {
   deriveIterativeId,
   libraryNameFault,
   uniqueLibraryLabel,
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
+import { idsOf, isUnset, reorderListByIndex } from './adminStoreInternals.js';
+
 const STATUS_TEXT_KEYS = Object.freeze(['description']);
 const EVERY_SESSION_KEYS = Object.freeze(['description', 'target', 'op', 'amount', 'when']);
-const isUnset = (value) => [null, undefined, ''].includes(value);
-const idsOf = (list) => list.map((entry) => entry.id);
 
 /** The library with list `key` moved from index `from` to `to`, or `null` for an index it lacks. */
 export function reorderedEntries(library, key, from, to) {
@@ -26,7 +25,7 @@ export function reorderedEntries(library, key, from, to) {
 
 /** The library without entry `id` of list `key`, or `null` for a list or id it lacks. */
 export function withoutEntry(library, key, id) {
-  if (!Array.isArray(library[key]) || !library[key].some((entry) => entry.id === id)) return null;
+  if (!Array.isArray(library[key]) || library[key].every((entry) => entry.id !== id)) return null;
   library[key] = library[key].filter((entry) => entry.id !== id);
   return { library, value: true };
 }

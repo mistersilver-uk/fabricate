@@ -23,7 +23,7 @@ import {
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
 import { createSessionSupplySection } from './adminSessionSupplySection.js';
-import { reorderListByIndex } from './adminStoreInternals.js';
+import { idsOf, isUnset } from './adminStoreInternals.js';
 import {
   reorderedEntries,
   sessionsLibraryWriters,
@@ -31,9 +31,7 @@ import {
 } from './adminWorkpieceStatusesSection.js';
 
 const COUNTER_FIELDS = Object.freeze(['description', 'limit', 'min', 'max']);
-const isUnset = (value) => [null, undefined, ''].includes(value);
 const indexOf = (list, id) => list.findIndex((entry) => entry.id === id);
-const idsOf = (list) => list.map((entry) => entry.id);
 
 /** The whole library cloned, so every key a write does not edit survives it. */
 const libraryOf = (raw) => ({

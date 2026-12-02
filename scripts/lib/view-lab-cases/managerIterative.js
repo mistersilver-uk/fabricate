@@ -340,7 +340,7 @@ function sessionRulesCases() {
       label: 'a status name another holds',
       state: 'sessionRulesInvalid',
       steps: [{ selector: `${STATUS('roaringAgain')} [data-sortable-disclosure]` }],
-      expectSelector: `${STATUS('roaringAgain')} [data-iterative-name-error="duplicate"]`,
+      expectSelector: `${STATUS('roaringAgain')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-name-error="duplicate"]`,
     }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count',
@@ -348,7 +348,7 @@ function sessionRulesCases() {
       state: 'sessionRules',
       steps: ['Crafting'],
       expectView: 'recipes',
-      expectSelector: 'button:has(.manager-nav-label:has-text("Sessions")) .manager-nav-count',
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("6")',
     }),
     iterativeCase({
       id: 'manager-system-edit-validation-statuses',
@@ -357,7 +357,7 @@ function sessionRulesCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeUnknownStatus"]',
+        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeStatusNameInvalid"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];

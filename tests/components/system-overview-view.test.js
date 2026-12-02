@@ -1,12 +1,16 @@
-import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
+import { describe, it, before, after } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import { CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
+import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
-import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { createOverviewDeepLinks } from '../../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { LAB_ITERATIVE_STATES } from '../view-lab/world/labIterative.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
@@ -172,7 +176,7 @@ describe('SystemOverviewView (mounted)', () => {
     const target = await harness.mount({ report: populatedReport, onSelectIssue: () => {} });
     await flushRender();
 
-    const links = Array.from(target.querySelectorAll('[data-overview-link]'));
+    const links = [...target.querySelectorAll('[data-overview-link]')];
     assert.equal(links.length, 4, 'one deep link per deep-linkable issue kind in this report');
     for (const link of links) {
       const kind = link.getAttribute('data-overview-link');
@@ -373,6 +377,31 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
+  it("reaches the lab's Validation case selector from the readiness report of its invalid library (#3089)", async () => {
+    const lab = CASES.find((entry) => entry.id === 'manager-system-edit-validation-statuses');
+    const issues = evaluateIterativeReadiness(
+      {
+        id: 'lab-ironworks',
+        name: 'Ironworks',
+        resolutionMode: 'iterative',
+        iterative: LAB_ITERATIVE_STATES.sessionRulesInvalid()
+      },
+      []
+    ).map((issue) => ({
+      ...issue,
+      severity: 'critical',
+      nav: { view: 'system-overview' }
+    }));
+    const target = await harness.mount({
+      report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+    });
+    assert.ok(
+      target.querySelector(lab.expectSelector),
+      `the case selector ${lab.expectSelector} matches a rendered row`
+    );
+    harness.remount();
+  });
+
   it('falls back to the message the issue carries for an iterative code with no localization', async () => {
     const target = await harness.mount({ report: iterativeReport });
     const row = target.querySelector('[data-overview-issue="iterativeBoundsInverted"]');
@@ -469,7 +498,11 @@ describe('SystemOverviewView (mounted)', () => {
 describe('the Validation deep links to Sessions (#3089)', () => {
   it('opens Sessions for a status and for an every-session issue', () => {
     const opened = [];
-    const { selectIssue } = createOverviewDeepLinks({ openSessions: (id) => opened.push(id) });
+    const { selectIssue } = createOverviewDeepLinks({
+      openSessions: (id) => {
+        opened.push(id);
+      }
+    });
     selectIssue({ kind: 'system', entityKind: 'status', entityId: 'roaring' });
     selectIssue({ kind: 'system', entityKind: 'everySession', entityId: 'cool' });
     assert.deepEqual(opened, ['roaring', 'cool']);

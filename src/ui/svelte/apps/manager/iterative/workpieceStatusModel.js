@@ -6,6 +6,7 @@ import { analyzeIterativeExpression } from '../../../../../systems/iterative/exp
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 import {
+  actionRuleLists,
   adjustmentUses,
   anyRule,
   everySessionUses,
@@ -21,15 +22,18 @@ function readsStatus(text, profile, id) {
 
 const effectTargets = (effect, id) => effect?.target?.statusId === id;
 
-/** How `action` uses status `id`: `'effect'` for an effect that applies or removes it or an amount that reads it, `'rule'`, else `null`. */
+/** How `action` uses status `id`: `'effect'` for an effect that applies or removes it or an amount that reads it, `'cost'` for a cost that reads it, `'rule'`, else `null`. */
 function statusUseKind(action, id) {
   const effects = arrayOrEmpty(action?.effects);
-  const reads =
-    effects.some((entry) => effectTargets(entry, id) || readsStatus(entry?.amount, 'effect', id)) ||
-    arrayOrEmpty(action?.costs).some((entry) => readsStatus(entry?.amount, 'cost', id));
-  if (reads) return 'effect';
-  const ruleLists = [action?.availability?.rules, ...effects.map((entry) => entry?.when?.rules)];
-  return ruleLists.some((rules) => anyRule(rules, 'status', id)) ? 'rule' : null;
+  if (
+    effects.some((entry) => effectTargets(entry, id) || readsStatus(entry?.amount, 'effect', id))
+  ) {
+    return 'effect';
+  }
+  if (arrayOrEmpty(action?.costs).some((entry) => readsStatus(entry?.amount, 'cost', id))) {
+    return 'cost';
+  }
+  return actionRuleLists(action).some((rules) => anyRule(rules, 'status', id)) ? 'rule' : null;
 }
 
 /** The number of actions that apply or remove status `id`, for the row's usage line. */

@@ -240,7 +240,7 @@ For systems in `alchemy` mode:
 
 ### Delete Status
 
-1. Deleting a status requires GM confirmation through the Manager confirmation dialog, which names each Crafting Action that applies or removes it or holds a rule naming it, each recipe step whose rules name it, and each Modifier or every-session effect whose rules or amount name it.
+1. Deleting a status requires GM confirmation through the Manager confirmation dialog, which names each Crafting Action that applies or removes it, holds a rule naming it or has an amount that reads it, each recipe step whose rules name it, and each Modifier or every-session effect whose rules or amount name it.
    A status nothing uses is confirmed with no list.
 2. Deletion is WARNED, not BLOCKED.
    References are NOT rewritten; each surviving reference becomes a blocking `iterativeUnknownStatus`, and active workpieces keep the statuses they started with.
