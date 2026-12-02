@@ -71,6 +71,7 @@ const RAW_MODULES = [
   // omitted-when-default machinery (issue 1135).
   'src/models/reconstructibleDefaults.js',
   'src/models/iterativeStepConfig.js',
+  'src/systems/normalize/iterativeCheck.js',
   'src/systems/iterative/counterRule.js',
   'src/models/IngredientSet.js',
   'src/models/ingredientAssignment.js',
@@ -191,6 +192,8 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
   'src/ui/svelte/apps/manager/checks/checksCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  'src/systems/iterative/actionDifficulty.js',
+  'src/systems/iterative/checkLanding.js',
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeTerms.js',
   'src/systems/iterative/expressionReadiness.js',

@@ -241,9 +241,17 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeVersionUnsupported',
       'iterativeExpressionBoundUnset',
       'iterativeSessionSupplyInvalid',
+      'iterativeCheckLandingUnknown',
     ];
+    // Raised on the action's own difficulty, which has no editor field until the difficulty picker (E7b).
+    const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
     assert.deepEqual(
-      new Set([...Object.keys(CODES), ...Object.keys(MATERIAL_CODES), ...recipeOrSystem]),
+      new Set([
+        ...Object.keys(CODES),
+        ...Object.keys(MATERIAL_CODES),
+        ...recipeOrSystem,
+        ...difficultyCodes,
+      ]),
       new Set(ITERATIVE_READINESS_CODES)
     );
   });

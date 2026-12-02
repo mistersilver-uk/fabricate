@@ -203,19 +203,34 @@ export function counterUses(library, recipes, id) {
   });
 }
 
+/** Each recipe whose Action Difficulty overrides name action `id`, as `{ recipeId, recipeName }`. */
+const overridingRecipes = (recipes, id) =>
+  arrayOrEmpty(recipes)
+    .filter((recipe) =>
+      arrayOrEmpty(recipe?.iterative?.actionDifficulty).some((entry) => entry?.actionId === id)
+    )
+    .map((recipe) => ({
+      recipeId: recipe?.id ?? '',
+      recipeName: trimString(recipe?.name) || recipe?.id || '',
+    }));
+
 /**
- * Where Crafting Action `id` is used: the steps whose allow-list or rules name it, and the actions
- * other than itself whose availability or effects hold a `previousAction` rule naming it.
- * @returns {{ actions: {id: string, label: string, kind: 'rule'}[], steps: object[] }}
+ * Where Crafting Action `id` is used: the steps whose allow-list or rules name it, the actions
+ * other than itself whose availability or effects hold a `previousAction` rule naming it, and the
+ * recipes whose difficulty overrides name it.
+ * @returns {{ actions: {id: string, label: string, kind: 'rule'}[], steps: object[], overrides: object[] }}
  */
 export function actionUses(library, recipes, id) {
-  return usesOf({
-    actions: library?.actions,
-    recipes,
-    useKind: actionUseKind,
-    stepNames: stepUsesAction,
-    id,
-  });
+  return {
+    ...usesOf({
+      actions: library?.actions,
+      recipes,
+      useKind: actionUseKind,
+      stepNames: stepUsesAction,
+      id,
+    }),
+    overrides: overridingRecipes(recipes, id),
+  };
 }
 
 /** `{ actions, steps }` counts of one {@link counterUses} or {@link actionUses} answer. */

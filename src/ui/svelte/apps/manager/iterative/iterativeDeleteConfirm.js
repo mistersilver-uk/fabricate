@@ -3,6 +3,7 @@
  * `confirmDialog`. The body is HTML, so every name and use is escaped; an unused entry confirms with
  * no list. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
+import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { esc } from '../../../../presenters/htmlEscape.js';
 import { interpolate } from '../checks/checksCopy.js';
 
@@ -55,12 +56,25 @@ const ACTION_COPY = (text) => ({
   ),
 });
 
+/** "Recipe · difficulty override" for each recipe whose override names the action. */
+const overrideLines = (uses, text) =>
+  arrayOrEmpty(uses.overrides).map((use) =>
+    interpolate(
+      text(
+        'FABRICATE.Admin.Manager.Iterative.UseDifficultyOverride',
+        '{recipe} · difficulty override'
+      ),
+      { recipe: use.recipeName }
+    )
+  );
+
 function confirmBody({ name, uses, text, copy }) {
   const counts = usageCounts(uses);
-  const total = counts.actions + counts.steps;
+  const overrides = overrideLines(uses, text);
+  const total = counts.actions + counts.steps + overrides.length;
   if (total === 0) return `<p>${esc(interpolate(copy.unused, { name }))}</p>`;
   const lead = total === 1 ? copy.usedOne : copy.used;
-  const lines = counterUseLines(uses, text)
+  const lines = [...counterUseLines(uses, text), ...overrides]
     .map((line) => `<li>${esc(line)}</li>`)
     .join('');
   return `<p>${esc(interpolate(lead, { name, count: total }))}</p><ul data-iterative-delete-uses="${copy.kind}">${lines}</ul><p>${esc(copy.consequence)}</p>`;
@@ -90,8 +104,8 @@ export const confirmCounterDelete = ({ counter, ...rest }) =>
   confirmDelete({ ...rest, entry: counter, copyOf: COUNTER_COPY });
 
 /**
- * As {@link confirmCounterDelete}, for a Crafting Action: the steps that allow it and the rules
- * that name it are listed.
+ * As {@link confirmCounterDelete}, for a Crafting Action: the steps that allow it, the rules that
+ * name it and the recipes whose difficulty overrides name it are listed.
  */
 export const confirmActionDelete = ({ action, ...rest }) =>
   confirmDelete({ ...rest, entry: action, copyOf: ACTION_COPY });

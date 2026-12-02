@@ -452,6 +452,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
   // The route ladder's tiers (issue 3013), and what they read.
   'src/models/iterativeStepConfig.js',
+  'src/systems/normalize/iterativeCheck.js',
+  'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
@@ -618,6 +620,8 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeRunRead.js',
   'src/models/iterativeStepConfig.js',
+  'src/systems/normalize/iterativeCheck.js',
+  'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/expression.js',

@@ -101,19 +101,22 @@ function modifierTerms(recipe, system, actions, seam) {
 }
 
 /**
- * `{ iterative: { version, counters, actions, ... } }` for an iterative system with a library,
- * else `{}`. `seam` reaches the world Character Prerequisite library, as the resolver reads it.
+ * `{ iterative: { version, counters, actions, ..., check? } }` for an iterative system with a library,
+ * else `{}`. `seam` reaches the world Character Prerequisite library, as the resolver reads it. The
+ * check switch is accepted with the terms, so a begun workpiece keeps it.
  */
 export function iterativeTermsEntry(recipe, system, seam = null) {
   const library = system?.iterative;
   if (system?.resolutionMode !== 'iterative' || !isPlainObject(library)) return {};
   const { counters, actions } = iterativeTermsSubset(recipe, library);
+  const { check } = library;
   return {
     iterative: cloneJson({
       version: library.version,
       counters,
       actions,
       ...modifierTerms(recipe, system, actions, seam),
+      ...(check && { check }),
     }),
   };
 }

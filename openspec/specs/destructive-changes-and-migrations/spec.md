@@ -22,6 +22,7 @@ While runs are active, Crafting Settings states the block on each card it refuse
 The count covers the cached active runs of world actors, and is a check, not a lock: Foundry has no transaction and a write is invisible until acknowledged, so a start whose run is not yet written, a start acknowledged after the count but before the system write lands, a player client not yet on the new mode, and a start during the recipe migration that follows the system write are not counted.
 A run stranded that way is recovered by cancel, which reads no mode and refunds it.
 Out of `iterative`, `sessionSupply`, every `rest`, the Action Adjustments, Recipe Values, Starting Counter Rules and their recipe overrides, step values, Character Prerequisite ids and the actors' Session Supply entries are kept but inert; a resting workpiece is active, so the change is refused while one rests.
+The check switch, each action's `difficulty` and each recipe's `actionDifficulty` are kept but inert too.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
@@ -235,13 +236,20 @@ For systems in `alchemy` mode:
 ### Delete Crafting Action
 
 1. Deleting a Crafting Action requires GM confirmation through the Manager confirmation dialog.
-2. The confirmation names each recipe step that allows the Crafting Action by name, and each `previousAction` rule in any other action's availability or effects, or in a recipe, that names it; a Crafting Action is never listed as its own use.
+2. The confirmation names each recipe step that allows the Crafting Action by name, each `previousAction` rule in any other action's availability or effects, or in a recipe, that names it, and each recipe whose `actionDifficulty` override names it; a Crafting Action is never listed as its own use.
    A Crafting Action nothing names is confirmed with no list.
+   A recipe override left naming it raises `iterativeUnknownAction` on that recipe.
 3. Deletion is WARNED, not BLOCKED.
    References are deliberately NOT rewritten, because an authored rule or step allow-list is content an unrelated delete must not silently edit.
    Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
 4. Active workpieces are unaffected.
 5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Crafting Action created later whose derived id equals it satisfies every reference that still names it.
+
+### Delete Check Difficulty Tier
+
+1. Removing a difficulty tier from `craftingCheck.routed.tiers` is staged with the rest of the check, so discarding the check edit undoes it.
+2. Once saved, each action `difficulty` or recipe override whose `tierId` names it raises the blocking `iterativeUnknownDifficultyTier`, and a recipe whose Check tier names it falls back to the default.
+3. Active workpieces keep the tiers their accepted terms hold.
 
 ### Delete Component and Action Materials
 

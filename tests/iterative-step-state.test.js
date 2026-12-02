@@ -310,6 +310,16 @@ describe('readIterativeStepState', () => {
     assert.deepEqual(readIterativeStepState(read.state).state, read.state, 'a second read');
   });
 
+  it('reads the prior version as this version, its entries unchanged and none landed', () => {
+    const entry = { ...runAttempts(1).state.log[0] };
+    const previous = { ...state(), version: ITERATIVE_STEP_STATE_VERSION - 1, log: [entry] };
+    const read = readIterativeStepState(structuredClone(previous));
+    assert.equal(read.state.version, ITERATIVE_STEP_STATE_VERSION);
+    assert.deepEqual(read.state.log, [entry]);
+    assert.ok(!Object.hasOwn(read.state.log[0], 'landed'));
+    assert.ok(!Object.hasOwn(read.state.log[0].check ?? {}, 'landed'));
+  });
+
   it('keeps a rest as its readyAt alone, and anything else as null', () => {
     const rest = { readyAt: 86_400, stray: true };
     assert.deepEqual(readIterativeStepState({ ...state(), rest }).state.rest, { readyAt: 86_400 });
@@ -440,6 +450,16 @@ describe('the terms snapshot', () => {
     const only = { actions: { mode: 'only', actionIds: ['stoke'] } };
     const terms = snapshotRunTerms(recipe(only), withPolicy);
     assert.deepEqual(Object.keys(terms.iterative), ['version', 'counters', 'actions']);
+  });
+
+  it('carries the check switch when the library authors one, so a begun workpiece keeps it', () => {
+    const checked = system('iterative');
+    checked.iterative.check = { enabled: false, landingOutcomeId: 'hit' };
+    const only = { actions: { mode: 'only', actionIds: ['stoke'] } };
+    const terms = snapshotRunTerms(recipe(only), checked);
+    assert.deepEqual(terms.iterative.check, { enabled: false, landingOutcomeId: 'hit' });
+    checked.iterative.check.enabled = true;
+    assert.equal(terms.iterative.check.enabled, false, 'the terms hold a copy');
   });
 
   it('copies an action whole, so a begun workpiece keeps the materials it started with', () => {
