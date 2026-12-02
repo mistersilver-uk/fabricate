@@ -1,8 +1,8 @@
 /**
  * What the page header says on the iterative library routes, and on Recipes and Crafting Settings
  * in an iterative system: its title, its lede and the name of its action group, where Crafting
- * Settings answers its lede alone and Sessions, which has no header actions, no group name. `null` for any other route, so the header model asks
- * this first.
+ * Settings answers its lede alone and Sessions, which has no header actions, no group name.
+ * `null` for any other route, so the header model asks this first.
  * Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { interpolate } from '../checks/checksCopy.js';

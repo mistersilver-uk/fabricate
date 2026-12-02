@@ -2,14 +2,16 @@
 <!--
   The Sessions screen's Character sessions table: every player character's sessions to spend in
   this system, searchable and paged, with a stepper and an undo per row and "+1" for the rows the
-  search shows. Changes are a draft of deltas the table's own Discard and Save act on, and a
-  failed Save keeps its rows unsaved under a danger Notice offering the Retry.
+  search shows. Changes are a draft of deltas the table's own Discard and Save act on, a changed
+  row takes `DataTable`'s info tone, and a failed Save keeps its rows unsaved in the danger tone
+  under a danger Notice above the table that names them and offers the Retry. Under No limit the
+  rows stay readable, searchable and paged; only the controls that change a count are off.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `route` | the `iterativeRouteModel` instance | — | `sessionRows`, the browse state, the Save state and the handlers |
-  | `limited` | boolean | `false` | `false` under No limit: every control is off |
+  | `limited` | boolean | `false` | `false` under No limit: every control that changes a count is off |
   | `editable` | boolean | `false` | the mode lets the GM grant and no Save is in flight or awaiting its Retry |
   | `note` | string | `''` | the mode's sentence after the table's hint |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -22,6 +24,7 @@
   import Notice from '../../../components/Notice.svelte';
   import SearchField from '../../../components/SearchField.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import { formatList } from '../../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../util/journalRunReasons.js';
   import { interpolate } from '../checks/checksCopy.js';
 
@@ -96,21 +99,42 @@
       .join(' ')
   );
 
+  /** The failed Save's title, naming its characters when the roster still holds them. */
+  function failureTitle(failedIds) {
+    const count = failedIds.length;
+    const names = failedIds
+      .map((actorId) => all.find((row) => row.actorId === actorId)?.name)
+      .filter(Boolean);
+    if (names.length === 1 && count === 1) {
+      return say(
+        'FABRICATE.Admin.Manager.Iterative.Sessions.FailedNamedOne',
+        '{name}’s sessions weren’t saved.',
+        { name: names[0] }
+      );
+    }
+    if (names.length === count && count > 1) {
+      return say(
+        'FABRICATE.Admin.Manager.Iterative.Sessions.FailedNamed',
+        '{count} characters’ sessions weren’t saved: {names}.',
+        { count, names: formatList(names) }
+      );
+    }
+    return count === 1
+      ? say(
+          'FABRICATE.Admin.Manager.Iterative.Sessions.FailedOne',
+          '1 character’s sessions weren’t saved.'
+        )
+      : say(
+          'FABRICATE.Admin.Manager.Iterative.Sessions.Failed',
+          '{count} characters’ sessions weren’t saved.',
+          { count }
+        );
+  }
+
   const failure = $derived.by(() => {
     if (save.status !== 'failed') return null;
-    const count = save.failedIds.length;
     return {
-      title:
-        count === 1
-          ? say(
-              'FABRICATE.Admin.Manager.Iterative.Sessions.FailedOne',
-              '1 character’s sessions weren’t saved.'
-            )
-          : say(
-              'FABRICATE.Admin.Manager.Iterative.Sessions.Failed',
-              '{count} characters’ sessions weren’t saved.',
-              { count }
-            ),
+      title: failureTitle(save.failedIds),
       detail:
         journalRunReasonMessage(save.reason, (key) => text(key, '')) ||
         say('FABRICATE.Admin.Manager.Iterative.Sessions.FailedReason', 'The change was refused.'),
@@ -141,15 +165,7 @@
       )}
       ariaLabel={say('FABRICATE.Admin.Manager.Iterative.Sessions.SearchLabel', 'Search characters')}
       inputProps={{ 'data-iterative-supply-search': '' }}
-    >
-      {#snippet countLabel()}<span data-iterative-supply-shown
-          >{say(
-            'FABRICATE.Admin.Manager.Iterative.Sessions.Count',
-            '{shown} of {total} characters',
-            { shown: shown.length, total: all.length }
-          )}</span
-        >{/snippet}
-    </SearchField>
+    />
     <Button
       size="28"
       disabled={!live || shown.length === 0}
@@ -184,7 +200,9 @@
       disabled={!saving && (dirtyCount === 0 || !editable)}
       data-iterative-supply-save
       onclick={() => route.saveSessions()}
-      >{say('FABRICATE.Admin.Manager.Iterative.Sessions.Save', 'Save')}</Button
+      >{saving
+        ? say('FABRICATE.Admin.Manager.Iterative.Sessions.Saving', 'Saving…')
+        : say('FABRICATE.Admin.Manager.Iterative.Sessions.Save', 'Save')}</Button
     >
   </span>
 {/snippet}
@@ -241,9 +259,10 @@
   {/if}
 {/snippet}
 
-{#snippet footer()}
+{#if failure}
   <Notice
     tone="danger"
+    assertive
     title={failure.title}
     detail={failure.detail}
     action={save.retry
@@ -254,23 +273,22 @@
       : null}
     data-iterative-supply-failed={save.reason}
   />
-{/snippet}
+{/if}
 
 <DataTable
   class="manager-iterative-sessions-table"
   data-iterative-supply-table=""
   data-iterative-supply-empty={emptyKind || undefined}
-  aria-disabled={limited ? undefined : 'true'}
   heading={say('FABRICATE.Admin.Manager.Iterative.Sessions.TableHeading', 'Character sessions')}
   count={shown.length}
   {hint}
   {columns}
   rows={pageRows}
   rowKey={(row) => row.actorId}
-  {search}
+  search={all.length > 0 ? search : undefined}
   {cell}
   {empty}
-  footer={failure ? footer : undefined}
+  rowTone={(row) => (save.failedIds.includes(row.actorId) ? 'danger' : row.dirty ? 'info' : '')}
   rowData={(row) => ({
     'data-iterative-supply-row': row.actorId,
     'data-dirty': row.dirty ? '' : undefined,

@@ -46,9 +46,10 @@ function harness({ iterative = LIBRARY, systemId = 'sys', fail = null, sessions 
     }),
     ...sessions,
   };
+  const selected = writable(systemId);
   const section = createIterativeLibrarySection({
     services,
-    selectedSystemId: writable(systemId),
+    selectedSystemId: selected,
     refresh: async () => {
       calls.refreshes += 1;
     },
@@ -57,7 +58,7 @@ function harness({ iterative = LIBRARY, systemId = 'sys', fail = null, sessions 
       return 'discard';
     },
   });
-  return { section, calls, system };
+  return { section, calls, system, selected };
 }
 
 const lastWrite = (calls) => calls.updates.at(-1)[1].iterative;
@@ -289,6 +290,41 @@ describe('the iterative library section: writing the session supply policy (issu
     assert.equal(section.sessionDraftDirty(), false, 'Game time has no grants');
   });
 
+  it('discards the unsaved rows on No limit too, and keeps them when the switch is refused', async () => {
+    const { section } = harness({ iterative: { ...LIBRARY, sessionSupply: BOTH } });
+    section.setSessionDelta('pc-1', 2);
+    await section.updateSessionSupply({ mode: 'none' });
+    assert.equal(section.sessionDraftDirty(), false, 'No limit has no grants');
+    const kept = harness({ iterative: { ...LIBRARY, sessionSupply: { mode: 'sometimes' } } });
+    kept.section.setSessionDelta('pc-1', 2);
+    assert.equal(await kept.section.updateSessionSupply({ mode: 'time' }), false);
+    assert.equal(kept.section.sessionDraftDirty(), true, 'a refused write discards nothing');
+  });
+
+  it('resets a policy kept as authored to the defaults, its one way out, and drops the rows', async () => {
+    const { section, calls } = harness({
+      iterative: { ...LIBRARY, sessionSupply: { mode: 'sometimes' } },
+    });
+    section.setSessionDelta('pc-1', 2);
+    assert.equal(await section.resetSessionSupply(), true);
+    assert.deepEqual(lastWrite(calls).sessionSupply, { ...BOTH, mode: 'none' });
+    assert.deepEqual(lastWrite(calls).actions, LIBRARY.actions, 'the library rides along');
+    assert.equal(section.sessionDraftDirty(), false, 'No limit has no grants');
+    const newer = harness({
+      iterative: {
+        ...LIBRARY,
+        version: ITERATIVE_LIBRARY_VERSION + 1,
+        sessionSupply: { mode: 'x' },
+      },
+    });
+    assert.equal(
+      await newer.section.resetSessionSupply(),
+      false,
+      'a newer library is never written'
+    );
+    assert.equal(newer.calls.updates.length, 0);
+  });
+
   it('asks the shared unsaved-changes prompt for the unsaved rows', () => {
     const { section, calls } = harness();
     assert.equal(section.confirmDiscardDirtySessionDraft(), 'discard');
@@ -393,8 +429,31 @@ describe('the iterative library section: saving the Sessions table (issue 3081)'
     assert.deepEqual(get(section.sessionDraft).deltas, { 'pc-2': 1 }, 'held for the Retry');
     await section.retrySessionSave();
     assert.notEqual(sent[1].requestId, sent[0].requestId);
+    assert.equal(sent[1].requestId, 'fresh', 'the answer’s own retry, sent as it came');
     assert.deepEqual(sent[1].adjustments, [{ actorId: 'pc-2', delta: 1 }]);
     assert.equal(section.sessionDraftDirty(), false);
+  });
+
+  it('holds every row while a Save is in flight, and sends no second Save', async () => {
+    const { section, sent } = sessionsHarness([() => new Promise(() => {})]);
+    section.setSessionDelta('pc-1', 2);
+    void section.saveSessionDraft();
+    assert.equal(get(section.sessionSave).status, 'saving');
+    section.setSessionDelta('pc-1', 5);
+    section.addSessionToEach(['pc-1', 'pc-2']);
+    assert.deepEqual(get(section.sessionDraft).deltas, { 'pc-1': 2 }, 'the rows stay as sent');
+    assert.equal(await section.saveSessionDraft(), false);
+    assert.equal(sent.length, 1);
+  });
+
+  it('sends no second Save while a Retry is pending, and holds "+1" for it', async () => {
+    const { section, sent } = sessionsHarness([new Error('socket closed')]);
+    section.setSessionDelta('pc-1', 2);
+    await section.saveSessionDraft();
+    section.addSessionToEach(['pc-1', 'pc-2']);
+    assert.deepEqual(get(section.sessionDraft).deltas, { 'pc-1': 2 });
+    assert.equal(await section.saveSessionDraft(), false);
+    assert.equal(sent.length, 1, 'a fresh requestId could apply the unanswered grant twice');
   });
 
   it('discards the draft and the pending Retry together', async () => {
@@ -404,6 +463,83 @@ describe('the iterative library section: saving the Sessions table (issue 3081)'
     section.discardSessionDraft();
     assert.equal(section.sessionDraftDirty(), false);
     assert.equal(get(section.sessionSave).retry, null);
+  });
+
+  /** A Save answered only when the test says, and the answer to give it. */
+  function heldAnswer() {
+    let answer = null;
+    const answered = new Promise((resolve) => {
+      answer = resolve;
+    });
+    return { reply: () => answered, answer };
+  }
+  const unanswered = (request) => ({ success: false, reason: 'command-timeout', retry: request });
+
+  it('keys the Save and its Retry to their system, so another system is neither held nor shown it', async () => {
+    const { section, selected } = sessionsHarness([new Error('socket closed')]);
+    section.setSessionDelta('pc-1', 2);
+    await section.saveSessionDraft();
+    assert.equal(get(section.sessionSave).systemId, 'sys');
+    selected.set('other');
+    assert.equal(section.sessionDraftLocked(), false, 'the other system is not held');
+    assert.equal(await section.retrySessionSave(), false, 'nor can it send the Retry');
+    selected.set('sys');
+    assert.equal(section.sessionDraftLocked(), true, 'the Retry still waits in its own system');
+    assert.deepEqual(get(section.sessionDraft).deltas, { 'pc-1': 2 });
+  });
+
+  it('settles nothing from a Save answered after a discard', async () => {
+    const held = heldAnswer();
+    const { section } = sessionsHarness([held.reply]);
+    section.setSessionDelta('pc-1', 2);
+    const saved = section.saveSessionDraft();
+    section.discardSessionDraft();
+    section.setSessionDelta('pc-2', 1);
+    held.answer(unanswered({ requestId: 'late' }));
+    assert.equal(await saved, false);
+    assert.equal(get(section.sessionSave).status, 'idle', 'no failure for a discarded Save');
+    assert.deepEqual(get(section.sessionDraft).deltas, { 'pc-2': 1 }, 'the new change is kept');
+  });
+
+  it('settles nothing from a Save answered after a switch to a source without grants', async () => {
+    const held = heldAnswer();
+    const { section } = sessionsHarness([held.reply]);
+    section.setSessionDelta('pc-1', 2);
+    const saved = section.saveSessionDraft();
+    assert.equal(await section.updateSessionSupply({ mode: 'time' }), true);
+    held.answer(unanswered({ requestId: 'late' }));
+    await saved;
+    assert.deepEqual(get(section.sessionSave).failedIds, [], 'never "0 characters"');
+    assert.equal(get(section.sessionSave).retry, null, 'and no Retry of the discarded grants');
+  });
+
+  it('ends a Save whose rows another system’s draft replaced, and leaves that draft', async () => {
+    const held = heldAnswer();
+    const { section, selected } = sessionsHarness([held.reply]);
+    section.setSessionDelta('pc-1', 2);
+    const saved = section.saveSessionDraft();
+    selected.set('other');
+    section.setSessionDelta('pc-9', 1);
+    held.answer(unanswered({ requestId: 'late' }));
+    await saved;
+    assert.deepEqual(get(section.sessionDraft), { systemId: 'other', deltas: { 'pc-9': 1 } });
+    selected.set('sys');
+    assert.equal(section.sessionDraftLocked(), false, 'the Save is over, its rows gone');
+  });
+
+  it('re-reads the roster with the run memo only while the Sessions screen watches it', async () => {
+    const { section, entries } = sessionsHarness([]);
+    section.watchActiveRuns(true);
+    section.watchSessionRoster(true);
+    entries['pc-1'] = { available: 7 };
+    section.scheduleActiveRunsRefresh();
+    await Promise.resolve();
+    assert.deepEqual(get(section.sessionRoster).rows[0].entry, { available: 7 });
+    section.watchSessionRoster(false);
+    entries['pc-1'] = { available: 1 };
+    section.scheduleActiveRunsRefresh();
+    await Promise.resolve();
+    assert.deepEqual(get(section.sessionRoster).rows[0].entry, { available: 7 }, 'not walked');
   });
 });
 
