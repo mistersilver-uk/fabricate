@@ -8,6 +8,7 @@ import { publicAdditionalDiceOffer } from '../systems/additionalDiceReach.js';
 import { publicAdvantageOffer } from '../systems/checkAdvantage.js';
 import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/checkRoll.js';
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
+import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
 import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
@@ -354,6 +355,7 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
         materialChoices: payload.materialChoices,
         preparationGrant,
         requestId,
+        expectedRevision: run.runRevision ?? 0,
       });
       if (!descriptor?.required) return descriptor;
       const visible = await authorizeRollHandoff({
@@ -401,10 +403,11 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
             })
             ?.some?.((candidate) => candidate?.recipe?.id === recipe.id)
         );
-      return evaluatePreparedCraftingCheck(privateEvaluation, actor, decision, {
+      const result = await evaluatePreparedCraftingCheck(privateEvaluation, actor, decision, {
         secret: !visible,
         user: sender,
       });
+      return withCircumstanceContribution(result, privateEvaluation);
     },
     authorizeRollHandoff,
   };

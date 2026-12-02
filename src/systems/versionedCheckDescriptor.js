@@ -14,6 +14,7 @@ import {
   resolveActiveCraftingCheckFormula,
   resolveCheckModifierContribution,
 } from './checkModifierResolver.js';
+import { planModifierPlacement } from './checkModifierRouter.js';
 import { resolveCheckFormulaDisplay, resolveRolledFormula } from './checkRoll.js';
 import {
   attributeTargetPromptField,
@@ -23,6 +24,7 @@ import {
 import { actorRollData, attributeTargetBasis } from './checkTarget.js';
 import { countDecisionPolicy } from './countCheck.js';
 import { selectedCheckTier } from './craftingCheckRefusal.js';
+import { appendToolBonusTerms } from './toolCheckBonus.js';
 
 /** The executed target's opening terms: the resolution's, unless a dynamic macro replaced its
  * number, which then stands as the anchor. */
@@ -31,21 +33,45 @@ export function resolvedTargetTerms(target, dc) {
 }
 
 /**
+ * The Tool bonuses with each of `contributions` after them, each placed as a Tool bonus is: under
+ * sum/over its scalar term is appended to the formula, and elsewhere it rides the contributions.
+ */
+function withContributions(preparedTools, contributions, evaluation) {
+  if (contributions.length === 0) return preparedTools;
+  const { appendTerms } = planModifierPlacement({ evaluation, contributions });
+  return {
+    ...preparedTools,
+    formula: appendToolBonusTerms(preparedTools.formula, appendTerms),
+    contributions: [...preparedTools.contributions, ...contributions],
+  };
+}
+
+/**
  * The check `recipe`'s system rolls for `step`, described for `actor`. `prepareTools()` answers
- * the Tool pairs whose bonuses apply, after the check target is resolved and before any Tool roll.
+ * the Tool pairs whose bonuses apply, after the check target is resolved and before any Tool roll;
+ * `contributions` are resolved scalar benefits placed after the Tool bonuses.
  */
 export async function describeVersionedCheck(
   engine,
-  { actor, componentSourceActors, recipe, step, stepIndex, selectedSet, prepareTools }
+  {
+    actor,
+    componentSourceActors,
+    recipe,
+    step,
+    stepIndex,
+    selectedSet,
+    prepareTools,
+    contributions = [],
+  }
 ) {
   const system = engine._getRecipeSystem(recipe);
   const activeCheck = resolveActiveCraftingCheckFormula(system);
   const checkTarget = engine._versionedCheckTarget(activeCheck, recipe, actor);
   const tools = await prepareTools();
   const { evaluation } = checkTarget;
-  const preparedTools = await engine._prepareToolCheckBonuses(
-    activeCheck.rollFormula,
-    tools,
+  const preparedTools = withContributions(
+    await engine._prepareToolCheckBonuses(activeCheck.rollFormula, tools, evaluation),
+    contributions,
     evaluation
   );
   const rollFormula = preparedTools.formula;

@@ -1133,14 +1133,15 @@ The gate evaluates a candidate as though its activation had already landed, whet
   `x` placed after `kh` or `kl`, and every other dice form (`d%`, `dF`, `r`, `xo`, `cs`), is invalid.
 - A dice term whose count exceeds 1000 refuses as `explode-limit` before any draw, as does a term whose results would pass 1000.
 - A die source returns an integer from 1 to the face count, and any other value or a throw refuses as `roll-unavailable`.
-- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
+- The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it.
   A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one.
   A reserved root in braces or with extra segments, and an unknown id under one, is an unresolved path.
 - An unbounded side of `@min` or `@max`, and an absent `@target`, is an unresolved path.
 - `@recipe.<id>` reads a Recipe Value: the starting step's own `values` entry for it, else the value's `defaultValue`.
   A Recipe Value is configuration, not workpiece state, so every field profile reads it; an id the library does not define, and an unreadable default, is an unresolved path.
 - `@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise; an id the terms do not define is an unresolved path.
-- `@circumstance` is a reserved root that refuses as `forbidden-root` until its extension defines it.
+- `@circumstance.<id>` is 1 while that circumstance is in force and 0 otherwise, read from the circumstance list whether circumstances are on or off; an id the list does not hold is an unresolved path.
+  Every field profile but the start formula reads it, so `@circumstance` in a start formula is `forbidden-root`.
   `@check.value` is the only check fact an expression reads, and any other check form is `forbidden-root`.
 - Every other root reads actor roll data in the Foundry path mode, so a roll-data string such as "2d6" refuses as dice.
 - Each expression field has a profile.
@@ -1149,7 +1150,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An effect reads everything, and an Action Adjustment reads no dice.
   Every profile reads `@recipe`.
   A Status Duration (`duration`) reads dice and everything an effect reads, and an Every-session Effect amount (`everySession`) reads dice and every root but `@check`, so a check total never reaches an effect applied between sessions.
-  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe`, `@status` and `@sessionCount`, and never `@check`, because the roll happens between sessions.
+  The system's circumstance roll and a follower's roll (`circumstanceRoll`) roll their dice and read `@counter`, `@min`, `@max`, `@target`, `@recipe`, `@status`, `@sessionCount` and `@circumstance` (the circumstance in force before the advance), against the state after the session and the status countdown, and never `@check`, because the roll happens between sessions.
 - An evaluation returns the value with each dice term's faces, results and value, or one reason: `invalid`, `dice`, `forbidden-root`, `unresolved-path`, `non-finite`, `explode-limit` or `roll-unavailable`.
 - An analysis needs no roll data and no dice.
   It reports the same syntax, profile and limit faults, the reserved roots and ids an expression reads, and whether an explosion could never stop.
@@ -1183,14 +1184,14 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A failed check is not terminal.
   The step ends in success only when it has at least one success rule and every success rule holds, and otherwise in failure when any failure rule holds.
 - At a terminal the attempt records the outcome, its attempt number and the selected result group, with an explicit `null` when none matches.
-- Dice are drawn in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions.
+- Dice are drawn in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each circumstance roll.
   A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 - A refused attempt changes no counter, no attempt count and no session count.
   Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.
 - An expression failure refuses as an invalid expression naming the entry and the failing reason, and an unavailable die refuses on its own naming the entry.
 - A resolved attempt returns the next state, a log entry and the terminal.
   The next state holds exactly the persisted step-state keys, with its counters, statuses, attempt count, session count and terminal updated and every other key carried unchanged.
-  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, and one `statusChanges` row per status change.
+  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, one `statusChanges` row per status change, and the circumstance record (§ Iterative Circumstances).
   Paid deltas are negative, a `set` delta is taken against the draft at that point, and both are recorded before the clamp, per counter in first-touch order with zeros omitted.
 - Start values resolve once, in Counter Instance order, each clamped to its effective bounds.
   Each is recorded with its formula value, one dice total per term and whether it was clamped, and a plain start records no formula value and no dice.
@@ -1252,6 +1253,30 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A checked terminal attempt rolled in the public roll mode carries its check roll on the craft card.
   A visible roll in any other roll mode cannot ride the public card, so the requester posts it as its own message in that roll mode, and `takeCraftingAction`'s non-interactive default rolls `selfroll`.
   Either way the roll posts once.
+
+### Iterative Circumstances
+
+- While circumstances are on, every Iterative Step State holds the circumstance its next Crafting Session is worked in, and `null` when the step allows none.
+- A step allows every listed circumstance under `mode: 'all'`, else the ones its `circumstanceIds` names, and step 1 always allows the start circumstance.
+- Step 1 starts in the start circumstance.
+  A later step keeps the circumstance the previous step ended in when it allows it, else takes the first allowed one in list order.
+  No die is drawn at a step start.
+- After a Crafting Session that does not end the step, the countdown phase advances the circumstance:
+  - When the current circumstance's follower is allowed, an always-follower is taken; otherwise the follower's roll is drawn and the follower taken when its total lies in the follower's range.
+  - Otherwise the circumstance roll is drawn, and the first circumstance of the whole list whose range holds the total is taken when the step allows it.
+    A hit the step disallows rolls again, up to 20 rolls, after which the current circumstance is kept.
+    A total in no range keeps the current circumstance.
+  - A range is inclusive at both ends, a `null` end is open, and a circumstance with no range is never rolled.
+- A free action, a resting step and an attempt that ends its step keep the circumstance, and draw no circumstance die.
+  The recipe editor's Preview cards resolve with the advance off, so building a card draws no circumstance die.
+- Every follow and circumstance roll total is recorded on the attempt, in draw order, after the effect dice.
+  A die that cannot answer refuses the attempt `roll-unavailable` with nothing spent; a roll that fails to evaluate refuses `expression-invalid`, naming `circumstanceRoll` for the circumstance roll and the circumstance's id for a follower's roll.
+- The attempt's `circumstance` record is `{ id, checkBonus, rolls, nextId }`: the circumstance the session was worked in, the bonus its check applied, the totals, and the circumstance in force after the advance (equal to `id` when it kept the current), `null` only when no advance ran.
+  It is `null` while circumstances are off or none is in force, and the next state's `circumstanceId` is `nextId`, else the current one.
+- A checked attempt's crafting check takes the current circumstance's check bonus as a `circumstance` contribution placed as a Tool bonus is: appended to a sum/over formula as one term labelled `Circumstance`, never the authored label, on the target under sum/under, and in the pool or threshold of a count check.
+  A bonus of 0 contributes nothing, and `@check.value` includes the bonus as it includes Tool bonuses.
+  The bonus is captured when the check is described, and the recorded `checkBonus` is the one the prepared check applied; an action with no check, or one landed while the check is off, records 0.
+- A circumstance rule holds when the current circumstance is (`in`) or is not (`notIn`) listed, wherever rules are read: availability, effect rules, success, failure and `producedWhen`.
 
 ### Iterative Validation
 
@@ -1324,7 +1349,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
     - `iterativeCircumstancesEmpty`: the list is empty, raised alone.
     - `iterativeCircumstanceStartMissing`: `startId` names no listed circumstance.
     - `iterativeCircumstanceUnnamed`: a blank label; `iterativeCircumstanceNameRepeated`: a later label equal to an earlier one, case-insensitively.
-    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a Recipe Value the library lacks.
+    - `iterativeCircumstanceRollInvalid`: the roll, or a rolled follower's roll, fails the `circumstanceRoll` profile, explodes a die it can never leave, or reads a Recipe Value, library counter or circumstance the library lacks.
     - `iterativeCircumstanceRangeInverted`: a range, or a rolled follower's range, whose `min` is above its `max`; `iterativeCircumstanceRangesOverlap`: a later range sharing a total with an earlier one.
     - `iterativeCircumstanceFollowerMissing`: a `next` names no listed circumstance.
     - Warnings: `iterativeCircumstanceRollGaps` when an exact `NdF ± k` roll can total a whole number no range holds; `iterativeCircumstanceUnreachable` for a range that holds no whole total of an exact roll; and `iterativeCircumstanceNeverChanges` when no circumstance has a range or a follower.
@@ -1337,6 +1362,9 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeUnknownCounter` also fires when a reserved root id names no library counter, and on a recipe when it names no Counter Instance on a step that allows the action or in a start formula.
   - `iterativeExpressionBoundUnset`: a recipe expression reads `@min`, `@max` or `@target` of a Counter Instance that leaves that side unbounded or unset.
   - `iterativeCheckFactWithoutCheck`: a `check: 'none'` action has an effect that reads `@check.value` or whose `when` names `checkOutcomeIds`, `success` or `value`.
+  - `iterativeUnknownCircumstance`: an action's cost or effect amount, or an Every-session Effect's amount, reads `@circumstance.<id>` of an id the circumstance list does not hold, on the action or the effect; and `iterativeCircumstanceRuleWhileOff`, a warning, when such an amount reads `@circumstance` while circumstances are off.
+  - While circumstances are on, the circumstance roll and each rolled follower's roll are judged on every recipe as its expressions are: a reserved root naming no Counter Instance raises `iterativeUnknownCounter`, and a bound or target left unset `iterativeExpressionBoundUnset`.
+    The run's terms snapshot carries the library counters those rolls read.
 - Action Adjustments (GM label "Modifiers"), Recipe Values, Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
   - `iterativeUnknownPrerequisite`: an action's or a recipe's `prerequisiteIds` names an id the live Character Prerequisite union (`resolveCharacterPrerequisiteLibrary`) lacks, on the action or the recipe.
     It is judged only when a character library store resolves; a recipe whose `prerequisiteIds` is present and not a list raises `iterativeInvalidEntry`.

@@ -6,7 +6,7 @@
  */
 import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
-import { getRunLifecycleContract } from '../runLifecycleState.js';
+import { getRunLifecycleContract, normalizeRevision } from '../runLifecycleState.js';
 import { recipeWithDifficulty, resolveRunRecipe } from '../runTerms.js';
 import { describeVersionedCheck } from '../versionedCheckDescriptor.js';
 
@@ -15,6 +15,10 @@ import { buildAttemptLibrary } from './attemptLibrary.js';
 import { resolveAttemptMaterials } from './attemptMaterialEffects.js';
 import { materialsOf } from './attemptMaterials.js';
 import { iterativeCheckOff } from './checkLanding.js';
+import {
+  appliedCircumstanceBonus,
+  circumstanceCheckContributions,
+} from './circumstanceCheckBonus.js';
 import { readIterativeStepState } from './iterativeStepState.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt } from './resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
@@ -118,22 +122,34 @@ export async function inspectIterativeAttempt(
   return materials.refusal ? materials : { ...inspected, materials };
 }
 
-/** The resolver's check summary from the routed result the authority evaluated. */
+/**
+ * The resolver's check summary from the routed result the authority evaluated, with the
+ * circumstance bonus its prepared check applied.
+ */
 export function iterativeCheckSummary(resolvedCheckResult) {
   const outcomeId = resolvedCheckResult?.data?.outcomeId ?? null;
   return {
     success: outcomeId !== null && resolvedCheckResult?.success === true,
     outcomeId,
     value: Number(resolvedCheckResult?.value),
+    circumstanceBonus: appliedCircumstanceBonus(resolvedCheckResult),
   };
 }
 
-/** The active run a describe reads, refusing one that cannot take an attempt now. */
-function describableRun(engine, actor, runId) {
+/**
+ * The active run a describe reads, refusing one that cannot take an attempt now; `{ stale }` when
+ * an `expectedRevision` is given and the live run has moved past it.
+ */
+function describableRun(engine, actor, runId, expectedRevision) {
   const runManager = engine._craftingRunManager();
   runManager?.invalidateCache?.(actor?.id);
   const run = runManager?.getActiveRun?.(actor, runId) ?? null;
-  if (run && getRunLifecycleContract(run) === 'current' && !run.pauseState) return run;
+  const moved = (live) =>
+    expectedRevision !== undefined &&
+    normalizeRevision(live.runRevision) !== normalizeRevision(expectedRevision);
+  if (run && getRunLifecycleContract(run) === 'current' && !run.pauseState) {
+    return moved(run) ? { stale: normalizeRevision(run.runRevision) } : { run };
+  }
   throw new CraftingLifecycleExecutionError(
     'The crafting stage is not available for a check',
     'STAGE_NOT_EXECUTABLE'
@@ -149,12 +165,22 @@ function difficultyRecipe(run, { recipe, action }) {
 
 /**
  * Describes the check of one Iterative Attempt under a `describeCheck` grant: a refusal as
- * `{ required: false, blocked, detail }`, nothing for a `check: 'none'` action or while the terms'
- * check is off, else the routed descriptor, at the action's difficulty, naming `actionId`.
+ * `{ required: false, blocked, detail }`, `stale-run` before any roll when the live run is past
+ * `expectedRevision`, nothing for a `check: 'none'` action or while the terms' check is off, else
+ * the routed descriptor, at the action's difficulty with the circumstance's bonus, naming `actionId`.
  */
 export async function describeIterativeAttemptCheck(
   engine,
-  { actor, componentSourceActors, runId, actionId, materialChoices, preparationGrant, requestId }
+  {
+    actor,
+    componentSourceActors,
+    runId,
+    actionId,
+    materialChoices,
+    preparationGrant,
+    requestId,
+    expectedRevision,
+  }
 ) {
   await engine._consumeVersionedGrant(preparationGrant, {
     operation: 'describeCheck',
@@ -163,7 +189,8 @@ export async function describeIterativeAttemptCheck(
     expectedRevision: null,
     requestId,
   });
-  const run = describableRun(engine, actor, runId);
+  const { run, stale } = describableRun(engine, actor, runId, expectedRevision);
+  if (!run) return { required: false, blocked: 'stale-run', detail: { currentRevision: stale } };
   const inspected = await inspectIterativeAttempt(engine, {
     actor,
     componentSourceActors,
@@ -175,7 +202,7 @@ export async function describeIterativeAttemptCheck(
     const { reason, detail } = inspected.refusal;
     return { required: false, blocked: reason, detail: { detail } };
   }
-  const { action, library, step, stepIndex, selectedSet, tools } = inspected;
+  const { action, library, state, step, stepIndex, selectedSet, tools } = inspected;
   if (action.check !== 'roll' || iterativeCheckOff(library.check)) return { required: false };
   const descriptor = await describeVersionedCheck(engine, {
     actor,
@@ -185,6 +212,7 @@ export async function describeIterativeAttemptCheck(
     stepIndex,
     selectedSet,
     prepareTools: async () => tools,
+    contributions: circumstanceCheckContributions(library, state),
   });
   return { ...descriptor, privateEvaluation: { ...descriptor.privateEvaluation, actionId } };
 }
