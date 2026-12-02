@@ -109,9 +109,11 @@ export async function readSupply(
       };
       const deadline = Date.now() + timeoutMs;
       let state = read();
-      while (until !== null && state.available !== until && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        state = read();
+      if (until !== null) {
+        while (state.available !== until && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          state = read();
+        }
       }
       return state;
     },
@@ -518,13 +520,15 @@ export async function readRestState(page, ids, { since = [], settleMs = 0, rerea
       const settled = (state) => state.archivedStatus !== null && state.messages > 0;
       const deadline = Date.now() + settleMs;
       let state = read();
-      while (settleMs > 0 && !settled(state) && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        state = read();
-      }
-      if (settleMs > 0 && settled(state)) {
-        await new Promise((resolve) => setTimeout(resolve, rereadMs));
-        state = read();
+      if (settleMs > 0) {
+        while (!settled(state) && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          state = read();
+        }
+        if (settled(state)) {
+          await new Promise((resolve) => setTimeout(resolve, rereadMs));
+          state = read();
+        }
       }
       return state;
     },

@@ -344,7 +344,9 @@ test('the settle poll waits for the card that arrives on a later read', async ()
         : { runs: SETTLED_RUNS, items: [BAR], messages: [RUN_CARD] },
     { settleMs: 5000, rereadMs: 10 }
   );
-  judgeRestSettled(state);
+  assert.equal(state.messages, 1);
+  assert.equal(state.bars, 1);
+  assert.doesNotThrow(() => judgeRestSettled(state));
 });
 
 test('a second card posted just after the settle is counted by the final reread', async () => {
