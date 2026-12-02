@@ -836,8 +836,61 @@ describe('the Crafting Action editor (issue 3009)', () => {
         panelOptions().map((option) => option.getAttribute('data-popover-option')),
         ['counter:heat', 'counter:temper', 'status:roaring', 'status:veneration']
       );
-      const hints = panelOptions().map((option) => option.textContent);
-      assert.ok(hints[0].includes('counter') && hints[2].includes('status'));
+      const hints = panelOptions().map(
+        (option) => option.querySelector('.fabricate-select-hint')?.textContent
+      );
+      assert.deepEqual(hints, ['counter', 'counter', 'status', 'status']);
+    });
+
+    it('offers counters only, and no Active status source, while the system has no statuses', async () => {
+      const library = withStatuses([effect('kindle')]);
+      library.statuses = [];
+      await openKindle([effect('kindle')], library);
+      openSelectPanel(editor.target, `${ROW} [data-iterative-effect-counter]`);
+      assert.deepEqual(
+        panelOptions().map((option) => option.getAttribute('data-popover-option')),
+        ['counter:heat', 'counter:temper']
+      );
+      await press(`${ROW} [data-iterative-effect-counter]`);
+      await press(`${ROW} [data-iterative-effect-rules] [data-rule-row-preset="rule"]`);
+      openSelectPanel(
+        editor.target,
+        `${ROW} [data-iterative-effect-rules] [data-counter-rule-source]`
+      );
+      const sources = panelOptions().map((option) => option.getAttribute('data-popover-option'));
+      assert.ok(sources.includes('previousAction'), 'the other sources are still offered');
+      assert.ok(!sources.includes('status'));
+    });
+
+    it('offers the Active status source once the system has statuses', async () => {
+      await openKindle([effect('kindle')]);
+      await press(`${ROW} [data-iterative-effect-rules] [data-rule-row-preset="rule"]`);
+      openSelectPanel(
+        editor.target,
+        `${ROW} [data-iterative-effect-rules] [data-counter-rule-source]`
+      );
+      assert.ok(
+        panelOptions()
+          .map((option) => option.getAttribute('data-popover-option'))
+          .includes('status')
+      );
+    });
+
+    it('treats a blank or whitespace-only duration as until removed', async () => {
+      const { route } = await openKindle();
+      await type(`${ROW} [data-iterative-amount="effect"]`, ' '.repeat(3));
+      assert.equal(route.actionDraft.effects[0].amount, '');
+      assert.ok($(ROW).textContent.includes('Apply Roaring until removed'));
+      await type(`${ROW} [data-iterative-amount="effect"]`, '2 ');
+      assert.equal(route.actionDraft.effects[0].amount, '2 ', 'a real value is kept as typed');
+    });
+
+    it('draws no option for a status effect with an empty status id', async () => {
+      await openKindle([STATUS_EFFECT({ target: { kind: 'status', statusId: '' } })]);
+      openSelectPanel(editor.target, `${ROW} [data-iterative-effect-status]`);
+      assert.ok(
+        panelOptions().every((option) => option.getAttribute('data-popover-option') !== 'status:')
+      );
     });
 
     it('switches a counter effect to a status, applying it for 3 sessions, and back', async () => {

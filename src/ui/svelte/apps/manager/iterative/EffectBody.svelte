@@ -109,7 +109,9 @@
         statuses
       ),
     ];
-    return options.some((option) => option.value === targetValue) || targetValue === 'counter:'
+    return options.some((option) => option.value === targetValue) ||
+      targetValue === 'counter:' ||
+      targetValue === 'status:'
       ? options
       : [
           ...options,
@@ -351,7 +353,7 @@
         onTarget={setTarget}
         onAmount={(next) =>
           change((entry) => {
-            entry.amount = next;
+            entry.amount = isStatus && next.trim() === '' ? '' : next;
           })}
       />
     </div>
