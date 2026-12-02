@@ -2,6 +2,7 @@
  * The sentences a Counter row and its body say: what limits it, where it is used, and which of its
  * bounds are inverted. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
+import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { interpolate } from '../checks/checksCopy.js';
 
 import { usageCounts } from './iterativeLibraryModel.js';
@@ -33,28 +34,32 @@ export function counterLimitText(counter, text) {
   return text('FABRICATE.Admin.Manager.Iterative.LimitNone', 'No limit');
 }
 
-/** "N actions · N steps", or "Not used yet", each count agreeing with its number. */
+/** One count's part: `one` for exactly one, `many` with `{count}` above one, else nothing. */
+function countPart(count, one, many) {
+  if (count === 1) return [one()];
+  return count > 1 ? [interpolate(many(), { count })] : [];
+}
+
+/** "N actions · N steps · N other uses", or "Not used yet", each count agreeing with its number. */
 export function counterUsageText(uses, text) {
   const counts = usageCounts(uses);
-  const parts = [];
-  if (counts.actions === 1) {
-    parts.push(text('FABRICATE.Admin.Manager.Iterative.UsageActionOne', '1 action'));
-  } else if (counts.actions > 1) {
-    parts.push(
-      interpolate(text('FABRICATE.Admin.Manager.Iterative.UsageActions', '{count} actions'), {
-        count: counts.actions,
-      })
-    );
-  }
-  if (counts.steps === 1) {
-    parts.push(text('FABRICATE.Admin.Manager.Iterative.UsageStepOne', '1 step'));
-  } else if (counts.steps > 1) {
-    parts.push(
-      interpolate(text('FABRICATE.Admin.Manager.Iterative.UsageSteps', '{count} steps'), {
-        count: counts.steps,
-      })
-    );
-  }
+  const parts = [
+    ...countPart(
+      counts.actions,
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageActionOne', '1 action'),
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageActions', '{count} actions')
+    ),
+    ...countPart(
+      counts.steps,
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageStepOne', '1 step'),
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageSteps', '{count} steps')
+    ),
+    ...countPart(
+      counts.others,
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageOtherOne', '1 other use'),
+      () => text('FABRICATE.Admin.Manager.Iterative.UsageOthers', '{count} other uses')
+    ),
+  ];
   return parts.length > 0
     ? parts.join(' · ')
     : text('FABRICATE.Admin.Manager.Iterative.UsageNone', 'Not used yet');
@@ -65,14 +70,16 @@ const useKinds = (text) => ({
   effect: text('FABRICATE.Admin.Manager.Iterative.UseEffect', '{name} · effect'),
   costEffect: text('FABRICATE.Admin.Manager.Iterative.UseCostEffect', '{name} · cost and effect'),
   rule: text('FABRICATE.Admin.Manager.Iterative.UseRule', '{name} · rule'),
+  actionAdjustment: text('FABRICATE.Admin.Manager.Iterative.UseModifier', '{name} · modifier'),
+  startRule: text('FABRICATE.Admin.Manager.Iterative.UseStartRule', '{name} · starting counters'),
 });
 
 /** One use as a line: an action as "Hammer · cost and effect", or a step as "Recipe › Step". */
 export function counterUseLines(uses, text) {
   const kinds = useKinds(text);
-  const actions = uses.actions.map((action) =>
-    kinds[action.kind] ? interpolate(kinds[action.kind], { name: action.label }) : action.label
-  );
+  const named = (use) =>
+    kinds[use.kind] ? interpolate(kinds[use.kind], { name: use.label }) : use.label;
+  const actions = uses.actions.map(named);
   const steps = uses.steps.map((step) =>
     interpolate(text('FABRICATE.Admin.Manager.Iterative.UseStep', '{recipe} › {step}'), {
       recipe: step.recipeName,
@@ -83,7 +90,7 @@ export function counterUseLines(uses, text) {
         }),
     })
   );
-  return [...actions, ...steps];
+  return [...actions, ...steps, ...arrayOrEmpty(uses.others).map(named)];
 }
 
 /** The sentence naming inverted bounds, or `''` when the counter has none. */

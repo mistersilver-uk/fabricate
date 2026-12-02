@@ -71,7 +71,7 @@ const overrideLines = (uses, text) =>
 function confirmBody({ name, uses, text, copy }) {
   const counts = usageCounts(uses);
   const overrides = overrideLines(uses, text);
-  const total = counts.actions + counts.steps + overrides.length;
+  const total = counts.actions + counts.steps + counts.others + overrides.length;
   if (total === 0) return `<p>${esc(interpolate(copy.unused, { name }))}</p>`;
   const lead = total === 1 ? copy.usedOne : copy.used;
   const lines = [...counterUseLines(uses, text), ...overrides]
