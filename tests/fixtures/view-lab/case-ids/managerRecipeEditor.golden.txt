@@ -107,6 +107,9 @@ manager-recipe-edit-iterative-step-none
 manager-recipe-edit-iterative-no-success-rule
 manager-recipe-edit-iterative-rule-untracked
 manager-recipe-edit-iterative-single-locked
+manager-recipe-edit-iterative-rest
+manager-recipe-edit-iterative-rest-unnamed
+manager-recipe-edit-iterative-rest-none
 manager-recipe-edit-iterative-multistep
 manager-recipe-edit-iterative-step-issues
 manager-recipe-edit-iterative-enter-multistep

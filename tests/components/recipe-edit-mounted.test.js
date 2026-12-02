@@ -406,6 +406,7 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/iterative/FaultLine.svelte',
   // The iterative step card, its rule lists and the per-step chip (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte',
+  'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepRest.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepActions.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCounters.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepIssueChip.svelte',
@@ -478,6 +479,7 @@ const stepsHarness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/recipe/RecipeStepAccordion.svelte',
     // The iterative step card, its rule lists and the per-step chip (issue 3010).
     'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepConfig.svelte',
+    'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepRest.svelte',
     'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepActions.svelte',
     'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepCounters.svelte',
     'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepIssueChip.svelte',

@@ -17,6 +17,7 @@ manager-recipe-edit-iterative-preview-busy
 manager-recipe-edit-iterative-preview-refusal
 manager-recipe-edit-iterative-preview-sessions
 manager-recipe-edit-iterative-preview-step-done
+manager-recipe-edit-iterative-preview-rest-end
 manager-recipe-edit-iterative-preview-next-ready
 manager-recipe-edit-iterative-preview-finished
 manager-recipe-edit-iterative-preview-failed

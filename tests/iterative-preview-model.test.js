@@ -798,6 +798,155 @@ describe('the end', () => {
   });
 });
 
+describe('the end of a step that rests (issue 3081)', () => {
+  const resting = (rest) => (json) => (json.steps[0].iterative.rest = rest);
+  const endOf = (draft) => {
+    const { dryRun, model } = preview(draft);
+    return model(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
+  };
+
+  it('states the rest after the success, its name as authored, and the dry run never waits', () => {
+    const end = endOf(twoSteps(resting({ time: { days: 1, hours: 18 }, label: 'Tempering' })));
+    const sentence = 'Then it rests 1 day 18 hours (Tempering) before the result is ready.';
+    assert.equal(end.rest, sentence);
+    assert.equal(
+      end.detail,
+      `Success rule met: Heat ≥ 4. The session that ended it: No check. ${sentence}`
+    );
+    assert.deepEqual([end.kind, end.next], ['success', { label: 'Start step 2' }]);
+  });
+
+  it('reads every unit, singular at one, and an unnamed rest as Resting', () => {
+    const time = { years: 2, months: 1, days: 3, hours: 1, minutes: 30 };
+    assert.equal(
+      endOf(twoSteps(resting({ time, label: '' }))).rest,
+      'Then it rests 2 years 1 month 3 days 1 hour 30 minutes (Resting) before the result is ready.'
+    );
+    assert.equal(
+      endOf(twoSteps(resting({ time: { minutes: 1, years: 1 }, label: 'Cold Soak' }))).rest,
+      'Then it rests 1 year 1 minute (Cold Soak) before the result is ready.'
+    );
+  });
+
+  it('states no rest after a failure, a zero rest or none, leaving the end as it was', () => {
+    const failing = twoSteps((json) => {
+      json.steps[0].iterative.success = [atLeast('heat', 99)];
+      json.steps[0].iterative.rest = { time: { days: 1 }, label: 'Tempering' };
+    });
+    const failed = endOf(failing);
+    assert.equal(failed.kind, 'failure');
+    assert.equal(Object.hasOwn(failed, 'rest'), false);
+    const zero = endOf(twoSteps(resting({ time: { days: 0 }, label: 'Tempering' })));
+    assert.deepEqual(zero, endOf(twoSteps()));
+    assert.equal(Object.hasOwn(zero, 'rest'), false);
+  });
+});
+
+describe('the rest on a later step, and the words of each unit (QE gap, issue 3081)', () => {
+  /** The end of the step at `index`, walking step 1 to a success first; step 2 needs one stoke. */
+  const endAt = (draft, index) => {
+    const { dryRun, model } = preview(draft);
+    let dry = pressUntil(startDryRunStep(dryRun), 'stoke');
+    if (index === 1) dry = pressUntil(startDryRunStep(nextDryRunStep(dry)), 'stoke');
+    return model(dry).end;
+  };
+  const stepTwoEasy = (json) => (json.steps[1].iterative.success = [atLeast('heat', 1)]);
+
+  it('reads the rest of the step that ended, not step 1’s', () => {
+    const second = twoSteps((json) => {
+      stepTwoEasy(json);
+      json.steps[1].iterative.rest = { time: { hours: 2 }, label: 'Cooling' };
+    });
+    assert.equal(Object.hasOwn(endAt(second, 0), 'rest'), false, 'step 1 has no rest');
+    const end = endAt(second, 1);
+    assert.equal(end.kind, 'success');
+    assert.equal(end.rest, 'Then it rests 2 hours (Cooling) before the result is ready.');
+    assert.equal(end.finish, 'The recipe is complete.');
+
+    const first = twoSteps((json) => {
+      stepTwoEasy(json);
+      json.steps[0].iterative.rest = { time: { days: 1 }, label: 'Tempering' };
+    });
+    assert.equal(endAt(first, 0).rest.includes('Tempering'), true);
+    const late = endAt(first, 1);
+    assert.equal(late.kind, 'success');
+    assert.equal(Object.hasOwn(late, 'rest'), false, 'step 2 does not inherit step 1’s rest');
+    assert.equal(late.detail.includes('rests'), false);
+  });
+
+  it('reads a blank or whitespace-only name as Resting, and trims a padded one', () => {
+    const rests = (label) =>
+      endAt(
+        twoSteps((json) => (json.steps[0].iterative.rest = { time: { hours: 1 }, label })),
+        0
+      ).rest;
+    assert.equal(
+      rests(' '.repeat(3)),
+      'Then it rests 1 hour (Resting) before the result is ready.'
+    );
+    assert.equal(
+      rests('  Tempering '),
+      'Then it rests 1 hour (Tempering) before the result is ready.'
+    );
+    assert.equal(
+      endAt(
+        twoSteps((json) => (json.steps[0].iterative.rest = { time: { hours: 1 } })),
+        0
+      ).rest,
+      'Then it rests 1 hour (Resting) before the result is ready.',
+      'a rest with no label key at all'
+    );
+  });
+
+  it('keeps the case the GM typed in the sentence and the detail', () => {
+    const end = endAt(
+      twoSteps(
+        (json) => (json.steps[0].iterative.rest = { time: { minutes: 5 }, label: 'COLD soak' })
+      ),
+      0
+    );
+    assert.match(end.rest, /\(COLD soak\)/);
+    assert.ok(end.detail.endsWith(end.rest));
+  });
+
+  it('words each unit singular at one and plural from two, with no zero unit', () => {
+    const cases = [
+      [{ years: 1 }, '1 year'],
+      [{ years: 2 }, '2 years'],
+      [{ months: 1 }, '1 month'],
+      [{ months: 2 }, '2 months'],
+      [{ days: 1 }, '1 day'],
+      [{ days: 2 }, '2 days'],
+      [{ hours: 1 }, '1 hour'],
+      [{ hours: 2 }, '2 hours'],
+      [{ minutes: 1 }, '1 minute'],
+      [{ minutes: 2 }, '2 minutes'],
+      [
+        { minutes: 5, hours: 5, days: 5, months: 5, years: 5 },
+        '5 years 5 months 5 days 5 hours 5 minutes',
+      ],
+      [{ minutes: 1, days: 0, hours: 1 }, '1 hour 1 minute'],
+    ];
+    for (const [time, words] of cases) {
+      const end = endAt(
+        twoSteps((json) => (json.steps[0].iterative.rest = { time, label: 'X' })),
+        0
+      );
+      assert.equal(end.rest, `Then it rests ${words} (X) before the result is ready.`);
+    }
+  });
+
+  it('draws the rest of a final success beside the finish line', () => {
+    const { dryRun, model } = preview(
+      oneStep((json) => (json.iterative.step.rest = { time: { days: 3 }, label: 'Curing' }))
+    );
+    const end = model(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
+    assert.equal(end.rest, 'Then it rests 3 days (Curing) before the result is ready.');
+    assert.equal(end.finish, 'The recipe is complete.');
+    assert.equal(end.next, null);
+  });
+});
+
 const REWARDS = [
   { kind: 'currency', unit: 'gp', quantity: 10 },
   { kind: 'knowledge', recipeId: 'r-lore' },
