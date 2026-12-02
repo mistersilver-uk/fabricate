@@ -286,6 +286,20 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: PROMPT_SOURCES,
   }),
+  // A Tool +1 and a circumstance +2 raise the target (11 to 14), and the explanation names each.
+  playerCase({
+    id: 'player-crafting-roll-prompt-under-circumstance',
+    label: 'Player app — roll-under crafting roll prompt with a tool and a circumstance bonus',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', dialog: 'open', rollPromptState: 'under-circumstance' },
+    steps: [...CRAFT_HORSESHOE],
+    expectSelector:
+      `${SINGLE_PROMPT} .target-live[aria-live="polite"]:has-text("Circumstance +2")` +
+      ':has(.target-row > .manager-chip[data-roll-prompt-target="under"]:has-text("Target 14 · stay at or under"))',
+    kinds: ['player', 'crafting'],
+    sourceMatches: PROMPT_SOURCES,
+  }),
   // A typed rolled bonus is pending: the chip names it beside the settled target, never an average.
   playerCase({
     id: 'player-crafting-roll-prompt-under-rolled-bonus',
@@ -408,6 +422,20 @@ export const CASES = Object.freeze([
       `${RESULT_BOX}[data-roll-success="true"]` +
       ':has([data-roll-summary]:text-is("The result set is produced.")) ' +
       EVIDENCE_ROWS('target', 'preRolled', 'margin'),
+    kinds: ['player', 'crafting'],
+    sourceMatches: RESULT_SOURCES,
+  }),
+  // The Target row names a circumstance's +2 beside the tool's, as a tier's step is named.
+  playerCase({
+    id: 'player-crafting-roll-result-under-circumstance',
+    label: 'Player app — roll-under crafting result box, target raised by a circumstance bonus',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', dialog: 'open', rollPromptState: 'under-circumstance' },
+    steps: [...CRAFT_HORSESHOE, ROLL, { selector: RESULT_BOX, scroll: true }],
+    expectSelector:
+      `${RESULT_BOX}[data-roll-success="true"] ` +
+      '[data-check-evidence="target"]:has-text("Circumstance +2")',
     kinds: ['player', 'crafting'],
     sourceMatches: RESULT_SOURCES,
   }),

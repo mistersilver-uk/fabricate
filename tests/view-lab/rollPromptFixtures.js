@@ -1,6 +1,8 @@
 /** Persist production-valid check variants before the View Lab mounts the player app. */
 import { resolveModifierLibrary } from '../../src/systems/characterLibraries.js';
+import { planModifierPlacement } from '../../src/systems/checkModifierRouter.js';
 import { normalizeCheckEvaluation } from '../../src/systems/normalize/checkEvaluation.js';
+import { appendToolBonusTerms, CIRCUMSTANCE_TERM_LABEL } from '../../src/systems/toolCheckBonus.js';
 
 import {
   ADDITIONAL_DICE_BULK_STATES,
@@ -131,6 +133,8 @@ const EVIDENCE_STATES = {
   // Strictly under the target, and the player picking one modifier rather than every one applying.
   'under-strict': { rollFormula: '1d20', thresholdMode: 'exceed' },
   'under-picks': { rollFormula: '1d20', picks: true },
+  // A Tool +1 and a circumstance +2 raise the target the prompt names and the result box states.
+  'under-circumstance': { rollFormula: '1d4', circumstance: true },
   'over-attribute': { rollFormula: '1d20', direction: 'over' },
   // A path the crafter has no value at, so the check card says so rather than name a target.
   'under-unresolved': { rollFormula: '1d20', expression: '@skills.missing.level' },
@@ -143,11 +147,22 @@ const EVIDENCE_STATES = {
 
 async function seedCheckEvidence(
   world,
-  { rollFormula, offerSituationalBonus, direction, expression, control, salvage, thresholdMode, picks }
+  {
+    rollFormula,
+    offerSituationalBonus,
+    direction,
+    expression,
+    control,
+    salvage,
+    thresholdMode,
+    picks,
+    circumstance,
+  }
 ) {
   const manager = world.fabricate.craftingSystemManager;
   if (!control && !salvage) await seedRollUnder(world);
   if (picks) await seedPlayerPicks(world);
+  if (circumstance) seedCircumstanceBonus(world);
   const system = manager.getSystem('lab-smithing');
   const simple = system.craftingCheck.simple;
   const evaluation =
@@ -188,6 +203,32 @@ async function seedCheckEvidence(
       },
     }),
   });
+}
+
+/**
+ * The lab has no iterative run to hold a circumstance, so the engine's prepared Tool bonuses also
+ * carry the two scalar benefits one would: a Tool +1 and a `circumstance` +2, placed as production
+ * places them, so the prompt and the executed roll read one set.
+ */
+function seedCircumstanceBonus(world) {
+  const engine = world.fabricate.craftingEngine;
+  const prepare = engine._prepareToolCheckBonuses.bind(engine);
+  engine._prepareToolCheckBonuses = async (formula, toolItems, evaluation) => {
+    const prepared = await prepare(formula, toolItems, evaluation);
+    const added = [
+      { source: 'tool', label: 'Whetstone', form: 'scalar', value: 1 },
+      { source: 'circumstance', label: CIRCUMSTANCE_TERM_LABEL, form: 'scalar', value: 2 },
+    ];
+    const { appendTerms } = planModifierPlacement({
+      evaluation: prepared.evaluation,
+      contributions: added,
+    });
+    return {
+      ...prepared,
+      formula: appendToolBonusTerms(prepared.formula, appendTerms),
+      contributions: [...prepared.contributions, ...added],
+    };
+  };
 }
 
 /** Frame 29's modifier and a second, "Sure grip +2", of which the player picks one. */

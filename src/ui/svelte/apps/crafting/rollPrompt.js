@@ -488,8 +488,8 @@ function faceRule(rule, extreme) {
 /**
  * `displayFormula` is the producer's base without the itemised modifier terms, shown as chips.
  * `target` (else `dc`) is the pre-modifier number; `direction: 'under'` names it a target, which
- * `targetBasis`, `toolBonus` and `circumstanceBonus` explain (see `rollPromptTarget`). A `product: 'count'` check shows
- * its pool line and required count instead of any formula or DC.
+ * `targetBasis`, `toolBonus` and `circumstanceBonus` explain (see `rollPromptTarget`). A
+ * `product: 'count'` check shows its pool line and required count instead of any formula or DC.
  */
 export function buildSinglePromptData({
   formula,

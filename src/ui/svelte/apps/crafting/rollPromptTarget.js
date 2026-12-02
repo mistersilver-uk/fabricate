@@ -81,9 +81,10 @@ function basisParts(basis, labels, actorName) {
 /**
  * Any other chip keeps its prepared `chipText`. A summed roll-under chip names the target after
  * its flat modifiers, Tool and circumstance bonuses and typed flat bonus, which raise it, so it
- * follows the player's picks and typing; a rolled contribution is named as pending, never averaged in. The line names a
- * character-value basis always, and a fixed target only when something raised it. A count pool
- * also settles the `additionalDice` the player chose (issue 2008).
+ * follows the player's picks and typing; a rolled contribution is named as pending, never
+ * averaged in. The line names a character-value basis always, and a fixed target only when
+ * something raised it. A count pool also settles the `additionalDice` the player chose
+ * (issue 2008).
  */
 export function rollPromptTarget(data, selectedIds, bonus = '', additionalDice = 0) {
   if (data.count) return countTarget(data, selectedIds, bonus, additionalDice);
