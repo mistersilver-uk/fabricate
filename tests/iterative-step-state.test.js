@@ -17,6 +17,7 @@ import {
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt, resolveStartedWith } from '../src/systems/iterative/resolveAttempt.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 
 import { action, cost, effect, library, state } from './helpers/iterativeAttemptFixtures.js';
@@ -836,11 +837,11 @@ describe('the circumstance a step state holds (issue 3017)', () => {
   };
   const withCircumstance = (entry) => ({ ...entry, circumstance: structuredClone(CIRCUMSTANCE) });
 
-  it('reads a version-3 state, or this version with none, as no circumstance on it or its entries', () => {
+  it('reads the prior version, or this version with none, as no circumstance on it or its entries', () => {
     const { circumstance, ...entry } = runAttempts(1).state.log[0];
     assert.equal(circumstance, null, 'the premise: a written entry holds null');
     const compacted = { attempts: 1, sessions: 0, paid: [], changed: [], used: [] };
-    for (const version of [3, ITERATIVE_STEP_STATE_VERSION]) {
+    for (const version of [ITERATIVE_STEP_STATE_VERSION - 1, ITERATIVE_STEP_STATE_VERSION]) {
       const { circumstanceId, ...raw } = { ...state(), version, log: [entry], compacted };
       assert.equal(circumstanceId, undefined);
       const read = readIterativeStepState(raw).state;
@@ -888,7 +889,7 @@ describe('the circumstance a step state holds (issue 3017)', () => {
     const run = {
       termsSnapshot: {
         recipe: {},
-        iterative: { version: 4, counters: [], actions: [], circumstances },
+        iterative: { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [], circumstances },
       },
       steps: [{ iterative: runAttempts(1).state }],
     };
@@ -899,7 +900,7 @@ describe('the circumstance a step state holds (issue 3017)', () => {
   it('snapshots the circumstances with the terms, on or off, and none when unauthored', () => {
     const recipe = { toJSON: () => ({ id: 'recipe' }), iterative: { counters: [] } };
     const circumstances = { enabled: false, startId: null, roll: '1d100', list: [] };
-    const iterative = { version: 4, counters: [], actions: [] };
+    const iterative = { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [] };
     const withBlock = iterativeTermsEntry(recipe, {
       resolutionMode: 'iterative',
       iterative: { ...iterative, circumstances },

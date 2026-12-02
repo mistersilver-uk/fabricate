@@ -34,7 +34,12 @@ const NORMAL = {
 };
 const BLOCK = { enabled: true, startId: 'normal', roll: '1d100', list: [NORMAL, GOOD] };
 
-const library = (circumstances) => ({ version: 3, counters: [], actions: [], circumstances });
+const library = (circumstances) => ({
+  version: ITERATIVE_LIBRARY_VERSION - 1,
+  counters: [],
+  actions: [],
+  circumstances,
+});
 const entryOf = (raw) => normalizeCircumstances({ list: [{ id: 'good', ...raw }] }).list[0];
 const stepWith = (circumstances) => ({ success: [], circumstances });
 
