@@ -202,7 +202,10 @@ const adjustmentUse = (entry) => ({
 
 /** The Action Adjustments for which `names(adjustment)` holds, as `others` rows. */
 const adjustmentUses = (library, names) =>
-  arrayOrEmpty(library?.actionAdjustments).filter(isPlainObject).filter(names).map(adjustmentUse);
+  arrayOrEmpty(library?.actionAdjustments)
+    .filter(isPlainObject)
+    .filter((entry) => names(entry))
+    .map(adjustmentUse);
 
 /** Whether an adjustment names counter `id`: its counter, its amount, or a While rule. */
 const adjustmentNamesCounter = (entry, id) =>
@@ -214,7 +217,7 @@ const adjustmentNamesCounter = (entry, id) =>
 function startRuleUses(library, names, components = []) {
   const nameOf = new Map(arrayOrEmpty(components).map((entry) => [entry?.id, entry?.name]));
   return arrayOrEmpty(library?.componentRules)
-    .filter((entry) => arrayOrEmpty(entry?.rules).some(names))
+    .filter((entry) => arrayOrEmpty(entry?.rules).some((rule) => names(rule)))
     .map((entry) => ({
       kind: 'startRule',
       id: entry.componentId,

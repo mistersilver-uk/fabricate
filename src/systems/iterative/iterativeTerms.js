@@ -54,10 +54,9 @@ const withAlternatives = (option) => [
  * `null` for an alternative or an option holding none.
  */
 export function recipeComponentOptions(recipe) {
-  const data = typeof recipe?.toJSON === 'function' ? recipe.toJSON() : recipe;
   const sets = [
-    ...arrayOrEmpty(data?.ingredientSets),
-    ...arrayOrEmpty(data?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
+    ...arrayOrEmpty(recipe?.ingredientSets),
+    ...arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
   ];
   return sets
     .flatMap((set) => arrayOrEmpty(set?.ingredientGroups))
