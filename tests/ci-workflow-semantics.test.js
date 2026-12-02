@@ -164,7 +164,7 @@ test('the required unit-tests check is green only when every shard of the suite 
   assert.equal(jobEnv(ci, 'unit-test-shards').UNIT_TEST_SHARD, '${{ matrix.shard }}/4');
   assert.match(ci, /\n {8}shard: \[1, 2, 3, 4\]\n/, 'the matrix must run all four shards');
   assert.match(ci, /\n {6}fail-fast: false\n/, 'one red shard must not cancel the others');
-  assert.ok(Number(shards['timeout-minutes']) <= 10, 'a shard is a quarter of the suite');
+  assert.ok(Number(shards['timeout-minutes']) <= 15, 'a shard is a quarter of the suite');
 
   // The gate is the check the ruleset requires. It runs after a failed or cancelled shard (always),
   // and passes only on the shards' success, so neither can read as green.

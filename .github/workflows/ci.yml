@@ -22,7 +22,7 @@ permissions:
 jobs:
   # The suite runs as four shards (`node --test --test-shard`). Run whole, its ~33 CPU-minutes took
   # 14-15 minutes wall-clock on a hosted runner and the 15-minute ceiling started cancelling green
-  # runs, main included. The ceiling is not the fix: each shard runs in a few minutes, under 10.
+  # runs, main included. The ceiling is not the fix: each shard runs in 5-10 minutes by runner.
   unit-test-shards:
     name: unit-tests (shard ${{ matrix.shard }}/4)
     # Skip on `edited` PR events: editing the title/body doesn't change the head
@@ -35,9 +35,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    # A shard is a quarter of the suite. A hung `playwright install` is bounded at ~6 minutes by its
-    # own per-attempt timeout, so this bound is about the tests, not the install.
-    timeout-minutes: 10
+    # A shard is a quarter of the suite, and a slow hosted runner takes it close to 10 minutes. A hung
+    # `playwright install` is bounded at ~6 minutes by its own per-attempt timeout, so this bound is
+    # about the tests, not the install.
+    timeout-minutes: 15
     env:
       UNIT_TEST_SHARD: ${{ matrix.shard }}/4
       # The base every merge-base ratchet compares with (tests/helpers/mergeBaseRatchet.js): on a
