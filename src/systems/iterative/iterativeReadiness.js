@@ -49,7 +49,8 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownCounter: 'A counter reference names a counter that does not exist.',
   iterativeUnknownAction: 'An action reference names a crafting action that does not exist.',
   iterativeNoAllowedActions: "A step allows no actions, so it can't be worked.",
-  iterativeInvalidNumber: 'A counter start, start formula, bound or target cannot be read.',
+  iterativeInvalidNumber:
+    'A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.',
   iterativeBoundsInverted: 'A counter minimum is above its maximum.',
   iterativeStartOutOfBounds: 'A counter starts outside its minimum or maximum.',
   iterativeInvalidRule: 'A counter rule cannot be read.',
@@ -240,7 +241,16 @@ function landingUnknown({ library, check, routed }) {
   return rolls && landedCheckSummary(check, routed) === null;
 }
 
-function libraryIssues(system, context) {
+/** The name of each known component by id, for a row that would otherwise show the raw id. */
+const componentNames = (system, references) =>
+  new Map(
+    arrayOrEmpty(componentCatalogue(system, references?.components)).map((component) => [
+      component?.id,
+      trimString(component?.name),
+    ])
+  );
+
+function libraryIssues(system, context, references) {
   const { library } = context;
   return [
     ...(supplyPolicyOf(library).readable
@@ -264,7 +274,7 @@ function libraryIssues(system, context) {
     ]),
     ...[
       ...adjustments.adjustmentLibraryRows(context),
-      ...startRules.startRuleLibraryRows(library),
+      ...startRules.startRuleLibraryRows(library, () => componentNames(system, references)),
     ].map(({ record, code, entityKind }) => libraryIssue(system, record, code, entityKind)),
   ];
 }
@@ -458,8 +468,8 @@ function recipeEntries(recipe, system, context) {
 /** The label of the record `id` in `byId`, else the id itself. */
 const nameOf = (byId, id) => trimString(byId.get(id)?.label) || id;
 
-function recipeIssue(recipe, { code, stepIndex, counterId, actionId }, context) {
-  const severity = codeSeverity(code);
+function recipeIssue(recipe, { code, stepIndex, counterId, actionId, severity: own }, context) {
+  const severity = own ?? codeSeverity(code);
   return {
     stepId: stepIndex === null ? null : (recipe?.steps?.[stepIndex]?.id ?? null),
     stepIndex,
@@ -488,13 +498,18 @@ function worldCurrencyUnits() {
 
 const idSetOf = (records) => new Set(arrayOrEmpty(records).map((record) => record?.id));
 
+/** The given component records, else the system's read seam, else `null` when none vouches. */
+function componentCatalogue(system, components) {
+  const systemHolds = Array.isArray(system?.components); // ratchet-exempt(world-scope): guard
+  return components ?? (systemHolds ? resolvedComponentsFor(system) : null);
+}
+
 /**
  * What a material may name: the given `components` and `currencyUnits`, else the system's read
  * seam and the world ladder; a set is `null` when nothing vouches for it.
  */
 export function materialBasisOf(system, { components, currencyUnits } = {}) {
-  const systemHolds = Array.isArray(system?.components); // ratchet-exempt(world-scope): guard
-  const catalogue = components ?? (systemHolds ? resolvedComponentsFor(system) : null);
+  const catalogue = componentCatalogue(system, components);
   const units = currencyUnits ?? worldCurrencyUnits();
   return {
     componentIds: catalogue ? idSetOf(catalogue) : null,
@@ -538,7 +553,7 @@ export function evaluateIterativeReadiness(system, recipes, references = {}) {
   }
   const context = readinessContext(system, references, recipes);
   return [
-    ...libraryIssues(system, context),
+    ...libraryIssues(system, context, references),
     ...arrayOrEmpty(recipes).flatMap((recipe) =>
       uniqueEntries(recipeEntries(recipe, system, context)).map((entry) =>
         recipeIssue(recipe, entry, context)
@@ -565,19 +580,22 @@ const SYSTEM_START_BLOCKERS = new Set([
 
 /**
  * The critical issues that refuse a new start of `recipe`: its own recipe-scoped ones, those on an
- * action one of its steps allows or on a counter its Counter Instances use or the terms subset
- * of `system` carries, and the system-wide {@link SYSTEM_START_BLOCKERS}.
+ * action one of its steps allows, on a counter its Counter Instances use or the terms subset
+ * of `system` carries, or on a Modifier whose `from` matches such an action, and the system-wide
+ * {@link SYSTEM_START_BLOCKERS}.
  */
 export function iterativeStartBlockers(issues, recipe, system = null) {
   const allows = recipeAllowsAction(recipe);
+  const subset = iterativeTermsSubset(recipe, system?.iterative);
   const carried = new Set([
     ...arrayOrEmpty(recipe?.iterative?.counters).map((entry) => entry?.counterId),
-    ...iterativeTermsSubset(recipe, system?.iterative).counters.map((counter) => counter.id),
+    ...subset.counters.map((counter) => counter.id),
   ]);
+  const adjusted = adjustments.carriedAdjustmentIds(system?.iterative, subset.actions);
   return arrayOrEmpty(issues).filter((issue) => {
     if (issue?.severity !== 'critical') return false;
     if (SYSTEM_START_BLOCKERS.has(issue.code)) return true;
-    if (issue.entityKind === 'actionAdjustment') return true;
+    if (issue.entityKind === 'actionAdjustment') return adjusted.has(issue.entityId);
     if (issue.entityKind === 'recipe') return issue.entityId === recipe?.id;
     if (issue.entityKind === 'counter') return carried.has(issue.entityId);
     return issue.entityKind === 'action' && allows(issue.entityId);

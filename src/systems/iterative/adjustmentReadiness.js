@@ -9,7 +9,7 @@ import {
   resolveCharacterLibrariesStore,
   resolveCharacterPrerequisiteLibrary,
 } from '../characterLibraries.js';
-import { actionAdjustmentFault } from '../normalize/iterativeAdjustments.js';
+import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
 import { counterRuleFault, isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
@@ -68,12 +68,13 @@ export function prerequisiteCodes(ids, { characterPrerequisiteIds: basis }) {
   return unknown ? ['iterativeUnknownPrerequisite'] : [];
 }
 
-/** Whether an adjustment's `from` matches `action`: every action, its category, or its id. */
-export function fromMatchesAction(from, action) {
-  if (from?.kind === 'category') return arrayOrEmpty(action?.categories).includes(from.category);
-  if (from?.kind === 'action') return action?.id === from.actionId;
-  return true;
-}
+/** The ids of the library's adjustments whose `from` matches one of `actions`. */
+export const carriedAdjustmentIds = (library, actions) =>
+  new Set(
+    arrayOrEmpty(library?.actionAdjustments)
+      .filter((entry) => actions.some((action) => fromMatchesAction(entry?.from, action)))
+      .map((entry) => entry?.id)
+  );
 
 const EFFECT_OPS = Object.freeze({ increase: 'add', reduction: 'subtract' });
 
@@ -92,14 +93,21 @@ const ruleNamesUnknown = (rule, { libraryCounterIds, libraryActionIds }) =>
     : rule.source === 'previousAction' &&
       arrayOrEmpty(rule.actionIds).some((id) => !libraryActionIds.has(id));
 
-/** Whether no library action can meet the adjustment, or its While names what the library lacks. */
+/**
+ * Whether its counter is gone, no library action can meet the adjustment, or its While names what
+ * the library lacks.
+ */
 function matchesNothing({ target, counterId, from, when }, context) {
   const reaches = arrayOrEmpty(context.library.actions).some(
     (action) =>
       fromMatchesAction(from, action) &&
       targetedCounters(action, target).some((id) => counterId == null || id === counterId)
   );
-  return !reaches || arrayOrEmpty(when?.rules).some((rule) => ruleNamesUnknown(rule, context));
+  return (
+    (counterId != null && !context.libraryCounterIds.has(counterId)) ||
+    !reaches ||
+    arrayOrEmpty(when?.rules).some((rule) => ruleNamesUnknown(rule, context))
+  );
 }
 
 /**

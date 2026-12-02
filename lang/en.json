@@ -3141,7 +3141,7 @@
           "IssueIterativeUnknownCounter": "A counter reference names a counter that does not exist.",
           "IssueIterativeUnknownAction": "An action reference names a crafting action that does not exist.",
           "IssueIterativeNoAllowedActions": "A step allows no actions, so it can't be worked.",
-          "IssueIterativeInvalidNumber": "A counter start, start formula, bound or target cannot be read.",
+          "IssueIterativeInvalidNumber": "A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.",
           "IssueIterativeBoundsInverted": "A counter minimum is above its maximum.",
           "IssueIterativeInvalidRule": "A counter rule cannot be read.",
           "IssueIterativeInvalidEntry": "An iterative setting cannot be read.",

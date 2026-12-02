@@ -2,9 +2,10 @@
  * Readiness of Starting Counter Rules (`resolution-modes` § Iterative Validation): a library row
  * for each component whose rules cannot be read, and, on each recipe a component option of which
  * uses rules, their faults, the counters they name, and the amounts of those on a counter the
- * recipe tracks, judged as its start formulas are.
+ * recipe tracks, judged as its start formulas are. A rule naming a counter the library lacks
+ * contributes nothing at runtime, so it raises its code as a warning and blocks no start.
  */
-import { arrayOrEmpty } from '../../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { startRuleFault } from '../normalize/iterativeStartRules.js';
 
 import { bareEntries, recipeExpressionCodes, unknownEntries } from './expressionReadiness.js';
@@ -19,15 +20,21 @@ export const START_RULE_READINESS_MESSAGES = Object.freeze({
 const rulesUnreadable = (rules) =>
   !Array.isArray(rules) || rules.some((rule) => startRuleFault(rule) !== null);
 
-/** `{ record, code, entityKind }` for each `componentRules` entry whose rules cannot be read. */
-export function startRuleLibraryRows(library) {
-  return arrayOrEmpty(library?.componentRules)
-    .filter((entry) => rulesUnreadable(entry?.rules))
-    .map((entry) => ({
-      record: { id: entry.componentId },
-      code: 'iterativeInvalidStartRule',
-      entityKind: 'componentRule',
-    }));
+/**
+ * `{ record, code, entityKind }` for each `componentRules` entry whose rules cannot be read, labelled
+ * by the component's name in `namesOf()` (a `Map` by id, read only when a row needs it) and else
+ * by its id.
+ */
+export function startRuleLibraryRows(library, namesOf = () => new Map()) {
+  const unreadable = arrayOrEmpty(library?.componentRules).filter(
+    (entry) => isPlainObject(entry) && rulesUnreadable(entry.rules)
+  );
+  const names = unreadable.length > 0 ? namesOf() : new Map();
+  return unreadable.map((entry) => ({
+    record: { id: entry.componentId, label: names.get(entry.componentId) },
+    code: 'iterativeInvalidStartRule',
+    entityKind: 'componentRule',
+  }));
 }
 
 /** The rule list each component option of `recipe` uses: its own override, else its component's. */
@@ -59,7 +66,7 @@ export function startRuleEntries(recipe, context) {
       'counterId',
       rules.map((rule) => rule.counterId),
       context.libraryCounterIds
-    ),
+    ).map((entry) => ({ ...entry, severity: 'warning' })),
     ...recipeExpressionCodes({
       library: context.library,
       instances,

@@ -5,9 +5,7 @@
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
-import { actionAdjustmentFault } from '../normalize/iterativeAdjustments.js';
-
-import { fromMatchesAction } from './adjustmentReadiness.js';
+import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
 /** Every action under any step allowing them all, else the union each step names. */
 function reachableActions(recipe, actions) {
