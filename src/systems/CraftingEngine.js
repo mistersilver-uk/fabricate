@@ -4397,10 +4397,10 @@ export class CraftingEngine {
     });
   }
 
-  /** Whether a player cancel refunds: `features.refundOnPlayerCancel`, defaulting on. */
+  /** Whether a player cancel refunds: the live system's `features.refundOnPlayerCancel`, on by default. */
   _shouldRefundOnCancel(run) {
-    const system = game.fabricate?.getCraftingSystemManager?.()?.getSystem?.(run?.craftingSystemId);
-    return system?.features?.refundOnPlayerCancel !== false;
+    const recipe = resolveRunRecipe(run, this.recipeManager) ?? run;
+    return this._getRecipeSystem(recipe)?.features?.refundOnPlayerCancel !== false;
   }
 
   /**

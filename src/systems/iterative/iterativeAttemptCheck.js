@@ -60,7 +60,12 @@ function inspectSupply(engine, { actor, run, recipe, action, now }) {
       runManager.durationToSeconds(time)
     );
   const policy = readPolicy();
-  const spend = { policy, readPolicy, now, systemId: run.craftingSystemId };
+  const spend = {
+    policy,
+    readPolicy,
+    now,
+    systemId: recipe.craftingSystemId ?? run.craftingSystemId,
+  };
   const patch = actorSpendPatch(actor, policy, spend);
   if (patch === null) return { spend: null };
   return patch.ok ? { spend } : failure(patch.reason, patch.detail);
