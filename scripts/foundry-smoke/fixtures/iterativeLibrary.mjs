@@ -1,7 +1,8 @@
 /**
  * The iterative smoke fixtures the D0 studio and phase E's forge share, as plain data handed to
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
- * and the one-step recipe block that succeeds at 10 heat.
+ * phase E's copy of it adding the free `steady`, and the one-step recipe block that succeeds at 10
+ * heat.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
@@ -52,6 +53,12 @@ export const ITERATIVE_SMOKE_LIBRARY = Object.freeze({
       effects: [heatUp('strike', { combine: 'all', success: true })],
     }),
   ],
+});
+
+/** Phase E's forge library: the shared one plus `steady`, which spends no session; D0 never sees it. */
+export const ITERATIVE_SMOKE_FORGE_LIBRARY = Object.freeze({
+  ...ITERATIVE_SMOKE_LIBRARY,
+  actions: [...ITERATIVE_SMOKE_LIBRARY.actions, action('steady', { usesSession: false })],
 });
 
 /** A recipe's `iterative` block: Heat from 0 and Fuel from 6, done at 10 heat. */
