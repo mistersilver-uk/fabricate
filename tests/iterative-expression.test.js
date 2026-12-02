@@ -35,6 +35,7 @@ const ROOTS = Object.freeze({
   min: new Map([['heat', 0]]),
   max: new Map([['heat', 20]]),
   target: new Map([['heat', 12]]),
+  recipe: new Map([['temper', 3]]),
   sessionCount: 4,
   checkValue: 15,
 });
@@ -87,6 +88,7 @@ describe('the four profiles', () => {
     ['@min.heat', ALLOWED],
     ['@max.heat', ALLOWED],
     ['@target.heat', ALLOWED],
+    ['@recipe.temper', ALLOWED],
   ];
   for (const [text, expected] of TABLE) {
     for (const [profile, outcome] of Object.entries(expected)) {
@@ -177,15 +179,9 @@ describe('the reserved roots', () => {
   });
 
   it('refuse every check fact but exactly @check.value, and the roots held for extensions', () => {
-    const rollData = { check: { value: 1 }, recipe: { id: 1 } };
+    const rollData = { check: { value: 1 }, circumstance: { id: 1 } };
     const checks = ['@check.success', '@check', '@{check.value}', '@check.value.x', '@check-1'];
-    for (const text of [
-      ...checks,
-      '@recipe.id',
-      '@circumstance.id',
-      '@status.id',
-      '@{recipe.id}',
-    ]) {
+    for (const text of [...checks, '@circumstance.id', '@status.id', '@{circumstance.id}']) {
       assert.equal(refusal(text, { rollData }), 'forbidden-root', text);
     }
   });
@@ -207,6 +203,30 @@ describe('the reserved roots', () => {
       },
     };
     assert.equal(refusal('@boom', { rollData: throwing }), 'invalid');
+  });
+
+  it('read @recipe.<id> from the recipe value roots, never from roll data (E6, #3018)', () => {
+    const rollData = { recipe: { temper: 99, x: { y: 1 } } };
+    assert.equal(evaluated('@recipe.temper * 2', { rollData }), 6);
+    assert.equal(evaluated('@recipe.temper-1', { rollData }), 2);
+    for (const profile of Object.keys(ITERATIVE_EXPRESSION_PROFILES)) {
+      assert.equal(evaluated('@recipe.temper', { profile, rollData }), 3, profile);
+    }
+  });
+
+  it('refuse an undefined recipe value, a braced form and extra segments as unresolved', () => {
+    const rollData = { recipe: { temper: 99, ghost: 4, x: { y: 1 } } };
+    for (const text of [
+      '@recipe.ghost',
+      '@{recipe.temper}',
+      '@recipe.x.y',
+      '@recipe',
+      '@recipe.Temper',
+    ]) {
+      assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
+    }
+    assert.equal(analyzeIterativeExpression('@{recipe.temper}', 'cost').reason, 'unresolved-path');
+    assert.equal(analyzeIterativeExpression('@recipe.x.y', 'start').reason, 'unresolved-path');
   });
 
   it('are matched by one token that carries no match state', () => {
@@ -347,12 +367,18 @@ describe('analyzeIterativeExpression', () => {
         min: ['heat'],
         max: ['b'],
         target: ['heat'],
+        recipe: [],
         sessionCount: true,
         check: true,
       },
       explodeUnbounded: false,
     });
     assert.equal(analyzeIterativeExpression('2', 'cost').roots.check, false);
+    assert.deepEqual(
+      analyzeIterativeExpression('@recipe.temper + @recipe.temper + @recipe.edge', 'cost').roots
+        .recipe,
+      ['temper', 'edge']
+    );
     const twice = analyzeIterativeExpression('@counter.heat + @counter.heat', 'effect');
     assert.deepEqual(twice.roots.counter, ['heat']);
   });

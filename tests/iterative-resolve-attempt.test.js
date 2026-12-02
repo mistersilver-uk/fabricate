@@ -897,6 +897,9 @@ describe('the attempt library', () => {
       counters: system.counters,
       actions: system.actions,
       check: null,
+      actionAdjustments: [],
+      recipeValues: [],
+      prerequisites: [],
       instances: [{ counterId: 'heat', start: 1 }],
       step: stepConfig,
       resultGroups: [
