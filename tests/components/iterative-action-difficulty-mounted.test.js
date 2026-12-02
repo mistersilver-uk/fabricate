@@ -215,12 +215,17 @@ describe('Action editor: the difficulty field (issue 3087)', () => {
   });
 
   it('marks a multiplier at zero as invalid for the kind, and keeps the Stepper above zero', async () => {
-    await open(ADJUST('multiply'), { difficulty: { adjustment: 0 } });
+    const ctx = await open(ADJUST('multiply'), { difficulty: { adjustment: 0 } });
     assert.ok(
       $('[data-iterative-section="check"] [data-issue-code="iterativeDifficultyInvalidForKind"]')
     );
     assert.equal($(PICK).getAttribute('aria-invalid'), 'true');
-    assert.ok(Number($(CUSTOM).getAttribute('aria-valuemin') ?? $(CUSTOM).min) > 0);
+    // The multiplier Stepper is formatted, so its aria-valuemin comes from the stops, not its floor.
+    // Zero never parses as a multiplier; a positive value below the floor is what the Stepper's
+    // own minimum clamps, so pin that write.
+    await typeCustom('2');
+    await typeCustom('0.001');
+    assert.equal(draftDifficulty(ctx).adjustment, 0.01, 'the Stepper floors a multiplier at 0.01');
   });
 
   it('names the Select with its caption and draws the shared Select, not a bespoke listbox', async () => {
