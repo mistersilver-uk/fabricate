@@ -1199,7 +1199,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   A difficulty tier is one of `craftingCheck.routed.tiers`, and a custom value is read from the field the check's evaluation reads: `successes` under a count, `adjustment` for a character-value target, else `dc`.
   A custom value for another field is a Dormant Override, ignored and never cleared, and an override whose `difficulty` is empty, or names no tier and holds no value for that field, forces the check's default.
   A `fixed`-type routed check reads no difficulty.
-  The prepared check captures the difficulty when the attempt is described: the recipe view the descriptor reads names the resolved tier as its Check tier, and a custom value joins that view's accepted tiers as one record, so the take never re-resolves it.
+  The prepared check captures the difficulty when the attempt is described, so the take never re-resolves it; a custom value is described as the difficulty tier `iterative-action-difficulty`, named after the action.
 - The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success tier by the check's worst-first ranking (the first authored success tier when none can be ranked).
   An id naming no success tier of the active outcome list, or a check with no success tier, resolves no Landing Outcome.
 - While the iterative check in the run's accepted terms is off, an action that rolls the check is not rolled: it lands on the Landing Outcome with `success: true` and no value, and an action with no check is unchanged.
