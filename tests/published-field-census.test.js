@@ -78,7 +78,7 @@ const FIELD_FAMILY_RULES = Object.freeze([
   `${LIBRARY}: .fabricate-field > span:where(:first-child)`,
 ]);
 
-/** The seventeen rules that draw a text input, a textarea or a `<small>` the companion puts in the slot. */
+/** The nineteen rules that draw a text input, a textarea or a `<small>` the companion puts in the slot. */
 const FIELD_SLOT_CHROME = Object.freeze([
   'styles/fabricate-manager-shell.css: .fabricate-field :is(input, textarea)',
   ...['text', 'url', 'email', 'tel', 'password'].map(
@@ -89,6 +89,9 @@ const FIELD_SLOT_CHROME = Object.freeze([
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}`,
   `${LIBRARY}: .fabricate-field.fabricate-field textarea`,
+  // The disabled face, which the two box rules above would otherwise out-rank (issue 3015).
+  `${LIBRARY}: .fabricate-field.fabricate-field input${TEXT_LIKE_EXCLUSION}:disabled`,
+  `${LIBRARY}: .fabricate-field.fabricate-field textarea:disabled`,
   `${LIBRARY}: .fabricate-field :is(input, textarea):focus`,
   `${LIBRARY}: .fabricate-field input:focus-visible`,
   `${LIBRARY}: .fabricate-field textarea:focus-visible`,
@@ -129,18 +132,18 @@ const ringOf = (rows, written) =>
   rows.filter((row) => row.written === written).map(({ rule }) => declarationsOf(rule));
 
 describe('the module sheet and every component style against the published Field', () => {
-  // The 66: the two family rules, the seventeen slot-chrome rules and the nineteen form rules;
+  // The 68: the two family rules, the nineteen slot-chrome rules and the nineteen form rules;
   // fifteen caller rules under a pinned ancestor, four of them in components; and thirteen on a
   // class no published key writes, ten of them in components.
-  it('reaches a published field through its two family rules, seventeen slot-chrome rules and nineteen form rules, of 66 that name its root', () => {
+  it('reaches a published field through its two family rules, nineteen slot-chrome rules and nineteen form rules, of 68 that name its root', () => {
     const census = shippedCensus(FIELD, 'Field');
     assert.deepEqual(
       writtenOf(reachingOf(census)),
       [...FIELD_FAMILY_RULES, ...FIELD_SLOT_CHROME, ...FIELD_FORM_CHROME].sort(byName)
     );
-    assert.equal(census.length, 66, 'the census of every selector naming the root');
+    assert.equal(census.length, 68, 'the census of every selector naming the root');
     const inPartials = census.filter(({ written }) => written.startsWith('styles/')).length;
-    assert.equal(inPartials, 52, 'the partials were read');
+    assert.equal(inPartials, 54, 'the partials were read');
     assert.deepEqual(
       staleAncestors(FIELD, census, publishedManagerClasses()),
       [],
