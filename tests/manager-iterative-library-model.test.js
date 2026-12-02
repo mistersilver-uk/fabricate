@@ -495,6 +495,59 @@ describe('Every-session and Status uses (#3089)', () => {
     assert.equal(statusAppliedCount(undefined, 'roaring'), 0);
   });
 
+  it('lists an effect amount, a Modifier amount and an every-session amount that read @status', () => {
+    const reading = {
+      ...library,
+      actions: [
+        action('scald', {
+          effects: [{ ...everySession('scalds'), amount: '@status.roaring' }],
+        }),
+        action('plain', { effects: [{ ...everySession('p'), amount: '1' }] }),
+      ],
+      actionAdjustments: [
+        {
+          id: 'fireTax',
+          name: 'Fire tax',
+          op: 'add',
+          target: 'cost',
+          counterId: 'heat',
+          from: { kind: 'all' },
+          amount: '@status.roaring',
+          when: { combine: 'all', rules: [] },
+        },
+      ],
+      everySession: [everySession('stoked', { amount: '@status.roaring' })],
+    };
+    const uses = statusUses(reading, [], 'roaring');
+    assert.deepEqual(
+      uses.actions.map(({ id, kind }) => [id, kind]),
+      [['scald', 'effect']]
+    );
+    assert.deepEqual(
+      uses.others.map(({ kind, id }) => [kind, id]),
+      [
+        ['actionAdjustment', 'fireTax'],
+        ['everySession', 'stoked'],
+      ]
+    );
+    assert.deepEqual(statusUses(reading, [], 'sealed').others, []);
+  });
+
+  it('reports a cost that reads @status as a cost use', () => {
+    const costing = {
+      ...library,
+      actions: [
+        action('pay', {
+          costs: [{ id: 'c', counterId: 'ember', amount: '@status.roaring', needsEnough: true }],
+        }),
+      ],
+    };
+    assert.deepEqual(
+      statusUses(costing, [], 'roaring').actions.map(({ id, kind }) => [id, kind]),
+      [['pay', 'cost']]
+    );
+  });
+
   it('lists the recipe steps whose rules name a status', () => {
     const recipes = [
       {
