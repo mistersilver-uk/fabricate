@@ -2608,6 +2608,8 @@ export const CASES = Object.freeze([
     steps: [
       { selector: '[data-recipe-step-mode-option="multi"]' },
       SCROLL_TO(`${STEPS_CARD} [data-iterative-step-config]`),
+      // The step card opens with its rest, so Add step sits below the fold until scrolled to.
+      SCROLL_TO(`${STEPS_CARD} [data-recipe-step-add]`),
     ],
     expectSelector: `${STEPS_CARD} [data-recipe-step-id] [data-iterative-step-config] [data-counter-rule="0"]`,
     expectCenterHit: `${STEPS_CARD} [data-recipe-step-add]`,
