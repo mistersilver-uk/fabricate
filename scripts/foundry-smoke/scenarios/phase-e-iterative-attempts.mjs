@@ -140,8 +140,7 @@ async function seedForge(page, crafterId) {
             id: item.id,
             name: item.name,
             coal: item.id === heldCoal.id,
-            args: JSON.stringify([a, b, c]).slice(0, 400),
-            stack: String(new Error().stack).split('\n').slice(2, 14).join(' | '),
+            args: JSON.stringify([a, b, c]).slice(0, 200),
           });
         });
       }
@@ -416,6 +415,13 @@ async function proveMaterialUsed(ctx, player, staged, forge) {
   const { crafterId } = ctx.shared.cleanup;
   const ids = { ...staged, crafterId, coalItemId: forge.coalItemId };
   const before = await readMaterialState(ctx.page, ids);
+  {
+    const seen = await ctx.page.evaluate(
+      ({ crafterId }) => ({ ...globalThis.__coalProbe, now: game.actors.get(crafterId)?.items.map((i) => [i.id, i.name]) }),
+      { crafterId }
+    );
+    process.stdout.write(`  COAL CHECK held=${before.coalHeld} seed=${JSON.stringify(forge.heldIds)} ${JSON.stringify(seen)}\n`);
+  }
   if (!before.coalHeld) {
     const probe = await ctx.page.evaluate(
       ({ crafterId }) => ({
