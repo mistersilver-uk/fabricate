@@ -17,6 +17,7 @@ import {
 } from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
 import { evaluateCounterRule } from './counterRule.js';
+import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 import {
   applyActionAdjustment,
@@ -29,6 +30,7 @@ import {
   stepOf,
 } from './preflightAttempt.js';
 import { selectProducedGroup } from './routing.js';
+import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
 export {
   ITERATIVE_ATTEMPT_REFUSALS,
@@ -49,6 +51,9 @@ export const ATTEMPT_PHASES = Object.freeze([
   'countdown',
   'routing',
 ]);
+
+/** Phase 9's steps in order; each extension appends its own after the status countdown. */
+export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses]);
 
 const REASON = ITERATIVE_ATTEMPT_REFUSALS;
 
@@ -80,12 +85,21 @@ function createContext({ state, action, library, rollData, check, rollDie }) {
       counters: before.counters,
       sessionCount: before.sessionCount,
       checkValue,
+      statuses: before.statuses,
     }),
-    draft: { counters: new Map(before.counters), sessionCount: before.sessionCount },
+    draft: {
+      counters: new Map(before.counters),
+      statuses: new Map(before.statuses),
+      sessionCount: before.sessionCount,
+    },
     costs: [],
     paid: createLedger(),
     changed: createLedger(),
     rolls: [],
+    everySession: [],
+    statusChanges: [],
+    freshStatusIds: new Set(),
+    nextStatuses: null,
     ended: null,
     resultGroupId: null,
   };
@@ -94,6 +108,7 @@ function createContext({ state, action, library, rollData, check, rollDie }) {
 /** What phases 6 to 10 read: the draft, with the action being resolved as the previous action. */
 const draftFacts = ({ draft, action }) => ({
   counters: draft.counters,
+  statuses: draft.statuses,
   sessionCount: draft.sessionCount,
   previousActionId: action.id,
 });
@@ -159,14 +174,21 @@ function whenHolds(when, check, facts) {
   return combineHolds(when?.combine, conditions);
 }
 
+/** Each effect target kind's profile and phase-4 runner, which returns `{ entryId, reason }` or `null`. */
+const EFFECT_KINDS = {
+  counter: { profile: 'effect', run: counterEffect },
+  status: { profile: 'duration', run: applyStatusEffect },
+};
+
 /**
- * Whether `entry` runs now: not on a locked counter, not on a check fact the attempt lacks, and,
- * on a landed attempt, not with an amount reading `@check`, which has no value to read.
+ * Whether `entry` runs now: a known target kind, not on a locked counter, not on a check fact the
+ * attempt lacks, and, on a landed attempt, not with an amount reading `@check`, which has no value.
  */
 function effectApplies(entry, ctx) {
-  if (entry.target?.kind !== 'counter') return false;
+  const kind = EFFECT_KINDS[entry.target?.kind];
+  if (!kind) return false;
   if (arrayOrEmpty(ctx.step.lockedCounterIds).includes(entry.target.counterId)) return false;
-  const amountReadsCheck = analyzeIterativeExpression(entry.amount, 'effect').roots.check;
+  const amountReadsCheck = analyzeIterativeExpression(entry.amount, kind.profile).roots.check;
   if (ctx.check === null && (namesCheckFact(entry.when) || amountReadsCheck)) return false;
   if (ctx.check?.landed === true && amountReadsCheck) return false;
   return whenHolds(entry.when, ctx.check, ctx.before);
@@ -185,21 +207,27 @@ function applyEffect({ draft, changed }, { op, target }, amount) {
   changed.add(target.counterId, delta);
 }
 
+function counterEffect(ctx, entry) {
+  const { roots, rollData, rollDie } = ctx;
+  const outcome = evaluateIterativeExpression(entry.amount, {
+    profile: 'effect',
+    roots,
+    rollData,
+    rollDie,
+  });
+  if (!outcome.ok) return { entryId: entry.id, reason: outcome.reason };
+  applyEffect(ctx, entry, applyActionAdjustment(outcome.value));
+  if (outcome.dice.length > 0) {
+    ctx.rolls.push({ effectId: entry.id, total: sum(outcome.dice.map((term) => term.value)) });
+  }
+  return null;
+}
+
 function effectsPhase(ctx) {
   for (const entry of arrayOrEmpty(ctx.action.effects)) {
     if (!effectApplies(entry, ctx)) continue;
-    const { roots, rollData, rollDie } = ctx;
-    const outcome = evaluateIterativeExpression(entry.amount, {
-      profile: 'effect',
-      roots,
-      rollData,
-      rollDie,
-    });
-    if (!outcome.ok) return expressionRefusal(entry.id, outcome.reason);
-    applyEffect(ctx, entry, applyActionAdjustment(outcome.value));
-    if (outcome.dice.length > 0) {
-      ctx.rolls.push({ effectId: entry.id, total: sum(outcome.dice.map((term) => term.value)) });
-    }
+    const failure = EFFECT_KINDS[entry.target.kind].run(ctx, entry);
+    if (failure) return expressionRefusal(failure.entryId, failure.reason);
   }
   return null;
 }
@@ -222,13 +250,18 @@ const PHASE_RUNNERS = {
   terminal(ctx) {
     ctx.ended = endOf(ctx);
   },
-  everySession() {},
+  everySession(ctx) {
+    const failure = everySessionPhase(ctx, draftFacts(ctx));
+    return failure && expressionRefusal(failure.entryId, failure.reason);
+  },
   reclamp(ctx) {
     if (ctx.ended !== null) return;
     clampDraft(ctx);
     ctx.ended = endOf(ctx);
   },
-  countdown() {},
+  countdown(ctx) {
+    for (const countDown of COUNTDOWN_STEPS) countDown(ctx);
+  },
   routing(ctx) {
     if (ctx.ended === null) return;
     const group = selectProducedGroup(ctx.library.resultGroups, ctx.ended, draftFacts(ctx));
@@ -248,6 +281,7 @@ function buildResult(ctx) {
         counterId,
         value: draft.counters.get(counterId),
       })),
+      statuses: statusRows(ctx.nextStatuses),
       attemptCount: attempt,
       sessionCount: draft.sessionCount,
       startedWith: cloneJson(state.startedWith) ?? [],
@@ -270,6 +304,8 @@ function buildResult(ctx) {
       rolls: ctx.rolls,
       paid: ctx.paid.rows(),
       changed: ctx.changed.rows(),
+      everySession: ctx.everySession,
+      statusChanges: ctx.statusChanges,
     },
     terminal: terminal ? { ...terminal } : null,
   };

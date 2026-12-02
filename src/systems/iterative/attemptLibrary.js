@@ -90,11 +90,20 @@ function recipeValueRoots(library) {
   );
 }
 
+/** Every library status's stacks: its held stacks while active, 0 otherwise. */
+const statusRoots = (library, statuses) =>
+  new Map(
+    arrayOrEmpty(library?.statuses).map((entry) => [
+      entry?.id,
+      statuses?.get(entry?.id)?.stacks ?? 0,
+    ])
+  );
+
 /**
- * The roots an expression reads: counter values, effective bounds, targets, recipe values, session
- * count and check.
+ * The roots an expression reads: counter values, effective bounds, targets, recipe values, status
+ * stacks, session count and check. `statuses` is a fact map; absent, every status reads 0.
  */
-export function expressionRoots(library, { counters, sessionCount, checkValue }) {
+export function expressionRoots(library, { counters, sessionCount, checkValue, statuses }) {
   const instances = arrayOrEmpty(library?.instances);
   const side = (name) =>
     new Map(
@@ -110,18 +119,22 @@ export function expressionRoots(library, { counters, sessionCount, checkValue })
     max: side('max'),
     target: new Map(targets.map((entry) => [entry.counterId, entry.target])),
     recipe: recipeValueRoots(library),
+    statuses: statusRoots(library, statuses),
     sessionCount,
     checkValue,
   };
 }
 
-/** The facts a rule reads as the state stood: counter values, session count and the newest log action. */
+/**
+ * The facts a rule reads as the state stood: counter values, active statuses
+ * (`{ remaining, stacks }` by status id, in state order), session count and the newest log action.
+ */
 export function stateFacts(state) {
+  const rows = (key) => arrayOrEmpty(state?.[key]).filter(isPlainObject);
   return {
-    counters: new Map(
-      arrayOrEmpty(state?.counters)
-        .filter(isPlainObject)
-        .map((row) => [row.counterId, row.value])
+    counters: new Map(rows('counters').map((row) => [row.counterId, row.value])),
+    statuses: new Map(
+      rows('statuses').map(({ statusId, remaining, stacks }) => [statusId, { remaining, stacks }])
     ),
     sessionCount: state?.sessionCount,
     previousActionId: arrayOrEmpty(state?.log).at(-1)?.actionId ?? null,

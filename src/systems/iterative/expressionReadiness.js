@@ -66,6 +66,10 @@ export const idsRead = ({ roots }) => [
 export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
   analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
 
+/** Whether an analysis reads, through `@status`, a status absent from `statusIds`. */
+const readsUnknownStatus = (analysis, statusIds = new Set()) =>
+  analysis.roots.status.some((id) => !statusIds.has(id));
+
 /** A status effect's amount is a Status Duration, and a blank one lasts until removed. */
 const isStatusEffect = (entry) => entry.target.kind === 'status';
 export const analyzedEffect = (entry) => !isStatusEffect(entry) || entry.amount !== '';
@@ -102,9 +106,13 @@ const everySessionAnalyses = (library, known) =>
 
 /**
  * The library codes one parsed every-session entry's amount raises: a fault under the
- * `everySession` profile, an explosion that cannot stop, a root naming no library counter, and one naming no Recipe Value.
+ * `everySession` profile, an explosion that cannot stop, and a root naming no library counter,
+ * Recipe Value or status.
  */
-export function everySessionExpressionCodes(entry, { libraryCounterIds, recipeValueIds }) {
+export function everySessionExpressionCodes(
+  entry,
+  { libraryCounterIds, recipeValueIds, libraryStatusIds }
+) {
   const analysis = analyzeIterativeExpression(entry.amount, 'everySession');
   return [
     ...(analysis.ok ? [] : ['iterativeInvalidExpression']),
@@ -113,15 +121,19 @@ export function everySessionExpressionCodes(entry, { libraryCounterIds, recipeVa
       ? ['iterativeUnknownCounter']
       : []),
     ...(readsUnknownValue(analysis, recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
+    ...(readsUnknownStatus(analysis, libraryStatusIds) ? ['iterativeUnknownStatus'] : []),
   ];
 }
 
 /**
  * The library codes one action's expressions raise: an amount that fails its profile, an
- * explosion that cannot stop, a reserved root naming no library counter or Recipe Value, and a
- * check fact read where the action rolls no check.
+ * explosion that cannot stop, a reserved root naming no library counter, Recipe Value or status,
+ * and a check fact read where the action rolls no check.
  */
-export function libraryExpressionCodes(action, { libraryCounterIds, recipeValueIds }) {
+export function libraryExpressionCodes(
+  action,
+  { libraryCounterIds, recipeValueIds, libraryStatusIds }
+) {
   const analyses = amountsOf(action);
   return [
     ...(analyses.some((analysis) => !analysis.ok) ? ['iterativeInvalidExpression'] : []),
@@ -133,6 +145,9 @@ export function libraryExpressionCodes(action, { libraryCounterIds, recipeValueI
       : []),
     ...(analyses.some((analysis) => readsUnknownValue(analysis, recipeValueIds))
       ? ['iterativeUnknownRecipeValue']
+      : []),
+    ...(analyses.some((analysis) => readsUnknownStatus(analysis, libraryStatusIds))
+      ? ['iterativeUnknownStatus']
       : []),
     ...(readsCheckWithoutOne(action) ? ['iterativeCheckFactWithoutCheck'] : []),
   ];

@@ -20,7 +20,9 @@ import {
 
 import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
+import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
+import { statusFault } from './workpieceStatusPhase.js';
 
 export const ITERATIVE_STEP_STATE_VERSION = 4;
 
@@ -163,7 +165,9 @@ function invalidEntry({ state, action, library }) {
     ruleFault(action, step, library) ??
     nullNumberFault(library) ??
     limitFault(library) ??
-    stateFault(state, library)
+    stateFault(state, library) ??
+    everySessionFault(action, library) ??
+    statusFault({ state, action, library }, ruleLists(action, step, library))
   );
 }
 
@@ -187,6 +191,7 @@ function priceCosts({ action, library, step, before, rollData }) {
     counters: before.counters,
     sessionCount: before.sessionCount,
     checkValue: null,
+    statuses: before.statuses,
   });
   const priced = [];
   for (const entry of arrayOrEmpty(action.costs)) {
