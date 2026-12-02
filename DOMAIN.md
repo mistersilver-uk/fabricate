@@ -23,6 +23,7 @@
 | `grantComponents` / `placeComponents` for the component award, and `awardCurrency` for the currency credit | **`awardComponents`** and **`creditCurrency`** | `grant` is the **Knowledge Grant**'s verb, `place` has no precedent, and `caller: 'award'` already covers `checkAffordability`; see **Component Award** and **Currency Credit** |
 | `addSystemModifier` / `seedSystemModifierPresets` / `_saveSystemModifierLibrary` / `seedCharacterPrerequisitePresetsForSystem` / `_persistSystemCharacterPrerequisites` / `GatheringRichStateService._systemModifierLibrary` | drop the `System` / `ForSystem` qualifier — `addModifier`, `seedModifierPresets`, `saveModifierLibrary`, `seedCharacterPrerequisitePresets`, `persistCharacterPrerequisites`, `_modifierLibrary` | Both libraries are world-scoped and take no `systemId`, so the qualifier asserts an ownership the code no longer has, and the rename waits for the change that moves both editors to a World route, so the same call sites churn once |
 | `settle*` for a craft-pipeline failure-outcome or announcement function name | `resolve*` for a failure outcome, `publish*` for the announcement side | `settle*` is reserved by the currency domain's `settled` and by **History Settlement**, whose field the phantom-run discard guard reads, so failure functions take `resolve*` (`resolveCheckFailure`, `resolveModeValidationFailure`, after `_resolveAlchemySimpleFailure`) and the announcement takes `publish*` (`publishCraftSuccess`, `publishCheckFailure`), the verb `recipes-and-steps/spec.md` uses for a step's results |
+| prototype "condition" / `@condition` | **Circumstance** / `@circumstance` | A bare _condition_ already names the gathering **Global Current Condition** and **System Current Condition** and a Check Breakage trigger's `condition` |
 
 ## Ubiquitous Language
 
@@ -786,7 +787,7 @@ It is an attempt cost, never refunded, unlike an ingredient, which a step consum
 
 #### Iterative Step State
 
-The working state of one started iterative step, `run.steps[i].iterative`: its counter values, attempt and session counts, start values, bounded attempt log and step end.
+The working state of one started iterative step, `run.steps[i].iterative`: its counter values, attempt and session counts, start values, bounded attempt log, step end and the Circumstance its next Crafting Session is worked in.
 
 [Notes](docs/domain/terms.md#iterative-step-state)
 
@@ -799,7 +800,7 @@ It is always written in full, because a bare "attempt" already names gathering a
 
 #### Attempt Entry
 
-The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals, counter deltas and the material options it used up.
+The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals, counter deltas, the material options it used up and its Circumstance record.
 
 [Notes](docs/domain/terms.md#attempt-entry)
 
@@ -809,6 +810,12 @@ An Iterative Attempt whose Crafting Action has `usesSession` set, the default, n
 It is distinct from a client session, and an Iterative Attempt that is not a Crafting Session is a free action.
 
 [Notes](docs/domain/terms.md#crafting-session)
+
+#### Circumstance
+
+The state one Crafting Session is worked in, chosen between sessions by the system's circumstance roll or a follower; it can add a check bonus and gate actions.
+
+[Notes](docs/domain/terms.md#circumstance)
 
 #### Every-session Effect
 
