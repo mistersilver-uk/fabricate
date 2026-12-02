@@ -264,8 +264,8 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 
 Each action a character completes uses one session, on any workpiece in the system.
 A free action does not.
-Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions and the statuses that actions share.
-The **Session supply**, **Every session** and **Statuses** cards save each change as you make it, so the screen has no header buttons.
+Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses that actions share.
+The **Session supply**, **Circumstances**, **Every session** and **Statuses** cards save each change as you make it, so the screen has no header buttons.
 
 - **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
   With **No limit**, characters can complete as many sessions as they like.
@@ -308,6 +308,31 @@ Switching to a source without grants discards unsaved rows.
 Leaving the screen with unsaved rows, including a switch to another system, asks whether to save or discard them first.
 See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for how players see the pool.
 
+### Circumstances Card
+
+The **Circumstances** card sits after **Session supply** and before **Every session**.
+It authors the system's circumstances, which [Circumstances](#circumstances) explains.
+
+- The switch turns circumstances on or off.
+  While it is off the card says every session plays the same way, and the rail does not count them.
+- **The first session is** picks the start circumstance.
+- **Circumstance roll** holds the dice formula that picks the next circumstance.
+  Under it, the card reads the roll as **Rolls N to M**, or as **Dice and character data** when the formula reads workpiece state.
+  Each circumstance's range shows its odds on that roll, exact as **N%** or sampled as **≈N%**.
+  A circumstance with no range reads **Follow-up only**, and one on a roll that reads workpiece state reads **Varies**.
+- **Add circumstance** creates a row.
+  Each row has a name, a colour from the tint picker, the two ends of its roll range, a **Check bonus** and an optional description shown to players.
+  Rows can be moved up or down, and list order decides which range wins a shared total.
+- **Next session** says what follows that circumstance.
+  **Always** takes the follower every time.
+  **Only on a roll** adds a roll of its own with its own range, so the follower is taken only when that roll lands in it.
+  A name must not be empty and must not repeat another circumstance's name.
+- Rows with a fault, such as an empty name or a range that overlaps another, open on arrival so you can see them.
+
+Removing a circumstance asks first.
+The confirmation lists every place that names it, including the start, other circumstances' followers, the circumstance roll and any `@circumstance` expression.
+Each of those will need another circumstance, because Fabricate does not rewrite them, and workpieces in progress keep the circumstances they started with.
+
 ### Every Session
 
 **Every session** lists effects that apply in order after each session that does not end the step.
@@ -345,7 +370,7 @@ Both an action's availability rules and an effect's **Applies when** rules can u
 
 ### Validation and the Rail
 
-The **Sessions** item in the Crafting menu counts every-session effects plus statuses.
+The **Sessions** item in the Crafting menu counts every-session effects plus statuses, plus circumstances while the Circumstances switch is on.
 A status issue is listed under **Statuses and modifiers** in the system's Validation tab.
 An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
