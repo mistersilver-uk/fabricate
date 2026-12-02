@@ -86,21 +86,39 @@ describe('every card agrees with the authority', () => {
       for (const note of fuel === 3 ? ['cost', 'needs', 'setup', 'rolls'] : ['needs', 'setup']) {
         assert.ok(notes.has(note), `fuel ${fuel} draws a "${note}" card`);
       }
-      for (const card of iterative.cards) {
-        const world = await startedWorld({ fuel });
-        const reply = await world.take(card.actionId);
-        if (card.enabled) {
-          assert.ok(
-            reply.success === true || !PREFLIGHT_REASONS.has(reply.reason),
-            `${card.actionId} is enabled but refused ${reply.reason}`
-          );
-        } else {
-          assert.equal(reply.success, false, card.actionId);
-          assert.equal(reply.reason, card.reason, `${card.actionId} states ${card.note}`);
-        }
-      }
+      await pressEach(iterative.cards, { fuel });
     });
   }
+});
+
+/** Presses each card in a fresh world started with `options`, as its own state stood. */
+async function pressEach(cards, options) {
+  for (const card of cards) {
+    const world = await startedWorld(options);
+    const reply = await world.take(card.actionId);
+    if (card.enabled) {
+      assert.ok(
+        reply.success === true || !PREFLIGHT_REASONS.has(reply.reason),
+        `${card.actionId} is enabled but refused ${reply.reason}`
+      );
+    } else {
+      assert.equal(reply.success, false, card.actionId);
+      assert.equal(reply.reason, card.reason, `${card.actionId} states ${card.note}`);
+    }
+  }
+}
+
+describe('every card agrees with the authority while the check is off', () => {
+  test('a rolling card lands, so the authority takes it', async () => {
+    const library = oracleLibrary();
+    library.check = { enabled: false, landingOutcomeId: null };
+    const { iterative } = drawn(await startedWorld({ library }));
+    const hammer = iterative.cards.find((card) => card.actionId === 'hammer');
+    assert.equal(hammer.enabled, true);
+    await pressEach(iterative.cards, { library });
+    const world = await startedWorld({ library });
+    assert.equal((await world.take('hammer')).iterative.attempt.check.landed, true);
+  });
 });
 
 /** Takes `actionId` as the owning player, or as an observer who owns nothing. */
@@ -287,4 +305,19 @@ describe('every material card agrees with the authority (issue 3070)', () => {
     });
     assert.equal(reply.success, true, JSON.stringify(reply));
   });
+});
+
+describe('every card agrees with the authority while the check is off, at each fuel', () => {
+  for (const fuel of [6, 3]) {
+    test(`fuel ${fuel}`, async () => {
+      const library = oracleLibrary();
+      library.check = { enabled: false, landingOutcomeId: null };
+      const { iterative } = drawn(await startedWorld({ library, fuel }));
+      await pressEach(iterative.cards, { library, fuel });
+      const hammer = iterative.cards.find((card) => card.actionId === 'hammer');
+      if (!hammer.enabled) return;
+      const world = await startedWorld({ library, fuel });
+      assert.equal((await world.take('hammer')).iterative.attempt.check.landed, true);
+    });
+  }
 });

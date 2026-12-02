@@ -3657,6 +3657,14 @@
   border-radius: 9px;
 }
 
+/* A disabled control draws the manager baseline's disabled face (`fabricate-manager-shell.css`, `:disabled`), which the two box rules above would otherwise outrank at (0,5,1) and (0,2,1) against its (0,3,1) and (0,2,1), leaving a disabled input drawn as an enabled one. Same exclusion as the rest face, so the stepper, the range, the search and the check controls keep their own. */
+.fabricate-field.fabricate-field input:not(.fab-stepper-input, [data-recipe-option-formula]):not([type='radio'], [type='checkbox'], [type='search']):not([type='range']):disabled,
+.fabricate-field.fabricate-field textarea:disabled {
+  color: var(--fab-text-muted);
+  background: var(--fab-overlay-light-04);
+  cursor: default;
+}
+
 /* THE FIELD FAMILY'S STRIP HALF, for the reason spelled out on `.fabricate-button:focus`: core paints every focused control with an orange outline and a 4px glow, the module reset removes it inside every Fabricate window, and a family rooted at the class it emits also renders in hosts that carry no Fabricate root at all (issue 1508). */
 .fabricate-field :is(input, textarea):focus {
   outline: none;

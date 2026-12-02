@@ -21,7 +21,7 @@
 :root{
   --fab-bg-0:#111A23; --fab-bg-1:#15212B; --fab-bg-2:#1B2833; --fab-bg-3:#2C3B49;
   --fab-surface-soft:rgb(241 209 181/5%); --fab-surface-raised:rgb(241 209 181/8%); --fab-surface-active:rgb(241 209 181/12%);
-  --fab-overlay-light-06:rgb(241 209 181/6%); --fab-overlay-light-12:rgb(241 209 181/12%);
+  --fab-overlay-light-04:rgb(241 209 181/4%); --fab-overlay-light-06:rgb(241 209 181/6%); --fab-overlay-light-12:rgb(241 209 181/12%);
   --fab-border:rgb(217 184 156/18%); --fab-border-strong:rgb(217 184 156/32%);
   --fab-text:#F1D1B5; --fab-text-secondary:#D9B89C; --fab-text-muted:rgb(217 184 156/74%);
   --fab-text-subtle:rgb(217 184 156/56%); --fab-text-disabled:rgb(217 184 156/42%);
@@ -187,6 +187,7 @@ a{color:var(--fab-accent)}
 .k-field.mono{font-family:var(--fab-font-mono);font-size:11.5px}
 .k-field.center{justify-content:center}
 .k-field.readonly{background:transparent;border-style:dashed}
+.k-field.disabled{color:var(--fab-text-muted);background:var(--fab-overlay-light-04)}
 .k-field.invalid{border-color:var(--fab-danger-border);background:var(--fab-danger-soft)}
 .k-field.focus{border-color:var(--fab-accent-border)}
 .k-field.ring{outline:2px solid var(--fab-accent);outline-offset:2px}
@@ -1370,7 +1371,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>rest</b> surface-soft &middot; <b>hover</b> surface-raised &middot; <b>active</b> surface-active</li>
           <li><b>focus-visible</b> a 2px accent ring at 2px offset &mdash; never <code>:focus</code>, so a mouse click does not ring</li>
-          <li><b>disabled</b> text-disabled, no background change</li>
+          <li><b>disabled</b> text-disabled, no background change; a text field is the exception and draws muted ink (<code>--fab-text-muted</code>) on the disabled wash (<code>--fab-overlay-light-04</code>) at the default cursor</li>
         </ul>
       </div>
       <div>
@@ -2485,6 +2486,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <span class="k-kicker">Standing</span>
           <div class="k-field readonly">Honoured</div>
           <span class="k-hint">takes focus, refuses edit</span>
+        </div>
+        <div class="k-lbl">
+          <span class="k-kicker">Locked</span>
+          <div class="k-field disabled">Frontier Outpost</div>
+          <span class="k-hint">muted ink on the disabled wash, refuses focus</span>
         </div>
       </div>
       <div class="unit">
