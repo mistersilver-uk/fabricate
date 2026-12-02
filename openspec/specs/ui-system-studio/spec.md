@@ -1654,6 +1654,8 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use or created in place.
 - Creating a category refuses an exact case-insensitive duplicate and suggests a near match.
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
+  A free action says that nothing counts down and that every-session effects do not apply.
+  An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
 - Costs edit an amount expression, the Counter it is paid from, and "Needs enough", and an amount may not roll dice or read the check.
 - Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
   A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
@@ -1662,6 +1664,9 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - While the Crafting Action rolls, Check shows the routed check read-only with a link to Checks, and warns when that check has no usable roll.
 - Effects apply top to bottom in a reorderable list.
 - Each effect edits its name, its description, when it applies, and the Counter it increments, decrements or sets by an amount expression.
+- An effect may instead apply a Workpiece Status for a Status Duration, an expression in Sessions, or until removed when the duration is empty, or remove it.
+  Removing clears and hides the duration.
+  An effect naming a status the Sessions screen lacks marks its target with "This status isn’t set up in Sessions. Choose another."
 - When it applies covers the outcome tiers, check success or failure, a check-value comparison and workpiece rules, all combined by the effect's All or Any.
 - An effect that reads a check fact on a Crafting Action with no check is shown as a warning.
 - "Duplicate" copies the Crafting Action under a new id, and "Delete" removes it after confirmation.

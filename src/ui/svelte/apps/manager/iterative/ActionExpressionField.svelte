@@ -8,7 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | string | `''` | the expression as typed |
-  | `profile` | `'cost'` \| `'effect'` | `'cost'` | the C3 field profile; `@check.value` is offered only to `effect` |
+  | `profile` | `'cost'` \| `'effect'` \| `'duration'` | `'cost'` | the C3 field profile; `@check.value` is offered to `effect` and `duration` |
   | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
   | `ariaLabel` / `kind` | strings | `''` / `'cost'` | the input's name, and the value of its `data-iterative-amount` hook |
@@ -47,7 +47,7 @@
   const noRoots = { counters: new Map(), min: new Map(), max: new Map(), target: new Map() };
 
   const tokens = $derived([
-    ...(profile === 'effect' ? ['@check.value'] : []),
+    ...(profile === 'effect' || profile === 'duration' ? ['@check.value'] : []),
     '@sessionCount',
     ...counters.map((counter) => `@counter.${counter.id}`),
   ]);

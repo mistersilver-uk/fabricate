@@ -2,14 +2,14 @@
 <!--
   The Crafting Action editor's Effects card: what the action changes after its check, applied top to
   bottom in a reorderable list. Each effect opens in place to its description, when it applies and
-  the counter change it makes; one is open at a time, and a collapsed effect with a fault draws it
+  the counter or status change it makes; one is open at a time, and a collapsed effect with a fault draws it
   under its name.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `effects` and `check` |
-  | `counters` / `actions` | `{ id, label }[]` | `[]` | the counters an effect changes, and the actions a rule may name |
+  | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters and statuses an effect changes, and the actions a rule may name |
   | `tiers` | `{ id, name }[]` | `[]` | the routed check's outcomes |
   | `context` | `{ counterIds, tierIds }` | — | what an effect's marks are judged against |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `effects` one |
@@ -41,6 +41,7 @@
     draft,
     counters = [],
     actions = [],
+    statuses = [],
     tiers = [],
     context,
     faults = [],
@@ -55,8 +56,23 @@
   const rolls = $derived(draft.check === 'roll');
   const entryFaults = $derived(listEntryFaults('effect', effects));
   const marks = $derived(faults.filter((fault) => fault.field === 'effects'));
-  const faultsOf = (effect) =>
-    effectFaults(effect, draft, entryFaults[effects.indexOf(effect)], context);
+  const isStatus = (effect) => effect.target?.kind === 'status';
+  const unknownStatus = (effect) =>
+    isStatus(effect) && !statuses.some((status) => status.id === effect.target.statusId)
+      ? [{ code: 'iterativeUnknownStatus' }]
+      : [];
+  const faultsOf = (effect) => [
+    ...effectFaults(effect, draft, entryFaults[effects.indexOf(effect)], context),
+    ...unknownStatus(effect),
+  ];
+  const statusLabel = (effect) =>
+    statuses.find((status) => status.id === effect.target?.statusId)?.label ??
+    effect.target?.statusId ??
+    '';
+  const names = (effect) => ({
+    counterLabel: counterLabel(effect),
+    statusLabel: statusLabel(effect),
+  });
   const counterLabel = (effect) =>
     counters.find((counter) => counter.id === effect.target?.counterId)?.label ??
     effect.target?.counterId ??
@@ -181,9 +197,9 @@
           </Field>
           <span
             class="manager-iterative-effect-summary"
-            title={effectSummary(effect, { counterLabel: counterLabel(effect) }, text)}
+            title={effectSummary(effect, names(effect), text)}
           >
-            {effectSummary(effect, { counterLabel: counterLabel(effect) }, text)}
+            {effectSummary(effect, names(effect), text)}
           </span>
           {#if openId !== effect.id}
             <FaultLine faults={faultsOf(effect)} {text} />
@@ -196,6 +212,7 @@
           {rolls}
           {counters}
           {actions}
+          {statuses}
           {tiers}
           {text}
           open={openId === effect.id}

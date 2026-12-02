@@ -27,6 +27,11 @@ manager-iterative-action-edit-malformed-expression
 manager-iterative-action-edit-check-missing
 manager-iterative-action-edit-no-check
 manager-iterative-action-edit-check-count-under
+manager-iterative-action-edit-status-apply
+manager-iterative-action-edit-status-remove
+manager-iterative-action-edit-status-missing
+manager-iterative-action-edit-status-rule
+manager-iterative-action-edit-free-note
 manager-iterative-action-edit-no-effects
 manager-iterative-action-edit-effect-expanded
 manager-iterative-action-edit-effect-fault

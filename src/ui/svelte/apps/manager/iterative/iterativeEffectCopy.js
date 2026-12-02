@@ -25,6 +25,12 @@ export const effectOpOptions = (text) => [
   { value: 'set', label: text('FABRICATE.Admin.Manager.Iterative.EffectSet', 'Set') },
 ];
 
+/** The `SegmentedControl` options over a status effect's operations. */
+export const statusOpOptions = (text) => [
+  { value: 'apply', label: text('FABRICATE.Admin.Manager.Iterative.EffectApply', 'Apply') },
+  { value: 'remove', label: text('FABRICATE.Admin.Manager.Iterative.EffectRemove', 'Remove') },
+];
+
 /** The sentence under an effect's conditions, which follows its All or Any choice. */
 export const whenFootnote = (combine, text) =>
   combine === 'any'
@@ -59,8 +65,31 @@ function whenSummary(count, text) {
   );
 }
 
+/** "Apply Roaring for 2 sessions", a status effect's change in words. */
+function statusLine(effect, status, text) {
+  const amount = String(effect.amount ?? '').trim();
+  const lines = {
+    remove: text('FABRICATE.Admin.Manager.Iterative.EffectSummaryRemove', 'Remove {status}'),
+    until: text(
+      'FABRICATE.Admin.Manager.Iterative.EffectSummaryApplyUntil',
+      'Apply {status} until removed'
+    ),
+    one: text(
+      'FABRICATE.Admin.Manager.Iterative.EffectSummaryApplyOne',
+      'Apply {status} for 1 session'
+    ),
+    many: text(
+      'FABRICATE.Admin.Manager.Iterative.EffectSummaryApplyFor',
+      'Apply {status} for {amount} sessions'
+    ),
+  };
+  const key = effect.op === 'remove' ? 'remove' : { '': 'until', 1: 'one' }[amount] || 'many';
+  return interpolate(lines[key], { status, amount });
+}
+
 /** "Increment Heat by 2", an effect's change in words. */
-export function effectLine(effect, { counterLabel }, text) {
+export function effectLine(effect, { counterLabel, statusLabel }, text) {
+  if (effect.target?.kind === 'status') return statusLine(effect, statusLabel ?? '', text);
   const data = { counter: counterLabel, amount: effect.amount ?? '' };
   const lines = {
     subtract: text(

@@ -52,6 +52,66 @@ const editorCase = ({ state, open = 'strike', steps = [], ...entry }) =>
 const MATERIAL = (id) => `[data-iterative-section="costs"] [data-iterative-material="${id}"]`;
 const toMaterial = (id) => ({ selector: MATERIAL(id), scroll: true });
 
+const KINDLE = '[data-iterative-effect="kindle"]';
+
+/** The action editor's status effects, Active status rule and free-action note (issue 3089). */
+function statusEffectCases() {
+  const status = ({ suffix, label, steps, expectSelector, ...entry }) =>
+    editorCase({
+      id: `manager-iterative-action-edit-${suffix}`,
+      label: `Manager — Iterative action editor, ${label}`,
+      state: 'sessionRules',
+      open: 'stoke',
+      steps,
+      expectSelector,
+      ...entry,
+    });
+  return [
+    status({
+      suffix: 'status-apply',
+      label: 'a status effect applying',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status-op]`, scroll: true },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status-op="apply"].is-active`,
+    }),
+    status({
+      suffix: 'status-remove',
+      label: 'a status effect removing',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status-op="remove"]`, scroll: true },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status-op="remove"].is-active`,
+    }),
+    status({
+      suffix: 'status-missing',
+      label: 'a status effect naming a deleted status',
+      state: 'sessionRulesInvalid',
+      steps: [
+        openEffect('kindle'),
+        { selector: `${KINDLE} [data-iterative-effect-status]`, scroll: true },
+      ],
+      expectSelector: `${KINDLE} [data-iterative-effect-status][aria-invalid="true"]`,
+    }),
+    status({
+      suffix: 'status-rule',
+      label: 'an Active status availability rule',
+      open: 'hammer',
+      steps: [{ selector: '[data-counter-rule-statuses]', scroll: true }],
+      expectSelector: '[data-counter-rule-statuses]',
+    }),
+    status({
+      suffix: 'free-note',
+      label: 'the free-action note',
+      open: 'fitHilt',
+      steps: [{ selector: '[data-iterative-session-note="off"]', scroll: true }],
+      expectSelector: '[data-iterative-session-note="off"]',
+    }),
+  ];
+}
+
 /** The Costs card's Materials in the editor, and their chips and faults in the Actions browser. */
 function materialCases() {
   const editor = (suffix, label, entry) =>
@@ -633,6 +693,7 @@ export const CASES = Object.freeze([
     expectSelector:
       '[data-iterative-check-facts][data-iterative-check-product="count"][data-iterative-check-direction="under"]',
   }),
+  ...statusEffectCases(),
   editorCase({
     id: 'manager-iterative-action-edit-no-effects',
     label: 'Manager — Iterative action editor, no effects',

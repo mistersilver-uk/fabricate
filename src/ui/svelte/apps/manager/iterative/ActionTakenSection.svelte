@@ -7,7 +7,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `usesSession` and `availability` |
-  | `counters` / `actions` | `{ id, label }[]` | `[]` | the rule sources, from the library |
+  | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the rule sources, from the library |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `availability` ones |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this card writes |
@@ -29,6 +29,7 @@
     draft,
     counters = [],
     actions = [],
+    statuses = [],
     faults = [],
     text = (_key, fallback) => fallback,
     edit = () => {},
@@ -43,7 +44,7 @@
       ? text('FABRICATE.Admin.Manager.Iterative.UsesSessionOn', 'Taking it uses a session.')
       : text(
           'FABRICATE.Admin.Manager.Iterative.UsesSessionOff',
-          'Free action: nothing counts down.'
+          'Free action: nothing counts down, and every-session effects don’t apply.'
         )
   );
 
@@ -80,8 +81,10 @@
             action.usesSession = !usesSession;
           })}
       />
-      <span class="manager-iterative-note" id={noteId} data-iterative-session-note
-        >{sessionNote}</span
+      <span
+        class="manager-iterative-note"
+        id={noteId}
+        data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
       >
     </div>
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}</Kicker>
@@ -90,6 +93,7 @@
       combine={draft.availability?.combine ?? 'all'}
       counterSources={counters}
       {actions}
+      {statuses}
       {text}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
       emptyText={text(
