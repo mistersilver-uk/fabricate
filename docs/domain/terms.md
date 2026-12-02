@@ -954,10 +954,12 @@ Under `gm`, a write keeps the later of the stored anchor and the current world t
 The word "grant" survives only in the refusal reasons and the `gm` mode name.
 A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
 The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
-**Shipped and planned.** What ships is the policy: its normalizer, its library version (3 when it landed, now 4), its readiness issue and its start refusal, with the pure accrual, spend and adjustment arithmetic in `sessionSupply.js`.
-The actor flag is not yet read or written, so no policy changes what a player can take until the planned spend, the `adjustCraftingSessions` command and the supply display arrive.
-Those are planned and not yet available.
-
+**What the player sees.** The journal draws one chip per crafting system that holds one of the character's active iterative runs, and it states the pool whatever the Active list's filter.
+The chip reads "Sessions aren't limited" with no limit, "No sessions to spend" at zero, the count otherwise, and "Sessions can't be counted" when the policy cannot be read, and it names the system only when two or more show.
+Its sub-line says when the next session arrives, that the bank is full, or that the GM grants more.
+An empty pool marks the run "No sessions" and disables every action card except a free action, which stays takeable, and an unreadable policy disables them the same way.
+Cards re-enable as game time accrues sessions, with no actor write.
+Durations in the supply, the chip and a rest use a fixed 24-hour day, because Foundry's time components carry no day length.
 Canonical mapping: `CraftingSystem.iterative.sessionSupply`, `normalizeSessionSupply`, `sessionSupplyFault` and `SESSION_SUPPLY_DEFAULTS` (`src/systems/normalize/iterativeSessionSupply.js`), `ITERATIVE_LIBRARY_VERSION` (`src/systems/normalize/iterativeLibrary.js`), `supplyPolicyOf`, `accrue`, `derivedSupplyAnchor`, `spendPatch`, `adjustPatch` and `SESSION_SUPPLY_FLAG_PATH` (`src/systems/iterative/sessionSupply.js`), `iterativeSessionSupplyInvalid` (`src/systems/iterative/iterativeReadiness.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
@@ -977,6 +979,12 @@ A present `rest` is rebuilt as `{ readyAt }` alone.
 A run whose step rests is active, so a change out of `iterative` is refused while one rests.
 **Settlement.** The goal's journal records the attempt, uses the Tools and ends with `hold-rest`, which records them on the step; when world time reaches `readyAt`, the active GM's scan sends `settleRest`, which awards the selected group, completes the step, records recipe use and posts the card with no roll.
 The rest scan and `worldTimeDueStep` never take one run, because the latter skips iterative steps.
+**What the player sees.** A resting step shows a resting verdict with the ready moment and the time left in game time, a "Resting" badge and a step tag, and it shows neither a time-remaining box nor yield chips.
+The verdict says sessions cannot speed the rest up, and once the rest is due it reads "is over" until the GM's client settles it.
+The rest's name is shown exactly as the GM authored it, never lowercased, and with no name the player sees only "Resting".
+Action cards on a resting step read "{name} until {when}", and "Start step" stays hidden.
+Cancel is hidden while the rest is pending and returns once it is due, so a player is never held by a settlement that waits on the GM's client.
+A rest's wait and the verdict's time left use a fixed 24-hour day.
 
 Canonical mapping: `Step.iterative.rest`, `normalizeStepIterative` and `REST_TIME_UNITS` (`src/models/iterativeStepConfig.js`), `IterativeStepState.rest`, `readIterativeStepState`, `createIterativeStepState` and `pendingRestOf` (`src/systems/iterative/iterativeStepState.js`), `settleRestedStep` (`src/systems/iterative/iterativeRestSettlement.js`), `createIterativeRestScan` and `dueRest` (`src/systems/iterative/iterativeRestScan.js`)
 
