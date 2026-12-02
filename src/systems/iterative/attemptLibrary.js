@@ -37,9 +37,9 @@ export function clampToBounds(value, { min, max }) {
 }
 
 /**
- * Gathers one step's data: the system's counters and actions, the recipe's Counter Instances, and
- * the step's configuration and result groups, from live or terms-snapshot JSON alike. A step index
- * past the last gives `step: null` and no groups.
+ * Gathers one step's data: the system's counters, actions and check switch (`null` for none), the
+ * recipe's Counter Instances, and the step's configuration and result groups, from live or
+ * terms-snapshot JSON alike. A step index past the last gives `step: null` and no groups.
  */
 export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
@@ -47,6 +47,7 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
     version: systemIterative?.version ?? ITERATIVE_LIBRARY_VERSION,
     counters: arrayOrEmpty(systemIterative?.counters),
     actions: arrayOrEmpty(systemIterative?.actions),
+    check: systemIterative?.check ?? null,
     instances: arrayOrEmpty(recipeLike?.iterative?.counters),
     step: view?.iterative ?? null,
     resultGroups: view?.resultGroups ?? [],
