@@ -503,7 +503,10 @@ function gateWorld({ liveMacros = false, keepRecipe = true } = {}) {
     recipeId: 'dye',
     termsSnapshot: { recipe: forgedJson, craftingCheck: dynamicCheck(FORGED) },
   };
-  const termsRecipe = resolveRunRecipe(run, recipes);
+  // `resolveRunRecipe` pins the id to the live recipe's (`run-record-live-system.test.js`). It is
+  // read here against a world with no live recipe, so the terms keep the forged id and each
+  // consumer's own live-system read (`trustedSystemId`) is still held to account.
+  const termsRecipe = resolveRunRecipe(run, { getRecipe: () => null });
   assert.equal(termsRecipe.craftingSystemId, 'forged', 'the terms name the forged system');
   return { ...trust, engine: new CraftingEngine(recipes, null, null), termsRecipe };
 }
