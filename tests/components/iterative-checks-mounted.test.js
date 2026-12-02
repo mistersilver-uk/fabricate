@@ -4,6 +4,7 @@
  * markup recorded before the iterative branch joined them.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
@@ -287,6 +288,9 @@ async function press(selector) {
   await settle();
 }
 
+/** The language's own "a, b and c", as `formatList` reads it with no world language. */
+const andList = (items) =>
+  new Intl.ListFormat(undefined, { style: 'long', type: 'conjunction' }).format(items);
 const usageOf = (tierId) =>
   $(`[data-routed-tiers] [data-tier-row="${tierId}"] [data-tier-usage]`)?.textContent.trim();
 const LANDING = '[data-iterative-check-landing] button[aria-haspopup="listbox"]';
@@ -324,10 +328,58 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     );
   });
 
+  it('keeps a routed check’s attempt words and its result-set readout', async () => {
+    installFixedFaceRoll(15);
+    try {
+      await mountView({ activity: 'crafting', ...NON_ITERATIVE.routed.props });
+      assert.match(
+        $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent,
+        /^How this system turns an attempt into a result — /
+      );
+      assert.match(
+        $('[data-roll-formula-card] .manager-checks-card-description').textContent,
+        /^Rolled once per attempt./
+      );
+      assert.equal(
+        $('[data-checks-simulator-state="pre-roll"]').textContent.trim(),
+        'Roll a test check to see exactly which outcome a recipe lands on and what it costs the character.'
+      );
+      await press('[data-checks-simulator-roll]');
+      assert.equal(
+        $('[data-checks-simulator-band-detail]').textContent.trim(),
+        'Counts as a success · result set bound to this tier'
+      );
+      assert.deepEqual(
+        [...target.querySelectorAll('[data-checks-simulator-fact]')].map(
+          (row) => row.dataset.checksSimulatorFact
+        ),
+        ['result-group', 'ingredients']
+      );
+    } finally {
+      delete globalThis.Roll;
+    }
+  });
+
   it('opens on the iterative callout, the action tiers and their usage, with no On failure', async () => {
     await open();
     assert.deepEqual(sectionIds(), ['roll', 'outcomes', 'triggers', 'modifiers']);
     assert.ok(!$('[data-checks-section-button="on-failure"]'), 'On failure is inert, so not drawn');
+    assert.ok(
+      Boolean(
+        $(
+          '[data-checks-sections] > [data-checks-section-button="modifiers"]:nth-child(4):last-child'
+        )
+      ),
+      'the sections frame’s hook holds only once On failure is gone'
+    );
+    assert.match(
+      $('[data-checks-pane-head="roll"] .manager-checks-pane-lead').textContent,
+      /^How this system turns a session into a result — /
+    );
+    assert.equal(
+      $('[data-roll-formula-card] .manager-checks-card-description').textContent.trim(),
+      'Rolled once per session by any action that rolls the check.'
+    );
     const facts = [...target.querySelectorAll('[data-checks-mode-fact]')].map((fact) => [
       fact.dataset.checksModeFact,
       fact.querySelector('b').textContent.trim(),
@@ -363,7 +415,10 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
       ],
       recipes: [...RECIPES, { id: 'nail', checkTierId: 'rough', iterative: {} }],
     });
-    assert.equal(usageOf('rough'), 'Used by Anneal, 2 recipe overrides and 1 recipe Check tier');
+    assert.equal(
+      usageOf('rough'),
+      `Used by ${andList(['Anneal', '2 recipe overrides', '1 recipe Check tier'])}`
+    );
     await press('[data-routed-tiers] [data-add-tier]');
     const added = [...target.querySelectorAll(':scope [data-routed-tiers] [data-tier-row]')].at(-1);
     assert.equal(added.querySelector('[data-tier-usage]').textContent.trim(), 'Not used yet');
@@ -415,6 +470,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(route.checksDirty, true);
     await press('[data-checks-turn-on]');
     assert.ok(!$('[data-checks-off]'), 'the off pane turns the check back on');
+    assert.equal(route.checksDirty, false, 'and off then on is no change at all');
     await press('[data-checks-active-toggle]');
     assert.equal(calls.updates.length, 0, 'the switch is staged');
     assert.equal(await route.saveChecks(), true);
@@ -452,6 +508,11 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.ok(Boolean(blocker), 'the blocker is a blocking Notice');
     assert.ok(blocker.hasAttribute('data-iterative-check-landing-unknown'));
     assert.match(blocker.textContent, /the outcome a rolling action lands on can.t be found/);
+    assert.match(
+      blocker.textContent,
+      /Choose a success tier under “When off, every session lands on”./,
+      'and says where to fix it'
+    );
     assert.ok(!$('[data-checks-off-empty] .fab-notice'), 'drawn above the empty state');
     assert.equal($(LANDING).getAttribute('aria-invalid'), 'true', 'and the field is in error');
     chooseSelectOption(target, LANDING, 'success');
@@ -484,6 +545,38 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     }
   });
 
+  it('reads a test roll as counting as success or failure, with no result set or ingredients', async () => {
+    installFixedFaceRoll(15);
+    try {
+      await open();
+      const RECORD = '[data-checks-preview-record]';
+      assert.equal(
+        $('[data-checks-simulator-state="pre-roll"]').textContent.trim(),
+        'Roll a test check to see which outcome an action lands on at this difficulty.'
+      );
+      const card = () =>
+        $(
+          '[data-checks-simulator-readout] [data-checks-simulator-band-detail]'
+        )?.textContent.trim();
+      chooseSelectOption(target, RECORD, 'delicate');
+      await settle();
+      await press('[data-checks-simulator-roll]');
+      assert.equal(card(), 'Counts as failure', 'a 15 misses the Delicate DC of 16');
+      assert.ok(
+        !$('[data-checks-simulator-facts-heading]'),
+        'so "What happens" has nothing to say'
+      );
+      assert.ok(!$('[data-checks-simulator-fact]'));
+      chooseSelectOption(target, RECORD, 'rough');
+      await settle();
+      await press('[data-checks-simulator-roll]');
+      assert.equal(card(), 'Counts as success', 'a 15 meets the Rough DC of 8');
+      assert.ok(!$('[data-checks-simulator-facts-heading]'), 'and binds no result set');
+    } finally {
+      delete globalThis.Roll;
+    }
+  });
+
   it('draws its off state through the one shared off pane, differing only in copy and its hook', async () => {
     await open({ check: { enabled: false, landingOutcomeId: null } });
     const iterativeOff = normalizedMarkup({ innerHTML: $('[data-checks-off]').outerHTML });
@@ -505,5 +598,64 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
         'The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.'
       );
     assert.equal(iterativeOff, shared);
+  });
+
+  // QE gap tests (#3110): each kills a mutant the cases above leave alive.
+
+  it('keeps the check off while a Landing Outcome is picked, and keeps the landing across the switch', async () => {
+    const { route, calls } = await open();
+    await press('[data-checks-active-toggle]');
+    assert.match($('[data-checks-active]').textContent, /When off, every session lands on/);
+    chooseSelectOption(target, LANDING, 'great');
+    await settle();
+    assert.equal(route.checkActivation.crafting.enabled, false, 'picking a landing leaves it off');
+    assert.ok(Boolean($('[data-checks-off]')), 'and the off pane stays');
+    assert.equal(target.querySelectorAll('[data-checks-off-empty]').length, 1, 'as the only one');
+    await press('[data-checks-turn-on]');
+    assert.equal(route.checkActivation.crafting.landing.value, 'great', 'turning on keeps it');
+    await press('[data-checks-active-toggle]');
+    assert.equal(selectTriggerText(target, LANDING), 'Great Success', 'and turning off again');
+    assert.equal(calls.updates.length, 0, 'none of it is written before Save');
+  });
+
+  it('reads the placeholder in the trigger while the landing names no success tier', async () => {
+    await open({ check: { enabled: false, landingOutcomeId: 'shattered' } });
+    assert.equal(selectTriggerText(target, LANDING), 'Choose a success tier…');
+  });
+
+  it('turning another activity on or off never writes the iterative switch', async () => {
+    const { route } = await open();
+    route.onToggleCheckActive('salvage', false);
+    route.onToggleCheckActive('gathering', false);
+    await settle();
+    assert.equal(route.checkActivation.salvage.enabled, false);
+    assert.equal(route.checkActivation.gathering.enabled, false);
+    assert.equal(route.checkActivation.crafting.enabled, true, 'the iterative check stays on');
+  });
+
+  it('Save checks writes the switch and a tier edit together, each once', async () => {
+    const { route, calls } = await open();
+    await press('[data-routed-tiers] [data-add-tier]');
+    await press('[data-checks-active-toggle]');
+    assert.equal(await route.saveChecks(), true);
+    assert.equal(calls.updates.length, 1, 'the library is written once for the switch');
+    assert.equal(calls.updates[0].check.enabled, false);
+    assert.deepEqual(
+      calls.saves.map(([name]) => name),
+      ['saveCraftingCheckRouted'],
+      'and the routed check once for the tier'
+    );
+    assert.equal(route.checksDirty, false);
+  });
+
+  it('an iterative crafting system leaves its salvage and gathering off panes as recorded', async () => {
+    const baseline = JSON.parse(
+      readFileSync(resolve(repoRoot, 'tests/fixtures/checksNonIterativeBaseline.json'), 'utf8')
+    );
+    for (const name of ['salvageOff', 'gatheringOff']) {
+      await mountView({ ...NON_ITERATIVE[name].props, resolutionMode: 'iterative' });
+      assert.deepEqual(regionMarkup(), baseline[`${name}:roll`], `${name} drew iterative copy`);
+      unmountView();
+    }
   });
 });

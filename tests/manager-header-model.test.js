@@ -684,7 +684,11 @@ describe('headerModel', () => {
       headingVariant: 'default',
     });
     for (const view of Object.keys(ROUTES)) {
-      if (view === 'recipes' || view === 'crafting-settings') continue;
+      if (
+        ['recipes', 'crafting-settings', 'checks-crafting', CHECKS_REDIRECT_VIEW].includes(view)
+      ) {
+        continue;
+      }
       assert.deepEqual(
         answersOf(openModel(view, { selectedSystem: iterativeSystem }).model),
         answersOf(openModel(view).model),
@@ -712,6 +716,32 @@ describe('headerModel', () => {
         'How crafting resolves in Ironworks, who can see recipes, how salvage works, and which features it uses.',
     });
     assert.equal(copy('simple'), null, 'another mode keeps the shipped lede');
+  });
+
+  it('heads Checks › Crafting in an iterative system with its per-session lede alone (issue 3087)', () => {
+    const iterativeSystem = { name: SYSTEM_NAME, resolutionMode: 'iterative' };
+    for (const view of ['checks-crafting', CHECKS_REDIRECT_VIEW]) {
+      assert.deepEqual(answersOf(openModel(view, { selectedSystem: iterativeSystem }).model), {
+        ...ROUTES[view],
+        subtitle: 'FABRICATE.Admin.Manager.Checks.Iterative.Subtitle',
+        headingVariant: 'default',
+      });
+    }
+    const copy = (resolutionMode, checksActiveTab = 'crafting') =>
+      iterativeHeaderCopy({
+        currentView: `checks-${checksActiveTab}`,
+        isChecksRoute: true,
+        checksActiveTab,
+        selectedSystem: { name: 'Ironworks', resolutionMode },
+        text: (key, fallback) => fallback,
+      });
+    assert.deepEqual(copy('iterative'), {
+      subtitle: 'Configure how crafting sessions are checked in Ironworks.',
+    });
+    assert.equal(copy('routedByCheck'), null, 'another mode keeps the shipped lede');
+    for (const tab of ['salvage', 'gathering', 'validation']) {
+      assert.equal(copy('iterative', tab), null, `${tab} keeps the shipped lede`);
+    }
   });
 
   it('words the iterative Recipes lede with the system’s name', () => {
