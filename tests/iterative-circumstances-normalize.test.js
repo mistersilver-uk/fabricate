@@ -253,6 +253,15 @@ describe('a circumstance rule', () => {
     }
   });
 
+  it('reports the id list before the op on a list rule faulting both', () => {
+    for (const [source, key] of [
+      ['status', 'statusIds'],
+      ['circumstance', 'circumstanceIds'],
+    ]) {
+      assert.equal(counterRuleFault({ source, op: 'no', [key]: [] }), key, source);
+    }
+  });
+
   it('holds in when listed and notIn when not, with no circumstance reading as unlisted', () => {
     const facts = (circumstanceId) => ({ counters: new Map(), sessionCount: 0, circumstanceId });
     assert.equal(evaluateCounterRule(rule({ op: 'in' }), facts('good')), true);
