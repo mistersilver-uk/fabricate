@@ -960,6 +960,7 @@ Its sub-line says when the next session arrives, that the bank is full, or that 
 An empty pool marks the run "No sessions" and disables every action card except a free action, which stays takeable, and an unreadable policy disables them the same way.
 Cards re-enable as game time accrues sessions, with no actor write.
 Durations in the supply, the chip and a rest use a fixed 24-hour day, because Foundry's time components carry no day length.
+
 Canonical mapping: `CraftingSystem.iterative.sessionSupply`, `normalizeSessionSupply`, `sessionSupplyFault` and `SESSION_SUPPLY_DEFAULTS` (`src/systems/normalize/iterativeSessionSupply.js`), `ITERATIVE_LIBRARY_VERSION` (`src/systems/normalize/iterativeLibrary.js`), `supplyPolicyOf`, `accrue`, `derivedSupplyAnchor`, `spendPatch`, `adjustPatch` and `SESSION_SUPPLY_FLAG_PATH` (`src/systems/iterative/sessionSupply.js`), `iterativeSessionSupplyInvalid` (`src/systems/iterative/iterativeReadiness.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
