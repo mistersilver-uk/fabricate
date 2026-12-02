@@ -426,8 +426,9 @@ An action with **No check** shows none either, and it keeps any difficulty it al
 
 The recipe **Overview** has an **Action difficulty** card after its steps.
 It lists the actions this recipe overrides, one row each, with a control to pick a tier or a custom value for that recipe only.
+With no overrides the card reads "Every action uses its own difficulty in this recipe."
 Under each action's name a line says what the action would use without the override, such as the action's own tier or the recipe's Check tier.
-The card is hidden while the check is off, and when the check is fixed.
+The card is hidden while the check is off, when the check is fixed, and when the system has no usable check.
 
 **+ Override an action** adds a row for a rolling action that the recipe's steps allow and that has no override yet.
 It is not shown when every such action already has one.
