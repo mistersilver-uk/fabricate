@@ -42,7 +42,8 @@ const CHECK_SLOTS = Object.freeze([
     activity: 'crafting',
     save: (store, draft) => store?.iterative?.saveCheck?.(draft),
     clone: cloneJson,
-    read: (system) => system?.iterative?.check ?? null,
+    // Normalized, so an absent check reads as the on switch it is and off-then-on is clean.
+    read: (system) => normalizeIterativeCheck(system?.iterative?.check),
   },
   {
     key: 'alchemyCheckMode',

@@ -301,9 +301,14 @@
   }
 
   /* The prototype's usage sentence takes the row's slack and truncates, its `title` whole, and the
-     name beside it keeps the prototype's 220px basis rather than growing over it. */
+     name beside it keeps the prototype's 220px basis rather than growing over it: scoped under
+     `.fabricate-manager`, one class above the stylesheet's base rule, so it wins on specificity
+     rather than on load order. Its ink is `--fab-text-muted`, the design system's floor for small
+     text a reader needs, where the prototype's subtle ink fails contrast. */
   :global(
-    .manager-checks-tier-row input.manager-checks-tier-name:has(~ .manager-checks-tier-usage)
+    .fabricate-manager
+      .manager-checks-tier-row
+      input.manager-checks-tier-name:has(~ .manager-checks-tier-usage)
   ) {
     flex: 0 1 220px;
   }
@@ -312,7 +317,7 @@
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;

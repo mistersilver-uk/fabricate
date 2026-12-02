@@ -1,8 +1,8 @@
 /**
- * What the page header says on the iterative library routes, and on Recipes and Crafting Settings
- * in an iterative system: its title, its lede and the name of its action group, where Crafting
- * Settings answers its lede alone and Sessions, which has no header actions, no group name.
- * `null` for any other route, so the header model asks this first.
+ * What the page header says on the iterative library routes, and on Recipes, Crafting Settings and
+ * Checks › Crafting in an iterative system: its title, its lede and the name of its action group,
+ * where Crafting Settings and Checks › Crafting answer their lede alone and Sessions, which has no
+ * header actions, no group name. `null` for any other route, so the header model asks this first.
  * Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { interpolate } from '../checks/checksCopy.js';
@@ -62,14 +62,36 @@ const craftingSettingsCopy = (text, system) => ({
   ),
 });
 
+/** Checks › Crafting's lede in an iterative system, whose check is rolled per session. */
+const checksCraftingCopy = (text, system) => ({
+  subtitle: interpolate(
+    text(
+      'FABRICATE.Admin.Manager.Checks.Iterative.Subtitle',
+      'Configure how crafting sessions are checked in {system}.'
+    ),
+    { system }
+  ),
+});
+
 const SYSTEM_ROUTE_COPY = Object.freeze({
   recipes: recipesCopy,
   'crafting-settings': craftingSettingsCopy,
 });
 
 /** @returns {{ title?: string, subtitle: string, actionsLabel?: string } | null} */
-export function iterativeHeaderCopy({ currentView, selectedSystem, text, iterativeRoute }) {
+export function iterativeHeaderCopy({
+  currentView,
+  selectedSystem,
+  text,
+  iterativeRoute,
+  isChecksRoute,
+  checksActiveTab,
+}) {
   const system = selectedSystem?.name || '';
+  if (isChecksRoute) {
+    const iterative = selectedSystem?.resolutionMode === 'iterative';
+    return iterative && checksActiveTab === 'crafting' ? checksCraftingCopy(text, system) : null;
+  }
   if (Object.hasOwn(SYSTEM_ROUTE_COPY, currentView)) {
     return selectedSystem?.resolutionMode === 'iterative'
       ? SYSTEM_ROUTE_COPY[currentView](text, system)

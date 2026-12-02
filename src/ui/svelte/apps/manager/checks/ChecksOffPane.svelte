@@ -6,10 +6,10 @@
   that cannot resolve; the rest props land on the page root for a caller's hooks.
 -->
 <script>
-  import { localize } from '../../../util/foundryBridge.js';
   import Button from '../../../components/Button.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Notice from '../../../components/Notice.svelte';
+  import { localizeOr } from '../../../util/localizeOr.js';
 
   let {
     activity = 'crafting',
@@ -19,11 +19,6 @@
     onTurnOn = () => {},
     ...rest
   } = $props();
-
-  function text(key, fallback) {
-    const translated = localize(key);
-    return translated && translated !== key ? translated : fallback;
-  }
 </script>
 
 <div class="manager-checks-page" data-checks-off="" data-checks-panel={activity} {...rest}>
@@ -33,7 +28,7 @@
   <EmptyState icon="fas fa-dice-d20" data-checks-off-empty {title} {hint}>
     <Button role="primary" data-checks-turn-on onclick={onTurnOn}>
       <i class="fas fa-power-off" aria-hidden="true"></i>
-      <span>{text('FABRICATE.Admin.Manager.Checks.Off.TurnOn', 'Turn this check on')}</span>
+      <span>{localizeOr('FABRICATE.Admin.Manager.Checks.Off.TurnOn', 'Turn this check on')}</span>
     </Button>
   </EmptyState>
 </div>

@@ -2915,7 +2915,9 @@ export const CASES = Object.freeze([
     id: 'manager-checks-iterative-sections',
     label: 'sections without On failure',
     state: 'checkTiered',
-    expectSelector: '[data-checks-sections] [data-checks-section-button="triggers"]',
+    // Positive and post-change only: Modifiers is the fourth and LAST section once On failure goes.
+    expectSelector:
+      '[data-checks-sections] > [data-checks-section-button="modifiers"]:nth-child(4):last-child',
   }),
   iterativeChecksCase({
     id: 'manager-checks-iterative-landing-on',

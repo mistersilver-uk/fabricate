@@ -8399,11 +8399,17 @@
             "DifficultyLead": "Each action is measured against the base, or against the difficulty tier it picks.",
             "NotUsed": "Not used yet",
             "UsedBy": "Used by {list}",
-            "UsageAnd": "{rest} and {last}",
             "UsageOverrideOne": "{count} recipe override",
             "UsageOverrideOther": "{count} recipe overrides",
             "UsageCheckTierOne": "{count} recipe Check tier",
-            "UsageCheckTierOther": "{count} recipe Check tiers"
+            "UsageCheckTierOther": "{count} recipe Check tiers",
+            "Subtitle": "Configure how crafting sessions are checked in {system}.",
+            "RollLead": "How this system turns a session into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.",
+            "FormulaLead": "Rolled once per session by any action that rolls the check.",
+            "WaitingHint": "Roll a test check to see which outcome an action lands on at this difficulty.",
+            "CountsSuccess": "Counts as success",
+            "CountsFailure": "Counts as failure",
+            "LandingBlockerDetail": "Choose a success tier under “{label}”."
           },
           "FailureResults": {
             "Heading": "Produce a result on a failed check",

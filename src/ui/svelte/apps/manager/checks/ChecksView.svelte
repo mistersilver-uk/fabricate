@@ -674,10 +674,11 @@
     const HEADS = {
       roll: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Roll', 'The roll'),
-        text(
-          'FABRICATE.Admin.Manager.Checks.Sections.RollLead',
-          'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.'
-        ),
+        activation?.[activity]?.rollLead ??
+          text(
+            'FABRICATE.Admin.Manager.Checks.Sections.RollLead',
+            'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.'
+          ),
       ],
       outcomes: [
         text('FABRICATE.Admin.Manager.Checks.Sections.Outcomes', 'Outcomes'),
@@ -732,11 +733,6 @@
   const recordNoun = $derived(recordNounFor(activity, text, { iterative }));
   const activityWord = $derived(activityWordFor(activity, text));
   const recordNounPlural = $derived(recordNounPluralFor(activity, text, { iterative }));
-  // An iterative check that is off with no Landing Outcome names the issue above its off pane.
-  const landingError = $derived(iterative ? activation?.crafting?.landing?.error : '');
-  const landingBlocker = $derived(
-    landingError ? { title: landingError, 'data-iterative-check-landing-unknown': '' } : null
-  );
 
   // The failure-result policy of the activity on screen, read by its card and the readout alike.
   const activeFailureResultPolicy = $derived(
@@ -943,6 +939,8 @@
         failureResultPolicy: activeFailureResultPolicy,
         consumption: previewConsumption,
         sandbox: previewSandbox,
+        // An iterative check's per-action words: its waiting hint and its counts-as card.
+        ...activation?.[activity]?.readout,
       },
       text
     )
@@ -1244,7 +1242,7 @@
         <ChecksOffPane
           {activity}
           {...offCopyFor({ iterative }, text)}
-          blocker={landingBlocker}
+          blocker={activation?.[activity]?.blocker}
           data-iterative-check-off={iterative ? '' : undefined}
           onTurnOn={() => onToggleCheckActive(activity, true)}
         />

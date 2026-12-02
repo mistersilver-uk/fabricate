@@ -87,7 +87,7 @@
     trackMax = null,
     // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
     countPreview = null,
-    // An iterative check's tiers card and Difficulty lead: `{ tiers, difficultyLead }` (issue 3087).
+    // An iterative check's copy (issue 3087): `{ tiers, difficultyLead, formulaLead }`.
     tierCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
@@ -389,12 +389,13 @@
             {text('FABRICATE.Admin.Manager.Checks.Crafting.FormulaTitle', 'Formula')}
           </h3>
           <p class="manager-checks-card-description">
-            {formulaCardLead(
-              evaluation,
-              text,
-              'FABRICATE.Admin.Manager.Checks.Crafting.FormulaLead',
-              'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.'
-            )}
+            {tierCopy?.formulaLead ||
+              formulaCardLead(
+                evaluation,
+                text,
+                'FABRICATE.Admin.Manager.Checks.Crafting.FormulaLead',
+                'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.'
+              )}
           </p>
         </div>
       </div>

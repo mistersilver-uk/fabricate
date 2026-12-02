@@ -7,6 +7,7 @@
 <script>
   import Select from '../../../../components/Select.svelte';
   import { localizeOr } from '../../../../util/localizeOr.js';
+  import { landingLabel } from './iterativeCheckSections.js';
 
   let { value = null, options = [], disabled = false, error = '', onChange = () => {} } = $props();
 </script>
@@ -22,10 +23,7 @@
     'FABRICATE.Admin.Manager.Checks.Iterative.LandingChoose',
     'Choose a success tier…'
   )}
-  label={localizeOr(
-    'FABRICATE.Admin.Manager.Checks.Iterative.LandingLabel',
-    'When off, every session lands on'
-  )}
+  label={landingLabel()}
   data-iterative-check-landing=""
   {onChange}
 />

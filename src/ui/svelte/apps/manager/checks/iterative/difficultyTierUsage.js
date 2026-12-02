@@ -5,9 +5,8 @@
  */
 import { difficultyField } from '../../../../../../systems/iterative/actionDifficulty.js';
 import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
+import { formatList } from '../../../../util/foundryBridge.js';
 import { localizeOr } from '../../../../util/localizeOr.js';
-
-const KEY = 'FABRICATE.Admin.Manager.Checks.Iterative.';
 
 /** `{ actions, overrides, checkTiers }`: action labels, and counts of recipes naming `tierId`. */
 export function difficultyTierUsage(tierId, { actions = [], recipes = [] } = {}) {
@@ -23,74 +22,76 @@ export function difficultyTierUsage(tierId, { actions = [], recipes = [] } = {})
   };
 }
 
-const counted = (count, name, one, other) =>
-  count === 1
-    ? localizeOr(`${KEY}${name}One`, one, { count })
-    : localizeOr(`${KEY}${name}Other`, other, { count });
+// Every key is a literal, so the lang-key scans see each one.
+const counted = (count, [oneKey, one], [otherKey, other]) =>
+  count === 1 ? localizeOr(oneKey, one, { count }) : localizeOr(otherKey, other, { count });
+const OVERRIDES = [
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOne', '{count} recipe override'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOther', '{count} recipe overrides'],
+];
+const CHECK_TIERS = [
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageCheckTierOne', '{count} recipe Check tier'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageCheckTierOther', '{count} recipe Check tiers'],
+];
 
-/** "Used by {actions}, {n} recipe overrides and {m} recipe Check tiers", or "Not used yet". */
+/**
+ * "Used by {actions}, {n} recipe overrides and {m} recipe Check tiers", or "Not used yet"; the
+ * list is joined by the language's own list rule.
+ */
 export function tierUsageText({ actions = [], overrides = 0, checkTiers = 0 }) {
   const parts = [
-    ...(actions.length > 0 ? [actions.join(', ')] : []),
-    ...(overrides > 0
-      ? [counted(overrides, 'UsageOverride', '{count} recipe override', '{count} recipe overrides')]
-      : []),
-    ...(checkTiers > 0
-      ? [
-          counted(
-            checkTiers,
-            'UsageCheckTier',
-            '{count} recipe Check tier',
-            '{count} recipe Check tiers'
-          ),
-        ]
-      : []),
+    ...actions,
+    ...(overrides > 0 ? [counted(overrides, ...OVERRIDES)] : []),
+    ...(checkTiers > 0 ? [counted(checkTiers, ...CHECK_TIERS)] : []),
   ];
-  if (parts.length === 0) return localizeOr(`${KEY}NotUsed`, 'Not used yet');
-  const list =
-    parts.length === 1
-      ? parts[0]
-      : localizeOr(`${KEY}UsageAnd`, '{rest} and {last}', {
-          rest: parts.slice(0, -1).join(', '),
-          last: parts.at(-1),
-        });
-  return localizeOr(`${KEY}UsedBy`, 'Used by {list}', { list });
+  if (parts.length === 0)
+    return localizeOr('FABRICATE.Admin.Manager.Checks.Iterative.NotUsed', 'Not used yet');
+  return localizeOr('FABRICATE.Admin.Manager.Checks.Iterative.UsedBy', 'Used by {list}', {
+    list: formatList(parts),
+  });
 }
 
 const LEADS = Object.freeze({
   dc: [
-    'TiersLead',
+    'FABRICATE.Admin.Manager.Checks.Iterative.TiersLead',
     'An action picks one of these, and its DC replaces the base above. A recipe can override the pick for any of its actions.',
   ],
   adjustment: [
-    'TiersLeadAdjustment',
+    'FABRICATE.Admin.Manager.Checks.Iterative.TiersLeadAdjustment',
     'An action picks one of these, and its adjustment replaces the base above. A recipe can override the pick for any of its actions.',
   ],
   successes: [
-    'TiersLeadSuccesses',
+    'FABRICATE.Admin.Manager.Checks.Iterative.TiersLeadSuccesses',
     'An action picks one of these, and its successes replace the base above. A recipe can override the pick for any of its actions.',
   ],
 });
 
 /**
- * The tiers card's `{ title, lead, emptyText, usage }` and the Difficulty card's lead, over the
- * staged `routed` check; `recipes()` is read per row, so the usage is current when it draws.
+ * The tiers card's `{ title, lead, emptyText, usage }` and the Difficulty and Formula cards' leads,
+ * over the staged `routed` check; `recipes()` is read per row, so the usage is current when it draws.
  */
 export function difficultyTierCopy({ routed, actions = [], recipes = () => [] }) {
   const [leadKey, leadFallback] = LEADS[difficultyField(routed)];
   return {
     tiers: {
-      title: localizeOr(`${KEY}TiersTitle`, 'Action difficulty tiers'),
-      lead: localizeOr(`${KEY}${leadKey}`, leadFallback),
+      title: localizeOr(
+        'FABRICATE.Admin.Manager.Checks.Iterative.TiersTitle',
+        'Action difficulty tiers'
+      ),
+      lead: localizeOr(leadKey, leadFallback),
       emptyText: localizeOr(
-        `${KEY}TiersEmpty`,
+        'FABRICATE.Admin.Manager.Checks.Iterative.TiersEmpty',
         'No difficulty tiers yet. Every action uses the base unless it sets its own.'
       ),
       usage: (tier) =>
         tierUsageText(difficultyTierUsage(tier?.id, { actions, recipes: recipes() })),
     },
+    formulaLead: localizeOr(
+      'FABRICATE.Admin.Manager.Checks.Iterative.FormulaLead',
+      'Rolled once per session by any action that rolls the check.'
+    ),
     difficultyLead: localizeOr(
-      `${KEY}DifficultyLead`,
+      'FABRICATE.Admin.Manager.Checks.Iterative.DifficultyLead',
       'Each action is measured against the base, or against the difficulty tier it picks.'
     ),
   };
