@@ -22,14 +22,15 @@
   import { tick } from 'svelte';
 
   import Button from '../../../components/Button.svelte';
-  import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SortableList from '../../../components/SortableList.svelte';
   import { interpolate } from '../checks/checksCopy.js';
 
+  import LibraryRowSummary from './LibraryRowSummary.svelte';
   import WorkpieceStatusRowBody from './WorkpieceStatusRowBody.svelte';
   import { duplicateLibraryIds } from './iterativeLibraryModel.js';
+  import { focusAfterLibraryDelete } from './libraryRowFocus.js';
   import { statusAppliedCount, statusUses } from './workpieceStatusModel.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
@@ -64,6 +65,14 @@
         );
   }
 
+  const stacksText = (status) =>
+    interpolate(
+      text('FABRICATE.Admin.Manager.Iterative.StatusStacksChip', 'Up to {count} stacks'),
+      {
+        count: status.maxStacks,
+      }
+    );
+
   async function add() {
     const id = await route.addStatus();
     if (!id) return;
@@ -82,13 +91,6 @@
     });
   });
 
-  /** Focuses the row now at `index`, else the one before it, else the adder. */
-  function focusAfterDelete(index) {
-    const rows = [...(card?.querySelectorAll('[data-iterative-status]') ?? [])];
-    const next = (rows[index] ?? rows[index - 1])?.querySelector('[data-sortable-disclosure]');
-    (next ?? card?.querySelector('[data-iterative-add-status]'))?.focus();
-  }
-
   async function remove(status) {
     const index = statuses.indexOf(status);
     const uses = statusUses(route.library, route.recipes, status.id);
@@ -99,7 +101,14 @@
       text('FABRICATE.Admin.Manager.Iterative.StatusDeleted', '{name} deleted.'),
       { name: nameOf(status) }
     );
-    focusAfterDelete(index);
+    focusAfterLibraryDelete(
+      card,
+      {
+        rowSelector: '[data-iterative-status]',
+        adderSelector: '[data-iterative-add-status]',
+      },
+      index
+    );
   }
 </script>
 
@@ -136,25 +145,15 @@
       removeData={(status) => ({ 'data-iterative-status-delete': status.id })}
     >
       {#snippet row(status)}
-        <span class="manager-iterative-status-label" title={nameOf(status)}>{nameOf(status)}</span>
-        {#if duplicates.has(status.id)}
-          <Chip tone="danger" data-iterative-duplicate-chip>
-            {text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
-          </Chip>
-        {/if}
-        <span class="manager-iterative-status-facts">
-          {#if status.maxStacks > 1}
-            <Chip tone="neutral" data-iterative-status-stacks-chip>
-              {interpolate(
-                text('FABRICATE.Admin.Manager.Iterative.StatusStacksChip', 'Up to {count} stacks'),
-                { count: status.maxStacks }
-              )}
-            </Chip>
-          {/if}
-          <span class="manager-iterative-status-usage" data-iterative-status-usage>
-            {usageText(status)}
-          </span>
-        </span>
+        <LibraryRowSummary
+          label={nameOf(status)}
+          duplicate={duplicates.has(status.id)}
+          duplicateText={text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
+          chip={status.maxStacks > 1 ? stacksText(status) : ''}
+          chipProps={{ 'data-iterative-status-stacks-chip': '' }}
+          usage={usageText(status)}
+          usageProps={{ 'data-iterative-status-usage': '' }}
+        />
       {/snippet}
       {#snippet body(status)}
         <WorkpieceStatusRowBody
@@ -190,30 +189,5 @@
     display: grid;
     gap: var(--fab-space-3);
     min-width: 0;
-  }
-
-  .manager-iterative-status-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--fab-text);
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .manager-iterative-status-facts {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: var(--fab-space-3);
-    margin-left: auto;
-  }
-
-  .manager-iterative-status-usage {
-    color: var(--fab-text-subtle);
-    font-size: 0.66rem;
-    white-space: nowrap;
   }
 </style>
