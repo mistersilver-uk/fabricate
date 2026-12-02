@@ -24,7 +24,12 @@
   import RadioCardGroup from '../../../components/RadioCardGroup.svelte';
   import Button from '../../../components/Button.svelte';
   import ThresholdBandStrip from '../../../components/ThresholdBandStrip.svelte';
-  import { bandToneFor, bandsAreEditable, describeBandsUnavailable } from './checkBandModel.js';
+  import {
+    bandToneFor,
+    bandsAreEditable,
+    describeBandsUnavailable,
+    paintBandTone,
+  } from './checkBandModel.js';
   import { readonlyBandPicture } from './readonlyBandPicture.js';
   import CheckDcMacroCard from './CheckDcMacroCard.svelte';
   import CheckOutcomeRow from './CheckOutcomeRow.svelte';
@@ -82,6 +87,8 @@
     trackMax = null,
     // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
     countPreview = null,
+    // An iterative check's tiers card and Difficulty lead: `{ tiers, difficultyLead }` (issue 3087).
+    tierCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
   } = $props();
@@ -241,30 +248,11 @@
     onSelectPreviewRecord(id);
   }
 
-  // THE RAMP IS BOUNDED BY THE BAND NAME'S CONTRAST, and is mixed into an OPAQUE base for that
-  // reason: each band carries its tier's NAME as normal-size text, so WCAG AA wants 4.5:1, and
-  // a TRANSLUCENT surface token makes the mix percentage double as an opacity, dropping the
-  // ink to 1.74:1. Each tone brings its OWN ink rather than one `--fab-text`, which is what
-  // buys the headroom: measured across five tones, seven palettes and every band count the
-  // floor is 7.12:1 — see the AA gate in tests/components/manager-layout.test.js.
-  const BAND_TONE_MIX = 26;
-  const BAND_TONE_BASE = 'var(--fab-bg-0)';
-
-  function bandFill(tone) {
-    return `color-mix(in oklab, var(--fab-${tone}) ${BAND_TONE_MIX}%, ${BAND_TONE_BASE})`;
-  }
-
-  // The read-only picture (issues 2005, 2006), painted with this editor's fill.
+  // The read-only picture (issues 2005, 2006), painted with the shared band ramp.
   const previewedTier = $derived(
     recipeTiers.find((tier) => tier.id === selectedPreviewRecordId) ?? null
   );
-  const paintBand = (band, tone, range) => ({
-    ...band,
-    range,
-    color: bandFill(tone),
-    ink: `var(--fab-${tone}-text)`,
-    swatch: `var(--fab-${tone})`,
-  });
+  const paintBand = (band, tone, range) => ({ ...band, range, ...paintBandTone(tone) });
   const picture = $derived(
     readonlyBandPicture(
       {
@@ -326,15 +314,7 @@
     ordered.forEach((row, position) => {
       toneByIndex[row.index] = bandToneFor(position, ordered.length);
     });
-    return rows.map((row) => {
-      const tone = toneByIndex[row.index];
-      return {
-        ...row,
-        color: bandFill(tone),
-        ink: `var(--fab-${tone}-text)`,
-        swatch: `var(--fab-${tone})`,
-      };
-    });
+    return rows.map((row) => ({ ...row, ...paintBandTone(toneByIndex[row.index]) }));
   });
   const bandStripBands = $derived(editableBands ? editableBandsList : readonlyBands);
 
@@ -452,6 +432,7 @@
         {evaluation}
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
+        description={tierCopy?.difficultyLead}
         onChange={emit}
       />
     {/if}
@@ -482,6 +463,7 @@
         tiers={value?.tiers || []}
         defaultDc={value?.dc ?? 0}
         {evaluation}
+        {...tierCopy?.tiers}
         onChange={(tiers) => emit({ tiers })}
       />
     </InspectorCard>

@@ -8336,6 +8336,7 @@
             "FactCheck": "Check",
             "FactOutcomes": "Outcomes",
             "FactResults": "Results",
+            "FactDifficulty": "Difficulty",
             "StateRequired": "Required",
             "StateOptional": "Optional",
             "StateFixedD100": "Fixed d100",
@@ -8351,7 +8352,6 @@
             "ResultsSpent": "Spent down the list",
             "ResultsSuccessFailure": "Success or failure set",
             "ResultsPerDrop": "Rolled per drop",
-            "ResultsCounters": "Moves counters",
             "RoutedByCheck": "Routed by check",
             "RoutedByCheckBody": "One roll is rolled once and mapped onto a band. Each band is a named tier; recipes bind their result sets to those tiers, so one recipe can produce a ruined, an ordinary or a masterwork result.",
             "RoutedByIngredients": "Routed by ingredients",
@@ -8372,7 +8372,7 @@
             "GatheringProgressiveBody": "Progressive is a legacy mode that is not offered for new tasks. The roll yields a value, not a verdict, which is spent down the task’s ordered results until it runs out.",
             "GatheringD100Body": "Each drop is rolled against its own percentage chance. There is no formula and no difficulty to author here — per-task tuning adjusts the chance, not the roll.",
             "Iterative": "Iterative",
-            "IterativeBody": "One check for the whole system. Each action either rolls it or doesn’t."
+            "IterativeBody": "Actions that roll the check roll it once per session. The outcome decides which of their effects apply."
           },
           "RecordNoun": {
             "Crafting": "recipe",
@@ -8380,7 +8380,30 @@
             "Gathering": "gathering task",
             "CraftingPlural": "Recipes",
             "SalvagePlural": "Salvageable items",
-            "GatheringPlural": "Gathering tasks"
+            "GatheringPlural": "Gathering tasks",
+            "Action": "action",
+            "ActionPlural": "Actions"
+          },
+          "Iterative": {
+            "OffPaneTitle": "The crafting check is off",
+            "OffPaneHint": "The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.",
+            "SwitchOnHint": "Actions that roll the check roll it once per session, against their own difficulty.",
+            "SwitchOffHint": "Every session of every action succeeds at the outcome below, with no roll.",
+            "LandingLabel": "When off, every session lands on",
+            "LandingChoose": "Choose a success tier…",
+            "TiersTitle": "Action difficulty tiers",
+            "TiersLead": "An action picks one of these, and its DC replaces the base above. A recipe can override the pick for any of its actions.",
+            "TiersLeadAdjustment": "An action picks one of these, and its adjustment replaces the base above. A recipe can override the pick for any of its actions.",
+            "TiersLeadSuccesses": "An action picks one of these, and its successes replace the base above. A recipe can override the pick for any of its actions.",
+            "TiersEmpty": "No difficulty tiers yet. Every action uses the base unless it sets its own.",
+            "DifficultyLead": "Each action is measured against the base, or against the difficulty tier it picks.",
+            "NotUsed": "Not used yet",
+            "UsedBy": "Used by {list}",
+            "UsageAnd": "{rest} and {last}",
+            "UsageOverrideOne": "{count} recipe override",
+            "UsageOverrideOther": "{count} recipe overrides",
+            "UsageCheckTierOne": "{count} recipe Check tier",
+            "UsageCheckTierOther": "{count} recipe Check tiers"
           },
           "FailureResults": {
             "Heading": "Produce a result on a failed check",

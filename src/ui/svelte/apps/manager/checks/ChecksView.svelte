@@ -18,6 +18,7 @@
   import ToggleCard from '../../../components/ToggleCard.svelte';
   import CheckFailurePolicy from './CheckFailurePolicy.svelte';
   import ChecksEditorTabs from './ChecksEditorTabs.svelte';
+  import ChecksOffPane from './ChecksOffPane.svelte';
   import ChecksRightMenu from './ChecksRightMenu.svelte';
   import CraftingCheckEditor from './CraftingCheckEditor.svelte';
   import SimpleCraftingCheckEditor from './SimpleCraftingCheckEditor.svelte';
@@ -42,11 +43,14 @@
   import {
     activityWordFor,
     failurePolicyInertNote as inertNoteFor,
+    offCopyFor,
     recordNounFor,
     recordNounPluralFor,
     subsystemModeLabel as modeLabelFor,
   } from './checksActivityCopy.js';
   import { allChecksDetail, issueRowStatus } from './checksValidationRows.js';
+  import { ACTIVITY_ICONS } from './checksNav.js';
+  import { checkSectionIds } from './iterative/iterativeCheckSections.js';
   import {
     buildCheckModifierContext,
     resolveActiveCraftingCheckFormula,
@@ -229,6 +233,7 @@
       (craftingAlchemy && alchemyCheckMode === 'simple')
   );
   const craftingProgressive = $derived(resolutionMode === 'progressive');
+  const iterative = $derived(activity === 'crafting' && resolutionMode === 'iterative');
 
   // Which crafting check this mode actually rolls, and whether it has an authored formula,
   // through the shared five-mode selector rather than a local ternary with no alchemy `none`
@@ -515,7 +520,7 @@
       'on-failure': null,
     };
     // An OFF check collapses to ONE section: four sections of empty states is not information.
-    const ids = routeIsOff ? ['roll'] : CHECK_SECTION_IDS;
+    const ids = routeIsOff ? ['roll'] : checkSectionIds({ iterative });
     return ids.map((id) => ({
       id,
       icon: SECTION_META[id].icon,
@@ -548,11 +553,6 @@
   });
 
   // The Validation rail's "All checks" card, from the SAME pass the route's groups use.
-  const SUBSYSTEM_ICONS = {
-    crafting: 'fas fa-hammer',
-    salvage: 'fas fa-recycle',
-    gathering: 'fas fa-seedling',
-  };
   const allChecksSummary = $derived(
     validationSections.map((row) => {
       const readiness = evaluateCheckReadiness(row.check || {}, {
@@ -575,7 +575,7 @@
             ).replace('{count}', String(readiness.issues.length));
       return {
         id: row.subsystem,
-        icon: SUBSYSTEM_ICONS[row.subsystem] || 'fas fa-dice-d20',
+        icon: ACTIVITY_ICONS[row.subsystem] || 'fas fa-dice-d20',
         label: `${label} · ${state}`,
         detail: allChecksDetail(row, text),
       };
@@ -729,9 +729,14 @@
   );
 
   // The activity's own words, from `checksActivityCopy.js`.
-  const recordNoun = $derived(recordNounFor(activity, text));
+  const recordNoun = $derived(recordNounFor(activity, text, { iterative }));
   const activityWord = $derived(activityWordFor(activity, text));
-  const recordNounPlural = $derived(recordNounPluralFor(activity, text));
+  const recordNounPlural = $derived(recordNounPluralFor(activity, text, { iterative }));
+  // An iterative check that is off with no Landing Outcome names the issue above its off pane.
+  const landingError = $derived(iterative ? activation?.crafting?.landing?.error : '');
+  const landingBlocker = $derived(
+    landingError ? { title: landingError, 'data-iterative-check-landing-unknown': '' } : null
+  );
 
   // The failure-result policy of the activity on screen, read by its card and the readout alike.
   const activeFailureResultPolicy = $derived(
@@ -1236,27 +1241,13 @@
           onConvert={convertCheck}
         />
       {:else if routeIsOff}
-        <!-- The check is optional and the GM turned it off, so the way back on is IN the panel. -->
-        <div class="manager-checks-page" data-checks-panel={activity} data-checks-off>
-          <EmptyState
-            icon="fas fa-dice-d20"
-            data-checks-off-empty
-            title={text('FABRICATE.Admin.Manager.Checks.Off.Title', 'This activity needs no check')}
-            hint={text(
-              'FABRICATE.Admin.Manager.Checks.Off.Lead',
-              'This system can roll a check here, but it is switched off. Every attempt that meets its requirements succeeds outright — no formula, no DC, no failure policy.'
-            )}
-          >
-            <Button
-              role="primary"
-              data-checks-turn-on
-              onclick={() => onToggleCheckActive(activity, true)}
-            >
-              <i class="fas fa-power-off" aria-hidden="true"></i>
-              <span>{text('FABRICATE.Admin.Manager.Checks.Off.TurnOn', 'Turn this check on')}</span>
-            </Button>
-          </EmptyState>
-        </div>
+        <ChecksOffPane
+          {activity}
+          {...offCopyFor({ iterative }, text)}
+          blocker={landingBlocker}
+          data-iterative-check-off={iterative ? '' : undefined}
+          onTurnOn={() => onToggleCheckActive(activity, true)}
+        />
       {:else if activity === 'crafting' && craftingAlchemy}
         <div class="manager-checks-editor-stack" data-checks-panel="crafting" {...evaluationAttrs}>
           {#if activeSection === 'roll'}
@@ -1439,6 +1430,7 @@
               {foundrySystemId}
               breakageAuthority={craftingBreakageAuthority}
               {...routedPreviewProps}
+              tierCopy={activation?.crafting?.tierCopy}
               onChange={onUpdateCraftingCheck}
             />
           {:else if craftingSimple}
@@ -1741,7 +1733,7 @@
       onSelectPreviewRecord={selectPreviewRecord}
       onEditPreviewDifficulties={updatePreviewDifficulties}
       onRollPreview={rollPreview}
-      onToggleActive={(enabled) => onToggleCheckActive(activity, enabled)}
+      onToggleActive={(enabled, patch) => onToggleCheckActive(activity, enabled, patch)}
       onOpen={(target, section) => onOpenActivity(target, section)}
     />
   </div>

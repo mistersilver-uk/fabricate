@@ -17,6 +17,7 @@
   import EditorValidationSurface from '../../../components/EditorValidationSurface.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import { checkIssueText, checkTickCopy, convertActionCopy } from './checksCopy.js';
+  import { ACTIVITY_ICONS } from './checksNav.js';
   import { evaluateCheckReadiness, issueControl, sectionForIssue } from './checksReadiness.js';
   import { checksValidationRowStates, issueRowStatus } from './checksValidationRows.js';
 
@@ -39,11 +40,6 @@
     crafting: ['SubsystemCrafting', 'Crafting check'],
     salvage: ['SubsystemSalvage', 'Salvage check'],
     gathering: ['SubsystemGathering', 'Gathering check'],
-  };
-  const SUBSYSTEM_ICONS = {
-    crafting: 'fas fa-hammer',
-    salvage: 'fas fa-recycle',
-    gathering: 'fas fa-seedling',
   };
   function subsystemLabel(subsystem) {
     const meta = SUBSYSTEM_LABELS[subsystem] || [subsystem, subsystem];
@@ -143,7 +139,7 @@
   const groups = $derived(
     evaluated.map(({ subsystem, readiness }) => ({
       id: subsystem,
-      icon: SUBSYSTEM_ICONS[subsystem] || 'fas fa-dice-d20',
+      icon: ACTIVITY_ICONS[subsystem] || 'fas fa-dice-d20',
       label: subsystemLabel(subsystem),
       dataAttrs: { 'data-checks-validation-section': subsystem },
       rows: rowsFor(subsystem, readiness),

@@ -45,6 +45,8 @@
     evaluation = null,
     character = null,
     countTiers = null,
+    // A caller's own lead, which replaces the evaluation's.
+    description = '',
     onChange = () => {},
   } = $props();
 
@@ -278,7 +280,7 @@
         {text('FABRICATE.Admin.Manager.Checks.Crafting.DifficultyTitle', 'Difficulty')}
       </h3>
       <p class="manager-checks-card-description">
-        {lead}
+        {description || lead}
       </p>
     </div>
   </div>

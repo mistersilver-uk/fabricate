@@ -279,9 +279,10 @@ const bandStripPath = resolve(
   __dirname,
   '../../src/ui/svelte/components/ThresholdBandStrip.svelte'
 );
+// The band paint the routed editor and the action editor both draw with (issue 3087).
 const checkEditorPath = resolve(
   __dirname,
-  '../../src/ui/svelte/apps/manager/checks/CraftingCheckEditor.svelte'
+  '../../src/ui/svelte/apps/manager/checks/checkBandModel.js'
 );
 const bandStripScoped = scopedComponentCss(bandStripPath);
 export const checkEditorSource = readFileSync(checkEditorPath, 'utf8');

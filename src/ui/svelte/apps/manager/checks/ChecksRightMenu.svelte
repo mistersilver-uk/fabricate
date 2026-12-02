@@ -22,6 +22,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import CheckOddsPanel from './CheckOddsPanel.svelte';
   import CheckOutcomePreview from './CheckOutcomePreview.svelte';
+  import CheckLandingField from './iterative/CheckLandingField.svelte';
   import PreviewAsPicker from './PreviewAsPicker.svelte';
   import Select from '../../../components/Select.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
@@ -29,6 +30,7 @@
   import { NO_ACTOR_ID } from './checkPreview.js';
   import { countDigestFormula } from './countPreviewModel.js';
   import { digestCountRows } from './checksDigestCountRows.js';
+  import { QUICKSTART_HREF, docsHrefFor } from './checksDocsLinks.js';
   import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import {
@@ -110,18 +112,7 @@
 
   const previewRecordOptions = $derived(previewRecordSelectOptions(previewRecords));
 
-  const DOCS_BASE = 'https://mistersilver-uk.github.io/fabricate';
-
-  // A documentation / quickstart PAIR rather than an explainer card, which pushed every panel
-  // with a subject below the fold.
-  const DOCS_LINKS = {
-    crafting: `${DOCS_BASE}/checks/crafting`,
-    salvage: `${DOCS_BASE}/checks/salvage`,
-    gathering: `${DOCS_BASE}/checks/gathering`,
-    // Validation has no page of its own; the Checks root documents it.
-    validation: `${DOCS_BASE}/checks/`,
-  };
-  const docsHref = $derived(DOCS_LINKS[activeTab] || DOCS_LINKS.crafting);
+  const docsHref = $derived(docsHrefFor(activeTab));
   const docsLabel = text('FABRICATE.Admin.Manager.Checks.Documentation', 'Documentation');
   const quickstartLabel = text('FABRICATE.Admin.Manager.Checks.Quickstart', 'Quickstart');
 
@@ -330,7 +321,7 @@
     </a>
     <a
       class="manager-checks-rail-link"
-      href={`${DOCS_BASE}/help/quickstart`}
+      href={QUICKSTART_HREF}
       target="_blank"
       rel="noreferrer"
       data-checks-quickstart-link
@@ -368,7 +359,14 @@
             data-checks-active-toggle=""
             onclick={() => onToggleActive(!activeOn)}
           />
-          <p class="manager-muted">{optionalHint}</p>
+          <p class="manager-muted">{activation.hint ?? optionalHint}</p>
+          {#if activation.landing}
+            <CheckLandingField
+              {...activation.landing}
+              disabled={activeOn}
+              onChange={(landingOutcomeId) => onToggleActive(activeOn, { landingOutcomeId })}
+            />
+          {/if}
         {:else}
           <!-- A LOCKED toggle, not a bare sentence: removing the control removes the STATE with it,
                          and "the mode requires this check" does not say which way the switch is set. An

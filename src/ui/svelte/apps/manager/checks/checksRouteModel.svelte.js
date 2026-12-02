@@ -10,6 +10,8 @@ import {
   resolveActiveGatheringCheckFormula,
   resolveActiveSalvageCheckFormula,
 } from '../../../../../systems/checkModifierResolver.js';
+import { normalizeIterativeCheck } from '../../../../../systems/normalize/iterativeCheck.js';
+import { cloneJson } from '../../../../../utils/scalars.js';
 
 import {
   cloneProgressiveCheck,
@@ -23,6 +25,7 @@ import {
   checksNavIssueTotal,
 } from './checksNav.js';
 import { evaluateCheckReadiness, readinessModeForSlot } from './checksReadiness.js';
+import { iterativeActivation } from './iterative/iterativeCheckSections.js';
 
 const ACTIVITIES = Object.freeze(['crafting', 'salvage', 'gathering']);
 
@@ -33,6 +36,14 @@ const keepValue = (value) => value;
  * rolls; a slot-less entry is persisted first, whenever it is dirty, before the active slot draft.
  */
 const CHECK_SLOTS = Object.freeze([
+  // The iterative check's switch and Landing Outcome, in the library (issue 3087).
+  {
+    key: 'iterativeCheck',
+    activity: 'crafting',
+    save: (store, draft) => store?.iterative?.saveCheck?.(draft),
+    clone: cloneJson,
+    read: (system) => system?.iterative?.check ?? null,
+  },
   {
     key: 'alchemyCheckMode',
     activity: 'crafting',
@@ -200,7 +211,11 @@ function createCheckActivity(activity, { drafts, slotName, store, selectedSystem
   const saving = $derived(specs.some((spec) => drafts[spec.key].saving));
 
   const persist = (spec) =>
-    persistSlot(drafts[spec.key], (draft) => store?.()?.[spec.save]?.(draft));
+    persistSlot(drafts[spec.key], (draft) =>
+      typeof spec.save === 'function'
+        ? spec.save(store?.(), draft)
+        : store?.()?.[spec.save]?.(draft)
+    );
 
   // Each slot is guarded on its own dirty flag, because a moved lead alone dirties the activity.
   async function save() {
@@ -228,20 +243,33 @@ function createCheckActivity(activity, { drafts, slotName, store, selectedSystem
   };
 }
 
-/** The per-activity state the rail's Active card renders. */
-function activationFor(system, drafts, gatheringResolutionMode) {
+/** The crafting Active card's state; an iterative system's switch is its library's. */
+function craftingActivation(system, drafts, store) {
   const mode = system?.resolutionMode || 'simple';
+  if (mode === 'iterative') {
+    return iterativeActivation({
+      check: drafts.iterativeCheck.draft,
+      routed: drafts.checkRouted.draft,
+      actions: system?.iterative?.actions,
+      recipes: () => store?.()?.iterative?.systemRecipes?.() ?? [],
+    });
+  }
   const alchemyCheckMode = drafts.alchemyCheckMode.draft;
   return {
-    crafting: {
-      mode,
-      // Optional in simple and routedByIngredients, and in alchemy unless tiered.
-      optional:
-        mode === 'alchemy'
-          ? alchemyCheckMode !== 'tiered'
-          : ['simple', 'routedByIngredients'].includes(mode),
-      enabled: mode === 'alchemy' ? alchemyCheckMode !== 'none' : drafts.craftingCheckActive.draft,
-    },
+    mode,
+    // Optional in simple and routedByIngredients, and in alchemy unless tiered.
+    optional:
+      mode === 'alchemy'
+        ? alchemyCheckMode !== 'tiered'
+        : ['simple', 'routedByIngredients'].includes(mode),
+    enabled: mode === 'alchemy' ? alchemyCheckMode !== 'none' : drafts.craftingCheckActive.draft,
+  };
+}
+
+/** The per-activity state the rail's Active card renders. */
+function activationFor(system, drafts, gatheringResolutionMode, store) {
+  return {
+    crafting: craftingActivation(system, drafts, store),
     salvage: {
       mode: system?.salvageResolutionMode || 'simple',
       optional: (system?.salvageResolutionMode || 'simple') === 'simple',
@@ -428,8 +456,16 @@ function draftHandlers(drafts, { store, selectedSystem }) {
     onUpdateSalvageCheckProgressive: writer('salvageProgressive'),
     onUpdateGatheringCheckProgressive: writer('gatheringProgressive'),
     onUpdateGatheringCheckRouted: writer('gatheringRouted'),
-    onToggleCheckActive(kind, enabled) {
+    onToggleCheckActive(kind, enabled, patch = {}) {
       const on = enabled === true;
+      if (kind === 'crafting' && selectedSystem?.()?.resolutionMode === 'iterative') {
+        drafts.iterativeCheck.draft = {
+          ...normalizeIterativeCheck(drafts.iterativeCheck.draft),
+          ...patch,
+          enabled: on,
+        };
+        return;
+      }
       if (kind === 'crafting' && selectedSystem?.()?.resolutionMode === 'alchemy') {
         // `simple` is the only mode "on" can mean here: tiered is not optional, so it renders the
         // locked indicator and never reaches this handler.
@@ -513,7 +549,7 @@ export function createChecksRouteModel(inputs = {}) {
   let checksSectionRequestNonce = $state(0);
 
   const checkActivation = $derived(
-    activationFor(selectedSystem?.(), drafts, inputs.gatheringResolutionMode?.())
+    activationFor(selectedSystem?.(), drafts, inputs.gatheringResolutionMode?.(), inputs.store)
   );
   const craftingCheckMode = $derived(
     craftingSlotFor(selectedSystem?.(), drafts.alchemyCheckMode.draft)

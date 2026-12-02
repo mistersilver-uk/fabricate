@@ -196,6 +196,17 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/utils/objectPath.js',
   // The shared, GM-configurable player-character predicate (issue 1024).
   'src/config/playerCharacterTypes.js',
+  // The activity glyphs, the rail's docs links, and the iterative check's sections, activation
+  // and tier usage, with the landing and difficulty readers they draw on (issue 3087).
+  'src/ui/svelte/apps/manager/checks/checksNav.js',
+  'src/ui/svelte/apps/manager/checks/checksDocsLinks.js',
+  'src/ui/svelte/apps/manager/checks/iterative/iterativeCheckSections.js',
+  'src/ui/svelte/apps/manager/checks/iterative/difficultyTierUsage.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+  'src/systems/iterative/checkLanding.js',
+  'src/systems/iterative/actionDifficulty.js',
+  'src/systems/craftingCheckRefusal.js',
+  'src/systems/normalize/iterativeCheck.js',
 ]);
 
 /**
@@ -279,6 +290,9 @@ export const CHECKS_TREE_COMPILED_MODULES = Object.freeze([
   // The rail's Preview-as picker, shared with the salvage and task check overrides (issue 2005).
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksRightMenu.svelte',
+  // The rail's Landing Outcome picker and every activity's one off pane (issue 3087).
+  'src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte',
+  'src/ui/svelte/apps/manager/checks/ChecksOffPane.svelte',
   'src/ui/svelte/apps/manager/checks/ChecksValidationTab.svelte',
   'src/ui/svelte/apps/manager/checks/CraftingModifierCatalogueCard.svelte',
   // The catalogue's entry row, extracted so the Tool Studio's check-bonus picker draws the same one
