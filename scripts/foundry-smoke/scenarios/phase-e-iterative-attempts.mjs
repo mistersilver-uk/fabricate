@@ -5,14 +5,15 @@
  * with the "needs owner" message, and the player then reads the counters the GM wrote, the Journal
  * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
  * the crafter's one Coal under the player's material choice, and a second is refused
- * `material-short` with nothing written (issue 3070). Asserted in every profile through
+ * `material-short` with nothing written (issue 3070), and the Session Supply and Post-goal Rest
+ * probes follow (issue 3081). Asserted in every profile through
  * `page.evaluate` alone; screenshot profiles also capture the player's workpiece in the Journal
  * and in Crafting (issue 3046).
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
 import {
-  ITERATIVE_SMOKE_LIBRARY,
+  ITERATIVE_SMOKE_FORGE_LIBRARY,
   ITERATIVE_SMOKE_RECIPE,
   ROUTED_D20_CHECK,
 } from '../fixtures/iterativeLibrary.mjs';
@@ -25,6 +26,12 @@ import {
   suppressFoundryTours,
 } from '../pageOps/pageLifecycle.mjs';
 import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
+
+import {
+  proveRest,
+  proveSessionSupply,
+  startIterativeCraft,
+} from './phase-e-iterative-supply-rest.mjs';
 
 const FORGE = Object.freeze({
   name: 'Smoke Iterative Forge',
@@ -51,8 +58,8 @@ async function runStep(ctx, step, body) {
 
 /**
  * An iterative forge, its one-step recipe consuming one ingot, and one ingot on the crafter. Its
- * library is the shared one plus `feed`, whose one material uses up one Coal, a component of the
- * system held once by the crafter, so the shared fixture and the D0 studio never see it.
+ * library is phase E's forge library plus `feed`, whose one material uses up one Coal, a
+ * component of the system held once by the crafter, so the D0 studio never sees either.
  */
 export async function seedForge(page, crafterId) {
   return await page.evaluate(
@@ -146,7 +153,7 @@ export async function seedForge(page, crafterId) {
     {
       crafterId,
       forge: FORGE,
-      library: ITERATIVE_SMOKE_LIBRARY,
+      library: ITERATIVE_SMOKE_FORGE_LIBRARY,
       feedIds: FEED,
       recipeBlock: ITERATIVE_SMOKE_RECIPE,
       routed: ROUTED_D20_CHECK,
@@ -243,29 +250,7 @@ async function readListing(page, { crafterId, runId }) {
 
 async function proveStarted(ctx, forge) {
   const { crafterId } = ctx.shared.cleanup;
-  const started = await withinTime(
-    ctx.page.evaluate(
-      async ({ crafterId, recipeId }) => {
-        const crafter = game.actors.get(crafterId);
-        const recipe = game.fabricate.getRecipeManager().getRecipe(recipeId);
-        const result = await game.fabricate.craft(crafter, recipe, {
-          interactive: false,
-          componentSourceActors: [crafter],
-        });
-        return {
-          success: result?.success ?? null,
-          runId: result?.runId ?? null,
-          message: result?.message ?? null,
-        };
-      },
-      { crafterId, recipeId: forge.recipeId }
-    ),
-    60_000,
-    'the iterative start never answered'
-  );
-  if (started.success !== true || !started.runId) {
-    throw new Error(`the start failed: ${started.message}`);
-  }
+  const started = await startIterativeCraft(ctx.page, { crafterId, recipeId: forge.recipeId });
   const read = await readCounters(ctx.page, { crafterId, runId: started.runId });
   if (
     JSON.stringify(read.counters) !==
@@ -591,6 +576,10 @@ async function provePlayerAttempts(ctx, staged, forge) {
     await runStep(ctx, 'iterative-attempts-materials', () =>
       proveMaterials(ctx, player, staged, forge)
     );
+    await runStep(ctx, 'iterative-attempts-supply', () =>
+      proveSessionSupply(ctx, player, staged, forge)
+    );
+    await runStep(ctx, 'iterative-attempts-rest', () => proveRest(ctx, player, forge));
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
     const wallMs = Date.now() - started;
