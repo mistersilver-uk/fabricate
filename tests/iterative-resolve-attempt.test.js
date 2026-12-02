@@ -764,6 +764,7 @@ describe('the entry and the next state', () => {
       'attempt',
       'changed',
       'check',
+      'circumstance',
       'everySession',
       'paid',
       'rolls',
@@ -796,6 +797,7 @@ describe('the entry and the next state', () => {
     const { next } = succeeds({ state: extra, ...OPEN_STEP });
     assert.deepEqual(Object.keys(next).sort(byCodePoint), [
       'attemptCount',
+      'circumstanceId',
       'compacted',
       'counters',
       'labels',
@@ -943,6 +945,7 @@ describe('the attempt library', () => {
       statuses: [],
       everySession: [],
       instances: [{ counterId: 'heat', start: 1 }],
+      stepIndex: 0,
       step: stepConfig,
       resultGroups: [
         { id: 'g1', producedWhen: [{ end: 'success', rules: [] }] },

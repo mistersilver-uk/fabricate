@@ -83,7 +83,16 @@ function noteOf(card, pressed, ctx) {
  */
 function tierReading(action, check, ctx) {
   const { state, library, rollData, labels, localize } = ctx;
-  const input = { state, action, library, rollData, check, rollDie: refusingRollDie };
+  // A card reads counter deltas only, so it never advances the circumstance and draws no die for it.
+  const input = {
+    state,
+    action,
+    library,
+    rollData,
+    check,
+    rollDie: refusingRollDie,
+    advance: false,
+  };
   const outcome = resolveAttempt(input);
   if (!outcome.ok) {
     const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);

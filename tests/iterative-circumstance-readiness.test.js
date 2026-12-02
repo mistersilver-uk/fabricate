@@ -11,6 +11,7 @@ const { normalizeIterativeLibrary } = await import('../src/systems/normalize/ite
 const { evaluateIterativeReadiness, iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeReadiness.js');
 const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
+const { iterativeTermsSubset } = await import('../src/systems/iterative/iterativeTerms.js');
 const { overviewIssueGroup } =
   await import('../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js');
 
@@ -554,6 +555,108 @@ describe('a circumstance roll that reads a Recipe Value (E5 × E6, issue 3017)',
     assert.deepEqual(tagsAfter(known), []);
     assert.deepEqual(tagsAfter(rollWith('1d100 + @recipe.temper')), [
       'iterativeCircumstanceRollInvalid@circumstance:null',
+    ]);
+  });
+});
+
+describe('the roots a circumstance roll reads (issue 3017 P2)', () => {
+  const rollWith = (formula) => (world) => {
+    block(world.library).roll = formula;
+  };
+  const followWith = (formula) => (world) => {
+    listed(world.library, 'good').next.roll = formula;
+  };
+
+  it('judges the roll’s and a rolled follower’s counter and circumstance ids against the library', () => {
+    assert.deepEqual(tagsAfter(rollWith('1d100 + @counter.heat + @circumstance.good')), []);
+    assert.deepEqual(tagsAfter(rollWith('1d100 + @counter.ghost')), [
+      'iterativeCircumstanceRollInvalid@circumstance:null',
+      'iterativeUnknownCounter@recipe:r-blade',
+    ]);
+    assert.deepEqual(tagsAfter(rollWith('1d100 + @circumstance.fair')), [
+      'iterativeCircumstanceRollInvalid@circumstance:null',
+    ]);
+    assert.deepEqual(tagsAfter(followWith('1d6 + @max.ghost')), [
+      'iterativeCircumstanceRollInvalid@circumstance:good',
+      'iterativeUnknownCounter@recipe:r-blade',
+    ]);
+  });
+
+  it('judges the counters the rolls read on each recipe while on, as unknown or unset', () => {
+    const ember = (world) => {
+      world.library.counters.push({ id: 'ember', label: 'Ember', limit: 'none' });
+    };
+    const untracked = (world) => {
+      ember(world);
+      rollWith('1d100 + @counter.ember')(world);
+    };
+    assert.deepEqual(tagsAfter(untracked), ['iterativeUnknownCounter@recipe:r-blade']);
+    const unset = (world) => {
+      ember(world);
+      world.recipe.iterative.counters.push({ counterId: 'ember', start: 0 });
+      followWith('1d6 + @max.ember')(world);
+    };
+    assert.deepEqual(tagsAfter(unset), ['iterativeExpressionBoundUnset@recipe:r-blade']);
+    const off = (world) => {
+      withoutReferences(world);
+      world.library.circumstances.enabled = false;
+      untracked(world);
+    };
+    assert.deepEqual(tagsAfter(off), []);
+  });
+
+  it('carries the counters the rolls read in the terms subset while on', () => {
+    const library = clone(LIBRARY);
+    library.counters.push({ id: 'ember', label: 'Ember', limit: 'global', min: 0, max: 9 });
+    block(library).roll = '1d100 + @min.ember';
+    const ids = (lib) => iterativeTermsSubset(RECIPE, lib).counters.map((counter) => counter.id);
+    assert.deepEqual(ids(library), ['heat', 'ember']);
+    block(library).enabled = false;
+    assert.deepEqual(ids(library), ['heat']);
+  });
+});
+
+describe('an expression that reads @circumstance (issue 3017 P2)', () => {
+  const amount = (text) => (world) => {
+    world.library.actions[0].effects[0].amount = text;
+  };
+
+  it('raises the unknown-circumstance code on the action for an id the list lacks', () => {
+    assert.deepEqual(tagsAfter(amount('1 + @circumstance.good')), []);
+    const unknown = amount('@circumstance.fair');
+    assert.deepEqual(tagsAfter(unknown), ['iterativeUnknownCircumstance@action:stoke']);
+    const { issues, recipe, system } = issuesAfter(unknown);
+    assert.deepEqual(iterativeStartBlockers(issues, recipe, system).map(tag), [
+      'iterativeUnknownCircumstance@action:stoke',
+    ]);
+  });
+
+  it('warns on the action, and refuses nothing, for a read while circumstances are off', () => {
+    const off = (world) => {
+      withoutReferences(world);
+      world.library.circumstances.enabled = false;
+      amount('@circumstance.good')(world);
+    };
+    assert.deepEqual(tagsAfter(off), ['iterativeCircumstanceRuleWhileOff@action:stoke']);
+    const { issues, recipe, system } = issuesAfter(off);
+    assert.deepEqual(iterativeStartBlockers(issues, recipe, system), []);
+  });
+
+  it('judges an Every-session Effect amount the same way', () => {
+    const everySession = (text) => (world) => {
+      world.library.everySession = [
+        {
+          id: 'cool',
+          when: { combine: 'all', rules: [] },
+          target: { kind: 'counter', counterId: 'heat' },
+          op: 'subtract',
+          amount: text,
+        },
+      ];
+    };
+    assert.deepEqual(tagsAfter(everySession('@circumstance.poor')), []);
+    assert.deepEqual(tagsAfter(everySession('@circumstance.fair')), [
+      'iterativeUnknownCircumstance@everySession:cool',
     ]);
   });
 });

@@ -20,6 +20,7 @@ const ALL_ROOTS = Object.freeze([
   'check',
   'recipe',
   'status',
+  'circumstance',
 ]);
 
 /** What a field evaluated between sessions reads: every root but the check. */
@@ -27,9 +28,21 @@ const BETWEEN_SESSIONS = ALL_ROOTS.filter((root) => root !== 'check');
 
 const profile = (dice, roots) => Object.freeze({ dice, roots: Object.freeze(roots) });
 
-/** Per field: whether dice may be rolled, and the reserved roots it may read (each reads `@recipe`). */
+/**
+ * Per field: whether dice may be rolled, and the reserved roots it may read (each reads `@recipe`,
+ * and each but `start` reads `@circumstance`).
+ */
 export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
-  cost: profile(false, ['counter', 'min', 'max', 'target', 'sessionCount', 'recipe', 'status']),
+  cost: profile(false, [
+    'counter',
+    'min',
+    'max',
+    'target',
+    'sessionCount',
+    'recipe',
+    'status',
+    'circumstance',
+  ]),
   start: profile(true, ['min', 'max', 'target', 'recipe']),
   effect: profile(true, ALL_ROOTS),
   actionAdjustment: profile(false, ALL_ROOTS),
@@ -46,6 +59,7 @@ export const RESERVED_ID_ROOTS = Object.freeze([
   'target',
   'recipe',
   'status',
+  'circumstance',
 ]);
 
 /** Each of {@link RESERVED_ID_ROOTS} with `.<id>`, `@sessionCount` and `@check.value`. */
@@ -55,8 +69,8 @@ export const RESERVED_ROOT_TOKEN = new RegExp(
 
 /** Roots that read workpiece state or configuration, so a braced form or extra segment is unresolved. */
 const STATE_ROOTS = new Set([...RESERVED_ID_ROOTS, 'sessionCount']);
-/** Roots held back: only `@check.value` reads, and the rest wait for their extensions. */
-const HELD_ROOTS = new Set(['check', 'circumstance']);
+/** Roots held back: only `@check.value` reads. */
+const HELD_ROOTS = new Set(['check']);
 
 /** `NdF`, then an optional `x` with an optional comparison, then an optional `kh` or `kl`. */
 const DICE_TOKEN = /(\d+)?d(\d+)(?:(x)(?:(>=|<=|>|<)?(\d+))?)?(?:(kh|kl)(\d*))?(?![\w.])/;
@@ -180,9 +194,9 @@ const reasonOf = (error) => (REASONS.includes(error) ? error : 'invalid');
 
 /**
  * Evaluates one expression under a field profile. `roots` is `{ counters, min, max, target }` as
- * `Map`s by counter id, `recipe` by recipe value id and `statuses` (Workpiece Status stacks) by id,
- * with `sessionCount` and `checkValue` (null with no check).
- * `rollDie(faces)` must return an integer in `[1, faces]`.
+ * `Map`s by counter id, `recipe` by recipe value id, `statuses` (Workpiece Status stacks) by id and
+ * `circumstance` as 1 or 0 by circumstance id, with `sessionCount` and `checkValue` (null with no
+ * check). `rollDie(faces)` must return an integer in `[1, faces]`.
  * @returns {{ ok: true, value: number, dice: { faces: number, results: number[], value: number }[] }
  *   | { ok: false, reason: string }}
  */
@@ -229,6 +243,7 @@ function readReserved(roots, kind, id) {
     target: roots?.target,
     recipe: roots?.recipe,
     status: roots?.statuses,
+    circumstance: roots?.circumstance,
   };
   return table[kind]?.get(id);
 }
@@ -246,6 +261,7 @@ export function analyzeIterativeExpression(text, profileName) {
     target: [],
     recipe: [],
     status: [],
+    circumstance: [],
     sessionCount: false,
     check: false,
   };

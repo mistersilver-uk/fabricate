@@ -10,7 +10,7 @@ import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterati
 
 import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
-import { readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
+import { idsRead, readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
 
 export const CIRCUMSTANCE_READINESS_MESSAGES = Object.freeze({
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
@@ -46,12 +46,6 @@ const ROLL_INVALID = 'iterativeCircumstanceRollInvalid';
 export const circumstanceIdsOf = (library) =>
   new Set(arrayOrEmpty(library?.circumstances?.list).map((entry) => entry?.id));
 
-/** Whether the block is readable and explicitly on; absent and off read the same. */
-export function circumstancesOn(library) {
-  const block = library?.circumstances;
-  return isPlainObject(block) && circumstancesFault(block) === null && block.enabled === true;
-}
-
 const row = (record, code) => ({ record, code });
 const lo = (range) => range.min ?? -Infinity;
 const hi = (range) => range.max ?? Infinity;
@@ -59,16 +53,18 @@ const inverted = (range) => isPlainObject(range) && lo(range) > hi(range);
 const overlaps = (left, right) => lo(left) <= hi(right) && lo(right) <= hi(left);
 
 /**
- * Whether a roll fails its profile, explodes forever, or reads a Recipe Value or status `values`
- * (`{ recipeValueIds, statusIds }`) lacks.
+ * Whether a roll fails its profile, explodes forever, or reads a Recipe Value, library counter,
+ * circumstance or status the `known` sets `{ values, counterIds, circumstanceIds, statusIds }` lack.
  */
-function rollBroken(roll, values) {
+function rollBroken(roll, known) {
   const analysis = analyzeIterativeExpression(roll, 'circumstanceRoll');
   return (
     !analysis.ok ||
     analysis.explodeUnbounded ||
-    readsUnknownValue(analysis, values.recipeValueIds) ||
-    readsUnknownStatus(analysis, values.statusIds)
+    readsUnknownValue(analysis, known.values) ||
+    readsUnknownStatus(analysis, known.statusIds) ||
+    idsRead(analysis).some((id) => !known.counterIds.has(id)) ||
+    analysis.roots.circumstance.some((id) => !known.circumstanceIds.has(id))
   );
 }
 
@@ -183,11 +179,13 @@ export function circumstanceLibraryRows(library) {
   if (block.enabled !== true) return faulted;
   if (list.length === 0) return [row(null, 'iterativeCircumstancesEmpty')];
   const idsOf = (entries) => new Set(arrayOrEmpty(entries).map((entry) => entry?.id));
-  const values = {
-    recipeValueIds: idsOf(library.recipeValues),
+  const known = {
+    values: idsOf(library.recipeValues),
+    counterIds: idsOf(library.counters),
+    circumstanceIds: circumstanceIdsOf(library),
     statusIds: idsOf(library.statuses),
   };
-  return [...faulted, ...listedRows(block, list, values)];
+  return [...faulted, ...listedRows(block, list, known)];
 }
 
 /** The codes `rules` raise: a circumstance one naming none of the list, or read while off. */
@@ -240,3 +238,5 @@ export function recipeCircumstanceEntries({ views, addressOf }, context) {
     )
   );
 }
+
+export { circumstanceRollAnalyses, circumstancesOn } from './circumstanceAdvance.js';

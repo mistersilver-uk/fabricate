@@ -7,6 +7,8 @@ import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
+import { circumstanceRollAnalyses } from './circumstanceAdvance.js';
+
 /** Library keys the terms carry whole when present; the list is append-only (conventions 10, 13). */
 export const ITERATIVE_TERMS_EXTENSION_KEYS = Object.freeze([
   'statuses',
@@ -44,12 +46,25 @@ function actionCounterIds(action) {
   ];
 }
 
-/** The library actions `recipe` can reach, and the counters its instances or those actions name. */
+/** The counters the circumstance roll and its rolled followers' rolls read, while circumstances are on. */
+const rollCounterIds = (library) =>
+  circumstanceRollAnalyses(library).flatMap(({ roots }) => [
+    ...roots.counter,
+    ...roots.min,
+    ...roots.max,
+    ...roots.target,
+  ]);
+
+/**
+ * The library actions `recipe` can reach, and the counters its instances, those actions or the
+ * circumstance rolls name.
+ */
 export function iterativeTermsSubset(recipe, library) {
   const actions = reachableActions(recipe, arrayOrEmpty(library?.actions));
   const named = new Set([
     ...arrayOrEmpty(recipe?.iterative?.counters).map((entry) => entry?.counterId),
     ...actions.flatMap(actionCounterIds),
+    ...rollCounterIds(library),
   ]);
   const counters = arrayOrEmpty(library?.counters).filter((entry) => named.has(entry?.id));
   return { counters, actions };

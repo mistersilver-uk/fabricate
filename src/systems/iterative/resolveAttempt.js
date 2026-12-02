@@ -17,6 +17,7 @@ import {
   stateFacts,
 } from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
+import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
@@ -53,8 +54,11 @@ export const ATTEMPT_PHASES = Object.freeze([
   'routing',
 ]);
 
-/** Phase 9's steps in order; each extension appends its own after the status countdown. */
-export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses]);
+/**
+ * Phase 9's steps in order, the status countdown before the circumstance advance (convention 14);
+ * each returns a refusal or nothing, and each extension appends its own.
+ */
+export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses, advanceCircumstance]);
 
 const REASON = ITERATIVE_ATTEMPT_REFUSALS;
 
@@ -70,7 +74,7 @@ function createLedger() {
   };
 }
 
-function createContext({ state, action, library, rollData, check, rollDie }) {
+function createContext({ state, action, library, rollData, check, rollDie, advance }) {
   const before = stateFacts(state);
   const checkValue = check?.value ?? null;
   return {
@@ -79,6 +83,7 @@ function createContext({ state, action, library, rollData, check, rollDie }) {
     library,
     check,
     rollDie,
+    advance,
     rollData: rollData ?? {},
     step: stepOf(library),
     before,
@@ -87,6 +92,7 @@ function createContext({ state, action, library, rollData, check, rollDie }) {
       sessionCount: before.sessionCount,
       checkValue,
       statuses: before.statuses,
+      circumstanceId: before.circumstanceId,
     }),
     draft: {
       counters: new Map(before.counters),
@@ -107,11 +113,12 @@ function createContext({ state, action, library, rollData, check, rollDie }) {
 }
 
 /** What phases 6 to 10 read: the draft, with the action being resolved as the previous action. */
-const draftFacts = ({ draft, action }) => ({
+const draftFacts = ({ draft, action, before }) => ({
   counters: draft.counters,
   statuses: draft.statuses,
   sessionCount: draft.sessionCount,
   previousActionId: action.id,
+  circumstanceId: before.circumstanceId,
 });
 
 function clampDraft({ draft, library }) {
@@ -260,9 +267,7 @@ const PHASE_RUNNERS = {
     clampDraft(ctx);
     ctx.ended = endOf(ctx);
   },
-  countdown(ctx) {
-    for (const countDown of COUNTDOWN_STEPS) countDown(ctx);
-  },
+  countdown: (ctx) => COUNTDOWN_STEPS.reduce((refusal, step) => refusal ?? step(ctx), null),
   routing(ctx) {
     if (ctx.ended === null) return;
     const group = selectProducedGroup(ctx.library.resultGroups, ctx.ended, draftFacts(ctx));
@@ -274,6 +279,7 @@ function buildResult(ctx) {
   const { state, action, check, draft } = ctx;
   const attempt = state.attemptCount + 1;
   const terminal = ctx.ended && { kind: ctx.ended, attempt, resultGroupId: ctx.resultGroupId };
+  const { circumstanceId, circumstance } = circumstanceRecord(ctx);
   return {
     ok: true,
     next: {
@@ -291,6 +297,7 @@ function buildResult(ctx) {
       labels: cloneJson(state.labels) ?? null,
       toolBreakOwed: cloneJson(state.toolBreakOwed) ?? null,
       terminal: terminal || null,
+      circumstanceId,
     },
     entry: {
       attempt,
@@ -307,6 +314,7 @@ function buildResult(ctx) {
       changed: ctx.changed.rows(),
       everySession: ctx.everySession,
       statusChanges: ctx.statusChanges,
+      circumstance,
     },
     terminal: terminal ? { ...terminal } : null,
   };
@@ -314,13 +322,14 @@ function buildResult(ctx) {
 
 /**
  * Resolves one attempt. `check` is `null` exactly when `action.check` is `'none'`, else
- * `{ success, outcomeId, value }`, or `{ ..., value: null, landed: true }` while the library's check
- * is off; `rollDie(faces)` returns an integer in `[1, faces]`.
+ * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
+ * the library's check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
+ * false the circumstance is never advanced, so no circumstance die is drawn.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }
  *   | { ok: false, reason: string, detail: object }}
  */
-export function resolveAttempt({ state, action, library, rollData, check = null, rollDie }) {
-  const ctx = createContext({ state, action, library, rollData, check, rollDie });
+export function resolveAttempt({ check = null, advance = true, ...input }) {
+  const ctx = createContext({ ...input, check, advance });
   for (const phase of ATTEMPT_PHASES) {
     const refusal = PHASE_RUNNERS[phase](ctx);
     if (refusal) return refusal;

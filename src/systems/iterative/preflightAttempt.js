@@ -192,6 +192,7 @@ function priceCosts({ action, library, step, before, rollData }) {
     sessionCount: before.sessionCount,
     checkValue: null,
     statuses: before.statuses,
+    circumstanceId: before.circumstanceId,
   });
   const priced = [];
   for (const entry of arrayOrEmpty(action.costs)) {
