@@ -4,7 +4,8 @@
  * `CraftingRunManager`, and a `FakeActor` holding ore. `take()` sends one `takeAction` command.
  * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests;
  * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests, and
- * `rest`, `setWorldTime`, `settle` and `sendAs` seat Post-goal Rest tests.
+ * `rest`, `setWorldTime`, `settle` and `sendAs` seat Post-goal Rest tests; `described`,
+ * `afterDescribe` and `editTerms` seat Action Difficulty and check-off tests.
  */
 import { after } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
@@ -219,6 +220,24 @@ export const ROUTED_CHECK = Object.freeze({
   fixedOutcomes: [
     { id: 'miss', name: 'Miss', success: false, start: 1, end: 9 },
     { id: 'hit', name: 'Hit', success: true, start: 10, end: 20 },
+  ],
+  checkBreakage: { triggers: [] },
+});
+
+/** A relative routed check rolling `1d20` against a default DC of 10, with two difficulty tiers. */
+export const RELATIVE_ROUTED_CHECK = Object.freeze({
+  rollFormula: '1d20',
+  type: 'relative',
+  dc: 10,
+  thresholdMode: 'meet',
+  relativeOutcomes: [
+    { id: 'miss', name: 'Miss', success: false, dc: -20 },
+    { id: 'hit', name: 'Hit', success: true, dc: 0 },
+    { id: 'great', name: 'Great', success: true, dc: 5 },
+  ],
+  tiers: [
+    { id: 'tier-easy', name: 'Easy', dc: 8 },
+    { id: 'tier-hard', name: 'Hard', dc: 18 },
   ],
   checkBreakage: { triggers: [] },
 });
@@ -530,7 +549,29 @@ export function iterativeCommandWorld({
   // Called inside a test, the hook is that test's, so the sink never outlives the world.
   after(() => setJournalWriteProgressSink(null));
   Object.assign(world, worldCommands(world));
+  installDescribeSeams(world);
   return world;
+}
+
+/**
+ * `world.described` collects a copy of every Iterative Attempt check descriptor, and
+ * `afterDescribe(fn)` runs `fn` once, after the next describe and before its take evaluates.
+ */
+function installDescribeSeams(world) {
+  const describe = world.engine.describeIterativeAttemptCheck.bind(world.engine);
+  let next = null;
+  world.described = [];
+  world.afterDescribe = (fn) => {
+    next = fn;
+  };
+  world.engine.describeIterativeAttemptCheck = async (args) => {
+    const descriptor = await describe(args);
+    world.described.push(structuredClone(descriptor));
+    const hook = next;
+    next = null;
+    await hook?.();
+    return descriptor;
+  };
 }
 
 const RUN_AND_SUPPLY_FLAGS =
@@ -720,6 +761,13 @@ function worldCommands(world) {
         senderId
       ),
     stepState: (index = run()?.currentStepIndex ?? 0) => run()?.steps?.[index]?.iterative,
+    /** `edit(termsSnapshot)` on the stored active run, in place, leaving its revision alone. */
+    editTerms(edit) {
+      edit(
+        world.actor._flags.fabricate['fabricate.craftingRuns'].active[world.runId].termsSnapshot
+      );
+      world.manager.invalidateCache(world.actor.id);
+    },
     flag: () => structuredClone(world.actor.getFlag('fabricate', 'fabricate.craftingRuns')),
     async start(payload = {}) {
       const reply = await world.service.executeJournalRunCommand(

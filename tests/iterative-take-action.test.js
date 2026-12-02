@@ -3,12 +3,19 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { createJournalCommandsForFabricate } from '../src/bootstrap/journalOperations.js';
+import { Recipe } from '../src/models/Recipe.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { settlePromptedCheck } from '../src/systems/journalCheckPrompt.js';
 
-import { forgeLibrary, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import { countEvaluation } from './helpers/countFixtures.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  iterativeCommandWorld,
+  RELATIVE_ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 async function startedWorld(options = {}) {
@@ -712,5 +719,189 @@ describe('Fabricate#takeCraftingAction', () => {
       actionId: 'idle',
     });
     assert.equal(missing.message, 'FABRICATE.App.Journal.Actions.NoRun');
+  });
+});
+
+/** A relative-check world whose `hammer` picks `pick`, and whose recipe sets `recipe` fields. */
+async function difficultyWorld({ pick, recipe = {}, routed = RELATIVE_ROUTED_CHECK } = {}) {
+  const library = forgeLibrary();
+  if (pick) library.actions[1].difficulty = pick;
+  const base = forgeRecipe().toJSON();
+  const authored = new Recipe({
+    ...base,
+    ...recipe,
+    iterative: { ...base.iterative, ...recipe.iterative },
+  });
+  return startedWorld({ library, routed, recipe: authored });
+}
+
+const override = (difficulty) => ({
+  iterative: { actionDifficulty: [{ actionId: 'hammer', difficulty }] },
+});
+const preparedPolicy = (world) => world.described.at(-1).privateEvaluation.decisionPolicy;
+
+describe("an action's difficulty on its prepared check", () => {
+  const CASES = [
+    ['the default', {}, 10, 'great'],
+    ['a tier pick', { pick: { tierId: 'tier-hard' } }, 18, 'miss'],
+    ['a custom pick', { pick: { dc: 14 } }, 14, 'hit'],
+    [
+      'a recipe override over a tier pick',
+      { pick: { tierId: 'tier-hard' }, recipe: override({ tierId: 'tier-easy' }) },
+      8,
+      'great',
+    ],
+    [
+      'a custom recipe override over a custom pick',
+      { pick: { dc: 3 }, recipe: override({ dc: 16 }) },
+      16,
+      'miss',
+    ],
+    ['an empty override over a pick', { pick: { dc: 3 }, recipe: override({}) }, 10, 'great'],
+  ];
+  for (const [name, options, target, outcomeId] of CASES) {
+    it(`prepares and grades ${name} at ${target}`, async () => {
+      const world = await difficultyWorld(options);
+      world.nextTotal = 15;
+      const reply = await world.take('hammer');
+      assert.equal(reply.success, true, JSON.stringify(reply));
+      assert.equal(preparedPolicy(world).target, target);
+      assert.equal(reply.iterative.attempt.check.outcomeId, outcomeId);
+    });
+  }
+
+  it('moves the prepared count.required under a count check', async () => {
+    const routed = {
+      ...RELATIVE_ROUTED_CHECK,
+      rollFormula: '',
+      evaluation: countEvaluation(),
+      tiers: [{ id: 'tier-many', name: 'Many', successes: 2 }],
+    };
+    const required = async (options) => {
+      const world = await difficultyWorld({ routed, ...options });
+      const described = await world.service.handleRequest(
+        request(world, 'takeAction', { actionId: 'hammer', attemptId: 'count' }),
+        'gm'
+      );
+      assert.equal(described.checkRequired, true, JSON.stringify(described));
+      return preparedPolicy(world).count.required;
+    };
+    assert.equal(await required({}), 1);
+    assert.equal(await required({ pick: { tierId: 'tier-many' } }), 2);
+    assert.equal(await required({ pick: { successes: 3 } }), 3);
+    assert.equal(await required({ pick: { successes: 3 }, recipe: override({ successes: 4 }) }), 4);
+  });
+
+  it("ignores the recipe's Check tier for an action with its own pick, and rolls one without", async () => {
+    const recipe = { checkTierId: 'tier-easy' };
+    const own = await difficultyWorld({ pick: { tierId: 'tier-hard' }, recipe });
+    await own.take('hammer');
+    assert.equal(preparedPolicy(own).target, 18);
+    const none = await difficultyWorld({ recipe });
+    await none.take('hammer');
+    assert.equal(preparedPolicy(none).target, 8);
+  });
+
+  it('grades the take against the difficulty described, never one edited before the take', async () => {
+    const world = await difficultyWorld({ pick: { tierId: 'tier-easy' } });
+    world.afterDescribe(() => {
+      world.editTerms((terms) => {
+        terms.craftingCheck.routed.tiers[0].dc = 18;
+      });
+      world.system.craftingCheck.routed.tiers[0].dc = 18;
+    });
+    world.nextTotal = 9;
+    const reply = await world.take('hammer');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(world.run().termsSnapshot.craftingCheck.routed.tiers[0].dc, 18, 'the edit held');
+    assert.deepEqual(reply.iterative.attempt.check, { success: true, outcomeId: 'hit', value: 9 });
+  });
+});
+
+describe('an Iterative Attempt while the check is off', () => {
+  const OFF = Object.freeze({ enabled: false, landingOutcomeId: null });
+  const offWorld = (check = OFF, options = {}) => {
+    const library = forgeLibrary();
+    library.check = { ...check };
+    return startedWorld({ library, routed: RELATIVE_ROUTED_CHECK, ...options });
+  };
+  const rolled = (world) => world.messages.filter((message) => message.rolls?.length > 0);
+
+  it('lands a rolling action with no roll, no prepare token and no Tool latch', async () => {
+    const shatter = {
+      id: 'shatter',
+      breakTools: true,
+      condition: { type: 'outcomeTier', tierIds: ['hit'] },
+    };
+    const world = await offWorld(OFF, {
+      steps: 1,
+      tools: ['tongs'],
+      toolBreakage: { authority: 'checkDriven' },
+      routed: { ...RELATIVE_ROUTED_CHECK, checkBreakage: { triggers: [shatter] } },
+    });
+    const reply = await world.service.handleRequest(
+      request(world, 'takeAction', { actionId: 'hammer', attemptId: 'landed' }),
+      'gm'
+    );
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(Object.hasOwn(reply, 'prepareToken'), false);
+    assert.equal(Object.hasOwn(reply, 'checkRequired'), false);
+    assert.deepEqual(world.described, [{ required: false }]);
+    const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
+    assert.deepEqual(reply.iterative.attempt.check, landed);
+    assert.deepEqual(world.stepState().log[0].check, landed);
+    assert.equal(heat(world), 1, 'a success effect applies on the Landing Outcome');
+    assert.deepEqual(rolled(world), []);
+    assert.equal(Object.hasOwn(reply, 'rollHandoff'), false);
+    assert.equal(world.stepState().toolBreakOwed, null);
+    assert.equal(world.run().steps[0].resolutionSnapshot.kind, 'none');
+  });
+
+  it('lands on the named Landing Outcome', async () => {
+    const world = await offWorld({ enabled: false, landingOutcomeId: 'great' });
+    const reply = await world.take('hammer');
+    assert.equal(reply.iterative.attempt.check.outcomeId, 'great');
+  });
+
+  it('leaves a check: none action unchecked', async () => {
+    const world = await offWorld();
+    const reply = await world.take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(reply.iterative.attempt.check, null);
+  });
+
+  it('refuses an unresolvable landing as roll-unavailable with nothing spent', async () => {
+    const world = await offWorld();
+    world.editTerms((terms) => {
+      terms.iterative.check = { enabled: false, landingOutcomeId: 'nope' };
+    });
+    const revision = world.revision();
+    const supply = world.supply();
+    const reply = await unchangedBy(world, () => world.take('hammer'));
+    assert.equal(reply.reason, 'roll-unavailable', JSON.stringify(reply));
+    assert.equal(world.revision(), revision);
+    assert.deepEqual(world.stepState().log, []);
+    assert.deepEqual(world.supply(), supply);
+    assert.deepEqual(rolled(world), []);
+  });
+
+  it('still refuses a stale revision as stale-run', async () => {
+    const world = await offWorld();
+    await world.take('idle');
+    const reply = await unchangedBy(world, () =>
+      world.take('hammer', { expectedRevision: world.revision() - 1 })
+    );
+    assert.equal(reply.reason, 'stale-run');
+  });
+
+  it('keeps rolling a run begun with the check on after the live check is turned off', async () => {
+    const world = await startedWorld();
+    world.system.iterative.check = { ...OFF };
+    world.nextTotal = 15;
+    const reply = await world.take('hammer');
+    assert.equal(world.described.at(-1).required, true);
+    assert.deepEqual(reply.iterative.attempt.check, { success: true, outcomeId: 'hit', value: 15 });
+    assert.equal(Object.hasOwn(world.stepState().log[0].check, 'landed'), false);
+    assert.ok(reply.rollHandoff, 'the rolled check hands its roll off');
   });
 });

@@ -5,7 +5,13 @@ import test from 'node:test';
 import { Recipe } from '../src/models/Recipe.js';
 import { evaluatePreparedCraftingCheck } from '../src/systems/checkRoll.js';
 import { CompendiumImporter } from '../src/systems/CompendiumImporter.js';
-import { activeRunRecipeIds } from '../src/systems/runTerms.js';
+import {
+  ACTION_DIFFICULTY_TIER_ID,
+  activeRunRecipeIds,
+  recipeWithDifficulty,
+  resolveRunRecipe,
+  withAcceptedCraftingCheck,
+} from '../src/systems/runTerms.js';
 
 import { createPersistedCraftingHistory } from './helpers/journal-fixtures.js';
 
@@ -361,4 +367,34 @@ test('an active workpiece keeps its accepted iterative terms but reads roll data
   world.actor.getRollData = () => ({ skill: 7 });
   await world.take('temper');
   assert.equal(counter('fuel'), 7, 'roll data is read from the live actor');
+});
+
+test('a difficulty view keeps the terms recipe whole and only its own accepted tiers grow', () => {
+  const craftingCheck = {
+    routed: { type: 'relative', dc: 10, tiers: [{ id: 'tier-easy', name: 'Easy', dc: 8 }] },
+  };
+  const run = {
+    recipeId: 'r',
+    termsSnapshot: { recipe: { id: 'r', name: 'R', checkTierId: 'tier-easy' }, craftingCheck },
+  };
+  const recipe = resolveRunRecipe(run, null);
+  const system = { id: 's', craftingCheck: null };
+  const tier = recipeWithDifficulty(recipe, { tierId: 'tier-easy', custom: null });
+  assert.ok(tier instanceof Recipe);
+  assert.equal(tier.checkTierId, 'tier-easy');
+  const none = recipeWithDifficulty(recipe, { tierId: null, custom: null });
+  assert.equal(none.checkTierId, null);
+  assert.equal(recipe.checkTierId, 'tier-easy', 'the terms recipe is never edited');
+  const custom = recipeWithDifficulty(
+    recipe,
+    { tierId: null, custom: { field: 'dc', value: 14 } },
+    'Hammer'
+  );
+  assert.equal(custom.checkTierId, ACTION_DIFFICULTY_TIER_ID);
+  assert.deepEqual(withAcceptedCraftingCheck(system, custom).craftingCheck.routed.tiers, [
+    { id: 'tier-easy', name: 'Easy', dc: 8 },
+    { id: ACTION_DIFFICULTY_TIER_ID, name: 'Hammer', dc: 14 },
+  ]);
+  assert.deepEqual(withAcceptedCraftingCheck(system, recipe).craftingCheck, craftingCheck);
+  assert.equal(withAcceptedCraftingCheck(system, none).craftingCheck.routed.tiers.length, 1);
 });

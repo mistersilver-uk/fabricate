@@ -896,6 +896,7 @@ describe('the attempt library', () => {
       version: 2,
       counters: system.counters,
       actions: system.actions,
+      check: null,
       instances: [{ counterId: 'heat', start: 1 }],
       step: stepConfig,
       resultGroups: [
@@ -903,6 +904,11 @@ describe('the attempt library', () => {
         { id: 'g2', role: 'failure' },
       ],
     });
+  });
+
+  it("carries the library's check switch as authored", () => {
+    const check = { enabled: false, landingOutcomeId: 'hit' };
+    assert.deepEqual(buildAttemptLibrary({ ...system, check }, {}, 0).check, check);
   });
 
   it('gathers the step of a multi-step recipe by index, and nothing past the last', () => {
@@ -937,5 +943,82 @@ describe('the attempt library', () => {
       actions: [{ id: 'work', label: 'Work' }],
     });
     assert.deepEqual(iterativeLabels({}), { counters: [], actions: [] });
+  });
+});
+
+describe('a landed attempt while the check is off', () => {
+  const OFF = Object.freeze({ enabled: false, landingOutcomeId: null });
+  const LANDED = Object.freeze({ success: true, outcomeId: 'hit', value: null, landed: true });
+  const offLibrary = { library: { check: OFF, step: step({ success: [atLeast('heat', 99)] }) } };
+  const landed = (...effects) =>
+    succeeds({ action: { check: 'roll', ...effectsOn(...effects) }, check: LANDED, ...offLibrary });
+
+  it('refuses a landed summary while the check is on as check-mismatch', () => {
+    for (const check of [undefined, { enabled: true, landingOutcomeId: null }]) {
+      const { result } = go({
+        action: { check: 'roll' },
+        check: LANDED,
+        library: { check, step: step({ success: [atLeast('heat', 99)] }) },
+      });
+      assert.equal(result.reason, 'check-mismatch');
+    }
+  });
+
+  it('refuses a landed summary that holds a value, or one given to a check: none action', () => {
+    const valued = go({ action: { check: 'roll' }, check: { ...LANDED, value: 3 }, ...offLibrary });
+    assert.equal(valued.result.reason, 'check-mismatch');
+    const none = go({ check: LANDED, ...offLibrary });
+    assert.equal(none.result.reason, 'check-mismatch');
+  });
+
+  it('records landed: true with no value, and a rolled entry carries no landed key', () => {
+    assert.deepEqual(landed().entry.check, LANDED);
+    const rolled = succeeds({ action: { check: 'roll' }, check: HIT, ...offLibrary });
+    assert.deepEqual(rolled.entry.check, HIT);
+    assert.equal(Object.hasOwn(rolled.entry.check, 'landed'), false);
+  });
+
+  it('skips an effect whose amount reads @check.value, drawing no dice', () => {
+    const { next, die, entry } = landed(
+      effect('a', 'heat', 'add', '1d4 + @check.value'),
+      effect('b', 'heat', 'add', '3')
+    );
+    assert.equal(counterValues(next).heat, 5);
+    assert.deepEqual(die.requested, []);
+    assert.deepEqual(entry.rolls, []);
+  });
+
+  it('never holds a when.value condition, so only an any effect with another match applies', () => {
+    const upTo20 = { op: '<=', value: 20 };
+    const { next, die } = landed(
+      effect('all', 'heat', 'add', '1d4', { combine: 'all', value: upTo20 }),
+      effect('any', 'heat', 'add', '2', {
+        combine: 'any',
+        checkOutcomeIds: ['hit'],
+        value: upTo20,
+      }),
+      effect('alone', 'heat', 'add', '4', { combine: 'any', value: upTo20 })
+    );
+    assert.equal(counterValues(next).heat, 4);
+    assert.deepEqual(die.requested, []);
+  });
+
+  it('matches outcome-id and success conditions against the Landing Outcome', () => {
+    const { next } = landed(
+      effect('hit', 'ember', 'add', '1', { combine: 'all', checkOutcomeIds: ['hit'] }),
+      effect('crit', 'ember', 'add', '10', { combine: 'all', checkOutcomeIds: ['crit'] }),
+      effect('won', 'ember', 'add', '100', { combine: 'all', success: true }),
+      effect('lost', 'ember', 'add', '1000', { combine: 'all', success: false })
+    );
+    assert.equal(counterValues(next).ember, 106);
+  });
+
+  it('leaves a check: none action unchanged while the check is off', () => {
+    const action = effectsOn(effect('e', 'ember', 'add', '2'));
+    const off = succeeds({ action, ...offLibrary });
+    const on = succeeds({ action, library: { step: offLibrary.library.step } });
+    assert.equal(off.entry.check, null);
+    assert.deepEqual(off.next, on.next);
+    assert.deepEqual(off.entry, on.entry);
   });
 });

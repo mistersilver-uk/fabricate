@@ -684,3 +684,47 @@ describe('the terms snapshot of the E6 keys', () => {
     assert.deepEqual(Object.keys(iterative), ['version', 'counters', 'actions']);
   });
 });
+
+describe('a landed attempt in the log', () => {
+  const LANDED = Object.freeze({ success: true, outcomeId: 'hit', value: null, landed: true });
+
+  function landedState() {
+    const resolved = resolveAttempt({
+      state: createStarted(),
+      action: { ...STOKE, id: 'hammer', check: 'roll' },
+      library: library({
+        check: { enabled: false, landingOutcomeId: null },
+        step: { ...library().step, success: [] },
+      }),
+      check: LANDED,
+      rollDie: () => 1,
+    });
+    assert.equal(resolved.ok, true, JSON.stringify(resolved));
+    return appendAttemptEntry(resolved.next, resolved.entry, 'landed');
+  }
+
+  it('keeps landed: true and no value through a read, a replay and the archive trim', () => {
+    const held = landedState();
+    assert.deepEqual(held.log[0].check, LANDED);
+    const read = readIterativeStepState(structuredClone(held));
+    assert.deepEqual(read.state.log[0].check, LANDED);
+    assert.deepEqual(readIterativeStepState(read.state).state, read.state, 'a second read');
+    const run = { steps: [{ iterative: held }] };
+    assert.deepEqual(findAttemptEntry(run, 'landed').attempt.check, LANDED);
+    const archived = { termsSnapshot: { iterative: { counters: [], actions: [] } }, ...run };
+    archiveRunTerms(archived);
+    assert.deepEqual(archived.steps[0].iterative.log[0].check, LANDED);
+  });
+
+  it('writes no landed key on a rolled entry', () => {
+    const resolved = resolveAttempt({
+      state: createStarted(),
+      action: { ...STOKE, check: 'roll' },
+      library: library({ step: { ...library().step, success: [] } }),
+      check: { success: false, outcomeId: 'miss', value: 4 },
+      rollDie: () => 1,
+    });
+    const held = appendAttemptEntry(resolved.next, resolved.entry, 'rolled');
+    assert.deepEqual(Object.keys(held.log[0].check), ['success', 'outcomeId', 'value']);
+  });
+});
