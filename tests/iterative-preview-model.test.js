@@ -880,7 +880,10 @@ describe('the rest on a later step, and the words of each unit (QE gap, issue 30
         twoSteps((json) => (json.steps[0].iterative.rest = { time: { hours: 1 }, label })),
         0
       ).rest;
-    assert.equal(rests('   '), 'Then it rests 1 hour (Resting) before the result is ready.');
+    assert.equal(
+      rests(' '.repeat(3)),
+      'Then it rests 1 hour (Resting) before the result is ready.'
+    );
     assert.equal(
       rests('  Tempering '),
       'Then it rests 1 hour (Tempering) before the result is ready.'

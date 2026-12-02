@@ -179,7 +179,7 @@ describe('a step’s rest after its goal is met', () => {
 
   it('still warns when the name is only blanks, because the card reads the config as saved', async () => {
     await mountStep({ rest: { time: { hours: 6 }, label: '', description: '' } });
-    await change(called(), '   ');
+    await change(called(), ' '.repeat(3));
     assert.ok(rest().hasAttribute('data-iterative-rest-unnamed'), 'blanks are not a name');
     assert.equal(rest().querySelectorAll('.manager-iterative-fault').length, 1);
   });
