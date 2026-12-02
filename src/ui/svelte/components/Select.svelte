@@ -17,7 +17,7 @@
   | `showTick` / `placeholder` | boolean / string | `true` / `''` | The selected column, a property of the LIST rather than of an option and with callers on both polarities; and the trigger's text while `value` is null. |
   | `minWidth` / `maxWidth` | px | `0` | The PANEL's width band; `0` takes the rung's own. Either DECIDES a measured panel's box, because `anchoredPopover` resolves the band into one width and writes it as both bounds; `SIZES` is the single source of the numbers. An open panel also grows toward `maxWidth` to draw its widest option label whole (issue 1967), and a label still clipped at the ceiling is carried whole as the row's `title`. |
   | `triggerProps` / `triggerTitle` | `{ 'data-x': 'value' }` / string | `{}` / `''` | Hooks stamped verbatim on the trigger button, and the only route to a native `title` on it. `triggerProps` cannot carry a name or a tooltip: `SearchablePopover` spreads it first and then writes `title`, `aria-label` and `aria-labelledby` from its own props. |
-  | `label` / `hint` / `error` | strings | `''` | Any renders the whole control inside `<Field as="div">`, with a caption span before the trigger and the note span after it. |
+  | `label` / `hint` / `error` | strings | `''` | Any renders the whole control inside `<Field as="div">`, with a caption span (only when `label` is set) before the trigger and the note span after it. |
   | `ariaLabel` / `ariaLabelledBy` | string / id list | `''` | The accessible name when there is no `label`. ONE OF THE THREE IS REQUIRED, and `ariaLabel` IS NEVER PASSED BESIDE `ariaLabelledBy`, which wins and would leave the string dead text free to drift. All three name the OPEN PANEL as well as the trigger, so a control given only a `hint` or an `error` would open an unnamed dialog wrapping an unnamed list. |
   | `ariaDescribedBy` / `id` / `name` | id list / strings | `''` | The trigger's description, overriding this component's own note span and never routed through `triggerProps`; and two attributes forwarded to the trigger button, neither required, because the labelled form names its trigger with `aria-labelledby`. |
   | `readonly` | boolean | `false` | Takes focus and REFUSES to open. Mapped to `triggerAriaDisabled`, not to `disabled`: a disabled button does not take focus, so "takes focus and refuses" could not be built on it. |
@@ -257,7 +257,7 @@
 
 {#if labelled}
   <Field as="div" class={`fabricate-select-field ${extraClass}`} {...rest}>
-    <span class="fabricate-select-caption" id={captionId}>{label}</span>
+    {#if label}<span class="fabricate-select-caption" id={captionId}>{label}</span>{/if}
     {@render control()}
     {#if error}
       <span class="fabricate-select-error" id={noteId}>{error}</span>

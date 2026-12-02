@@ -1,0 +1,491 @@
+/**
+ * The Action Difficulty picker and its two homes (issue 3087): the Action editor's Check card and
+ * the recipe Overview's Action difficulty card, each driven through its own controls over the
+ * routed check's tiers.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+
+import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
+import {
+  BAND_TONES,
+  paintBandTone,
+} from '../../src/ui/svelte/apps/manager/checks/checkBandModel.js';
+import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
+import { setInputValue } from '../helpers/manager/managerQueries.js';
+import { chooseSelectOption } from '../helpers/select-control.js';
+import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
+import { seedIterativeState } from '../view-lab/world/labIterative.js';
+
+import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
+
+const CARD = 'src/ui/svelte/apps/manager/recipe/iterative/IterativeActionDifficulty.svelte';
+const PICK = '[data-iterative-difficulty-select]';
+const CUSTOM = 'input[data-iterative-difficulty-custom]';
+
+const action = (id, label, extra = {}) => ({
+  id,
+  label,
+  categories: [],
+  usesSession: true,
+  availability: { combine: 'all', rules: [] },
+  costs: [],
+  check: 'none',
+  effects: [],
+  ...extra,
+});
+const LIBRARY = Object.freeze({
+  version: 2,
+  counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+  actions: [action('strike', 'Strike', { check: 'roll' }), action('quench', 'Quench')],
+});
+const OUTCOMES = [
+  { id: 'failure', name: 'Failure', dc: -10, success: false },
+  { id: 'success', name: 'Success', dc: 0, success: true },
+];
+const RELATIVE = Object.freeze({
+  type: 'relative',
+  rollFormula: '1d20',
+  dc: 12,
+  thresholdMode: 'meet',
+  tiers: [
+    { id: 'delicate', name: 'Delicate', dc: 16, adjustment: 2, successes: 3 },
+    { id: 'rough', name: 'Rough', dc: 8, adjustment: -3, successes: 1 },
+  ],
+  relativeOutcomes: OUTCOMES,
+  fixedOutcomes: [],
+});
+const withEvaluation = (evaluation) => ({ ...RELATIVE, evaluation });
+const ADJUST = (adjustmentKind) =>
+  withEvaluation({ target: { source: 'attribute', expression: '@str', adjustmentKind } });
+const COUNT = withEvaluation({ product: 'count', pool: { die: 10, base: '4', required: 2 } });
+const UNDER = withEvaluation({ direction: 'under' });
+const FIXED = { type: 'fixed', rollFormula: '1d20', fixedOutcomes: [] };
+const OFF = { enabled: false, landingOutcomeId: 'success' };
+
+const editor = createActionEditorHarness({ library: LIBRARY, routed: RELATIVE, recipes: [] });
+const { $, $$, press } = editor;
+const open = (routed, { id = 'strike', check, difficulty } = {}) => {
+  const library = structuredClone(LIBRARY);
+  if (check) library.check = check;
+  if (difficulty) library.actions[0].difficulty = difficulty;
+  return editor.open(id, { routed, library });
+};
+const draftDifficulty = (ctx) =>
+  JSON.parse(JSON.stringify(ctx.route.actionDraft.difficulty ?? null));
+const choose = async (value) => {
+  chooseSelectOption(editor.target, PICK, value);
+  await settle();
+};
+const typeCustom = async (value, selector = CUSTOM) => {
+  setInputValue($(selector), value);
+  $(selector).dispatchEvent(new Event('blur'));
+  await settle();
+};
+
+describe('Action editor: the difficulty field (issue 3087)', () => {
+  before(() => editor.load());
+  afterEach(() => editor.close());
+
+  it('moves Default to a tier to Custom to a tier, dropping the custom value', async () => {
+    const ctx = await open(RELATIVE);
+    assert.equal($('[data-iterative-difficulty]').dataset.iterativeDifficulty, 'system');
+    assert.ok($(CUSTOM).disabled, 'the Stepper is enabled only on Custom');
+    await choose('delicate');
+    assert.deepEqual(draftDifficulty(ctx), { tierId: 'delicate' });
+    assert.equal($('[data-iterative-difficulty]').dataset.iterativeDifficultyTier, 'delicate');
+    assert.ok($(CUSTOM).disabled);
+    await choose('__custom');
+    assert.deepEqual(draftDifficulty(ctx), { dc: 16 }, 'Custom starts from the shown tier');
+    assert.ok(!$(CUSTOM).disabled, 'Custom enables the Stepper');
+    await typeCustom('20');
+    assert.deepEqual(draftDifficulty(ctx), { dc: 20 });
+    await choose('rough');
+    assert.deepEqual(draftDifficulty(ctx), { tierId: 'rough' }, 'the custom value is dropped');
+    await choose('__default');
+    assert.equal(draftDifficulty(ctx), null, 'Default clears the difficulty');
+  });
+
+  it('writes successes between 1 and 20 under a count', async () => {
+    const ctx = await open(COUNT);
+    assert.ok($('[data-iterative-difficulty][data-iterative-difficulty-field="successes"]'));
+    await choose('__custom');
+    assert.deepEqual(draftDifficulty(ctx), { successes: 2 });
+    await typeCustom('0');
+    assert.equal(draftDifficulty(ctx).successes, 1, 'the floor is 1');
+    await typeCustom('99');
+    assert.equal(draftDifficulty(ctx).successes, 20, 'the ceiling is 20');
+    assert.deepEqual(Object.keys(draftDifficulty(ctx)), ['successes']);
+  });
+
+  it('writes dc, never another field, for a Target', async () => {
+    const ctx = await open(UNDER);
+    assert.ok($('[data-iterative-difficulty][data-iterative-difficulty-field="target"]'));
+    await choose('__custom');
+    assert.deepEqual(draftDifficulty(ctx), { dc: 12 });
+  });
+
+  it('keeps a multiplier above zero and shows the adjustment example', async () => {
+    const ctx = await open(ADJUST('multiply'));
+    assert.ok($('[data-iterative-difficulty][data-iterative-difficulty-field="adjustment"]'));
+    assert.ok($('[data-iterative-difficulty-example]'), 'an adjustment check draws its example');
+    await choose('__custom');
+    assert.equal(draftDifficulty(ctx).adjustment, 1, 'a multiplier starts at ×1');
+    await typeCustom('0');
+    assert.ok(draftDifficulty(ctx).adjustment > 0, 'a multiplier is above zero');
+    assert.deepEqual(Object.keys(draftDifficulty(ctx)), ['adjustment']);
+  });
+
+  it('keeps the difficulty when the action switches to No check, and draws no field', async () => {
+    const ctx = await open(RELATIVE, { difficulty: { tierId: 'delicate' } });
+    await press('[data-iterative-check-option="none"]');
+    assert.deepEqual(
+      draftDifficulty(ctx),
+      { tierId: 'delicate' },
+      'the pick is inert, not cleared'
+    );
+    assert.ok(!$('[data-iterative-difficulty-pick]'));
+  });
+
+  it('draws bands and the outcome ladder as the shared primitives, never a table or a listbox', async () => {
+    await open(RELATIVE);
+    const ladder = $('[data-iterative-difficulty-outcomes]');
+    assert.ok(ladder.hasAttribute('data-outcome-ladder'), 'an OutcomeLadder');
+    assert.deepEqual(
+      $$('[data-iterative-difficulty-outcomes] [data-outcome-tier]').map(
+        (tier) => tier.dataset.outcomeTier
+      ),
+      ['failure', 'success']
+    );
+    assert.ok(!$('[role="table"], table, select'), 'no bespoke table or native select');
+    assert.equal($(PICK).getAttribute('aria-haspopup'), 'listbox', 'the shared Select');
+    assert.ok($('[data-outcome-band-strip], [data-iterative-difficulty-bands]'), 'the band strip');
+  });
+
+  it('paints its bands only with the shared band ramp', async () => {
+    await open(RELATIVE);
+    const ramp = BAND_TONES.map((tone) => paintBandTone(tone).color);
+    const fills = $$('[data-iterative-difficulty-bands] [style*="--fab-band-strip-fill"]').map(
+      (band) => /--fab-band-strip-fill:\s*(.+?);/.exec(band.getAttribute('style'))[1].trim()
+    );
+    assert.ok(fills.length > 0, 'the strip draws painted bands');
+    for (const fill of fills) assert.ok(ramp.includes(fill), `${fill} is not on the shared ramp`);
+  });
+
+  it('names a kept custom value in its own format and marks an unknown tier', async () => {
+    await open(RELATIVE, { difficulty: { successes: 3 } });
+    assert.equal(
+      $('[data-iterative-difficulty-dormant]').textContent.replaceAll(/\s+/g, ' ').trim(),
+      'A custom 3 successes is kept for another kind of check. This check doesn’t read it.'
+    );
+    assert.ok(!$('[data-iterative-difficulty-pick] [data-iterative-difficulty-dormant]'));
+    await editor.close();
+    await open(COUNT, { difficulty: { dc: 14 } });
+    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom DC 14 is kept/);
+    await editor.close();
+    await open(ADJUST('multiply'), { difficulty: { dc: 14 } });
+    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom DC 14 is kept/);
+    await editor.close();
+    await open(RELATIVE, { difficulty: { adjustment: 1.5 } });
+    assert.match($('[data-iterative-difficulty-dormant]').textContent, /A custom [+×]/);
+    await editor.close();
+    await open(RELATIVE, { difficulty: { tierId: 'gone' } });
+    assert.ok(
+      $('[data-iterative-section="check"] [data-issue-code="iterativeUnknownDifficultyTier"]')
+    );
+  });
+
+  it('carries a kept value through every write and clears it only with the difficulty', async () => {
+    const ctx = await open(RELATIVE, { difficulty: { successes: 3 } });
+    await choose('delicate');
+    assert.deepEqual(draftDifficulty(ctx), { tierId: 'delicate', successes: 3 });
+    await choose('__custom');
+    assert.deepEqual(draftDifficulty(ctx), { successes: 3, dc: 16 });
+    await typeCustom('20');
+    assert.deepEqual(draftDifficulty(ctx), { successes: 3, dc: 20 });
+    await choose('__default');
+    assert.deepEqual(
+      draftDifficulty(ctx),
+      { successes: 3 },
+      'Default keeps what the check ignores'
+    );
+  });
+
+  it('marks a multiplier at zero as invalid for the kind, and keeps the Stepper above zero', async () => {
+    const ctx = await open(ADJUST('multiply'), { difficulty: { adjustment: 0 } });
+    assert.ok(
+      $('[data-iterative-section="check"] [data-issue-code="iterativeDifficultyInvalidForKind"]')
+    );
+    assert.equal($(PICK).getAttribute('aria-invalid'), 'true');
+    // The multiplier Stepper is formatted, so its aria-valuemin comes from the stops, not its floor.
+    // Zero never parses as a multiplier; a positive value below the floor is what the Stepper's
+    // own minimum clamps, so pin that write.
+    await typeCustom('2');
+    await typeCustom('0.001');
+    assert.equal(draftDifficulty(ctx).adjustment, 0.01, 'the Stepper floors a multiplier at 0.01');
+  });
+
+  it('names the Select with its caption and draws the shared Select, not a bespoke listbox', async () => {
+    await open(RELATIVE);
+    assert.ok($(PICK).classList.contains('fabricate-select-trigger'), 'the Select trigger');
+    assert.ok($(PICK).closest('.fabricate-select'), 'inside the Select root');
+    const caption = $('[data-iterative-difficulty-section] .manager-iterative-caption label');
+    assert.equal(caption.getAttribute('for'), $(PICK).id);
+    assert.equal(caption.textContent.trim(), 'DC · this action');
+    assert.ok(!$('p.manager-iterative-difficulty-title'));
+  });
+
+  it('says only the difficulty is set per action under a relative check, not a fixed one', async () => {
+    await open(RELATIVE);
+    assert.match($('[data-iterative-check-note]').textContent, /Only the difficulty is set/);
+    await editor.close();
+    await open(FIXED);
+    assert.doesNotMatch($('[data-iterative-check-note]').textContent, /Only the difficulty/);
+  });
+
+  it('draws no control for a fixed or unusable check, and a note while the check is off', async () => {
+    await open(FIXED);
+    assert.equal($('[data-iterative-section="check"]').dataset.iterativeDifficultyAnchor, 'fixed');
+    assert.ok(!$('[data-iterative-difficulty-pick]'));
+    await editor.close();
+    await open({ ...FIXED, rollFormula: '' });
+    assert.equal(
+      $('[data-iterative-section="check"]').dataset.iterativeDifficultyAnchor,
+      'unusable'
+    );
+    await editor.close();
+    await open(RELATIVE, { check: OFF });
+    assert.ok($('[data-iterative-section="check"] [data-iterative-check-off-note]'));
+    assert.ok(!$('[data-iterative-difficulty-pick]'), 'no difficulty is drawn while off');
+  });
+});
+
+const world = (state) => {
+  const content = buildLabContent();
+  seedIterativeState(content, state);
+  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+  const library = normalizeIterativeLibrary(system.iterative);
+  const recipes = Object.fromEntries(
+    content.recipes.map((recipe) => [recipe.id, structuredClone(recipe)])
+  );
+  return { routed: system.craftingCheck.routed, library, recipes };
+};
+
+after(disposeManagerSuite);
+
+let Card;
+let mounted;
+let target;
+const $c = (selector) => target.querySelector(selector);
+const ROW = (id) => `[data-iterative-action-difficulty-row="${id}"]`;
+
+/** Mounts the card on recipe `id` of `state`; `live` holds the draft and the check's switch. */
+async function mountCard(state, id, { draft = {}, routed: given } = {}) {
+  const { routed: own, library, recipes } = world(state);
+  const routed = given ?? own;
+  const live = new SvelteMap([
+    ['recipe', { ...recipes[id], ...draft }],
+    ['check', library.check ?? null],
+  ]);
+  const patches = [];
+  const iterative = {
+    actions: library.actions,
+    routedCheck: routed,
+    get iterativeCheck() {
+      return live.get('check');
+    },
+  };
+  target = document.createElement('div');
+  target.className = 'fabricate-manager';
+  document.body.appendChild(target);
+  mounted = mount(Card, {
+    target,
+    props: {
+      get recipe() {
+        return live.get('recipe');
+      },
+      iterative,
+      onUpdateRecipe: (patch) => {
+        patches.push(structuredClone(patch));
+        live.set('recipe', { ...live.get('recipe'), ...patch });
+      },
+    },
+  });
+  await settle();
+  return { live, patches, library };
+}
+
+const last = (patches) => patches.at(-1).iterative.actionDifficulty;
+const rowOf = (patches, actionId) => last(patches).find((entry) => entry.actionId === actionId);
+const pickIn = (id) => `${ROW(id)} ${PICK}`;
+async function chooseIn(selector, value) {
+  chooseSelectOption(target, selector, value);
+  await settle();
+}
+
+describe('Recipe Overview: the Action difficulty card (issue 3087)', () => {
+  before(async () => {
+    Card = await managerComponent(CARD);
+  });
+  afterEach(() => {
+    if (mounted) unmount(mounted);
+    mounted = null;
+    target?.remove();
+  });
+
+  it('says every action uses its own difficulty when there are no overrides', async () => {
+    await mountCard('checkNoTiers', 'iw-r-blade');
+    assert.ok($c('[data-iterative-action-difficulty] [data-iterative-action-difficulty-empty]'));
+  });
+
+  it('moves a row between a tier and Custom through its picker and Stepper', async () => {
+    const { patches, library } = await mountCard('checkTiered', 'iw-r-blade');
+    const actionsBefore = structuredClone(library.actions);
+    assert.ok($c(ROW('strike')));
+    await chooseIn(pickIn('strike'), 'delicate');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { tierId: 'delicate' });
+    await chooseIn(pickIn('strike'), '__custom');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { dc: 16 });
+    setInputValue($c(`${ROW('strike')} ${CUSTOM}`), '21');
+    await settle();
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { dc: 21 });
+    await chooseIn(pickIn('strike'), 'rough');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { tierId: 'rough' });
+    assert.deepEqual(library.actions, actionsBefore, 'an override write never touches an action');
+  });
+
+  it('names each control by unit and action, and ties a fault to its Select', async () => {
+    const iterative = {
+      actionDifficulty: [{ actionId: 'strike', difficulty: { tierId: 'gone' } }],
+    };
+    await mountCard('checkTiered', 'iw-r-hinge', { draft: { iterative } });
+    const trigger = $c(pickIn('strike'));
+    assert.equal(trigger.getAttribute('aria-label'), 'DC · Strike');
+    assert.equal($c(`${ROW('strike')} ${CUSTOM}`).getAttribute('aria-label'), 'DC · Strike');
+    const fault = $c(`${ROW('strike')} [data-issue-code="iterativeUnknownDifficultyTier"]`);
+    assert.ok(fault.id);
+    assert.equal(trigger.getAttribute('aria-describedby'), fault.id);
+    assert.equal(trigger.getAttribute('aria-invalid'), 'true');
+  });
+
+  it('names a kept value on the row and carries it through the row’s writes', async () => {
+    const iterative = { actionDifficulty: [{ actionId: 'strike', difficulty: { successes: 3 } }] };
+    const { patches } = await mountCard('checkTiered', 'iw-r-hinge', { draft: { iterative } });
+    assert.match(
+      $c(`${ROW('strike')} [data-iterative-difficulty-dormant]`).textContent,
+      /3 successes/
+    );
+    await chooseIn(pickIn('strike'), 'delicate');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { tierId: 'delicate', successes: 3 });
+    await chooseIn(pickIn('strike'), '__default');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { successes: 3 });
+  });
+
+  it('is hidden over a fixed check', async () => {
+    const { routed } = world('checkTiered');
+    await mountCard('checkTiered', 'iw-r-blade', { routed: { ...routed, type: 'fixed' } });
+    assert.ok(!$c('[data-iterative-action-difficulty]'));
+  });
+
+  it('stops overriding an action, writing only the recipe', async () => {
+    const { patches } = await mountCard('checkTiered', 'iw-r-blade');
+    const stop = $c('[data-iterative-action-difficulty-stop="strike"]');
+    assert.equal(stop.getAttribute('aria-label'), 'Stop overriding Strike');
+    await pressEl(stop);
+    assert.deepEqual(last(patches), []);
+    assert.deepEqual(Object.keys(patches.at(-1)), ['iterative']);
+  });
+
+  it('offers only rolling, allowed, un-overridden actions, and none once all are overridden', async () => {
+    const { patches, library } = await mountCard('checkTiered', 'iw-r-blade');
+    const actionsBefore = structuredClone(library.actions);
+    assert.ok(
+      !$c('[data-iterative-action-difficulty-add]'),
+      'Blade allows only Strike, overridden'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    const offeredBy = async (actions) => {
+      const hinge = world('checkTiered').recipes['iw-r-hinge'];
+      const iterative = {
+        ...hinge.iterative,
+        actionDifficulty: [],
+        step: { ...hinge.iterative.step, actions },
+      };
+      await mountCard('checkTiered', 'iw-r-hinge', { draft: { iterative } });
+      chooseSelectOptionPanel('[data-iterative-action-difficulty-add]');
+      const offered = [
+        ...document.querySelectorAll('.fabricate-select-popover [data-popover-option]'),
+      ].map((option) => option.dataset.popoverOption);
+      unmount(mounted);
+      mounted = null;
+      target.remove();
+      return offered.slice(1);
+    };
+    // The adder's own first row is its "+ Override an action" sentinel, never an action.
+    assert.deepEqual(await offeredBy({ mode: 'all' }), ['stoke', 'strike'], 'Quench never rolls');
+    assert.deepEqual(await offeredBy({ mode: 'only', actionIds: ['stoke'] }), ['stoke']);
+    assert.equal(patches.length, 0, 'opening the adder writes nothing');
+    assert.deepEqual(library.actions, actionsBefore, 'the library is never touched');
+  });
+
+  it('prefills an added override from the resolution without it, under a Check tier and without one', async () => {
+    const { patches } = await mountCard('checkTiered', 'iw-r-hinge');
+    await chooseIn('[data-iterative-action-difficulty-add]', 'strike');
+    assert.deepEqual(rowOf(patches, 'strike').difficulty, { tierId: 'delicate' }, 'the Check tier');
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    const second = await mountCard('checkNoTiers', 'iw-r-blade');
+    await chooseIn('[data-iterative-action-difficulty-add]', 'strike');
+    assert.deepEqual(rowOf(second.patches, 'strike').difficulty, {}, 'the base');
+  });
+
+  it('reads the sub-line from the resolution without the override', async () => {
+    await mountCard('checkTiered', 'iw-r-hinge', { draft: { checkTierId: 'rough' } });
+    await chooseIn('[data-iterative-action-difficulty-add]', 'stoke');
+    const detail = $c(`${ROW('stoke')} .fabricate-list-row-meta`).textContent;
+    assert.equal(detail, 'The action uses Delicate · DC 16', 'its own pick, not the Check tier');
+    assert.match(
+      $c(`${ROW('quench')} .fabricate-list-row-meta`).textContent,
+      /^This recipe’s Check tier sets Rough · DC 8$/
+    );
+  });
+
+  it('keeps a row for an action that does not roll, with a warning', async () => {
+    await mountCard('checkTiered', 'iw-r-hinge');
+    const fault = $c(`${ROW('quench')} .manager-iterative-fault`);
+    assert.ok(fault.classList.contains('is-warning'));
+    assert.match(fault.textContent, /Quench doesn’t roll the check here/);
+  });
+
+  it('is absent while the check is off, toggled in one mount, and with no usable check', async () => {
+    const { live } = await mountCard('checkTiered', 'iw-r-blade');
+    assert.ok($c('[data-iterative-action-difficulty]'));
+    live.set('check', OFF);
+    await settle();
+    assert.ok(!$c('[data-iterative-action-difficulty]'), 'hidden while off');
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    await mountCard('noCheck', 'iw-r-blade');
+    assert.ok(!$c('[data-iterative-action-difficulty]'), 'hidden with an unusable check');
+  });
+});
+
+function chooseSelectOptionPanel(selector) {
+  const trigger = $c(selector);
+  assert.ok(Boolean(trigger), `${selector} is not on the page`);
+  trigger.click();
+  flushSync();
+}
+
+async function pressEl(element) {
+  element.click();
+  await tick();
+  flushSync();
+}

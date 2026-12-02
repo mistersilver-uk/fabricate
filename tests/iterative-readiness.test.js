@@ -1688,6 +1688,18 @@ describe('the check switch and Action Difficulty (#3019)', () => {
     assert.equal(issues[0].severity, 'critical');
   });
 
+  it('raises a difficulty code only for an action that rolls, since No check leaves it inert', () => {
+    const routed = relativeRouted();
+    const ghost = (check) => (library) => {
+      library.actions[0].check = check;
+      library.actions[0].difficulty = { tierId: 'ghost' };
+    };
+    const difficulty = (check) =>
+      codesOf({ routed, editLibrary: ghost(check) }).filter((code) => /Difficulty/.test(code));
+    assert.deepEqual(difficulty('roll'), ['iterativeUnknownDifficultyTier']);
+    assert.deepEqual(difficulty('none'), []);
+  });
+
   it('addresses an override naming no tier to the recipe and its action', () => {
     const { issues, recipe } = worldWith({
       routed: relativeRouted(),

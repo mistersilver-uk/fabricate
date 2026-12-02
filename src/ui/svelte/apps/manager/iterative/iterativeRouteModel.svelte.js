@@ -257,6 +257,7 @@ export function createIterativeRouteModel({
       actionBlocking: () => issueCounts.blocking,
       actionIssueTotals: () => issueCounts.all,
       routedCheck: () => selectedSystem()?.craftingCheck?.routed ?? null,
+      iterativeCheck: () => (unsupported ? null : (library?.check ?? null)),
       ...materials.reads,
       ...stagedReads(staged),
     })

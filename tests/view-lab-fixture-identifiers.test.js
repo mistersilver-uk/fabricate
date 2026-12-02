@@ -159,7 +159,16 @@ const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
     Object.keys(LAB_ITERATIVE_STATES).map((state) => {
       const seeded = buildLabContent();
       seedIterativeState(seeded, state);
-      return [state, { 'data-component-select': new Set(seeded.components.map((c) => c.id)) }];
+      const recipeIds = new Set(seeded.recipes.map((entry) => entry.id));
+      return [
+        state,
+        {
+          'data-component-select': new Set(seeded.components.map((c) => c.id)),
+          // Issue 3087: the check states seed their own Ironworks recipes.
+          'data-recipe-edit': recipeIds,
+          'data-recipe-id': recipeIds,
+        },
+      ];
     })
   )
 );
@@ -270,6 +279,9 @@ IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterativ
 IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
 // Issue 3081: the pool chip's system ids, the lab's own and the second iterative system.
 IDENTITY_SOURCES['data-iterative-supply'] = new Set([...Object.values(LAB_SYSTEM_IDS), GLASSWORKS]);
+// Issue 3087: the recipe Overview's override rows are keyed by the action they override.
+IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
+  IDENTITY_SOURCES['data-iterative-action'];
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),
@@ -290,10 +302,12 @@ function attributePairs(selector) {
  * the case seeds them (issue 3010), and an iterative state's components only when it names it.
  */
 function identifierPins(selector, viewCase) {
-  const seeded = {
-    ...SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes],
-    ...SEEDED_ITERATIVE_COMPONENTS[viewCase?.query?.iterative],
-  };
+  const fromRecipes = SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes];
+  const fromState = SEEDED_ITERATIVE_COMPONENTS[viewCase?.query?.iterative];
+  const seeded = { ...fromRecipes, ...fromState };
+  for (const name of Object.keys(fromState ?? {})) {
+    if (fromRecipes?.[name]) seeded[name] = new Set([...fromRecipes[name], ...fromState[name]]);
+  }
   const pins = [];
   for (const { name, value } of attributePairs(selector)) {
     const source = IDENTITY_SOURCES[name] ?? seeded[name];

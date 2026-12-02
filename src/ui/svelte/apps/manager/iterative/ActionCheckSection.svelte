@@ -1,15 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Crafting Action editor's Check card: whether the action rolls the system's one routed crafting
-  check or no check, with that check shown read-only and a way to Checks. Which difficulty or tier an
-  action asks for is not set here.
+  check or no check, with that check shown read-only and a way to Checks. A relative check adds the
+  action's own difficulty; while the system's check is off the card says every session succeeds.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `check` |
   | `routed` | the system's `craftingCheck.routed` | `null` | the facts the strip shows |
-  | `systemName` | string | `''` | named by the missing-check sentence |
+  | `iterativeCheck` | `{ enabled }` | `null` | the live switch; only `enabled: false` is off |
+  | `systemName` | string | `''` | named by the missing-check and check-off sentences |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `check` one |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` / `onOpenChecks()` | functions | no-ops | the only write, and the way to Checks |
@@ -18,6 +19,8 @@
   - The routed slot has no off state: an action without a check is the No check choice.
   - A routed check with no usable roll replaces the note and the facts with a warning Notice
     carrying the one way to Checks.
+  - `data-iterative-difficulty-anchor` is `relative`, `fixed` or `unusable`, the hook for states that
+    draw no control. While the check is off no difficulty is drawn.
   - Choosing No check clears every effect's check conditions in the staged draft, because no check
     fact can hold without a roll; Discard restores them.
 -->
@@ -32,12 +35,15 @@
   import { arrayOrEmpty, isPlainObject } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
+  import ActionDifficultyField from './ActionDifficultyField.svelte';
   import FaultLine from './FaultLine.svelte';
   import RoutedCheckStrip from './RoutedCheckStrip.svelte';
+  import { checkIsOn, difficultyAnchor } from './iterativeDifficultyModel.js';
 
   let {
     draft,
     routed = null,
+    iterativeCheck = null,
     systemName = '',
     faults = [],
     text = (_key, fallback) => fallback,
@@ -48,6 +54,8 @@
   const rolls = $derived(draft.check === 'roll');
   const marks = $derived(faults.filter((fault) => fault.field === 'check'));
   const usable = $derived(hasActiveCheck(routed));
+  const on = $derived(checkIsOn(iterativeCheck));
+  const anchor = $derived(difficultyAnchor(routed));
 
   const options = $derived([
     {
@@ -74,7 +82,7 @@
   );
 </script>
 
-<InspectorCard data-iterative-section="check">
+<InspectorCard data-iterative-section="check" data-iterative-difficulty-anchor={anchor}>
   {#snippet leading()}<Chip tone="neutral" mono>2</Chip>{/snippet}
   {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.SectionCheck', 'Check')}{/snippet}
   {#snippet note()}{text(
@@ -96,13 +104,46 @@
       optionDataAttr="data-iterative-check-option"
       onChange={setCheck}
     />
-    {#if rolls && usable}
+    {#if rolls && usable && !on}
       <Callout
         tone="info"
-        text={text(
-          'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
-          'Rolls the crafting check, set for the whole system in Checks.'
+        text={interpolate(
+          text(
+            'FABRICATE.Admin.Manager.Iterative.Difficulty.CheckOffNote',
+            'The crafting check is off in {system}. Every session of every action succeeds, so effects that need a different outcome or a check total never apply.'
+          ),
+          { system: systemName }
         )}
+        data-iterative-check-off-note
+      >
+        {#snippet actions()}
+          <Button
+            role="ghost"
+            icon="fas fa-arrow-up-right-from-square"
+            data-iterative-open-checks
+            onclick={onOpenChecks}
+          >
+            {openChecksLabel}
+          </Button>
+        {/snippet}
+      </Callout>
+    {:else if rolls && usable}
+      <Callout
+        tone="info"
+        text={[
+          text(
+            'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
+            'Rolls the crafting check, set for the whole system in Checks.'
+          ),
+          ...(anchor === 'relative'
+            ? [
+                text(
+                  'FABRICATE.Admin.Manager.Iterative.CheckRollsNoteRelative',
+                  'Only the difficulty is set per action.'
+                ),
+              ]
+            : []),
+        ].join(' ')}
         data-iterative-check-note
       >
         {#snippet actions()}
@@ -116,6 +157,9 @@
           </Button>
         {/snippet}
       </Callout>
+      {#if anchor === 'relative'}
+        <ActionDifficultyField {draft} {routed} {text} {edit} />
+      {/if}
       <RoutedCheckStrip {routed} {text} />
     {:else if rolls}
       <Notice

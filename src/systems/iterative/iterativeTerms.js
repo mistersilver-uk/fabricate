@@ -2,7 +2,7 @@
  * The iterative part of a run's accepted terms: the library subset a recipe's steps can reach,
  * kept on `run.termsSnapshot.iterative` so a mid-run library edit changes no begun workpiece.
  */
-import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
+import { recipeAllowsAction } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
@@ -26,10 +26,8 @@ const extensionTerms = (library) =>
 
 /** Every action under any step allowing them all, else the union each step names. */
 function reachableActions(recipe, actions) {
-  const configs = iterativeStepsOf(recipe).map((view) => view.iterative);
-  if (configs.some((config) => config?.actions?.mode !== 'only')) return actions;
-  const named = new Set(configs.flatMap((config) => arrayOrEmpty(config.actions.actionIds)));
-  return actions.filter((action) => named.has(action?.id));
+  const allows = recipeAllowsAction(recipe);
+  return actions.filter((action) => allows(action?.id));
 }
 
 /** The counters an action's costs, effect targets and counter rules name. */

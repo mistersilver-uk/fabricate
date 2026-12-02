@@ -434,6 +434,101 @@ const OVERVIEW_SOURCES = [
   /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
 ];
 
+const CHECK_CARD = '[data-iterative-section="check"]';
+const DIFFICULTY_PICK = `${CHECK_CARD} [data-iterative-difficulty-select]`;
+const TO_CHECK_CARD = { selector: CHECK_CARD, scroll: true };
+
+/** One Action editor frame on the Check card (issue 3087): `open` in check `state`, scrolled to it. */
+const difficultyCase = ({
+  suffix,
+  label,
+  state = 'checkTiered',
+  open = 'strike',
+  steps = [],
+  ...entry
+}) =>
+  editorCase({
+    id: `manager-iterative-difficulty-${suffix}`,
+    label: `Manager — Iterative action editor, difficulty, ${label}`,
+    state,
+    open,
+    steps: [TO_CHECK_CARD, ...steps],
+    ...entry,
+  });
+
+/** The Check card's difficulty field and the states that draw no control. */
+function difficultyCases() {
+  const field = (suffix, label, state, unit) =>
+    difficultyCase({
+      suffix,
+      label,
+      state,
+      expectSelector: `${CHECK_CARD} [data-iterative-difficulty][data-iterative-difficulty-field="${unit}"]`,
+    });
+  return [
+    difficultyCase({
+      suffix: 'default',
+      label: 'the default',
+      expectSelector: '[data-iterative-difficulty="system"]',
+      expectCenterHit: DIFFICULTY_PICK,
+    }),
+    difficultyCase({
+      suffix: 'tier',
+      label: 'a tier',
+      open: 'stoke',
+      expectSelector: '[data-iterative-difficulty="action"][data-iterative-difficulty-tier]',
+    }),
+    difficultyCase({
+      suffix: 'custom',
+      label: 'Custom',
+      steps: chooseSelectOption(DIFFICULTY_PICK, '__custom'),
+      expectSelector: 'input[data-iterative-difficulty-custom]:not(:disabled)',
+      expectCenterHit: `${CHECK_CARD} [data-iterative-difficulty-pick] [data-stepper-increment]`,
+    }),
+    difficultyCase({
+      suffix: 'outcomes',
+      label: 'the outcomes at that difficulty',
+      expectSelector:
+        '[data-iterative-difficulty-outcomes][data-outcome-ladder] [data-outcome-tier]',
+    }),
+    difficultyCase({
+      suffix: 'adjust',
+      label: 'an adjustment example',
+      state: 'checkAdjust',
+      expectSelector: '[data-iterative-difficulty-example]',
+    }),
+    field('count', 'successes needed', 'checkCount', 'successes'),
+    field('under', 'a Target', 'checkUnder', 'target'),
+    difficultyCase({
+      suffix: 'fixed',
+      label: 'a fixed check draws no control',
+      state: 'populated',
+      expectSelector: `${CHECK_CARD}[data-iterative-difficulty-anchor="fixed"]`,
+    }),
+    difficultyCase({
+      suffix: 'unusable',
+      label: 'an unusable check draws no control',
+      state: 'noCheck',
+      expectSelector: `${CHECK_CARD}[data-iterative-difficulty-anchor="unusable"]`,
+    }),
+    difficultyCase({
+      suffix: 'unknown',
+      label: 'a tier the check lacks',
+      state: 'checkUnknownTier',
+      open: 'stoke',
+      expectSelector: `${CHECK_CARD} [data-issue-code="iterativeUnknownDifficultyTier"]`,
+    }),
+    editorCase({
+      id: 'manager-iterative-check-off',
+      label: 'Manager — Iterative action editor, the check is off',
+      state: 'checkOff',
+      steps: [TO_CHECK_CARD],
+      expectSelector: `${CHECK_CARD} [data-iterative-check-off-note]`,
+      expectCenterHit: `${CHECK_CARD} [data-iterative-open-checks]`,
+    }),
+  ];
+}
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-iterative-rail',
@@ -818,4 +913,5 @@ export const CASES = Object.freeze([
     expectSelector: '[data-checks-mode-callout="crafting:iterative"]',
     sourceMatches: [ITERATIVE_SOURCES, /^src\/ui\/svelte\/apps\/manager\/checks\//],
   }),
+  ...difficultyCases(),
 ]);

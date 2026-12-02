@@ -779,6 +779,11 @@ An Action Difficulty is what a rolling Crafting Action's check is measured again
 It is the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
 A difficulty tier is one of the routed check's tiers, shown on Checks › Crafting as an "Action difficulty tier" with a "Used by" line.
 A custom value is read from the one field the check's evaluation reads, and a value held for another field is a **Dormant Override**.
+In the Action editor a rolling action on a usable relative check that is on picks Default, a difficulty tier or Custom, and only Custom enables the number.
+A pick writes either a tier or a custom value, never both, and every write keeps the values the check ignores, so a Dormant Override is never cleared.
+A recipe overrides it per action from an Action difficulty card on the recipe, one row for each rolling action the recipe's steps allow, through one shared allow rule that readiness and the iterative terms also read.
+An override row's Default forces the check's base difficulty, while the action's own Default falls back to the recipe's Check tier first.
+The card is hidden while the check is off or fixed, and an override of an action that no longer rolls or is no longer allowed stays with a warning.
 The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
 A `fixed`-type routed check reads no difficulty.
 Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.
@@ -2541,6 +2546,7 @@ A salvage component's `dcOverride`/`adjustmentOverride` pair (and a gathering ta
 Switching **Fixed difficulty** ↔ **Character value** never rewrites the dormant field.
 `keptOverrides` names every set field that is not the active one, as `{field, value}`, and the editor turns that into a plain callout naming the kept value and stating that the active target source does not read it, so a value authored under one target source is exactly what comes back when the record switches back to it.
 A kind switch (`add` ↔ `multiply`) can leave a kept `adjustmentOverride` invalid for the new kind (a multiplier at or below zero, say); `overrideInvalidForKind` flags that on the ACTIVE field alone, without touching the dormant one (issue 2078).
+An action's `difficulty` and a recipe's `actionDifficulty` override keep the same principle: a pick rewrites only the active field or tier and leaves every value the check ignores in place.
 Converting a summed check to counting keeps the same principle in the other direction: the record's `dcOverride`/`adjustmentOverride` survives unread while `successesOverride` takes over, and switching back to a summed product restores it exactly as authored.
 
 Canonical mapping: `checkOverrideField`/`keptOverrides`/`overrideInvalidForKind` in `src/ui/svelte/apps/manager/component/overridePlayerSees.js`; `CheckOverrideField.svelte`; `taskOverrideCopy.js`; **Check DC Override**

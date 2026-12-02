@@ -254,6 +254,12 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte': 1 },
   ],
   [
+    "a composition of the Select and Stepper members, shared by the action's difficulty field and " +
+      "the recipe's override rows as the editor's one difficulty picker rather than offered as a " +
+      'vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte': 1 },
+  ],
+  [
     'a composition of the ListRow and Chip members, shared by the live workpiece and the recipe ' +
       'Preview rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': 1 },

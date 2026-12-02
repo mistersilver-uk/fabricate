@@ -26,7 +26,9 @@
   import RecipeStepsCard from '../RecipeStepsCard.svelte';
   import RecipeCraftingModifierField from './RecipeCraftingModifierField.svelte';
   import { recipeModifierDisposition } from './recipeModifierDisposition.js';
+  import IterativeActionDifficulty from './iterative/IterativeActionDifficulty.svelte';
   import IterativeOverview from './iterative/IterativeOverview.svelte';
+  import { checkTierHint } from '../iterative/iterativeDifficultyModel.js';
   import RecipeDurationSteppers from './RecipeDurationSteppers.svelte';
   import RecipeRoutingCard from './RecipeRoutingCard.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
@@ -189,12 +191,6 @@
   const categorySelectOptions = $derived(
     buildCategoryOptions(categoryOptions, (category) => getRecipeCategoryLabel(category, localize))
   );
-  const checkTierSelectOptions = $derived(
-    buildCheckTierOptions(checkTierOptions, text, checkEvaluation)
-  );
-  const minSuccessTierSelectOptions = $derived(
-    buildMinSuccessTierOptions(minSuccessTierOptions, text)
-  );
 </script>
 
 <section
@@ -290,7 +286,8 @@
         >
         <Select
           value={recipe?.checkTierId || ''}
-          options={checkTierSelectOptions}
+          options={buildCheckTierOptions(checkTierOptions, text, checkEvaluation)}
+          hint={checkTierHint(text, iterative)}
           ariaLabelledBy={checkTierCaptionId}
           disabled={saving}
           triggerProps={{ 'data-recipe-field': 'checkTierId' }}
@@ -305,7 +302,7 @@
         >
         <Select
           value={recipe?.minSuccessOutcomeId || ''}
-          options={minSuccessTierSelectOptions}
+          options={buildMinSuccessTierOptions(minSuccessTierOptions, text)}
           ariaLabelledBy={minSuccessTierCaptionId}
           disabled={saving}
           triggerProps={{ 'data-recipe-field': 'minSuccessOutcomeId' }}
@@ -498,6 +495,9 @@
         onChange={(next) => onUpdateRecipe({ timeRequirement: next })}
       />
     </InspectorCard>
+  {/if}
+  {#if iterative}
+    <IterativeActionDifficulty {recipe} {iterative} disabled={saving} {onUpdateRecipe} />
   {/if}
 
   <RecipeRoutingCard {recipe} {collapsed} {routing} disabled={saving} {onOpenChecks} />

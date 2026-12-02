@@ -510,6 +510,9 @@ It lists the library issues that refuse the recipe's start, using the copy the s
 A library issue counts as blocking on the Validation tab and in the status, because it refuses the recipe's start, but it does not block enabling the recipe.
 While active workpieces of the recipe exist in the system, every tab except Preview and Validation states how many there are, and that they keep the terms they started with.
 The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the same rule as the library row, and while Ready is withheld it shows the row's own "Incomplete" or "Can't enable"; its subline names the Iterative mode and a multi-step recipe's step count.
+After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow, and is hidden while the check is off or fixed.
+The Check tier is the base for actions without their own difficulty.
+An override of an action that no longer rolls or is no longer allowed stays, with a warning.
 
 ### Iterative Recipe Preview
 

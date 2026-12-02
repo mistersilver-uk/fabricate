@@ -12,7 +12,7 @@ import {
   TYPEAHEAD_COMBOBOX_SOURCE,
   VOCABULARY_USAGE_MATCH,
 } from './caseConstants.js';
-import { managerCase } from './caseFactories.js';
+import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 /** The access rail's player and character rows (issue 1790). */
 const RECIPE_ACCESS_ROSTER_MATCH = /^src\/ui\/model\/recipeAccessRoster\.js$/;
@@ -244,6 +244,114 @@ function iterativeRecipeCase({
     sourceMatches: ITERATIVE_RECIPE_SOURCES,
     ...entry,
   });
+}
+
+const DIFFICULTY_CARD = '[data-iterative-action-difficulty]';
+const DIFFICULTY_ROW = (id) => `[data-iterative-action-difficulty-row="${id}"]`;
+const DIFFICULTY_ADD = '[data-iterative-action-difficulty-add]';
+/** The Action difficulty card also draws the picker, which lives beside the Action editor. */
+const DIFFICULTY_SOURCES = Object.freeze([
+  ...ITERATIVE_RECIPE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/iterative\/(ActionDifficultyPick\.svelte|iterativeDifficultyModel\.js)$/,
+]);
+
+/** One Ironworks recipe Overview frame in check `state` (issue 3087), scrolled to the Action difficulty card. */
+const difficultyCase = ({
+  suffix,
+  label,
+  state = 'checkTiered',
+  recipeId = 'iw-r-blade',
+  ...entry
+}) =>
+  managerCase({
+    id: `manager-recipe-edit-iterative-difficulty-${suffix}`,
+    label: `Manager — Recipe edit iterative, action difficulty, ${label}`,
+    // `beyond`: a state the smoke's iterative section never walks.
+    reaches: 'beyond',
+    smokeLabels: [],
+    position: { width: entry.width ?? 1280, height: 900 },
+    query: { system: 'lab-ironworks', iterative: state },
+    steps: [
+      'Crafting',
+      { selector: `[data-recipe-edit="${recipeId}"]` },
+      { selector: '#recipe-tab-overview' },
+      { selector: entry.scrollTo ?? DIFFICULTY_CARD, scroll: true },
+      ...(entry.steps ?? []),
+    ],
+    expectView: 'recipe-edit',
+    kinds: ['manager', 'recipes', 'iterative'],
+    sourceMatches: DIFFICULTY_SOURCES,
+    expectSelector: entry.expectSelector,
+    ...(entry.expectCenterHit && { expectCenterHit: entry.expectCenterHit }),
+  });
+
+const overrideField = (unit) =>
+  `${DIFFICULTY_ROW('strike')} [data-iterative-difficulty-field="${unit}"]`;
+
+/** The recipe Overview's Action difficulty card: its rows, adder and the states that hide it. */
+function difficultyCases() {
+  return [
+    difficultyCase({
+      suffix: 'none',
+      label: 'no overrides',
+      state: 'checkNoTiers',
+      expectSelector: `${DIFFICULTY_CARD} [data-iterative-action-difficulty-empty]`,
+    }),
+    difficultyCase({
+      suffix: 'override',
+      label: 'an override row',
+      expectSelector: DIFFICULTY_ROW('strike'),
+      expectCenterHit: `${DIFFICULTY_ROW('strike')} [data-iterative-action-difficulty-stop]`,
+    }),
+    difficultyCase({
+      suffix: 'override-narrow',
+      label: 'an override row at 960px',
+      width: 960,
+      expectSelector: `${DIFFICULTY_ROW('strike')} [data-iterative-difficulty-pick]`,
+    }),
+    difficultyCase({
+      suffix: 'custom',
+      label: 'a Custom override',
+      steps: chooseSelectOption(
+        `${DIFFICULTY_ROW('strike')} [data-iterative-difficulty-select]`,
+        '__custom'
+      ),
+      expectSelector: `${DIFFICULTY_ROW('strike')} input[data-iterative-difficulty-custom]`,
+    }),
+    difficultyCase({
+      suffix: 'add',
+      label: 'the adder open',
+      recipeId: 'iw-r-hinge',
+      steps: [{ selector: DIFFICULTY_ADD }],
+      expectSelector: `${DIFFICULTY_ADD}[aria-expanded="true"]`,
+    }),
+    difficultyCase({
+      suffix: 'inert',
+      label: 'an override that does nothing',
+      recipeId: 'iw-r-hinge',
+      expectSelector: `${DIFFICULTY_ROW('quench')} .manager-iterative-fault`,
+    }),
+    difficultyCase({
+      suffix: 'count',
+      label: 'successes needed',
+      state: 'checkCount',
+      expectSelector: overrideField('successes'),
+    }),
+    difficultyCase({
+      suffix: 'under',
+      label: 'a Target',
+      state: 'checkUnder',
+      expectSelector: overrideField('target'),
+    }),
+    difficultyCase({
+      suffix: 'off',
+      label: 'hidden while the check is off',
+      state: 'checkOff',
+      scrollTo: '[data-recipe-section="iterative-step"]',
+      expectSelector:
+        '[data-recipe-tab="overview"]:has([data-recipe-section="iterative-step"]):not(:has([data-iterative-action-difficulty]))',
+    }),
+  ];
 }
 
 export const CASES = Object.freeze([
@@ -2750,4 +2858,5 @@ export const CASES = Object.freeze([
     recipes: 'midRun',
     expectSelector: '.manager-editor-notice-position [data-iterative-mid-run="2"]',
   }),
+  ...difficultyCases(),
 ]);

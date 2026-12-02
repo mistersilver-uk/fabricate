@@ -7,6 +7,7 @@
 import {
   iterativeStepsOf,
   producedWhenLineFault,
+  recipeAllowsAction,
   STEP_ACTION_MODES,
   stepIdListFault,
 } from '../../models/iterativeStepConfig.js';
@@ -134,7 +135,9 @@ function actionCodes(action, context) {
     ...(outcomeIds.some((id) => !tierIds.has(id)) ? ['iterativeUnknownCheckOutcome'] : []),
     ...libraryRuleCodes(rules, context),
     ...libraryExpressionCodes(action, context),
-    ...difficultyIssueCodes(action.difficulty, context.routed, context.difficultyTierIds),
+    ...(action.check === 'roll'
+      ? difficultyIssueCodes(action.difficulty, context.routed, context.difficultyTierIds)
+      : []),
     ...adjustments.prerequisiteCodes(action.prerequisiteIds, context),
     ...statuses.statusActionCodes(action, context),
     ...circumstances.circumstanceRuleCodes(rules, context),
@@ -559,14 +562,6 @@ export function evaluateIterativeReadiness(system, recipes, references = {}) {
       )
     ),
   ];
-}
-
-/** A predicate on the action ids a recipe's steps allow: every one unless each step names its own. */
-function recipeAllowsAction(recipe) {
-  const configs = iterativeStepsOf(recipe).map((view) => view.iterative);
-  if (configs.some((config) => config?.actions?.mode !== 'only')) return () => true;
-  const named = new Set(configs.flatMap((config) => arrayOrEmpty(config.actions.actionIds)));
-  return (actionId) => named.has(actionId);
 }
 
 /** The system-wide codes that refuse every new start, whatever the recipe. */

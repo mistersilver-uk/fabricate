@@ -39,9 +39,9 @@ const EDIT_VIEW = 'src/ui/svelte/apps/manager/RecipeEditView.svelte';
 const RECIPE_READS = 'src/ui/svelte/apps/manager/iterative/iterativeRecipeReads.svelte.js';
 
 /** The lab's Ironworks in `state`, its recipes as models, and its library normalized. */
-function ironworks(state = 'authoring') {
+function ironworks(state = 'authoring', check = 'populated') {
   const content = buildLabContent();
-  seedIterativeState(content, 'populated');
+  seedIterativeState(content, check);
   seedIterativeRecipes(content, [], state);
   const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
   const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
@@ -93,6 +93,8 @@ async function mountEditor(world, draft, { runs = 0, ...extra } = {}) {
     library: world.system.iterative,
     system: world.system,
     systemName: world.system.name,
+    routedCheck: world.system.craftingCheck?.routed ?? null,
+    iterativeCheck: world.system.iterative.check ?? null,
     recipeIssues: reads.recipeIssues,
     recipeReadinessInput: reads.recipeReadinessInput,
     activeRunCount: (recipeId) => (recipeId === draft.id ? runs : 0),
@@ -755,6 +757,35 @@ describe('iterative recipe Overview: the section shells are single cards (issue 
     assertOneCard(target, 'recipe-step-mode', 'Step mode', { note: true });
     assertOneCard(target, 'steps', 'Steps', { note: true });
     assert.ok(!$(STEP_CARD), 'a multi-step recipe has no single-step card');
+  });
+});
+
+describe('iterative recipe Overview: the Action difficulty card (issue 3087)', () => {
+  const DIFFICULTY = '[data-iterative-action-difficulty]';
+
+  it('follows the steps card, and the Check tier says what it is the base for', async () => {
+    const world = ironworks('none', 'checkTiered');
+    await mountEditor(world, await draftOf(world, 'iw-r-hinge'), {
+      checkTierOptions: world.system.craftingCheck.routed.tiers,
+    });
+    const card = $(DIFFICULTY);
+    assert.ok(Boolean(card), 'the card draws over a relative, usable, on check');
+    const step = $(STEP_CARD);
+    assert.ok(
+      Boolean(step.compareDocumentPosition(card) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING),
+      'after Working the recipe'
+    );
+    assert.match(
+      $('[data-recipe-check-tier]').textContent,
+      /Actions without their own difficulty roll against this tier\./
+    );
+  });
+
+  it('draws no card over a fixed check', async () => {
+    const world = ironworks();
+    await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
+    assert.ok(!$(DIFFICULTY));
+    assert.ok(!/Actions without their own difficulty/.test(target.textContent));
   });
 });
 

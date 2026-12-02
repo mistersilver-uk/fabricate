@@ -253,7 +253,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeSessionSupplyInvalid',
       'iterativeCheckLandingUnknown',
     ];
-    // Raised on the action's own difficulty, which has no editor field until the difficulty picker (E7b).
+    // Raised on the action's own difficulty, which the Check card's difficulty field marks.
     const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
     // E6 (#3018): library rows of Modifiers, Recipe Values and start rules, a step value, and the
     // action's prerequisites, which have no editor field until E6b's Prerequisites section.
@@ -542,6 +542,31 @@ describe('the Crafting Action editor (issue 3009)', () => {
     warning.querySelector('[data-notice-action]').click();
     await settle();
     assert.equal(calls.views.at(-1), 'checks');
+  });
+
+  it('names the default difficulty of a relative check, and the live switch when it is off', async () => {
+    const RELATIVE = {
+      type: 'relative',
+      rollFormula: '1d20',
+      dc: 12,
+      tiers: [{ id: 'delicate', name: 'Delicate', dc: 16 }],
+      relativeOutcomes: [{ id: 'success', name: 'Success', dc: 0, success: true }],
+    };
+    await editor.open('strike', { routed: RELATIVE });
+    assert.equal($('[data-iterative-difficulty]').dataset.iterativeDifficulty, 'system');
+    assert.match(
+      $('[data-iterative-check-note]').textContent,
+      /Only the difficulty is set per action/
+    );
+    await editor.close();
+    await editor.open('strike', {
+      routed: RELATIVE,
+      library: { ...LIBRARY, check: { enabled: false, landingOutcomeId: 'success' } },
+    });
+    const note = $('[data-iterative-section="check"] [data-iterative-check-off-note]');
+    assert.match(note.textContent, /The crafting check is off in Ironworks/);
+    assert.ok(note.querySelector('[data-iterative-open-checks]'), 'with the way to Checks');
+    assert.ok(!$('[data-iterative-difficulty-pick]'), 'no difficulty is drawn while off');
   });
 
   it('hides tier, success and compare under No check and keeps the workpiece rules', async () => {

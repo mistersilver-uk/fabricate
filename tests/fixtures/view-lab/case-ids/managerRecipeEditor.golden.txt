@@ -124,3 +124,12 @@ manager-recipe-edit-iterative-validation
 manager-recipe-edit-iterative-validation-ready
 manager-recipe-edit-iterative-validation-chain
 manager-recipe-edit-iterative-mid-run
+manager-recipe-edit-iterative-difficulty-none
+manager-recipe-edit-iterative-difficulty-override
+manager-recipe-edit-iterative-difficulty-override-narrow
+manager-recipe-edit-iterative-difficulty-custom
+manager-recipe-edit-iterative-difficulty-add
+manager-recipe-edit-iterative-difficulty-inert
+manager-recipe-edit-iterative-difficulty-count
+manager-recipe-edit-iterative-difficulty-under
+manager-recipe-edit-iterative-difficulty-off
