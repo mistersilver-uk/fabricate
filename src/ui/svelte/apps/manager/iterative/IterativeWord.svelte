@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the connective word (from, by, to, Check) between controls on an iterative editor row, sharing one rung rule across the action editor and the Sessions screen rather than offered as a vocabulary member -->
 <!--
   The connective word ("from", "by", "to", "Check") between controls on an iterative editor row. It sits
   on the 30px control rung rather than centred on a field's token row. Its one rule is here, so the

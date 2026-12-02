@@ -187,6 +187,10 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/EffectLine.svelte': 1 },
   ],
   [
+    'the connective word (from, by, to, Check) between controls on an iterative editor row, sharing one rung rule across the action editor and the Sessions screen rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte': 1 },
+  ],
+  [
     'a composition of EffectLine, CounterRuleList, Kicker and Field for one every-session effect rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': 1 },
   ],
