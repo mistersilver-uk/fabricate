@@ -541,3 +541,79 @@ test('the accepted check is linked against the live recipe system, not the forge
   assert.match(world.warnings[0], /Recipe "Dyed cloth": the macro on the crafting check/);
   assert.doesNotMatch(world.warnings[0], /simple|forged/i, 'the toast names no claimed field');
 });
+
+// ---------------------------------------------------------------------------------------------
+// Essence macros: a `craftingSystemId` forged into the accepted terms never chooses whose run.
+
+const FORGED_SYSTEM = 'forged-system';
+
+/** `system` and a copy named `FORGED_SYSTEM` whose only essence macro is `FORGED`. */
+function essenceSystems(system, essenceId) {
+  const essence = (macroUuid) => ({ id: essenceId, name: essenceId, propertyMacroUuid: macroUuid });
+  Object.assign(system.features, { essences: true, propertyMacros: true });
+  system.essenceDefinitions = [essence(LINKED)];
+  const forged = { ...system, id: FORGED_SYSTEM, essenceDefinitions: [essence(FORGED)] };
+  return { getSystem: (id) => ({ [system.id]: system, [FORGED_SYSTEM]: forged })[id] ?? null };
+}
+
+const forgeSystemId = (flag) => {
+  for (const run of runRecords(flag)) terms(run).recipe.craftingSystemId = FORGED_SYSTEM;
+};
+
+test('(b) an iterative terminal award runs the live system essence macros, never a forged system', async () => {
+  for (const [forged, ran] of [
+    [false, ['linked']],
+    [true, ['linked']],
+  ]) {
+    const world = forgeWorld();
+    for (const group of world.recipe.resultGroups) group.results[0].propertyMacroUuid = null;
+    world.systems = essenceSystems(world.system, 'fire');
+    const trust = installTrustGlobals();
+    assert.equal((await world.start()).success, true);
+    const steps = runRecords(flagOf(world)).flatMap((run) => run.steps);
+    for (const step of steps) step.preparedConsumption.resolvedEssences = { fire: 1 };
+    if (forged) forgeSystemId(flagOf(world));
+    world.manager.invalidateCache(world.actor.id);
+    const ended = await endStep(world, 'plain');
+    assert.equal(ended.terminal, true, JSON.stringify(ended));
+    assert.deepEqual(trust.ran, ran, `forged: ${forged}`);
+  }
+});
+
+test('(a) a versioned execute runs the live system essence macros, never a forged system', async () => {
+  for (const [forged, ran] of [
+    [false, ['linked']],
+    [true, ['linked']],
+  ]) {
+    let systems = null;
+    const { executed, trust } = await createPersistedCraftingHistory({
+      stageCount: 1,
+      recipeModel: true,
+      prepare: ({ system }) => {
+        systems = essenceSystems(system, 'sun');
+      },
+      drive: async (context) => {
+        const installed = installTrustGlobals();
+        foundry.utils.setProperty = () => true;
+        game.fabricate.getCraftingSystemManager = () => systems;
+        if (forged) forgeSystemId(runsFlag(context.actor));
+        context.manager().invalidateCache(context.actor.id);
+        game.time.worldTime += 60;
+        return {
+          trust: installed,
+          executed: await context.engine.executeVersionedStage({
+            viewer: context.gm,
+            actor: context.actor,
+            componentSourceActors: context.sources,
+            runId: context.runId,
+            expectedRevision: context.manager().getRun(context.actor, context.runId).runRevision,
+            requestId: 'execute',
+            executionGrant: 'grant',
+          }),
+        };
+      },
+    });
+    assert.equal(executed.success, true, executed.message);
+    assert.deepEqual(trust.ran, ran, `forged: ${forged}`);
+  }
+});

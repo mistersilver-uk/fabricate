@@ -135,7 +135,7 @@ import {
   stageAwardHistory,
   versionedAwardEffects,
 } from './resultKindAward.js';
-import { resultMacroRuns, trustedSystemId } from './resultMacroTrust.js';
+import { resultMacroRuns, trustedSystem } from './resultMacroTrust.js';
 import { applyResultMacro, runResultPropertyMacro } from './resultPropertyMacro.js';
 import {
   resolveRolledAmount,
@@ -4965,7 +4965,7 @@ export class CraftingEngine {
     // Every CONTRIBUTING essence's property macro runs FIRST (issue 1036), in `essenceDefinitions`
     // order, so the result's own macro is the LAST writer at any path the two share.
     const essenceMacrosApplied = await this._runEssencePropertyMacros(itemData, {
-      system,
+      system: trustedSystem(recipe, result, this.recipeManager, systemManager),
       recipe,
       craftingActor,
       result,
@@ -5967,7 +5967,10 @@ export class CraftingEngine {
     await postResultCard({ actor, content, rolls, check, label: 'salvage' });
   }
 
-  /** The result's own property macro, through {@link runResultPropertyMacro}, past S-1's gate. */
+  /**
+   * The result's own property macro, through {@link runResultPropertyMacro}, past the run-record
+   * link gate (`resultMacroRuns`).
+   */
   async _runPropertyMacro(
     macroUuid,
     recipe,
@@ -5982,10 +5985,8 @@ export class CraftingEngine {
     macro = null
   ) {
     if (!macroUuid) return null;
-    const systemId = trustedSystemId(recipe, result, this.recipeManager);
-    const system = systemId
-      ? game.fabricate?.getCraftingSystemManager?.()?.getSystem(systemId)
-      : null;
+    const systems = game.fabricate?.getCraftingSystemManager?.();
+    const system = trustedSystem(recipe, result, this.recipeManager, systems);
     const gate = { system, recipe, result, recipes: this.recipeManager };
     const parts = {
       recipe,

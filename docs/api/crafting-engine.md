@@ -69,6 +69,7 @@ When `craft()` is called, the engine:
     An iterative award runs on the active GM's client, so `game.user` is that GM, a body throw notifies the GM, and `context.craftingActor` is the crafter.
     A run that has begun keeps its accepted recipe on the crafting actor, which the actor's owner can edit, and its awards run on the active GM's client.
     So a result macro read from those terms, or from a pending reward choice, runs only when the live recipe still links that same macro on one of its results.
+    Essence macros on those awards come from the live recipe's crafting system, never the system the stored terms name, and none run once the recipe is deleted.
     Any other macro is skipped, never run, and Fabricate logs a console warning and shows the GM a notification, once per operation, naming the live recipe and the result's id.
     The recipe's live system, not the one the saved terms name, decides whether result macros are enabled.
     A GM who relinks or removes a result's macro while a run of the recipe is in progress therefore makes that run skip the old macro.

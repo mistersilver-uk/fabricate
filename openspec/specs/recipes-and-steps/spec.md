@@ -247,7 +247,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 6. A macro uuid is the one exception to requirement 1, because the terms live on actor flags the owning player can write and their awards run on the elected GM's client.
    A result macro read from the accepted terms, or from a pending award choice's member snapshot, MUST run only when the live recipe (looked up by the recipe's own `id`) links that same uuid on one of its results; a deleted recipe links none.
    A dynamic-DC or additional-dice macro uuid in the accepted crafting check MUST be dropped unless the live system's crafting check links that same uuid.
-   The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` feature gate and crafting check apply; a deleted recipe runs no result macro and links no check macro.
+   The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` feature gate, essence property macros and crafting check apply; a deleted recipe runs no result or essence macro and links no check macro.
    A dropped check macro is linked only by the same macro field of the live check, so a forged read macro cannot name the live dynamic-DC macro.
    A skipped or dropped macro is never executed: it logs a console warning, once per operation (each begin, start, execute or attempt that reads the run), and notifies a GM client once per operation.
    The console line may name what the run record claims; the notification names only live data, the recipe's live name (else its id) and the result's id, never the macro's content.

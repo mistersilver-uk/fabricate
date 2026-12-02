@@ -4987,13 +4987,14 @@ A component complication's `macroUuid` (issue 1286, behaviour in `recipes-and-st
   The consequence is that `game.user.character` is the GM's (normally none), `canvas` is whatever scene the GM is viewing and may not be ready, the token selection is the GM's, and `game.user.isGM` is TRUE — so a macro branching on it flips.
   `speaker`, `actor` and `token` are therefore supplied explicitly on the scope, resolved GM-side from the addressing; a complication macro that needs the acting player's own client, such as any UI prompt, cannot work.
   The bypass of `canUserExecute` is justified for this surface by the addressing-only payload, the server-attested sender and the GM-side actor re-authorization stated in `recipes-and-steps/spec.md` _Complication Macros_, and NOT by the "no added authority" argument the acting-client macro surfaces rest on, which is false of a GM client.
-  A run-record award's property macros also run on a GM client, and the live-recipe rule below bounds them.
+  A run-record award's result and essence property macros also run on a GM client, and the live-recipe rule below bounds both: it decides which result macro runs and which system's essence macros run.
 
 #### A macro read from a run record runs only when live world data links it
 
 A result's own property macro gated on `features.propertyMacros` runs with whatever `propertyMacroUuid` the awarded result carries, as a `script` Macro only: an unresolvable or non-script uuid is logged and skipped, and a body that throws logs an error and raises a `Property macro failed` notification; either way the item is still created without the macro's changes.
 When the result was read from a run record — a begun run's `termsSnapshot` or a pending award choice's member snapshot — the uuid MUST also be linked by the live recipe, as `recipes-and-steps/spec.md` § A begun run keeps its accepted terms requirement 6 states; otherwise it is skipped before resolution.
-Essence property macros and salvage results read their uuids from the live crafting system and are not affected.
+Essence property macros read their uuids from the live crafting system; for an award read from a run record, that system is the live recipe's (`craftingSystemId` of the recipe looked up by the record's own `id`), never the run record's own `craftingSystemId`, and a deleted recipe runs no essence macro.
+Salvage results read their uuids from live world data and are not affected.
 
 ### Success Macro Contract (Removed in 1.8.0)
 
