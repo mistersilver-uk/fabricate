@@ -718,6 +718,8 @@ Interrupted or stale per-worktree smoke recovery is defined in `.agents/skills/f
 - Domain and runtime logic lives under `src/models/`, `src/systems/`, `src/utils/`, `src/config/`, and related `src/` modules.
 - Tests live under `tests/`.
 - Styles live in `styles/`, primarily `styles/fabricate.css`.
+- Checks Studio lead slots and the active slot save as separate `updateSystem` writes, and `updateSystem` merges over a fresh `getSystem()`, so the ordering is safe against clobbering but not atomic.
+A cross-slot reference, such as the iterative landing naming a routed success tier, is surfaced by readiness (`src/systems/iterative/checkLanding.js`) rather than written in one call.
 - When a Svelte component is shared between task and event (or similar `kind`-driven) contexts, split shared i18n keys into kind-specific siblings (`…Task` / `…Event`) and select with a ternary on `kind`.
 Reserve combined "tasks and events" / "task or event" wording for surfaces that genuinely mix kinds (overview hints, mixed validation issues, error messages).
 - Generic "record" / "records" wording in user-facing strings under `FABRICATE.Admin.Manager.EnvironmentEditor.*` is a known anti-pattern; environments don't have catalysts, they have tasks, events, and required tools.
