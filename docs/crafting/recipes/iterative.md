@@ -255,7 +255,7 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 ## Sessions
 
 Open **Crafting** > **Sessions** to set what changes between sessions and the statuses that actions share.
-The screen saves as you edit, so there is no Save button.
+The Every session and Statuses cards save as you edit, so they have no Save button.
 
 ### Every Session
 
@@ -276,7 +276,7 @@ An every-session effect reads the state after the action has run.
 ### Statuses
 
 **Statuses** lists the statuses that actions can apply to a workpiece.
-A status counts down by one each session.
+A status counts down by one after each session, except the session that applied it.
 
 - **Add status** creates a status with a name, a description shown to players and **Max stacks**.
   The name must not be empty and must not repeat another status's name in the system.
@@ -289,7 +289,7 @@ Workpieces already in progress keep the statuses they started with.
 ### Status Rules
 
 A rule list offers **Active status** as a source, next to counters, the session number and the previous action.
-Choose the statuses and whether the active statuses **include** or **don't include** them.
+Choose the statuses and whether the active status **includes** or **doesn’t include** them.
 
 ### Validation and the Rail
 
