@@ -1,7 +1,7 @@
 /**
  * The GM's view of the iterative library, as pure functions: the id a new entry is minted with,
- * the name rule a Counter keeps, where a Counter or Crafting Action is used, and each Crafting
- * Action's issue counts as Validation reports them.
+ * the name rule a Counter keeps, where a Counter, Crafting Action or Recipe Value is used, and each
+ * Crafting Action's issue counts as Validation reports them.
  */
 import { iterativeStepsOf } from '../../../../../models/iterativeStepConfig.js';
 import { isIterativeId } from '../../../../../systems/iterative/counterRule.js';
@@ -115,6 +115,13 @@ const actionRuleLists = (action) => [
   ...arrayOrEmpty(action?.effects).map((effect) => effect?.when?.rules),
 ];
 
+/** `'costEffect'`, `'cost'` or `'effect'` for where an action's use lies, else `null`. */
+function costEffectKind(cost, effect) {
+  if (cost && effect) return 'costEffect';
+  if (cost || effect) return cost ? 'cost' : 'effect';
+  return null;
+}
+
 /** How `action` uses counter `id`: `'costEffect'`, `'cost'`, `'effect'` or `'rule'`, else `null`. */
 function counterUseKind(action, id) {
   const cost = arrayOrEmpty(action?.costs).some(
@@ -123,9 +130,10 @@ function counterUseKind(action, id) {
   const effect = arrayOrEmpty(action?.effects).some(
     (entry) => entry?.target?.counterId === id || expressionReads(entry?.amount, 'effect', id)
   );
-  if (cost && effect) return 'costEffect';
-  if (cost || effect) return cost ? 'cost' : 'effect';
-  return actionRuleLists(action).some((rules) => anyRule(rules, 'counterId', id)) ? 'rule' : null;
+  return (
+    costEffectKind(cost, effect) ??
+    (actionRuleLists(action).some((rules) => anyRule(rules, 'counterId', id)) ? 'rule' : null)
+  );
 }
 
 const actionUsesAction = (action, id) =>
@@ -186,22 +194,71 @@ function usesOf({ actions, recipes, useKind, stepNames, instances = false, id })
   return { actions: named, steps };
 }
 
+const adjustmentUse = (entry) => ({
+  kind: 'actionAdjustment',
+  id: entry?.id,
+  label: trimString(entry?.name) || entry?.id,
+});
+
+/** The Action Adjustments for which `names(adjustment)` holds, as `others` rows. */
+const adjustmentUses = (library, names) =>
+  arrayOrEmpty(library?.actionAdjustments)
+    .filter(isPlainObject)
+    .filter((entry) => names(entry))
+    .map(adjustmentUse);
+
+/** Whether an adjustment names counter `id`: its counter, its amount, or a While rule. */
+const adjustmentNamesCounter = (entry, id) =>
+  entry.counterId === id ||
+  expressionReads(entry.amount, entry.target === 'cost' ? 'cost' : 'actionAdjustment', id) ||
+  anyRule(entry.when?.rules, 'counterId', id);
+
+/** Each component one of whose Starting Counter Rules `names`, labelled by `components`' name. */
+function startRuleUses(library, names, components = []) {
+  const nameOf = new Map(arrayOrEmpty(components).map((entry) => [entry?.id, entry?.name]));
+  return arrayOrEmpty(library?.componentRules)
+    .filter((entry) => arrayOrEmpty(entry?.rules).some((rule) => names(rule)))
+    .map((entry) => ({
+      kind: 'startRule',
+      id: entry.componentId,
+      label: trimString(nameOf.get(entry.componentId)) || entry.componentId,
+    }));
+}
+
 /**
  * Where counter `id` is used: the Crafting Actions that name it in a cost, an effect target, a rule
- * or an expression, each with how it uses it, and the recipe steps that name it. A recipe holding a
+ * or an expression, each with how it uses it, the recipe steps that name it, and as `others` the
+ * Action Adjustments and the components' Starting Counter Rules that name it. A recipe holding a
  * Counter Instance of it counts every one of its steps, because the counter is live in each.
- * @returns {{ actions: {id: string, label: string, kind: string}[], steps: object[] }}
+ * `components` (`{ id, name }`) name a rule's component.
+ * @returns {{ actions: object[], steps: object[], others: {kind: string, id: string, label: string}[] }}
  */
-export function counterUses(library, recipes, id) {
-  return usesOf({
-    actions: library?.actions,
-    recipes,
-    useKind: counterUseKind,
-    stepNames: stepUsesCounter,
-    instances: true,
-    id,
-  });
+export function counterUses(library, recipes, id, components = []) {
+  return {
+    ...usesOf({
+      actions: library?.actions,
+      recipes,
+      useKind: counterUseKind,
+      stepNames: stepUsesCounter,
+      instances: true,
+      id,
+    }),
+    others: [
+      ...adjustmentUses(library, (entry) => adjustmentNamesCounter(entry, id)),
+      ...startRuleUses(
+        library,
+        (rule) => rule?.counterId === id || expressionReads(rule?.amount, 'start', id),
+        components
+      ),
+    ],
+  };
 }
+
+/** A recipe as `{ recipeId, recipeName }`, for a use that names the recipe rather than a step. */
+const recipeRef = (recipe) => ({
+  recipeId: recipe?.id ?? '',
+  recipeName: trimString(recipe?.name) || recipe?.id || '',
+});
 
 /** Each recipe whose Action Difficulty overrides name action `id`, as `{ recipeId, recipeName }`. */
 const overridingRecipes = (recipes, id) =>
@@ -209,16 +266,14 @@ const overridingRecipes = (recipes, id) =>
     .filter((recipe) =>
       arrayOrEmpty(recipe?.iterative?.actionDifficulty).some((entry) => entry?.actionId === id)
     )
-    .map((recipe) => ({
-      recipeId: recipe?.id ?? '',
-      recipeName: trimString(recipe?.name) || recipe?.id || '',
-    }));
+    .map(recipeRef);
 
 /**
  * Where Crafting Action `id` is used: the steps whose allow-list or rules name it, the actions
- * other than itself whose availability or effects hold a `previousAction` rule naming it, and the
- * recipes whose difficulty overrides name it.
- * @returns {{ actions: {id: string, label: string, kind: 'rule'}[], steps: object[], overrides: object[] }}
+ * other than itself whose availability or effects hold a `previousAction` rule naming it, the
+ * recipes whose difficulty overrides name it, and as `others` the Action Adjustments that name it
+ * in their `from` or a While rule.
+ * @returns {{ actions: object[], steps: object[], overrides: object[], others: object[] }}
  */
 export function actionUses(library, recipes, id) {
   return {
@@ -230,11 +285,62 @@ export function actionUses(library, recipes, id) {
       id,
     }),
     overrides: overridingRecipes(recipes, id),
+    others: adjustmentUses(
+      library,
+      (entry) =>
+        (entry.from?.kind === 'action' && entry.from.actionId === id) ||
+        anyRule(entry.when?.rules, 'previousAction', id)
+    ),
   };
 }
 
-/** `{ actions, steps }` counts of one {@link counterUses} or {@link actionUses} answer. */
-export const usageCounts = (uses) => ({ actions: uses.actions.length, steps: uses.steps.length });
+/** `{ actions, steps, others }` counts of one {@link counterUses} or {@link actionUses} answer. */
+export const usageCounts = (uses) => ({
+  actions: uses.actions.length,
+  steps: uses.steps.length,
+  others: arrayOrEmpty(uses.others).length,
+});
+
+const readsValue = (text, profile, id) =>
+  analyzeIterativeExpression(text, profile).roots.recipe.includes(id);
+
+/** How `action` reads Recipe Value `id`: `'costEffect'`, `'cost'` or `'effect'`, else `null`. */
+function valueUseKind(action, id) {
+  const reads = (entries, profile) =>
+    arrayOrEmpty(entries).some((entry) => readsValue(entry?.amount, profile, id));
+  return costEffectKind(reads(action?.costs, 'cost'), reads(action?.effects, 'effect'));
+}
+
+/**
+ * Where Recipe Value `id` is used, for its delete confirmation: the Crafting Actions whose cost or
+ * effect amount reads `@recipe.<id>`, the recipe steps that set it, as `formulas` the recipes
+ * whose start formulas read it, and as `others` the Action Adjustments and the components'
+ * Starting Counter Rules whose amount reads it.
+ * @returns {{ actions: object[], steps: object[], formulas: object[], others: object[] }}
+ */
+export function recipeValueUses(library, recipes, id, components = []) {
+  const formulaReads = (recipe) =>
+    arrayOrEmpty(recipe?.iterative?.counters).some((entry) =>
+      readsValue(entry?.startFormula, 'start', id)
+    );
+  return {
+    ...usesOf({
+      actions: library?.actions,
+      recipes,
+      useKind: valueUseKind,
+      stepNames: (step) =>
+        arrayOrEmpty(step.view.iterative?.values).some((entry) => entry?.recipeValueId === id),
+      id,
+    }),
+    formulas: arrayOrEmpty(recipes).filter(formulaReads).map(recipeRef),
+    others: [
+      ...adjustmentUses(library, (entry) =>
+        readsValue(entry.amount, entry.target === 'cost' ? 'cost' : 'actionAdjustment', id)
+      ),
+      ...startRuleUses(library, (rule) => readsValue(rule?.amount, 'start', id), components),
+    ],
+  };
+}
 
 const bump = (counts, id) => counts.set(id, (counts.get(id) ?? 0) + 1);
 

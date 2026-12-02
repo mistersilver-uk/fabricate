@@ -39,6 +39,8 @@
     <CountersView
       counters={route.counters}
       actions={route.actions}
+      library={route.library}
+      components={route.componentOptions}
       recipes={route.recipes}
       systemName={route.systemName}
       selectedSystemId={route.systemId}

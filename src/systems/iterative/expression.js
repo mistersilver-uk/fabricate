@@ -11,26 +11,34 @@ import { COMPARISONS } from './counterRule.js';
 /** Dice results one term may hold, base dice and explosions together. */
 const MAX_TERM_RESULTS = 1000;
 
-const ALL_ROOTS = Object.freeze(['counter', 'min', 'max', 'target', 'sessionCount', 'check']);
+const ALL_ROOTS = Object.freeze([
+  'counter',
+  'min',
+  'max',
+  'target',
+  'sessionCount',
+  'check',
+  'recipe',
+]);
 
 const profile = (dice, roots) => Object.freeze({ dice, roots: Object.freeze(roots) });
 
-/** Per field: whether dice may be rolled, and the reserved roots it may read. */
+/** Per field: whether dice may be rolled, and the reserved roots it may read (each reads `@recipe`). */
 export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
-  cost: profile(false, ['counter', 'min', 'max', 'target', 'sessionCount']),
-  start: profile(true, ['min', 'max', 'target']),
+  cost: profile(false, ['counter', 'min', 'max', 'target', 'sessionCount', 'recipe']),
+  start: profile(true, ['min', 'max', 'target', 'recipe']),
   effect: profile(true, ALL_ROOTS),
   actionAdjustment: profile(false, ALL_ROOTS),
 });
 
-/** `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@sessionCount` and `@check.value`. */
+/** `@counter`, `@min`, `@max`, `@target` and `@recipe` with `.<id>`, `@sessionCount`, `@check.value`. */
 export const RESERVED_ROOT_TOKEN =
-  /@(?:(?:counter|min|max|target)\.[a-z][A-Za-z0-9]*|sessionCount|check\.value)(?![\w.])/;
+  /@(?:(?:counter|min|max|target|recipe)\.[a-z][A-Za-z0-9]*|sessionCount|check\.value)(?![\w.])/;
 
 /** Roots that read workpiece state or configuration, so a braced form or extra segment is unresolved. */
-const STATE_ROOTS = new Set(['counter', 'min', 'max', 'target', 'sessionCount']);
+const STATE_ROOTS = new Set(['counter', 'min', 'max', 'target', 'sessionCount', 'recipe']);
 /** Roots held back: only `@check.value` reads, and the rest wait for their extensions. */
-const HELD_ROOTS = new Set(['check', 'recipe', 'circumstance', 'status']);
+const HELD_ROOTS = new Set(['check', 'circumstance', 'status']);
 
 /** `NdF`, then an optional `x` with an optional comparison, then an optional `kh` or `kl`. */
 const DICE_TOKEN = /(\d+)?d(\d+)(?:(x)(?:(>=|<=|>|<)?(\d+))?)?(?:(kh|kl)(\d*))?(?![\w.])/;
@@ -154,8 +162,8 @@ const reasonOf = (error) => (REASONS.includes(error) ? error : 'invalid');
 
 /**
  * Evaluates one expression under a field profile. `roots` is `{ counters, min, max, target }` as
- * `Map`s by counter id, with `sessionCount` and `checkValue` (null with no check). `rollDie(faces)`
- * must return an integer in `[1, faces]`.
+ * `Map`s by counter id, `recipe` as a `Map` by recipe value id, with `sessionCount` and `checkValue`
+ * (null with no check). `rollDie(faces)` must return an integer in `[1, faces]`.
  * @returns {{ ok: true, value: number, dice: { faces: number, results: number[], value: number }[] }
  *   | { ok: false, reason: string }}
  */
@@ -200,6 +208,7 @@ function readReserved(roots, kind, id) {
     min: roots?.min,
     max: roots?.max,
     target: roots?.target,
+    recipe: roots?.recipe,
   };
   return table[kind]?.get(id);
 }
@@ -210,7 +219,15 @@ function readReserved(roots, kind, id) {
  * @returns {{ ok: boolean, reason?: string, roots: object, explodeUnbounded: boolean }}
  */
 export function analyzeIterativeExpression(text, profileName) {
-  const read = { counter: [], min: [], max: [], target: [], sessionCount: false, check: false };
+  const read = {
+    counter: [],
+    min: [],
+    max: [],
+    target: [],
+    recipe: [],
+    sessionCount: false,
+    check: false,
+  };
   let explodeUnbounded = false;
   const outcome = (reason = null) => ({
     ok: reason === null,

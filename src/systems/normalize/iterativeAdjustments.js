@@ -4,7 +4,13 @@
  * Each list is emitted only when it holds an entry. An adjustment that does not parse is kept with
  * only its known keys, so it blocks; a present non-array id list is kept as authored.
  */
-import { cloneJson, isPlainObject, stringOnlyIdList, trimString } from '../../utils/scalars.js';
+import {
+  arrayOrEmpty,
+  cloneJson,
+  isPlainObject,
+  stringOnlyIdList,
+  trimString,
+} from '../../utils/scalars.js';
 import {
   isIterativeId,
   iterativeNumber,
@@ -56,6 +62,13 @@ export function actionAdjustmentFault(raw) {
   if (!(raw.counterId == null || isIterativeId(raw.counterId))) return 'counterId';
   if (normalizeAmount(raw.amount) === null) return 'amount';
   return fromFault(raw.from) ?? adjustmentWhenFault(raw.when);
+}
+
+/** Whether an adjustment's `from` matches `action`: every action, its category, or its id. */
+export function fromMatchesAction(from, action) {
+  if (from?.kind === 'category') return arrayOrEmpty(action?.categories).includes(from.category);
+  if (from?.kind === 'action') return action?.id === from.actionId;
+  return true;
 }
 
 function normalizeFrom(from) {

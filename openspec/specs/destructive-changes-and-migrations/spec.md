@@ -226,10 +226,13 @@ For systems in `alchemy` mode:
 
 1. Deleting a Counter requires GM confirmation through the Manager confirmation dialog.
 2. When Crafting Actions, or recipes through a Counter Instance, use the Counter, the confirmation names each use, a Crafting Action with whether it uses the Counter as a cost, an effect, both, or only in a rule, and states that each will need another Counter and that workpieces in progress are not affected.
+   It also names each Modifier (Action Adjustment) whose counter, amount or While rule names the Counter, and each component whose Starting Counter Rules name it or read it, and counts them among the uses.
    A Counter nothing uses is confirmed with no list.
 3. Deletion is WARNED, not BLOCKED.
    References are deliberately NOT rewritten, because an authored expression or rule is content an unrelated delete must not silently edit.
    Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
+   A Modifier naming it as its counter or in a While rule raises the non-blocking `iterativeAdjustmentMatchesNothing`, and one whose amount reads it raises `iterativeUnknownCounter` on the Modifier.
+   A Starting Counter Rule naming it raises `iterativeUnknownCounter` on each recipe using the component.
 4. Active workpieces keep working from their accepted terms.
 5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Counter created later whose derived id equals it satisfies every reference that still names it.
 
@@ -239,11 +242,25 @@ For systems in `alchemy` mode:
 2. The confirmation names each recipe step that allows the Crafting Action by name, each `previousAction` rule in any other action's availability or effects, or in a recipe, that names it, and each recipe whose `actionDifficulty` override names it; a Crafting Action is never listed as its own use.
    A Crafting Action nothing names is confirmed with no list.
    A recipe override left naming it raises `iterativeUnknownAction` on that recipe.
+   It also names, and counts among the uses, each Modifier whose `from` or While rule names it; such a Modifier then raises the non-blocking `iterativeAdjustmentMatchesNothing`.
 3. Deletion is WARNED, not BLOCKED.
    References are deliberately NOT rewritten, because an authored rule or step allow-list is content an unrelated delete must not silently edit.
    Each remaining reference becomes a blocking iterative readiness issue on its action or recipe, never `blocks: 'system'`.
 4. Active workpieces are unaffected.
 5. The accepted consequence is recorded rather than discovered later: the id is freed, so a Crafting Action created later whose derived id equals it satisfies every reference that still names it.
+
+### Delete Recipe Value
+
+1. Deletion is WARNED, not BLOCKED; its confirmation names each amount reading `@recipe.<id>`, each start formula reading it and each step setting it (`recipeValueUses`).
+2. References are deliberately NOT rewritten.
+   A read becomes the blocking `iterativeUnknownRecipeValue`, and a step still setting it raises the non-blocking `iterativeStepValueUnused`.
+3. Active workpieces keep the Recipe Values their accepted terms hold.
+
+### Delete Character Prerequisite
+
+1. Deleting a world Character Prerequisite rewrites no iterative reference.
+2. An iterative action or recipe that requires it raises the blocking `iterativeUnknownPrerequisite`, judged against the live Character Prerequisite union, and so blocks new workpieces until it is removed there.
+3. Workpieces in progress keep the definitions their accepted terms hold.
 
 ### Delete Check Difficulty Tier
 

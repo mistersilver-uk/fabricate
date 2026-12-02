@@ -57,6 +57,11 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
   const table = [
     [{ kind: 'system', entityKind: 'counter' }, 'counter'],
     [{ kind: 'system', entityKind: 'action' }, 'action'],
+    // E6 (#3018): Modifiers and Recipe Values list under the shared `statuses` group.
+    [{ kind: 'system', entityKind: 'actionAdjustment' }, 'statuses'],
+    [{ kind: 'system', entityKind: 'recipeValue' }, 'statuses'],
+    [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
+    [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
     [{ kind: 'system', entityKind: 'system' }, 'system'],
     [{ kind: 'system' }, 'system'],
     [{ kind: 'recipe', entityKind: 'recipe' }, 'recipe'],

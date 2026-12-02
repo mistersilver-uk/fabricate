@@ -121,6 +121,8 @@ const RECIPE_RAW_MODULES = [
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/expressionReadiness.js',
+  'src/systems/iterative/adjustmentReadiness.js',
+  'src/systems/iterative/startRuleReadiness.js',
   'src/systems/iterative/expression.js',
   'src/systems/iterative/iterativeTerms.js',
   'src/systems/characterLibraries.js',

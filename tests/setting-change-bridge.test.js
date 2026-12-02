@@ -251,6 +251,35 @@ describe('handleFabricateSettingChange', () => {
     );
   });
 
+  // E6 (#3018): iterative readiness judges an action's or recipe's Character Prerequisite ids
+  // against the live library, so a world prerequisite edit must reach the resolution config of every
+  // system. The bridge reads no system's mode or library, so a non-iterative system is announced alike.
+  it('character libraries: announces resolution-config to every system, iterative or not', () => {
+    const emitted = [];
+    handleFabricateSettingChange('fabricate.characterLibraries', {
+      characterLibrariesStore: { load: () => {} },
+      craftingSystemManager: {
+        getSystems: () => [
+          {
+            id: 'forge',
+            resolutionMode: 'iterative',
+            iterative: { actions: [{ id: 'hammer', prerequisiteIds: ['strong'] }] },
+          },
+          { id: 'plain', resolutionMode: 'standard' },
+        ],
+      },
+      callAll: (hook, payload) => {
+        emitted.push([hook, payload]);
+      },
+    });
+    const change = emitted.find(([hook]) => hook === 'fabricate.craftingDataChanged');
+    assert.ok(change, 'the change is announced');
+    for (const systemId of ['forge', 'plain']) {
+      const scope = change[1].scopes.find((entry) => entry.systemId === systemId);
+      assert.ok(scope?.domains.includes('resolution-config'), JSON.stringify(change[1].scopes));
+    }
+  });
+
   it('character libraries: emits NOTHING in a world with no crafting systems', () => {
     // Same reasoning as the currency leg's zero-participant case: an empty scope list poisons
     // `craftingDataChange` into a broad invalidation of every shell in the world.

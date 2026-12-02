@@ -377,6 +377,43 @@ describe('the Counters screen (issue 3009)', () => {
     assert.deepEqual(rowIds(), ['iron', 'heat', 'slag']);
   });
 
+  it('counts and lists the Modifiers and start rules naming a counter (E6, #3018)', async () => {
+    const library = {
+      ...LIBRARY,
+      actionAdjustments: [
+        {
+          id: 'thrift',
+          name: 'Thrift <i>',
+          op: 'subtract',
+          target: 'cost',
+          counterId: 'slag',
+          from: { kind: 'all' },
+          amount: '1',
+          when: { combine: 'all', rules: [] },
+        },
+      ],
+      componentRules: [
+        { componentId: 'ore', rules: [{ id: 'warm', counterId: 'slag', op: 'add', amount: '1' }] },
+      ],
+    };
+    const { calls } = await mountView({
+      confirmed: false,
+      library,
+      components: [{ id: 'ore', name: 'Iron ore' }],
+    });
+    assert.equal(
+      rowOf('slag').querySelector('[data-iterative-counter-usage]').textContent.trim(),
+      '2 other uses'
+    );
+    rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
+    await settle();
+    const { content } = calls.dialogs[0];
+    assert.ok(content.includes('Slag is used in 2 places:'), content);
+    assert.ok(content.includes('<li>Thrift &lt;i&gt; · modifier</li>'), content);
+    assert.ok(content.includes('<li>Iron ore · starting counters</li>'), content);
+    assert.equal(calls.updates.length, 0);
+  });
+
   it('confirms an unused counter with no list, deletes it and announces it', async () => {
     const { calls } = await mountView();
     rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
