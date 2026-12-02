@@ -672,10 +672,23 @@ describe('isolation', () => {
 
 describe('the C4 oracle', () => {
   const finalState = (world) => world.manager.getRunHistory(world.actor)[0].steps[1].iterative;
+  /** daggerLibrary with stoke also applying keen until removed, so keen crosses the step end. */
+  function crossingLibrary() {
+    const library = daggerLibrary();
+    const stoke = library.actions.find((entry) => entry.id === 'stoke');
+    stoke.effects.push({
+      id: 'temper',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'keen' },
+      op: 'apply',
+      amount: '',
+    });
+    return library;
+  }
 
   it('ends each step with the counters, sessions, terminal and log a workpiece reaches', async () => {
     const faces = [];
-    const base = dagger();
+    const base = dagger({ sys: system(crossingLibrary()) });
     const recorded = {
       ...base,
       rollDie: (n) => {
@@ -689,14 +702,18 @@ describe('the C4 oracle', () => {
       trail.findLast((dry) => dry.phase === 'ended' && dry.stepIndex === index)
     );
     const world = iterativeCommandWorld({
-      library: daggerLibrary(),
+      library: crossingLibrary(),
       recipe: new Recipe(daggerJson()),
       rolls: faces,
     });
     assert.equal((await world.start()).success, true);
     const workpiece = [];
+    let carried = null;
     for (let step = 0; step < 2; step += 1) {
-      if (step > 0) assert.equal((await world.begin()).success, true);
+      if (step > 0) {
+        assert.equal((await world.begin()).success, true);
+        carried = structuredClone(world.stepState(1).statuses);
+      }
       for (let press = 0; press < ends[step].state.log.length; press += 1) {
         const reply = await world.take(SCRIPT[press % SCRIPT.length]);
         assert.equal(reply.success, true, JSON.stringify(reply));
@@ -707,6 +724,12 @@ describe('the C4 oracle', () => {
     const rows = (key) => workpiece.flatMap((state) => state.log.flatMap((entry) => entry[key]));
     assert.ok(rows('statusChanges').length > 0, 'the premise: a status changed');
     assert.ok(rows('everySession').length > 0, 'the premise: an every-session effect ran');
+    assert.ok(workpiece[0].statuses.length > 0, 'the premise: a status crosses the step boundary');
+    assert.deepEqual(
+      carried,
+      workpiece[0].statuses,
+      'step 1 begins with the statuses step 0 ended'
+    );
     const comparable = ({ counters: rows, statuses, sessionCount, terminal, log }) => ({
       counters: rows,
       statuses,

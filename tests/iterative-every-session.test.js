@@ -94,6 +94,7 @@ describe('when phase 7 runs', () => {
     assert.deepEqual(entry.everySession, [
       { everySessionId: 'cool', counterId: 'ember', delta: -1, rolled: null },
     ]);
+    assert.deepEqual(entry.changed, [], 'an every-session delta is kept out of changed');
   });
 
   it('never runs on a free action', () => {

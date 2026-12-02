@@ -1029,4 +1029,20 @@ describe('an Iterative Attempt with statuses and every-session effects (#3016)',
     assert.equal(reply.reason, 'stale-run');
     assert.deepEqual(world.stepState().statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
   });
+
+  it('folds a status entry past 25 and answers its replay by the shipped folded rule', async () => {
+    const world = await startedWorld({ library: statusLibrary() });
+    const first = world.revision();
+    await world.take('stoke', { attemptId: 'stoke-01' });
+    for (let n = 2; n <= 26; n += 1) await world.take('idle', { attemptId: `idle-${n}` });
+    const state = world.stepState();
+    assert.equal(state.log.length, 25);
+    assert.deepEqual(state.compacted.everySession, [{ counterId: 'fuel', total: 1 }]);
+    assert.deepEqual(state.statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
+    const folded = await unchangedBy(world, () =>
+      world.take('stoke', { attemptId: 'stoke-01', expectedRevision: first })
+    );
+    assert.equal(folded.success, false);
+    assert.equal(folded.reason, 'stale-run');
+  });
 });
