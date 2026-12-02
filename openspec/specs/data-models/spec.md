@@ -4019,7 +4019,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and an Every-session Effect's delta is recorded only there, never in `changed`.
    `statusChanges` holds one row per status change in change order, a re-apply at the stack cap included: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
    The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
-   `circumstance` is always written, `null` while circumstances are off: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
+   `circumstance` is always written, `null` while circumstances are off or none is in force: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
 6. `terminal` is set once, by the terminal Iterative Attempt.
    A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
