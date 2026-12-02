@@ -41,7 +41,7 @@ export function normalizeRevision(value) {
 function classifyReply(reply) {
   const check = reply?.iterative?.attempt?.check;
   if (reply?.secret === true) return 'private';
-  if (!check) return 'no-check';
+  if (!check || check.landed === true) return 'no-check';
   return check.success === true ? 'check-passed' : 'check-failed';
 }
 

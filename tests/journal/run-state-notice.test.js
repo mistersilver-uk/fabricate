@@ -91,7 +91,7 @@ describe('the five ranked tiers', () => {
 });
 
 describe('the iterative notice', () => {
-  test('it adds its glyph and ledger, polite, with its own two hooks', () => {
+  test('it adds its glyph and ledger, polite, with its own hooks, a result’s naming its check', () => {
     const notice = runStateNotice({}, localize, DESCRIPTOR);
     assert.equal(notice.icon, 'fas fa-dice-d20');
     assert.deepEqual(notice.ledger, DESCRIPTOR.ledger);
@@ -99,9 +99,17 @@ describe('the iterative notice', () => {
     assert.deepEqual(notice.hooks, {
       'data-iterative-notice': 'result',
       'data-iterative-reason': 'check-passed',
+      'data-iterative-result': 'check-passed',
     });
     assert.equal(notice.evidence, false);
     assert.equal(notice.claim, null);
+  });
+
+  test('a landed result carries no-check on its result hook, and another notice none', () => {
+    const landed = runStateNotice({}, localize, { ...DESCRIPTOR, reason: 'no-check' });
+    assert.equal(landed.hooks['data-iterative-result'], 'no-check');
+    const busy = runStateNotice({}, localize, { ...DESCRIPTOR, kind: 'busy', reason: 'success' });
+    assert.ok(!('data-iterative-result' in busy.hooks));
   });
 
   test('a paused run keeps its paused hook beside the notice’s own', () => {

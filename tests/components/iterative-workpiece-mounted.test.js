@@ -397,6 +397,55 @@ describe('The Workpiece view', () => {
     assert.doesNotMatch(produced.textContent, /Slag/, 'what failure leaves is not produced');
   });
 
+  it('reads the check off as no Check tag, a plainly titled landed result and a No check session', async () => {
+    const run = workpieceModel('iterative-check-off-landed');
+    const row = run.iterative.sessions[0];
+    const reason = 'no-check';
+    const notice = resultNotice({
+      reason,
+      row,
+      fallback: {},
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+    const root = await mount(run, journalFor(run, { notice }));
+    const hammer = card(root, 'hammer');
+    assert.equal(hammer.getAttribute('data-iterative-card-note'), 'none');
+    assert.ok(!hammer.textContent.includes(K('Card.CheckTag')), 'no Check tag on the card');
+    const result = query(
+      root,
+      '[data-iterative-notice="result"][data-iterative-result="no-check"]'
+    );
+    assert.ok(Boolean(result), 'the landed notice carries its own hook');
+    assert.doesNotMatch(result.textContent, /Success/, 'its title names no outcome');
+    const check = query(root, '[data-iterative-session-check="none"]');
+    assert.equal(check.textContent.trim(), 'No check');
+    assert.ok(!query(root, '[data-iterative-session-check="checked"]'));
+  });
+
+  it('keeps the Check tag and a rolled session while the run’s terms have the check on', async () => {
+    const root = await mount(workpieceModel('iterative-cards'));
+    assert.ok(card(root, 'hammer').textContent.includes(K('Card.CheckTag')), 'the Check tag');
+    const sessions = await mount(workpieceModel('iterative-result'));
+    assert.ok(Boolean(query(sessions, '[data-iterative-session-check="checked"]')));
+  });
+
+  it('reads a frozen step’s Check fact as No check while the terms’ check is off, else the formula', async () => {
+    const fact = async (mutate) => {
+      const later = workpieceModel('iterative-future-step', { mutate });
+      const ahead = await mount(later);
+      await click(query(ahead, '[data-stage-nav-index="1"]'));
+      const text = query(ahead, '[data-stage-fact="check"]').textContent;
+      harness.remount();
+      return text;
+    };
+    const off = (run) => {
+      run.termsSnapshot.iterative.check = { enabled: false };
+    };
+    assert.match(await fact(off), /No check/);
+    assert.match(await fact(() => {}), /1d20/);
+  });
+
   it('draws a single step with no browser and no number', async () => {
     const root = await mount(workpieceModel('iterative-single'));
     assert.ok(!query(root, '[data-stage-nav]'));

@@ -406,6 +406,32 @@ describe('the replies', () => {
     assert.equal(world.journal.commandError, null);
   });
 
+  test('a landed press reads as no check, titled by its action and session alone', async () => {
+    const unchecked = {
+      text: 'No check',
+      tone: null,
+      private: false,
+      outcome: null,
+      value: null,
+      success: null,
+    };
+    const world = await setup({
+      replies: [
+        (command, state) => {
+          const entry = row(1, command.payload.attemptId, { action: 'Stoke', check: unchecked });
+          state.listing = listingOf([iterativeRun({ revision: 5, rows: [entry] })]);
+          const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
+          return commit({ iterative: { attempt: { check: landed }, stepEnd: null } });
+        },
+      ],
+    });
+    await world.press();
+    const notice = world.notice();
+    assert.equal(notice.kind, 'result');
+    assert.equal(notice.reason, 'no-check');
+    assert.equal(notice.title, 'Session 1 · Stoke');
+  });
+
   test('a failed check names the costs paid, and the failure effect only when one applied', async () => {
     const failed = (changed) => async () => {
       const world = await setup({

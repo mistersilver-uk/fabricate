@@ -26,6 +26,7 @@ const WORKPIECE_SOURCES = Object.freeze([
 
 const notice = (kind, reason) =>
   `[data-iterative-notice="${kind}"][data-iterative-reason="${reason}"]`;
+const checkOffNotice = '[data-iterative-notice="result"][data-iterative-result="no-check"]';
 const card = (action, note) =>
   `[data-iterative-action="${action}"][data-iterative-card-note="${note}"]`;
 const press = (action) => ({ selector: `[data-iterative-action="${action}"] button` });
@@ -694,4 +695,26 @@ export const CASES = Object.freeze([
   ...SUPPLY_CASES,
   ...REST_CASES,
   ...STATUS_CASES,
+  // Issue 3087: a workpiece begun with the check off reads no check on its card, notice and sessions.
+  workpieceCase({
+    id: 'player-journal-iterative-check-off-card',
+    label: 'Player Journal — workpiece card with the check off',
+    query: workpiece('check-off'),
+    steps: [{ selector: card('hammer', 'none'), scroll: true }],
+    expectSelector: card('hammer', 'none'),
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-check-off-notice',
+    label: 'Player Journal — workpiece result landed with the check off',
+    query: workpiece('check-off'),
+    steps: [press('hammer'), { selector: checkOffNotice, scroll: true }],
+    expectSelector: checkOffNotice,
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-check-off-sessions',
+    label: 'Player Journal — workpiece sessions with a landed attempt',
+    query: workpiece('check-off-landed'),
+    steps: [{ selector: '[data-iterative-session-check="none"]', scroll: true }],
+    expectSelector: '[data-iterative-session-check="none"]',
+  }),
 ]);

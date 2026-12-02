@@ -10,6 +10,7 @@ import {
 } from '../../../models/iterativeStepConfig.js';
 import { actorRollData } from '../../../systems/checkTarget.js';
 import { buildAttemptLibrary, stateFacts } from '../../../systems/iterative/attemptLibrary.js';
+import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
 import {
   pendingRestOf,
   readIterativeStepState,
@@ -50,6 +51,7 @@ const K = Object.freeze({
   progressNoteSingle: 'FABRICATE.App.Journal.Iterative.Progress.NoteSingle',
   restHint: 'FABRICATE.App.Journal.Iterative.Workpiece.RestHint',
   counter: 'FABRICATE.App.Journal.Iterative.Counter.Named',
+  noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
 });
 
 const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
@@ -378,7 +380,10 @@ function livePresentation(ctx) {
       : routeViews({ groups, state, nextIndex, ended, labels, localize, mapResult: ctx.mapResult });
   const tracked = goal ?? goalOf(views[focus]?.iterative, labels, localize);
   const progress = progressOf(ctx, { goal: tracked, state, ended });
-  const rolls = new Map(library.actions.map((action) => [action?.id, action?.check === 'roll']));
+  const off = iterativeCheckOff(library.check);
+  const rolls = new Map(
+    library.actions.map((action) => [action?.id, !off && action?.check === 'roll'])
+  );
   return {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended }),
     boundary: boundaryOf(ctx, { state, routes, counters, progress, goal }),
@@ -512,7 +517,7 @@ function contextOf(args) {
     stepCount: arrayOrEmpty(run.steps).length,
     labelsOf: (index) => labelReader(vocabulary, hiding.hiddenOf(index)),
     localize,
-    checkLabel,
+    checkLabel: iterativeCheckOff(terms.iterative?.check) ? localize(K.noCheck) : checkLabel,
     mapResult,
     materialStock: args.materialStock ?? null,
     names: materialNames({ mapResult, currencyUnits: args.currencyUnits, localize }),

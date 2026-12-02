@@ -129,6 +129,7 @@ function iterativeState(descriptor, pausedHook) {
       'data-iterative-reason': descriptor.reason,
       ...verdict,
       ...descriptor.hooks,
+      ...(descriptor.kind === 'result' && { 'data-iterative-result': descriptor.reason }),
       ...pausedHook,
     },
     evidence: false,

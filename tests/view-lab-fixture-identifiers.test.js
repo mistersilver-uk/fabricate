@@ -35,6 +35,7 @@ import {
   seedLearnableBook,
 } from './view-lab/world/labActors.js';
 import { LAB_CHECK_PREVIEW_STATES } from './view-lab/world/labCheckPreviews.js';
+import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import {
@@ -522,6 +523,9 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'statuses',
     'every-session',
     'used',
+    'check-off',
+    'check-off-last',
+    'against',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
@@ -563,7 +567,9 @@ test('every Preview matrix row has its own case, beyond the smoke walk, with its
     assert.equal(viewCase.reaches, 'beyond', id);
     assert.deepEqual(viewCase.smokeLabels, [], id);
     assert.equal(viewCase.expectView, 'recipe-edit', id);
-    assert.ok(viewCase.query.iterativeRecipes, `${id} seeds its recipes`);
+    const seeded =
+      viewCase.query.iterativeRecipes || Object.hasOwn(LAB_CHECK_STATES, viewCase.query.iterative);
+    assert.ok(seeded, `${id} seeds its recipes`);
   }
 });
 

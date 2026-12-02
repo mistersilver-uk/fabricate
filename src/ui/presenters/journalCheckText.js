@@ -119,10 +119,11 @@ export function journalCountNeeded(active) {
 /**
  * The number a check grades against before any macro: the recipe's selected tier, else the
  * config's static DC, or for a count the tier's successes needed, else the pool's, never a DC.
- * A dynamic-DC macro and a progressive (value-budget) check have none.
+ * A dynamic-DC macro and a progressive (value-budget) check have none, and nor does an iterative
+ * run, whose actions each resolve their own difficulty.
  */
 export function journalCheckAnchor({ config, recipe, mode }) {
-  if (mode === 'progressive') return null;
+  if (mode === 'progressive' || mode === 'iterative') return null;
   if (config?.dcMode === 'dynamic') return null;
   const tierId = stringOrNull(recipe?.checkTierId);
   const tier = tierId && iterableToArray(config?.tiers).find((entry) => entry?.id === tierId);

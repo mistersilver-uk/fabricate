@@ -78,3 +78,6 @@ player-journal-iterative-then-ledger
 player-journal-iterative-then-sessions
 player-journal-iterative-status-notice
 player-journal-iterative-status-rule-card
+player-journal-iterative-check-off-card
+player-journal-iterative-check-off-notice
+player-journal-iterative-check-off-sessions
