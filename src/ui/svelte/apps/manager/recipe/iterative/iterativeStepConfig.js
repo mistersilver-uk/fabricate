@@ -53,3 +53,25 @@ export function toggledId(ids, id) {
   const list = arrayOrEmpty(ids);
   return list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
 }
+
+/** The step's Post-goal Rest as `normalizeStepIterative` reads it, or `null` while it has none. */
+export const restOf = (config) => (isPlainObject(config?.rest) ? config.rest : null);
+
+/**
+ * `config` resting for `time`, keeping its name and what happens; a `null` time drops the whole
+ * rest, because a rest of zero is not emitted.
+ */
+export function withRestTime(config, time) {
+  const { rest, ...unrested } = config;
+  if (!time) return unrested;
+  return {
+    ...unrested,
+    rest: { time, label: rest?.label ?? '', description: rest?.description ?? '' },
+  };
+}
+
+/** `config` with its rest's `label` or `description` set; a step with no rest is left as it is. */
+export function withRestText(config, key, value) {
+  const rest = restOf(config);
+  return rest ? { ...config, rest: { ...rest, [key]: value } } : config;
+}

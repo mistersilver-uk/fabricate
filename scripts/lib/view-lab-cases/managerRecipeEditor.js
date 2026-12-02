@@ -182,6 +182,11 @@ const STEPS_CARD = '[data-recipe-section="steps"]';
 const STEP_ROW = (id) => `${STEPS_CARD} [data-recipe-step-id="${id}"]`;
 const STEP_END = (end) => `[data-iterative-step-end="${end}"]`;
 const ACTION_OPTION = (id) => `.fabricate-set-picker-popover [data-popover-option="${id}"]`;
+/** A step's rest editor, under `scope`, and the duration steppers it draws (issue 3081). */
+const REST = (scope) => `${scope} [data-iterative-step-rest]`;
+const REST_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeDurationSteppers\.svelte$/,
+]);
 /** A multi-step iterative recipe also claims the Steps card and the step list it draws. */
 const ITERATIVE_STEPS_SOURCES = Object.freeze([
   ...ITERATIVE_RECIPE_SOURCES,
@@ -2534,6 +2539,42 @@ export const CASES = Object.freeze([
     steps: [SCROLL_TO(`${STEP_CARD} [data-iterative-step-part="counters"]`)],
     expectSelector: `${STEP_CARD} [data-iterative-step-counter="temper"] [data-iterative-step-lock="temper"]:checked`,
   }),
+  // Issue 3081: a step's rest after its goal is met.
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-rest',
+    label: 'Manager — Recipe edit iterative step, a rest set and named',
+    recipeId: 'iw-r-longsword',
+    query: { system: 'lab-ironworks', iterative: 'workpiece', iterativeRecipes: 'previewRest' },
+    steps: [SCROLL_TO(REST(STEP_ROW('iw-longsword-rough')))],
+    expectSelector: `${REST(STEP_ROW('iw-longsword-rough'))}[data-has-rest] [data-iterative-rest-label]`,
+    expectCenterHit: [
+      `${REST(STEP_ROW('iw-longsword-rough'))} [data-iterative-rest-label] input`,
+      `${REST(STEP_ROW('iw-longsword-rough'))} [data-iterative-rest-description] input`,
+      `${REST(STEP_ROW('iw-longsword-rough'))} [data-recipe-duration-unit="days"] [data-stepper-decrement]`,
+    ],
+    sourceMatches: [...ITERATIVE_STEPS_SOURCES, ...REST_SOURCES],
+  }),
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-rest-unnamed',
+    label: 'Manager — Recipe edit iterative step, a rest with no name',
+    recipeId: 'iw-r-blade',
+    steps: [
+      SCROLL_TO(REST(STEP_CARD)),
+      CLICK(`${REST(STEP_CARD)} [data-recipe-duration-unit="hours"] [data-stepper-increment]`),
+    ],
+    expectSelector: `${STEP_CARD} [data-iterative-rest-unnamed] .manager-iterative-fault.is-warning`,
+    expectCenterHit: `${REST(STEP_CARD)} [data-iterative-rest-label] input`,
+    sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
+  }),
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-rest-none',
+    label: 'Manager — Recipe edit iterative step, no rest',
+    recipeId: 'iw-r-blade',
+    steps: [SCROLL_TO(REST(STEP_CARD))],
+    expectSelector: `${REST(STEP_CARD)}:not([data-has-rest]) [data-iterative-rest-label] input:disabled`,
+    expectCenterHit: `${REST(STEP_CARD)} [data-recipe-duration-unit="days"] [data-stepper-increment]`,
+    sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
+  }),
   // Issue 3010: a multi-step recipe's Steps card.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-multistep',
@@ -2567,6 +2608,8 @@ export const CASES = Object.freeze([
     steps: [
       { selector: '[data-recipe-step-mode-option="multi"]' },
       SCROLL_TO(`${STEPS_CARD} [data-iterative-step-config]`),
+      // The step card opens with its rest, so Add step sits below the fold until scrolled to.
+      SCROLL_TO(`${STEPS_CARD} [data-recipe-step-add]`),
     ],
     expectSelector: `${STEPS_CARD} [data-recipe-step-id] [data-iterative-step-config] [data-counter-rule="0"]`,
     expectCenterHit: `${STEPS_CARD} [data-recipe-step-add]`,

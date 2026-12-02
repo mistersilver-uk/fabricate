@@ -837,3 +837,45 @@ describe('a currency spend that is not confirmed in full', () => {
     assert.equal(world.run().executionJournal, null, 'the plan was discarded');
   });
 });
+
+describe('a material attempt on a rolling action while the check is off', () => {
+  it('lands through the journal, uses up its material and prepares no check', async () => {
+    const library = materialLibrary(FUEL, 'hammer');
+    library.check = { enabled: false, landingOutcomeId: null };
+    const world = iterativeCommandWorld({ library, stocks: { coal: 3 } });
+    assert.equal((await world.start()).success, true);
+    const reply = await world.service.handleRequest(describeRequest(world), 'gm');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(Object.hasOwn(reply, 'prepareToken'), false);
+    assert.deepEqual(effectIds(world), ['consume-materials', 'record-attempt']);
+    assert.equal(held(world), 2);
+    assert.deepEqual(world.stepState().log.at(-1).check, {
+      success: true,
+      outcomeId: 'hit',
+      value: null,
+      landed: true,
+    });
+    assert.equal(world.run().steps[0].resolutionSnapshot.kind, 'none');
+  });
+});
+
+describe('a material attempt on a rolling action whose landing resolves none', () => {
+  it('refuses roll-unavailable before any plan is written or material used', async () => {
+    const library = materialLibrary(FUEL, 'hammer');
+    library.check = { enabled: false, landingOutcomeId: null };
+    const world = iterativeCommandWorld({ library, stocks: { coal: 3 } });
+    assert.equal((await world.start()).success, true);
+    const journal = structuredClone(world.run().executionJournal);
+    world.editTerms((terms) => {
+      terms.iterative.check = { enabled: false, landingOutcomeId: 'nope' };
+    });
+    const reply = await unchangedBy(world, () =>
+      world.service.handleRequest(describeRequest(world), 'gm')
+    );
+    assert.equal(reply.reason, 'roll-unavailable', JSON.stringify(reply));
+    assert.deepEqual(world.run().executionJournal, journal, 'no plan was written');
+    assert.ok(!effectIds(world).includes('consume-materials'), 'no material plan');
+    assert.equal(held(world), 3);
+    assert.deepEqual(world.stepState().log, []);
+  });
+});

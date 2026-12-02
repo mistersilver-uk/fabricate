@@ -7,6 +7,8 @@
 import {
   authoredStepGroups,
   iterativeStepsOf,
+  normalizeStepIterative,
+  REST_TIME_UNITS,
 } from '../../../../../../../models/iterativeStepConfig.js';
 import {
   buildAttemptLibrary,
@@ -103,6 +105,8 @@ const K = Object.freeze({
   failedSingle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FinishFailedSingle',
   failedNext: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FinishFailedNext',
   failedLast: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FinishFailedLast',
+  restThen: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestThen',
+  restResting: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestResting',
   produced: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Produced',
   producedSoFar: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducedSoFar',
   producedEmpty: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducedEmpty',
@@ -134,6 +138,30 @@ const GOAL_KINDS = Object.freeze({
     none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoFailureRule',
     held: 'fas fa-circle-xmark',
   },
+});
+
+/** Each rest unit's singular and plural words, keyed as `REST_TIME_UNITS` names them. */
+const REST_UNITS = Object.freeze({
+  years: [
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestYearOne',
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestYearMany',
+  ],
+  months: [
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMonthOne',
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMonthMany',
+  ],
+  days: [
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestDayOne',
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestDayMany',
+  ],
+  hours: [
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestHourOne',
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestHourMany',
+  ],
+  minutes: [
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMinuteOne',
+    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMinuteMany',
+  ],
 });
 
 /** The recipe editor tab labels a blocked Start names. */
@@ -516,6 +544,27 @@ function endDetail(ctx) {
   return localize(success ? K.endSuccess : K.endFailure, { rules, ender, outcome });
 }
 
+/** "1 day 18 hours" over a rest's non-zero units, largest first. */
+function restDuration(time, localize) {
+  return REST_TIME_UNITS.filter((unit) => time[unit] > 0)
+    .map((unit) => {
+      const [one, many] = REST_UNITS[unit];
+      return time[unit] === 1 ? localize(one) : localize(many, { count: time[unit] });
+    })
+    .join(' ');
+}
+
+/**
+ * "Then it rests {duration} ({label}) before the result is ready." after a success on a step that
+ * rests, its name as authored and "Resting" when it has none; else `''`. The dry run never waits.
+ */
+function restSentence({ dryRun, step, localize }) {
+  const rest = normalizeStepIterative(step)?.rest;
+  if (dryRun.ended.kind !== 'success' || !rest) return '';
+  const label = rest.label || localize(K.restResting);
+  return localize(K.restThen, { duration: restDuration(rest.time, localize), label });
+}
+
 function finishLine({ dryRun, multi, finalStep, stepIndex, localize }) {
   if (dryRun.ended.kind === 'success') return finalStep ? localize(K.complete) : '';
   if (!multi) return localize(K.failedSingle);
@@ -524,7 +573,10 @@ function finishLine({ dryRun, multi, finalStep, stepIndex, localize }) {
     : localize(K.failedNext, { index: stepIndex + 1, next: stepIndex + 2 });
 }
 
-/** The ended step: its title, the rule and attempt that ended it, what it produces, then Next or the finish. */
+/**
+ * The ended step: its title, the rule and attempt that ended it with any rest that follows, what it
+ * produces, then Next or the finish.
+ */
 function endOf(ctx) {
   const { dryRun, finalStep, stepIndex, localize, reader, terms } = ctx;
   if (dryRun.phase !== 'ended' || !dryRun.ended) return null;
@@ -536,10 +588,12 @@ function endOf(ctx) {
   if (group) produce = localize(K.producesSet, { set: group.name ?? '' });
   else if (success && !finalStep) produce = localize(K.nothingNext, { index: stepIndex + 2 });
   const next = success && !finalStep;
+  const rest = restSentence(ctx);
   return {
     kind: dryRun.ended.kind,
     title: endTitle(ctx),
-    detail: endDetail(ctx),
+    detail: rest ? `${endDetail(ctx)} ${rest}` : endDetail(ctx),
+    ...(rest && { rest }),
     produce,
     items: group ? reader.rows([group]) : [],
     next: next ? { label: localize(K.startStep, { index: stepIndex + 2 }) } : null,

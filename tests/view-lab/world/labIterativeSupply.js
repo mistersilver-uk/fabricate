@@ -86,19 +86,22 @@ const SEAM = Object.freeze({
   notActiveGm: 'lab-actor-wren',
 });
 
-/** The refused row's answer, the rest applied for real, in the request's own order. */
+/**
+ * The refused row's answer, the rest applied for real, in the request's own order. Only the seamed
+ * row is refused `actor-not-found`; a row the real answer left out keeps that answer's own reason.
+ */
 async function refuseRow(request, apply) {
   const rest = request.adjustments.filter((row) => row.actorId !== SEAM.refused);
   const applied =
     rest.length > 0 ? await apply({ ...request, adjustments: rest }) : { results: [] };
   const byActor = new Map((applied.results ?? []).map((row) => [row.actorId, row]));
+  const unanswered = (actorId) => ({
+    actorId,
+    success: false,
+    reason: actorId === SEAM.refused ? 'actor-not-found' : applied.reason || 'operation-failed',
+  });
   const results = request.adjustments.map(
-    (row) =>
-      byActor.get(row.actorId) ?? {
-        actorId: row.actorId,
-        success: false,
-        reason: 'actor-not-found',
-      }
+    (row) => byActor.get(row.actorId) ?? unanswered(row.actorId)
   );
   const failed = request.adjustments.filter((_, index) => !results[index].success);
   return {

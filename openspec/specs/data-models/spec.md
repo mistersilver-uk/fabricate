@@ -3936,7 +3936,7 @@ AttemptEntry = {
   sessionNumber: number | null,
   actionId: string,
   requestId: string, // the Attempt id, `attemptId` on the command and the public API
-  check: null | { success: boolean, outcomeId: string | null, value: number },
+  check: null | { success: boolean, outcomeId: string | null, value: number | null, landed?: true },
   rolls: Array<{ effectId: string, total: number }>,
   paid: Array<{ counterId: string, delta: number }>,
   changed: Array<{ counterId: string, delta: number }>,
@@ -3960,7 +3960,8 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
 4. An `AttemptEntry` holds ids and numbers only.
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
-5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards.
+   `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
+5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
 6. `terminal` is set once, by the terminal Iterative Attempt.
    A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.

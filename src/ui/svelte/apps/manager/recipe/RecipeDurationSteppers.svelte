@@ -14,6 +14,7 @@
     timeRequirement — `{ minutes, hours, days, months, years }` or null
     disabled        — disables every stepper
     showLabel       — render the compact mono label pill (default true)
+    emptyLabel      — the pill's words with no duration; unset reads the localized "Instant"
     onChange(next)  — called with the normalized requirement or null
 -->
 <script>
@@ -29,6 +30,7 @@
     timeRequirement = null,
     disabled = false,
     showLabel = true,
+    emptyLabel = undefined,
     onChange = () => {},
   } = $props();
 
@@ -41,7 +43,11 @@
     return Math.max(0, Number(timeRequirement?.[unit] || 0) || 0);
   }
 
-  const compactLabel = $derived(formatTimeRequirementCompact(timeRequirement));
+  const compactLabel = $derived(
+    emptyLabel && TIME_UNITS.every((unit) => unitValue(unit) === 0)
+      ? emptyLabel
+      : formatTimeRequirementCompact(timeRequirement)
+  );
 
   // Rebuild the requirement from one edited unit, collapsing an all-zero result to
   // null so the duration clears rather than persisting empty fields.

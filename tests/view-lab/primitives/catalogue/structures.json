@@ -1409,6 +1409,27 @@
     }
   },
   {
+    "spec": "<DataTable>",
+    "cap": "row tone — a row the caller marks changed or failed",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/DataTable.svelte",
+    "fixture": "DataTableRowTone",
+    "note": "`rowTone` answers each row's `tone`: Brenna's change not yet saved takes `info`, Idrin's failed one `danger`, and Akra none, so its row is drawn as before.",
+    "props": {
+      "heading": "Character sessions",
+      "count": 3,
+      "columns": [
+        { "key": "character", "label": "Character" },
+        { "key": "sessions", "label": "Sessions", "mono": true }
+      ],
+      "rows": [
+        { "id": "akra", "character": "Akra", "sessions": "5" },
+        { "id": "brenna", "character": "Brenna", "sessions": "3", "tone": "info" },
+        { "id": "idrin", "character": "Idrin", "sessions": "5", "tone": "danger" }
+      ]
+    }
+  },
+  {
     "spec": "<Rail> <LogList> <TierTrack> <Avatar>",
     "cap": "inspector rail section",
     "draws": ":scope > div > section:nth-child(1)",

@@ -1165,10 +1165,11 @@ The gate evaluates a candidate as though its activation had already landed, whet
   Each `needsEnough` cost refuses on its own when its counter holds less than its amount, so two costs on one counter are each checked alone.
   The refusal names the cost entry, its counter, the amount and the value the counter held, as `{ entryId, counterId, amount, value }`.
   A locked counter ignores every cost and effect aimed at it.
-- The check summary is `null` exactly when the action has no check, and otherwise holds a success flag, an outcome id or `null`, and a finite value.
-  Any other pairing refuses as a mismatched check.
+- The check summary is `null` exactly when the action has no check, and otherwise holds a success flag, an outcome id or `null`, and a finite value, or `null` with `landed: true` while the check in the run's accepted terms is off.
+  Any other pairing refuses as a mismatched check, so a landed summary refuses while that check is on.
 - Effects apply in authored order, `add` and `subtract` accumulate, and `set` replaces.
   An effect is skipped when its `when` fails, and on an attempt with no check summary it is also skipped when its `when` names a check fact or its amount reads `@check`.
+  On a landed attempt, a `when.value` condition never holds, and an effect whose amount reads `@check` is skipped, drawing nothing; outcome-id and `success` conditions read the Landing Outcome, so a `combine: 'any'` effect whose other condition holds still applies.
 - Every counter is then held to its effective bounds.
 - A failed check is not terminal.
   The step ends in success only when it has at least one success rule and every success rule holds, and otherwise in failure when any failure rule holds.
@@ -1198,8 +1199,12 @@ The gate evaluates a candidate as though its activation had already landed, whet
   A difficulty tier is one of `craftingCheck.routed.tiers`, and a custom value is read from the field the check's evaluation reads: `successes` under a count, `adjustment` for a character-value target, else `dc`.
   A custom value for another field is a Dormant Override, ignored and never cleared, and an override whose `difficulty` is empty, or names no tier and holds no value for that field, forces the check's default.
   A `fixed`-type routed check reads no difficulty.
+  The prepared check captures the difficulty when the attempt is described, so the take never re-resolves it; a custom value is described as the difficulty tier `iterative-action-difficulty`, named after the action.
 - The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success tier by the check's worst-first ranking (the first authored success tier when none can be ranked).
   An id naming no success tier of the active outcome list, or a check with no success tier, resolves no Landing Outcome.
+- While the iterative check in the run's accepted terms is off, an action that rolls the check is not rolled: it lands on the Landing Outcome with `success: true` and no value, and an action with no check is unchanged.
+  The switch is read from the accepted terms, never the live system, so a run begun with the check on keeps rolling after it is turned off.
+- A landed attempt is not a checked attempt: it latches no `toolBreakOwed` and never promotes the step's evidence to `check`.
 
 ### Iterative Terminal Routing
 

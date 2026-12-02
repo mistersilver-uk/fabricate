@@ -2,6 +2,10 @@
 import { routedOutcomeTierOptions } from '../../utils/routedOutcomeKeywords.js';
 import { routedOutcomeOrder } from '../checkRouting.js';
 import { activeCheckEvaluation } from '../checkTarget.js';
+import { normalizeIterativeCheck } from '../normalize/iterativeCheck.js';
+
+/** Whether an iterative `check` switch, a library's or the run's accepted terms', is off. */
+export const iterativeCheckOff = (check) => normalizeIterativeCheck(check).enabled === false;
 
 /** The least demanding ranked success tier, else the first authored one, else `null`. */
 function leastDemandingSuccess(routed, successIds) {

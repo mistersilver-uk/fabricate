@@ -1000,6 +1000,7 @@ The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the liter
 `Field`'s `align` of `'center'` or `'end'` draws that control's text and placeholder centred or at the inline end, a logical edge that is the left one right to left, and moves no box, ring or colour; it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
 `Kicker`'s `for`, a non-blank string, draws the kicker as a `<label>` carrying `for` in the kicker's own type, so the caption names the control it points at, and draws no `id`.
 `Field`'s `readOnly` of `true` draws a text input, number input or textarea that also carries `readonly` with a dashed edge on no fill and the editable control's height, ink and edge colour, and the error state keeps its colours over the dash; it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
+`Field`'s disabled text input, number input or textarea draws the manager baseline's disabled face, `--fab-text-muted` ink on the `--fab-overlay-light-04` wash with the default cursor, which the field's own box rule MUST NOT out-rank; the read-only and error states keep their own fill over it, and it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
 `SearchField`'s `density` of `toolbar` or `inline` draws the default shell at `Select`'s rung of that name, 34 or 30, each at its band's corner; the published seam withholds `compact`, so the exception stays at its four ruled sites.
 `Button`'s `'24'` and `'26'` rungs draw a dense row's adders and step buttons, each at its band's corner; they are no touch-reachable control heights, and each is still its own 24px pointer target.
 Art and portraits carry their own size ladder and are not controls, and this is that ladder rather than a forward reference to one.
@@ -2785,6 +2786,9 @@ An empty table keeps its heading and count, drops the header row, and says what 
 Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its count exceeds the smallest page.
 `DataTable` gains `hint` and `footer`, and a caller that passes neither renders the HTML it rendered before.
 `DataTable` gains `pagerDensity`, `default` or `compact`, which it forwards to its pager's `density`; an omitted or unknown value reads `default`.
+`DataTable` gains `rowTone(row)`, answering `''`, `info` or `danger`, which writes `is-tone-info` or `is-tone-danger` on that row's `<tr>`; any other answer writes nothing, so a caller that passes none renders the HTML it rendered before.
+A toned row's cells take the tone's soft ground and its first cell a 3px bar in the tone's border colour, drawn as the selected row's bar is, so the row never moves; a selected row's face wins.
+The tone never states the state alone: the row's text or a control's name carries it.
 A compact pager closes the table's frame as its `edge`, so it carries the section inset rather than meeting the frame's border.
 `hint` is a second caption line, outside the table's accessible name, that describes the table through `aria-describedby`.
 `footer` draws inside the frame after the scroll container and, when the table pages, after the pager, so an adder and its notes sit under the rows.

@@ -3,7 +3,7 @@
   The Preview's step card: the step's title and status, its goal, what it would produce and what
   it has used up, then per face Start and its note, the step's counters, the latest press with the
   action cards, or the end with what it produces and Next, and the step's recent sessions on every
-  face.
+  face. A success that rests says so in the End's sub-line.
 
   Props:
   | prop | values | default | contract |
@@ -261,6 +261,7 @@
           icon={model.end.kind === 'success' ? 'fas fa-flag-checkered' : 'fas fa-heart-crack'}
           title={model.end.title}
           detail={model.end.detail}
+          data-iterative-preview-rest={model.end.rest ? '' : undefined}
         />
       </div>
       <p class="iterative-preview-produce">{model.end.produce}</p>
