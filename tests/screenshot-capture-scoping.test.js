@@ -1407,7 +1407,10 @@ test('the option list a capture producer clicks is rooted where the portal puts 
 // `data-checks-tab-button` ACTIVITY TABS with four rail routes and a five-section strip.
 const CHECKS_STUDIO_DIR = 'src/ui/svelte/apps/manager/checks';
 const CHECKS_STUDIO_SRC = [
-  ...readdirSync(CHECKS_STUDIO_DIR).map((entry) => join(CHECKS_STUDIO_DIR, entry)),
+  // Every source under the studio, its `iterative/` folder included, and never a directory.
+  ...readdirSync(CHECKS_STUDIO_DIR, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name)),
   'src/ui/svelte/apps/manager/CraftingSystemManagerRoot.svelte',
   // The Checks rail entries and their issue badges are the rail item model's (issue 1777).
   'src/ui/svelte/apps/manager/managerNavItems.js',

@@ -23,7 +23,13 @@
 
 <div class="manager-checks-page" data-checks-off="" data-checks-panel={activity} {...rest}>
   {#if blocker}
-    <Notice tone="danger" blocking {...blocker} />
+    <Notice
+      tone="danger"
+      blocking
+      title={blocker.title}
+      detail={blocker.detail}
+      data-iterative-check-landing-unknown=""
+    />
   {/if}
   <EmptyState icon="fas fa-dice-d20" data-checks-off-empty {title} {hint}>
     <Button role="primary" data-checks-turn-on onclick={onTurnOn}>
