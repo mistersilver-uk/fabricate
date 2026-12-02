@@ -847,3 +847,121 @@ describe('the material reading (issue 3070)', () => {
     assert.equal(fitHilt.noCost, false);
   });
 });
+
+describe('a step resting after its goal (issue 3081)', () => {
+  const resting = (state = 'iterative-resting', options = {}) =>
+    model(state, { iterative: state === 'iterative-resting' ? 'resting' : 'restDue', ...options });
+
+  test('reads the pending rest as the author wrote it, with its set and duration', () => {
+    const { rest } = resting().iterative;
+    assert.deepEqual(rest, {
+      readyAt: 1_209_600 + 18 * 3600,
+      label: 'Tempering',
+      description: 'Quenched, then left to temper.',
+      duration: '1 day',
+      set: 'Tempered blank',
+    });
+  });
+
+  test('shows a rest name exactly as authored, never lowercased', () => {
+    const named = model('iterative-resting', {
+      iterative: 'resting',
+      mutate: (run) => {
+        run.termsSnapshot.recipe.steps[0].iterative.rest.label = 'Slow TEMPERING';
+      },
+    });
+    assert.equal(named.iterative.rest.label, 'Slow TEMPERING');
+    assert.equal(named.iterative.progress.stages[0].rest.label, 'Slow TEMPERING');
+  });
+
+  test('says "Resting" for a rest with no name', () => {
+    const unnamed = model('iterative-resting', {
+      iterative: 'resting',
+      mutate: (run) => {
+        run.termsSnapshot.recipe.steps[0].iterative.rest.label = '';
+      },
+    });
+    assert.equal(unnamed.iterative.rest.label, 'Resting');
+  });
+
+  test('a redacted run names no rest description and no set', () => {
+    const redacted = model('iterative-resting', { iterative: 'resting', hidden: ['iw-r-temper'] });
+    assert.equal(redacted.redacted, true);
+    assert.deepEqual([redacted.iterative.rest.description, redacted.iterative.rest.set], ['', '']);
+    assert.equal(redacted.iterative.restHint, '');
+    assert.ok(redacted.iterative.progress.stages.every((stage) => stage.rest === null));
+  });
+
+  test('every card reads the resting note with the rest’s own ready moment', () => {
+    const { cards } = resting().iterative;
+    assert.ok(cards.length > 0);
+    for (const card of cards) {
+      assert.deepEqual(
+        [card.note, card.enabled, card.reason, card.restLabel, card.availableAt],
+        ['resting', false, 'step-ended', 'Tempering', 1_209_600 + 18 * 3600],
+        card.actionId
+      );
+    }
+  });
+
+  test('a rest that is due is still pending, until the GM’s client settles it', () => {
+    const due = resting('iterative-rest-due').iterative;
+    assert.equal(due.rest.readyAt < 1_209_600, true);
+    assert.ok(due.cards.every((card) => card.note === 'resting'));
+  });
+
+  test('a settled rest leaves no rest, a boundary and the shipped ended note', () => {
+    const rested = model('iterative-rested', { iterative: 'rested' }).iterative;
+    assert.equal(rested.rest, null);
+    assert.ok(rested.boundary !== null);
+    assert.ok(rested.cards.every((card) => card.note === 'ended'));
+  });
+
+  test('a worked step whose goal ends in a rest states it in the hint', () => {
+    const ahead = model('iterative-rest-ahead', { iterative: 'restAhead' }).iterative;
+    assert.equal(ahead.rest, null);
+    assert.equal(
+      ahead.restHint,
+      'When Shape reaches 60, the piece rests 1 day (Tempering) before it’s ready.'
+    );
+    assert.equal(model('iterative-cards').iterative.restHint, '', 'no rest, no hint');
+  });
+
+  test('every step whose config rests carries its rest for the frozen card', () => {
+    const { stages } = resting().iterative.progress;
+    assert.deepEqual(
+      stages.map((stage) => stage.rest),
+      [
+        { label: 'Tempering', duration: '1 day' },
+        { label: 'Cooling', duration: '2 hours' },
+      ]
+    );
+    assert.deepEqual(
+      model('iterative-cards').iterative.progress.stages.map((stage) => stage.rest),
+      [null, null]
+    );
+  });
+
+  test('a closed record carries no rest, no hint and no supply', () => {
+    const { iterative } = model('iterative-record');
+    assert.deepEqual([iterative.rest, iterative.restHint, iterative.supply], [null, '', null]);
+  });
+});
+
+describe('the supply a run carries (issue 3081)', () => {
+  test('names the system, its live policy and the actor’s own entry', () => {
+    const { supply } = model('iterative-cards', { iterative: 'supply' }).iterative;
+    assert.equal(supply.systemId, 'lab-ironworks');
+    assert.equal(supply.systemName, 'Ironworks');
+    assert.deepEqual(
+      [supply.policy.readable, supply.policy.mode, supply.policy.period],
+      [true, 'both', 8 * 3600]
+    );
+    assert.equal(supply.entry, undefined, 'the helper actor holds no entry, so it holds the start');
+  });
+
+  test('an unlimited world still carries its supply, for the chip to read', () => {
+    const { supply } = model('iterative-cards').iterative;
+    assert.equal(supply.policy.mode, 'none');
+  });
+});

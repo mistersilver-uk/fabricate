@@ -39,3 +39,15 @@ test('the ledger’s keys ink secondary through the fact row’s key ink, muted 
   const label = rulesIn(corpus[FACT_ROW]).find((rule) => rule.selector === '.journal-fact-label');
   assert.match(label.body, /color:\s*var\(--journal-fact-key-ink,\s*var\(--fab-text-muted\)\)/);
 });
+
+test('the card’s warning ink clears 4.5:1 on its grounds and fills (issue 3081)', () => {
+  const rules = rulesIn(corpus[CARD]);
+  assert.equal(
+    declaredToken(rules, '.workpiece-action-note.is-warning', 'color', CARD),
+    '--fab-warning-text'
+  );
+  const short = FILLS.flatMap((fill) =>
+    GROUNDS.flatMap((ground) => shortfalls(themes, '--fab-warning-text', [fill, ground]))
+  );
+  assert.deepEqual(short, []);
+});

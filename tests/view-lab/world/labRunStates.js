@@ -154,6 +154,13 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-redacted': 'iw-run-veiled',
   'iterative-sessions': 'iw-run-longsword',
   'iterative-narrow': 'iw-run-longsword',
+  // Issue 3081: the player's Session Supply refusals and the Post-goal Rest states.
+  'iterative-refusal-session-supply-empty': 'iw-run-longsword',
+  'iterative-refusal-session-supply-unavailable': 'iw-run-longsword',
+  'iterative-resting': 'iw-run-temper',
+  'iterative-rest-due': 'iw-run-temper',
+  'iterative-rested': 'iw-run-temper',
+  'iterative-rest-ahead': 'iw-run-temper',
   ...Object.fromEntries(
     [
       'history-checked-choice',
@@ -799,6 +806,14 @@ function journalCaseFactories(context) {
     'iterative-redacted': () => seedIterativeWorkpieces(context, 'iterative-redacted'),
     'iterative-sessions': () => seedIterativeWorkpieces(context, 'iterative-sessions'),
     'iterative-narrow': () => seedIterativeWorkpieces(context, 'iterative-narrow'),
+    'iterative-resting': () => seedIterativeWorkpieces(context, 'iterative-resting'),
+    'iterative-rest-due': () => seedIterativeWorkpieces(context, 'iterative-rest-due'),
+    'iterative-rested': () => seedIterativeWorkpieces(context, 'iterative-rested'),
+    'iterative-rest-ahead': () => seedIterativeWorkpieces(context, 'iterative-rest-ahead'),
+    'iterative-refusal-session-supply-empty': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-empty'),
+    'iterative-refusal-session-supply-unavailable': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-unavailable'),
     // Persisted history-data witnesses live in their own module; each state seeds one selected
     // record, plus the earlier record a recovery genuinely reads.
     ...Object.fromEntries(

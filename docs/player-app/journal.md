@@ -320,6 +320,36 @@ See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) 
 
 {% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
 
+### Sessions to spend
+
+The Journal shows a chip above the Active list for each crafting system that holds one of the character's active workpieces.
+The chip states the pool whatever the Active list's filter, so it stays when the filter matches nothing.
+It reads "Sessions aren't limited" when there is no limit.
+It reads "No sessions to spend" at zero, "1 session to spend" for one, and "{n} sessions to spend" for more.
+It reads "Sessions can't be counted" when the system's session settings cannot be read.
+The title starts with the system's name and a "·" only when two or more systems show.
+Under the title, a line says when the next session arrives, that the bank is full, or that the GM grants more.
+
+When the pool is empty, the workpiece's row carries a **No sessions** badge.
+Every action card then reads "No sessions left to spend" and cannot be taken.
+A free action does not use a session, so it can still be taken.
+When the settings cannot be read, the cards read "Sessions can't be counted" and cannot be taken either.
+A card is available again as soon as a session arrives, with no reload.
+The line about the sessions you have left appears above the cards only while the current step is being worked.
+
+### Resting
+
+A step can make the piece rest after it reaches its goal.
+While it rests, the detail shows a verdict that says what the step reached, the rest, when it is ready and what it will give.
+It also says that sessions can't speed the rest up.
+With no world calendar, the verdict reads "It's ready in {left} of game time."
+The workpiece's badge shows the rest's name exactly as the GM wrote it, or "Resting" when the rest has no name.
+Each action card reads "{rest} until {when}", the step carries a tag, and **Start step** is hidden.
+A **Then rests** fact on the step says how long the rest lasts.
+Once the rest has passed, the verdict reads "{rest} is over" until the GM's client hands the result over.
+Cancel is hidden until the rest has passed, so you are never held by a handover that waits on the GM.
+A rest and the time left on it count a day as 24 hours.
+
 ### Materials on an Action Card
 
 An action can use up materials, which are components or currency taken from the character's inventory each time you take it.

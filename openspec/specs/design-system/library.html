@@ -3013,6 +3013,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           Resume is withdrawn with pause, whatever the run&rsquo;s own pause state says.</span>
         </div>
       <div class="unit">
+        <span class="cap">resting — no primary, no pause and no cancel</span>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:var(--fab-space-2)"></div>
+        <span class="k-hint">A step whose goal is met waits out its rest by itself, so its bar passes <code>cancel: null</code> beside <code>primary: null</code> and <code>pause: null</code> and draws nothing: neither the cancel nor its armed decision.
+          Once the rest is over the caller passes the cancel again, so a player is never held by a settle that waits on the GM&rsquo;s client.</span>
+        </div>
+      <div class="unit">
         <span class="cap">a step done — begin is the one primary, and still no pause</span>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:var(--fab-space-2)">
           <button style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;cursor:pointer;border:1px solid var(--fab-border-strong);background:var(--fab-surface-soft);color:var(--fab-text-secondary)" aria-label="Cancel this workpiece"><svg class="i" style="width:11px;height:11px"><use href="#i-ban"></use></svg></button>
@@ -3044,7 +3050,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>primary</b> {label, icon, enabled, reason, title, busy, busyLabel} | null <span class="req">required</span> · <b>onPrimary</b> — <code>null</code> draws no primary, with or without begin</li>
         <li><b>begin</b> null | {label, icon, enabled, reason, prompt, busyLabel} · <b>onBegin</b> — at an unstarted stage it takes the primary&rsquo;s place, and its prompt is a full-width callout beneath the row</li>
         <li><b>pause</b> {label, icon, enabled, reason, title, ariaLabel} | null · <b>onPause</b> · <b>resume</b> {label, icon, disabled, title, ariaLabel} · <b>onResume</b> — a <code>null</code> pause draws neither pause nor resume, whatever <code>run.paused</code> or <code>run.pauseState</code> says, and keeps begin and the completion switch</li>
-        <li><b>cancel</b> {icon, ariaLabel, title, disabled, confirmLabel, keepLabel, prompt} · <b>onCancel</b>, called by the armed confirm</li>
+        <li><b>cancel</b> {icon, ariaLabel, title, disabled, confirmLabel, keepLabel, prompt} | null &mdash; draws neither the cancel nor its armed decision · <b>onCancel</b>, called by the armed confirm</li>
         <li><b>completion</b> false | {label, options, value, onChange, groupName, ariaLabel} — omit and the switch is not rendered</li>
         <li><b>armed</b> <span class="req">bindable</span> — local to the bar, reset when <code>run.id</code> changes</li>
         <li>Every callback defaults to a no-op, and there is no rest spread.</li>

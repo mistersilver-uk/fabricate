@@ -49,6 +49,202 @@ const workpieceCase = (entry) =>
     ...entry,
   });
 
+const CAPTION = '[data-iterative-actions-caption]';
+const NOTICE_VERDICT = '[data-iterative-notice="verdict"]';
+
+/**
+ * One frame of the player Journal's Session Supply or Post-goal Rest (issue 3081): the `scenario`
+ * run state over the lab's `iterative` state, proving the one positive selector it names.
+ */
+const supplyCase = ({ id, label, scenario, iterative, steps = [], ...rest }) =>
+  workpieceCase({
+    id: `player-journal-iterative-${id}`,
+    label: `Player Journal — ${label}`,
+    query: workpiece(scenario, { iterative }),
+    steps,
+    ...rest,
+  });
+
+/** The pool chip frames: the Active list of the `list` scenario over each supply state. */
+const chipCase = (id, label, iterative, expectSelector) =>
+  supplyCase({ id, label, scenario: 'list', iterative, expectSelector });
+
+/** The card frames: the `cards` scenario over a supply state, scrolled to the card it names. */
+const cardsCase = ({ id, label, scenario = 'cards', iterative, scroll, expectSelector }) =>
+  supplyCase({
+    id,
+    label,
+    scenario,
+    iterative,
+    steps: [{ selector: scroll ?? expectSelector, scroll: true }],
+    expectSelector,
+  });
+
+/** A refused press of the hammer, answered by the lab's reply seam for `reason`. */
+const refusedCase = (id, label, reason) =>
+  supplyCase({
+    id,
+    label,
+    scenario: `refusal-session-supply-${reason}`,
+    iterative: 'supply',
+    steps: [
+      press('hammer'),
+      { selector: notice('refusal', `session-supply-${reason}`), scroll: true },
+    ],
+    expectSelector: notice('refusal', `session-supply-${reason}`),
+  });
+
+const SUPPLY_CASES = [
+  chipCase(
+    'supply',
+    'sessions to spend, next in, banked',
+    'supply',
+    '[data-iterative-supply="lab-ironworks"][data-iterative-supply-tone="accent"][data-iterative-supply-sub="next"][data-iterative-supply-bank]'
+  ),
+  chipCase(
+    'supply-uncapped',
+    'sessions to spend, no bank',
+    'supplyUncapped',
+    '[data-iterative-supply-sub="next"]:not([data-iterative-supply-bank])'
+  ),
+  chipCase(
+    'supply-empty',
+    'no sessions, the GM grants more',
+    'supplyEmpty',
+    '[data-iterative-supply-tone="warning"][data-iterative-supply-sub="granted"]'
+  ),
+  chipCase(
+    'supply-capped',
+    'sessions banked to the limit',
+    'supplyFull',
+    '[data-iterative-supply-sub="full"]'
+  ),
+  chipCase(
+    'supply-unlimited',
+    'sessions not limited',
+    'supplyUnlimited',
+    '[data-iterative-supply-tone="neutral"][data-iterative-supply-sub="unlimited"]'
+  ),
+  chipCase(
+    'supply-two-systems',
+    'two systems, each with its own chip',
+    'supplyTwoSystems',
+    '[data-iterative-supply="lab-glassworks"][data-iterative-supply-named]'
+  ),
+  cardsCase({
+    id: 'supply-unreadable',
+    label: 'sessions that cannot be counted',
+    iterative: 'supplyInvalid',
+    expectSelector: `${card('hammer', 'supplyUnavailable')}[data-iterative-card-state="disabled"]`,
+  }),
+  cardsCase({
+    id: 'supply-caption',
+    label: 'actions caption with sessions left',
+    iterative: 'supply',
+    expectSelector: `${CAPTION}[data-iterative-actions-caption="limited"]`,
+  }),
+  cardsCase({
+    id: 'no-sessions',
+    label: 'action cards with no session to spend',
+    iterative: 'supplyEmpty',
+    expectSelector: `${card('hammer', 'noSessions')}[data-iterative-card-state="disabled"]`,
+  }),
+  supplyCase({
+    id: 'no-sessions-badge',
+    label: 'run badge with no session to spend',
+    scenario: 'cards',
+    iterative: 'supplyEmpty',
+    expectSelector: '[data-run-attention="noSessions"]',
+  }),
+  cardsCase({
+    id: 'no-sessions-hint',
+    label: 'actions hint with no session left',
+    iterative: 'supplyEmpty',
+    expectSelector: `${CAPTION}[data-iterative-actions-caption="empty"] .fab-notice.is-warning`,
+  }),
+  cardsCase({
+    scenario: 'finished',
+    id: 'no-sessions-free',
+    label: 'a free action still takeable with no session left',
+    iterative: 'supplyEmpty',
+    expectSelector: '[data-iterative-action="fitHilt"][data-iterative-card-state="ready"]',
+  }),
+  refusedCase('supply-refused', 'press refused, no sessions left', 'empty'),
+  refusedCase('supply-unavailable', 'press refused, sessions cannot be counted', 'unavailable'),
+];
+
+const REST_CASES = [
+  supplyCase({
+    id: 'rest',
+    label: 'workpiece resting, its verdict',
+    scenario: 'resting',
+    iterative: 'resting',
+    expectSelector: `${NOTICE_VERDICT}[data-iterative-verdict="resting"]`,
+  }),
+  supplyCase({
+    id: 'rest-badge',
+    label: 'resting run in the Active list',
+    scenario: 'resting',
+    iterative: 'resting',
+    expectSelector: '[data-run-attention="resting"]',
+  }),
+  supplyCase({
+    id: 'rest-cards',
+    label: 'action cards of a resting step',
+    scenario: 'resting',
+    iterative: 'resting',
+    steps: [{ selector: '[data-iterative-card-note="resting"]', scroll: true }],
+    expectSelector: '[data-iterative-card-note="resting"]',
+  }),
+  supplyCase({
+    id: 'rest-tag',
+    label: 'step tag of a resting step',
+    scenario: 'resting',
+    iterative: 'resting',
+    expectSelector: '[data-iterative-step-tag="resting"]',
+  }),
+  supplyCase({
+    id: 'rest-cancel',
+    label: 'no cancel while the rest is pending',
+    scenario: 'resting',
+    iterative: 'resting',
+    expectSelector: '[data-run-action-bar]:not(:has([data-run-action="cancel-arm"]))',
+  }),
+  supplyCase({
+    id: 'rest-hint',
+    label: 'workpiece hint naming the rest ahead',
+    scenario: 'rest-ahead',
+    iterative: 'restAhead',
+    expectSelector: '[data-iterative-hint-rest]',
+  }),
+  supplyCase({
+    id: 'rest-frozen',
+    label: 'a later step that rests, viewed',
+    scenario: 'resting',
+    iterative: 'resting',
+    steps: [
+      { selector: '[data-stage-nav-index="1"]' },
+      { selector: '[data-iterative-step-view="future"]', scroll: true },
+    ],
+    expectSelector: '[data-iterative-step-view="future"] [data-stage-fact="rest"]',
+  }),
+  supplyCase({
+    id: 'rest-due',
+    label: 'rest over, not yet handed over',
+    scenario: 'rest-due',
+    iterative: 'restDue',
+    expectSelector: '[data-iterative-verdict="restDue"]',
+    expectCenterHit: '[data-run-action="cancel-arm"]',
+  }),
+  supplyCase({
+    id: 'rested',
+    label: 'rest settled, the verdict and its yield',
+    scenario: 'rested',
+    iterative: 'rested',
+    expectSelector: '[data-iterative-verdict="succeeded"] [data-list-row]',
+  }),
+];
+
 export const CASES = Object.freeze([
   workpieceCase({
     id: 'player-journal-iterative-list',
@@ -439,4 +635,6 @@ export const CASES = Object.freeze([
     kinds: ['player', 'journal', 'iterative', 'responsive'],
     expectLayout: responsiveLayout('.journal-view-container', '.journal-view-grid'),
   }),
+  ...SUPPLY_CASES,
+  ...REST_CASES,
 ]);

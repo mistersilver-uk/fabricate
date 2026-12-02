@@ -218,6 +218,7 @@ Anything a macro must not leak to the next one, or back into the run, is handed 
 - `CraftingSystemManager` uses `getSystems()` and `getItems(systemId)`.
 - V13 `CalendarData#timeToComponents().day` is the day-*of-year* (0-based, and it resets every year), NOT a cumulative campaign day.
 Compose an absolute/monotonic day from `year` + `day` (plus a days-per-year seam) before showing it — see `daysPerYearFromCalendar` (`src/systems/foundryCalendar.js`) and `worldTimeLabel` (`src/ui/svelte/util/worldTimeLabel.js`).
+- Foundry's `TimeComponents` (V13 and V14) carry no day length, and Fabricate's facade adds only `daysPerYear`, `hoursPerDay` and `minutesPerHour`, so run durations, a rest's `readyAt` and Session Supply periods use a fixed 24-hour day and any day rounding of those spans uses 86 400 seconds.
 - **`src/systems/foundryCalendar.js` derives interval lengths from the world calendar, `game.time.calendar`, an instance of `CONFIG.time.worldCalendarClass` (core default `foundry.data.CalendarData`, the same schema on V13.351 and V14.365), through these fields.**
 A day is `days.hoursPerDay * days.minutesPerHour * days.secondsPerMinute`, else the measured difference `componentsToTime({ day: 1 }) - componentsToTime({ day: 0 })`, else the Earth day of 86,400 seconds.
 A week is the weekday count `days.values.length` times the day length, else seven days, and the Earth week of 604,800 seconds when there is no calendar at all.

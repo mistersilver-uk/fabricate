@@ -14,6 +14,7 @@
   import StageNav from '../../../components/StageNav.svelte';
   import SessionsTable from './SessionsTable.svelte';
   import WorkpieceStep from './WorkpieceStep.svelte';
+  import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
   import { focusSettled } from './workpieceFocus.js';
   import { frozenFacts, frozenIo, frozenNote, stepHeading, stepView } from './workpieceStepCard.js';
 
@@ -26,8 +27,11 @@
     return: 'FABRICATE.App.Journal.Iterative.Nav.Return',
   });
 
-  /** `runKey` is the journal's key for `run`, the one its busy and pressed state name. */
-  let { run, runKey = '', journal = null, services = null } = $props();
+  /**
+   * `runKey` is the journal's key for `run`, the one its busy and pressed state name; `now` is the
+   * journal's world time, which a resting step and the supply are read at.
+   */
+  let { run, runKey = '', journal = null, services = null, now = 0 } = $props();
 
   const iterative = $derived(run.iterative);
   const stages = $derived(iterative.progress?.stages ?? []);
@@ -39,7 +43,15 @@
   const view = $derived(stepView(focus, viewed));
   const stage = $derived(stages[viewed] ?? null);
   const runStep = $derived(run.steps?.[viewed] ?? null);
-  const heading = $derived(stepHeading(stage, view, localize));
+  const rest = $derived.by(() => {
+    const pending = iterative.rest;
+    if (!pending) return null;
+    const when = worldTimeLabel(services?.getWorldTimeComponents?.(pending.readyAt) ?? null, {
+      localize,
+    });
+    return { label: pending.label, due: now >= pending.readyAt, when };
+  });
+  const heading = $derived(stepHeading(stage, view, localize, rest));
   const pressed = $derived(journal?.iterative?.pressed ?? null);
   const saving = $derived(pressed?.runKey === runKey);
   const anyBusy = $derived(Boolean(journal?.busyRunKey));
@@ -84,6 +96,7 @@
     {iterative}
     {saving}
     {services}
+    {now}
     {cardState}
     {materialsOf}
     onPress={press}
@@ -113,7 +126,11 @@
     />
   {/if}
   {#if stage}
-    <div data-iterative-step-card={viewed} data-iterative-step-view={view}>
+    <div
+      data-iterative-step-card={viewed}
+      data-iterative-step-view={view}
+      data-iterative-step-tag={view === 'live' && rest ? 'resting' : undefined}
+    >
       <StageCard
         stage={{
           status: stage.status,

@@ -250,7 +250,7 @@
       "evidence": "targeted",
       "scope": "shared",
       "why": [
-        "One Crafting Action as a card `ListRow` whose press takes one Iterative Attempt: its name, check, note, costs and hazards, and the recipe Preview's effect line.",
+        "One Crafting Action as a card `ListRow` whose press takes one Iterative Attempt: its name, check, note, costs and hazards, and the recipe Preview's effect line, a warning note for an action the character has no session to spend on, and a resting step's \"{rest} until {when}\" note.",
         "No library entry names it, and the Journal's Workpiece view and the recipe editor's Preview both render it, so it is shared."
       ]
     },
@@ -1313,7 +1313,7 @@
       "evidence": "broad",
       "callers": ["src/ui/svelte/apps/journal/ActionsPanel.svelte"],
       "why": [
-        "The Journal's run action bar, implementing the specified library component; a `null` primary or pause draws none.",
+        "The Journal's run action bar, implementing the specified library component; a `null` primary, pause or cancel draws none.",
         "ONE independent importer, `src/ui/svelte/apps/journal/ActionsPanel.svelte`, is below the two-importer membership bar."
       ]
     },

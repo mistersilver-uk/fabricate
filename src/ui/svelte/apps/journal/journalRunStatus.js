@@ -1,3 +1,5 @@
+import { supplyIsEmpty } from '../../../presenters/iterative/iterativeSupply.js';
+
 // Shared, pure tone+icon+label vocabulary for the player-facing Journal run
 // status presentation. The frozen map supplies the active/detail chips and
 // the Finished list's labeled outcome glyph, which explicitly requests unknown,
@@ -139,6 +141,26 @@ const STEP_DONE_ATTENTION = Object.freeze({
   icon: 'fa-check',
   labelKey: 'FABRICATE.App.Journal.Status.stepDone',
 });
+// A step whose goal is met and whose Post-goal Rest is pending. Its `data.label` is the
+// rest's own name as authored, which both keys interpolate: "{label}", then "{label} is over" once
+// world time reaches it.
+const RESTING_ATTENTION = Object.freeze({
+  kind: 'resting',
+  tone: 'info',
+  icon: 'fa-hourglass-half',
+  labelKey: 'FABRICATE.App.Journal.Status.restLabel',
+});
+const REST_OVER_ATTENTION = Object.freeze({
+  ...RESTING_ATTENTION,
+  labelKey: 'FABRICATE.App.Journal.Status.restOver',
+});
+// A worked step whose limited supply holds no session to spend.
+const NO_SESSIONS_ATTENTION = Object.freeze({
+  kind: 'noSessions',
+  tone: 'warning',
+  icon: 'fa-hourglass-half',
+  labelKey: 'FABRICATE.App.Journal.Status.noSessions',
+});
 const MATERIALS_ATTENTION = Object.freeze({
   kind: 'materials',
   tone: 'warning',
@@ -170,18 +192,28 @@ const ACQUISITION_ATTENTION = Object.freeze({
 });
 
 /**
- * What this run needs from the player, or `null` when it needs nothing from them.
+ * What this run needs from the player, or `null` when it needs nothing from them. A resting step
+ * ranks under the reward and choice members, as does a worked step with no session left, and both
+ * above the start member; `now` is the world time they are read at.
  *
  * @param {object|null} run A `RunModel`.
- * @returns {(RunStatusPresentation & {kind: string})|null}
+ * @param {number} [now] The journal's world time.
+ * @returns {(RunStatusPresentation & {kind: string, data?: {label: string}})|null} `data` is the
+ *   authored rest name a resting member's `labelKey` interpolates.
  */
-export function runAttentionPresentation(run) {
+export function runAttentionPresentation(run, now) {
   if (run?.awardChoicePending === true) {
     return PICKS_ELSEWHERE.has(run.awardChoiceBlocker)
       ? REWARD_ELSEWHERE_ATTENTION
       : REWARD_ATTENTION;
   }
   if (run?.awaitingChoice === true) return CHOICE_ATTENTION;
+  const rest = run?.iterative?.rest;
+  if (rest) {
+    const over = Number.isFinite(now) && now >= rest.readyAt;
+    return { ...(over ? REST_OVER_ATTENTION : RESTING_ATTENTION), data: { label: rest.label } };
+  }
+  if (supplyIsEmpty(run, now)) return NO_SESSIONS_ATTENTION;
   // Ranked under the two BLOCKED states: a stage that can be begun is asked for only once
   // nothing else is owed, which `beginStep` already answers — it is the projection's own
   // "`beginVersionedStage` would commit this" predicate, so the chip cannot invite a click the

@@ -59,6 +59,9 @@ describe('the interpolated lines', () => {
       { entryId: 'warm' },
       `The dice for one of this action’s effects couldn’t be rolled. Choose the action again. ${UNSPENT}`,
     ],
+    // Issue 3081: a take refused for want of a session, each with the shipped unspent clause.
+    ['session-supply-empty', {}, `No sessions left to spend. ${UNSPENT}`],
+    ['session-supply-unavailable', {}, `Sessions can’t be counted for this system. ${UNSPENT}`],
   ];
   for (const [reason, detail, expected] of table) {
     test(`${reason} ${JSON.stringify(detail)}`, () => {

@@ -110,8 +110,15 @@ export const NOTICE_RANK = Object.freeze([
 
 const UNSUPPORTED_BLOCKERS = new Set(['unsupportedLifecycle', 'version-unsupported']);
 
-/** An iterative descriptor as a notice: polite, with its glyph, ledger, yields and two hooks. */
+/** The `data-iterative-verdict` a verdict notice carries: its reason, a step end as its outcome. */
+const VERDICT_HOOKS = Object.freeze({ success: 'succeeded', failure: 'failed' });
+
+/** An iterative descriptor as a notice: polite, with its glyph, ledger, yields and its hooks. */
 function iterativeState(descriptor, pausedHook) {
+  const verdict =
+    descriptor.kind === 'verdict'
+      ? { 'data-iterative-verdict': VERDICT_HOOKS[descriptor.reason] ?? descriptor.reason }
+      : {};
   return {
     tone: descriptor.tone,
     blocking: false,
@@ -120,6 +127,7 @@ function iterativeState(descriptor, pausedHook) {
     hooks: {
       'data-iterative-notice': descriptor.kind,
       'data-iterative-reason': descriptor.reason,
+      ...verdict,
       ...pausedHook,
     },
     evidence: false,
@@ -135,8 +143,8 @@ function iterativeState(descriptor, pausedHook) {
  *
  * @param {object|null} run The RunModel.
  * @param {(key: string, data?: object) => string} localize
- * @param {object|null} [iterativeNotice] The workpiece's own notice (`iterativeAttempt` store), which
- *   outranks the shipped reward, choice and paused notices and nothing above them.
+ * @param {object|null} [iterativeNotice] The workpiece's own notice (`iterativeAttempt` store) or a
+ *   resting step's verdict, which outranks the shipped reward, choice and paused notices and nothing above them.
  * @returns {{tone: string, blocking: boolean, title: string, detail: string,
  *   hooks: Record<string, string>, evidence: boolean, claim: object|null, icon?: string,
  *   ledger?: object|null, yields?: object[]}|null} `hooks` is the notice's own `data-*` hook

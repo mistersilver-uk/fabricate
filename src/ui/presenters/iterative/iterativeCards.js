@@ -201,6 +201,7 @@ function materialsNote(materials, context) {
 /** The card's note code, its words and their ink, the first of the card's rules that applies. */
 function noteOf({ action, preflight, hazards, materials, context }) {
   const { localize } = context;
+  if (context.rest) return { note: 'resting', text: null, tone: 'muted' };
   if (context.ended) return { note: 'ended', text: localize(K.ended), tone: 'muted' };
   if (context.waiting) return { note: 'waiting', text: null, tone: 'muted' };
   if (preflight.reason === 'step-ended') {
@@ -271,6 +272,10 @@ function cardOf(action, context) {
     busyNote: busyNote(action, context),
     free: action.usesSession === false,
     ...(note.note === 'waiting' && { availableAt: context.availableAt }),
+    ...(note.note === 'resting' && {
+      availableAt: context.rest.readyAt,
+      restLabel: context.rest.label,
+    }),
     costs: chips,
     hazards: hazards.map(({ rule, ...chip }) => chip),
     materials: materials.named,
@@ -287,9 +292,10 @@ function cardOf(action, context) {
 
 /**
  * The cards of the described step. `context` holds its `state`, `library`, `rollData`, the
- * viewer's `labels`, `takeAction`, and whether the step has `ended` or is `waiting` until
- * `availableAt`. `materials`, when given, judges the action's materials: its `judge`, the viewer's
- * `names`, the crafting `actor`'s name and whether the run is `redacted`.
+ * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
+ * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
+ * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether
+ * the run is `redacted`.
  */
 export function cardViews(context) {
   if (!context.state) return [];

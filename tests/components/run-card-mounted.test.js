@@ -8,8 +8,12 @@ import { runAttentionPresentation } from '../../src/ui/svelte/apps/journal/journ
 import { chipToneOf } from '../helpers/chipTone.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import {
+  WORKPIECE_ACTOR,
   WORKPIECE_NOW,
+  WORKPIECE_PLAYER,
   installWorkpieceEnv,
+  workpieceActor,
+  workpieceContent,
   workpieceListing,
   workpieceLocalize,
   workpieceModel,
@@ -17,6 +21,7 @@ import {
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun } from '../helpers/journal-fixtures.js';
 import { NON_PHRASING_CONTENT } from '../helpers/listRowContract.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   SEARCHABLE_POPOVER_COMPILED_MODULES,
@@ -24,8 +29,12 @@ import {
   STATUS_TONE_RAW_MODULES,
   createMountedComponentHarness
 } from '../helpers/svelte-component-harness.js';
+import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
+import { seedIterativeWorkpieces } from '../view-lab/world/labIterativeRuns.js';
+import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const RUN_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/runCardBaseline.json');
 
 /** A name from content, as accname computes one: hidden nodes skipped, an `aria-label` taken whole. */
 function nameFromContent(node) {
@@ -47,6 +56,22 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/formatDuration.js',
     'src/systems/foundryCalendar.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
+    // Issue 3081: the Resting meta words its time, and the badge reads the supply.
+    'src/ui/svelte/util/worldTimeLabel.js',
+    'src/ui/presenters/iterative/iterativeSupply.js',
+    'src/systems/iterative/sessionSupply.js',
+    'src/config/flags.js',
+    'src/systems/normalize/checkEvaluation.js',
+    'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/everySessionEffects.js',
+    'src/systems/normalize/iterativeAdjustments.js',
+    'src/systems/normalize/iterativeCheck.js',
+    'src/systems/normalize/iterativeCircumstances.js',
+    'src/systems/normalize/iterativeStartRules.js',
+    'src/systems/normalize/workpieceStatuses.js',
+    'src/systems/normalize/iterativeLibrary.js',
+    'src/systems/normalize/iterativeSessionSupply.js',
+    'src/utils/scalars.js',
     // Issue 1506: the run's status is a `<Chip>` now.
     ...STATUS_TONE_RAW_MODULES
   ],
@@ -448,6 +473,61 @@ describe('RunCard for an iterative workpiece', () => {
     );
   });
 
+  const restingRun = () => {
+    const { content } = workpieceContent('resting');
+    const { craftingRuns } = seedIterativeWorkpieces(
+      { actorUuid: WORKPIECE_ACTOR.uuid, userId: WORKPIECE_PLAYER.id, systems: content.systems, recipes: content.recipes },
+      'iterative-resting'
+    );
+    return workpieceListing({ active: Object.values(craftingRuns.active), iterative: 'resting' }).activeRuns[0];
+  };
+
+  it('badges a resting workpiece with its rest as authored, and reads when it is ready', async () => {
+    const run = restingRun();
+    const services = { getWorldTimeComponents: () => ({ day: 4, hour: 9, minute: 30 }) };
+    const target = await harness.mount({ run, now: 0, services });
+    const badge = target.querySelector('[data-run-attention="resting"]');
+    assert.match(badge.textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    assert.equal(badge.getAttribute('data-run-attention'), 'resting');
+    assert.equal(chipToneOf(badge), 'info');
+    assert.match(
+      target.querySelector('.journal-run-card-step').textContent,
+      /StepLabel\.Ready:\{"index":1,"count":2,"when":".*DayWithClock.*day.*5.*09:30/
+    );
+  });
+
+  it('says the rest is over once world time reaches it', async () => {
+    const run = restingRun();
+    const target = await harness.mount({ run, now: run.iterative.rest.readyAt });
+    assert.match(
+      target.querySelector('[data-run-attention="resting"]').textContent,
+      /Status\.restOver:.*"label":"Tempering"/
+    );
+  });
+
+  it('keeps the shipped step line when no calendar can name the ready moment', async () => {
+    const run = restingRun();
+    const services = { getWorldTimeComponents: () => null };
+    const target = await harness.mount({ run, now: 0, services });
+    const line = target.querySelector('.journal-run-card-step').textContent;
+    assert.doesNotMatch(line, /StepLabel\.Ready/);
+    assert.ok(line.includes(run.stepLabel), `the line reads ${run.stepLabel}, got ${line}`);
+    assert.ok(!line.includes('"when":""'), 'no empty time is interpolated');
+  });
+
+  it('badges a worked workpiece with no session left, and none on a tick that accrues one', async () => {
+    const actor = workpieceActor();
+    seedSupplyEntries([actor], 'supplyUncapped');
+    seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { 'lab-ironworks': { available: 0, accruedThrough: WORKPIECE_NOW } });
+    actor.getFlag = makeGetFlag(actor);
+    const run = workpieceModel('iterative-cards', { iterative: 'supplyUncapped', actor });
+    const target = await harness.mount({ run, now: WORKPIECE_NOW });
+    assert.equal(chipToneOf(target.querySelector('[data-run-attention="noSessions"]')), 'warning');
+    harness.remount();
+    const later = await harness.mount({ run, now: WORKPIECE_NOW + 8 * 3600 });
+    assert.ok(!later.querySelector('[data-run-attention]'), 'a tick accrued one, so nothing is owed');
+  });
+
   it('reads Step done beside In progress at a step boundary', async () => {
     const run = byId('iw-run-boundary');
     assert.ok(run.iterative.boundary, 'the fixture is at a boundary');
@@ -530,5 +610,26 @@ describe('RunCard for an iterative workpiece', () => {
       }),
       null
     );
+  });
+
+  // The rows of a run that is not iterative are drawn as they were before the Iterative Attempt
+  // work gave the card a services prop, a rest line and an attention `data`.
+  it('draws every non-iterative card state as it drew before the rest line', async () => {
+    const states = {
+      waiting: { run: makeCraftingRun(), now: 0 },
+      selected: { run: makeCraftingRun(), now: 0, selected: true },
+      ready: { run: makeCraftingRun({ derivedStatus: 'inProgress' }), now: 5000 },
+      paused: {
+        run: makeCraftingRun({ derivedStatus: 'paused', pauseState: { pausedAt: 500, remainingSeconds: 500 } }),
+        now: 5000
+      },
+      choice: { run: { ...makeCraftingRun(), awaitingChoice: true }, now: 0 }
+    };
+    const found = {};
+    for (const [state, props] of Object.entries(states)) {
+      found[state] = normalizedMarkup(await harness.mount(props));
+      harness.remount();
+    }
+    assertMatchesBaseline(RUN_CARD_BASELINE, found);
   });
 });

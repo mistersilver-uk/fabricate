@@ -84,6 +84,13 @@ const MATRIX_STATES = Object.freeze([
   'narrow',
   // Issue 3070: a material refused under the claim.
   'refusal-material-short',
+  // Issue 3081: a take refused for want of a session, and a step resting after its goal.
+  'refusal-session-supply-empty',
+  'refusal-session-supply-unavailable',
+  'resting',
+  'rest-due',
+  'rested',
+  'rest-ahead',
 ]);
 
 const USER = 'user-lab-player';

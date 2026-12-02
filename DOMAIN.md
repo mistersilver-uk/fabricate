@@ -826,12 +826,14 @@ A system-defined counter change applied after each Crafting Session that does no
 #### Session Supply
 
 The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, GM grants or both, as the system's live policy sets.
+A player sees it as a pool chip per system in the journal, and an empty pool reads "No sessions" and disables every action except a free one.
 
 [Notes](docs/domain/terms.md#session-supply)
 
 #### Post-goal Rest
 
 A step's game-time wait between meeting its success goal and the award of its result group; its Tools are used at the goal, and sessions cannot shorten it.
+A player sees a resting verdict, badge and card named as the GM authored them, and cannot cancel the workpiece until the rest has passed.
 
 [Notes](docs/domain/terms.md#post-goal-rest)
 

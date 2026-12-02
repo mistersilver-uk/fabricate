@@ -1,6 +1,7 @@
 <!-- Run actions use caller-owned eligibility and a deliberate two-step cancellation. `primary: null`
-     draws no primary, and `pause: null` draws neither pause nor resume whatever the run's pause
-     state, keeping `begin` and `completion`; `tests/components/run-primitives-mounted.test.js`. -->
+     draws no primary, `pause: null` draws neither pause nor resume whatever the run's pause state,
+     keeping `begin` and `completion`, and `cancel: null` draws neither the cancel nor its armed
+     decision; `tests/components/run-primitives-mounted.test.js`. -->
 <script>
   import SegmentedControl from './SegmentedControl.svelte';
   import IconButton from './IconButton.svelte';
@@ -32,6 +33,10 @@
     armedRunId = nextRunId;
   });
 
+  const decided = $derived(armed && cancel !== null);
+  $effect(() => {
+    if (cancel === null) armed = false;
+  });
   const paused = $derived(pause !== null && (run?.paused === true || Boolean(run?.pauseState)));
   const busy = $derived(primary?.busy === true || run?.busy === true);
   const primaryEnabled = $derived(primary?.enabled === true);
@@ -51,7 +56,7 @@
   // the confirmation is up, and a keydown listener on a non-interactive div is an a11y defect.
   let keepControl = $state(null);
   $effect(() => {
-    if (armed) keepControl?.focus?.();
+    if (decided) keepControl?.focus?.();
   });
   function disarmOnEscape(event) {
     if (event.key !== 'Escape') return;
@@ -61,48 +66,50 @@
 </script>
 
 <div class="fab-run-action-bar" data-run-action-bar aria-busy={busy || undefined}>
-  {#if armed}
+  {#if decided}
     <div
       class="fab-run-cancel-decision"
       data-run-cancel-decision
       role="group"
-      aria-label={cancel.confirmLabel}
+      aria-label={cancel?.confirmLabel}
     >
       <Button
-        icon={cancel.icon || 'fas fa-ban'}
+        icon={cancel?.icon || 'fas fa-ban'}
         role="danger"
         class="fab-run-action-control"
         data-run-action="cancel-confirm"
         onkeydown={disarmOnEscape}
         onclick={confirmCancel}
       >
-        {cancel.confirmLabel}
+        {cancel?.confirmLabel}
       </Button>
       <Button
         class="fab-run-action-control"
         data-run-action="cancel-keep"
         bind:element={keepControl}
         onkeydown={disarmOnEscape}
-        onclick={() => (armed = false)}>{cancel.keepLabel}</Button
+        onclick={() => (armed = false)}>{cancel?.keepLabel}</Button
       >
     </div>
     <!-- Same shape as the begin side: the prompt is a SIBLING of the decision, rendered after
          it. Inside the decision the sentence wrapped ABOVE the two buttons and left them
          left-aligned under it, which the maintainer rejected on both sides of the bar
          (issue 1648, M16 then M26). -->
-    {#if cancel.prompt}
+    {#if cancel?.prompt}
       <p class="fab-run-cancel-prompt" data-run-cancel-prompt>{cancel.prompt}</p>
     {/if}
   {:else}
-    <IconButton
-      class="fab-run-action-control fab-run-action-cancel"
-      ariaLabel={cancel.ariaLabel || runLabel}
-      icon={cancel.icon || 'fas fa-ban'}
-      disabled={busy || cancel.disabled === true}
-      data-run-action="cancel-arm"
-      tooltip={cancel.title || undefined}
-      onclick={() => (armed = true)}
-    />
+    {#if cancel !== null}
+      <IconButton
+        class="fab-run-action-control fab-run-action-cancel"
+        ariaLabel={cancel?.ariaLabel || runLabel}
+        icon={cancel?.icon || 'fas fa-ban'}
+        disabled={busy || cancel?.disabled === true}
+        data-run-action="cancel-arm"
+        tooltip={cancel?.title || undefined}
+        onclick={() => (armed = true)}
+      />
+    {/if}
 
     {#if paused}
       <Button

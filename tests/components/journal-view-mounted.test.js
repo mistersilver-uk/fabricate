@@ -7,8 +7,18 @@ import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installWorkpieceEnv, workpieceListing, workpieceRuns } from '../helpers/iterativeJournalListing.js';
+import {
+  WORKPIECE_ACTOR,
+  WORKPIECE_NOW,
+  WORKPIECE_PLAYER,
+  installWorkpieceEnv,
+  workpieceActor,
+  workpieceContent,
+  workpieceListing,
+  workpieceRuns,
+} from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
@@ -23,8 +33,12 @@ import {
   WORKPIECE_VIEW_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
+import { seedIterativeWorkpieces } from '../view-lab/world/labIterativeRuns.js';
+import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ACTIVE_LIST_BASELINE = resolve(import.meta.dirname, '../fixtures/activeRunsListBaseline.json');
 const english = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
@@ -465,6 +479,25 @@ describe('JournalView mounted behavior', () => {
     const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent.trim();
     assert.equal(when('iw-run-failed'), '2 sessions');
     assert.equal(when('iw-run-made'), '1 session');
+  });
+
+  it('draws the Active list of runs that are not iterative as it drew before the pool chip', async () => {
+    const runs = [makeCraftingRun(), makeGatheringRun()];
+    const states = {
+      populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
+      selected: { activePageItems: runs, activeRuns: runs, activeCount: 2, selectedRunKey: runs[0].key },
+      paged: { activePageItems: runs, activeRuns: runs, activeCount: 9 },
+      empty: {},
+      filtered: { search: 'nothing', kindFilter: ['salvage'] }
+    };
+    const found = {};
+    for (const [state, overrides] of Object.entries(states)) {
+      const { store } = makeJournal(overrides);
+      const target = await harness.mount({ services: makeServices(store) });
+      found[state] = normalizedMarkup(target.querySelector('[data-journal-list="active"]'));
+      harness.remount();
+    }
+    assertMatchesBaseline(ACTIVE_LIST_BASELINE, found);
   });
 
   it('gives each list its own page-size radio group, checked at the list\'s current size', async () => {
@@ -1587,5 +1620,166 @@ describe('JournalView mounted behavior', () => {
       assert.equal(target.querySelectorAll('[data-run-id], [data-history-run-id]').length, 0);
       assert.equal(target.querySelectorAll('.journal-run-list, .journal-history-list').length, 0);
     });
+  });
+});
+
+describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)', () => {
+  before(async () => {
+    await harness.setup();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const HOUR = 3600;
+  const SUPPLY = 'FABRICATE.App.Journal.Iterative.Supply.';
+
+  /** The Active list of a lab `scenario` over an `iterative` state, the character holding `entry`. */
+  function listedRuns(scenario, iterative, { entry = null } = {}) {
+    installWorkpieceEnv();
+    const actor = workpieceActor();
+    seedSupplyEntries([actor], iterative);
+    if (entry) seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { 'lab-ironworks': entry });
+    actor.getFlag = makeGetFlag(actor);
+    const { content } = workpieceContent(iterative);
+    const containers = seedIterativeWorkpieces(
+      { actorUuid: WORKPIECE_ACTOR.uuid, userId: WORKPIECE_PLAYER.id, systems: content.systems, recipes: content.recipes },
+      scenario
+    );
+    return workpieceListing({ active: Object.values(containers.craftingRuns.active), iterative, actor }).activeRuns;
+  }
+
+  /** Mounts the journal over `runs` read at world time `now`; `at(now)` ticks it. */
+  async function mountRuns(runs, now = WORKPIECE_NOW) {
+    const build = (worldTime) =>
+      makeServices(
+        makeJournal({
+          worldTime,
+          listing: { selectedActorId: 'Actor.actor-1', activeRuns: runs },
+          activePageItems: runs, activeRuns: runs, activeCount: runs.length,
+        }).store
+      );
+    const target = await harness.mount({ services: build(now) });
+    await settle();
+    return { target, at: async (worldTime) => { await harness.setProps({ services: build(worldTime) }); await settle(); } };
+  }
+  const chips = (target) => [...target.querySelectorAll('[data-iterative-supply]')];
+  const rowOf = (target, id) => target.querySelector(`[data-run-id="${id}"]`);
+
+  const STATES = {
+    supply: { tone: 'accent', sub: 'next', bank: '5', title: 'TitleMany:{"n":3}' },
+    supplyUncapped: { tone: 'accent', sub: 'next', bank: null, title: 'TitleMany:{"n":3}' },
+    supplyEmpty: { tone: 'warning', sub: 'granted', bank: null, title: 'TitleNone' },
+    supplyFull: { tone: 'accent', sub: 'full', bank: '5', title: 'TitleMany:{"n":5}' },
+    supplyUnlimited: { tone: 'neutral', sub: 'unlimited', bank: null, title: 'TitleUnlimited' },
+    supplyInvalid: { tone: 'warning', sub: 'unreadable', bank: null, title: 'TitleUnreadable' },
+  };
+  for (const [state, expected] of Object.entries(STATES)) {
+    it(`draws the pool chip of ${state} above the run list`, async () => {
+      const { target } = await mountRuns(listedRuns('iterative-list', state));
+      const [chip, ...rest] = chips(target);
+      assert.equal(rest.length, 0, 'one chip for the one system');
+      assert.ok(!chip.hasAttribute('role'), 'the wrapper is no live region');
+      const status = chip.querySelector('[role="status"]');
+      assert.ok(status.textContent.includes(expected.title.split(':', 1)[0]), 'the title is the status');
+      assert.ok(!status.contains(chip.querySelector('.journal-supply-sub')), 'the changing sub-line is not announced');
+      assert.equal(chip.dataset.iterativeSupply, 'lab-ironworks');
+      assert.deepEqual(
+        [chip.dataset.iterativeSupplyTone, chip.dataset.iterativeSupplySub, chip.getAttribute('data-iterative-supply-bank')],
+        [expected.tone, expected.sub, expected.bank]
+      );
+      assert.ok(!chip.hasAttribute('data-iterative-supply-named'));
+      assert.ok(chip.textContent.includes(`${SUPPLY}${expected.title}`), chip.textContent);
+      const list = target.querySelector('.journal-run-list');
+      assert.ok(chip.compareDocumentPosition(list) & 4, 'the chip precedes the run list');
+    });
+  }
+
+  it('names each chip when two systems show, each with its own policy', async () => {
+    const { target } = await mountRuns(listedRuns('iterative-list', 'supplyTwoSystems'));
+    const shown = chips(target);
+    assert.deepEqual(shown.map((chip) => chip.dataset.iterativeSupply), ['lab-ironworks', 'lab-glassworks']);
+    assert.ok(shown.every((chip) => chip.hasAttribute('data-iterative-supply-named')));
+    assert.ok(shown[0].textContent.includes('Supply.Named:{"system":"Ironworks"'));
+  });
+
+  it('recomputes the chip at a world-time tick with no actor write', async () => {
+    const runs = listedRuns('iterative-list', 'supply');
+    const written = JSON.stringify(runs);
+    const { target, at } = await mountRuns(runs, WORKPIECE_NOW);
+    assert.ok(chips(target)[0].textContent.includes('TitleMany:{"n":3}'));
+    await at(WORKPIECE_NOW + 6 * HOUR);
+    assert.ok(chips(target)[0].textContent.includes('TitleMany:{"n":4}'));
+    assert.equal(JSON.stringify(runs), written, 'nothing was written');
+  });
+
+  it('draws no chip for a character with no iterative run', async () => {
+    const run = makeGatheringRun();
+    const { store } = makeJournal({
+      listing: { selectedActorId: 'Actor.actor-1', activeRuns: [run] },
+      activePageItems: [run], activeRuns: [run], activeCount: 1,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    assert.equal(chips(target).length, 0);
+  });
+
+  it('reads the chip from the whole active list, not the page', async () => {
+    const runs = listedRuns('iterative-list', 'supply');
+    const { store } = makeJournal({
+      listing: { selectedActorId: 'Actor.actor-1', activeRuns: runs },
+      activePageItems: [makeGatheringRun()], activeRuns: [makeGatheringRun()], activeCount: runs.length,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    assert.equal(chips(target).length, 1, 'the page holds no iterative run, the list does');
+  });
+
+  it('badges a worked run with no session left, and not on an unlimited system', async () => {
+    const empty = await mountRuns(listedRuns('iterative-cards', 'supplyEmpty'));
+    assert.equal(rowOf(empty.target, 'iw-run-longsword').querySelector('[data-run-attention]').dataset.runAttention, 'noSessions');
+    harness.remount();
+    const unlimited = await mountRuns(listedRuns('iterative-cards', 'supplyUnlimited'));
+    assert.ok(!rowOf(unlimited.target, 'iw-run-longsword').querySelector('[data-run-attention]'));
+  });
+
+  it('badges a resting run with its rest as authored, "is over" once due, and its Ready meta', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    const { target, at } = await mountRuns(runs, WORKPIECE_NOW);
+    const badge = () => rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
+    assert.match(badge().textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    assert.match(rowOf(target, 'iw-run-temper').textContent, /StepLabel\.Ready:\{"index":1,"count":2/);
+    await at(WORKPIECE_NOW + 18 * HOUR);
+    assert.match(badge().textContent, /Status\.restOver:.*"label":"Tempering"/);
+  });
+
+  it('draws a resting badge exactly as authored, never lowercased', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    runs[0].iterative.rest = { ...runs[0].iterative.rest, label: 'Slow TEMPERING' };
+    const { target } = await mountRuns(runs);
+    const badge = rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
+    assert.match(badge.textContent, /"label":"Slow TEMPERING"/);
+    assert.doesNotMatch(badge.textContent, /slow tempering/);
+  });
+
+  it('keeps the chip when the filter leaves the list empty, as it states the supply and not the filter', async () => {
+    const runs = listedRuns('iterative-list', 'supply');
+    const { store } = makeJournal({
+      listing: { selectedActorId: 'Actor.actor-1', activeRuns: runs },
+      search: 'no run is named this',
+      activePageItems: [], activeCount: 0,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const list = target.querySelector('[data-journal-list="active"]');
+    assert.ok(list.querySelector('[data-journal-empty]'), 'the filtered list is empty');
+    assert.equal(chips(list).length, 1, 'the pool chip still shows');
+    assert.ok(chips(list)[0].compareDocumentPosition(list.querySelector('[data-journal-empty]')) & 4, 'it leads the empty state');
+  });
+
+  it('ranks the badges under an award or a choice and above the start', async () => {
+    const runs = listedRuns('iterative-resting', 'resting');
+    runs[0].awaitingChoice = true;
+    const { target } = await mountRuns(runs);
+    assert.equal(rowOf(target, 'iw-run-temper').querySelector('[data-run-attention]').dataset.runAttention, 'choice');
   });
 });

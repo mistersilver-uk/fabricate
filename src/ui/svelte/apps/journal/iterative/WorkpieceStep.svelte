@@ -5,11 +5,17 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
+  import Notice from '../../../components/Notice.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
   import ActionCard from './ActionCard.svelte';
   import CounterSection from './CounterSection.svelte';
   import { routeLadderTiers } from '../../../../presenters/iterative/iterativeRoutes.js';
   import { journalYield } from './workpieceStepCard.js';
+  import {
+    supplyCaption,
+    supplyViewOf,
+    withSupply,
+  } from '../../../../presenters/iterative/iterativeSupply.js';
 
   const K = Object.freeze({
     saved: 'FABRICATE.App.Journal.Iterative.Workpiece.Saved',
@@ -23,11 +29,15 @@
     none: 'FABRICATE.App.Journal.Yields.None',
   });
 
-  /** `saving` while this run's press saves; the card callbacks belong to the view. */
+  /**
+   * `saving` while this run's press saves; the card callbacks belong to the view. `now` is the
+   * journal's world time, which the supply and a resting card are read at.
+   */
   let {
     iterative,
     saving = false,
     services = null,
+    now = NaN,
     cardState,
     materialsOf = () => [],
     onPress,
@@ -39,13 +49,19 @@
       .filter(Boolean)
       .join(' ')
   );
+  const supply = $derived(supplyViewOf(iterative.supply, now));
+  const cards = $derived((iterative.cards ?? []).map((card) => withSupply(card, supply, localize)));
+  // A resting or ended step has no next session to spend, so it names no supply.
+  const supplied = $derived(
+    iterative.nextSession != null && !iterative.rest ? supplyCaption(supply, localize) : null
+  );
   const tiers = $derived(
     routeLadderTiers(iterative.routes, (item) => journalYield(item, localize))
   );
 </script>
 
 <div class="workpiece-step">
-  <CounterSection counters={iterative.counters ?? []} {caption}>
+  <CounterSection counters={iterative.counters ?? []} {caption} hint={iterative.restHint ?? ''}>
     {#if !iterative.redacted && tiers.length > 0}
       <OutcomeLadder
         {tiers}
@@ -61,14 +77,26 @@
   <section class="workpiece-step-section">
     <div class="workpiece-step-heading">
       <Kicker as="span">{localize(K.actions)}</Kicker>
-      <span class="workpiece-step-caption">{localize(K.actionsCaption)}</span>
+      {#if supplied?.kind === 'limited'}
+        <span class="workpiece-step-caption" data-iterative-actions-caption="limited"
+          >{supplied.text}</span
+        >
+      {:else if !supplied}
+        <span class="workpiece-step-caption">{localize(K.actionsCaption)}</span>
+      {/if}
     </div>
+    {#if supplied?.kind === 'empty'}
+      <div data-iterative-actions-caption="empty">
+        <Notice tone="warning" title={supplied.text} icon="fas fa-hourglass-half" />
+      </div>
+    {/if}
     <div class="workpiece-cards">
-      {#each iterative.cards ?? [] as card (card.actionId)}
+      {#each cards as card (card.actionId)}
         <ActionCard
           {card}
           state={cardState(card)}
           {services}
+          {now}
           {onPress}
           materials={materialsOf(card)}
           {onChooseMaterial}

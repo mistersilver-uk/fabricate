@@ -9,26 +9,32 @@ import { iterativeFocusTarget } from '../../src/ui/presenters/iterative/iterativ
 import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   busyNotice,
+  refusalNotice,
   resultNotice,
   resumeNotice,
   verdictNotice,
 } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
   WORKPIECE_GM,
+  WORKPIECE_NOW,
   installWorkpieceEnv,
   workpieceActor,
   workpieceLocalize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
   RUN_DETAIL_RAW_MODULES,
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
+import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
 import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
+import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ACTION_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/actionCardBaseline.json');
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -72,6 +78,7 @@ function journalFor(
   };
 }
 
+const CALENDAR_DAY = { day: 4, hour: 9, minute: 30 };
 const services = (extra = {}) => ({ getWorldTimeComponents: () => null, ...extra });
 const mount = (run, journal = journalFor(run), extra = {}) =>
   harness.mount({ run, journal, services: services(extra) });
@@ -861,6 +868,31 @@ describe('The action card’s Preview materials (issue 3070)', () => {
   afterEach(() => cardHarness.remount());
   after(() => cardHarness.teardown());
 
+  it('draws every card of a piece with no supply or rest as it drew before them', async () => {
+    const cards = workpieceModel('iterative-cards').iterative.cards;
+    const hammer = cards.find((entry) => entry.actionId === 'hammer');
+    const stoke = cards.find((entry) => entry.actionId === 'stoke');
+    const states = {
+      ready: { card: hammer, state: 'ready' },
+      busy: { card: hammer, state: 'busy' },
+      disabled: { card: stoke, state: 'disabled' },
+      materials: {
+        card: stoke,
+        state: 'ready',
+        materials: [{ id: 'fuel', label: 'Uses Coal ×1', options: null }],
+      },
+      ...Object.fromEntries(
+        cards.map((entry) => [`all-${entry.actionId}`, { card: entry, state: 'ready' }])
+      ),
+    };
+    const found = {};
+    for (const [name, props] of Object.entries(states)) {
+      found[name] = normalizedMarkup(await cardHarness.mount(props));
+      cardHarness.remount();
+    }
+    assertMatchesBaseline(ACTION_CARD_BASELINE, found);
+  });
+
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
     const stoke = workpieceModel('iterative-cards').iterative.cards.find(
       (entry) => entry.actionId === 'stoke'
@@ -875,5 +907,289 @@ describe('The action card’s Preview materials (issue 3070)', () => {
     assert.ok(!query(root, '[data-iterative-material]'), 'it is no material chip');
     assert.ok(!query(root, '[data-iterative-material-choice]'), 'it is no choice');
     assert.ok(!query(root, '.is-aside-controls'), 'no picker, no lift');
+  });
+});
+
+/** The mount of `run` read at world time `now`, which `RunDetail` hands the view. */
+const mountAt = (run, now, journal = journalFor(run)) =>
+  harness.mount({ run, journal, services: services(), now });
+const setNow = (now) => harness.setProps({ now });
+
+describe('The Workpiece view under a Session Supply (issue 3081)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const HOUR = 3600;
+  /** The `scenario` run over a lab supply `iterative` state, its character holding `entry`. */
+  function suppliedRun(scenario, iterative, entry = null) {
+    const actor = workpieceActor();
+    seedSupplyEntries([actor], iterative);
+    if (entry) {
+      seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { 'lab-ironworks': entry });
+    }
+    actor.getFlag = makeGetFlag(actor);
+    return workpieceModel(scenario, { iterative, actor });
+  }
+  const noteOf = (root, id) => card(root, id).getAttribute('data-iterative-card-note');
+  const stateOf = (root, id) => card(root, id).getAttribute('data-iterative-card-state');
+  const EMPTY = { available: 0, accruedThrough: WORKPIECE_NOW };
+
+  it('disables a card that spends a session at none left, and a tick that accrues one enables it with no actor write', async () => {
+    const run = suppliedRun('iterative-cards', 'supplyUncapped', EMPTY);
+    const journal = journalFor(run);
+    const root = await mountAt(run, WORKPIECE_NOW, journal);
+    assert.deepEqual([noteOf(root, 'hammer'), stateOf(root, 'hammer')], ['noSessions', 'disabled']);
+    assert.match(card(root, 'hammer').textContent, /Card\.NoSessions/);
+    assert.ok(
+      Boolean(query(card(root, 'hammer'), '.workpiece-action-note.is-warning')),
+      'the warning ink'
+    );
+    await click(query(card(root, 'hammer'), 'button'));
+    assert.deepEqual(journal.calls.takeAction, [], 'a disabled card takes nothing');
+    const before = JSON.stringify(run);
+    await setNow(WORKPIECE_NOW + 8 * HOUR);
+    assert.deepEqual([noteOf(root, 'hammer'), stateOf(root, 'hammer')], ['rolls', 'ready']);
+    assert.equal(JSON.stringify(run), before, 'the run was not written');
+    await click(query(card(root, 'hammer'), 'button'));
+    assert.deepEqual(journal.calls.takeAction, ['hammer']);
+  });
+
+  it('keeps a free action takeable with no session left', async () => {
+    const run = suppliedRun('iterative-finished', 'supplyEmpty');
+    const root = await mountAt(run, WORKPIECE_NOW);
+    assert.equal(stateOf(root, 'fitHilt'), 'ready');
+    assert.equal(stateOf(root, 'hammer'), 'disabled');
+    const journal = journalFor(run);
+    const again = await mountAt(run, WORKPIECE_NOW, journal);
+    await click(query(card(again, 'fitHilt'), 'button'));
+    assert.deepEqual(journal.calls.takeAction, ['fitHilt'], 'the free action is taken');
+  });
+
+  it('names no supply on a resting or an ended step, which has no next session to spend', async () => {
+    const emptied = suppliedRun('iterative-cards', 'supplyEmpty').iterative.supply;
+    const resting = workpieceModel('iterative-resting', { iterative: 'resting' });
+    resting.iterative.supply = emptied;
+    resting.iterative.nextSession = 3;
+    const root = await mountAt(resting, WORKPIECE_NOW);
+    assert.ok(!query(root, '[data-iterative-actions-caption]'), 'no supply caption or notice');
+    assert.match(root.textContent, /Workpiece\.ActionsCaption/, 'the shipped caption reads');
+    harness.remount();
+    const ended = suppliedRun('iterative-cards', 'supplyEmpty');
+    ended.iterative.nextSession = null;
+    const finished = await mountAt(ended, WORKPIECE_NOW);
+    assert.ok(
+      !query(finished, '[data-iterative-actions-caption]'),
+      'an ended step names no supply'
+    );
+  });
+
+  it('reads "Sessions can’t be counted" on every card of an unreadable policy', async () => {
+    const run = suppliedRun('iterative-finished', 'supplyInvalid');
+    const root = await mountAt(run, WORKPIECE_NOW);
+    assert.deepEqual(
+      [noteOf(root, 'hammer'), stateOf(root, 'hammer')],
+      ['supplyUnavailable', 'disabled']
+    );
+    assert.match(card(root, 'hammer').textContent, /Card\.SupplyUnavailable/);
+    assert.equal(stateOf(root, 'fitHilt'), 'ready', 'a free action stays takeable');
+  });
+
+  it('counts the sessions left in the caption, and warns in a notice at none', async () => {
+    const run = suppliedRun('iterative-cards', 'supply');
+    const root = await mountAt(run, WORKPIECE_NOW);
+    const caption = query(root, '[data-iterative-actions-caption="limited"]');
+    assert.match(caption.textContent, /Workpiece\.CaptionLimitedMany:\{"n":3\}/);
+    assert.ok(!query(root, '[data-iterative-actions-caption="empty"]'));
+    harness.remount();
+    const emptied = await mountAt(suppliedRun('iterative-cards', 'supplyEmpty'), WORKPIECE_NOW);
+    const hint = query(emptied, '[data-iterative-actions-caption="empty"] .fab-notice.is-warning');
+    assert.ok(Boolean(hint), 'a non-blocking warning notice');
+    assert.match(hint.textContent, /Workpiece\.CaptionEmpty/);
+    assert.notEqual(hint.getAttribute('role'), 'alert', 'non-blocking');
+    assert.ok(!query(emptied, '[data-iterative-actions-caption="limited"]'));
+  });
+
+  it('keeps the shipped caption for an unlimited supply', async () => {
+    const root = await mountAt(suppliedRun('iterative-cards', 'supplyUnlimited'), WORKPIECE_NOW);
+    assert.ok(!query(root, '[data-iterative-actions-caption]'));
+    assert.match(root.textContent, /Workpiece\.ActionsCaption/);
+  });
+
+  it('states a take refused for want of a session in the shipped refusal notice', async () => {
+    for (const reason of ['session-supply-empty', 'session-supply-unavailable']) {
+      const run = suppliedRun('iterative-cards', 'supply');
+      const hammer = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
+      const notice = refusalNotice(
+        { success: false, reason },
+        {
+          card: hammer,
+          counters: run.iterative.counterLabels,
+          localize: workpieceLocalize,
+          generic: 'x',
+        }
+      );
+      const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+      const shown = query(
+        root,
+        `[data-iterative-notice="refusal"][data-iterative-reason="${reason}"]`
+      );
+      assert.ok(Boolean(shown), reason);
+      assert.match(shown.textContent, /Nothing was spent and the session wasn’t counted\./);
+      harness.remount();
+    }
+  });
+});
+
+describe('The Workpiece view of a step resting after its goal (issue 3081)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const HOUR = 3600;
+  const restRun = (scenario, iterative) => workpieceModel(scenario, { iterative });
+  const verdict = (root) => query(root, '[data-iterative-notice="verdict"]');
+  const cancelControl = (root) => query(root, '[data-run-action="cancel-arm"]');
+
+  it('states what the step reached, the rest as authored, when it is ready and what it will give', async () => {
+    const run = restRun('iterative-resting', 'resting');
+    const root = await harness.mount({
+      run,
+      journal: journalFor(run),
+      services: services({ getWorldTimeComponents: () => CALENDAR_DAY }),
+      now: WORKPIECE_NOW,
+    });
+    const shown = verdict(root);
+    assert.equal(shown.getAttribute('data-iterative-verdict'), 'resting');
+    assert.match(
+      shown.textContent,
+      /Verdict\.Resting:\{"counter":"Shape","n":60,"label":"Tempering"\}/
+    );
+    assert.match(shown.textContent, /Quenched, then left to temper\./);
+    assert.match(
+      shown.textContent,
+      /Verdict\.RestReady:.*DayWithClock.*HourMany:\\?\{\\?"n\\?":18/
+    );
+    assert.match(shown.textContent, /Verdict\.RestNoSpeedGives:\{"set":"Tempered blank"\}/);
+    assert.ok(!query(root, '[data-time-remaining]'), 'no TimeRemainingBox');
+    assert.ok(!query(shown, '[data-list-row]'), 'no yield chips while resting');
+  });
+
+  it('words the verdict by the time left alone when no calendar can name the ready moment', async () => {
+    const shown = verdict(await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW));
+    assert.match(shown.textContent, /Verdict\.RestReadyIn.*HourMany:\\?\{\\?"n\\?":18/);
+    assert.doesNotMatch(shown.textContent, /Verdict\.RestReady:/);
+  });
+
+  it('shows a rest name exactly as authored in the verdict, tag and cards', async () => {
+    const run = restRun('iterative-resting', 'resting');
+    run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
+    run.iterative.cards = run.iterative.cards.map((entry) => ({
+      ...entry,
+      restLabel: 'Slow TEMPERING',
+    }));
+    const root = await mountAt(run, WORKPIECE_NOW);
+    assert.match(verdict(root).textContent, /"label":"Slow TEMPERING"/);
+    assert.match(query(root, '[data-iterative-step-tag="resting"]').textContent, /Slow TEMPERING/);
+    assert.match(card(root, 'hammer').textContent, /"label":"Slow TEMPERING"/);
+    assert.doesNotMatch(root.textContent, /slow tempering/);
+  });
+
+  it('tags the live step by the rest and reads when it is ready, then "is over" once due', async () => {
+    const run = restRun('iterative-resting', 'resting');
+    const root = await mountAt(run, WORKPIECE_NOW);
+    const tagged = query(root, '[data-iterative-step-tag="resting"]');
+    assert.match(tagged.textContent, /Tempering/);
+    assert.match(tagged.textContent, /Step\.RestingOne:\{"n":1,"label":"Tempering"/);
+    await setNow(WORKPIECE_NOW + 18 * HOUR);
+    assert.match(
+      query(root, '[data-iterative-step-tag="resting"]').textContent,
+      /Status\.restOver:\{"label":"Tempering"\}/
+    );
+  });
+
+  it('reads each card as "{rest} until {when}", and "is over" once due', async () => {
+    const root = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
+    for (const element of all(root, '[data-iterative-action]')) {
+      assert.equal(element.getAttribute('data-iterative-card-note'), 'resting');
+      assert.equal(element.getAttribute('data-iterative-card-state'), 'disabled');
+      assert.match(element.textContent, /Card\.Resting:\{"label":"Tempering"/);
+    }
+    await setNow(WORKPIECE_NOW + 19 * HOUR);
+    assert.match(card(root, 'hammer').textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+  });
+
+  it('offers no cancel while the rest is pending, and the cancel returns once it is due', async () => {
+    const root = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
+    assert.ok(Boolean(query(root, '[data-run-action-bar]')), 'the bar is drawn');
+    assert.ok(!cancelControl(root), 'no cancel while resting');
+    assert.ok(!query(root, '[data-run-cancel-decision]'));
+    await setNow(WORKPIECE_NOW + 18 * HOUR);
+    assert.ok(Boolean(cancelControl(root)), 'cancel returns at the ready moment');
+  });
+
+  it('says the rest is over and will be handed over, and keeps cancel, once due and unsettled', async () => {
+    const root = await mountAt(restRun('iterative-rest-due', 'restDue'), WORKPIECE_NOW);
+    const shown = verdict(root);
+    assert.equal(shown.getAttribute('data-iterative-verdict'), 'restDue');
+    assert.match(shown.textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+    assert.match(shown.textContent, /Verdict\.RestDue/);
+    assert.ok(Boolean(cancelControl(root)));
+  });
+
+  it('badges the detail header with the rest, and "is over" once the journal’s world time reaches it', async () => {
+    const run = restRun('iterative-resting', 'resting');
+    const root = await mountAt(run, WORKPIECE_NOW);
+    const badge = () => query(root, '[data-player-detail-header] [data-run-attention="resting"]');
+    assert.match(badge().textContent, /Status\.restLabel:.*"label":"Tempering"/);
+    await setNow(WORKPIECE_NOW + 18 * HOUR);
+    assert.match(badge().textContent, /Status\.restOver:.*"label":"Tempering"/);
+  });
+
+  it('draws the hint naming the rest ahead, only while the step is worked', async () => {
+    const root = await mountAt(restRun('iterative-rest-ahead', 'restAhead'), WORKPIECE_NOW);
+    const hint = query(root, '[data-iterative-hint-rest]');
+    assert.match(
+      hint.textContent,
+      /When Shape reaches 60, the piece rests 1 day \(Tempering\) before it’s ready\./
+    );
+    harness.remount();
+    const resting = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
+    assert.ok(!query(resting, '[data-iterative-hint-rest]'), 'a resting step needs no hint');
+  });
+
+  it('adds "Then rests" to a frozen step whose config rests', async () => {
+    const root = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
+    await click(query(root, '[data-stage-nav-index="1"]'));
+    const fact = query(root, '[data-iterative-step-view="future"] [data-stage-fact="rest"]');
+    assert.match(fact.textContent, /Step\.ThenRests/);
+    assert.match(fact.textContent, /Step\.RestValue:\{"label":"Cooling"/);
+  });
+
+  it('shows the shipped success verdict with its yield once the rest has settled', async () => {
+    const run = restRun('iterative-rested', 'rested');
+    const notice = verdictNotice(run.iterative.boundary.verdict);
+    const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+    const shown = query(root, '[data-iterative-verdict="succeeded"]');
+    assert.ok(Boolean(shown), 'a succeeded verdict');
+    assert.ok(Boolean(query(shown, '[data-list-row]')), 'with its yield');
+    assert.ok(!query(root, '[data-iterative-verdict="resting"]'));
+  });
+
+  it('ranks a refusal above the resting verdict', async () => {
+    const run = restRun('iterative-resting', 'resting');
+    const notice = refusalNotice(
+      { success: false, reason: 'step-ended' },
+      { card: null, counters: {}, localize: workpieceLocalize, generic: 'x' }
+    );
+    const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+    assert.ok(Boolean(query(root, '[data-iterative-notice="refusal"]')));
+    assert.ok(!query(root, '[data-iterative-verdict="resting"]'));
   });
 });

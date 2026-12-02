@@ -23,6 +23,14 @@ const K = Object.freeze({
   leavesNothing: 'FABRICATE.App.Journal.Iterative.Verdict.LeavesNothing',
   redactedNext: 'FABRICATE.App.Journal.Iterative.Verdict.RedactedNext',
   counter: 'FABRICATE.App.Journal.Iterative.Counter.Named',
+  resting: 'FABRICATE.App.Journal.Iterative.Verdict.Resting',
+  restingBare: 'FABRICATE.App.Journal.Iterative.Verdict.RestingBare',
+  restReady: 'FABRICATE.App.Journal.Iterative.Verdict.RestReady',
+  restReadyIn: 'FABRICATE.App.Journal.Iterative.Verdict.RestReadyIn',
+  restNoSpeed: 'FABRICATE.App.Journal.Iterative.Verdict.RestNoSpeed',
+  restNoSpeedGives: 'FABRICATE.App.Journal.Iterative.Verdict.RestNoSpeedGives',
+  restDue: 'FABRICATE.App.Journal.Iterative.Verdict.RestDue',
+  restOver: 'FABRICATE.App.Journal.Status.restOver',
 });
 
 const TONES = Object.freeze({
@@ -31,6 +39,10 @@ const TONES = Object.freeze({
 });
 
 const sentences = (...parts) => parts.filter(Boolean).join(' ');
+
+/** When the rest ends; just the time left when the world has no calendar to name a moment. */
+const readyText = ({ when, left, localize }) =>
+  localize(when ? K.restReady : K.restReadyIn, { when, left });
 
 /** "Shape 65, Integrity 7 and Heat 25" for the counters a verdict may name. */
 export function namedCounters(counters, localize) {
@@ -140,4 +152,38 @@ export function iterativeStepEndVerdict(iterative, { stepEnd, counters }, locali
     next: next ? { index: focus + 1, name: next.name } : null,
     localize,
   });
+}
+
+/**
+ * The verdict of a step resting after its goal, `end` `resting` or, once `due`, `restDue`: what
+ * the step reached and the rest's name as authored, then its description, when it is ready (`when`,
+ * in `left` of game time) and what it will give. `rest` is the run's pending rest, `goal` the
+ * counter the step works toward (`null` for a redacted run, which names only `step`).
+ */
+export function iterativeRestVerdict({ rest, goal, step, due, when, left, localize }) {
+  const icon = 'fas fa-hourglass-half';
+  if (due) {
+    return {
+      end: 'restDue',
+      tone: 'info',
+      icon,
+      title: localize(K.restOver, { label: rest.label }),
+      detail: localize(K.restDue),
+      yields: [],
+    };
+  }
+  const title = goal
+    ? localize(K.resting, { counter: goal.label, n: goal.value, label: rest.label })
+    : localize(K.restingBare, { step, label: rest.label });
+  const speed = rest.set
+    ? localize(K.restNoSpeedGives, { set: rest.set })
+    : localize(K.restNoSpeed);
+  return {
+    end: 'resting',
+    tone: 'info',
+    icon,
+    title,
+    detail: sentences(rest.description, readyText({ when, left, localize }), speed),
+    yields: [],
+  };
 }

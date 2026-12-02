@@ -3,15 +3,25 @@
  * from the run's accepted terms and step states, with D18's hidden counters dropped for a viewer
  * who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
  */
-import { authoredStepGroups, iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
+import {
+  authoredStepGroups,
+  iterativeStepsOf,
+  normalizeStepIterative,
+} from '../../../models/iterativeStepConfig.js';
 import { actorRollData } from '../../../systems/checkTarget.js';
 import { buildAttemptLibrary, stateFacts } from '../../../systems/iterative/attemptLibrary.js';
-import { readIterativeStepState } from '../../../systems/iterative/iterativeStepState.js';
+import {
+  pendingRestOf,
+  readIterativeStepState,
+} from '../../../systems/iterative/iterativeStepState.js';
+import { actorSupplyRead, readSupplyPolicy } from '../../../systems/iterative/sessionSupply.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
+import { durationToSeconds } from '../runJournalActions.js';
 
 import { cardViews } from './iterativeCards.js';
 import { counterViews, hiddenCounterIds, recordCounterViews } from './iterativeCounters.js';
 import { cardMaterialJudge, materialNames } from './iterativeMaterialStock.js';
+import { authoredRest, restLabel, restDuration } from './iterativeRest.js';
 import { routeViews } from './iterativeRoutes.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
@@ -36,6 +46,7 @@ const K = Object.freeze({
   labelSingleMany: 'FABRICATE.App.Journal.Iterative.StepLabel.SingleMany',
   progressNote: 'FABRICATE.App.Journal.Iterative.Progress.Note',
   progressNoteSingle: 'FABRICATE.App.Journal.Iterative.Progress.NoteSingle',
+  restHint: 'FABRICATE.App.Journal.Iterative.Workpiece.RestHint',
   counter: 'FABRICATE.App.Journal.Iterative.Counter.Named',
 });
 
@@ -179,6 +190,7 @@ function stageOf(index, ctx) {
     endedWith: state?.terminal ? namedCounters(namedRows(state, labels), localize) : '',
     carriedWith: namedCounters(carried, localize),
     carriedIds: carried.map((row) => row.counterId),
+    rest: !redacted && live ? authoredRest(step, localize) : null,
   };
 }
 
@@ -266,6 +278,63 @@ function materialReading(ctx) {
   return { judge, names: ctx.names, actor: ctx.actor?.name ?? '', redacted: ctx.redacted };
 }
 
+/** `{ systemId, systemName, policy, entry, derived }`: the actor's supply for the run's system. */
+function supplyOf({ run, actor, system }) {
+  const systemId = run.craftingSystemId;
+  const { raw, derived } = actor
+    ? actorSupplyRead(actor, systemId)
+    : { raw: undefined, derived: null };
+  return {
+    systemId,
+    systemName: system?.name ?? systemId,
+    policy: readSupplyPolicy(system?.iterative, durationToSeconds),
+    entry: raw,
+    derived,
+  };
+}
+
+/**
+ * The rest the focus step is pending, `{ readyAt, label, description, duration, set }`, or `null`.
+ * A viewer the recipe is hidden from reads no description and no set.
+ */
+function pendingRest({ run, focusStepIndex, step, recipeLike, redacted, localize }) {
+  const pending = pendingRestOf(run);
+  if (!pending || pending.stepIndex !== focusStepIndex) return null;
+  const authored = normalizeStepIterative(step)?.rest;
+  const group = authoredStepGroups(recipeLike, focusStepIndex).find(
+    (entry) => entry?.id === pending.terminal.resultGroupId
+  );
+  return {
+    readyAt: pending.readyAt,
+    label: restLabel(authored, localize),
+    description: redacted ? '' : (authored?.description ?? ''),
+    duration: authored ? restDuration(authored.time, localize) : '',
+    set: redacted ? '' : (group?.name ?? ''),
+  };
+}
+
+/**
+ * The focus step's rest: the one it is `rest`ing now, and the `restHint` a worked step carries
+ * when its goal ends in a rest, "When Heat reaches 60, the piece rests 1 day (Tempering) ...".
+ */
+function restFields(ctx, { goal, ended }) {
+  const { localize, focusStepIndex: focus, views, redacted } = ctx;
+  const step = views[focus]?.iterative ?? null;
+  const rest = pendingRest({
+    run: ctx.run,
+    focusStepIndex: focus,
+    step,
+    recipeLike: ctx.recipeLike,
+    redacted,
+    localize,
+  });
+  const ahead = ended || redacted || !goal ? null : authoredRest(step, localize);
+  const restHint = ahead
+    ? localize(K.restHint, { counter: goal.label, n: goal.value, ...ahead })
+    : '';
+  return { rest, restHint };
+}
+
 /** The live workpiece: counters, cards, routes and sessions of the focus step. */
 function livePresentation(ctx) {
   const { localize, focusStepIndex: focus, views, redacted, model } = ctx;
@@ -296,8 +365,10 @@ function livePresentation(ctx) {
   const goal = redacted ? null : goalOf(views[focus]?.iterative, labels, localize);
   const takeAction = model.actions?.takeAction === true;
   const materials = materialReading(ctx);
+  const { rest, restHint } = restFields(ctx, { goal, ended });
   const cards = cardViews({
     materials,
+    rest,
     state,
     library,
     rollData: actorRollData(ctx.actor),
@@ -320,6 +391,9 @@ function livePresentation(ctx) {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended }),
     boundary: boundaryOf(ctx, { state, routes, counters, progress, goal }),
     cards,
+    rest,
+    restHint,
+    supply: supplyOf(ctx),
     materialJudge: materials?.judge ?? null,
     usedMaterials: usedAny(state),
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
@@ -355,6 +429,9 @@ function recordPresentation(ctx) {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended: true }),
     boundary: null,
     cards: [],
+    rest: null,
+    restHint: '',
+    supply: null,
     materialJudge: null,
     usedMaterials: usedAny(state),
     nextSession: null,
@@ -447,8 +524,11 @@ function contextOf(args) {
  * over the run model. `iterative` holds `redacted`, `supported`, `viewer`, `focusStepIndex`,
  * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith`, `cards`, `nextSession`,
  * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
- * `materialJudge` and whether the step `usedMaterials`. `materialStock` and `currencyUnits()`
- * are what the cards' materials are judged against and named by.
+ * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
+ * `description`, `duration`, `set`) with the `restHint` a worked step carries, and the actor's
+ * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
+ * time. `materialStock` and `currencyUnits()` are what the cards' materials are judged against
+ * and named by.
  */
 export function iterativeRunFields(args) {
   const ctx = contextOf(args);

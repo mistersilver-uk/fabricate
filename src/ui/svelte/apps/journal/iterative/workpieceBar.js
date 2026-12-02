@@ -34,11 +34,19 @@ function cancelPrompt(run, localize) {
   return `${line} ${localize(K.materialsStaySpent)}`;
 }
 
+/** Whether the step's rest is pending and not yet due at `now`. */
+const restingNow = (run, now) => {
+  const rest = run.iterative.rest;
+  return Boolean(rest) && !(Number.isFinite(now) && now >= rest.readyAt);
+};
+
 /**
  * `{ run, begin, cancel }` for `RunActionBar`. `busy` is whether this run holds the journal's busy
- * key, `canCancel` and `reason` the panel's own reading of the run's actions.
+ * key, `canCancel` and `reason` the panel's own reading of the run's actions. While the step's rest
+ * is pending and not yet due at world time `now` there is no cancel (`null`): the rest ends by
+ * itself, and once due cancel returns so a settle waiting on the GM's client never holds a player.
  */
-export function workpieceBar({ run, busy, canCancel, reason, localize }) {
+export function workpieceBar({ run, busy, canCancel, reason, localize, now }) {
   const actions = run.actions ?? {};
   const index = (run.iterative.boundary?.nextStepIndex ?? run.stepIndex ?? 0) + 1;
   const aria = localize(K.aria);
@@ -55,13 +63,15 @@ export function workpieceBar({ run, busy, canCancel, reason, localize }) {
             reason,
           }
         : null,
-    cancel: {
-      disabled: !canCancel,
-      ariaLabel: aria,
-      title: canCancel ? aria : reason,
-      prompt: cancelPrompt(run, localize),
-      confirmLabel: localize(K.confirm),
-      keepLabel: localize(K.keep),
-    },
+    cancel: restingNow(run, now)
+      ? null
+      : {
+          disabled: !canCancel,
+          ariaLabel: aria,
+          title: canCancel ? aria : reason,
+          prompt: cancelPrompt(run, localize),
+          confirmLabel: localize(K.confirm),
+          keepLabel: localize(K.keep),
+        },
   };
 }

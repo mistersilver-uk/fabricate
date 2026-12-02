@@ -3,6 +3,7 @@
  * live step or a frozen past or future one, its tag and sub-line, and a frozen card's facts and
  * inputs and outputs. Pure: `localize` is injected, and every string is already filtered (D18).
  */
+import { restFactText } from '../../../../presenters/iterative/iterativeRest.js';
 import { formatAuthoredDuration } from '../../../util/formatDuration.js';
 import { presentStage } from '../historyPresentation.js';
 import { quantityText } from '../runDetailPresentation.js';
@@ -27,6 +28,10 @@ const K = Object.freeze({
   ended: 'FABRICATE.App.Journal.Iterative.Step.Ended',
   endedCarried: 'FABRICATE.App.Journal.Iterative.Step.EndedCarried',
   startsWith: 'FABRICATE.App.Journal.Iterative.Step.StartsWith',
+  thenRests: 'FABRICATE.App.Journal.Iterative.Step.ThenRests',
+  restingOne: 'FABRICATE.App.Journal.Iterative.Step.RestingOne',
+  restingMany: 'FABRICATE.App.Journal.Iterative.Step.RestingMany',
+  restOver: 'FABRICATE.App.Journal.Status.restOver',
   willProduceOne: 'FABRICATE.App.Journal.Iterative.Step.WillProduceOne',
   requiresTime: 'FABRICATE.App.Journal.StepDetails.RequiresTime',
   check: 'FABRICATE.App.Journal.StepDetails.Check',
@@ -49,8 +54,11 @@ export function stepView(focusStepIndex, index) {
   return index < focusStepIndex ? 'past' : 'future';
 }
 
-/** The tag and sub-line of step `index`, read from its projected progress stage. */
-export function stepHeading(stage, view, localize) {
+/**
+ * The tag and sub-line of step `index`, read from its projected progress stage. A live step
+ * resting (`rest`: `{ label, due, when }`) is tagged by the rest's name as authored.
+ */
+export function stepHeading(stage, view, localize, rest = null) {
   const n = Number(stage?.sessions ?? 0);
   if (view === 'future') {
     return {
@@ -64,6 +72,15 @@ export function stepHeading(stage, view, localize) {
       sub: stage?.set
         ? localize(K.succeededSet, { set: stage.set })
         : localize(K.carried, { index: (stage?.index ?? 0) + 2 }),
+    };
+  }
+  if (rest) {
+    const label = rest.label;
+    return {
+      tag: { label, tone: 'info' },
+      sub: rest.due
+        ? localize(K.restOver, { label })
+        : localize(plural(n, K.restingOne, K.restingMany), { n, label, when: rest.when }),
     };
   }
   if (stage?.status === 'succeeded') {
@@ -101,6 +118,7 @@ export function frozenFacts({ stage, runStep, view, heading, localize }) {
     ['check', '', K.check, stage?.check ?? ''],
     ['done', '', K.doneWhen, stage?.doneWhen ?? ''],
     ['fails', '', K.failsWhen, stage?.failsWhen ?? ''],
+    ['rest', '', K.thenRests, stage?.rest ? restFactText(stage.rest, localize) : ''],
     view === 'past'
       ? ['ended', '', K.ended, endedText(stage, heading, localize)]
       : ['starts', '', K.startsWith, stage?.startsWith || stage?.carriedWith || ''],

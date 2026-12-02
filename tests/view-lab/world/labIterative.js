@@ -9,8 +9,18 @@ import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labCo
 import { LAB_CHECK_STATES } from './labIterativeCheck.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
-import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
-import { LAB_SESSIONS_STATES, seedSessionCharacters } from './labIterativeSupply.js';
+import {
+  installGlassworks,
+  installWorkpieceWorld,
+  WORKPIECE_CHECK,
+  WORKPIECE_LIBRARY,
+} from './labIterativeRuns.js';
+import {
+  LAB_SESSIONS_STATES,
+  isRestState,
+  LAB_SUPPLY_STATES,
+  seedSessionCharacters,
+} from './labIterativeSupply.js';
 import { installLabRunStates } from './labRunStates.js';
 import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
@@ -189,6 +199,13 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   ...Object.fromEntries(
     Object.entries(LAB_STATUS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
+  // Issue 3081: the player's supply and rest states over the workpiece library (see labIterativeSupply.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_SUPPLY_STATES).map(([id, state]) => [
+      id,
+      () => state.library(WORKPIECE_LIBRARY),
+    ])
+  ),
   // Issue 3081: the Sessions screen's policies over the workpiece library (see labIterativeSupply.js).
   ...Object.fromEntries(
     Object.entries(LAB_SESSIONS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
@@ -284,8 +301,9 @@ export function seedIterativeState(content, stateId) {
     iterative: library,
   });
   if (isWorkpieceState(stateId)) {
-    installWorkpieceWorld(content, content.systems.at(-1));
+    installWorkpieceWorld(content, content.systems.at(-1), { rest: isRestState(stateId) });
     LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
+    if (LAB_SUPPLY_STATES[stateId]?.second) installGlassworks(content, content.systems.at(-1));
   } else if (!RECIPELESS_STATES.has(stateId)) {
     content.recipes.push(...structuredClone(IRONWORKS_RECIPES));
     LAB_CHECK_STATES[stateId]?.recipes?.(content);

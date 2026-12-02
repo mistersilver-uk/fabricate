@@ -4,6 +4,8 @@
   import Pagination from '../../components/Pagination.svelte';
   import JournalListShell from './JournalListShell.svelte';
   import RunCard from './RunCard.svelte';
+  import SessionSupplyStatus from './iterative/SessionSupplyStatus.svelte';
+  import { supplyRows } from '../../../presenters/iterative/iterativeSupply.js';
 
   let {
     runs = [],
@@ -12,6 +14,8 @@
     selectedRunKey = '',
     onSelect = null,
     now = 0,
+    services = null,
+    supplyRuns = [],
     sort = 'soonestReady',
     onSortChange = null,
     pageIndex = 0,
@@ -29,6 +33,9 @@
     { value: 'newest', label: localize('FABRICATE.App.Journal.ActiveRuns.Sort.Newest') },
   ]);
   const keyOf = (run) => String(run?.key ?? run?.id ?? '');
+  // The pool chip states the character's supply from the whole active list, whatever the page or
+  // filter, so it leads the shell and survives an empty filtered body.
+  const supply = $derived(supplyRows(supplyRuns, now, localize));
 </script>
 
 <JournalListShell
@@ -50,10 +57,13 @@
   <div class="journal-run-list" role="list">
     {#each runs as run (keyOf(run))}
       <div role="listitem">
-        <RunCard {run} {now} selected={keyOf(run) === selectedRunKey} {onSelect} />
+        <RunCard {run} {now} {services} selected={keyOf(run) === selectedRunKey} {onSelect} />
       </div>
     {/each}
   </div>
+  {#snippet lead()}
+    {#if supply.length > 0}<SessionSupplyStatus rows={supply} />{/if}
+  {/snippet}
   {#snippet footer()}
     <Pagination
       {totalCount}
