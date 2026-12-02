@@ -38,11 +38,11 @@ export function clampToBounds(value, { min, max }) {
 
 /**
  * Gathers one step's data: the system's counters, actions, check switch (`null` for none), Action
- * Adjustments, Recipe Values, Character Prerequisite definitions, statuses and every-session
- * effects, the recipe's Counter Instances, and the step's configuration and result groups, from
- * live or terms-snapshot JSON alike. A step index past the last gives `step: null` and no groups.
- * `statuses` and `everySession` are `[]` when absent, and a present non-array is kept so phase 1
- * can refuse it.
+ * Adjustments, Recipe Values, Character Prerequisite definitions, statuses, every-session effects
+ * and the circumstances block, the recipe's Counter Instances, and the step's configuration and
+ * result groups, from live or terms-snapshot JSON alike. A step index past the last gives
+ * `step: null` and no groups. `statuses` and `everySession` are `[]` when absent, and a present
+ * non-array is kept so phase 1 can refuse it; `circumstances` is the system's block, or `null`.
  */
 export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
@@ -56,17 +56,25 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
     prerequisites: arrayOrEmpty(systemIterative?.prerequisites),
     statuses: systemIterative?.statuses ?? [],
     everySession: systemIterative?.everySession ?? [],
+    circumstances: systemIterative?.circumstances ?? null,
     instances: arrayOrEmpty(recipeLike?.iterative?.counters),
     step: view?.iterative ?? null,
     resultGroups: view?.resultGroups ?? [],
   };
 }
 
-/** Every counter and action id with its label, for the run to keep when the library later changes. */
+/**
+ * Every counter, action and circumstance id with its label, for the run to keep when the library
+ * later changes.
+ */
 export function iterativeLabels(library) {
   const labelled = (entries) =>
     arrayOrEmpty(entries).map((entry) => ({ id: entry?.id, label: entry?.label }));
-  return { counters: labelled(library?.counters), actions: labelled(library?.actions) };
+  return {
+    counters: labelled(library?.counters),
+    actions: labelled(library?.actions),
+    circumstances: labelled(library?.circumstances?.list),
+  };
 }
 
 /** Each Recipe Value's number at this step: the step's own value, else the value's default. */

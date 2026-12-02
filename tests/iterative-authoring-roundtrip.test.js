@@ -44,6 +44,12 @@ function iterativeKeys({ system, recipes }) {
 /** The one Post-goal Rest the fixture authors, on the shield's first step. */
 const restOf = (keys) => keys.recipes.flatMap((recipe) => recipe.steps)[0].iterative.rest;
 
+/** The circumstance rules the fixture authors, on its `hammer` action's availability. */
+const circumstanceRules = (library) =>
+  library.actions
+    .flatMap((action) => action.availability.rules)
+    .filter((rule) => rule.source === 'circumstance');
+
 /** The options of the one material the fixture authors, on its `hammer` action. */
 const materialOptions = (library) =>
   library.actions.find((action) => action.id === 'hammer').materials[0].options;
@@ -90,6 +96,16 @@ describe('keep-mode round trip of an iterative system', () => {
     const melt = authored.system.actions[1].effects[1];
     assert.equal(melt.target.kind, 'status', 'a status effect');
     assert.equal(melt.when.rules[0].source, 'status', 'a status rule');
+    const { circumstances } = authored.system;
+    assert.equal(circumstances.enabled, true, 'circumstances, turned on');
+    assert.equal(circumstances.list[1].next.always, false, 'a rolled follower');
+    assert.deepEqual(shield.steps[1].iterative.circumstances, {
+      mode: 'only',
+      circumstanceIds: ['normal', 'good'],
+    });
+    assert.deepEqual(circumstanceRules(authored.system), [
+      { source: 'circumstance', op: 'notIn', circumstanceIds: ['poor'] },
+    ]);
   });
 
   it('exports, imports and exports again unchanged', async () => {
@@ -180,6 +196,34 @@ describe('copy mode', () => {
     const melt = actions[1].effects[1];
     assert.deepEqual(melt.target, { kind: 'status', statusId: 'molten' });
     assert.deepEqual(melt.when.rules, [{ source: 'status', op: 'notIn', statusIds: ['brittle'] }]);
+  });
+
+  it('keeps every circumstance id, its step lists and its rules, so no remap touches them', () => {
+    const fixture = buildIterativeAuthoringFixture();
+    // A circumstance named as a component is, so a component remap could reach it.
+    fixture.system.iterative.circumstances.list[0].id = 'ember';
+    fixture.system.iterative.circumstances.startId = 'ember';
+    const h = makeHarness(fixture);
+    const first = exportCurrent(h, FIXTURE_SYSTEM_ID);
+    const copy = prepareForImport(first, 'copy', emptyCopyOptions());
+    const ember = copy.system.components.find((component) => component.name === 'Ember').id;
+    assert.notEqual(ember, 'ember', 'the premise: copy mode re-keyed the component');
+    const { circumstances } = copy.system.iterative;
+    assert.deepEqual(circumstances, first.system.iterative.circumstances);
+    assert.equal(circumstances.startId, 'ember');
+    assert.deepEqual(
+      circumstances.list.map((entry) => entry.id),
+      ['ember', 'good', 'poor']
+    );
+    assert.deepEqual(
+      circumstanceRules(copy.system.iterative),
+      circumstanceRules(first.system.iterative)
+    );
+    const shield = (payload) => payload.recipes.find((recipe) => recipe.name === 'Forged Shield');
+    assert.deepEqual(
+      shield(copy).steps.map((step) => step.iterative.circumstances),
+      shield(first).steps.map((step) => step.iterative.circumstances)
+    );
   });
 
   it('keeps the difficulty tier and landing ids, so no difficulty or landing is remapped', () => {

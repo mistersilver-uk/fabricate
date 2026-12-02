@@ -129,6 +129,7 @@ const RECIPE_RAW_MODULES = [
   'src/systems/characterLibraries.js',
   'src/systems/normalize/iterativeLibrary.js',
   'src/systems/normalize/iterativeSessionSupply.js',
+  'src/systems/normalize/iterativeCircumstances.js',
   'src/systems/normalize/iterativeAdjustments.js',
   'src/systems/normalize/iterativeStartRules.js',
   'src/systems/normalize/everySessionEffects.js',

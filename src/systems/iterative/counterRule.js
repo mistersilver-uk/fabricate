@@ -16,7 +16,15 @@ export const RULE_COMBINES = Object.freeze(['all', 'any']);
 /** The polarity of a list-membership rule; an absent `op` reads `'in'`. */
 export const LIST_RULE_OPS = Object.freeze(['in', 'notIn']);
 
-const RULE_KEYS = Object.freeze(['source', 'counterId', 'op', 'value', 'actionIds', 'statusIds']);
+const RULE_KEYS = Object.freeze([
+  'source',
+  'counterId',
+  'op',
+  'value',
+  'actionIds',
+  'statusIds',
+  'circumstanceIds',
+]);
 const COMPARISON_KEYS = Object.freeze(['op', 'value']);
 
 export function isIterativeId(value) {
@@ -103,14 +111,21 @@ function statusRuleFault(rule) {
   return rule.op == null || LIST_RULE_OPS.includes(rule.op) ? null : 'op';
 }
 
+/** A circumstance rule's fault: `'op'` for an unknown polarity, `'circumstanceIds'` for an empty or malformed list. */
+function circumstanceRuleFault(rule) {
+  if (!(rule.op == null || LIST_RULE_OPS.includes(rule.op))) return 'op';
+  return isIdList(rule.circumstanceIds) ? null : 'circumstanceIds';
+}
+
 /**
  * `null` for a well-formed `CounterRule`, else its first fault: `'rule'`, `'source'`,
- * `'actionIds'`, `'statusIds'`, `'counterId'`, `'op'` or `'value'`.
+ * `'actionIds'`, `'statusIds'`, `'circumstanceIds'`, `'counterId'`, `'op'` or `'value'`.
  */
 export function counterRuleFault(rule) {
   if (!isPlainObject(rule)) return 'rule';
   if (rule.source === 'previousAction') return isIdList(rule.actionIds) ? null : 'actionIds';
   if (rule.source === 'status') return statusRuleFault(rule);
+  if (rule.source === 'circumstance') return circumstanceRuleFault(rule);
   if (rule.source !== 'counter' && rule.source !== 'sessionCount') return 'source';
   if (rule.source === 'counter' && !isIterativeId(rule.counterId)) return 'counterId';
   return comparisonFault(rule);
@@ -124,6 +139,10 @@ export function normalizeCounterRule(raw) {
   }
   if (raw.source === 'status') {
     return { source: 'status', op: raw.op ?? 'in', statusIds: [...new Set(raw.statusIds)] };
+  }
+  if (raw.source === 'circumstance') {
+    const circumstanceIds = [...new Set(raw.circumstanceIds)];
+    return { source: 'circumstance', op: raw.op ?? 'in', circumstanceIds };
   }
   const comparison = buildComparison(raw);
   return raw.source === 'counter'
@@ -146,8 +165,9 @@ export const COMPARISONS = Object.freeze({
 
 /**
  * Whether `rule` holds against `facts`, `{ counters: Map<counterId, number>, sessionCount,
- * previousActionId, statuses?: Map<statusId, object> }`, absent `statuses` holding none active.
- * A rule that does not parse, a counter with no value, and `previousAction` with no previous action hold nothing.
+ * previousActionId, statuses?: Map<statusId, object>, circumstanceId? }`, absent `statuses` holding
+ * none active. A rule that does not parse, a counter with no value, and `previousAction` with no
+ * previous action hold nothing; with no circumstance only `notIn` holds.
  */
 export function evaluateCounterRule(rule, facts) {
   if (counterRuleFault(rule)) return false;
@@ -157,6 +177,10 @@ export function evaluateCounterRule(rule, facts) {
   if (rule.source === 'status') {
     const active = rule.statusIds.some((id) => facts.statuses?.has(id) === true);
     return (rule.op ?? 'in') === 'in' ? active : !active;
+  }
+  if (rule.source === 'circumstance') {
+    const listed = rule.circumstanceIds.includes(facts.circumstanceId ?? null);
+    return rule.op === 'notIn' ? !listed : listed;
   }
   const actual =
     rule.source === 'counter' ? facts.counters.get(rule.counterId) : facts.sessionCount;

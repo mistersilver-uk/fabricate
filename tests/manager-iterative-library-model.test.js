@@ -74,6 +74,12 @@ describe('deriveIterativeId', () => {
     assert.equal(deriveIterativeId('2 heat', 'startRule'), 'startRule2Heat');
   });
 
+  it('mints a circumstance id from its label, else its fallback (issue 3017)', () => {
+    assert.equal(deriveIterativeId('Very good', 'circumstance', ['veryGood']), 'veryGood2');
+    assert.equal(deriveIterativeId('1st light', 'circumstance'), 'circumstance1stLight');
+    assert.equal(deriveIterativeId('✨', 'circumstance', ['circumstance']), 'circumstance2');
+  });
+
   it('refuses a kind it has no fallback for', () => {
     assert.throws(() => deriveIterativeId('Heat', 'recipe'), /no iterative id fallback/);
   });

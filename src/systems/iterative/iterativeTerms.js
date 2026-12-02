@@ -8,7 +8,11 @@ import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
 /** Library keys the terms carry whole when present; the list is append-only (conventions 10, 13). */
-export const ITERATIVE_TERMS_EXTENSION_KEYS = Object.freeze(['statuses', 'everySession']);
+export const ITERATIVE_TERMS_EXTENSION_KEYS = Object.freeze([
+  'statuses',
+  'everySession',
+  'circumstances',
+]);
 
 const extensionTerms = (library) =>
   Object.fromEntries(
@@ -111,10 +115,10 @@ function modifierTerms(recipe, system, actions, seam) {
 }
 
 /**
- * `{ iterative: { version, counters, actions, ..., check?, statuses?, everySession? } }` for an
- * iterative system with a library, else `{}`. `seam` reaches the world Character Prerequisite
- * library, as the resolver reads it. The check switch, statuses and every-session effects are
- * accepted with the terms, so a begun workpiece keeps them.
+ * `{ iterative: { version, counters, actions, ..., check?, statuses?, everySession?, circumstances? } }`
+ * for an iterative system with a library, else `{}`. `seam` reaches the world Character
+ * Prerequisite library, as the resolver reads it. The check switch, statuses, every-session effects
+ * and the circumstances, on or off, are accepted with the terms, so a begun workpiece keeps them.
  */
 export function iterativeTermsEntry(recipe, system, seam = null) {
   const library = system?.iterative;

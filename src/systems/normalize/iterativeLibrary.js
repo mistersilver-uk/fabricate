@@ -1,12 +1,13 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
  * sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?,
- * everySession? }`, rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37).
- * A counter or action whose id is missing, malformed or repeated is dropped; a cost, effect,
- * material or material option that does not parse is kept with only its known keys, and a present
- * non-array `availability.rules`, `costs`, `effects`, `materials` or `prerequisiteIds` is kept as
- * authored. A block whose `version` is above this build's is kept verbatim; an older one needs no
- * migration.
+ * everySession?, circumstances? }`, rebuilt with a fixed key set at every level (`data-models`
+ * CraftingSystem 37). A counter or action whose id is missing, malformed or repeated is dropped; a
+ * cost, effect, material or material option that does not parse is kept with only its known keys,
+ * and a present non-array `availability.rules`, `costs`, `effects`, `materials` or
+ * `prerequisiteIds` is kept as authored. A block whose `version` is above this build's is kept
+ * verbatim; an older one needs no migration, and a version-3 one reads with no `circumstances`,
+ * which is off.
  */
 import {
   arrayOrEmpty,
@@ -37,6 +38,7 @@ import {
   recipeValuesEntry,
 } from './iterativeAdjustments.js';
 import { difficultyEntry, difficultyFault, iterativeCheckEntry } from './iterativeCheck.js';
+import { circumstancesEntry } from './iterativeCircumstances.js';
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
 import { componentRulesEntry } from './iterativeStartRules.js';
 import { statusEffectFault, statusEffectParts, statusesEntry } from './workpieceStatuses.js';
@@ -335,6 +337,7 @@ export function normalizeIterativeLibrary(raw) {
     ...iterativeCheckEntry(raw.check),
     ...statusesEntry(raw.statuses),
     ...everySessionEntry(raw.everySession),
+    ...circumstancesEntry(raw.circumstances),
   };
 }
 

@@ -2,7 +2,8 @@
  * The full authoring fixture switched to `iterative` mode, with every persisted iterative key
  * authored in the shape its normalizer emits, so a round trip can compare each field verbatim:
  * one of each library key (two statuses and two every-session effects), a status effect and a
- * status rule, a recipe ingredient's start-rule override and step recipe values.
+ * status rule, a recipe ingredient's start-rule override, step recipe values, and circumstances on
+ * with a rolled follower, a step allow-list and a circumstance rule.
  * Built on a fresh `buildFullAuthoringFixture()` result, which it never edits.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
@@ -17,6 +18,40 @@ const statusRule = (op, ...statusIds) => ({ source: 'status', op, statusIds });
 
 /** The world Character Prerequisite the hammer and the blade name; ids are world scope. */
 export const STRONG_PREREQUISITE_ID = 'prereq-strong';
+
+/** Normal, Good and Poor on a d100; Good is followed by Poor on a 1 or 2 of a d6. */
+const CIRCUMSTANCES = Object.freeze({
+  enabled: true,
+  startId: 'normal',
+  roll: '1d100',
+  list: [
+    {
+      id: 'normal',
+      label: 'Normal',
+      tint: null,
+      range: { min: 1, max: 60 },
+      next: null,
+      checkBonus: 0,
+    },
+    {
+      id: 'good',
+      label: 'Good',
+      description: 'The forge runs hot.',
+      tint: 'sage',
+      range: { min: 61, max: 90 },
+      next: { circumstanceId: 'poor', always: false, roll: '1d6', range: { min: 1, max: 2 } },
+      checkBonus: 2,
+    },
+    {
+      id: 'poor',
+      label: 'Poor',
+      tint: 'rose',
+      range: { min: 91, max: null },
+      next: null,
+      checkBonus: -1,
+    },
+  ],
+});
 
 function iterativeLibrary() {
   return {
@@ -56,6 +91,7 @@ function iterativeLibrary() {
           rules: [
             { source: 'previousAction', actionIds: ['inspect'] },
             { source: 'sessionCount', op: '<', value: 4 },
+            { source: 'circumstance', op: 'notIn', circumstanceIds: ['poor'] },
           ],
         },
         costs: [{ id: 'stoke', counterId: 'ember', amount: '1', needsEnough: true }],
@@ -156,6 +192,7 @@ function iterativeLibrary() {
         amount: '1d4',
       },
     ],
+    circumstances: structuredClone(CIRCUMSTANCES),
   };
 }
 
@@ -270,7 +307,10 @@ function multiStepRecipe() {
     iterative: { counters: [{ counterId: 'heat', start: 0, visible: true }] },
     steps: [
       step('shield-rough', 'Rough out', ['hammer'], { rest: REST, values: quenchFor(3) }),
-      step('shield-finish', 'Finish', ['inspect'], { values: quenchFor(5) }),
+      step('shield-finish', 'Finish', ['inspect'], {
+        values: quenchFor(5),
+        circumstances: { mode: 'only', circumstanceIds: ['normal', 'good'] },
+      }),
     ],
   };
 }

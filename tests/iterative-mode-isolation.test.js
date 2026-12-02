@@ -159,6 +159,24 @@ describe('iterative issues never hide the system or a recipe', () => {
     const withData = codesOf(report(inert).issues);
     assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
   });
+
+  it('keeps the circumstances inert in a simple system, a block kept as authored included', () => {
+    const rule = { source: 'circumstance', op: 'in', circumstanceIds: ['fair'] };
+    for (const circumstances of [
+      {
+        enabled: true,
+        startId: 'fair',
+        list: [{ id: 'good', label: '', range: { min: 9, max: 1 } }],
+      },
+      { enabled: 'yes', list: 'good' },
+    ]) {
+      const actions = [{ id: 'stoke', label: 'Stoke', availability: { rules: [rule] } }];
+      const inert = systemIn('simple', { ...LIBRARY, actions, circumstances });
+      assert.ok(inert.iterative.circumstances, 'the block is kept');
+      const withData = codesOf(report(inert).issues);
+      assert.deepEqual(withData, codesOf(report(systemIn('simple', undefined)).issues));
+    }
+  });
 });
 
 describe('the E4 keys stay inert outside iterative (#3016)', () => {

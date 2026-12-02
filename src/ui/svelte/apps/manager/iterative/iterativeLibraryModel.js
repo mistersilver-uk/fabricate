@@ -18,6 +18,7 @@ const ID_FALLBACKS = Object.freeze({
   actionAdjustment: 'actionAdjustment',
   recipeValue: 'recipeValue',
   startRule: 'startRule',
+  circumstance: 'circumstance',
 });
 
 const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
