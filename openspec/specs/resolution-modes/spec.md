@@ -1167,8 +1167,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An empty log matches no `previousAction` rule.
 - Preflight refuses, with nothing spent and in this order, an unsupported version, an ended step, an invalid entry, a disallowed action, an unknown counter, an unavailable action, an invalid cost amount and an unaffordable cost.
   An entry is invalid when `counterRuleFault`, `iterativeEntryFault`, `producedWhenLineFault` or `stepIdListFault` faults it, when an action, the step or a counter it uses holds a value outside its enum or a list kept as authored, or when a bound, target, start or state value is `null` or missing.
-  A status row in the state is invalid without an id `statusId`, with a `remaining` that is neither `null` nor a positive integer, or with `stacks` that is not a positive integer.
-  A status the action's effects, rules or amounts, the step's rules, `producedWhen` lines or a state row names, and that the terms lack or keep as authored, refuses as an invalid entry with `{ entryId, kind: 'status' }`.
+  A state `statuses` that is not a list is invalid, as is a status row without an id `statusId`, with a `remaining` that is neither `null` nor a positive integer, or with `stacks` that is not a positive integer.
+  A status the action's effects, rules or amounts, the step's rules, `producedWhen` lines or a state row names, and that the terms lack or keep as authored, refuses as an invalid entry with `{ entryId, kind: 'status' }`, and a terms `statuses` that is not a list holds no status.
   On a Crafting Session an Every-session Effect kept as authored, a `when` rule of one that does not parse, an `everySession` that is not a list, and a status an Every-session Effect tests or reads that the terms lack also refuse as an invalid entry, before any draw; a free action runs no Every-session Effect, so none of these refuse it.
 - Preflight evaluates every cost amount before any check is prepared, and a negative amount refuses as an invalid expression.
   Each `needsEnough` cost refuses on its own when its counter holds less than its amount, so two costs on one counter are each checked alone.
@@ -1202,11 +1202,11 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 - Phase 4 applies and removes statuses in authored order with counter effects, judging each status effect's `when` against the state before the attempt, as any effect's is.
   A locked counter never affects a status effect, and an Action Adjustment never applies to a Status Duration.
-- An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
+- An apply evaluates its Status Duration under the `duration` profile and rounds it to the nearest integer, a half rounding up; a blank duration lasts until removed, and a duration below 1 applies nothing and adds no stack.
   An inactive status starts with one stack.
   An active one gains a stack up to its `maxStacks`, and keeps the longer of its remaining and the new duration, with until removed the longest.
 - A remove deletes an active status, clearing every stack, and does nothing to an inactive one.
-- Each change appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
+- Each apply, a re-apply at the stack cap included, and each remove or end appends a `statusChanges` row: an `applied` row carries the remaining and stacks after the change, and `removed` and `ended` rows the values the status held before it.
   The state's `statuses` keep their first-application order, and a re-apply keeps its position.
 - Phase 7 runs only on a Crafting Session that did not end the step.
   It takes one snapshot of the post-effect, post-clamp draft as it begins, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active, and every entry reads that snapshot, never a value an earlier entry wrote.
