@@ -1504,6 +1504,7 @@
             "RestNoSpeed": "Sessions can’t speed it up.",
             "RestNoSpeedGives": "Sessions can’t speed it up; it will give {set}.",
             "RestReady": "It’s ready on {when}, in {left} of game time.",
+            "RestReadyIn": "It’s ready in {left} of game time.",
             "Resting": "{counter} reached {n} · {label}",
             "RestingBare": "{step} · {label}",
             "Succeeded": "{step} succeeded",

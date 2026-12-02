@@ -9,7 +9,7 @@
 
   const KICKER = 'FABRICATE.App.Journal.Iterative.Workpiece.Kicker';
 
-  /** `hint` prefaces the caption: the rest the goal ends in (issue 3081). */
+  /** `hint` prefaces the caption: the rest the goal ends in. */
   let { counters = [], caption = '', hint = '', children = undefined } = $props();
 </script>
 

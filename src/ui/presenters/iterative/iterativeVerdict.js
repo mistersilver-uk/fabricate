@@ -26,6 +26,7 @@ const K = Object.freeze({
   resting: 'FABRICATE.App.Journal.Iterative.Verdict.Resting',
   restingBare: 'FABRICATE.App.Journal.Iterative.Verdict.RestingBare',
   restReady: 'FABRICATE.App.Journal.Iterative.Verdict.RestReady',
+  restReadyIn: 'FABRICATE.App.Journal.Iterative.Verdict.RestReadyIn',
   restNoSpeed: 'FABRICATE.App.Journal.Iterative.Verdict.RestNoSpeed',
   restNoSpeedGives: 'FABRICATE.App.Journal.Iterative.Verdict.RestNoSpeedGives',
   restDue: 'FABRICATE.App.Journal.Iterative.Verdict.RestDue',
@@ -38,6 +39,10 @@ const TONES = Object.freeze({
 });
 
 const sentences = (...parts) => parts.filter(Boolean).join(' ');
+
+/** When the rest ends; just the time left when the world has no calendar to name a moment. */
+const readyText = ({ when, left, localize }) =>
+  localize(when ? K.restReady : K.restReadyIn, { when, left });
 
 /** "Shape 65, Integrity 7 and Heat 25" for the counters a verdict may name. */
 export function namedCounters(counters, localize) {
@@ -178,7 +183,7 @@ export function iterativeRestVerdict({ rest, goal, step, due, when, left, locali
     tone: 'info',
     icon,
     title,
-    detail: sentences(rest.description, localize(K.restReady, { when, left }), speed),
+    detail: sentences(rest.description, readyText({ when, left, localize }), speed),
     yields: [],
   };
 }

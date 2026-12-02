@@ -34,6 +34,9 @@
   });
 
   const decided = $derived(armed && cancel !== null);
+  $effect(() => {
+    if (cancel === null) armed = false;
+  });
   const paused = $derived(pause !== null && (run?.paused === true || Boolean(run?.pauseState)));
   const busy = $derived(primary?.busy === true || run?.busy === true);
   const primaryEnabled = $derived(primary?.enabled === true);

@@ -526,8 +526,9 @@ function contextOf(args) {
  * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
  * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
  * `description`, `duration`, `set`) with the `restHint` a worked step carries, and the actor's
- * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world time. `materialStock` and `currencyUnits()`
- * are what the cards' materials are judged against and named by.
+ * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
+ * time. `materialStock` and `currencyUnits()` are what the cards' materials are judged against
+ * and named by.
  */
 export function iterativeRunFields(args) {
   const ctx = contextOf(args);

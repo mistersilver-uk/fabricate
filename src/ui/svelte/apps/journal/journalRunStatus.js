@@ -141,7 +141,7 @@ const STEP_DONE_ATTENTION = Object.freeze({
   icon: 'fa-check',
   labelKey: 'FABRICATE.App.Journal.Status.stepDone',
 });
-// A step whose goal is met and whose Post-goal Rest is pending (issue 3081). Its `label` is the
+// A step whose goal is met and whose Post-goal Rest is pending (issue 3081). Its `data.label` is the
 // rest's own name as authored, which both keys interpolate: "{label}", then "{label} is over" once
 // world time reaches it.
 const RESTING_ATTENTION = Object.freeze({
@@ -198,7 +198,7 @@ const ACQUISITION_ATTENTION = Object.freeze({
  *
  * @param {object|null} run A `RunModel`.
  * @param {number} [now] The journal's world time.
- * @returns {(RunStatusPresentation & {kind: string, label?: string})|null} `label` is the
+ * @returns {(RunStatusPresentation & {kind: string, data?: {label: string}})|null} `data` is the
  *   authored rest name a resting member's `labelKey` interpolates.
  */
 export function runAttentionPresentation(run, now) {
@@ -211,7 +211,7 @@ export function runAttentionPresentation(run, now) {
   const rest = run?.iterative?.rest;
   if (rest) {
     const over = Number.isFinite(now) && now >= rest.readyAt;
-    return { ...(over ? REST_OVER_ATTENTION : RESTING_ATTENTION), label: rest.label };
+    return { ...(over ? REST_OVER_ATTENTION : RESTING_ATTENTION), data: { label: rest.label } };
   }
   if (supplyIsEmpty(run, now)) return NO_SESSIONS_ATTENTION;
   // Ranked under the two BLOCKED states: a stage that can be begun is asked for only once

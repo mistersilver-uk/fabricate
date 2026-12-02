@@ -20,6 +20,7 @@
   import YieldScale from '../../components/YieldScale.svelte';
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { runStateNotice } from './runStateNotice.js';
+  import { leadingIterativeNotice } from '../../../presenters/iterative/iterativeRestNotice.js';
   import { stageHeadingName } from './stageHeading.js';
   import {
     applyPersonalizedDrops,
@@ -53,8 +54,7 @@
   );
   const terminal = $derived(['succeeded', 'failed', 'cancelled'].includes(status));
   const workpiece = $derived(terminal ? null : (run?.iterative ?? null));
-  // The same "waiting on you" signal the Active row carries, so the opened run agrees with
-  // the list it was opened from (M10).
+  // The Active row's "waiting on you" signal, so the opened run agrees with its list (M10).
   const attention = $derived(runAttentionPresentation(run, now));
   const stages = $derived(Array.isArray(run?.steps) ? run.steps : []);
   const currentIndex = $derived.by(() => {
@@ -139,8 +139,7 @@
     Number(summaryGate?.requiredSeconds ?? viewedStage?.detail?.requiredSeconds) || 0
   );
   const availableAt = $derived(Number(summaryGate?.availableAt));
-  // An unstarted stage holds no `timeGate`; this reads `run.stageStart`, the projection's STAGE
-  // fact, because `actions.atStageStart` also needs a viewer who may act (issue 1648, UX2-2).
+  // An unstarted stage holds no `timeGate`: read `run.stageStart`, the STAGE fact, not `actions.atStageStart`.
   const notStarted = $derived(viewedIsCurrent && run?.stageStart?.required === true);
   const remainingTime = $derived.by(() => {
     const pausedRemaining = viewedIsCurrent
@@ -187,7 +186,7 @@
   const transient = $derived(journal?.commandResult?.runKey === runIdentity);
   // ONE run, ONE state, ONE notice — see `runStateNotice.js`.
   const stateNotice = $derived(
-    runStateNotice(run, localize, journal?.iterative?.noticeFor?.(run) ?? null, { now, services })
+    runStateNotice(run, localize, leadingIterativeNotice(journal, run, localize, { now, services }))
   );
   let reconciling = $state(false);
 
@@ -411,7 +410,8 @@
               density="list"
               tone={statusChipTone(attention.tone)}
               icon={`fas ${attention.icon}`}
-              data-run-attention={attention.kind}>{localize(attention.labelKey, attention)}</Chip
+              data-run-attention={attention.kind}
+              >{localize(attention.labelKey, attention.data)}</Chip
             >{/if}
           {#if run?.blindSecretPreview}<Chip density="list" tone="warning" icon="fas fa-eye-slash"
               >{localize('FABRICATE.App.Journal.BlindSecret.Badge')}</Chip

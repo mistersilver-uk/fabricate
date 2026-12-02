@@ -3418,7 +3418,7 @@ The split brings `Chip` under the threshold, so the chip keeps drawing its own r
 The player Journal MUST use the active-current, active-browsed, ordinary-history and recovery compositions specified by `ui-journal-app` rather than a universal detail order.
 It MUST reuse the run-control contracts and geometry specified in `library.html`.
 `RunActionBar` MUST retain the order of cancel, completion preference, primary action, and pause or resume, unless the caller passes `pause: null` or `cancel: null`.
-`primary: null` draws no primary, and `pause: null` draws neither pause nor resume, whatever the run's pause state, and keeps begin and the completion preference, and `cancel: null` draws neither the cancel nor its armed decision, so a resting iterative step offers none.
+`primary: null` draws no primary, and `pause: null` draws neither pause nor resume, whatever the run's pause state, and keeps begin and the completion preference, and `cancel: null` draws neither the cancel nor its armed decision, so a resting iterative step offers none, and drops an armed decision so a cancel that returns is not already armed.
 An armed cancellation decision MUST replace the other actions in that bar until confirmed or dismissed; this is the run bar's explicit carve-out from the default Foundry confirmation dialog.
 `WorldClockChip` MUST remain read-only and accept the application's calendar-formatted value.
 Completion-preference visibility MUST follow the no-player-check countdown contract in `ui-journal-app`, independently of the zero-spend automatic blockers in `recipes-and-steps`.

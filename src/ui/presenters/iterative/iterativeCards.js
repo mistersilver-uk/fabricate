@@ -293,8 +293,9 @@ function cardOf(action, context) {
 /**
  * The cards of the described step. `context` holds its `state`, `library`, `rollData`, the
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
- * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the action's materials: its `judge`, the viewer's
- * `names`, the crafting `actor`'s name and whether the run is `redacted`.
+ * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
+ * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether
+ * the run is `redacted`.
  */
 export function cardViews(context) {
   if (!context.state) return [];

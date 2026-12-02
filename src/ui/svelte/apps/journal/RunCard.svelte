@@ -32,20 +32,19 @@
   // What the run needs from the PLAYER, which its status cannot say: an unstarted stage reads
   // `inProgress` whether it is ready to begin or waiting on a choice nobody has made (M10).
   const attention = $derived(runAttentionPresentation(run, now));
-  // A resting member's authored `label` is interpolated as authored, never lowercased.
+  // A resting member's authored `data.label` is interpolated as authored, never lowercased.
   const attentionText = $derived.by(() => {
     if (!attention) return '';
-    return attention.label === undefined
-      ? localize(attention.labelKey)
-      : localize(attention.labelKey, attention);
+    return localize(attention.labelKey, attention.data);
   });
-  // A resting workpiece reads when it is ready in place of its session count (issue 3081).
+  // A resting workpiece reads when it is ready in place of its session count, which stays when
+  // the calendar gives no time.
   const rest = $derived(run?.iterative?.rest ?? null);
   const stepLabel = $derived.by(() => {
-    if (!rest) return String(run?.stepLabel ?? '');
-    const when = worldTimeLabel(services?.getWorldTimeComponents?.(rest.readyAt) ?? null, {
-      localize,
-    });
+    const when = rest
+      ? worldTimeLabel(services?.getWorldTimeComponents?.(rest.readyAt) ?? null, { localize })
+      : '';
+    if (!when) return String(run?.stepLabel ?? '');
     const count = run.iterative.progress?.stages?.length ?? 1;
     if (count < 2)
       return localize('FABRICATE.App.Journal.Iterative.StepLabel.ReadySingle', { when });

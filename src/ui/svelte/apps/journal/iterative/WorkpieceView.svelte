@@ -29,7 +29,7 @@
 
   /**
    * `runKey` is the journal's key for `run`, the one its busy and pressed state name; `now` is the
-   * journal's world time, which a resting step and the supply are read at (issue 3081).
+   * journal's world time, which a resting step and the supply are read at.
    */
   let { run, runKey = '', journal = null, services = null, now = 0 } = $props();
 

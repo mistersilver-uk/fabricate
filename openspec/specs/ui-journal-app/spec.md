@@ -210,13 +210,15 @@ With refunds on, the cancel prompt of a step that used any material adds that ma
 ##### Session Supply and Post-goal Rest
 
 The Active list states, per system holding an active iterative run of the character, how many sessions it has to spend and where more come from, recomputed as world time passes.
-It reads the character's whole active list, not the page, and names the system only when two or more show.
+It reads the character's whole active list, not the page or the filter, so it stays when a filter leaves the list empty, and names the system only when two or more show.
+Only its title is announced as a status, since its sub-line changes as world time passes.
 A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
 A card that would spend a session reads "No sessions left to spend" and cannot be taken while none are left, or "Sessions can’t be counted" while the policy is unreadable; a free action can.
-The actions caption counts the sessions left, and at none states in a non-blocking warning that none are left.
+The actions caption counts the sessions left, and at none states in a non-blocking warning that none are left; a resting or ended step, which has no next session to spend, keeps the shipped caption.
 A resting step's verdict says what it reached, what the rest is, when it is ready and what it will give; its cards read "{rest} until {when}", and it offers no cancel until the rest has passed.
 A rest that has passed but is not yet settled reads "{rest} is over" and offers cancel again, so a player is never held by a settle that waits on the GM’s client.
 A rest's name is shown exactly as authored.
+Where no calendar can name the ready moment, the verdict gives only the time left and a run's row keeps its session count.
 
 ##### Iterative notice precedence
 

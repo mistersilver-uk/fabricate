@@ -31,7 +31,7 @@
 
   /**
    * `saving` while this run's press saves; the card callbacks belong to the view. `now` is the
-   * journal's world time, which the supply and a resting card are read at (issue 3081).
+   * journal's world time, which the supply and a resting card are read at.
    */
   let {
     iterative,
@@ -51,7 +51,10 @@
   );
   const supply = $derived(supplyViewOf(iterative.supply, now));
   const cards = $derived((iterative.cards ?? []).map((card) => withSupply(card, supply, localize)));
-  const supplied = $derived(supplyCaption(supply, localize));
+  // A resting or ended step has no next session to spend, so it names no supply.
+  const supplied = $derived(
+    iterative.nextSession != null && !iterative.rest ? supplyCaption(supply, localize) : null
+  );
   const tiers = $derived(
     routeLadderTiers(iterative.routes, (item) => journalYield(item, localize))
   );

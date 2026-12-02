@@ -6,11 +6,7 @@
  * pointed back at the first. This composes them into a single descriptor whose title is
  * the actionable sentence and whose detail is the state that sentence is about.
  */
-import { leadingNotice, verdictNotice } from '../../../presenters/iterative/iterativeNotice.js';
-import { timeLeftText } from '../../../presenters/iterative/iterativeSupply.js';
-import { iterativeRestVerdict } from '../../../presenters/iterative/iterativeVerdict.js';
 import { journalRefusalMessage, journalRunReasonMessage } from '../../util/journalRunReasons.js';
-import { worldTimeLabel } from '../../util/worldTimeLabel.js';
 
 /**
  * Codes that report an ordinary next step rather than a refusal. A stage the player has not
@@ -143,48 +139,18 @@ function iterativeState(descriptor, pausedHook) {
 }
 
 /**
- * The verdict notice of the step the run is resting, read at world time `now`, or `null`: the
- * ready moment is the calendar's label of `readyAt`, and the time left rounds as the pool chip does.
- */
-function restNotice(run, localize, timing) {
-  const rest = run?.iterative?.rest;
-  if (!rest) return null;
-  const { now, services } = timing ?? {};
-  const due = Number.isFinite(now) && now >= rest.readyAt;
-  const components = services?.getWorldTimeComponents?.(rest.readyAt) ?? null;
-  const stages = run.iterative.progress?.stages ?? [];
-  return verdictNotice(
-    iterativeRestVerdict({
-      rest,
-      goal: run.iterative.goal,
-      step: stages[run.iterative.focusStepIndex]?.name ?? '',
-      due,
-      when: worldTimeLabel(components, { localize }),
-      left: timeLeftText(
-        rest.readyAt - (now || 0),
-        localize,
-        services?.getWorldTimeComponents?.(now)?.secondsPerDay ?? 86_400
-      ),
-      localize,
-    })
-  );
-}
-
-/**
  * Compose the run's single state notice.
  *
  * @param {object|null} run The RunModel.
  * @param {(key: string, data?: object) => string} localize
- * @param {object|null} [iterativeNotice] The workpiece's own notice (`iterativeAttempt` store), which
- *   outranks the shipped reward, choice and paused notices and nothing above them.
- * @param {{now?: number, services?: object|null}} [timing] The world time and the services whose
- *   calendar words a resting step's verdict; the verdict ranks among the workpiece's own notices.
+ * @param {object|null} [iterativeNotice] The workpiece's own notice (`iterativeAttempt` store) or a
+ *   resting step's verdict, which outranks the shipped reward, choice and paused notices and nothing above them.
  * @returns {{tone: string, blocking: boolean, title: string, detail: string,
  *   hooks: Record<string, string>, evidence: boolean, claim: object|null, icon?: string,
  *   ledger?: object|null, yields?: object[]}|null} `hooks` is the notice's own `data-*` hook
  *   followed by the paused one; `null` when the run has nothing to report.
  */
-export function runStateNotice(run, localize, iterativeNotice = null, timing = {}) {
+export function runStateNotice(run, localize, iterativeNotice = null) {
   const text = (key, ...data) => localize(`FABRICATE.App.Journal.Notice.${key}`, ...data);
   const paused = Boolean(run?.pauseState);
   const blocker = runBlockerCode(run);
@@ -237,8 +203,7 @@ export function runStateNotice(run, localize, iterativeNotice = null, timing = {
     };
   }
 
-  const iterative = leadingNotice([iterativeNotice, restNotice(run, localize, timing)]);
-  if (iterative) return iterativeState(iterative, pausedHook);
+  if (iterativeNotice) return iterativeState(iterativeNotice, pausedHook);
 
   // A reward waiting for a pick, worded for whether this viewer can make it (issue 1773).
   if (run?.awardChoicePending === true) {
