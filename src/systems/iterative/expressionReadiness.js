@@ -170,7 +170,7 @@ export function recipeExpressionCodes({
   recipeValueIds,
 }) {
   const starts = formulas.map((formula) => analyzeIterativeExpression(formula, 'start'));
-    const known = new Set(instances.map((instance) => instance?.counterId));
+  const known = new Set(instances.map((instance) => instance?.counterId));
   const analyses = [
     ...starts,
     ...arrayOrEmpty(actions).flatMap(amountsOf),
