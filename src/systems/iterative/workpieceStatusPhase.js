@@ -1,7 +1,7 @@
 /**
  * Workpiece Statuses in an Iterative Attempt (`resolution-modes` § Workpiece Statuses and
- * Every-session Effects): phase 4's apply and remove, phase 9's countdown, the status faults phase
- * 1 refuses on, and the status ids an action or every-session effect names. Pure; each phase
+ * Every-session Effects): phase 4's apply and remove, phase 9's countdown, the Workpiece Status
+ * faults phase 1 refuses on, and the ids an action or every-session effect names. Pure; each phase
  * function writes only the resolver's context it is handed.
  */
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
@@ -12,18 +12,18 @@ import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 import { isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 
-/** The status ids `rules` test. */
+/** The Workpiece Status ids `rules` test. */
 export const statusIdsOf = (rules) =>
   arrayOrEmpty(rules).flatMap((rule) =>
     rule?.source === 'status' ? arrayOrEmpty(rule.statusIds) : []
   );
 
-/** The status ids an expression reads through `@status`, judged under `profile`. */
+/** The Workpiece Status ids an expression reads through `@status`, judged under `profile`. */
 export const statusReads = (text, profile) =>
   arrayOrEmpty(analyzeIterativeExpression(text, profile).roots.status);
 
 /**
- * Every status an action names: the targets of its status effects, its availability and effect
+ * Every Workpiece Status an action names: the targets of its status effects, its availability and effect
  * rules, and the `@status` reads of its costs and of its effect amounts and Status Durations.
  */
 export function actionStatusIds(action) {
@@ -42,7 +42,7 @@ export function actionStatusIds(action) {
   ];
 }
 
-/** Every status the every-session effects test in their rules or read in their amounts. */
+/** Every Workpiece Status the every-session effects test in their rules or read in their amounts. */
 export const everySessionStatusIds = (library) =>
   everySessionEntryFaults(Array.isArray(library?.everySession) ? library.everySession : []).flatMap(
     ({ entry }) => [
@@ -59,10 +59,11 @@ const rowFault = (row) =>
   !isPositiveInteger(row.stacks);
 
 /**
- * Phase 1's status fault, as `{ entryId, kind }`: state rows that are not a list or a state row
- * that does not parse (`kind: 'state'`), or a status the attempt names that the terms lack or keep
- * as authored (`kind: 'status'`); a status list that is not a list holds no status. `rules` are every rule list the attempt reads; a
- * Crafting Session also names the every-session statuses.
+ * Phase 1's Workpiece Status fault, as `{ entryId, kind }`: state rows that are not a list or do not
+ * parse (`kind: 'state'`), or a Workpiece Status the attempt names that the terms lack or keep as
+ * authored (`kind: 'status'`).
+ * A library `statuses` that is not a list holds no Workpiece Status.
+ * `rules` are every rule list the attempt reads, and a Crafting Session also names the every-session ones.
  */
 export function statusFault({ state, action, library }, rules) {
   if (presentNonArray(state?.statuses)) return { entryId: null, kind: 'state' };
@@ -128,7 +129,7 @@ function removeStatus(ctx, statusId) {
 
 /**
  * Phase 4's status effect: applies (a Status Duration below 1 applies nothing) or removes its
- * status on the draft, recording the duration's dice in `rolls`. Returns the evaluator failure as
+ * Workpiece Status on the draft, recording the duration's dice in `rolls`. Returns the evaluator failure as
  * `{ entryId, reason }`, else `null`.
  */
 export function applyStatusEffect(ctx, entry) {
@@ -147,7 +148,7 @@ export function applyStatusEffect(ctx, entry) {
 }
 
 /**
- * Phase 9's status countdown: on a Crafting Session every timed status not applied in this attempt
+ * Phase 9's countdown: on a Crafting Session every timed Workpiece Status not applied in this attempt
  * loses one, ending at 0. Writes `ctx.nextStatuses` and leaves the draft statuses as judged.
  */
 export function countDownStatuses(ctx) {
@@ -162,6 +163,6 @@ export function countDownStatuses(ctx) {
   ctx.nextStatuses = next;
 }
 
-/** A status fact map as persisted `IterativeStepState.statuses` rows, in its order. */
+/** A Workpiece Status fact map as persisted `IterativeStepState.statuses` rows, in its order. */
 export const statusRows = (statuses) =>
   [...statuses].map(([statusId, { remaining, stacks }]) => ({ statusId, remaining, stacks }));

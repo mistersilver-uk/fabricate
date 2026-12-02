@@ -180,8 +180,9 @@ const reasonOf = (error) => (REASONS.includes(error) ? error : 'invalid');
 
 /**
  * Evaluates one expression under a field profile. `roots` is `{ counters, min, max, target }` as
- * `Map`s by counter id, `recipe` by recipe value id and `statuses` (stacks) by status id, with
- * `sessionCount` and `checkValue` (null with no check). `rollDie(faces)` must return an integer in `[1, faces]`.
+ * `Map`s by counter id, `recipe` by recipe value id and `statuses` (Workpiece Status stacks) by id,
+ * with `sessionCount` and `checkValue` (null with no check).
+ * `rollDie(faces)` must return an integer in `[1, faces]`.
  * @returns {{ ok: true, value: number, dice: { faces: number, results: number[], value: number }[] }
  *   | { ok: false, reason: string }}
  */

@@ -1,8 +1,9 @@
 /**
- * The Iterative Attempt resolver (`resolution-modes` § Iterative Attempt Resolution), pure and
- * synchronous: the same state, action, library, roll data, check summary and die source always give
- * the same result, and no input is ever mutated. A refusal changes nothing. It never rolls the
- * check; the executor does, and passes the summary in.
+ * The Iterative Attempt resolver (`resolution-modes` § Iterative Attempt Resolution and
+ * § Workpiece Statuses and Every-session Effects), pure and synchronous: the same state, action,
+ * library, roll data, check summary and die source always give the same result, and no input is
+ * ever mutated. A refusal changes nothing. It never rolls the check; the executor does, and passes
+ * the summary in.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../normalize/iterativeLibrary.js';
