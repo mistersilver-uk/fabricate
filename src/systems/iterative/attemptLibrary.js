@@ -37,9 +37,10 @@ export function clampToBounds(value, { min, max }) {
 }
 
 /**
- * Gathers one step's data: the system's counters, actions and check switch (`null` for none), the
- * recipe's Counter Instances, and the step's configuration and result groups, from live or
- * terms-snapshot JSON alike. A step index past the last gives `step: null` and no groups.
+ * Gathers one step's data: the system's counters, actions, check switch (`null` for none), Action
+ * Adjustments, Recipe Values and Character Prerequisite definitions, the recipe's Counter
+ * Instances, and the step's configuration and result groups, from live or terms-snapshot JSON
+ * alike. A step index past the last gives `step: null` and no groups.
  */
 export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
@@ -48,6 +49,9 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
     counters: arrayOrEmpty(systemIterative?.counters),
     actions: arrayOrEmpty(systemIterative?.actions),
     check: systemIterative?.check ?? null,
+    actionAdjustments: arrayOrEmpty(systemIterative?.actionAdjustments),
+    recipeValues: arrayOrEmpty(systemIterative?.recipeValues),
+    prerequisites: arrayOrEmpty(systemIterative?.prerequisites),
     instances: arrayOrEmpty(recipeLike?.iterative?.counters),
     step: view?.iterative ?? null,
     resultGroups: view?.resultGroups ?? [],
@@ -61,7 +65,23 @@ export function iterativeLabels(library) {
   return { counters: labelled(library?.counters), actions: labelled(library?.actions) };
 }
 
-/** The roots an expression reads: counter values, effective bounds, targets, session count and check. */
+/** Each Recipe Value's number at this step: the step's own value, else the value's default. */
+function recipeValueRoots(library) {
+  const stepValues = new Map(
+    arrayOrEmpty(library?.step?.values).map((entry) => [entry?.recipeValueId, entry?.value])
+  );
+  return new Map(
+    arrayOrEmpty(library?.recipeValues).map((entry) => [
+      entry?.id,
+      stepValues.has(entry?.id) ? stepValues.get(entry?.id) : entry?.defaultValue,
+    ])
+  );
+}
+
+/**
+ * The roots an expression reads: counter values, effective bounds, targets, recipe values, session
+ * count and check.
+ */
 export function expressionRoots(library, { counters, sessionCount, checkValue }) {
   const instances = arrayOrEmpty(library?.instances);
   const side = (name) =>
@@ -77,6 +97,7 @@ export function expressionRoots(library, { counters, sessionCount, checkValue })
     min: side('min'),
     max: side('max'),
     target: new Map(targets.map((entry) => [entry.counterId, entry.target])),
+    recipe: recipeValueRoots(library),
     sessionCount,
     checkValue,
   };

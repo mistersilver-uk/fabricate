@@ -208,6 +208,10 @@ describe('the Crafting Action editor (issue 3009)', () => {
     iterativeMaterialCurrencyOff: (d) => {
       d.materials = material({ match: { type: 'currency', unit: 'gp', amount: 5 } });
     },
+    // E6 (#3018): an amount reading an undefined Recipe Value; its field mark arrives with E6b.
+    iterativeUnknownRecipeValue: (d) => {
+      d.costs[0].amount = '@recipe.ghost';
+    },
   };
 
   for (const [code, change] of Object.entries(MATERIAL_CODES)) {
@@ -245,12 +249,23 @@ describe('the Crafting Action editor (issue 3009)', () => {
     ];
     // Raised on the action's own difficulty, which has no editor field until the difficulty picker (E7b).
     const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
+    // E6 (#3018): library rows of Modifiers, Recipe Values and start rules, a step value, and the
+    // action's prerequisites, which have no editor field until E6b's Prerequisites section.
+    const e6Codes = [
+      'iterativeInvalidAdjustment',
+      'iterativeAdjustmentMatchesNothing',
+      'iterativeInvalidRecipeValue',
+      'iterativeStepValueUnused',
+      'iterativeInvalidStartRule',
+      'iterativeUnknownPrerequisite',
+    ];
     assert.deepEqual(
       new Set([
         ...Object.keys(CODES),
         ...Object.keys(MATERIAL_CODES),
         ...recipeOrSystem,
         ...difficultyCodes,
+        ...e6Codes,
       ]),
       new Set(ITERATIVE_READINESS_CODES)
     );

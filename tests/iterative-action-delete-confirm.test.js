@@ -54,6 +54,29 @@ describe('confirmActionDelete', () => {
     assert.ok(content.includes('<li>Shield · difficulty override</li>'), content);
   });
 
+  it('counts a Modifier that only names the action, with the used-one lead', async () => {
+    const library = {
+      ...LIBRARY,
+      actionAdjustments: [
+        {
+          id: 'thrift',
+          name: 'Thrift',
+          op: 'subtract',
+          target: 'cost',
+          counterId: 'heat',
+          from: { kind: 'action', actionId: 'hammer' },
+          amount: '1',
+        },
+      ],
+    };
+    const uses = actionUses(library, [], 'hammer');
+    assert.equal(uses.others.length, 1);
+    const { confirmed, content } = await confirmContent(uses);
+    assert.equal(confirmed, true);
+    assert.ok(content.includes('Hammer is named in 1 place:'), content);
+    assert.ok(content.includes('<li>Thrift · modifier</li>'), content);
+  });
+
   it('confirms an action no recipe overrides with the unused sentence', async () => {
     const { content } = await confirmContent(actionUses(LIBRARY, [], 'hammer'));
     assert.equal(content, '<p>No recipe step or rule names Hammer yet.</p>');

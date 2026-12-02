@@ -163,6 +163,28 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(iterativeActivationIssues(lab.system, hinge), []);
   });
 
+  it('counts a recipe’s E6 faults, never a Modifier’s or a step value warning (#3018)', () => {
+    const lab = labWorld('authoring');
+    const stored = lab.manager.systems.get(lab.system.id);
+    stored.iterative.actionAdjustments = [{ id: 'thrift', op: 'divide' }];
+    const blade = recipeOf(lab, 'iw-r-blade');
+    const codes = () => evaluateIterativeReadiness(stored, [blade]).map((issue) => issue.code);
+    assert.ok(codes().includes('iterativeInvalidAdjustment'), 'the premise: it is raised');
+    assert.deepEqual(lab.recipeManager.canActivateRecipe(blade).issues, []);
+    const json = blade.toJSON();
+    json.iterative.prerequisiteIds = 'strong';
+    const stepConfig = json.steps?.[0]?.iterative ?? json.iterative.step;
+    stepConfig.values = [{ recipeValueId: 'ghost', value: 1 }];
+    const faulty = new Recipe(json);
+    const raised = evaluateIterativeReadiness(stored, [faulty]).map((issue) => issue.code);
+    assert.ok(raised.includes('iterativeStepValueUnused'), 'the premise: the warning is raised');
+    assert.deepEqual(
+      iterativeActivationIssues(stored, faulty).map((issue) => issue.params.count),
+      [1],
+      'the non-list prerequisiteIds counts once; the step value only warns'
+    );
+  });
+
   it('adds nothing outside an iterative system', () => {
     const lab = labWorld('authoring');
     const simple = { ...lab.system, resolutionMode: 'simple' };

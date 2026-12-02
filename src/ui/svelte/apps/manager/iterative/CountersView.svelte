@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `counters` / `actions` / `recipes` | the library's lists and the system's recipes | `[]` | rows, and where each Counter is used |
+  | `library` / `components` | the iterative library, and `{ id, name }` components | `null` / `[]` | its Modifiers and Starting Counter Rules join a Counter's uses |
   | `systemName` / `selectedSystemId` | strings | `''` | the duplicate-name sentence, and the system switch that resets the search |
   | `unsupported` | boolean | `false` | a library newer than this build: a blocking Notice, no list |
   | `expandedId` / `focusNameId` | Counter ids | `''` | the open row, and the row whose Name takes focus once |
@@ -44,6 +45,8 @@
   let {
     counters = [],
     actions = [],
+    library = null,
+    components = [],
     recipes = [],
     systemName = '',
     selectedSystemId = '',
@@ -85,7 +88,12 @@
       : (counters.find((counter) => duplicates.has(counter.id))?.id ?? '')
   );
   const usage = $derived(
-    new Map(counters.map((counter) => [counter.id, counterUses({ actions }, recipes, counter.id)]))
+    new Map(
+      counters.map((counter) => [
+        counter.id,
+        counterUses({ ...library, actions }, recipes, counter.id, components),
+      ])
+    )
   );
   const explainerExample = $derived(
     counters[0]?.label || text('FABRICATE.Admin.Manager.Iterative.ExplainerExample', 'Heat')

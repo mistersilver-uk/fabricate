@@ -5,7 +5,7 @@
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
-import { actionAdjustmentFault } from '../normalize/iterativeAdjustments.js';
+import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
 /** Every action under any step allowing them all, else the union each step names. */
 function reachableActions(recipe, actions) {
@@ -41,35 +41,34 @@ export function iterativeTermsSubset(recipe, library) {
 }
 
 /** Whether an adjustment's `from` can match one of `actions`. */
-function fromMatches(from, actions) {
-  if (from?.kind === 'category') {
-    return actions.some((action) => arrayOrEmpty(action?.categories).includes(from.category));
-  }
-  if (from?.kind === 'action') return actions.some((action) => action?.id === from.actionId);
-  return actions.length > 0;
-}
+const fromMatches = (from, actions) => actions.some((action) => fromMatchesAction(from, action));
 
 const withAlternatives = (option) => [
   option,
   ...arrayOrEmpty(option?.alternatives).flatMap(withAlternatives),
 ];
 
-/** Every component a component-match option of the recipe or its steps names, alternatives too. */
-function optionComponentIds(recipe) {
-  const data = typeof recipe?.toJSON === 'function' ? recipe.toJSON() : recipe;
+/**
+ * Every component-match option of the recipe or its steps, alternatives at any depth too, as
+ * `{ componentId, override }`: `override` is the option's own Starting Counter Rules as read, and
+ * `null` for an alternative or an option holding none.
+ */
+export function recipeComponentOptions(recipe) {
   const sets = [
-    ...arrayOrEmpty(data?.ingredientSets),
-    ...arrayOrEmpty(data?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
+    ...arrayOrEmpty(recipe?.ingredientSets),
+    ...arrayOrEmpty(recipe?.steps).flatMap((step) => arrayOrEmpty(step?.ingredientSets)),
   ];
-  const options = sets
+  return sets
     .flatMap((set) => arrayOrEmpty(set?.ingredientGroups))
-    .flatMap((group) => arrayOrEmpty(group?.options));
-  return new Set(
-    options
-      .flatMap(withAlternatives)
-      .filter((option) => option?.match?.type === 'component')
-      .map((option) => option.match.componentId)
-  );
+    .flatMap((group) => arrayOrEmpty(group?.options))
+    .flatMap((option) => [
+      { option, override: option?.startingCounterRules ?? null },
+      ...arrayOrEmpty(option?.alternatives)
+        .flatMap(withAlternatives)
+        .map((alternative) => ({ option: alternative, override: null })),
+    ])
+    .filter(({ option }) => option?.match?.type === 'component')
+    .map(({ option, override }) => ({ componentId: option.match.componentId, override }));
 }
 
 /** The resolved definition of every Character Prerequisite one of `actions` names. */
@@ -86,7 +85,7 @@ function actionPrerequisites(actions, system, seam) {
  */
 function modifierTerms(recipe, system, actions, seam) {
   const library = system.iterative;
-  const componentIds = optionComponentIds(recipe);
+  const componentIds = new Set(recipeComponentOptions(recipe).map((entry) => entry.componentId));
   const lists = {
     actionAdjustments: arrayOrEmpty(library.actionAdjustments).filter(
       (entry) => actionAdjustmentFault(entry) !== null || fromMatches(entry.from, actions)

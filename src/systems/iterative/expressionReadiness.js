@@ -10,6 +10,7 @@ import { arrayOrEmpty } from '../../utils/scalars.js';
 import { iterativeEntryFault } from '../normalize/iterativeLibrary.js';
 
 import { effectiveBounds, namesCheckFact } from './attemptLibrary.js';
+import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 
 /** `{ code }` for each of `codes`, the entry of a fault that names no counter or action. */
@@ -29,8 +30,35 @@ export function unknownEntries(code, key, ids, known) {
   return absent.length === 0 ? [] : [addressedEntry(code, key, absent[0])];
 }
 
-/** The reserved-root ids an analysis read, whichever root named them. */
-const idsRead = ({ roots }) => [...roots.counter, ...roots.min, ...roots.max, ...roots.target];
+/** The entries `rules` raise against the ids they may name, each addressed to the id it names. */
+export function ruleEntries(rules, { counterIds, actionIds }) {
+  return arrayOrEmpty(rules).flatMap((rule) => {
+    if (counterRuleFault(rule)) return bareEntries(['iterativeInvalidRule']);
+    if (rule.source === 'counter' && !counterIds.has(rule.counterId)) {
+      return [addressedEntry('iterativeUnknownCounter', 'counterId', rule.counterId)];
+    }
+    return rule.source === 'previousAction'
+      ? unknownEntries(
+          'iterativeUnknownAction',
+          'actionId',
+          arrayOrEmpty(rule.actionIds),
+          actionIds
+        )
+      : [];
+  });
+}
+
+/** The reserved-root counter ids an analysis read, whichever root named them. */
+export const idsRead = ({ roots }) => [
+  ...roots.counter,
+  ...roots.min,
+  ...roots.max,
+  ...roots.target,
+];
+
+/** Whether an analysis reads a Recipe Value absent from `recipeValueIds`. */
+export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
+  analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
 
 /** An action's cost and effect amounts that parse as entries, each with the profile it is judged under. */
 function amountsOf(action) {
@@ -56,10 +84,10 @@ function readsCheckWithoutOne(action) {
 
 /**
  * The library codes one action's expressions raise: an amount that fails its profile, an
- * explosion that cannot stop, a reserved root naming no library counter, and a check fact read
- * where the action rolls no check.
+ * explosion that cannot stop, a reserved root naming no library counter or Recipe Value, and a
+ * check fact read where the action rolls no check.
  */
-export function libraryExpressionCodes(action, { libraryCounterIds }) {
+export function libraryExpressionCodes(action, { libraryCounterIds, recipeValueIds }) {
   const analyses = amountsOf(action);
   return [
     ...(analyses.some((analysis) => !analysis.ok) ? ['iterativeInvalidExpression'] : []),
@@ -68,6 +96,9 @@ export function libraryExpressionCodes(action, { libraryCounterIds }) {
       : []),
     ...(analyses.some((analysis) => idsRead(analysis).some((id) => !libraryCounterIds.has(id)))
       ? ['iterativeUnknownCounter']
+      : []),
+    ...(analyses.some((analysis) => readsUnknownValue(analysis, recipeValueIds))
+      ? ['iterativeUnknownRecipeValue']
       : []),
     ...(readsCheckWithoutOne(action) ? ['iterativeCheckFactWithoutCheck'] : []),
   ];
@@ -86,16 +117,24 @@ function firstUnsetRoot(analysis, { instances, library }) {
   ][0];
 }
 
+const startFormulasOf = (instances) =>
+  instances.filter((instance) => instance?.startFormula).map((instance) => instance.startFormula);
+
 /**
- * The recipe entries its expressions raise: a start formula that fails its profile or cannot stop
- * exploding, a reserved root naming no Counter Instance, and a bound or target left unset. The
- * last two carry the first offending root as `counterId`. `actions` are the library actions the
- * recipe's steps allow.
+ * The recipe entries its expressions raise: a start formula that fails its profile, cannot stop
+ * exploding or reads no Recipe Value of `recipeValueIds`, a reserved root naming no Counter
+ * Instance, and a bound or target left unset. The last two carry the first offending root as
+ * `counterId`. `actions` are the library actions the recipe's steps allow; `formulas` are the
+ * start-profile texts judged, the instances' start formulas unless given.
  */
-export function recipeExpressionCodes({ library, instances, actions }) {
-  const starts = instances
-    .filter((instance) => instance?.startFormula)
-    .map((instance) => analyzeIterativeExpression(instance.startFormula, 'start'));
+export function recipeExpressionCodes({
+  library,
+  instances,
+  actions,
+  formulas = startFormulasOf(instances),
+  recipeValueIds,
+}) {
+  const starts = formulas.map((formula) => analyzeIterativeExpression(formula, 'start'));
   const analyses = [...starts, ...arrayOrEmpty(actions).flatMap(amountsOf)];
   const known = new Set(instances.map((instance) => instance?.counterId));
   const unset = analyses.map((analysis) => firstUnsetRoot(analysis, { instances, library }));
@@ -105,6 +144,9 @@ export function recipeExpressionCodes({ library, instances, actions }) {
       ...(starts.some((analysis) => !analysis.ok) ? ['iterativeInvalidExpression'] : []),
       ...(starts.some((analysis) => analysis.explodeUnbounded)
         ? ['iterativeExplodeUnbounded']
+        : []),
+      ...(starts.some((analysis) => readsUnknownValue(analysis, recipeValueIds))
+        ? ['iterativeUnknownRecipeValue']
         : []),
     ]),
     ...unknownEntries('iterativeUnknownCounter', 'counterId', analyses.flatMap(idsRead), known),

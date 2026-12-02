@@ -568,21 +568,21 @@ describe('the terms snapshot of the E6 keys', () => {
     ...extra,
   });
   const recipe = {
-    toJSON: () => ({
-      id: 'recipe',
-      ingredientSets: [
-        {
-          ingredientGroups: [
-            { options: [componentOption('ore', { alternatives: [componentOption('slag')] })] },
-          ],
-        },
-      ],
-      steps: [{ ingredientSets: [{ ingredientGroups: [{ options: [componentOption('coal')] }] }] }],
-    }),
-    iterative: {
-      counters: [{ counterId: 'heat', start: 0, visible: true }],
-      step: { actions: { mode: 'only', actionIds: ['stoke'] } },
-    },
+    id: 'recipe',
+    ingredientSets: [
+      {
+        ingredientGroups: [
+          { options: [componentOption('ore', { alternatives: [componentOption('slag')] })] },
+        ],
+      },
+    ],
+    steps: [
+      {
+        iterative: { actions: { mode: 'only', actionIds: ['stoke'] } },
+        ingredientSets: [{ ingredientGroups: [{ options: [componentOption('coal')] }] }],
+      },
+    ],
+    iterative: { counters: [{ counterId: 'heat', start: 0, visible: true }] },
   };
   const rules = (componentId) => ({
     componentId,
