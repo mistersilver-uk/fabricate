@@ -6,8 +6,8 @@
  * A begun workpiece's terms take the seeded library.
  */
 import { component } from './labContent.js';
-import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 import { isSupplyState } from './labIterativeSupply.js';
+import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
 const COAL = 'iw-coal';
 const CHARCOAL = 'iw-charcoal';
