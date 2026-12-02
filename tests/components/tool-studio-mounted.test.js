@@ -55,6 +55,8 @@ const harness = createMountedComponentHarness({
     'src/models/IngredientGroup.js',
     'src/models/componentStartRules.js',
     'src/systems/normalize/iterativeStartRules.js',
+    'src/systems/normalize/everySessionEffects.js',
+    'src/systems/normalize/workpieceStatuses.js',
     'src/systems/iterative/counterRule.js',
     'src/utils/scalars.js',
     'src/models/Tool.js',

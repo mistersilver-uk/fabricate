@@ -80,6 +80,7 @@ const RECIPE_RAW_MODULES = [
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
+  'src/systems/iterative/workpieceStatusReadiness.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/normalize/iterativeCheck.js',
@@ -130,6 +131,8 @@ const RECIPE_RAW_MODULES = [
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeAdjustments.js',
   'src/systems/normalize/iterativeStartRules.js',
+  'src/systems/normalize/everySessionEffects.js',
+  'src/systems/normalize/workpieceStatuses.js',
   'src/systems/salvageCheckUsability.js',
   'src/models/iterativeStepConfig.js',
   'src/utils/scalars.js',

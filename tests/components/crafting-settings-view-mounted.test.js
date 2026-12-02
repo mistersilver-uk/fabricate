@@ -38,6 +38,8 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/iterativeSessionSupply.js',
     'src/systems/normalize/iterativeAdjustments.js',
     'src/systems/normalize/iterativeStartRules.js',
+    'src/systems/normalize/everySessionEffects.js',
+    'src/systems/normalize/workpieceStatuses.js',
     'src/systems/checkTarget.js',
     'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
