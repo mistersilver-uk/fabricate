@@ -1,8 +1,4 @@
-/**
- * The result property macro runner, pinned through `_createSingleResult` with the real
- * `MacroExecutor`: characterized before it moved to `resultPropertyMacro.js`, then retargeted to
- * the silent skip of a non-script or unresolvable macro.
- */
+/** The result property macro runner, pinned through `_createSingleResult` with the real `MacroExecutor`. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

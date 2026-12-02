@@ -387,6 +387,25 @@ for (const [label, steps, status] of [
   });
 }
 
+test('#3020: a late pick on the second step reads that step, not the first', async () => {
+  const world = macroWorld({ choice: true, steps: 2 });
+  assert.equal((await world.start()).success, true);
+  await world.take('blast');
+  await world.take('stoke');
+  const first = await chooseAward(world, ['dross']);
+  assert.equal(first.success, true, JSON.stringify(first));
+  const begun = await world.begin();
+  assert.equal(begun.success, true, JSON.stringify(begun));
+  // The counters carry over at heat 4, so one `stoke` ends step 2 on its Plain group.
+  await world.take('stoke');
+  const settled = await chooseAward(world, ['gem']);
+  assert.equal(settled.success, true, JSON.stringify(settled));
+  assert.equal(world.seen.length, 3, 'two step awards, then the pick');
+  const [, award, pick] = world.seen;
+  assert.equal(pick.iterative.terminal.resultGroupId, 's1-plain');
+  assert.deepEqual(pick.iterative, award.iterative);
+});
+
 test('#3020: a pick on a non-iterative versioned step hands its macro no iterative key', async () => {
   const seen = [];
   const group = pickGroup({ alternatives: [gem({ propertyMacroUuid: CAPTURE }), coin()] });
