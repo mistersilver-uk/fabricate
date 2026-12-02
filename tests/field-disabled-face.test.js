@@ -1,5 +1,5 @@
 /**
- * A disabled `Field` control draws the manager baseline's disabled face (issue 3015). The face is the
+ * A disabled `Field` control draws the manager baseline's disabled face (design-system spec, Field). The face is the
  * shell's `:disabled` rule at (0,3,1), and the field's own box rule, whose `:not` chain scores
  * (0,5,1) on an input and (0,2,1) on a textarea, set the same `color` and `background` and out-ranked
  * it, so a disabled input drew as an enabled one. This pins the companion rule beside the box rule:
@@ -91,9 +91,7 @@ describe('a disabled Field control draws the manager disabled face', () => {
     );
   });
 
-  it('keeps the stepper, search, range and check controls out of the rule', () => {
-    for (const excluded of ['.fab-stepper-input', "[type='search']", "[type='range']"]) {
-      assert.ok(disabledInput.member.includes(excluded), `${excluded} stays excluded`);
-    }
+  it('keeps the whole exclusion chain of the rest face, so it reaches exactly its inputs', () => {
+    assert.equal(disabledInput.member, `${restInput.member}:disabled`);
   });
 });
