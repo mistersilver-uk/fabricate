@@ -245,6 +245,16 @@ const REASON_SENTENCES = Object.freeze({
 });
 
 const CODE_SENTENCES = Object.freeze({
+  iterativeUnknownDifficultyTier: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.Difficulty.FaultUnknownTier',
+      'This difficulty names a tier the crafting check no longer has. Choose another.'
+    ),
+  iterativeDifficultyInvalidForKind: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.Difficulty.FaultInvalidForKind',
+      'A multiplier must be above zero.'
+    ),
   iterativeExplodeUnbounded: (text) =>
     text(
       'FABRICATE.Admin.Manager.Iterative.FaultExplodeUnbounded',

@@ -130,10 +130,20 @@
     {:else if rolls && usable}
       <Callout
         tone="info"
-        text={text(
-          'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
-          'Rolls the crafting check, set for the whole system in Checks. Only the difficulty is set per action.'
-        )}
+        text={[
+          text(
+            'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
+            'Rolls the crafting check, set for the whole system in Checks.'
+          ),
+          ...(anchor === 'relative'
+            ? [
+                text(
+                  'FABRICATE.Admin.Manager.Iterative.CheckRollsNoteRelative',
+                  'Only the difficulty is set per action.'
+                ),
+              ]
+            : []),
+        ].join(' ')}
         data-iterative-check-note
       >
         {#snippet actions()}

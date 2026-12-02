@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Action editor's difficulty field: the one picker for this action, the bands and the outcomes
-  at the difficulty it resolves to, and, under an adjustment check, an example. Drawn only while the
-  action rolls a usable, relative check that is on.
+  The Action editor's difficulty field: the picker, the kept-value notes, the bands and outcomes at
+  the resolved difficulty, and an example under an adjustment check.
 
   Props:
   | prop | values | default | contract |
@@ -13,12 +12,14 @@
   | `edit(change)` | function | no-op | the only write: sets or clears `difficulty` on the draft |
 
   Invariants:
-  - A difficulty is written as one of `{ tierId }` or `{ [field]: n }`; Default deletes it.
+  - A difficulty is `{ tierId }` or `{ [field]: n }` plus any ignored values; Default deletes it
+    only when none remain.
   - A difficulty with an unknown tier or an invalid adjustment keeps its `FaultLine`.
 -->
 <script>
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
   import Callout from '../../../components/Callout.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import ThresholdBandStrip from '../../../components/ThresholdBandStrip.svelte';
   import { resolveActionDifficulty } from '../../../../../systems/iterative/actionDifficulty.js';
   import { formatCheckAdjustment } from '../../../../../utils/checkAdjustmentFormat.js';
@@ -29,8 +30,9 @@
   import {
     difficultyFaults,
     difficultyPicture,
-    difficultySentence,
     difficultyUnit,
+    dormantKept,
+    dormantSentence,
     exampleTarget,
     resolvedValue,
     unitLabel,
@@ -41,6 +43,8 @@
   const resolved = $derived(resolveActionDifficulty({ routed, action: draft }));
   const unit = $derived(difficultyUnit(routed));
   const faults = $derived(difficultyFaults(draft.difficulty, routed));
+  const dormant = $derived(dormantKept(draft.difficulty, routed));
+  const selectId = $props.id();
   const picture = $derived(difficultyPicture({ routed, resolved, text }));
   const example = $derived.by(() => {
     if (unit.unit !== 'adjustment') return '';
@@ -48,7 +52,7 @@
     return fill(
       text(
         'FABRICATE.Admin.Manager.Iterative.Difficulty.Example',
-        'For example, a character value of 10 is rolled against {target} at {adjustment}.'
+        'For example, a character value of 10 gives a target of {target} at {adjustment}.'
       ),
       {
         target: exampleTarget(unit.kind, value),
@@ -66,19 +70,25 @@
 </script>
 
 <div class="manager-iterative-difficulty" data-iterative-difficulty-section>
-  <p class="manager-iterative-difficulty-title">
-    {fill(text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'), {
-      unit: unitLabel(routed, text),
-    })}
-  </p>
-  <p class="manager-iterative-note">
-    {text(
-      'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHint',
-      'Pick a difficulty tier or set a custom value for this action only.'
-    )}
-  </p>
+  <div class="manager-iterative-caption">
+    <Kicker for={selectId}>
+      {fill(
+        text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'),
+        { unit: unitLabel(routed, text) }
+      )}
+    </Kicker>
+    <p class="manager-iterative-note">
+      {text(
+        'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHint',
+        'Use the default, pick a difficulty tier, or set a custom value for this action only.'
+      )}
+    </p>
+  </div>
   <ActionDifficultyPick
     {routed}
+    id={selectId}
+    describedBy={faults.length > 0 ? `${selectId}-fault` : ''}
+    invalid={faults.length > 0}
     difficulty={draft.difficulty}
     {resolved}
     defaultHint={text(
@@ -88,7 +98,10 @@
     {text}
     onChange={write}
   />
-  <FaultLine {faults} sentence={(fault) => difficultySentence(fault, text)} {text} />
+  <FaultLine {faults} id={`${selectId}-fault`} {text} />
+  {#each dormant as kept (kept.field)}
+    <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
+  {/each}
   {#if picture.bands.length > 0}
     <ThresholdBandStrip
       readonly
@@ -126,12 +139,5 @@
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
-  }
-
-  .manager-iterative-difficulty-title {
-    margin: 0;
-    color: var(--fab-text-secondary);
-    font-size: 0.72rem;
-    font-weight: 600;
   }
 </style>

@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The one Action Difficulty picker: a Select over Default, each difficulty tier and Custom, and the
-  Stepper that edits the Custom value. The Action editor's difficulty field and each recipe override
-  row draw it. It persists a pick, so it holds no Custom state of its own.
+  The one Action Difficulty picker: a Select over Default, each tier and Custom, and the Stepper for
+  the Custom value. The Action editor and each recipe override row draw it; it holds no state.
 
   Props:
   | prop | values | default | contract |
@@ -13,6 +12,8 @@
   | `ariaLabel` | string | the unit | names the Select and the Stepper |
   | `defaultHint` | string | `''` | the Default option's second line |
   | `size` | `'form'` \| `'inline'` | `'form'` | the Select's rung; `inline` also takes the dense Stepper |
+  | `fill` | boolean | `false` | the Select fills its slot, so a choice never moves the controls |
+  | `id` / `describedBy` / `invalid` | string / id list / boolean | `''` / `''` / `false` | the Select's id, description and invalid mark |
   | `disabled` | boolean | `false` | both controls |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(next)` | function | no-op | `null` for Default, else one of `{ tierId }` or `{ [field]: n }` |
@@ -20,15 +21,12 @@
   Invariants:
   - The Stepper is enabled only on Custom; elsewhere it shows the number the pick resolves to.
   - Under a multiply adjustment the Stepper's minimum is above 0.
-  - A kept custom value for another evaluation is named in a Callout, never edited here.
+  - A write carries the values the check ignores (`dormantDifficulty`); the caller names them.
 -->
 <script>
-  import Callout from '../../../components/Callout.svelte';
   import Select from '../../../components/Select.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
-  import { dormantDifficulty } from '../../../../../systems/iterative/actionDifficulty.js';
-  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import { formatCheckAdjustment } from '../../../../../utils/checkAdjustmentFormat.js';
   import { MULTIPLIER_STOPS, parseCheckAdjustment } from '../checks/checkAdjustmentLabel.js';
 
@@ -51,6 +49,10 @@
     ariaLabel = '',
     defaultHint = '',
     size = 'form',
+    fill = false,
+    id = '',
+    describedBy = '',
+    invalid = false,
     disabled = false,
     text = (_key, fallback) => fallback,
     onChange = () => {},
@@ -69,20 +71,9 @@
       stops: MULTIPLIER_STOPS,
     })
   );
-  const dormant = $derived(dormantDifficulty(difficulty, routed));
-  const dormantName = (field) =>
-    text(
-      field === 'dc'
-        ? 'FABRICATE.Admin.Manager.Iterative.Difficulty.UnitDc'
-        : field === 'adjustment'
-          ? 'FABRICATE.Admin.Manager.Iterative.Difficulty.UnitAdjustment'
-          : 'FABRICATE.Admin.Manager.Iterative.Difficulty.UnitSuccesses',
-      field
-    );
-
   const choose = (choice) => onChange(difficultyForChoice(choice, { routed, difficulty, shown }));
   const edit = (value) => {
-    if (Number.isFinite(value)) onChange(customDifficulty(routed, value));
+    if (Number.isFinite(value)) onChange(customDifficulty(routed, value, difficulty));
   };
 </script>
 
@@ -93,9 +84,13 @@
   data-iterative-difficulty-tier={resolved?.tierId ?? undefined}
   data-iterative-difficulty-field={unit.unit}
 >
-  <div class="manager-iterative-difficulty-controls">
+  <div class="manager-iterative-difficulty-controls" class:is-fill={fill}>
     <Select
       {size}
+      {fill}
+      {id}
+      {invalid}
+      ariaDescribedBy={describedBy}
       value={selection}
       {options}
       ariaLabel={name}
@@ -116,18 +111,6 @@
       />
     {/key}
   </div>
-  {#each dormant as kept (kept.field)}
-    <Callout
-      text={fill(
-        text(
-          'FABRICATE.Admin.Manager.Iterative.Difficulty.Dormant',
-          'A custom {unit} of {value} is kept here. This check does not read it, so it is not shown for editing.'
-        ),
-        { unit: dormantName(kept.field), value: kept.value }
-      )}
-      data-iterative-difficulty-dormant
-    />
-  {/each}
 </div>
 
 <style>
@@ -142,6 +125,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-iterative-difficulty-controls.is-fill {
+    flex-wrap: nowrap;
+  }
+
+  .manager-iterative-difficulty-controls.is-fill :global(.fabricate-select-fill) {
+    flex: 1 1 0;
     min-width: 0;
   }
 </style>

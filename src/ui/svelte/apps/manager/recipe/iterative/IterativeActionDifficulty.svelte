@@ -1,9 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The recipe Overview's Action difficulty card: one override row per action whose difficulty this
-  recipe sets, an adder for any other rolling action the recipe's steps allow, and an empty state.
-  Every write is `onUpdateRecipe({ iterative: { ...recipe.iterative, actionDifficulty } })`, so the
-  action's own pick is never touched. Drawn only while the live check is on, usable and relative.
+  The recipe Overview's Action difficulty card: an override row per action this recipe sets, an
+  adder for the other rolling actions its steps allow, and an empty state. It writes only
+  `recipe.iterative.actionDifficulty`, and only while the live check is on, usable and relative.
 
   Props:
   | prop | values | default | contract |
@@ -26,6 +25,7 @@
   import InspectorCard from '../../../../components/InspectorCard.svelte';
   import ListRow from '../../../../components/ListRow.svelte';
   import Select from '../../../../components/Select.svelte';
+  import Callout from '../../../../components/Callout.svelte';
   import { localizeOr as text } from '../../../../util/localizeOr.js';
   import { resolveActionDifficulty } from '../../../../../../systems/iterative/actionDifficulty.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
@@ -36,16 +36,19 @@
     checkIsOn,
     difficultyAnchor,
     difficultyFaults,
-    difficultySentence,
+    dormantKept,
+    dormantSentence,
     overrideDetail,
     overridableActions,
     overrideLives,
     prefillDifficulty,
+    unitLabel,
   } from '../../iterative/iterativeDifficultyModel.js';
 
   let { recipe = null, iterative, disabled = false, onUpdateRecipe = () => {} } = $props();
 
   const ADD_SENTINEL = '';
+  const uid = $props.id();
   const routed = $derived(iterative?.routedCheck ?? null);
   const shown = $derived(
     difficultyAnchor(routed) === 'relative' && checkIsOn(iterative?.iterativeCheck)
@@ -56,7 +59,16 @@
     entries.map((entry) => {
       const action = actions.find((held) => held.id === entry.actionId) ?? null;
       const name = action?.label || entry.actionId;
-      return { entry, action, name, lives: overrideLives(recipe, action) };
+      const own = difficultyFaults(entry.difficulty, routed);
+      return {
+        entry,
+        action,
+        name,
+        own,
+        dormant: dormantKept(entry.difficulty, routed),
+        faultId: `${uid}-${entry.actionId}-fault`,
+        lives: overrideLives(recipe, action),
+      };
     })
   );
   const addable = $derived(overridableActions(recipe, actions));
@@ -91,9 +103,9 @@
     );
   const remove = (actionId) => write(entries.filter((entry) => entry.actionId !== actionId));
 
-  function faultsOf({ entry, name, lives }) {
+  function faultsOf({ own, name, lives }) {
     return [
-      ...difficultyFaults(entry.difficulty, routed),
+      ...own,
       ...(lives
         ? []
         : [
@@ -113,7 +125,7 @@
 </script>
 
 {#if shown}
-  <InspectorCard class="manager-recipe-steps-card" data-iterative-action-difficulty>
+  <InspectorCard data-iterative-action-difficulty>
     {#snippet title()}{text(
         'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.Title',
         'Action difficulty'
@@ -124,34 +136,51 @@
       )}{/snippet}
     <div class="manager-iterative-difficulty-rows">
       {#each rows as row (row.entry.actionId)}
+        {@const rowName = fill(
+          text('FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.RowLabel', '{unit} · {action}'),
+          { unit: unitLabel(routed, text), action: row.name }
+        )}
+        {@const faults = faultsOf(row)}
         <ListRow
           name={row.name}
           icon={row.action?.icon || 'fas fa-hand-back-fist'}
-          detail={row.action ? overrideDetail({ routed, recipe, action: row.action, text }) : ''}
+          bodyBasis="fill"
           data-iterative-action-difficulty-row={row.entry.actionId}
         >
-          <FaultLine
-            faults={faultsOf(row)}
-            sentence={(fault) => difficultySentence(fault, text)}
-            {text}
-          />
+          {#snippet meta()}{row.action
+              ? overrideDetail({ routed, recipe, action: row.action, text })
+              : ''}{/snippet}
+          <FaultLine {faults} id={row.faultId} {text} />
+          {#each row.dormant as kept (kept.field)}
+            <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
+          {/each}
           {#snippet trailing()}
-            <ActionDifficultyPick
-              {routed}
-              difficulty={row.entry.difficulty}
-              resolved={resolveActionDifficulty({
-                routed,
-                recipe,
-                action: row.action ?? { id: row.entry.actionId },
-              })}
-              ariaLabel={row.name}
-              size="inline"
-              {disabled}
-              {text}
-              onChange={(next) => change(row.entry.actionId, next)}
-            />
+            <div class="manager-iterative-override-slot">
+              <ActionDifficultyPick
+                {routed}
+                difficulty={row.entry.difficulty}
+                resolved={resolveActionDifficulty({
+                  routed,
+                  recipe,
+                  action: row.action ?? { id: row.entry.actionId },
+                })}
+                ariaLabel={rowName}
+                defaultHint={text(
+                  'FABRICATE.Admin.Manager.Iterative.Difficulty.DefaultHintRow',
+                  'The check’s base difficulty'
+                )}
+                describedBy={faults.length > 0 ? row.faultId : ''}
+                invalid={row.own.length > 0}
+                size="inline"
+                fill
+                {disabled}
+                {text}
+                onChange={(next) => change(row.entry.actionId, next)}
+              />
+            </div>
             <IconButton
               icon="fas fa-xmark"
+              size="26"
               ariaLabel={fill(
                 text(
                   'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.Stop',
@@ -199,5 +228,10 @@
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  .manager-iterative-override-slot {
+    flex: none;
+    width: 14rem;
   }
 </style>

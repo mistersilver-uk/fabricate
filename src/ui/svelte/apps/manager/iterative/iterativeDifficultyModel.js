@@ -3,14 +3,15 @@
  * writes, the bands and outcome ladder at a difficulty, and which actions a recipe may override.
  * It reads `resolveActionDifficulty` and `difficultyField`, so no screen resolves a difficulty twice.
  */
+import { recipeAllowsAction } from '../../../../../models/iterativeStepConfig.js';
 import { activeCheckEvaluation } from '../../../../../systems/checkTarget.js';
 import { craftingCheckAnchorDc } from '../../../../../systems/craftingCheckRefusal.js';
 import {
   difficultyField,
   difficultyIssueCodes,
+  dormantDifficulty,
   resolveActionDifficulty,
 } from '../../../../../systems/iterative/actionDifficulty.js';
-import { iterativeStepsOf } from '../../../../../models/iterativeStepConfig.js';
 import { hasActiveCheck } from '../../../../../systems/salvageCheckUsability.js';
 import { formatCheckAdjustment } from '../../../../../utils/checkAdjustmentFormat.js';
 import { fill } from '../../../../../utils/fillPlaceholders.js';
@@ -62,14 +63,14 @@ const UNIT_KEYS = Object.freeze({
   ],
 });
 
-/** "DC", "Target", "Successes needed" or "Difficulty adjustment". */
-export function unitLabel(routed, text) {
-  return text(...UNIT_KEYS[difficultyUnit(routed).unit]);
-}
+/** The name of a difficulty field (`dc`, `target`, `successes` or `adjustment`). */
+export const fieldLabel = (field, text) => text(...UNIT_KEYS[field]);
 
-/** One value as its unit reads it: "DC 12", "Target 9", "2 successes" or "+2". */
-export function valueLabel(routed, value, text) {
-  const { unit, kind } = difficultyUnit(routed);
+/** "DC", "Target", "Successes needed" or "Difficulty adjustment". */
+export const unitLabel = (routed, text) => fieldLabel(difficultyUnit(routed).unit, text);
+
+/** One value as a unit reads it: "DC 12", "Target 9", "2 successes" or "+2". */
+function formatValue(unit, kind, value, text) {
   if (unit === 'adjustment') return formatCheckAdjustment(kind, value) || '—';
   if (unit === 'successes') {
     return value === 1
@@ -87,6 +88,34 @@ export function valueLabel(routed, value, text) {
       : text('FABRICATE.Admin.Manager.Iterative.Difficulty.ValueDc', 'DC {value}');
   return fill(template, { value: Number.isFinite(value) ? value : '—' });
 }
+
+/** One value as the check's own unit reads it. */
+export function valueLabel(routed, value, text) {
+  const { unit, kind } = difficultyUnit(routed);
+  return formatValue(unit, kind, value, text);
+}
+
+/** The custom values the check ignores, each `{ field, value, kind }` with `kind` the check's adjustment kind. */
+export function dormantKept(difficulty, routed) {
+  const { kind } = difficultyUnit(routed);
+  return dormantDifficulty(difficulty, routed).map((kept) => ({ ...kept, kind }));
+}
+
+/** The Callout sentence naming one kept value in its own field's format ("DC 14", "3 successes"). */
+export const dormantSentence = (kept, text) =>
+  fill(
+    text(
+      'FABRICATE.Admin.Manager.Iterative.Difficulty.Dormant',
+      'A custom {value} is kept for another kind of check. This check doesn’t read it.'
+    ),
+    { value: formatValue(kept.field, kept.kind, kept.value, text) }
+  );
+
+/** The kept values as a record, for a write to carry (`resolution-modes`: ignored, never cleared). */
+const dormantRecord = (difficulty, routed) =>
+  Object.fromEntries(
+    dormantDifficulty(difficulty, routed).map(({ field, value }) => [field, value])
+  );
 
 const line = (text, label, value) =>
   fill(text('FABRICATE.Admin.Manager.Iterative.Difficulty.OptionLine', '{label} · {value}'), {
@@ -155,42 +184,30 @@ function seedOf(routed, value) {
 }
 
 /**
- * The difficulty a choice writes: `null` for Default, else exactly one of `{ tierId }` or
- * `{ [field]: n }`, so a pick moved off Custom drops its value and a deleted tier cannot fall back
- * to a stale one. Custom keeps an existing value and otherwise starts from what the pick shows.
+ * The difficulty a choice writes, always carrying the values the check ignores: Default writes only
+ * those (`null` when none remain), else `{ ...kept, tierId }` or `{ ...kept, [field]: n }`, so a
+ * pick moved off Custom drops its value and a deleted tier cannot fall back to a stale one. Custom
+ * keeps an existing value and otherwise starts from what the pick shows.
  */
 export function difficultyForChoice(choice, { routed, difficulty, shown }) {
-  if (choice === DEFAULT_PICK) return null;
-  if (choice !== CUSTOM_PICK) return { tierId: choice };
+  const kept = dormantRecord(difficulty, routed);
+  if (choice === DEFAULT_PICK) return Object.keys(kept).length > 0 ? kept : null;
+  if (choice !== CUSTOM_PICK) return { ...kept, tierId: choice };
   const { field } = difficultyUnit(routed);
-  const kept = difficulty?.[field];
-  return { [field]: seedOf(routed, Number.isFinite(kept) ? kept : shown) };
+  const own = difficulty?.[field];
+  return { ...kept, [field]: seedOf(routed, Number.isFinite(own) ? own : shown) };
 }
 
-/** The write for a Stepper edit of the custom value. */
-export const customDifficulty = (routed, value) => ({ [difficultyUnit(routed).field]: value });
-
-const FAULT_SENTENCES = Object.freeze({
-  iterativeUnknownDifficultyTier: [
-    'FABRICATE.Admin.Manager.Iterative.Difficulty.FaultUnknownTier',
-    'This difficulty names a tier the crafting check no longer has. Choose another.',
-  ],
-  iterativeDifficultyInvalidForKind: [
-    'FABRICATE.Admin.Manager.Iterative.Difficulty.FaultInvalidForKind',
-    'A multiplier must be above zero.',
-  ],
+/** The write for a Stepper edit of the custom value, carrying the ignored values. */
+export const customDifficulty = (routed, value, difficulty = null) => ({
+  ...dormantRecord(difficulty, routed),
+  [difficultyUnit(routed).field]: value,
 });
 
 /** The readiness marks of one difficulty against the live check, as `{ code }`. */
 export function difficultyFaults(difficulty, routed) {
   const tierIds = new Set(tiersOf(routed).map((tier) => tier.id));
   return difficultyIssueCodes(difficulty, routed, tierIds).map((code) => ({ code }));
-}
-
-/** `FaultLine`'s `sentence` prop: the difficulty codes' own wording, else the shared sentence. */
-export function difficultySentence(fault, text) {
-  const entry = FAULT_SENTENCES[fault?.code];
-  return entry ? text(...entry) : undefined;
 }
 
 /** `'unusable'`, `'fixed'` or `'relative'`: whether the check draws a difficulty at all. */
@@ -237,27 +254,20 @@ export function exampleTarget(kind, adjustment, value = 10) {
   return kind === 'multiply' ? Math.floor(value * adjustment) : value + adjustment;
 }
 
-/** Whether any step of `recipe` allows `actionId`; an absent allow-list reads `{ mode: 'all' }`. */
-export function recipeAllows(recipe, actionId) {
-  return iterativeStepsOf(recipe).some((view) => {
-    const list = view.iterative?.actions ?? { mode: 'all' };
-    return list.mode !== 'only' || arrayOrEmpty(list.actionIds).includes(actionId);
-  });
-}
-
 const overrides = (recipe) => arrayOrEmpty(recipe?.iterative?.actionDifficulty);
 
 /** The rolling actions `recipe`'s steps allow that have no override yet, the adder's options. */
 export function overridableActions(recipe, actions) {
   const held = new Set(overrides(recipe).map((entry) => entry?.actionId));
+  const allows = recipeAllowsAction(recipe);
   return arrayOrEmpty(actions).filter(
-    (action) => action.check === 'roll' && !held.has(action.id) && recipeAllows(recipe, action.id)
+    (action) => action.check === 'roll' && !held.has(action.id) && allows(action.id)
   );
 }
 
 /** Whether an override of `action` does anything here: it rolls, and a step allows it. */
 export const overrideLives = (recipe, action) =>
-  action?.check === 'roll' && recipeAllows(recipe, action.id);
+  action?.check === 'roll' && recipeAllowsAction(recipe)(action.id);
 
 /** The override an action would carry to keep what it uses without one, from the same resolution. */
 export function prefillDifficulty({ routed, recipe, action }) {
