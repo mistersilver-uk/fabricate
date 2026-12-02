@@ -23,8 +23,8 @@ export const statusReads = (text, profile) =>
   arrayOrEmpty(analyzeIterativeExpression(text, profile).roots.status);
 
 /**
- * Every Workpiece Status an action names: the targets of its status effects, its availability and effect
- * rules, and the `@status` reads of its costs and of its effect amounts and Status Durations.
+ * Every Workpiece Status an action names: the targets of its status effects, its availability and
+ * effect rules, and the `@status` reads of its costs, effect amounts and Status Durations.
  */
 export function actionStatusIds(action) {
   const effects = arrayOrEmpty(action?.effects).filter(
@@ -42,7 +42,7 @@ export function actionStatusIds(action) {
   ];
 }
 
-/** Every Workpiece Status the every-session effects test in their rules or read in their amounts. */
+/** Every Workpiece Status the every-session effects test in rules or read in amounts. */
 export const everySessionStatusIds = (library) =>
   everySessionEntryFaults(Array.isArray(library?.everySession) ? library.everySession : []).flatMap(
     ({ entry }) => [
@@ -59,11 +59,11 @@ const rowFault = (row) =>
   !isPositiveInteger(row.stacks);
 
 /**
- * Phase 1's Workpiece Status fault, as `{ entryId, kind }`: state rows that are not a list or do not
- * parse (`kind: 'state'`), or a Workpiece Status the attempt names that the terms lack or keep as
- * authored (`kind: 'status'`).
+ * Phase 1's Workpiece Status fault, as `{ entryId, kind }`: state rows that are not a list or do
+ * not parse (`kind: 'state'`), or a Workpiece Status the attempt names that the terms lack or keep
+ * as authored (`kind: 'status'`).
  * A library `statuses` that is not a list holds no Workpiece Status.
- * `rules` are every rule list the attempt reads, and a Crafting Session also names the every-session ones.
+ * `rules` are every rule list the attempt reads; a Crafting Session adds the every-session ones.
  */
 export function statusFault({ state, action, library }, rules) {
   if (presentNonArray(state?.statuses)) return { entryId: null, kind: 'state' };
@@ -129,8 +129,8 @@ function removeStatus(ctx, statusId) {
 
 /**
  * Phase 4's status effect: applies (a Status Duration below 1 applies nothing) or removes its
- * Workpiece Status on the draft, recording the duration's dice in `rolls`. Returns the evaluator failure as
- * `{ entryId, reason }`, else `null`.
+ * Workpiece Status on the draft, recording the duration's dice in `rolls`. Returns the evaluator
+ * failure as `{ entryId, reason }`, else `null`.
  */
 export function applyStatusEffect(ctx, entry) {
   const { statusId } = entry.target;
@@ -148,8 +148,9 @@ export function applyStatusEffect(ctx, entry) {
 }
 
 /**
- * Phase 9's countdown: on a Crafting Session every timed Workpiece Status not applied in this attempt
- * loses one, ending at 0. Writes `ctx.nextStatuses` and leaves the draft statuses as judged.
+ * Phase 9's countdown: on a Crafting Session every timed Workpiece Status not applied in this
+ * attempt loses one, ending at 0.
+ * Writes `ctx.nextStatuses` and leaves the draft statuses as judged.
  */
 export function countDownStatuses(ctx) {
   const next = new Map();
