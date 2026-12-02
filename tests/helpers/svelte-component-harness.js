@@ -472,8 +472,9 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeVerdict.js',
   'src/systems/iterative/sessionSupply.js',
   'src/config/flags.js',
-  // The verdict of a resting step joins the workpiece's own notices (issue 3081).
+  // The verdict of a resting step joins the workpiece's own notices.
   'src/ui/presenters/iterative/iterativeNotice.js',
+  'src/ui/presenters/iterative/iterativeRestNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
   'src/ui/presenters/additionalDicePrompt.js',
   'src/systems/additionalDiceReach.js',

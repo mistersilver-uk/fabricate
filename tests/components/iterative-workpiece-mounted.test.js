@@ -22,6 +22,7 @@ import {
   workpieceLocalize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
@@ -33,6 +34,7 @@ import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ACTION_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/actionCardBaseline.json');
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -76,6 +78,7 @@ function journalFor(
   };
 }
 
+const CALENDAR_DAY = { day: 4, hour: 9, minute: 30 };
 const services = (extra = {}) => ({ getWorldTimeComponents: () => null, ...extra });
 const mount = (run, journal = journalFor(run), extra = {}) =>
   harness.mount({ run, journal, services: services(extra) });
@@ -865,6 +868,31 @@ describe('The action card’s Preview materials (issue 3070)', () => {
   afterEach(() => cardHarness.remount());
   after(() => cardHarness.teardown());
 
+  it('draws every card of a piece with no supply or rest as it drew before them', async () => {
+    const cards = workpieceModel('iterative-cards').iterative.cards;
+    const hammer = cards.find((entry) => entry.actionId === 'hammer');
+    const stoke = cards.find((entry) => entry.actionId === 'stoke');
+    const states = {
+      ready: { card: hammer, state: 'ready' },
+      busy: { card: hammer, state: 'busy' },
+      disabled: { card: stoke, state: 'disabled' },
+      materials: {
+        card: stoke,
+        state: 'ready',
+        materials: [{ id: 'fuel', label: 'Uses Coal ×1', options: null }],
+      },
+      ...Object.fromEntries(
+        cards.map((entry) => [`all-${entry.actionId}`, { card: entry, state: 'ready' }])
+      ),
+    };
+    const found = {};
+    for (const [name, props] of Object.entries(states)) {
+      found[name] = normalizedMarkup(await cardHarness.mount(props));
+      cardHarness.remount();
+    }
+    assertMatchesBaseline(ACTION_CARD_BASELINE, found);
+  });
+
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
     const stoke = workpieceModel('iterative-cards').iterative.cards.find(
       (entry) => entry.actionId === 'stoke'
@@ -935,6 +963,28 @@ describe('The Workpiece view under a Session Supply (issue 3081)', () => {
     const root = await mountAt(run, WORKPIECE_NOW);
     assert.equal(stateOf(root, 'fitHilt'), 'ready');
     assert.equal(stateOf(root, 'hammer'), 'disabled');
+    const journal = journalFor(run);
+    const again = await mountAt(run, WORKPIECE_NOW, journal);
+    await click(query(card(again, 'fitHilt'), 'button'));
+    assert.deepEqual(journal.calls.takeAction, ['fitHilt'], 'the free action is taken');
+  });
+
+  it('names no supply on a resting or an ended step, which has no next session to spend', async () => {
+    const emptied = suppliedRun('iterative-cards', 'supplyEmpty').iterative.supply;
+    const resting = workpieceModel('iterative-resting', { iterative: 'resting' });
+    resting.iterative.supply = emptied;
+    resting.iterative.nextSession = 3;
+    const root = await mountAt(resting, WORKPIECE_NOW);
+    assert.ok(!query(root, '[data-iterative-actions-caption]'), 'no supply caption or notice');
+    assert.match(root.textContent, /Workpiece\.ActionsCaption/, 'the shipped caption reads');
+    harness.remount();
+    const ended = suppliedRun('iterative-cards', 'supplyEmpty');
+    ended.iterative.nextSession = null;
+    const finished = await mountAt(ended, WORKPIECE_NOW);
+    assert.ok(
+      !query(finished, '[data-iterative-actions-caption]'),
+      'an ended step names no supply'
+    );
   });
 
   it('reads "Sessions can’t be counted" on every card of an unreadable policy', async () => {
@@ -1008,7 +1058,13 @@ describe('The Workpiece view of a step resting after its goal (issue 3081)', () 
   const cancelControl = (root) => query(root, '[data-run-action="cancel-arm"]');
 
   it('states what the step reached, the rest as authored, when it is ready and what it will give', async () => {
-    const root = await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW);
+    const run = restRun('iterative-resting', 'resting');
+    const root = await harness.mount({
+      run,
+      journal: journalFor(run),
+      services: services({ getWorldTimeComponents: () => CALENDAR_DAY }),
+      now: WORKPIECE_NOW,
+    });
     const shown = verdict(root);
     assert.equal(shown.getAttribute('data-iterative-verdict'), 'resting');
     assert.match(
@@ -1016,10 +1072,19 @@ describe('The Workpiece view of a step resting after its goal (issue 3081)', () 
       /Verdict\.Resting:\{"counter":"Shape","n":60,"label":"Tempering"\}/
     );
     assert.match(shown.textContent, /Quenched, then left to temper\./);
-    assert.match(shown.textContent, /Verdict\.RestReady.*HourMany:\\?\{\\?"n\\?":18/);
+    assert.match(
+      shown.textContent,
+      /Verdict\.RestReady:.*DayWithClock.*HourMany:\\?\{\\?"n\\?":18/
+    );
     assert.match(shown.textContent, /Verdict\.RestNoSpeedGives:\{"set":"Tempered blank"\}/);
     assert.ok(!query(root, '[data-time-remaining]'), 'no TimeRemainingBox');
     assert.ok(!query(shown, '[data-list-row]'), 'no yield chips while resting');
+  });
+
+  it('words the verdict by the time left alone when no calendar can name the ready moment', async () => {
+    const shown = verdict(await mountAt(restRun('iterative-resting', 'resting'), WORKPIECE_NOW));
+    assert.match(shown.textContent, /Verdict\.RestReadyIn.*HourMany:\\?\{\\?"n\\?":18/);
+    assert.doesNotMatch(shown.textContent, /Verdict\.RestReady:/);
   });
 
   it('shows a rest name exactly as authored in the verdict, tag and cards', async () => {

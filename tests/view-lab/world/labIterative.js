@@ -17,6 +17,7 @@ import {
 } from './labIterativeRuns.js';
 import {
   LAB_SESSIONS_STATES,
+  isRestState,
   LAB_SUPPLY_STATES,
   seedSessionCharacters,
 } from './labIterativeSupply.js';
@@ -300,7 +301,7 @@ export function seedIterativeState(content, stateId) {
     iterative: library,
   });
   if (isWorkpieceState(stateId)) {
-    installWorkpieceWorld(content, content.systems.at(-1));
+    installWorkpieceWorld(content, content.systems.at(-1), { rest: isRestState(stateId) });
     LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
     if (LAB_SUPPLY_STATES[stateId]?.second) installGlassworks(content, content.systems.at(-1));
   } else if (!RECIPELESS_STATES.has(stateId)) {

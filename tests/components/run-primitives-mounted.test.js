@@ -1289,6 +1289,22 @@ describe('run primitives mounted behavior', () => {
     runActionHarness.remount();
   });
 
+  it('disarms when the cancel goes away, so it returning does not spring a stale decision', async () => {
+    const cancel = { ariaLabel: 'Cancel', confirmLabel: 'Cancel run', keepLabel: 'Keep it' };
+    const bar = { run: { id: 'run-1' }, runLabel: 'Forge a Longsword', cancel, pause: null, primary: null };
+    const target = await runActionHarness.mount(bar);
+    target.querySelector('[data-run-action="cancel-arm"]').click();
+    await runActionHarness.setProps({});
+    assert.ok(target.querySelector('[data-run-cancel-decision]'), 'the decision is armed');
+    await runActionHarness.setProps({ cancel: null });
+    assert.ok(!target.querySelector('[data-run-cancel-decision]'), 'no decision while there is no cancel');
+    await runActionHarness.setProps({ cancel });
+    assert.ok(!target.querySelector('[data-run-cancel-decision]'), 'the returning cancel is not armed');
+    assert.ok(target.querySelector('[data-run-action="cancel-arm"]'), 'it is the arm control again');
+    assert.ok(!target.contains(target.ownerDocument.activeElement), 'nothing inside the bar took focus');
+    runActionHarness.remount();
+  });
+
   it('draws every shipped ActionsPanel state as it drew before a null primary or pause', async () => {
     const bar = {
       run: { id: 'run-1' },

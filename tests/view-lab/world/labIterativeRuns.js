@@ -232,42 +232,6 @@ export const WORKPIECE_RECIPES = Object.freeze([
       step: stepConfig([counterRule('finish', '>=', 100)]),
     },
   }),
-  // Issue 3081: step 1 ends in a rest, "Tempering", and step 2 rests "Cooling" after its own goal.
-  forge('iw-r-temper', 'Forge and temper', {
-    iterative: {
-      counters: [instance('shape', 0), instance('integrity', 12), instance('heat', 60)],
-    },
-    steps: [
-      {
-        id: 'iw-temper-forge',
-        name: 'Forge and temper',
-        ingredientSets: [barSet()],
-        toolIds: [],
-        resultGroups: [
-          group('iw-temper-fine', 'Tempered blank', 'iw-blade-blank', [
-            { end: 'success', rules: [] },
-          ]),
-        ],
-        iterative: stepConfig([counterRule('shape', '>=', 60)], {
-          rest: {
-            time: { days: 1 },
-            label: 'Tempering',
-            description: 'Quenched, then left to temper.',
-          },
-        }),
-      },
-      {
-        id: 'iw-temper-quench',
-        name: 'Quench the blade',
-        ingredientSets: [barSet()],
-        toolIds: [],
-        resultGroups: [],
-        iterative: stepConfig([counterRule('shape', '>=', 100)], {
-          rest: { time: { hours: 2 }, label: 'Cooling' },
-        }),
-      },
-    ],
-  }),
   forge('iw-r-veiled', 'Qzx-Secret-Recipe', {
     iterative: {
       counters: [instance('shape', 0), instance('integrity', 12), instance('heat', 60), hidden()],
@@ -285,19 +249,57 @@ export const WORKPIECE_RECIPES = Object.freeze([
   }),
 ]);
 
+/**
+ * Step 1 ends in a rest, "Tempering", and step 2 rests "Cooling" after its own goal. Only the rest
+ * states seed it, so the other workpiece frames keep their recipe lists.
+ */
+const TEMPER_RECIPE = forge('iw-r-temper', 'Forge and temper', {
+  iterative: {
+    counters: [instance('shape', 0), instance('integrity', 12), instance('heat', 60)],
+  },
+  steps: [
+    {
+      id: 'iw-temper-forge',
+      name: 'Forge and temper',
+      ingredientSets: [barSet()],
+      toolIds: [],
+      resultGroups: [
+        group('iw-temper-fine', 'Tempered blank', 'iw-blade-blank', [
+          { end: 'success', rules: [] },
+        ]),
+      ],
+      iterative: stepConfig([counterRule('shape', '>=', 60)], {
+        rest: {
+          time: { days: 1 },
+          label: 'Tempering',
+          description: 'Quenched, then left to temper.',
+        },
+      }),
+    },
+    {
+      id: 'iw-temper-quench',
+      name: 'Quench the blade',
+      ingredientSets: [barSet()],
+      toolIds: [],
+      resultGroups: [],
+      iterative: stepConfig([counterRule('shape', '>=', 100)], {
+        rest: { time: { hours: 2 }, label: 'Cooling' },
+      }),
+    },
+  ],
+});
+
 /** Adds the workpiece components, recipes and vocabulary to a freshly seeded Ironworks. */
-export function installWorkpieceWorld(content, system) {
-  LIBRARIES.set(system.id, system.iterative);
+export function installWorkpieceWorld(content, system, { rest = false } = {}) {
   const components = structuredClone(WORKPIECE_COMPONENTS);
   system.components = components;
   system.componentCategories = ['Stock'];
   system.features = { ...system.features, multiStepRecipes: true };
   content.components.push(...structuredClone(components));
-  content.recipes.push(...structuredClone(WORKPIECE_RECIPES));
+  content.recipes.push(
+    ...structuredClone(rest ? [...WORKPIECE_RECIPES, TEMPER_RECIPE] : WORKPIECE_RECIPES)
+  );
 }
-
-/** Each seeded system's library by id, so the lab's own take spends under the policy it shows. */
-const LIBRARIES = new Map();
 
 /** Glassworks: Ironworks' twin with its own policy and one recipe, so a second chip has a run. */
 export function installGlassworks(content, ironworks) {
@@ -312,7 +314,6 @@ export function installGlassworks(content, ironworks) {
     description: 'Glass work in sessions.',
     iterative: library,
   });
-  LIBRARIES.set(GLASSWORKS, library);
   const spear = WORKPIECE_RECIPES.find((entry) => entry.id === 'iw-r-spear');
   content.recipes.push({
     ...structuredClone(spear),
@@ -322,7 +323,9 @@ export function installGlassworks(content, ironworks) {
   });
 }
 
-const WORKPIECE_RECIPE_BY_ID = new Map(WORKPIECE_RECIPES.map((entry) => [entry.id, entry]));
+const WORKPIECE_RECIPE_BY_ID = new Map(
+  [...WORKPIECE_RECIPES, TEMPER_RECIPE].map((entry) => [entry.id, entry])
+);
 const WORKPIECE_SYSTEM = Object.freeze({
   resolutionMode: 'iterative',
   iterative: WORKPIECE_LIBRARY,
@@ -967,7 +970,7 @@ const stockOf = (actor) => ({
  */
 function spendSession({ actor, run, action: chosen, now }) {
   if (!actor || chosen.usesSession === false) return null;
-  const policy = readSupplyPolicy(LIBRARIES.get(run.craftingSystemId), durationToSeconds);
+  const policy = readSupplyPolicy(run.termsSnapshot?.iterative, durationToSeconds);
   const systemId = run.craftingSystemId;
   const patch = actorSpendPatch(actor, policy, { now, systemId });
   if (patch === null) return null;
@@ -1070,10 +1073,10 @@ const TAKE_ACTION_REPLIES = Object.freeze({
   'iterative-refusal-action-unavailable': () =>
     refusal('action-unavailable', { actionId: 'hammer' }),
   'iterative-refusal-unknown-counter': () => refusal('unknown-counter', { counterId: 'finish' }),
-  // Refused under the claim: another window used the fuel the card counted.
   // Refused by the authority: the character's supply holds none, or cannot be counted.
   'iterative-refusal-session-supply-empty': () => refusal('session-supply-empty'),
   'iterative-refusal-session-supply-unavailable': () => refusal('session-supply-unavailable'),
+  // Refused under the claim: another window used the fuel the card counted.
   'iterative-refusal-material-short': () =>
     refusal('material-short', {
       materialId: 'fuel',

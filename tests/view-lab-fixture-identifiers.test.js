@@ -389,7 +389,7 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
   const appended = workbench.recipes.slice(base.recipes.length);
   assert.deepEqual(
     appended.map((entry) => entry.id),
-    ['iw-r-longsword', 'iw-r-spear', 'iw-r-temper', 'iw-r-veiled']
+    ['iw-r-longsword', 'iw-r-spear', 'iw-r-veiled']
   );
   assert.ok(appended.every((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS));
   assert.ok(
@@ -626,7 +626,6 @@ const PREVIEW_IDS = [
   'iw-r-longsword',
   'iw-r-rivet',
   'iw-r-spear',
-  'iw-r-temper',
   'iw-r-tongs',
   'iw-r-veiled',
 ];

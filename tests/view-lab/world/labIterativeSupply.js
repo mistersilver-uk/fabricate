@@ -52,6 +52,9 @@ export const LAB_SUPPLY_STATES = Object.freeze({
 
 export const isSupplyState = (state) => Object.hasOwn(LAB_SUPPLY_STATES, state);
 
+/** The states whose Ironworks also holds the tempering recipe their rests need. */
+export const isRestState = (state) => ['resting', 'restDue', 'rested', 'restAhead'].includes(state);
+
 /** Glassworks' own policy: one session a day, no bank, so its chip names its own wait. */
 export const GLASSWORKS_POLICY = Object.freeze({
   mode: 'time',

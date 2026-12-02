@@ -259,6 +259,11 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/ActionCard.svelte': 1 },
   ],
   [
+    'a composition of the Chip member with its sub-line, drawn once at the head of the Active list ' +
+      'rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte': 1 },
+  ],
+  [
     'a composition of the JournalFactRow member, shared by the live workpiece, its closed record ' +
       'and the recipe Preview rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte': 1 },

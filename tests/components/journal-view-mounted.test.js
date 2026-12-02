@@ -18,6 +18,7 @@ import {
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
@@ -37,6 +38,7 @@ import { seedIterativeWorkpieces } from '../view-lab/world/labIterativeRuns.js';
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
+const ACTIVE_LIST_BASELINE = resolve(import.meta.dirname, '../fixtures/activeRunsListBaseline.json');
 const english = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
@@ -477,6 +479,25 @@ describe('JournalView mounted behavior', () => {
     const when = (id) => target.querySelector(`[data-history-run-id="${id}"] .fab-log-list-when`).textContent.trim();
     assert.equal(when('iw-run-failed'), '2 sessions');
     assert.equal(when('iw-run-made'), '1 session');
+  });
+
+  it('draws the Active list of runs that are not iterative as it drew before the pool chip', async () => {
+    const runs = [makeCraftingRun(), makeGatheringRun()];
+    const states = {
+      populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
+      selected: { activePageItems: runs, activeRuns: runs, activeCount: 2, selectedRunKey: runs[0].key },
+      paged: { activePageItems: runs, activeRuns: runs, activeCount: 9 },
+      empty: {},
+      filtered: { search: 'nothing', kindFilter: ['salvage'] }
+    };
+    const found = {};
+    for (const [state, overrides] of Object.entries(states)) {
+      const { store } = makeJournal(overrides);
+      const target = await harness.mount({ services: makeServices(store) });
+      found[state] = normalizedMarkup(target.querySelector('[data-journal-list="active"]'));
+      harness.remount();
+    }
+    assertMatchesBaseline(ACTIVE_LIST_BASELINE, found);
   });
 
   it('gives each list its own page-size radio group, checked at the list\'s current size', async () => {
@@ -1657,7 +1678,10 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
       const { target } = await mountRuns(listedRuns('iterative-list', state));
       const [chip, ...rest] = chips(target);
       assert.equal(rest.length, 0, 'one chip for the one system');
-      assert.equal(chip.getAttribute('role'), 'status');
+      assert.ok(!chip.hasAttribute('role'), 'the wrapper is no live region');
+      const status = chip.querySelector('[role="status"]');
+      assert.ok(status.textContent.includes(expected.title.split(':', 1)[0]), 'the title is the status');
+      assert.ok(!status.contains(chip.querySelector('.journal-supply-sub')), 'the changing sub-line is not announced');
       assert.equal(chip.dataset.iterativeSupply, 'lab-ironworks');
       assert.deepEqual(
         [chip.dataset.iterativeSupplyTone, chip.dataset.iterativeSupplySub, chip.getAttribute('data-iterative-supply-bank')],
@@ -1735,6 +1759,21 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
     const badge = rowOf(target, 'iw-run-temper').querySelector('[data-run-attention="resting"]');
     assert.match(badge.textContent, /"label":"Slow TEMPERING"/);
     assert.doesNotMatch(badge.textContent, /slow tempering/);
+  });
+
+  it('keeps the chip when the filter leaves the list empty, as it states the supply and not the filter', async () => {
+    const runs = listedRuns('iterative-list', 'supply');
+    const { store } = makeJournal({
+      listing: { selectedActorId: 'Actor.actor-1', activeRuns: runs },
+      search: 'no run is named this',
+      activePageItems: [], activeCount: 0,
+    });
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const list = target.querySelector('[data-journal-list="active"]');
+    assert.ok(list.querySelector('[data-journal-empty]'), 'the filtered list is empty');
+    assert.equal(chips(list).length, 1, 'the pool chip still shows');
+    assert.ok(chips(list)[0].compareDocumentPosition(list.querySelector('[data-journal-empty]')) & 4, 'it leads the empty state');
   });
 
   it('ranks the badges under an award or a choice and above the start', async () => {

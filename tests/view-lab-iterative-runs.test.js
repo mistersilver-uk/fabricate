@@ -230,9 +230,9 @@ test('the library seeds the sentinel hidden counter, five actions and a three-ti
   const recipes = content.recipes.filter((entry) => entry.craftingSystemId === system.id);
   assert.deepEqual(
     recipes.map((entry) => entry.id),
-    ['iw-r-longsword', 'iw-r-spear', 'iw-r-temper', 'iw-r-veiled']
+    ['iw-r-longsword', 'iw-r-spear', 'iw-r-veiled']
   );
-  const [longsword, spear, , veiled] = recipes;
+  const [longsword, spear, veiled] = recipes;
   assert.deepEqual(
     longsword.steps.map((step) => (step.resultGroups ?? []).length),
     [0, 3],

@@ -292,11 +292,11 @@ test('3081: a resting step and an empty supply rank under the reward and the cho
 test('3081: a resting step reads its rest as authored, and "is over" once world time reaches it', () => {
   const resting = { iterative: { rest: { readyAt: 5000, label: 'Slow TEMPERING' } } };
   const pending = runAttentionPresentation(resting, 4999);
-  assert.equal(pending.label, 'Slow TEMPERING', 'never lowercased');
+  assert.equal(pending.data.label, 'Slow TEMPERING', 'never lowercased');
   assert.match(pending.labelKey, /Status\.restLabel$/);
   const over = runAttentionPresentation(resting, 5000);
   assert.match(over.labelKey, /Status\.restOver$/);
-  assert.equal(over.label, 'Slow TEMPERING');
+  assert.equal(over.data.label, 'Slow TEMPERING');
   assert.equal(
     runAttentionPresentation(resting).labelKey.endsWith('restLabel'),
     true,
