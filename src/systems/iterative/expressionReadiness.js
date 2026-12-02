@@ -67,7 +67,7 @@ export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
   analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
 
 /** Whether an analysis reads, through `@status`, a status absent from `statusIds`. */
-const readsUnknownStatus = (analysis, statusIds = new Set()) =>
+export const readsUnknownStatus = (analysis, statusIds = new Set()) =>
   analysis.roots.status.some((id) => !statusIds.has(id));
 
 /** A status effect's amount is a Status Duration, and a blank one lasts until removed. */

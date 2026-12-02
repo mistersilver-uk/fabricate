@@ -12,7 +12,12 @@ import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 import { carriedAdjustmentIds } from './adjustmentReadiness.js';
 import { everySessionExpressionCodes } from './expressionReadiness.js';
 import { iterativeTermsSubset } from './iterativeTerms.js';
-import { actionStatusIds, everySessionStatusIds, statusIdsOf } from './workpieceStatusPhase.js';
+import {
+  actionStatusIds,
+  everySessionStatusIds,
+  statusIdsOf,
+  statusReads,
+} from './workpieceStatusPhase.js';
 
 export const STATUS_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownStatus: 'A status reference names a status that does not exist.',
@@ -87,7 +92,7 @@ export function statusLibraryIssues(system, context, libraryIssue, ruleCodes) {
 
 /**
  * Every status the recipe can reach: through its allowed actions, its step rules, the While rules
- * of the Modifiers it carries, or any every-session entry.
+ * and amounts of the Modifiers it carries, or any every-session entry.
  */
 function statusIdsReached(recipe, library) {
   const steps = iterativeStepsOf(recipe).flatMap((view) => [
@@ -101,7 +106,12 @@ function statusIdsReached(recipe, library) {
   const { actions } = iterativeTermsSubset(recipe, library);
   const carried = carriedAdjustmentIds(library, actions);
   const modifiers = arrayOrEmpty(library?.actionAdjustments).flatMap((entry) =>
-    carried.has(entry?.id) ? statusIdsOf(entry?.when?.rules) : []
+    carried.has(entry?.id)
+      ? [
+          ...statusIdsOf(entry?.when?.rules),
+          ...statusReads(entry?.amount, entry?.target === 'cost' ? 'cost' : 'actionAdjustment'),
+        ]
+      : []
   );
   return new Set([...actions.flatMap(actionStatusIds), ...steps, ...modifiers, ...everySession]);
 }

@@ -409,12 +409,23 @@ describe('QE gaps: what a status reaches, and what an every-session list refuses
 });
 
 describe('an @status read reaches its status (#3016 P2)', () => {
-  /** brittle broken, and cool no longer testing molten, so only `edit`'s read reaches brittle. */
+  /** brittle broken, and neither stoke nor cool naming it, so only `edit`'s read reaches brittle. */
   const readsBrittle = (edit) => (lib) => {
     lib.statuses[1].maxStacks = 0;
     lib.everySession[0].when = { rules: [heatAt(1)] };
+    lib.actions[0].availability.rules = [];
+    lib.actions[0].effects = [applies('molten')];
     edit(lib);
   };
+  const adjustment = (amount, extra = {}) => ({
+    id: 'quick',
+    name: 'Quick',
+    op: 'add',
+    target: 'increase',
+    from: { kind: 'action', actionId: 'tap' },
+    amount,
+    ...extra,
+  });
   const BRITTLE = ['iterativeInvalidEntry@status:brittle'];
   const TAP_READS = [
     [
@@ -437,8 +448,23 @@ describe('an @status read reaches its status (#3016 P2)', () => {
       const w = world(readsBrittle(edit));
       assert.deepEqual(tags(w.issues), BRITTLE);
       assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+      assert.deepEqual(blockersOf(w, STOKER), [], 'stoke never reaches brittle');
     });
   }
+
+  it('blocks the recipe carrying a Modifier whose amount reads it', () => {
+    for (const extra of [{}, { target: 'cost', counterId: 'heat' }]) {
+      const w = world(
+        readsBrittle((lib) => {
+          lib.actions[1].costs.push({ id: 'pay', counterId: 'heat', amount: '1' });
+          lib.actionAdjustments = [adjustment('@status.brittle', extra)];
+        })
+      );
+      assert.deepEqual(tags(w.issues), BRITTLE, JSON.stringify(extra));
+      assert.deepEqual(blockersOf(w, TAPPER), BRITTLE, JSON.stringify(extra));
+      assert.deepEqual(blockersOf(w, STOKER), [], 'stoke carries no Modifier');
+    }
+  });
 
   it('blocks every recipe when an every-session amount reads it', () => {
     const w = world(readsBrittle((lib) => (lib.everySession[1].amount = '@status.brittle')));
@@ -454,5 +480,13 @@ describe('an @status read reaches its status (#3016 P2)', () => {
     const every = world((lib) => (lib.everySession[1].amount = '@status.ghost'));
     assert.deepEqual(tags(every.issues), ['iterativeUnknownStatus@everySession:flare']);
     assert.equal(blockersOf(every, TAPPER).length, 1);
+  });
+
+  it('raises iterativeUnknownStatus for a Modifier amount reading a missing status', () => {
+    const w = world((lib) => (lib.actionAdjustments = [adjustment('@status.ghost')]));
+    const unknown = ['iterativeUnknownStatus@actionAdjustment:quick'];
+    assert.deepEqual(tags(w.issues), unknown);
+    assert.deepEqual(blockersOf(w, TAPPER), unknown);
+    assert.deepEqual(blockersOf(w, STOKER), [], 'stoke carries no Modifier');
   });
 });

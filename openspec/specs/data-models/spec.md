@@ -4031,6 +4031,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
     With every-session effects, each Crafting Session's entry also carries one row per every-session effect that ran, so a step's 25 logged entries can add 25 × N rows for N every-session effects to each write.
+    Each entry also carries one `statusChanges` row per status change, and a Status Duration that drew dice adds one `rolls` total; the step state's `statuses` holds at most one row per library status.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
     A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
     A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.

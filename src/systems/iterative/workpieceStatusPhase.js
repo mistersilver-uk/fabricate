@@ -59,13 +59,12 @@ const rowFault = (row) =>
   !isPositiveInteger(row.stacks);
 
 /**
- * Phase 1's status fault, as `{ entryId, kind }`: a status list or state rows that are not a list,
- * a state row that does not parse (`kind: 'state'`), or a status the attempt names that the terms
- * lack or keep as authored (`kind: 'status'`). `rules` are every rule list the attempt reads; a
+ * Phase 1's status fault, as `{ entryId, kind }`: state rows that are not a list or a state row
+ * that does not parse (`kind: 'state'`), or a status the attempt names that the terms lack or keep
+ * as authored (`kind: 'status'`); a status list that is not a list holds no status. `rules` are every rule list the attempt reads; a
  * Crafting Session also names the every-session statuses.
  */
 export function statusFault({ state, action, library }, rules) {
-  if (presentNonArray(library?.statuses)) return { entryId: null, kind: 'status' };
   if (presentNonArray(state?.statuses)) return { entryId: null, kind: 'state' };
   const badRow = arrayOrEmpty(state?.statuses).find(rowFault);
   if (badRow !== undefined) {

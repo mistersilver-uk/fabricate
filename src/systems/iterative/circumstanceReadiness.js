@@ -10,7 +10,7 @@ import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterati
 
 import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
-import { readsUnknownValue } from './expressionReadiness.js';
+import { readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
 
 export const CIRCUMSTANCE_READINESS_MESSAGES = Object.freeze({
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
@@ -68,7 +68,7 @@ function rollBroken(roll, values) {
     !analysis.ok ||
     analysis.explodeUnbounded ||
     readsUnknownValue(analysis, values.recipeValueIds) ||
-    analysis.roots.status.some((id) => !values.statusIds.has(id))
+    readsUnknownStatus(analysis, values.statusIds)
   );
 }
 

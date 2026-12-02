@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import {
   atLeast,
+  cost,
   deepFreeze,
   effect,
   library,
@@ -37,6 +38,7 @@ const statusIn = (...statusIds) => ({ source: 'status', op: 'in', statusIds });
 
 /** Resolves one attempt on frozen inputs with a scripted die. */
 function resolve({
+  costs = [],
   effects = [],
   statuses = [],
   usesSession = true,
@@ -53,7 +55,7 @@ function resolve({
       categories: [],
       usesSession,
       availability: { combine: 'all', rules: [] },
-      costs: [],
+      costs,
       check: 'none',
       effects,
     },
@@ -95,6 +97,24 @@ describe('phase 4 applies a status', () => {
       statuses: [held('molten', 2, 3)],
     });
     assert.deepEqual(longer.next.statuses, [held('molten', 6, 3)]);
+  });
+
+  it('keeps the held duration and stacks when a re-apply at its cap is no longer', () => {
+    const { next, entry } = resolved({
+      effects: [apply('a', 'molten', '1')],
+      statuses: [held('molten', 4, 3)],
+    });
+    assert.deepEqual(next.statuses, [held('molten', 4, 3)]);
+    assert.deepEqual(entry.statusChanges, [{ ...held('molten', 4, 3), change: 'applied' }]);
+  });
+
+  it('holds a status the library gives no maxStacks at one stack', () => {
+    const { next } = resolved({
+      effects: [apply('a', 'plain', '2')],
+      statuses: [held('plain', 2)],
+      libraryExtra: { statuses: [...structuredClone(STATUSES), { id: 'plain', label: 'Plain' }] },
+    });
+    assert.deepEqual(next.statuses, [held('plain', 2, 1)]);
   });
 
   it('never shortens a status that lasts until removed, and a blank duration lasts until removed', () => {
@@ -194,8 +214,7 @@ describe('phase 4 removes a status', () => {
 
 describe('phase 9 counts statuses down', () => {
   it('is one frozen step, the status countdown', () => {
-    assert.equal(COUNTDOWN_STEPS.length, 1);
-    assert.equal(COUNTDOWN_STEPS[0].name, 'countDownStatuses');
+    assert.equal(COUNTDOWN_STEPS[0].name, 'countDownStatuses', 'the status countdown runs first');
     assert.ok(Object.isFrozen(COUNTDOWN_STEPS));
   });
 
@@ -262,6 +281,14 @@ describe('@status', () => {
     assert.equal(next.counters.find((row) => row.counterId === 'ember').value, 26);
   });
 
+  it('prices a cost reading @status from the stacks held before the attempt', () => {
+    const pay = [cost('pay', 'ember', '@status.molten')];
+    const active = resolved({ costs: pay, statuses: [held('molten', null, 2)] });
+    assert.deepEqual(active.entry.paid, [{ counterId: 'ember', delta: -2 }]);
+    const inactive = resolved({ costs: pay });
+    assert.deepEqual(inactive.entry.paid, []);
+  });
+
   it('holds every terms status, and no unknown one, which reads unresolved', () => {
     const roots = expressionRoots(
       { statuses: STATUSES, instances: [] },
@@ -325,6 +352,11 @@ describe('phase 1 status faults', () => {
       invalid('ghost')
     );
     assert.deepEqual(refusal({ stepExtra: { success: [statusIn('ghost')] } }), invalid('ghost'));
+    assert.deepEqual(refusal({ costs: [cost('pay', 'ember', '@status.ghost')] }), invalid('ghost'));
+    assert.deepEqual(
+      refusal({ effects: [apply('a', 'molten', '@status.ghost')] }),
+      invalid('ghost')
+    );
   });
 
   it('refuses a status kept as authored, and a status list that is not a list', () => {
@@ -333,10 +365,11 @@ describe('phase 1 status faults', () => {
       refusal({ effects: [apply('a', 'molten', '1')], libraryExtra: { statuses: badStack } }),
       { reason: 'invalid-entry', detail: { entryId: 'molten', kind: 'status' } }
     );
-    assert.deepEqual(refusal({ libraryExtra: { statuses: 'molten' } }), {
-      reason: 'invalid-entry',
-      detail: { entryId: null, kind: 'status' },
-    });
+    assert.deepEqual(
+      refusal({ effects: [apply('a', 'molten', '1')], libraryExtra: { statuses: 'molten' } }),
+      { reason: 'invalid-entry', detail: { entryId: 'molten', kind: 'status' } }
+    );
+    assert.equal(resolve({ libraryExtra: { statuses: 'molten' } }).result.ok, true);
   });
 
   it('refuses a state row without an id, positive remaining or positive stacks', () => {

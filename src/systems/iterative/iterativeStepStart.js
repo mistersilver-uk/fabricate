@@ -1,7 +1,7 @@
 /**
  * The Iterative Step State a step start writes, resolved before the start consumes anything: the
- * first step's Counter Instance starts against live roll data, a later step the counters the
- * previous step ended with.
+ * first step's Counter Instance starts against live roll data, a later step the counters and
+ * statuses the previous step ended with.
  */
 import { cloneJson } from '../../utils/scalars.js';
 import { actorRollData } from '../checkTarget.js';
