@@ -264,7 +264,8 @@ describe('the terms and the attempt library', () => {
   };
 
   it('names its append-only extension keys', () => {
-    assert.deepEqual(ITERATIVE_TERMS_EXTENSION_KEYS, ['statuses', 'everySession']);
+    // Each child appends its own key (conventions 10, 13): E4's two, then E5's circumstances.
+    assert.deepEqual(ITERATIVE_TERMS_EXTENSION_KEYS, ['statuses', 'everySession', 'circumstances']);
     assert.ok(Object.isFrozen(ITERATIVE_TERMS_EXTENSION_KEYS));
   });
 
