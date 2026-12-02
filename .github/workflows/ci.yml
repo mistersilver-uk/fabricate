@@ -33,8 +33,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    # A shard's tests take up to ~10 minutes on a slow hosted runner. A cold `playwright install` is
-    # bounded separately at ~6 minutes by its own per-attempt timeout.
+    # The job's minutes cover both a shard's tests, up to ~10 on a slow hosted runner, and a cold
+    # `playwright install` (~6, two per-attempt timeouts), so a cold cache has little headroom.
     timeout-minutes: 15
     env:
       UNIT_TEST_SHARD: ${{ matrix.shard }}/4
