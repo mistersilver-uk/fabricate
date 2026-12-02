@@ -85,25 +85,27 @@ async function restoreIterative(page, systemId, prior) {
 }
 
 /**
- * The crafter's effective count under a `gm` policy as `page` reads its flag, which an absent
- * entry reads as `start`; with `until`, polls up to `timeoutMs` for that count.
+ * The crafter's effective count under a `gm` policy as `page` reads its flag; with `until`, polls
+ * up to `timeoutMs` for that count. The page cannot import, so `read` mirrors `supplyEntryOf` and
+ * `readSupplyEntry` in src/systems/iterative/sessionSupply.js (a drift test pins the two).
  */
-async function readSupply(
+export async function readSupply(
   page,
   { crafterId, systemId, start },
   { until = null, timeoutMs = 0 } = {}
 ) {
   return await page.evaluate(
     async ({ crafterId, systemId, start, until, timeoutMs }) => {
+      const isPlain = (value) =>
+        value != null && typeof value === 'object' && !Array.isArray(value);
       const read = () => {
         const flag = game.actors.get(crafterId)?.getFlag('fabricate', 'fabricate.sessionSupply');
-        const entry = flag?.[systemId];
-        if (entry === undefined) return { available: start, entry: null };
-        const { available } = entry ?? {};
-        return {
-          available: Number.isSafeInteger(available) && available >= 0 ? available : 0,
-          entry: JSON.stringify(entry),
-        };
+        if (flag != null && !isPlain(flag)) return { available: 0 };
+        if (!isPlain(flag) || !Object.hasOwn(flag, systemId)) return { available: start };
+        const entry = flag[systemId];
+        if (entry === undefined) return { available: start };
+        const { available } = isPlain(entry) ? entry : {};
+        return { available: Number.isSafeInteger(available) && available >= 0 ? available : 0 };
       };
       const deadline = Date.now() + timeoutMs;
       let state = read();
@@ -213,21 +215,25 @@ export async function installSpendProbe(page, { crafterId, systemId, supplyPath,
   );
 }
 
-/** Waits up to `timeoutMs` for a supply diff, then removes the probe and answers every diff. */
-export async function readSpendProbe(page, { timeoutMs = 10_000 } = {}) {
+/**
+ * Waits up to `timeoutMs` for a supply diff, then a `quietMs` window so a late duplicate spend is
+ * caught too; removes the probe and answers every diff.
+ */
+export async function readSpendProbe(page, { timeoutMs = 10_000, quietMs = 400 } = {}) {
   return await page.evaluate(
-    async ({ timeoutMs }) => {
+    async ({ timeoutMs, quietMs }) => {
       const probe = globalThis.__fabricateSpendProbe;
       if (!probe) return [];
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const spent = () => probe.diffs.some((diff) => diff.supply);
       const deadline = Date.now() + timeoutMs;
-      while (probe.diffs.every((diff) => !diff.supply) && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
+      while (!spent() && Date.now() < deadline) await sleep(100);
+      if (spent()) await sleep(quietMs);
       Hooks.off('updateActor', probe.hookId);
       Reflect.deleteProperty(globalThis, '__fabricateSpendProbe');
       return probe.diffs;
     },
-    { timeoutMs }
+    { timeoutMs, quietMs }
   );
 }
 
@@ -337,6 +343,32 @@ async function proveGranted(ctx, player, ids) {
 }
 
 /**
+ * Runs `body`, then `restore` whatever happened; a failing restore never hides the body's failure,
+ * since both surface in one AggregateError.
+ */
+export async function withRestore(body, restore) {
+  let failure = null;
+  try {
+    await body();
+  } catch (error) {
+    failure = error;
+  }
+  try {
+    await restore();
+  } catch (restoreError) {
+    if (!failure) throw restoreError;
+    throw new AggregateError(
+      [failure, restoreError],
+      `${failure.message}; and the restore failed`,
+      {
+        cause: restoreError,
+      }
+    );
+  }
+  if (failure) throw failure;
+}
+
+/**
  * The supply probe under a live `{ mode: 'gm', start: 1 }` policy, restored before it returns:
  * spend, refusal at zero, the free action, then a GM grant.
  */
@@ -349,15 +381,16 @@ export async function proveSessionSupply(ctx, player, staged, forge) {
     start: SUPPLY_POLICY.start,
   };
   const prior = await swapSupplyPolicy(ctx.page, forge.systemId, SUPPLY_POLICY);
-  try {
-    const before = await normaliseSupply(ctx, player, ids);
-    await proveSpend(player, ids, before);
-    await proveEmptyRefused(ctx, player, ids);
-    await proveFreeAction(ctx, player, ids);
-    await proveGranted(ctx, player, ids);
-  } finally {
-    await restoreIterative(ctx.page, forge.systemId, prior);
-  }
+  await withRestore(
+    async () => {
+      const before = await normaliseSupply(ctx, player, ids);
+      await proveSpend(player, ids, before);
+      await proveEmptyRefused(ctx, player, ids);
+      await proveFreeAction(ctx, player, ids);
+      await proveGranted(ctx, player, ids);
+    },
+    () => restoreIterative(ctx.page, forge.systemId, prior)
+  );
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative supply probe: ${wallMs} ms\n`);
   return { wallMs };
@@ -443,12 +476,22 @@ async function takeRestingGoal(page, { crafterId, runId }) {
 
 /**
  * The rest run as `page` reads it: active or archived, its step's status, the crafter's result
- * Items by component identity, and the crafter's cards naming the recipe since the `since` ids.
- * With `settleMs`, polls until the run is archived with a card, then reads once more.
+ * Items by their `fabricate.roles` identity, and the crafter's cards naming the recipe since the
+ * `since` ids. With `settleMs`, polls until the run is archived with a card, then rereads after
+ * `rereadMs` so a late second card is counted.
  */
-export async function readRestState(page, ids, { since = [], settleMs = 0 } = {}) {
+export async function readRestState(page, ids, { since = [], settleMs = 0, rereadMs = 1500 } = {}) {
   return await page.evaluate(
-    async ({ crafterId, runId, systemId, barComponentId, recipeName, since, settleMs }) => {
+    async ({
+      crafterId,
+      runId,
+      systemId,
+      barComponentId,
+      recipeName,
+      since,
+      settleMs,
+      rereadMs,
+    }) => {
       const crafter = game.actors.get(crafterId);
       const seen = new Set(since);
       const read = () => {
@@ -460,7 +503,9 @@ export async function readRestState(page, ids, { since = [], settleMs = 0 } = {}
           stepStatus: active?.steps?.[0]?.status ?? null,
           archivedStatus: archived?.status ?? null,
           bars: crafter.items.filter(
-            (item) => item.flags?.fabricate?.roles?.[systemId]?.componentId === barComponentId
+            (item) =>
+              item.getFlag?.('fabricate', 'fabricate.roles')?.[systemId]?.componentId ===
+              barComponentId
           ).length,
           messages: game.messages.contents.filter(
             (message) =>
@@ -478,12 +523,19 @@ export async function readRestState(page, ids, { since = [], settleMs = 0 } = {}
         state = read();
       }
       if (settleMs > 0 && settled(state)) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, rereadMs));
         state = read();
       }
       return state;
     },
-    { ...ids, since, settleMs }
+    { ...ids, since, settleMs, rereadMs }
+  );
+}
+
+/** Resting: still active and in progress, with no result Item and no card since before the goal. */
+export function judgeResting(state) {
+  return (
+    state.active && state.stepStatus === 'inProgress' && state.bars === 0 && state.messages === 0
   );
 }
 
@@ -498,8 +550,8 @@ export function judgeRestSettled(state) {
 }
 
 /**
- * The rest probe: a goal met by one stoke rests an hour with nothing awarded, and the GM's
- * advance past `readyAt` settles it once, whatever else the same tick settles.
+ * The rest probe: a goal met by one stoke rests an hour with nothing awarded or posted, and the
+ * GM's advance past `readyAt` settles it with its one card, whatever else the same tick settles.
  */
 export async function proveRest(ctx, player, forge) {
   const started = Date.now();
@@ -516,6 +568,7 @@ export async function proveRest(ctx, player, forge) {
     barComponentId: seeded.barComponentId,
     recipeName: REST.recipeName,
   };
+  const since = await messageIds(ctx.page);
   const taken = await withinTime(
     takeRestingGoal(player.clientPage, ids),
     60_000,
@@ -524,11 +577,8 @@ export async function proveRest(ctx, player, forge) {
   if (taken.success !== true || taken.readyAt !== taken.worldTime + REST.seconds) {
     throw new Error(`the resting goal was answered ${JSON.stringify(taken)}`);
   }
-  const resting = await readRestState(ctx.page, ids);
-  if (!resting.active || resting.stepStatus !== 'inProgress' || resting.bars !== 0) {
-    throw new Error(`the resting run reads ${JSON.stringify(resting)}`);
-  }
-  const since = await messageIds(ctx.page);
+  const resting = await readRestState(ctx.page, ids, { since });
+  if (!judgeResting(resting)) throw new Error(`the resting run reads ${JSON.stringify(resting)}`);
   await ctx.page.evaluate((seconds) => game.time.advance(seconds), REST.seconds);
   judgeRestSettled(
     await withinTime(
