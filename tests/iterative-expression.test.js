@@ -276,6 +276,7 @@ describe('the reserved roots', () => {
       assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
     }
     assert.ok(RESERVED_ID_ROOTS.includes('status'));
+    assert.ok(RESERVED_ID_ROOTS.includes('circumstance'), 'both extensions append their root');
     assert.ok(Object.isFrozen(RESERVED_ID_ROOTS));
     assert.deepEqual(
       analyzeIterativeExpression('@status.molten + @status.molten + @status.cool', 'cost').roots
@@ -285,10 +286,12 @@ describe('the reserved roots', () => {
   });
 
   it('let a Status Duration read every root, and an every-session amount every root but the check', () => {
-    for (const text of ['@status.molten', '@counter.heat', '@sessionCount', '@recipe.temper']) {
+    const roots = ['@status.molten', '@circumstance.good', '@counter.heat', '@sessionCount'];
+    for (const text of [...roots, '@recipe.temper']) {
       assert.equal(analyzeIterativeExpression(text, 'duration').ok, true, text);
       assert.equal(analyzeIterativeExpression(text, 'everySession').ok, true, text);
     }
+    assert.equal(evaluated('@circumstance.good * 3', { profile: 'everySession' }), 3);
     assert.equal(evaluated('@check.value', { profile: 'duration' }), 15);
     assert.equal(refusal('@check.value', { profile: 'everySession' }), 'forbidden-root');
     assert.equal(
