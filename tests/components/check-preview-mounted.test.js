@@ -332,10 +332,7 @@ describe('the outcome-preview readout', () => {
         ['ingredients', 'Ingredients consumed', 'as listed'],
       ],
     });
-    assert.equal(
-      root.querySelector('[data-checks-simulator-roll]').textContent.trim(),
-      'Roll again'
-    );
+    assert.equal(root.querySelector('[data-checks-simulator-roll]').textContent.trim(), 'Roll again');
   });
 
   it('lists "What happens" rows derived from the same result object', async () => {
@@ -425,10 +422,7 @@ describe('the evaluation reaches the stack, the editors and the preview (issue 2
     const routed = await mountChecks({ craftingCheck: { ...ROUTED_CHECK, evaluation: attribute } });
     await choosePreviewActor(routed, 'sera');
     assert.equal(routed.querySelector(TARGET_READING)?.textContent, '= 3');
-    assert.ok(
-      !routed.querySelector('[data-check-target-resolution]'),
-      'a resolved value draws no line'
-    );
+    assert.ok(!routed.querySelector('[data-check-target-resolution]'), 'a resolved value draws no line');
     harness.remount();
     const simple = await mountChecks({
       resolutionMode: 'simple',
@@ -798,7 +792,8 @@ describe('the progressive PREVIEW SANDBOX', () => {
       ['award-2', '45%'],
     ]);
     assert.equal(
-      root.querySelector('[data-banded-bar-row="award-0"] .fab-banded-bar-name').textContent.trim(),
+      root.querySelector('[data-banded-bar-row="award-0"] .fab-banded-bar-name').textContent
+        .trim(),
       '0 of 4',
       'an award of nothing is a real outcome and IS listed, out of the authored four'
     );
@@ -903,11 +898,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
     const readout = root.querySelector('[data-checks-simulator-readout]');
     assert.equal(readout.dataset.checksSimulatorDirection, 'under');
     const margin = root.querySelector('[data-checks-simulator-target]');
-    assert.equal(
-      margin.dataset.checksSimulatorTarget,
-      '12',
-      'the Regular threshold the runner met'
-    );
+    assert.equal(margin.dataset.checksSimulatorTarget, '12', 'the Regular threshold the runner met');
     assert.deepEqual(readReadout(root), {
       medallion: ['9', 'total'],
       breakdown: '9 · raw · Sera Vane',
@@ -951,10 +942,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
     const before = dots();
     await choosePreviewActor(root, 'bare');
     assert.equal(odds(root).dataset.checksOddsReason, 'attribute-path-unresolved');
-    assert.match(
-      odds(root).textContent,
-      /Bare Hands is missing a value this check reads \(@prof\)/
-    );
+    assert.match(odds(root).textContent, /Bare Hands is missing a value this check reads \(@prof\)/);
     const notice = root.querySelector(
       '[data-checks-section-notice="attributePathUnresolvedForPreview"]'
     );
@@ -970,8 +958,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
       'the detail is the Validation sentence, naming the actor and the path'
     );
     assert.equal(
-      root.querySelectorAll('[data-checks-section-notice="attributePathUnresolvedForPreview"]')
-        .length,
+      root.querySelectorAll('[data-checks-section-notice="attributePathUnresolvedForPreview"]').length,
       1,
       'the issue is explained once, by its notice'
     );
@@ -1007,11 +994,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
         evaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } },
       },
     });
-    assert.equal(
-      odds(root).dataset.checksOddsState,
-      'enumerated',
-      'a literal formula needs no actor'
-    );
+    assert.equal(odds(root).dataset.checksOddsState, 'enumerated', 'a literal formula needs no actor');
     assert.equal(
       root.querySelector('[data-checks-odds-domain]').textContent.trim(),
       'exact · 1d20',
@@ -1027,10 +1010,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
       note: MARGIN_NOTES.under,
       rows: [['result-group', 'Result set produced', 'Success']],
     });
-    assert.equal(
-      root.querySelector('[data-checks-simulator-target]').dataset.checksSimulatorTarget,
-      '10'
-    );
+    assert.equal(root.querySelector('[data-checks-simulator-target]').dataset.checksSimulatorTarget, '10');
   });
 
   it('charts a separately rolled bonus jointly, and the heading names it beside the formula', async () => {
@@ -1054,10 +1034,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
       'the prototype’s exact heading, never "all 0 faces"'
     );
     // P(d20 <= 10 + d4) = 50 / 80.
-    assert.equal(
-      root.querySelector('[data-banded-bar-percent="success"]').textContent.trim(),
-      '62.5%'
-    );
+    assert.equal(root.querySelector('[data-banded-bar-percent="success"]').textContent.trim(), '62.5%');
   });
 
   it('never publishes a result rolled before its inputs changed', async () => {
@@ -1096,12 +1073,7 @@ describe('roll-under preview, odds and readiness (issue 2003)', () => {
 
 describe('the rolled readout, per check type and mode (issue 2080)', () => {
   const simple = (check, props = {}) =>
-    mountChecks({
-      resolutionMode: 'simple',
-      craftingCheck: null,
-      craftingCheckSimple: check,
-      ...props,
-    });
+    mountChecks({ resolutionMode: 'simple', craftingCheck: null, craftingCheckSimple: check, ...props });
   const rolledAs = async (root, actor = 'sera') => {
     if (actor) await choosePreviewActor(root, actor);
     await rollAndSettle(root);
@@ -1142,10 +1114,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     const live = readout.closest('[data-checks-simulator-live]');
     assert.equal(live.getAttribute('aria-live'), 'polite', 'the whole announcement is one region');
     for (const part of ['medallion', 'band', 'facts-heading', 'fact']) {
-      assert.ok(
-        Boolean(readout.querySelector(`[data-checks-simulator-${part}]`)),
-        `${part} is inside it`
-      );
+      assert.ok(Boolean(readout.querySelector(`[data-checks-simulator-${part}]`)), `${part} is inside it`);
     }
     assert.ok(readout.querySelector('[data-checks-simulator-medallion] > .fab-medallion'));
     const heading = readout.querySelector('[data-checks-simulator-facts-heading]');
@@ -1158,20 +1127,17 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     assert.ok(icon.classList.contains('is-ink-success'), 'the card icon is the inked shared tile');
     assert.ok(Boolean(icon.querySelector('i.fa-circle-check')));
     const title = readout.querySelector('[data-checks-simulator-band-name]');
-    assert.deepEqual(
-      declaredOn(title, 'font-family'),
-      ['var(--fab-font-serif)'],
-      'named in serif (M16)'
-    );
+    assert.deepEqual(declaredOn(title, 'font-family'), ['var(--fab-font-serif)'], 'named in serif (M16)');
   });
 
   it('lists the failure policy, ingredients and tools from crafting’s own policies on a failure', async () => {
     const failing = { ...SIMPLE_CHECK, dc: 15 };
     const defaults = await rolledAs(await simple(failing));
-    assert.deepEqual(
-      [defaults.line, defaults.card, defaults.note],
-      [['vs DC 15', ''], ['failure', 'Failure', 'Nothing is produced'], null]
-    );
+    assert.deepEqual([defaults.line, defaults.card, defaults.note], [
+      ['vs DC 15', ''],
+      ['failure', 'Failure', 'Nothing is produced'],
+      null,
+    ]);
     assert.deepEqual(defaults.rows, [
       ['failure-result', 'Failure result if this recipe defines one', 'per recipe'],
       ['ingredients', 'Ingredients consumed', 'policy on'],
@@ -1240,38 +1206,20 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       'Roll a test gathering check'
     );
     const readout = await rolledAs(root);
-    assert.deepEqual(
-      [readout.line, readout.card, readout.rows],
-      [
-        ['vs DC 16 · −4', 'margin'],
-        ['failure', 'Flawed', 'Counts as a failure · result set bound to this tier'],
-        [
-          [
-            'failure-result',
-            'Failure result if this gathering task defines one',
-            'per gathering task',
-          ],
-        ],
-      ]
-    );
+    assert.deepEqual([readout.line, readout.card, readout.rows], [
+      ['vs DC 16 · −4', 'margin'],
+      ['failure', 'Flawed', 'Counts as a failure · result set bound to this tier'],
+      [['failure-result', 'Failure result if this gathering task defines one', 'per gathering task']],
+    ]);
     harness.remount();
-    const breaking = {
-      ...stepTrigger('none', 1),
-      id: 'break',
-      tierStep: undefined,
-      breakTools: true,
-    };
+    const breaking = { ...stepTrigger('none', 1), id: 'break', tierStep: undefined, breakTools: true };
     const broken = await gathering(withTriggers(failing, [breaking]), {
       gatheringFailureResultPolicy: 'never',
     });
-    assert.deepEqual(
-      (await rolledAs(broken)).rows,
-      [
-        ['failure-result', 'Nothing produced', 'never'],
-        ['tools', 'Required tools break', 'by trigger'],
-      ],
-      'gathering’s own failure-result policy, and tools only a trigger breaks'
-    );
+    assert.deepEqual((await rolledAs(broken)).rows, [
+      ['failure-result', 'Nothing produced', 'never'],
+      ['tools', 'Required tools break', 'by trigger'],
+    ], 'gathering’s own failure-result policy, and tools only a trigger breaks');
   });
 
   it('reads alchemy’s own consume flag on its simple check, not crafting’s', async () => {
@@ -1296,16 +1244,10 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     await choosePreviewActor(root, 'sera');
     const live = root.querySelector('[data-checks-simulator-live]');
     assert.equal(live.getAttribute('aria-live'), 'polite');
-    assert.ok(
-      Boolean(live.querySelector('[data-checks-simulator-state="pre-roll"]')),
-      'it holds the hint'
-    );
+    assert.ok(Boolean(live.querySelector('[data-checks-simulator-state="pre-roll"]')), 'it holds the hint');
     await rollAndSettle(root);
     assert.ok(root.querySelector('[data-checks-simulator-live]') === live, 'the same region');
-    assert.ok(
-      Boolean(live.querySelector('[data-checks-simulator-readout]')),
-      'it holds the readout'
-    );
+    assert.ok(Boolean(live.querySelector('[data-checks-simulator-readout]')), 'it holds the readout');
     assert.ok(!live.querySelector('[aria-live]'), 'no region nests inside it');
   });
 
@@ -1339,59 +1281,43 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
   });
 
   it('notes a routed tier a trigger stepped, by direction and count', async () => {
-    const up = await rolledAs(
-      await mountChecks({ craftingCheck: withTriggers(ROUTED_CHECK, [stepTrigger('up', 1)]) })
-    );
-    assert.deepEqual(
-      [up.card[1], up.note],
-      ['Fine', ['trigger', 'Trigger fired — the result steps up 1 tier.']]
-    );
+    const up = await rolledAs(await mountChecks({ craftingCheck: withTriggers(ROUTED_CHECK, [stepTrigger('up', 1)]) }));
+    assert.deepEqual([up.card[1], up.note], [
+      'Fine',
+      ['trigger', 'Trigger fired — the result steps up 1 tier.'],
+    ]);
     harness.remount();
     const down = await rolledAs(
       await mountChecks({ craftingCheck: withTriggers(ROUTED_CHECK, [stepTrigger('down', 2)]) })
     );
-    assert.deepEqual(
-      [down.card, down.note],
-      [
-        ['failure', 'Ruined', 'Counts as a failure · result set bound to this tier'],
-        ['trigger', 'Trigger fired — the result steps down 2 tiers.'],
-      ]
-    );
+    assert.deepEqual([down.card, down.note], [
+      ['failure', 'Ruined', 'Counts as a failure · result set bound to this tier'],
+      ['trigger', 'Trigger fired — the result steps down 2 tiers.'],
+    ]);
   });
 
   it('notes a pass/fail outcome a trigger forced, either way (M17b)', async () => {
     const rescued = await rolledAs(
       await simple(withTriggers({ ...SIMPLE_CHECK, dc: 15 }, [forceTrigger('success')]))
     );
-    assert.deepEqual(
-      [rescued.card, rescued.note, rescued.rows],
-      [
-        ['success', 'Success', 'The recipe’s result set is produced'],
-        ['forced', 'Trigger fired — automatic success.'],
-        SUCCESS_ROWS,
-      ]
-    );
+    assert.deepEqual([rescued.card, rescued.note, rescued.rows], [
+      ['success', 'Success', 'The recipe’s result set is produced'],
+      ['forced', 'Trigger fired — automatic success.'],
+      SUCCESS_ROWS,
+    ]);
     harness.remount();
-    const sunk = await rolledAs(
-      await simple(withTriggers(SIMPLE_CHECK, [forceTrigger('failure')]))
-    );
-    assert.deepEqual(
-      [sunk.card[1], sunk.note],
-      ['Failure', ['forced', 'Trigger fired — automatic failure.']]
-    );
+    const sunk = await rolledAs(await simple(withTriggers(SIMPLE_CHECK, [forceTrigger('failure')])));
+    assert.deepEqual([sunk.card[1], sunk.note], ['Failure', ['forced', 'Trigger fired — automatic failure.']]);
   });
 
   it('notes a routed outcome a trigger forced to the worst failing tier (M17b)', async () => {
     const forced = await rolledAs(
       await mountChecks({ craftingCheck: withTriggers(ROUTED_CHECK, [forceTrigger('failure')]) })
     );
-    assert.deepEqual(
-      [forced.card, forced.note],
-      [
-        ['failure', 'Ruined', 'Counts as a failure · result set bound to this tier'],
-        ['forced', 'Trigger fired — forced to the worst failing tier.'],
-      ]
-    );
+    assert.deepEqual([forced.card, forced.note], [
+      ['failure', 'Ruined', 'Counts as a failure · result set bound to this tier'],
+      ['forced', 'Trigger fired — forced to the worst failing tier.'],
+    ]);
   });
 
   it('reads a fixed-range tier as its band, with no margin', async () => {
@@ -1405,33 +1331,20 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
       ],
     };
     const readout = await rolledAs(await mountChecks({ craftingCheck: fixed }));
-    assert.deepEqual(
-      [readout.line, readout.card, readout.rows[0]],
-      [
-        ['in the 10–14 band', ''],
-        ['success', 'Mid', 'Counts as a success · result set bound to this tier'],
-        ['result-group', 'Result set produced', 'Mid'],
-      ]
-    );
+    assert.deepEqual([readout.line, readout.card, readout.rows[0]], [
+      ['in the 10–14 band', ''],
+      ['success', 'Mid', 'Counts as a success · result set bound to this tier'],
+      ['result-group', 'Result set produced', 'Mid'],
+    ]);
   });
 
   describe('a progressive check', () => {
-    const PROGRESSIVE = {
-      awardMode: 'equal',
-      rollFormula: '1d20 + @prof',
-      checkBreakage: { triggers: [] },
-    };
+    const PROGRESSIVE = { awardMode: 'equal', rollFormula: '1d20 + @prof', checkBreakage: { triggers: [] } };
     const progressive = (check) =>
-      mountChecks({
-        resolutionMode: 'progressive',
-        craftingCheck: null,
-        craftingCheckProgressive: check,
-      });
+      mountChecks({ resolutionMode: 'progressive', craftingCheck: null, craftingCheckProgressive: check });
 
     it('spends the rolled value down the sandbox order, one row per awarded result (R8)', async () => {
-      const readout = await rolledAs(
-        await progressive({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } })
-      );
+      const readout = await rolledAs(await progressive({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } }));
       assert.deepEqual(readout, {
         medallion: ['9', 'd20'],
         breakdown: 'd20 9 +3 · Sera Vane',
@@ -1453,34 +1366,31 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
 
     it('notes a forced award either way, in progressive terms (M17b)', async () => {
       const check = (outcome) =>
-        withTriggers({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } }, [
-          forceTrigger(outcome),
-        ]);
+        withTriggers({ ...PROGRESSIVE, preview: { difficulties: [6, 9] } }, [forceTrigger(outcome)]);
       const all = await rolledAs(await progressive(check('success')));
-      assert.deepEqual(
-        [all.card[1], all.note, all.rows.length],
-        ['2 of 2 awarded', ['forced', 'Trigger fired — every result is awarded.'], 2]
-      );
+      assert.deepEqual([all.card[1], all.note, all.rows.length], [
+        '2 of 2 awarded',
+        ['forced', 'Trigger fired — every result is awarded.'],
+        2,
+      ]);
       harness.remount();
       const none = await rolledAs(await progressive(check('failure')));
-      assert.deepEqual(
-        [none.card[0], none.note, none.rows],
-        [
-          'failure',
-          ['forced', 'Trigger fired — nothing is awarded.'],
-          [['nothing', 'Nothing recovered', '—']],
-        ]
-      );
+      assert.deepEqual([none.card[0], none.note, none.rows], [
+        'failure',
+        ['forced', 'Trigger fired — nothing is awarded.'],
+        [['nothing', 'Nothing recovered', '—']],
+      ]);
     });
   });
 
   it('still reads an unresolved roll, beside the warning that it is not a real total', async () => {
     const root = await mountChecks();
     const readout = await rolledAs(root, 'bare');
-    assert.deepEqual(
-      [readout.breakdown, readout.total, readout.line],
-      ['d20 9 +0 · Bare Hands', '9', ['vs DC 12 · −3', 'margin']]
-    );
+    assert.deepEqual([readout.breakdown, readout.total, readout.line], [
+      'd20 9 +0 · Bare Hands',
+      '9',
+      ['vs DC 12 · −3', 'margin'],
+    ]);
     assert.ok(root.querySelector('[data-checks-simulator-note="unresolved"]'));
   });
 
@@ -1500,12 +1410,7 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     });
 
     it('reads a fixed roll-under failure by its total, raw faces, margin and note (M7)', async () => {
-      const root = await simple({
-        ...SIMPLE_CHECK,
-        rollFormula: '1d20',
-        dc: 8,
-        evaluation: underFixed,
-      });
+      const root = await simple({ ...SIMPLE_CHECK, rollFormula: '1d20', dc: 8, evaluation: underFixed });
       assert.deepEqual(await rolledAs(root, null), {
         medallion: ['9', 'total'],
         breakdown: '9 · raw',
@@ -1533,15 +1438,12 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
     it('reads an added character value over, with no raw, and notes the margin over (R4)', async () => {
       const root = await simple({ ...SIMPLE_CHECK, evaluation: attribute('over', '@prof + 8') });
       const readout = await rolledAs(root);
-      assert.deepEqual(
-        [readout.medallion, readout.breakdown, readout.line, readout.note],
-        [
-          ['12', 'total'],
-          '9 + 3 · Sera Vane',
-          ['target 11 · margin +1', 'margin'],
-          MARGIN_NOTES.over,
-        ]
-      );
+      assert.deepEqual([readout.medallion, readout.breakdown, readout.line, readout.note], [
+        ['12', 'total'],
+        '9 + 3 · Sera Vane',
+        ['target 11 · margin +1', 'margin'],
+        MARGIN_NOTES.over,
+      ]);
     });
 
     it('reads an added character value under, with raw faces', async () => {
@@ -1551,10 +1453,12 @@ describe('the rolled readout, per check type and mode (issue 2080)', () => {
         evaluation: attribute('under', '@prof + 9'),
       });
       const readout = await rolledAs(root);
-      assert.deepEqual(
-        [readout.breakdown, readout.line, readout.card[1], readout.note],
-        ['9 · raw · Sera Vane', ['target 12 · margin +3', 'margin'], 'Success', MARGIN_NOTES.under]
-      );
+      assert.deepEqual([readout.breakdown, readout.line, readout.card[1], readout.note], [
+        '9 · raw · Sera Vane',
+        ['target 12 · margin +3', 'margin'],
+        'Success',
+        MARGIN_NOTES.under,
+      ]);
     });
   });
 });
@@ -1573,8 +1477,7 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
       calls.updates.push(change);
     },
   });
-  const ACTORS = [
-    balance('sera', 'Sera Vane', { momentum: { value: 2 } }),
+  const ACTORS = [balance('sera', 'Sera Vane', { momentum: { value: 2 } }),
     balance('bare', 'Bare Hands'),
   ];
   const paid = (rule = {}) => ({
@@ -1590,14 +1493,7 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
         base: '2',
         threshold: '8',
         required: 1,
-        additionalDice: {
-          enabled: true,
-          source: 'path',
-          path: PATH,
-          max: 3,
-          label: 'Momentum',
-          ...rule,
-        },
+        additionalDice: { enabled: true, source: 'path', path: PATH, max: 3, label: 'Momentum', ...rule },
       },
     },
     checkBreakage: { triggers: [] },
@@ -1613,8 +1509,7 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
     Object.assign(globalThis.game, {
       actors: { contents: ACTORS, get: (id) => ACTORS.find((a) => a.id === id) },
     });
-    const getProperty = (object, key) =>
-      key.split('.').reduce((node, part) => node?.[part], object);
+    const getProperty = (object, key) => key.split('.').reduce((node, part) => node?.[part], object);
     const hasProperty = (object, key) => getProperty(object, key) !== undefined;
     // The drop zones resolve the macros' names; only a RUN executes the command, which records it.
     const run = (uuid) => `globalThis.previewMacroRuns.push('${uuid}'); return 9;`;
@@ -1671,17 +1566,10 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
     assert.equal(input(root).getAttribute('aria-label'), 'Additional dice');
     assert.equal(input(root).getAttribute('aria-describedby'), note(root).id);
     assert.deepEqual(
-      [
-        input(root).value,
-        input(root).getAttribute('max'),
-        note(root).dataset.checksPreviewAdditionalDiceNote,
-      ],
+      [input(root).value, input(root).getAttribute('max'), note(root).dataset.checksPreviewAdditionalDiceNote],
       ['0', '2', 'path']
     );
-    assert.equal(
-      note(root).textContent.trim(),
-      'Up to 2 for Sera Vane (Momentum 2, at most 3 per roll).'
-    );
+    assert.equal(note(root).textContent.trim(), 'Up to 2 for Sera Vane (Momentum 2, at most 3 per roll).');
     const roll = root.querySelector('[data-checks-simulator-roll]');
     assert.ok(field(root).compareDocumentPosition(roll) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
@@ -1699,15 +1587,8 @@ describe('the Preview’s additional-dice stepper (issue 2008)', () => {
     assert.deepEqual(readings(), before, 'the odds and the inset read the base pool alone');
     await rollFaces(root, [9, 3, 8]);
     assert.deepEqual(tileMarks(root), ['qualified', '', 'qualified bought']);
-    assert.match(
-      root.querySelector('[data-checks-simulator-legend]').textContent,
-      /dashed\u{A0}=\u{A0}bought/u
-    );
-    assert.deepEqual(
-      [calls.updates, calls.macros],
-      [[], []],
-      'the preview reads and spends nothing'
-    );
+    assert.match(root.querySelector('[data-checks-simulator-legend]').textContent, /dashed\u{A0}=\u{A0}bought/u);
+    assert.deepEqual([calls.updates, calls.macros], [[], []], 'the preview reads and spends nothing');
   });
 
   it('clamps a count left above a lowered bound, so it is never rolled', async () => {
@@ -1806,11 +1687,7 @@ describe('the character value’s reading under the Preview-as picker (issue 246
     assert.deepEqual([chip(root), region(root).textContent], ['= 7', '= 7']);
 
     await choosePreviewActor(root, 'nine');
-    assert.deepEqual(
-      [chip(root), region(root).textContent],
-      ['= 13', ''],
-      'emptied, not rewritten'
-    );
+    assert.deepEqual([chip(root), region(root).textContent], ['= 13', ''], 'emptied, not rewritten');
     await advance(1000);
     assert.deepEqual([chip(root), region(root).textContent], ['= 13', ''], 'at any later tick too');
 

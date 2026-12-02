@@ -75,9 +75,7 @@ function gripFor(target, tierId) {
 function pressGrip(target, tierId, key) {
   const grip = gripFor(target, tierId);
   assert.ok(grip, `a grip exists for ${tierId}`);
-  grip.dispatchEvent(
-    new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-  );
+  grip.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   return grip;
 }
 
@@ -139,11 +137,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
       'the row being dragged paints itself as travelling'
     );
     rows[0].dispatchEvent(new globalThis.Event('drop', { bubbles: true, cancelable: true }));
-    assert.deepEqual(
-      names(emitted),
-      ['t-hard', 't-easy', 't-mid'],
-      'the row lands where it was dropped'
-    );
+    assert.deepEqual(names(emitted), ['t-hard', 't-easy', 't-mid'], 'the row lands where it was dropped');
   });
 
   it('draws the chevron rocker as well as the grip, disabled at the ends', async () => {
@@ -210,11 +204,7 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
 
     harness.remount();
     const emitted = [];
-    const empty = await harness.mount({
-      tiers: [],
-      defaultDc: 9,
-      onChange: (next) => emitted.push(next),
-    });
+    const empty = await harness.mount({ tiers: [], defaultDc: 9, onChange: (next) => emitted.push(next) });
     assert.ok(Boolean(empty.querySelector('[data-tiers-empty]')), 'the empty message renders');
     const emptyAdd = empty.querySelector('[data-add-tier]');
     assert.ok(Boolean(emptyAdd), 'and the adder is still reachable with no tiers at all');
@@ -256,7 +246,10 @@ describe('the recipe difficulty tier list (issue 1096)', () => {
     });
     const add = target.querySelector('[data-add-tier]');
     assert.ok(add.classList.contains('is-dashed'), 'it is the dashed add role');
-    assert.equal(add.textContent.trim(), lookup('FABRICATE.Admin.Manager.Checks.Crafting.AddTier'));
+    assert.equal(
+      add.textContent.trim(),
+      lookup('FABRICATE.Admin.Manager.Checks.Crafting.AddTier')
+    );
     add.click();
     assert.equal(emitted.at(-1).length, 4);
     assert.equal(emitted.at(-1).at(-1).dc, 14, 'a new tier is seeded from the base DC');
@@ -269,8 +262,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
     { id: 't-plain', name: 'Plain work', dc: 12 },
     { id: 't-fine', name: 'Fine work', dc: 16, successes: 2 },
   ];
-  const stepperOf = (input) =>
-    input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct');
+  const stepperOf = (input) => input.closest('.fab-stepper').querySelectorAll('.fab-stepper-adjunct');
 
   it('N9: never reads a tier DC as its successes, and names a tier that sets none', async () => {
     const target = await harness.mount({ tiers: COUNT_TIERS, evaluation: COUNTING });
@@ -290,10 +282,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
     assert.ok(!target.querySelector('[data-tier-row="t-fine"]').classList.contains('is-invalid'));
     assert.equal(inputs[0].getAttribute('aria-label'), 'Successes');
     assert.equal(inputs[0].getAttribute('data-validation-target'), 'checks-count-tier-successes');
-    assert.ok(
-      !inputs[1].hasAttribute('data-validation-target'),
-      'Validation focuses the first unset tier'
-    );
+    assert.ok(!inputs[1].hasAttribute('data-validation-target'), 'Validation focuses the first unset tier');
     assert.match(target.textContent, /it sets how many successes the roll needs/);
   });
 
@@ -349,10 +338,7 @@ describe("a counting check's tiers name the successes they need (issue 2006)", (
   });
 
   it('a summing check keeps the DC column and no successes', async () => {
-    const target = await harness.mount({
-      tiers: COUNT_TIERS,
-      evaluation: { ...COUNTING, product: 'sum' },
-    });
+    const target = await harness.mount({ tiers: COUNT_TIERS, evaluation: { ...COUNTING, product: 'sum' } });
     assert.deepEqual(
       [...target.querySelectorAll('[data-tier-dc]')].map((input) => input.value),
       ['12', '16']
