@@ -714,3 +714,29 @@ describe('the iterative library section: the check switch (#3019)', () => {
     assert.equal(calls.updates.length, 0);
   });
 });
+
+describe('the iterative library section: the other writes keep statuses and every-session effects (#3016 QE)', () => {
+  const KEYS = {
+    statuses: [{ id: 'molten', label: 'Molten', maxStacks: 3 }],
+    everySession: [
+      {
+        id: 'cool',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'subtract',
+        amount: '1',
+      },
+    ],
+  };
+
+  it('saveAction and saveCheck write both keys back deep-equal', async () => {
+    const { section, calls } = harness({ iterative: { ...LIBRARY, ...KEYS } });
+    await section.saveAction({ ...structuredClone(LIBRARY.actions[0]), label: 'Stoke up' });
+    await section.saveCheck({ enabled: false, landingOutcomeId: 'hit' });
+    assert.equal(calls.updates.length, 2);
+    for (const [, patch] of calls.updates) {
+      assert.deepEqual(patch.iterative.statuses, KEYS.statuses, 'statuses');
+      assert.deepEqual(patch.iterative.everySession, KEYS.everySession, 'everySession');
+    }
+  });
+});

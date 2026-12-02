@@ -145,6 +145,20 @@ describe('the status readiness codes', () => {
     }
     const stepped = world(() => {}, [recipe(['tap'], { failure: [statusRule('ghost')] })]);
     assert.deepEqual(tags(stepped.issues), ['iterativeUnknownStatus@recipe:r-tap']);
+    const produced = world(() => {}, [
+      {
+        ...recipe(['tap']),
+        resultGroups: [
+          {
+            id: 'g',
+            name: 'Blade',
+            results: [],
+            producedWhen: [{ end: 'success', rules: [statusRule('ghost')] }],
+          },
+        ],
+      },
+    ]);
+    assert.deepEqual(tags(produced.issues), ['iterativeUnknownStatus@recipe:r-tap']);
   });
 
   it('raises iterativeStatusNameInvalid, a warning, for a blank or shared name', () => {
@@ -313,5 +327,81 @@ describe('which status and every-session issues refuse a new start', () => {
     const named = world((lib) => (lib.statuses[0].label = ''));
     assert.deepEqual(tags(named.issues), ['iterativeStatusNameInvalid@status:molten']);
     assert.deepEqual(blockersOf(named, STOKER), []);
+  });
+});
+
+describe('QE gaps: what a status reaches, and what an every-session list refuses (#3016)', () => {
+  const brittleBroken = (lib) => (lib.statuses[1].maxStacks = 0);
+  const BRITTLE = ['iterativeInvalidEntry@status:brittle'];
+
+  it('reaches a status through an availability rule alone', () => {
+    const w = world((lib) => {
+      brittleBroken(lib);
+      lib.actions[1].availability.rules = [statusRule('brittle')];
+    });
+    assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+  });
+
+  it('reaches a status through an effect’s own rule alone', () => {
+    const w = world((lib) => {
+      brittleBroken(lib);
+      lib.actions[1].effects[0].when = { combine: 'all', rules: [statusRule('brittle')] };
+    });
+    assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+  });
+
+  it('reaches a status through a success rule, and through a Produced when rule', () => {
+    const viaSuccess = {
+      ...recipe(['tap'], { success: [heatAt(10), statusRule('brittle')] }),
+      id: 'r-success',
+    };
+    const viaProduced = {
+      ...recipe(['tap']),
+      id: 'r-produced',
+      resultGroups: [
+        {
+          id: 'g',
+          name: 'Blade',
+          results: [],
+          producedWhen: [{ end: 'success', rules: [statusRule('brittle')] }],
+        },
+      ],
+    };
+    const w = world(brittleBroken, [viaSuccess, viaProduced, TAPPER]);
+    assert.deepEqual(blockersOf(w, viaSuccess), BRITTLE, 'success rule');
+    assert.deepEqual(blockersOf(w, viaProduced), BRITTLE, 'Produced when rule');
+    assert.deepEqual(blockersOf(w, TAPPER), [], 'a recipe that reaches neither is not blocked');
+  });
+
+  it('raises iterativeUnknownStatus for a remove effect naming a missing status', () => {
+    const { issues } = world((lib) => {
+      lib.actions[1].effects.push({
+        id: 'drop',
+        target: { kind: 'status', statusId: 'ghost' },
+        op: 'remove',
+        amount: '',
+      });
+    });
+    assert.deepEqual(tags(issues), ['iterativeUnknownStatus@action:tap']);
+  });
+
+  it('refuses every start for a repeated every-session id', () => {
+    const w = world((lib) => lib.everySession.push(everySession('cool', { amount: '2' })));
+    const blocked = 'iterativeInvalidEntry@everySession:cool';
+    assert.ok(tags(w.issues).includes(blocked), tags(w.issues).join(', '));
+    assert.ok(blockersOf(w, TAPPER).includes(blocked), 'a recipe that reaches no status');
+    assert.ok(blockersOf(w, STOKER).includes(blocked), 'a recipe that reaches one');
+  });
+
+  it('raises iterativeExpressionBoundUnset for an every-session read of an unset target', () => {
+    const read = (lib) => (lib.everySession[1].amount = '@target.heat');
+    assert.deepEqual(tags(world(read, [STOKER]).issues), [], 'the recipe sets a target');
+    const noTarget = {
+      ...STOKER,
+      iterative: { ...STOKER.iterative, counters: [{ counterId: 'heat', start: 2 }] },
+    };
+    assert.deepEqual(tags(world(read, [noTarget]).issues), [
+      'iterativeExpressionBoundUnset@recipe:r-stoke',
+    ]);
   });
 });

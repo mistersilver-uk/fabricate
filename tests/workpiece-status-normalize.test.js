@@ -306,3 +306,111 @@ describe('the previous library version', () => {
     assert.deepEqual(normalizeIterativeLibrary(newer), newer);
   });
 });
+
+describe('QE gaps: kept-as-authored lists, rule shape and every-session faults (#3016)', () => {
+  it('keeps a falsy present non-array list as authored, and an object as a copy', () => {
+    for (const value of [false, 0, '']) {
+      const library = normalized({ statuses: value, everySession: value });
+      assert.equal(library.statuses, value, `statuses ${JSON.stringify(value)}`);
+      assert.equal(library.everySession, value, `everySession ${JSON.stringify(value)}`);
+    }
+    const raw = { molten: true };
+    assert.notEqual(normalized({ statuses: raw }).statuses, raw, 'statuses are a copy');
+    assert.notEqual(normalized({ everySession: raw }).everySession, raw, 'everySession is a copy');
+  });
+
+  it('faults a status id list when any one id is malformed', () => {
+    const rule = { source: 'status', statusIds: ['molten', 'Bad id'] };
+    assert.equal(counterRuleFault(rule), 'statusIds');
+  });
+
+  it('rebuilds a parsed status rule with only its three keys', () => {
+    const stray = {
+      source: 'status',
+      op: 'notIn',
+      statusIds: ['molten'],
+      counterId: 'heat',
+      value: 3,
+      actionIds: ['stoke'],
+    };
+    assert.deepEqual(normalizeCounterRule(stray), {
+      source: 'status',
+      op: 'notIn',
+      statusIds: ['molten'],
+    });
+  });
+
+  it('holds nothing for a status rule that does not parse', () => {
+    const facts = {
+      counters: new Map(),
+      sessionCount: 0,
+      previousActionId: null,
+      statuses: new Map(),
+    };
+    for (const rest of [
+      { op: 'no', statusIds: ['molten'] },
+      { op: 'notIn', statusIds: [] },
+    ]) {
+      assert.equal(evaluateCounterRule({ source: 'status', ...rest }, facts), false);
+    }
+  });
+
+  it('faults an every-session id, target or when that is not well formed', () => {
+    const faults = [
+      [{ ...COOL, id: 'Bad id' }, 'id'],
+      [{ ...COOL, target: { kind: 'counter', counterId: 'Bad id' } }, 'target'],
+      [{ ...COOL, target: null }, 'target'],
+      [{ ...COOL, when: 'x' }, 'when'],
+      [{ ...COOL, when: [] }, 'when'],
+    ];
+    for (const [raw, fault] of faults) {
+      assert.equal(everySessionFault(raw), fault, JSON.stringify(raw));
+    }
+  });
+
+  it('drops every check key and normalizes the rules on a faulted every-session entry', () => {
+    const raw = {
+      ...COOL,
+      op: 'x',
+      when: {
+        combine: 'any',
+        checkOutcomeIds: ['hit'],
+        success: true,
+        value: { op: '>=', value: 3 },
+        rules: [{ source: 'status', statusIds: ['molten'] }],
+      },
+    };
+    const [entry] = normalized({ everySession: [raw] }).everySession;
+    assert.equal(everySessionFault(entry), 'op');
+    assert.deepEqual(entry.when, {
+      combine: 'any',
+      rules: [{ source: 'status', op: 'in', statusIds: ['molten'] }],
+    });
+  });
+
+  it('keeps a status effect whose when does not parse, faulted as when', () => {
+    const raw = {
+      id: 'melt',
+      when: { combine: 'some' },
+      target: { kind: 'status', statusId: 'molten' },
+      op: 'apply',
+      amount: '2',
+    };
+    const [kept] = normalized({
+      actions: [{ id: 'quench', label: 'Quench', effects: [raw] }],
+    }).actions[0].effects;
+    assert.equal(iterativeEntryFault('effect', kept), 'when');
+    assert.deepEqual(kept.target, raw.target);
+  });
+
+  it('carries a present non-array list into the terms as it stands, each key on its own', () => {
+    const recipe = { iterative: { counters: [{ counterId: 'heat' }] } };
+    const termsOf = (extra) =>
+      iterativeTermsEntry(recipe, { resolutionMode: 'iterative', iterative: normalized(extra) })
+        .iterative;
+    assert.deepEqual(termsOf({ statuses: { molten: true } }).statuses, { molten: true });
+    const only = termsOf({ everySession: [COOL] });
+    assert.ok(Object.hasOwn(only, 'everySession'));
+    assert.ok(!Object.hasOwn(only, 'statuses'), 'a key the library lacks is not invented');
+  });
+});

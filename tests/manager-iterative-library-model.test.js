@@ -556,6 +556,20 @@ describe('the field marks of the Crafting Action editor', () => {
     );
   });
 
+  it('judges a status duration as readiness does, a blank one lasting until removed', () => {
+    const status = (amount, op = 'apply') => ({
+      id: 'melt',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'molten' },
+      op,
+      amount,
+    });
+    const marks = (entry) => codes(effectFaults(entry, { check: 'none' }, null, context));
+    assert.deepEqual(marks(status('')), [], 'a blank apply duration is not an invalid expression');
+    assert.deepEqual(marks(status('', 'remove')), []);
+    assert.deepEqual(marks(status('2 +')), ['iterativeInvalidExpression']);
+  });
+
   it('marks an enum outside its set and a list that is not an array, under the field it belongs to', () => {
     const faults = actionLevelFaults({
       check: 'maybe',
