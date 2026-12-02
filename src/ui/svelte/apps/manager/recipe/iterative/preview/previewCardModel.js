@@ -100,8 +100,17 @@ function tierReading(action, check, ctx) {
       check === null
         ? arrayOrEmpty(action.effects)
         : applyingEffects({ state, action, library, check });
+    const statusLabel = (id) =>
+      arrayOrEmpty(library.statuses).find((status) => status.id === id)?.label ?? id;
     const summaries = effects.map((effect) =>
-      effectSummary(effect, { counterLabel: labels.counter(effect?.target?.counterId) }, say)
+      effectSummary(
+        effect,
+        {
+          counterLabel: labels.counter(effect?.target?.counterId),
+          statusLabel: statusLabel(effect?.target?.statusId),
+        },
+        say
+      )
     );
     const words = summaries.length > 0 ? commaText(summaries, localize) : localize(K.noChange);
     return { refused: true, changed: [], text: words };

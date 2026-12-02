@@ -142,7 +142,8 @@ The action editor has one card for each part of an action.
 
 - **Identity** holds the action's label, the description players read, its icon and its categories.
 - **How it is taken** says whether taking the action **Uses a session**, and when it can be taken.
-  A free action does not use a session, so nothing counts down.
+  A free action does not use a session.
+  The card notes that nothing counts down, every-session effects don’t apply and the circumstance stays.
   You can add rules over counters, the session number, or the previous action, and choose whether **All must hold** or **Any one** is enough.
   With no rules, the action is allowed in every session.
 - **Costs** are paid every session and before the check, whatever it rolls.
@@ -153,7 +154,14 @@ The action editor has one card for each part of an action.
 - **Check** is either **Roll the crafting check** or **No check**.
   A failed check still uses up the session, because its costs are paid and any effects that match a failure apply.
 - **Effects** are applied after the check, from top to bottom.
-  Each one increments, decrements or sets a counter by an amount.
+  Each one changes a counter or a status.
+  The target list under **Counter or status to change** shows the counters first, then the statuses.
+  A counter effect increments, decrements or sets the counter by an amount.
+  A status effect is **Apply** or **Remove**.
+  **Apply** takes an optional duration, labelled with how many sessions the status lasts.
+  Leave the duration empty and the status lasts until removed.
+  **Remove** takes no amount.
+  An effect on a status that is no longer set up in Sessions is marked with a note that the status isn’t set up in Sessions and asks you to choose another.
   **Applies when** limits it to chosen outcomes, to a check that succeeded or failed, to a check total, or to rules over the workpiece.
   Leave it empty to apply every session.
 
@@ -333,6 +341,7 @@ Workpieces already in progress keep the statuses they started with.
 
 A rule list offers **Active status** as a source, next to counters, the session number and the previous action.
 Choose the statuses and whether the active status **includes** or **doesn’t include** them.
+Both an action's availability rules and an effect's **Applies when** rules can use it.
 
 ### Validation and the Rail
 
@@ -586,6 +595,7 @@ A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn�
 Once a step runs, each action it allows is a card.
 A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
 A card that cannot be taken says why.
+A status effect on a card is named by the status's label, for example "Apply Scorched for 3 sessions" or "Remove Scorched".
 Pressing a card takes one simulated session, with the same rules as a real one.
 A refused press says "Couldn’t take that action", changes nothing and is not listed.
 

@@ -512,6 +512,29 @@ describe('the cards', () => {
     });
   });
 
+  it('names a status effect by its library label, and by its id once the status is deleted', () => {
+    const lib = library();
+    lib.statuses = [{ id: 'roaring', label: 'Roaring', maxStacks: 1 }];
+    const applies = (id, statusId, amount) => ({
+      id,
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId },
+      op: 'apply',
+      amount,
+    });
+    lib.actions.push(
+      action('light', { effects: [applies('kindle', 'roaring', '1 / 0')] }),
+      action('lost', { effects: [applies('fade', 'ghost', '2')] })
+    );
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    const ready = model(startDryRunStep(dryRun));
+    assert.equal(
+      card(ready, 'light').effect.line,
+      'Apply Roaring for 1 / 0 sessions · every session'
+    );
+    assert.equal(card(ready, 'lost').effect.line, 'Apply ghost for 2 sessions · every session');
+  });
+
   it('lists a refused tier’s effects that hold against the counters now', () => {
     const lib = library();
     lib.actions.push(

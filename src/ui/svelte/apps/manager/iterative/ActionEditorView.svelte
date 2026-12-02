@@ -38,10 +38,12 @@
   const draft = $derived(route.actionDraft);
   const counters = $derived(route.counters.map(({ id, label }) => ({ id, label: label || id })));
   const actions = $derived(route.actions.map(({ id, label }) => ({ id, label: label || id })));
+  const statuses = $derived(route.statuses.map(({ id, label }) => ({ id, label: label || id })));
   const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
     counterIds: new Set(counters.map((counter) => counter.id)),
     actionIds: new Set(actions.map((action) => action.id)),
+    statusIds: new Set(statuses.map((status) => status.id)),
     tierIds: new Set(tiers.map((tier) => tier.id)),
   });
   const faults = $derived(draft ? actionLevelFaults(draft) : []);
@@ -111,7 +113,15 @@
       />
     {/if}
     <ActionIdentitySection {draft} actions={route.actions} {text} edit={route.editAction} />
-    <ActionTakenSection {draft} {counters} {actions} {faults} {text} edit={route.editAction} />
+    <ActionTakenSection
+      {draft}
+      {counters}
+      {actions}
+      {statuses}
+      {faults}
+      {text}
+      edit={route.editAction}
+    />
     <ActionCostsSection
       {draft}
       {counters}
@@ -134,6 +144,7 @@
       {draft}
       {counters}
       {actions}
+      {statuses}
       {tiers}
       {context}
       {faults}
