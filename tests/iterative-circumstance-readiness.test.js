@@ -659,4 +659,49 @@ describe('an expression that reads @circumstance (issue 3017 P2)', () => {
       'iterativeUnknownCircumstance@everySession:cool',
     ]);
   });
+
+  describe('in an Action Adjustment’s amount', () => {
+    const adjusting = (text) => (world) => {
+      world.library.actionAdjustments = [
+        {
+          id: 'steady',
+          name: 'Steady',
+          op: 'add',
+          target: 'increase',
+          counterId: 'heat',
+          from: { kind: 'action', actionId: 'stoke' },
+          amount: text,
+          when: { combine: 'all', rules: [] },
+        },
+      ];
+    };
+
+    it('raises nothing for a circumstance the list holds', () => {
+      assert.deepEqual(tagsAfter(adjusting('@circumstance.good')), []);
+    });
+
+    it('raises the unknown-circumstance code on the adjustment, and refuses its starts', () => {
+      const unknown = adjusting('@circumstance.fair');
+      assert.deepEqual(tagsAfter(unknown), [
+        'iterativeUnknownCircumstance@actionAdjustment:steady',
+      ]);
+      const { issues, recipe, system } = issuesAfter(unknown);
+      assert.deepEqual(iterativeStartBlockers(issues, recipe, system).map(tag), [
+        'iterativeUnknownCircumstance@actionAdjustment:steady',
+      ]);
+    });
+
+    it('warns, and refuses nothing, for a read while circumstances are off', () => {
+      const off = (world) => {
+        withoutReferences(world);
+        world.library.circumstances.enabled = false;
+        adjusting('@circumstance.good')(world);
+      };
+      assert.deepEqual(tagsAfter(off), [
+        'iterativeCircumstanceRuleWhileOff@actionAdjustment:steady',
+      ]);
+      const { issues, recipe, system } = issuesAfter(off);
+      assert.deepEqual(iterativeStartBlockers(issues, recipe, system), []);
+    });
+  });
 });
