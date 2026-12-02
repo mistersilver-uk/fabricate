@@ -1327,7 +1327,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeInvalidNumber`: a counter's `null` `min` or `max`.
   - `iterativeBoundsInverted`: a counter whose `min` is above its `max`, except under `limit: 'none'`, whose bounds are unread.
   - `iterativeInvalidEntry`: a cost, effect, material, material option, `availability`, `availability.rules`, `costs`, `effects`, `materials` or `difficulty` kept as authored, or a `check`, `limit` or `combine` outside its enum.
-  - `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`: an action's own `difficulty`, judged as a recipe override's is.
+  - `iterativeUnknownDifficultyTier` and `iterativeDifficultyInvalidForKind`: an action's own `difficulty`, judged as a recipe override's is, but only while the action rolls, because a non-rolling action's difficulty is inert and a recipe override is judged whatever the action does.
   - `iterativeUnknownMaterial`: a material option that parses names a component outside the system's components, or a currency unit outside the world currency ladder.
     A component list or ladder that nothing supplies judges nothing.
   - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
