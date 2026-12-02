@@ -72,6 +72,21 @@ function stepActions(raw) {
   };
 }
 
+/**
+ * `{ circumstances: { mode, circumstanceIds } }` when authored, else `{}`, so an untouched step
+ * stays byte-identical and reads `{ mode: 'all' }`. A present non-object is kept as authored.
+ */
+function stepCircumstancesEntry(raw) {
+  if (raw == null) return {};
+  if (!isPlainObject(raw)) return { circumstances: cloneJson(raw) };
+  return {
+    circumstances: {
+      mode: enumOrDefault(raw.mode, 'all'),
+      circumstanceIds: stepIdList(raw.circumstanceIds),
+    },
+  };
+}
+
 const restUnit = (value) => {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? Math.trunc(number) : 0;
@@ -95,7 +110,7 @@ function restEntry(raw) {
 
 /**
  * `{ actions: { mode, actionIds }, hiddenCounterIds, lockedCounterIds, success, failure, rest?,
- * values? }`, or `null`.
+ * values?, circumstances? }`, or `null`.
  */
 export function normalizeStepIterative(raw) {
   if (!isPlainObject(raw)) return null;
@@ -107,6 +122,7 @@ export function normalizeStepIterative(raw) {
     failure: normalizeCounterRuleList(raw.failure),
     ...restEntry(raw.rest),
     ...stepValuesEntry(raw.values),
+    ...stepCircumstancesEntry(raw.circumstances),
   };
 }
 

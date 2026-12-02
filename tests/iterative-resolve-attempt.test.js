@@ -930,6 +930,7 @@ describe('the attempt library', () => {
         { id: 'g1', producedWhen: [{ end: 'success', rules: [] }] },
         { id: 'g2', role: 'failure' },
       ],
+      circumstances: null,
     });
   });
 
@@ -954,13 +955,15 @@ describe('the attempt library', () => {
     assert.deepEqual(past.resultGroups, []);
   });
 
-  it('labels every counter and action by its id', () => {
+  it('labels every counter, action and circumstance by its id', () => {
+    const circumstances = { enabled: false, list: [{ id: 'good', label: 'Good', checkBonus: 2 }] };
     const labels = iterativeLabels({
       counters: [
         { id: 'heat', label: 'Heat', limit: 'none' },
         { id: 'ember', label: 'Embers' },
       ],
       actions: [{ id: 'work', label: 'Work', costs: [] }],
+      circumstances,
     });
     assert.deepEqual(labels, {
       counters: [
@@ -968,8 +971,13 @@ describe('the attempt library', () => {
         { id: 'ember', label: 'Embers' },
       ],
       actions: [{ id: 'work', label: 'Work' }],
+      circumstances: [{ id: 'good', label: 'Good' }],
     });
-    assert.deepEqual(iterativeLabels({}), { counters: [], actions: [] });
+    assert.deepEqual(iterativeLabels({}), { counters: [], actions: [], circumstances: [] });
+    assert.deepEqual(
+      buildAttemptLibrary({ ...system, circumstances }, {}).circumstances,
+      circumstances
+    );
   });
 });
 

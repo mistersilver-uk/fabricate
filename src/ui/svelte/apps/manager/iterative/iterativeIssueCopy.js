@@ -67,6 +67,36 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
   iterativeUnknownStatus: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownStatus',
   iterativeStatusNameInvalid:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStatusNameInvalid',
+  iterativeCircumstancesInvalid:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstancesInvalid',
+  iterativeCircumstancesEmpty:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstancesEmpty',
+  iterativeCircumstanceStartMissing:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceStartMissing',
+  iterativeCircumstanceUnnamed:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceUnnamed',
+  iterativeCircumstanceNameRepeated:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceNameRepeated',
+  iterativeCircumstanceRollInvalid:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceRollInvalid',
+  iterativeCircumstanceRangeInverted:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceRangeInverted',
+  iterativeCircumstanceRangesOverlap:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceRangesOverlap',
+  iterativeCircumstanceFollowerMissing:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceFollowerMissing',
+  iterativeCircumstanceRollGaps:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceRollGaps',
+  iterativeCircumstanceUnreachable:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceUnreachable',
+  iterativeCircumstanceNeverChanges:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceNeverChanges',
+  iterativeUnknownCircumstance:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownCircumstance',
+  iterativeStepNoCircumstance:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeStepNoCircumstance',
+  iterativeCircumstanceRuleWhileOff:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCircumstanceRuleWhileOff',
 });
 
 /** The codes whose sentence names the issue's counter (`{counter}`) or action (`{action}`), by `SystemOverview` lang key. */
@@ -107,6 +137,7 @@ const LIBRARY_ENTITY_GROUPS = Object.freeze({
   recipeValue: 'statuses',
   status: 'statuses',
   everySession: 'sessions',
+  circumstance: 'sessions',
 });
 
 /**

@@ -17,6 +17,7 @@ import {
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt, resolveStartedWith } from '../src/systems/iterative/resolveAttempt.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 
 import { action, cost, effect, library, state } from './helpers/iterativeAttemptFixtures.js';
@@ -36,8 +37,9 @@ const STATE_KEYS = [
   'toolBreakOwed',
   'terminal',
   'rest',
+  'circumstanceId',
 ];
-const NULLABLE = ['compacted', 'labels', 'toolBreakOwed', 'terminal', 'rest'];
+const NULLABLE = ['compacted', 'labels', 'toolBreakOwed', 'terminal', 'rest', 'circumstanceId'];
 
 /** A 16-character Attempt id, as the facade mints one. */
 const attemptIdOf = (n) => `attempt-${String(n).padStart(8, '0')}`;
@@ -116,6 +118,7 @@ describe('the attempt log', () => {
       'used',
       'everySession',
       'statusChanges',
+      'circumstance',
     ]);
     assert.deepEqual(held.log[0].used, [], 'an action with no materials uses none');
   });
@@ -395,6 +398,7 @@ describe('the persisted flag', () => {
         { id: 'fuel', label: 'Label fuel' },
       ],
       actions: [{ id: 'stoke', label: 'Work' }],
+      circumstances: [],
     });
   });
 
@@ -820,5 +824,90 @@ describe('statuses, every-session rows and status changes (#3016)', () => {
     assert.equal(folded.get('heat') + logged('heat'), totals.heat);
     assert.equal(folded.get('ember') + logged('ember'), totals.ember);
     assert.ok(!Object.hasOwn(held.compacted, 'statusChanges'), 'status changes are not folded');
+  });
+});
+
+describe('the circumstance a step state holds (issue 3017)', () => {
+  const COMPACTED_KEYS = ['attempts', 'sessions', 'paid', 'changed', 'used', 'everySession'];
+  const CIRCUMSTANCE = {
+    id: 'good',
+    checkBonus: 2,
+    rolls: [{ kind: 'roll', total: 71 }],
+    nextId: 'good',
+  };
+  const withCircumstance = (entry) => ({ ...entry, circumstance: structuredClone(CIRCUMSTANCE) });
+
+  it('reads the prior version, or this version with none, as no circumstance on it or its entries', () => {
+    const { circumstance, ...entry } = runAttempts(1).state.log[0];
+    assert.equal(circumstance, null, 'the premise: a written entry holds null');
+    const compacted = { attempts: 1, sessions: 0, paid: [], changed: [], used: [] };
+    for (const version of [ITERATIVE_STEP_STATE_VERSION - 1, ITERATIVE_STEP_STATE_VERSION]) {
+      const { circumstanceId, ...raw } = { ...state(), version, log: [entry], compacted };
+      assert.equal(circumstanceId, undefined);
+      const read = readIterativeStepState(raw).state;
+      assert.equal(read.circumstanceId, null, `version ${version}`);
+      assert.equal(read.log[0].circumstance, null);
+      assert.deepEqual(Object.keys(read.compacted), COMPACTED_KEYS, 'compacted gains no key');
+      assert.deepEqual(readIterativeStepState(read).state, read, 'a second read');
+    }
+  });
+
+  it('keeps a written circumstance id and entry, and reads any other id as null', () => {
+    const { state: held } = runAttempts(1);
+    const raw = { ...held, circumstanceId: 'good', log: held.log.map(withCircumstance) };
+    const read = readIterativeStepState(raw).state;
+    assert.equal(read.circumstanceId, 'good');
+    assert.deepEqual(read.log[0].circumstance, CIRCUMSTANCE);
+    for (const circumstanceId of [7, {}, undefined]) {
+      assert.equal(readIterativeStepState({ ...raw, circumstanceId }).state.circumstanceId, null);
+    }
+  });
+
+  it('folds an entry’s circumstance away as it folds its rolls and check', () => {
+    const { state: full } = runAttempts(ITERATIVE_LOG_LIMIT);
+    const marked = { ...full, log: full.log.map(withCircumstance) };
+    const { state: folded } = runAttempts(1, marked);
+    assert.equal(folded.compacted.attempts, 1);
+    assert.deepEqual(Object.keys(folded.compacted), COMPACTED_KEYS);
+    assert.deepEqual(folded.log[0].circumstance, CIRCUMSTANCE, 'a kept entry keeps its own');
+    assert.equal(folded.log.at(-1).circumstance, null);
+  });
+
+  it('answers an entry’s circumstance by its Attempt id', () => {
+    const { state: held } = runAttempts(1);
+    const run = { steps: [{ iterative: { ...held, log: held.log.map(withCircumstance) } }] };
+    assert.deepEqual(findAttemptEntry(run, attemptIdOf(1)).attempt.circumstance, CIRCUMSTANCE);
+  });
+
+  it('labels each circumstance at archive from the terms snapshot', () => {
+    const circumstances = {
+      enabled: false,
+      startId: 'good',
+      roll: '1d100',
+      list: [{ id: 'good', label: 'Good', tint: null, range: null, next: null, checkBonus: 2 }],
+    };
+    const run = {
+      termsSnapshot: {
+        recipe: {},
+        iterative: { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [], circumstances },
+      },
+      steps: [{ iterative: runAttempts(1).state }],
+    };
+    archiveRunTerms(run);
+    assert.deepEqual(run.steps[0].iterative.labels.circumstances, [{ id: 'good', label: 'Good' }]);
+  });
+
+  it('snapshots the circumstances with the terms, on or off, and none when unauthored', () => {
+    const recipe = { toJSON: () => ({ id: 'recipe' }), iterative: { counters: [] } };
+    const circumstances = { enabled: false, startId: null, roll: '1d100', list: [] };
+    const iterative = { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [] };
+    const withBlock = iterativeTermsEntry(recipe, {
+      resolutionMode: 'iterative',
+      iterative: { ...iterative, circumstances },
+    });
+    assert.deepEqual(withBlock.iterative.circumstances, circumstances);
+    assert.notEqual(withBlock.iterative.circumstances, circumstances, 'a copy');
+    const without = iterativeTermsEntry(recipe, { resolutionMode: 'iterative', iterative });
+    assert.ok(!Object.hasOwn(without.iterative, 'circumstances'));
   });
 });

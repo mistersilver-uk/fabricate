@@ -66,6 +66,14 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
     [{ kind: 'system', entityKind: 'status' }, 'statuses'],
     [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
     [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
+    // A circumstance is a Sessions setting, so its issues list under Sessions.
+    [{ kind: 'system', entityKind: 'circumstance' }, 'sessions'],
+    [
+      { kind: 'system', entityKind: 'circumstance', code: 'iterativeCircumstancesEmpty' },
+      'sessions',
+    ],
+    [{ kind: 'recipe', entityKind: 'circumstance' }, 'recipe'],
+    [{ kind: 'system', entityKind: 'toString' }, 'system'],
     [{ kind: 'system', entityKind: 'system' }, 'system'],
     [{ kind: 'system' }, 'system'],
     [{ kind: 'recipe', entityKind: 'recipe' }, 'recipe'],

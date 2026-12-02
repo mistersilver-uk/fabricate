@@ -67,7 +67,7 @@ const refusal = (text, options = {}) => {
 const withDie = (text, rollDie) =>
   evaluateIterativeExpression(text, { profile: 'effect', roots: ROOTS, rollData: {}, rollDie });
 
-describe('the four profiles', () => {
+describe('the five profiles', () => {
   it('are frozen and named', () => {
     assert.deepEqual(Object.keys(ITERATIVE_EXPRESSION_PROFILES), [
       'cost',
@@ -76,15 +76,22 @@ describe('the four profiles', () => {
       'actionAdjustment',
       'duration',
       'everySession',
+      'circumstanceRoll',
     ]);
     assert.ok(Object.isFrozen(ITERATIVE_EXPRESSION_PROFILES));
   });
 
   const OK = 'ok';
-  const ALLOWED = { cost: OK, start: OK, effect: OK, actionAdjustment: OK };
+  const ALLOWED = { cost: OK, start: OK, effect: OK, actionAdjustment: OK, circumstanceRoll: OK };
+  // The circumstance roll happens between sessions, so it can never read the check.
+  const NO_CHECK = {
+    cost: 'forbidden-root',
+    start: 'forbidden-root',
+    circumstanceRoll: 'forbidden-root',
+  };
   const TABLE = [
     ['1d4', { ...ALLOWED, cost: 'dice', actionAdjustment: 'dice' }],
-    ['@check.value', { ...ALLOWED, cost: 'forbidden-root', start: 'forbidden-root' }],
+    ['@check.value', { ...ALLOWED, ...NO_CHECK }],
     ['@counter.heat', { ...ALLOWED, start: 'forbidden-root' }],
     ['@sessionCount', { ...ALLOWED, start: 'forbidden-root' }],
     ['@min.heat', ALLOWED],

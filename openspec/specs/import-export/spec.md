@@ -408,13 +408,14 @@ Character-prerequisite and modifier-library entry identifiers are preserved for 
 Component **complication** identifiers join that preserve list: nothing outside the owning component references one, and every runtime key that names a complication pairs its id with a component id or a result id the component-id remap already rebinds on its own half.
 Keep-mode import MUST NOT regenerate component identifiers or any reference; under keep mode the map is the identity map and every one of the targets above is inert.
 
-Counter, action, cost, effect, material, material-option, Action Adjustment, Recipe Value and Starting Counter Rule identifiers are local to their system, and copy mode preserves them.
+Counter, action, cost, effect, material, material-option, Action Adjustment, Recipe Value, Starting Counter Rule and circumstance identifiers are local to their system, and copy mode preserves them.
 No remap rewrites any value under `iterative` or `producedWhen`, including a counter id that equals a component id the component remap re-keys, except a component material option's `match.componentId` and a `componentRules[].componentId`, which the component remap rewrites with every other component reference.
 A recipe ingredient option's `startingCounterRules` needs no remap, because the option's own `match.componentId` is remapped.
 Character Prerequisite ids on an action or `Recipe.iterative` are world scope and preserved.
 A material option naming a component the payload does not carry is reported as a component link, owned by its Crafting Action, and a `componentRules` entry naming one is reported as a component link owned by that component.
 `iterative.check`, each action's `difficulty` and each recipe's `actionDifficulty` round-trip in keep and copy mode.
 `iterative.statuses` and `iterative.everySession` round-trip in keep and copy mode with their ids, as do a status effect's `statusId` and a status rule's `statusIds`, and no remap rewrites them, because they are local to their system and name no component.
+`iterative.circumstances`, each step's `circumstances` and each circumstance rule round-trip in keep and copy mode, and no remap rewrites a circumstance id, its `startId`, a `next.circumstanceId` or a step list's ids, even one equal to a component id the component remap re-keys.
 No exporter or importer remaps a `craftingCheck.routed.tiers` id or an outcome tier id, so a difficulty `tierId` and the check's `landingOutcomeId` stay valid in copy mode.
 
 ### Environment persistence

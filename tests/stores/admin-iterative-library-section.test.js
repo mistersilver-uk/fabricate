@@ -617,6 +617,46 @@ describe('the iterative library section: statuses and every-session effects (#30
   });
 });
 
+describe('the iterative library section: the circumstances (issue 3017)', () => {
+  const READABLE = {
+    enabled: true,
+    startId: 'normal',
+    roll: '1d100',
+    list: [
+      {
+        id: 'normal',
+        label: 'Normal',
+        tint: 'sage',
+        range: { min: 1, max: 100 },
+        next: { circumstanceId: 'normal', always: false, roll: '1d6', range: { min: 1, max: 2 } },
+        checkBonus: 1,
+      },
+    ],
+  };
+  const KEPT = { enabled: 'yes', list: 'normal', junk: true };
+
+  for (const [name, circumstances] of [
+    ['a readable block', READABLE],
+    ['a block kept as authored', KEPT],
+  ]) {
+    it(`every Counter and Action write keeps ${name} deep-equal, as a copy`, async () => {
+      const { section, calls, system } = harness({ iterative: { ...LIBRARY, circumstances } });
+      const stored = system.iterative.circumstances;
+      await section.addCounter();
+      await section.updateCounter('iron', { label: 'Iron ore' });
+      await section.reorderCounters(0, 1);
+      await section.deleteCounter('heat');
+      await section.duplicateAction('stoke');
+      await section.deleteAction('stoke');
+      assert.equal(calls.updates.length, 6);
+      for (const [, patch] of calls.updates) {
+        assert.deepEqual(patch.iterative.circumstances, circumstances);
+      }
+      assert.notEqual(lastWrite(calls).circumstances, stored, 'a clone, not the stored block');
+    });
+  }
+});
+
 describe('the iterative library section: a write over an older library with E6 keys', () => {
   const componentRules = [
     { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },

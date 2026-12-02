@@ -476,6 +476,13 @@ CraftingSystem = {
     // Every-session Effects, emitted only when non-empty.
     everySession?: [{ id, description?, when: { combine: "all" | "any", rules?: CounterRule[] },
                       target: { kind: "counter", counterId }, op: "add" | "subtract" | "set", amount: string }],
+    // The Circumstances, emitted only when authored; absent reads as off.
+    circumstances?: { enabled: boolean, startId: string | null, roll: string,
+      list: [{ id, label, description?, tint: string | null,
+               range: null | { min: number | null, max: number | null }, // null: only followed
+               next: null | { circumstanceId, always: boolean, roll: string,
+                              range: { min: number | null, max: number | null } },
+               checkBonus: number }] },
   },
 }
 
@@ -486,6 +493,7 @@ CounterRule =
   | { source: "sessionCount", op, value: number }
   | { source: "previousAction", actionIds: string[] }
   | { source: "status", op: "in" | "notIn", statusIds: string[] }
+  | { source: "circumstance", op: "in" | "notIn", circumstanceIds: string[] }
 
 EffectWhen = { combine: "all" | "any", checkOutcomeIds?: string[], success?: boolean,
                value?: { op, value: number }, rules?: CounterRule[] }
@@ -808,7 +816,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     Reading it is not authority, and neither is a shed: nothing is removed from any of the eight keys while this requirement holds.
     The world corpus is nevertheless part of each key's VALID ID BASIS — see `## Scoped Entity Definitions` requirement 16 — so a reference is pruned only when BOTH halves can vouch for the id set, and a world setting that has never been written vouches for nothing.
 
-37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?, everySession? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
+37. `CraftingSystem.iterative`, when present, is `{ version, counters, actions, sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?, everySession?, circumstances? }`, rebuilt with a fixed key set at every level, and any key the normalizer does not know is dropped.
     - A counter is `{ id, label, description?, limit, min?, max? }`.
     - An action is `{ id, label, description?, icon?, categories, usesSession, availability, costs, check, effects, materials?, prerequisiteIds?, difficulty? }`.
     - `prerequisiteIds` names world Character Prerequisites, never Required Knowledge recipe ids: trimmed, non-empty, de-duplicated strings, emitted only when non-empty.
@@ -828,6 +836,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       A version-3 block reads as version 4 with no `prerequisiteIds`, `actionAdjustments`, `recipeValues` or `componentRules`, each of which means unused.
       A version-3 block likewise reads as version 4 with no `check` and no `difficulty`, which means the check is on and every action rolls at its default difficulty.
       A version-3 block likewise reads as version 4 with no `statuses` and no `everySession`, which means none.
+      A version-3 block also reads as version 4 with no `circumstances`, which means they are off.
     - A block whose `version` is above the build's is kept verbatim and reported `iterativeVersionUnsupported`.
     - Every counter, action, cost, effect, material and material-option id matches `^[a-z][A-Za-z0-9]*$`, is unique within its list (a material-option id within its material), and is never minted or rewritten by a normalizer.
     - `usesSession` defaults to `true`, `check` (`'roll' | 'none'`) to `'none'`, `availability` to `{ combine: 'all', rules: [] }`, and a cost's `needsEnough` to `true`.
@@ -836,16 +845,17 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       They are read only under `perRecipe`, as defaults a Counter Instance overrides, and under `global`, as fixed bounds.
     - A counter or action with a missing, malformed or repeated id is dropped (the first wins), because every reference to it then reports as unknown.
     - A cost, effect, material, material option or `CounterRule` that does not parse is kept as authored, with only its record's known keys, and is never dropped.
-      Not parsing means a missing, malformed or repeated id, a missing or malformed reference id, an unknown `source`, `op` or `target.kind`, an empty or malformed `previousAction.actionIds`, a non-finite `value`, or an `amount` that is neither a string nor a finite number.
+      Not parsing means a missing, malformed or repeated id, a missing or malformed reference id, an unknown `source`, `op` or `target.kind`, an empty or malformed `previousAction.actionIds` or `circumstance.circumstanceIds`, a non-finite `value`, or an `amount` that is neither a string nor a finite number.
       For a material, not parsing also means an `options` that is empty or not an array, or a place past the 32nd; for a material option, a `match.type` other than `component` or `currency`, a missing `componentId` or `unit`, a component `quantity` that is not a positive integer, or an `amount` that is not a positive finite number.
       A material keeps its parsing options normalized beside one kept as authored.
     - A `CounterRule` that does not parse raises `iterativeInvalidRule`, and any other entry that does not parse raises `iterativeInvalidEntry`.
       Both are blocking.
     - An absent or `null` enum value takes its default.
       A present value outside the enum (`check`, `limit`, `combine`) is kept as authored and raises `iterativeInvalidEntry`, never falling back to the default.
-    - A `CounterRule` is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }` or `{ source: 'previousAction', actionIds }`, where `op` is one of `>=`, `<=`, `>`, `<`, `=` and `value` is finite.
+    - A `CounterRule` is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }`, `{ source: 'previousAction', actionIds }` or `{ source: 'circumstance', op, circumstanceIds }`, where a comparison `op` is one of `>=`, `<=`, `>`, `<`, `=` and `value` is finite.
       It may also be `{ source: 'status', op: 'in' | 'notIn', statusIds }`, which holds with `in` when any named status is active, and with `notIn` when none is; `statusIds` is a non-empty, de-duplicated id list, an absent `op` reads `in`, and the normalizer always emits it.
       A status rule with an empty or malformed `statusIds`, or an `op` outside `in` and `notIn`, does not parse.
+      A circumstance rule's `op` is `in` or `notIn`, an absent one reads `in`, and any other `op` makes it not parse.
     - `EffectWhen` is `{ combine, checkOutcomeIds?, success?, value?: { op, value }, rules? }`, with `combine` (`'all' | 'any'`) defaulting to `'all'`.
       `checkOutcomeIds` and `rules` are emitted only when non-empty, `success` only as a boolean, and `value` only as `{ op, value }`.
       A present `success` that is not a boolean, a present `checkOutcomeIds` or `rules` that is not an array, or a `checkOutcomeIds` entry that is not a non-empty string makes the `when` not parse, so its effect is kept as authored and never narrowed.
@@ -876,6 +886,15 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
       A present `maxStacks` that is not a positive integer keeps the whole status as authored, with its known keys, and raises `iterativeInvalidEntry`, because coercing it would change what `@status` reads.
     - An Every-session Effect is `{ id, description?, when: { combine, rules? }, target: { kind: 'counter', counterId }, op: 'add' | 'subtract' | 'set', amount }`, and `everySession` is emitted only when non-empty; a present non-array is kept as authored and raises `iterativeInvalidEntry`.
       Its `when` keeps only `combine` and `rules`, so any check key is dropped, and an entry that does not parse is kept with only its known keys and raises `iterativeInvalidEntry`.
+    - `circumstances` is `{ enabled, startId, roll, list }`, emitted only when authored; absent reads as off, the same as `enabled: false`.
+      A non-object block, a non-boolean `enabled` or a non-array `list` is kept whole as authored, and so is an entry whose `range`, `next` or `checkBonus` does not parse; each raises `iterativeCircumstancesInvalid`, because coercing it could hand a session a bonus nobody authored.
+      `enabled` defaults to `false`, `startId` is an id or `null`, and `roll` is a trimmed expression with an absent or empty one read as `'1d100'` and a present non-expression written `null`.
+      An entry is `{ id, label, description?, tint, range, next, checkBonus }`, and one with a missing, malformed or repeated id is dropped (the first wins).
+      `range` is `null` or `{ min, max }` with open `null` ends, both ends `null` normalizing to `null`, which means the circumstance is only ever followed; an end that is not a finite number does not parse.
+      `next` is `null` or `{ circumstanceId, always, roll, range }`, every key written, with `always` defaulting to `true`, `roll` to `'1d100'` and `range` to `{ min: 1, max: 100 }`, so turning Always back off restores the authored roll; a malformed `circumstanceId`, a non-boolean `always` or an unreadable `range` does not parse.
+      `tint` is coerced, because it can only lose a colour: a bare palette key with any `--fab-tag-` prefix stripped, else `null`.
+      `checkBonus` is a safe integer defaulting to `0`; any other value, a numeric string included, does not parse.
+      Ids are never rewritten, so a rename edits no reference.
 
 **Disambiguation:** `checkBreakage` (per-check, decides WHEN tools break under `checkDriven`) is distinct from the gathering realm rule `toolBreakagePolicy` (`failureOnBreak | successDespiteBreak`, defined in `gathering-and-harvesting`, which governs what a broken tool does to the gather outcome).
 The two are unrelated and independently applied.
@@ -1803,6 +1822,8 @@ StepIterative = {
   rest?: { time: { years, months, days, hours, minutes }, label: string, description: string },
   // This step's Recipe Values, emitted only when non-empty.
   values?: [{ recipeValueId: string, value: number | null }],
+  // The circumstances this step allows, emitted only when authored; absent reads as mode "all".
+  circumstances?: { mode: "all" | "only", circumstanceIds: string[] },
 }
 ```
 
@@ -2102,6 +2123,8 @@ Step = {
    `{ mode: 'only', actionIds: [] }` allows no action.
    A present `actions` that is not an object, and a present `actionIds`, `hiddenCounterIds` or `lockedCounterIds` that is not an array of ids, is kept as authored, never narrowed to a looser list, and blocks its recipe with `iterativeInvalidEntry`.
    `values?: [{ recipeValueId, value }]` overrides Recipe Values for this step, one row per Recipe Value id (the first wins), with `value` read as a number and an unreadable one written `null`; it is emitted only when non-empty, on `Step.iterative` and `Recipe.iterative.step` alike.
+   `circumstances?: { mode: 'all' | 'only', circumstanceIds }` is emitted only when authored, so an untouched step stays byte-identical, and an absent one reads `{ mode: 'all' }`; `only` with `[]` allows none, except that step 1 always allows the start circumstance.
+   Its `mode` and `circumstanceIds` are read as `actions`' are, and a present non-object one is kept as authored and blocks with `iterativeInvalidEntry`.
 
 ## IngredientSet
 
@@ -3693,7 +3716,7 @@ CraftingRun = {
    It is written once, at run creation, and is never updated by a later edit to the live recipe or system.
    It is absent for a recipe that could not serialize itself and for any run begun before this field existed, and resolution for such a run falls back to the live recipe (`recipes-and-steps/spec.md` § A begun run keeps its accepted terms).
    It is removed from the run record when the run completes, before the record is archived to history, so a history entry never carries it.
-   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites?, check? }`, the library subset the recipe's steps can reach, with the library's `check` when it authors one.
+   `termsSnapshot` also carries `iterative`, written only for an iterative system as `{ version, counters, actions, actionAdjustments?, recipeValues?, componentRules?, prerequisites?, check?, circumstances? }`, the library subset the recipe's steps can reach, with the library's `check` when it authors one and its `circumstances`, on or off, whenever it holds them, so a begun workpiece keeps its table, ranges and bonuses.
    `actionAdjustments` holds those whose `from` can match a reachable action, plus every one kept as authored; `recipeValues` holds them all; `componentRules` holds the entries whose component a component option of the recipe names, alternatives included; and `prerequisites` holds the resolved definitions, from the Character Prerequisite read union, of every id a reachable action names, so a later world edit or delete changes no begun workpiece.
    An id the union does not resolve is not snapshotted, and each of the four keys is written only when non-empty.
    A begun workpiece therefore keeps the check switch, the Landing Outcome and each action's `difficulty` it started with, and a recipe's `actionDifficulty` rides `termsSnapshot.recipe`.
@@ -3948,10 +3971,12 @@ IterativeStepState = {
   log: AttemptEntry[],
   compacted: null | { attempts: number, sessions: number, paid: CounterTotal[], changed: CounterTotal[],
                       used: MaterialTotal[], everySession: CounterTotal[] },
-  labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }> },
+  labels: null | { counters: Array<{ id, label }>, actions: Array<{ id, label }>,
+                   circumstances: Array<{ id, label }> },
   toolBreakOwed: null | { attempt: number },
   terminal: null | { kind: "success" | "failure", attempt: number, resultGroupId: string | null },
   rest: null | { readyAt: number }, // world seconds; the Post-goal Rest's end
+  circumstanceId: string | null, // the circumstance the next Crafting Session is worked in
 }
 
 AttemptEntry = {
@@ -3967,6 +3992,8 @@ AttemptEntry = {
   everySession: Array<{ everySessionId: string, counterId: string, delta: number, rolled: number | null }>,
   statusChanges: Array<{ statusId: string, change: "applied" | "removed" | "ended",
                          remaining: number | null, stacks: number }>,
+  circumstance: null | { id: string, checkBonus: number,
+                         rolls: Array<{ kind: 'follow' | 'roll', total: number }>, nextId: string | null },
 }
 
 CounterTotal = { counterId: string, total: number }
@@ -3989,6 +4016,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
    `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and `statusChanges` one row per status change in change order: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
    The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
+   `circumstance` is always written, `null` while circumstances are off: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
 6. `terminal` is set once, by the terminal Iterative Attempt.
    A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
@@ -3996,7 +4024,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
    `everySession` folds per counter into `compacted.everySession`; `statusChanges` rows are not folded, because the state's `statuses` holds the current set.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
-9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId` and `rest` are written as explicit `null` when empty, so every stored state has the closed key set.
+9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId`, `rest` and `circumstanceId` are written as explicit `null` when empty, so every stored state has the closed key set.
    A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
@@ -4005,6 +4033,8 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
     A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
     A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.
     A version-3 step state likewise reads as version 4 with `statuses: []`, its entries with `everySession: []` and `statusChanges: []`, and a non-null `compacted` with `everySession: []`.
+    A version-3 or version-4 state with no circumstance reads `circumstanceId: null` and `circumstance: null` on every entry, `compacted` gains no key, and folding drops an entry's `circumstance` as it drops its `rolls` and `check`; a run begun before circumstances keeps `null` for good, because its terms carry none.
+    An older `labels` has no `circumstances`, which reads `[]`.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence

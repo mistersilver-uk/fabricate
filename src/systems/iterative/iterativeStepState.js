@@ -3,8 +3,9 @@
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
  * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
  * entry and on a non-null `compacted`, a version-2 one with `rest: null`, a version-3 one with no
- * start contributions, `statuses: []` and empty `everySession` and `statusChanges` rows, and every
- * write stamps this build's version.
+ * start contributions, `statuses: []` and empty `everySession` and `statusChanges` rows, a version-3
+ * or -4 one with no circumstance as `circumstanceId: null` and `circumstance: null` on every entry,
+ * and every write stamps this build's version.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
@@ -43,6 +44,12 @@ const compactedOf = (record) =>
     ? { ...cloneJson(record), used: listOf(record.used), everySession: listOf(record.everySession) }
     : orNull(record);
 
+/** A logged entry with its list rows (see `withEntryLists`) and its `circumstance`, `null` when it has none. */
+const loggedEntry = (record) =>
+  isPlainObject(record)
+    ? { ...withEntryLists(record), circumstance: orNull(record.circumstance) }
+    : orNull(record);
+
 /** A `startedWith` row, its `contributions` written only when it lists one; absent reads as `[]`. */
 function startedRow(row) {
   if (!isPlainObject(row)) return orNull(row);
@@ -59,12 +66,13 @@ function closedState(raw) {
     attemptCount: raw.attemptCount,
     sessionCount: raw.sessionCount,
     startedWith: arrayOrEmpty(raw.startedWith).map(startedRow),
-    log: arrayOrEmpty(raw.log).map(withEntryLists),
+    log: arrayOrEmpty(raw.log).map(loggedEntry),
     compacted: compactedOf(raw.compacted),
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
     rest: restOf(raw.rest),
+    circumstanceId: typeof raw.circumstanceId === 'string' ? raw.circumstanceId : null,
   };
 }
 
@@ -162,7 +170,7 @@ export function findAttemptEntry(run, attemptId) {
     if (!entry) continue;
     const ended = state.terminal?.attempt === entry.attempt;
     return {
-      attempt: withEntryLists(entry),
+      attempt: loggedEntry(entry),
       stepEnd: ended ? terminalOf(state.terminal) : null,
       rest: ended ? restOf(state.rest) : null,
     };
