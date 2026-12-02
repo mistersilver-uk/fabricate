@@ -283,7 +283,7 @@ A caption states how many rows show.
 A world with no player characters shows "No player characters in this world." in place of a search.
 
 - Each row has a stepper for one more or one fewer session, and an **Undo** that returns the row to its saved count.
-- **+1 to these** adds one session to every row shown, so a search narrows who gets it.
+- **+1 to these** (**+1 to everyone** when no search narrows the rows) adds one session to every row shown, so a search narrows who gets it.
 - A changed row is marked, and its text says it changed.
 - The table has its own **Discard** and **Save**, because the counts live on the characters and not in the system.
   **Save** writes only the changes, as additions, so a session spent or gained meanwhile is never overwritten.
@@ -505,7 +505,8 @@ When any step fails the whole run fails, the inputs already taken stay spent, an
 ### Resting After the Goal
 
 A step can make its result wait after the step succeeds.
-Each step card in the recipe editor opens with **Rests after the goal is met**, which has duration steppers for years, months, days, hours and minutes.
+On the **Overview** tab of the recipe editor, **Rests after the goal is met** sits in the **Working the recipe** card of a single-step recipe and on each step's card of a recipe with steps.
+It has duration steppers for years, months, days, hours and minutes.
 The steppers read "No rest" at zero, and a rest set to zero is not kept.
 Once the step succeeds, its result waits that long in game time.
 Sessions cannot speed it up, and the step's Tools are used at the goal as usual.
@@ -658,6 +659,7 @@ A card reads "No sessions left to spend", and it is available again when a sessi
 During a rest after a step's goal, the card reads "{rest} until {when}", and the verdict says sessions can't speed the rest up.
 Cancel returns once the rest has passed.
 See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for what each looks like.
+
 Choosing an action saves it before anything changes, and the GM's client applies it.
 The result appears above the workpiece, naming the session, the action and the check outcome.
 When the action used up materials, the result also lists them in a **Used up** row.
