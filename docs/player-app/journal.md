@@ -312,6 +312,11 @@ A card shows whether the action rolls the check and what it costs, and says why 
 Choosing a card takes one session, which the GM's client saves before anything changes, and a notice above the workpiece reports the session, the action and its check outcome.
 When the action used up materials, the notice adds a **Used up** row naming each one, such as "Coal ×1" or "5 gp".
 A **Sessions** table below lists every action taken.
+While the crafting check is off, no action rolls.
+A card says **No check**, and the Sessions table reads **No check** for every session, because each one landed on the success the GM chose.
+Those sessions are not private, even when the run hides its details.
+The Journal reads the check settings the run started with, so a later change to the system's check does not alter that run.
+While the check is on, a session shows its outcome and value in the table, or reads as private when the run hides it.
 
 ### Statuses on a workpiece
 

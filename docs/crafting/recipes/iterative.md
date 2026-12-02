@@ -642,6 +642,7 @@ The **Simulate this recipe** card sets the dry run up.
   With **No actor** the check reads every character value as 0.
   A start value, cost or effect that reads a character value cannot be worked out, and the Preview says so.
 - **Check** says what the crafting check rolls, or that no crafting check is set up.
+  While the check is off, it reads "The crafting check is off, so every session succeeds."
 - **Restart** begins the dry run again.
 
 The dry run also starts again when you change the character, the recipe or anything in it that a workpiece would start with, such as a name or the crafting check.
@@ -677,6 +678,19 @@ When an action rolls the check, **How the check is decided** offers two ways.
 
 - **Roll for** the character, or **Roll the check** with **No actor**, rolls the check with Foundry's dice and posts nothing to chat.
 - **Choose the outcome** lets you pick the **Outcome** to see what it does.
+  It offers only the outcome tiers that every rolling action can take at its own difficulty, so a tier you pick is never refused.
+
+Each action rolls at its own difficulty.
+That is the action's own pick, its custom number, or the recipe's override for it, the same as in a real session.
+Two actions in one recipe can therefore show different results for the same outcome.
+
+After a rolled session, **Last session** says what the roll was measured against.
+It reads "Against DC 14, meet or beat" or "Needed 2 successes".
+For a check that rolls under a character value, it shows the sum, such as "Rolled under @dex 12 + 2 = 14".
+
+While the check is off, **How the check is decided** is not offered.
+Every rolling action lands on the **Landing Outcome** without a roll.
+**Last session** shows "Check off" in place of a roll, and each card shows the outcome it lands on.
 
 The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
 
