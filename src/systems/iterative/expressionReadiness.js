@@ -57,7 +57,7 @@ export const idsRead = ({ roots }) => [
 ];
 
 /** Whether an analysis reads a Recipe Value absent from `recipeValueIds`. */
-export const readsUnknownValue = (analysis, recipeValueIds) =>
+export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
   analysis.roots.recipe.some((id) => !recipeValueIds.has(id));
 
 /** An action's cost and effect amounts that parse as entries, each with the profile it is judged under. */

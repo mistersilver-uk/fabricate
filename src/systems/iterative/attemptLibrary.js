@@ -73,7 +73,7 @@ function recipeValueRoots(library) {
   return new Map(
     arrayOrEmpty(library?.recipeValues).map((entry) => [
       entry?.id,
-      stepValues.get(entry?.id) ?? entry?.defaultValue,
+      stepValues.has(entry?.id) ? stepValues.get(entry?.id) : entry?.defaultValue,
     ])
   );
 }
