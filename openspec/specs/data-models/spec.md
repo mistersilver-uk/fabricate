@@ -4034,6 +4034,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
     A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.
     A version-3 step state likewise reads as version 4 with `statuses: []`, its entries with `everySession: []` and `statusChanges: []`, and a non-null `compacted` with `everySession: []`.
     A version-3 or version-4 state with no circumstance reads `circumstanceId: null` and `circumstance: null` on every entry, `compacted` gains no key, and folding drops an entry's `circumstance` as it drops its `rolls` and `check`; a run begun before circumstances keeps `null` for good, because its terms carry none.
+    An older `labels` has no `circumstances`, which reads `[]`.
 12. Hidden counters are stored unfiltered, and presentation decides what a non-GM viewer sees.
 
 #### Optional historical evidence
