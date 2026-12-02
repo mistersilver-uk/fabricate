@@ -35,7 +35,6 @@ import {
   seedLearnableBook,
 } from './view-lab/world/labActors.js';
 import { LAB_CHECK_PREVIEW_STATES } from './view-lab/world/labCheckPreviews.js';
-import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
 import { LAB_HISTORY_DATA_STATES } from './view-lab/world/labHistoryEvidence.js';
 import {
@@ -44,6 +43,7 @@ import {
   seedIterativeRecipes,
   seedIterativeState,
 } from './view-lab/world/labIterative.js';
+import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';

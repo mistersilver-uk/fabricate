@@ -1034,7 +1034,7 @@ describe('the supply a run carries (issue 3081)', () => {
 });
 
 describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => {
-  const hammer = (state, options) => card(model(state, options), 'hammer');
+  const hammer = (state, options = {}) => card(model(state, options), 'hammer');
   const liveOff = (system) => {
     system.iterative = { ...system.iterative, check: { enabled: false, landingOutcomeId: null } };
   };

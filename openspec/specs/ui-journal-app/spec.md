@@ -185,6 +185,10 @@ A press that ends a step keeps its verdict for the rest of the window, worded fr
 A refused press reads the reply's own message, else a sentence naming the counter, cost or requirement it concerns when the viewer may see it, else the mapped sentence for its reason; each states that nothing was spent and the session was not counted, unless additional dice were bought.
 A check that cannot roll states that nothing happened and who to ask; an effect whose dice cannot roll states which.
 
+While the check in the run's accepted terms is off, no card shows a Check tag, a landed session reads "No check" in its notice and in Sessions, and the step's Check fact reads "No check".
+An iterative step's Check fact names the check's formula and no recipe-wide DC, because each action resolves its own difficulty.
+Every one of these readings follows the run's accepted terms, never the live switch.
+
 ##### The Workpiece view
 
 An active iterative run's detail MUST show, in order: its header, which adds the focus step ("Step N of M") and its next session ("Session N next") or its session count; one notice, or "Each session’s result shows here." while none applies; per-step progress, with the goal the focus step works toward while it is worked; the step browser, when there is more than one step; the viewed step's card; Sessions; This run; and guidance.

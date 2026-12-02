@@ -6,13 +6,13 @@
  */
 import { buildAttemptLibrary } from '../../../src/systems/iterative/attemptLibrary.js';
 import {
-  iterativeCheckOff,
-  landedCheckSummary,
-} from '../../../src/systems/iterative/checkLanding.js';
-import {
   chooseMaterialOptions,
   materialUse,
 } from '../../../src/systems/iterative/attemptMaterials.js';
+import {
+  iterativeCheckOff,
+  landedCheckSummary,
+} from '../../../src/systems/iterative/checkLanding.js';
 import { prepareIterativeStepStart } from '../../../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,

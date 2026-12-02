@@ -236,7 +236,7 @@ describe('A closed iterative record', () => {
     const run = workpieceModel('iterative-history', { mutate: landed });
     const root = await mount(run);
     const checks = all(root, '[data-iterative-record] [data-iterative-session-check]');
-    assert.ok(checks.length >= 1, 'the record draws its sessions');
+    assert.ok(checks.length > 0, 'the record draws its sessions');
     assert.ok(checks.some((chip) => chip.dataset.iterativeSessionCheck === 'none'));
     assert.doesNotMatch(query(root, '[data-iterative-sessions]').textContent, /null/);
     harness.remount();

@@ -12,8 +12,8 @@ import {
 } from '../../../../../../../systems/iterative/checkLanding.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
 import { ACTION_DIFFICULTY_TIER_ID } from '../../../../../../../systems/runTerms.js';
-import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
+import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
 import {
   buildPreviewCheckArgs,
