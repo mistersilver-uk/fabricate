@@ -41,6 +41,7 @@ import {
 import { iterativeTermsSubset } from './iterativeTerms.js';
 import { supplyPolicyOf } from './sessionSupply.js';
 import * as startRules from './startRuleReadiness.js';
+import * as statuses from './workpieceStatusReadiness.js';
 
 /** Headless English per code; the manager localizes by `code`. */
 export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
@@ -79,6 +80,7 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
     'An action difficulty’s custom adjustment isn’t valid for how the check adjusts its target.',
   ...adjustments.ADJUSTMENT_READINESS_MESSAGES,
   ...startRules.START_RULE_READINESS_MESSAGES,
+  ...statuses.STATUS_READINESS_MESSAGES,
 });
 
 export const ITERATIVE_READINESS_CODES = Object.freeze(Object.keys(ITERATIVE_READINESS_MESSAGES));
@@ -89,6 +91,7 @@ const WARNING_CODES = new Set([
   'iterativeFinalStepProducesNothing',
   'iterativeCheckFactWithoutCheck',
   ...adjustments.ADJUSTMENT_WARNING_CODES,
+  'iterativeStatusNameInvalid',
 ]);
 
 const codeSeverity = (code) => (WARNING_CODES.has(code) ? 'warning' : 'critical');
@@ -127,6 +130,14 @@ function counterCodes(counter) {
   ];
 }
 
+/** The codes `rules` raise against the library's counters, actions and statuses. */
+const libraryRuleCodes = (rules, context) =>
+  ruleEntries(rules, {
+    counterIds: context.libraryCounterIds,
+    actionIds: context.libraryActionIds,
+    statusIds: context.libraryStatusIds,
+  }).map((entry) => entry.code);
+
 function actionCodes(action, context) {
   const { libraryCounterIds, tierIds } = context;
   const enumsHold =
@@ -149,13 +160,11 @@ function actionCodes(action, context) {
       ? ['iterativeUnknownCounter']
       : []),
     ...(outcomeIds.some((id) => !tierIds.has(id)) ? ['iterativeUnknownCheckOutcome'] : []),
-    ...ruleEntries(rules, {
-      counterIds: libraryCounterIds,
-      actionIds: context.libraryActionIds,
-    }).map((entry) => entry.code),
+    ...libraryRuleCodes(rules, context),
     ...libraryExpressionCodes(action, context),
     ...difficultyIssueCodes(action.difficulty, context.routed, context.difficultyTierIds),
     ...adjustments.prerequisiteCodes(action.prerequisiteIds, context),
+    ...statuses.statusActionCodes(action, context),
   ];
 }
 
@@ -219,7 +228,10 @@ function uniqueEntries(entries) {
   return [...seen.values()];
 }
 
-/** `entityKind` is `'counter'`, `'action'`, or `'system'` for the library as a whole. */
+/**
+ * `entityKind` is `'counter'`, `'action'`, `'status'`, `'everySession'`, or `'system'` for the
+ * library as a whole.
+ */
 function libraryIssue(system, record, code, entityKind, severity = codeSeverity(code)) {
   return {
     kind: 'system',
@@ -278,6 +290,9 @@ function libraryIssues(system, context, references) {
       ...adjustments.adjustmentLibraryRows(context),
       ...startRules.startRuleLibraryRows(library, () => componentNames(system, references)),
     ].map(({ record, code, entityKind }) => libraryIssue(system, record, code, entityKind)),
+    ...statuses.statusLibraryIssues(system, context, libraryIssue, (rules) =>
+      libraryRuleCodes(rules, context)
+    ),
   ];
 }
 
@@ -421,6 +436,7 @@ function recipeEntries(recipe, system, context) {
   const references = {
     counterIds: new Set(instances.map((instance) => instance.counterId)),
     actionIds: context.libraryActionIds,
+    statusIds: context.libraryStatusIds,
   };
   const views = iterativeStepsOf(recipe);
   const multiStep = hasExplicitSteps(recipe);
@@ -540,6 +556,7 @@ function readinessContext(system, references, recipes) {
     difficultyTierIds: new Set(arrayOrEmpty(routed?.tiers).map((tier) => tier?.id)),
     characterPrerequisiteIds: adjustments.prerequisiteBasis(system, recipes, references),
     recipeValueIds: idSetOf(library.recipeValues),
+    libraryStatusIds: idSetOf(library.statuses),
   };
 }
 
@@ -583,8 +600,8 @@ const SYSTEM_START_BLOCKERS = new Set([
 /**
  * The critical issues that refuse a new start of `recipe`: its own recipe-scoped ones, those on an
  * action one of its steps allows, on a counter its Counter Instances use or the terms subset
- * of `system` carries, or on a Modifier whose `from` matches such an action, and the system-wide
- * {@link SYSTEM_START_BLOCKERS}.
+ * of `system` carries, or on a Modifier whose `from` matches such an action, the status and
+ * every-session ones `statusStartBlocks` names, and the system-wide {@link SYSTEM_START_BLOCKERS}.
  */
 export function iterativeStartBlockers(issues, recipe, system = null) {
   const allows = recipeAllowsAction(recipe);
@@ -598,6 +615,9 @@ export function iterativeStartBlockers(issues, recipe, system = null) {
     if (issue?.severity !== 'critical') return false;
     if (SYSTEM_START_BLOCKERS.has(issue.code)) return true;
     if (issue.entityKind === 'actionAdjustment') return adjusted.has(issue.entityId);
+    if (statuses.STATUS_ENTITY_KINDS.has(issue.entityKind)) {
+      return statuses.statusStartBlocks(issue, recipe, system);
+    }
     if (issue.entityKind === 'recipe') return issue.entityId === recipe?.id;
     if (issue.entityKind === 'counter') return carried.has(issue.entityId);
     return issue.entityKind === 'action' && allows(issue.entityId);

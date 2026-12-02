@@ -62,6 +62,10 @@ test('overviewIssueGroup lists an issue under its library entity, else its kind'
     [{ kind: 'system', entityKind: 'recipeValue' }, 'statuses'],
     [{ kind: 'system', entityKind: 'componentRule' }, 'system'],
     [{ kind: 'recipe', entityKind: 'actionAdjustment' }, 'recipe'],
+    // E4 (#3016): statuses list under the shared `statuses` group, every-session effects under Sessions.
+    [{ kind: 'system', entityKind: 'status' }, 'statuses'],
+    [{ kind: 'system', entityKind: 'everySession' }, 'sessions'],
+    [{ kind: 'recipe', entityKind: 'status' }, 'recipe'],
     [{ kind: 'system', entityKind: 'system' }, 'system'],
     [{ kind: 'system' }, 'system'],
     [{ kind: 'recipe', entityKind: 'recipe' }, 'recipe'],

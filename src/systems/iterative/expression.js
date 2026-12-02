@@ -29,6 +29,11 @@ export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
   start: profile(true, ['min', 'max', 'target', 'recipe']),
   effect: profile(true, ALL_ROOTS),
   actionAdjustment: profile(false, ALL_ROOTS),
+  duration: profile(true, ALL_ROOTS),
+  everySession: profile(
+    true,
+    ALL_ROOTS.filter((root) => root !== 'check')
+  ),
 });
 
 /** `@counter`, `@min`, `@max`, `@target` and `@recipe` with `.<id>`, `@sessionCount`, `@check.value`. */

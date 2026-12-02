@@ -74,6 +74,8 @@ describe('the four profiles', () => {
       'start',
       'effect',
       'actionAdjustment',
+      'duration',
+      'everySession',
     ]);
     assert.ok(Object.isFrozen(ITERATIVE_EXPRESSION_PROFILES));
   });

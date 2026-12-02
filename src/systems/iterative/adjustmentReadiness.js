@@ -86,12 +86,15 @@ function targetedCounters(action, target) {
     .map((effect) => effect?.target?.counterId);
 }
 
-/** Whether a While rule names a counter or action the library lacks. */
-const ruleNamesUnknown = (rule, { libraryCounterIds, libraryActionIds }) =>
-  rule.source === 'counter'
-    ? !libraryCounterIds.has(rule.counterId)
-    : rule.source === 'previousAction' &&
-      arrayOrEmpty(rule.actionIds).some((id) => !libraryActionIds.has(id));
+/** Whether a While rule names a counter, action or status the library lacks. */
+const ruleNamesUnknown = (rule, { libraryCounterIds, libraryActionIds, libraryStatusIds }) => {
+  if (rule.source === 'counter') return !libraryCounterIds.has(rule.counterId);
+  if (rule.source === 'status') return rule.statusIds.some((id) => !libraryStatusIds.has(id));
+  return (
+    rule.source === 'previousAction' &&
+    arrayOrEmpty(rule.actionIds).some((id) => !libraryActionIds.has(id))
+  );
+};
 
 /**
  * Whether its counter is gone, no library action can meet the adjustment, or its While names what
