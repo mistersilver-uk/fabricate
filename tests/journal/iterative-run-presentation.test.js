@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
   listText,
   ruleText,
@@ -1066,6 +1067,14 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
   test('reads a rolling action’s unchecked attempt as no check, not a private roll', () => {
     const { sessions } = model('iterative-check-off-landed').iterative;
     assert.equal(sessions[0].check.private, false);
+  });
+
+  test('titles a landed result by its action and session, never by an outcome', () => {
+    const row = { action: 'Hammer', sessionNumber: 2, check: { outcome: 'Success', value: null } };
+    const landed = resultNotice({ reason: 'no-check', row, fallback: {}, localize });
+    assert.equal(landed.title, 'Session 2 · Hammer');
+    const rolled = resultNotice({ reason: 'check-passed', row, fallback: {}, localize });
+    assert.match(rolled.title, /Success/);
   });
 
   test('names the check formula with no recipe-wide DC on an iterative step', () => {
