@@ -13,11 +13,11 @@ const circumstance = (id, label, tint, range, extra = {}) => ({
   ...extra,
 });
 
-const follows = (circumstanceId, always = true, range = { min: 1, max: 100 }) => ({
+const follows = (circumstanceId, always = true, range = null) => ({
   circumstanceId,
   always,
   roll: '1d100',
-  range,
+  range: range ?? { min: 1, max: 100 },
 });
 
 /** The three circumstances, on, starting Normal. */
