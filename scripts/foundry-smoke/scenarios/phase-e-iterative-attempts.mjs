@@ -54,7 +54,7 @@ async function runStep(ctx, step, body) {
  * library is the shared one plus `feed`, whose one material uses up one Coal, a component of the
  * system held once by the crafter, so the shared fixture and the D0 studio never see it.
  */
-async function seedForge(page, crafterId) {
+export async function seedForge(page, crafterId) {
   return await page.evaluate(
     async ({ crafterId, forge, library, feedIds, recipeBlock, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
@@ -126,10 +126,16 @@ async function seedForge(page, crafterId) {
         iterative: recipeBlock,
       });
       const crafter = game.actors.get(crafterId);
-      const [, heldCoal] = await crafter.createEmbeddedDocuments('Item', [
+      const held = await crafter.createEmbeddedDocuments('Item', [
         { name: ingot.name, type, img: ingot.img, flags: { core: { sourceId: ingot.uuid } } },
         { name: coal.name, type, img: coal.img, flags: { core: { sourceId: coal.uuid } } },
       ]);
+      // Foundry does not promise the reply keeps the request's order.
+      const heldCoals = held.filter((item) => item.name === forge.coalName);
+      if (heldCoals.length !== 1) {
+        throw new Error(`expected one held ${forge.coalName}, found ${heldCoals.length}`);
+      }
+      const [heldCoal] = heldCoals;
       return {
         systemId: system.id,
         recipeId: recipe.id,
