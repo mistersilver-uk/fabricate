@@ -3,7 +3,7 @@
  * actor flag the owning player can write, so `termsSnapshot.recipe.craftingSystemId` must not pick
  * which live crafting system's gates govern the award: each bypass is driven end to end with the id
  * forged to a system whose gate is on, while the live recipe's system has it off
- * (`recipes-and-steps § A begun run keeps its accepted terms, req 6`).
+ * (`recipes-and-steps § A begun run keeps its accepted terms, req 7`).
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -223,8 +223,6 @@ test('a deleted live recipe still awards under the system its terms name', async
 });
 
 test('a live recipe re-homed to another system mid-run awards nothing and needs recovery', async () => {
-  // The live system is the run's system, so a catalogue without the terms' component ids cannot
-  // award them. Awarding under the terms' own id would let a forged id pick the gates again.
   const { executed, record, items } = await runWithForgedSystem({
     prepare: () => {},
     forge: false,
