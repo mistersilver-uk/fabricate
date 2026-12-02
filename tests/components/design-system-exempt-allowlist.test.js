@@ -207,6 +207,10 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
   ],
   [
+    "a composition of InspectorCard, StatusToggle, EmptyState, Select, ActionExpressionField, SortableList and Button for the Sessions screen's Circumstances card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte': 1 },
+  ],
+  [
     'a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and ' +
       'CounterRuleList for one recipe step, shared by the single-step Working the recipe card ' +
       'and the multi-step Steps card rather than offered as a vocabulary member',

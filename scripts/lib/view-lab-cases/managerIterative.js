@@ -429,6 +429,93 @@ function sessionRulesCases() {
   ];
 }
 
+const CIRCUMSTANCE = (id) => `[data-iterative-circumstance-row="${id}"]`;
+const CIRCUMSTANCES_CARD = { selector: '[data-iterative-circumstances]', scroll: true };
+
+/** The Circumstances card (issue 3090), over the Ironworks states in `labIterativeCircumstances.js`. */
+function circumstancesCases() {
+  const card = ({ suffix, label, state = 'circumstancesOn', steps = [], ...entry }) =>
+    sessionsCase({
+      suffix: `-circumstances${suffix}`,
+      label: `Circumstances, ${label}`,
+      state,
+      steps: [CIRCUMSTANCES_CARD, ...steps],
+      ...entry,
+    });
+  return [
+    card({
+      suffix: '',
+      label: 'on',
+      expectSelector: `[data-iterative-circumstances][data-enabled] ${CIRCUMSTANCE('good')}`,
+    }),
+    card({
+      suffix: '-off',
+      label: 'off',
+      state: 'circumstancesOff',
+      expectSelector: '[data-iterative-circumstances]:not([data-enabled]) .manager-empty.is-inline',
+    }),
+    card({
+      suffix: '-empty',
+      label: 'on with none',
+      state: 'circumstancesEmpty',
+      expectSelector:
+        '[data-iterative-circumstances][data-enabled] [data-issue-code="iterativeCircumstancesEmpty"]',
+    }),
+    card({
+      suffix: '-start-missing',
+      label: 'no first session',
+      state: 'circumstancesStartMissing',
+      expectSelector:
+        '[data-iterative-circumstances] [data-issue-code="iterativeCircumstanceStartMissing"]',
+    }),
+    card({
+      suffix: '-follower',
+      label: 'a follower on a roll',
+      state: 'circumstancesRolledFollower',
+      steps: [{ selector: `${CIRCUMSTANCE('good')} [data-sortable-disclosure]` }],
+      expectSelector: `${CIRCUMSTANCE('good')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-circumstance-follow="rolled"]`,
+    }),
+    card({
+      suffix: '-tint',
+      label: 'the colour popover open',
+      steps: [{ selector: `${CIRCUMSTANCE('good')} .manager-color-picker-trigger` }],
+      expectSelector: `${CIRCUMSTANCE('good')} .manager-color-picker-trigger[aria-expanded="true"]`,
+    }),
+    card({
+      suffix: '-invalid',
+      label: 'kept as authored',
+      state: 'circumstancesInvalid',
+      expectSelector:
+        '[data-iterative-circumstances] [data-iterative-blocking-notice][data-issue-code="iterativeCircumstancesInvalid"]',
+    }),
+    card({
+      suffix: '-delete',
+      label: 'deleting a circumstance in use',
+      steps: [{ selector: '[data-iterative-circumstance-delete="normal"]' }],
+      query: { dialog: 'open' },
+      expectSelector: '.application.dialog [data-iterative-delete-uses="circumstance"]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-rail-sessions-count-circumstances',
+      label: 'Manager — Iterative rail, the Sessions count with circumstances on',
+      state: 'circumstancesOn',
+      steps: ['Crafting'],
+      expectView: 'recipes',
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("3")',
+    }),
+    iterativeCase({
+      id: 'manager-system-edit-validation-circumstances',
+      label: 'Manager — System edit validation tab, the circumstance codes',
+      state: 'circumstancesFaults',
+      steps: VALIDATION_STEPS,
+      expectView: 'system-edit',
+      expectSelector:
+        '[data-system-overview-group="sessions"] [data-overview-issue="iterativeCircumstanceRangesOverlap"]',
+      sourceMatches: OVERVIEW_SOURCES,
+    }),
+  ];
+}
+
 const OVERVIEW_SOURCES = [
   ITERATIVE_SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
@@ -914,4 +1001,6 @@ export const CASES = Object.freeze([
     sourceMatches: [ITERATIVE_SOURCES, /^src\/ui\/svelte\/apps\/manager\/checks\//],
   }),
   ...difficultyCases(),
+  // Issue 3090: the Circumstances card (`labIterativeCircumstances.js`).
+  ...circumstancesCases(),
 ]);

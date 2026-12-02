@@ -7,6 +7,7 @@ import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterat
 
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { LAB_CHECK_STATES } from './labIterativeCheck.js';
+import { LAB_CIRCUMSTANCE_STATES } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import {
@@ -222,6 +223,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
       ),
     ],
   }),
+  // Issue 3090: the Sessions screen's Circumstances card over Ironworks (see labIterativeCircumstances.js).
+  ...LAB_CIRCUMSTANCE_STATES,
 });
 
 /** The states whose world carries no recipe, whose own readiness the frame is not about. */

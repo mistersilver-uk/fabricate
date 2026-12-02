@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { createOverviewDeepLinks } from '../../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
@@ -408,30 +409,37 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it("reaches the lab's Validation case selector from the readiness report of its invalid library (#3089)", async () => {
-    const lab = CASES.find((entry) => entry.id === 'manager-system-edit-validation-statuses');
-    const issues = evaluateIterativeReadiness(
-      {
-        id: 'lab-ironworks',
-        name: 'Ironworks',
-        resolutionMode: 'iterative',
-        iterative: LAB_ITERATIVE_STATES.sessionRulesInvalid()
-      },
-      []
-    ).map((issue) => ({
-      ...issue,
-      severity: 'critical',
-      nav: { view: 'system-overview' }
-    }));
-    const target = await harness.mount({
-      report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+  // #3089's statuses group and #3090's circumstance codes under Sessions, each over its lab state.
+  for (const [caseId, stateId] of [
+    ['manager-system-edit-validation-statuses', 'sessionRulesInvalid'],
+    ['manager-system-edit-validation-circumstances', 'circumstancesFaults']
+  ]) {
+    it(`reaches the lab's ${caseId} selector from the readiness report of its library`, async () => {
+      const lab = CASES.find((entry) => entry.id === caseId);
+      const base = { version: ITERATIVE_LIBRARY_VERSION, counters: [], actions: [] };
+      const issues = evaluateIterativeReadiness(
+        {
+          id: 'lab-ironworks',
+          name: 'Ironworks',
+          resolutionMode: 'iterative',
+          iterative: LAB_ITERATIVE_STATES[stateId](base)
+        },
+        []
+      ).map((issue) => ({
+        ...issue,
+        severity: 'critical',
+        nav: { view: 'system-overview' }
+      }));
+      const target = await harness.mount({
+        report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+      });
+      assert.ok(
+        target.querySelector(lab.expectSelector),
+        `the case selector ${lab.expectSelector} matches a rendered row`
+      );
+      harness.remount();
     });
-    assert.ok(
-      target.querySelector(lab.expectSelector),
-      `the case selector ${lab.expectSelector} matches a rendered row`
-    );
-    harness.remount();
-  });
+  }
 
   it('falls back to the message the issue carries for an iterative code with no localization', async () => {
     const target = await harness.mount({ report: iterativeReport });

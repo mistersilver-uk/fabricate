@@ -1,0 +1,125 @@
+/**
+ * The Circumstance lab states (issue 3090), each over the Ironworks library it is given: Normal
+ * 1–60, Good 61–90 at +2 which Normal always follows, and Poor 91–100 at −2, starting Normal. This
+ * module imports nothing, so the world files that install it share no cycle.
+ */
+const circumstance = (id, label, tint, range, extra = {}) => ({
+  id,
+  label,
+  tint,
+  range,
+  next: null,
+  checkBonus: 0,
+  ...extra,
+});
+
+const follows = (circumstanceId, always = true, range = { min: 1, max: 100 }) => ({
+  circumstanceId,
+  always,
+  roll: '1d100',
+  range,
+});
+
+/** The three circumstances, on, starting Normal. */
+const circumstancesOn = () => ({
+  enabled: true,
+  startId: 'normal',
+  roll: '1d100',
+  list: [
+    circumstance(
+      'normal',
+      'Normal',
+      'mist',
+      { min: 1, max: 60 },
+      {
+        description: 'The forge burns steady.',
+      }
+    ),
+    circumstance(
+      'good',
+      'Good',
+      'sage',
+      { min: 61, max: 90 },
+      {
+        description: 'A hot spot glows.',
+        checkBonus: 2,
+        next: follows('normal'),
+      }
+    ),
+    circumstance(
+      'poor',
+      'Poor',
+      'rose',
+      { min: 91, max: 100 },
+      {
+        description: 'The coal is wet.',
+        checkBonus: -2,
+      }
+    ),
+  ],
+});
+
+const withCircumstances = (library, circumstances) => ({ ...library, circumstances });
+
+/** Edits the circumstance `id` of the on block with `patch`. */
+const editing = (id, patch) => {
+  const block = circumstancesOn();
+  return {
+    ...block,
+    list: block.list.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)),
+  };
+};
+
+/** The manager's Circumstances states, each a library made from the Ironworks one it is given. */
+export const LAB_CIRCUMSTANCE_STATES = Object.freeze({
+  circumstancesOn: (library) => withCircumstances(library, circumstancesOn()),
+  // The same list, switched off.
+  circumstancesOff: (library) =>
+    withCircumstances(library, { ...circumstancesOn(), enabled: false }),
+  // On, with nothing listed yet.
+  circumstancesEmpty: (library) =>
+    withCircumstances(library, { ...circumstancesOn(), startId: null, list: [] }),
+  // A list that is not an array, kept as authored.
+  circumstancesInvalid: (library) =>
+    withCircumstances(library, { enabled: true, list: 'Normal, Good' }),
+  // Good is followed by Poor only on a 1d100 roll of 31–60.
+  circumstancesRolledFollower: (library) =>
+    withCircumstances(
+      library,
+      editing('good', { next: follows('poor', false, { min: 31, max: 60 }) })
+    ),
+  // Good overlaps Normal, 91–100 matches nothing, and Poor can never be rolled.
+  circumstancesFaults: (library) => {
+    const block = circumstancesOn();
+    const ranges = {
+      normal: { min: 1, max: 70 },
+      good: { min: 61, max: 90 },
+      poor: { min: 120, max: 130 },
+    };
+    return withCircumstances(library, {
+      ...block,
+      list: block.list.map((entry) => ({ ...entry, range: ranges[entry.id] })),
+    });
+  },
+  // No first session is chosen.
+  circumstancesStartMissing: (library) =>
+    withCircumstances(library, { ...circumstancesOn(), startId: null }),
+  // Strike can be taken only in a Good session.
+  circumstancesRule: (library) => ({
+    ...withCircumstances(library, circumstancesOn()),
+    actions: library.actions.map((action) =>
+      action.id === 'strike'
+        ? {
+            ...action,
+            availability: {
+              ...action.availability,
+              rules: [
+                ...action.availability.rules,
+                { source: 'circumstance', op: 'in', circumstanceIds: ['good'] },
+              ],
+            },
+          }
+        : action
+    ),
+  }),
+});

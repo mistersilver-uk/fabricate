@@ -1617,8 +1617,8 @@ Opening an entry opens the Crafting Action editor.
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then an Every session card and a Statuses card, for the selected iterative system.
-Its lede reads "What changes between sessions in {system}: where sessions come from, effects after every session, and statuses that actions share."
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card and a Statuses card, for the selected iterative system.
+Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
 - The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
@@ -1640,7 +1640,13 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
   A row shows its name, "Up to {n} stacks" above one, and "Applied by {n} actions" or "Not applied by any action yet"; its body holds the name, the description shown to players and the max stacks.
   A duplicate or empty name is shown as an error and not written; a persisted duplicate opens its row.
   Deleting a status asks first, naming every use.
-- Both write as they are made, and neither card draws for a library made by a newer version of Fabricate.
+- The Circumstances card's switch writes at once; off, the card says every session plays the same way, and turning it on with no circumstances seeds Normal (1–75) and Good (76–100, +2, then Normal always), starting Normal.
+  On, it sets the first session's circumstance and the circumstance roll, read as "Rolls {lo} to {hi}" for an exact roll or a constant, else "Dice and character data".
+- Its circumstances are expandable numbered rows that can be reordered: each line holds the name, the colour, the range on the circumstance roll with its odds ("N%" exact, "≈N%" from 4000 seeded draws, "Follow-up only" with no range, "Varies" for a roll that reads workpiece state) and the check bonus; the body holds the description players see and what follows it, Roll again or another circumstance, always or only on its own roll and range, which keeps that roll and range when switched back.
+  A blank range end is no end, never 0, and a rename keeps the circumstance's id.
+- "Add circumstance" appends a lavender, unranged "New circumstance", the start when none is chosen; an empty list while on and a missing first session are marked, and deleting a circumstance asks first, naming the start, the circumstances it follows, the step lists and the rules that name it.
+- A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
+- Every card writes as it is made, and none of the Circumstances, Every session or Statuses cards draws for a library made by a newer version of Fabricate.
 
 ## Action Editor
 

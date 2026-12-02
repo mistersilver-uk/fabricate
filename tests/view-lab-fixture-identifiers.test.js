@@ -262,7 +262,9 @@ function iterativeLibraryIds(key) {
     const seeded = buildLabContent();
     seedIterativeState(seeded, state);
     const ironworks = seeded.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-    return (ironworks.iterative[key] ?? []).map((entry) => entry.id);
+    // A dotted key reads a nested list, such as `circumstances.list`; one kept as authored lists none.
+    const list = key.split('.').reduce((value, part) => value?.[part], ironworks.iterative);
+    return Array.isArray(list) ? list.map((entry) => entry.id) : [];
   });
 }
 const iterativeActionIds = () => iterativeLibraryIds('actions');
@@ -282,6 +284,10 @@ IDENTITY_SOURCES['data-iterative-supply'] = new Set([...Object.values(LAB_SYSTEM
 // Issue 3087: the recipe Overview's override rows are keyed by the action they override.
 IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
   IDENTITY_SOURCES['data-iterative-action'];
+// Issue 3090: the Circumstances card's rows, from the circumstance library states.
+IDENTITY_SOURCES['data-iterative-circumstance-row'] = new Set(
+  iterativeLibraryIds('circumstances.list')
+);
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),

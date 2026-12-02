@@ -1,0 +1,499 @@
+/**
+ * The Sessions screen's Circumstances card (issue 3090), mounted over the real route model and
+ * library section: the switch and its seed, the start and the roll, each row control, add, move
+ * and the confirmed delete, the seeded odds, a block kept as authored and the rail count.
+ */
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, it } from 'node:test';
+
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { writable } from 'svelte/store';
+
+import { VIEW_LAB_CASES } from '../../scripts/lib/viewLabCases.js';
+import {
+  ITERATIVE_LIBRARY_VERSION,
+  iterativeLibraryEntry,
+} from '../../src/systems/normalize/iterativeLibrary.js';
+import { buildCraftingNavItems } from '../../src/ui/svelte/apps/manager/crafting/craftingNav.js';
+import {
+  CIRCUMSTANCE_ODDS_SEED,
+  ODDS_SAMPLES,
+} from '../../src/ui/svelte/apps/manager/iterative/circumstanceOdds.js';
+import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { chooseSelectOption } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
+
+import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
+
+const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
+const CARD = 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte';
+const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
+const text = (_key, fallback) => fallback;
+
+const entry = (id, label, extra = {}) => ({
+  id,
+  label,
+  tint: null,
+  range: null,
+  next: null,
+  checkBonus: 0,
+  ...extra,
+});
+const CIRCUMSTANCES = Object.freeze({
+  enabled: true,
+  startId: 'normal',
+  roll: '1d100',
+  list: [
+    entry('normal', 'Normal', { tint: 'mist', range: { min: 1, max: 75 } }),
+    entry('good', 'Good', {
+      tint: 'sage',
+      range: { min: 76, max: 100 },
+      checkBonus: 2,
+      next: { circumstanceId: 'normal', always: true, roll: '1d100', range: { min: 1, max: 100 } },
+    }),
+    entry('poor', 'Poor', { checkBonus: -2 }),
+  ],
+});
+const library = (circumstances) => ({
+  version: ITERATIVE_LIBRARY_VERSION,
+  counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+  actions: [
+    {
+      id: 'planish',
+      label: 'Planish',
+      categories: [],
+      usesSession: true,
+      availability: {
+        combine: 'all',
+        rules: [{ source: 'circumstance', op: 'in', circumstanceIds: ['normal'] }],
+      },
+      costs: [],
+      check: 'none',
+      effects: [],
+    },
+  ],
+  sessionSupply: { mode: 'none' },
+  ...(circumstances && { circumstances }),
+});
+
+let View;
+let Card;
+let createRoute;
+let mounted = null;
+let target = null;
+let ctx = null;
+
+function makeContext({ circumstances = CIRCUMSTANCES, confirmed = true, state = null } = {}) {
+  const authored = state ? state(library(null)) : library(circumstances);
+  const calls = { updates: [], dialogs: [] };
+  const live = new SvelteMap([
+    [
+      'system',
+      {
+        id: 'ironworks',
+        name: 'Ironworks',
+        resolutionMode: 'iterative',
+        ...iterativeLibraryEntry(structuredClone(authored)),
+      },
+    ],
+  ]);
+  const services = {
+    notify: { error: () => {} },
+    getRecipeManager: () => ({ getRecipes: () => [] }),
+    getWorldTime: () => 0,
+    getSessionSupplyRoster: () => [],
+    confirmDialog: async (options) => {
+      calls.dialogs.push(options);
+      return confirmed ? options.yes.callback() : options.no.callback();
+    },
+    getCraftingSystemManager: () => ({
+      getSystem: () => live.get('system'),
+      updateSystem: async (id, patch) => {
+        calls.updates.push([id, structuredClone(patch)]);
+        live.set('system', { ...live.get('system'), ...iterativeLibraryEntry(patch.iterative) });
+      },
+    }),
+  };
+  const section = createIterativeLibrarySection({
+    services,
+    selectedSystemId: writable('ironworks'),
+    refresh: async () => {},
+    confirmDiscardDirty: async () => 'discard',
+  });
+  const route = createRoute({
+    store: () => ({ iterative: section }),
+    selectedSystem: () => live.get('system'),
+    currentView: () => 'iterative-sessions',
+    viewState: () => ({}),
+    setView: () => {},
+    services: () => services,
+    text,
+  });
+  return { calls, live, route };
+}
+
+const settle = async () => {
+  for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  flushSync();
+};
+
+async function open(options = {}, { component = View, props = {} } = {}) {
+  ctx = makeContext(options);
+  target = document.createElement('div');
+  target.className = 'fabricate-manager';
+  document.body.appendChild(target);
+  mounted = mount(component, { target, props: { route: ctx.route, text, ...props } });
+  await settle();
+  return ctx;
+}
+
+const $ = (selector) => target.querySelector(selector);
+const $$ = (selector) => [...target.querySelectorAll(selector)];
+const lastBlock = () => ctx.calls.updates.at(-1)[1].iterative.circumstances;
+const ROW = (id) => `[data-iterative-circumstance-row="${id}"]`;
+const rowIds = () =>
+  $$('[data-iterative-circumstance-row]').map((row) =>
+    row.getAttribute('data-iterative-circumstance-row')
+  );
+async function press(selector) {
+  const control = $(selector);
+  assert.ok(Boolean(control), `${selector} is not on the page`);
+  control.click();
+  await settle();
+}
+async function change(selector, value) {
+  const input = $(selector);
+  assert.ok(Boolean(input), `${selector} is not on the page`);
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await settle();
+}
+async function choose(selector, value) {
+  chooseSelectOption(target, selector, value);
+  await settle();
+}
+const openRow = (id) => press(`${ROW(id)} [data-sortable-disclosure]`);
+
+describe('the Sessions screen: Circumstances (issue 3090)', () => {
+  before(async () => {
+    View = await managerComponent(VIEW);
+    Card = await managerComponent(CARD);
+    ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
+  });
+
+  afterEach(async () => {
+    if (mounted) unmount(mounted);
+    mounted = null;
+    target?.remove();
+    target = null;
+    await settle();
+  });
+
+  after(disposeManagerSuite);
+
+  it('sits between Session supply and Every session', async () => {
+    await open();
+    const order = $$(
+      '[data-iterative-supply-card], [data-iterative-circumstances], [data-iterative-every-session-card]'
+    ).map((card) =>
+      card
+        .getAttributeNames()
+        .find((name) => name.startsWith('data-iterative-') && name !== 'data-enabled')
+    );
+    assert.deepEqual(order, [
+      'data-iterative-supply-card',
+      'data-iterative-circumstances',
+      'data-iterative-every-session-card',
+    ]);
+  });
+
+  describe('the switch', () => {
+    it('is a switch that writes once, and seeds Normal and Good when turned on with none', async () => {
+      await open({ circumstances: null });
+      const toggle = $('[data-iterative-circumstances-switch]');
+      assert.equal(toggle.getAttribute('role'), 'switch');
+      assert.equal(toggle.getAttribute('aria-checked'), 'false');
+      assert.ok(!toggle.hasAttribute('aria-pressed'), 'not a pressed toggle');
+      assert.ok(
+        Boolean($('[data-iterative-circumstances]:not([data-enabled]) .manager-empty.is-inline'))
+      );
+      await press('[data-iterative-circumstances-switch]');
+      assert.equal(ctx.calls.updates.length, 1, 'one write');
+      const block = lastBlock();
+      assert.equal(block.enabled, true);
+      assert.equal(block.startId, 'normal');
+      assert.deepEqual(
+        block.list.map(({ id, tint, range, checkBonus }) => ({ id, tint, range, checkBonus })),
+        [
+          { id: 'normal', tint: 'mist', range: { min: 1, max: 75 }, checkBonus: 0 },
+          { id: 'good', tint: 'sage', range: { min: 76, max: 100 }, checkBonus: 2 },
+        ]
+      );
+      assert.equal(block.list[1].next.circumstanceId, 'normal');
+      assert.equal(block.list[1].next.always, true);
+      assert.ok(Boolean($('[data-iterative-circumstances][data-enabled]')));
+      assert.deepEqual(rowIds(), ['normal', 'good']);
+    });
+
+    it('turns off keeping the list, which the rail then stops counting', async () => {
+      await open();
+      assert.equal(ctx.route.navCounts.sessionsCount, 3, 'three circumstances while on');
+      await press('[data-iterative-circumstances-switch]');
+      assert.equal(lastBlock().enabled, false);
+      assert.equal(lastBlock().list.length, 3, 'the list is kept');
+      assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing counted while off');
+    });
+
+    it('never raises the Crafting badge with the circumstances it counts', async () => {
+      await open();
+      const items = buildCraftingNavItems({
+        visibilityMode: 'global',
+        resolutionMode: 'iterative',
+        recipeCount: 1,
+        ...ctx.route.navCounts,
+      });
+      const sessions = items.find((item) => item.id === 'sessions');
+      assert.equal(sessions.count, 3);
+      assert.equal(sessions.parentBadge, false);
+    });
+  });
+
+  it('chooses the first session, and marks a missing one', async () => {
+    await open({ circumstances: { ...CIRCUMSTANCES, startId: 'gone' } });
+    assert.ok(
+      Boolean(
+        $('[data-iterative-circumstances] [data-issue-code="iterativeCircumstanceStartMissing"]')
+      )
+    );
+    await choose('[data-iterative-circumstance-start]', 'good');
+    assert.equal(lastBlock().startId, 'good');
+    assert.ok(!$('[data-issue-code="iterativeCircumstanceStartMissing"]'));
+  });
+
+  it('reads the circumstance roll, and marks one that does not work', async () => {
+    await open();
+    const reading = () =>
+      $('[data-iterative-circumstances] [data-expr-input-reading]')?.textContent.trim();
+    assert.equal(reading(), 'Rolls 1 to 100');
+    await change('[data-iterative-amount="circumstanceRoll"]', '2d6');
+    assert.equal(lastBlock().roll, '2d6');
+    assert.equal(reading(), 'Rolls 2 to 12');
+    await change('[data-iterative-amount="circumstanceRoll"]', '1d100 +');
+    assert.ok(Boolean($('[data-issue-code="iterativeCircumstanceRollInvalid"]')));
+  });
+
+  it('states each range’s exact odds, and Follow-up only for none', async () => {
+    await open();
+    const odds = (id) => $(`${ROW(id)} [data-iterative-circumstance-odds]`).textContent.trim();
+    assert.deepEqual(['normal', 'good', 'poor'].map(odds), ['75%', '25%', 'Follow-up only']);
+  });
+
+  it('opens a row through its disclosure, never always open', async () => {
+    await open();
+    assert.equal($$('[data-iterative-circumstance-row] [data-sortable-disclosure]').length, 3);
+    assert.ok(Boolean($(`${ROW('good')} .fabricate-sortable-list-body[hidden]`)), 'collapsed');
+    await openRow('good');
+    assert.ok(
+      Boolean(
+        $(
+          `${ROW('good')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-circumstance-follow="always"]`
+        )
+      )
+    );
+  });
+
+  it('renames a row without touching its id, and refuses a name another holds', async () => {
+    await open();
+    await change('[data-iterative-circumstance-name="good"]', 'Great');
+    const good = lastBlock().list.find((item) => item.id === 'good');
+    assert.equal(good.label, 'Great');
+    assert.deepEqual(rowIds(), ['normal', 'good', 'poor']);
+    const writes = ctx.calls.updates.length;
+    await change('[data-iterative-circumstance-name="good"]', 'normal');
+    assert.equal(ctx.calls.updates.length, writes, 'a repeated name is not written');
+    assert.ok(Boolean($(`${ROW('good')} [data-iterative-name-error="duplicate"]`)));
+  });
+
+  it('picks a tint from the popover', async () => {
+    await open();
+    await press(`${ROW('poor')} .manager-color-picker-trigger`);
+    assert.equal(
+      $(`${ROW('poor')} .manager-color-picker-trigger`).getAttribute('aria-expanded'),
+      'true'
+    );
+    const tile = document.querySelector('[data-manager-color-token="rose"]');
+    assert.ok(Boolean(tile), 'the palette offers rose');
+    tile.click();
+    await settle();
+    assert.equal(lastBlock().list.find((item) => item.id === 'poor').tint, 'rose');
+  });
+
+  it('writes each range end, a blank one as no end rather than 0', async () => {
+    await open();
+    await change(`${ROW('normal')} [data-iterative-circumstance-min]`, '5');
+    assert.deepEqual(lastBlock().list[0].range, { min: 5, max: 75 });
+    await change(`${ROW('normal')} [data-iterative-circumstance-max]`, '');
+    assert.deepEqual(lastBlock().list[0].range, { min: 5, max: null });
+    await change(`${ROW('normal')} [data-iterative-circumstance-min]`, '');
+    assert.equal(lastBlock().list[0].range, null, 'both ends blank is no range');
+  });
+
+  it('writes the check bonus', async () => {
+    await open();
+    const input = $(`${ROW('normal')} [data-iterative-circumstance-bonus]`);
+    input.value = '+3';
+    input.dispatchEvent(new Event('blur'));
+    await settle();
+    assert.equal(lastBlock().list[0].checkBonus, 3);
+  });
+
+  it('sets what follows: Poor, then only on a roll, then always, keeping the roll', async () => {
+    await open();
+    await openRow('normal');
+    await choose(`${ROW('normal')} [data-iterative-circumstance-next]`, 'poor');
+    assert.deepEqual(lastBlock().list[0].next, {
+      circumstanceId: 'poor',
+      always: true,
+      roll: '1d100',
+      range: { min: 1, max: 100 },
+    });
+    await press(`${ROW('normal')} [data-iterative-circumstance-follow-mode="rolled"]`);
+    assert.equal(lastBlock().list[0].next.always, false);
+    assert.ok(Boolean($(`${ROW('normal')} [data-iterative-circumstance-follow="rolled"]`)));
+    await change(`${ROW('normal')} [data-iterative-amount="circumstanceFollowRoll"]`, '1d20');
+    await press(`${ROW('normal')} [data-iterative-circumstance-follow-mode="always"]`);
+    assert.deepEqual(lastBlock().list[0].next, {
+      circumstanceId: 'poor',
+      always: true,
+      roll: '1d20',
+      range: { min: 1, max: 100 },
+    });
+    await choose(`${ROW('normal')} [data-iterative-circumstance-next]`, ':roll');
+    assert.equal(lastBlock().list[0].next, null);
+  });
+
+  it('adds a lavender, unranged circumstance through the dashed adder', async () => {
+    await open();
+    assert.ok(!$('[data-iterative-circumstances] [data-recipe-add]'), 'not a KindAdder');
+    const adder = $('[data-iterative-add-circumstance]');
+    assert.ok(adder.classList.contains('is-dashed') || adder.className.includes('dashed'));
+    await press('[data-iterative-add-circumstance]');
+    const added = lastBlock().list.at(-1);
+    assert.deepEqual(
+      { id: added.id, label: added.label, tint: added.tint, range: added.range },
+      { id: 'newCircumstance', label: 'New circumstance', tint: 'lavender', range: null }
+    );
+    assert.deepEqual(rowIds(), ['normal', 'good', 'poor', 'newCircumstance']);
+  });
+
+  it('moves a row', async () => {
+    await open();
+    await press(`${ROW('poor')} [data-sortable-move="up"]`);
+    assert.deepEqual(
+      lastBlock().list.map((item) => item.id),
+      ['normal', 'poor', 'good']
+    );
+  });
+
+  it('confirms a delete naming where it is used, and Cancel keeps the row', async () => {
+    await open({ confirmed: false });
+    await press('[data-iterative-circumstance-delete="normal"]');
+    assert.equal(ctx.calls.dialogs.length, 1, 'asked first');
+    const body = ctx.calls.dialogs[0].content;
+    assert.match(body, /data-iterative-delete-uses="circumstance"/);
+    assert.match(body, /The first session/);
+    assert.match(body, /Good · next session/);
+    assert.match(body, /Planish · rule/);
+    assert.equal(ctx.calls.updates.length, 0);
+    assert.deepEqual(rowIds(), ['normal', 'good', 'poor']);
+  });
+
+  it('removes a row once confirmed', async () => {
+    await open();
+    await press('[data-iterative-circumstance-delete="poor"]');
+    assert.equal(ctx.calls.dialogs.length, 1);
+    assert.deepEqual(
+      lastBlock().list.map((item) => item.id),
+      ['normal', 'good']
+    );
+  });
+
+  it('marks an empty list while on', async () => {
+    await open({ circumstances: { ...CIRCUMSTANCES, startId: null, list: [] } });
+    const line = $(
+      '[data-iterative-circumstances][data-enabled] [data-issue-code="iterativeCircumstancesEmpty"]'
+    );
+    assert.match(
+      line.textContent,
+      /No circumstances yet\. Add at least one, or turn circumstances off\./
+    );
+    await press('[data-iterative-add-circumstance]');
+    assert.equal(lastBlock().startId, 'newCircumstance', 'the first one added is the start');
+  });
+
+  it('keeps an unreadable block as authored, read only', async () => {
+    await open({ circumstances: { enabled: true, list: 'Normal' } });
+    assert.ok(
+      Boolean(
+        $(
+          '[data-iterative-circumstances] [data-iterative-blocking-notice][data-issue-code="iterativeCircumstancesInvalid"]'
+        )
+      )
+    );
+    assert.ok(!$('[data-iterative-circumstances-switch]'));
+    assert.ok(!$('[data-iterative-circumstance-list]'));
+    assert.equal(ctx.calls.updates.length, 0);
+  });
+
+  it('samples a roll that is not exact through one seeded Twister, drawn 4000 times', async () => {
+    const built = [];
+    let draws = 0;
+    // A scripted stream: three in four draws face 5 (total 10), the fourth face 45 (total 90).
+    const stream = [0.9, 0.9, 0.1, 0.9];
+    class CountingTwister {
+      constructor(seed) {
+        built.push(seed);
+      }
+      random() {
+        const u = stream[draws % stream.length];
+        draws += 1;
+        return u;
+      }
+    }
+    await open(
+      { circumstances: { ...CIRCUMSTANCES, roll: '1d50 * 2' } },
+      { component: Card, props: { Twister: CountingTwister } }
+    );
+    assert.deepEqual(built, [CIRCUMSTANCE_ODDS_SEED], 'built once with the seed');
+    assert.equal(draws, ODDS_SAMPLES);
+    assert.equal(ODDS_SAMPLES, 4000);
+    const odds = (id) => $(`${ROW(id)} [data-iterative-circumstance-odds]`).textContent.trim();
+    assert.deepEqual([odds('normal'), odds('good')], ['≈75%', '≈25%']);
+    assert.equal(
+      $('[data-iterative-circumstances] [data-expr-input-reading]').textContent.trim(),
+      'Dice and character data'
+    );
+  });
+
+  describe('each Circumstances View Lab case reaches its selector over its lab state', () => {
+    const CARD_CASES = VIEW_LAB_CASES.filter(
+      (viewCase) =>
+        viewCase.id.startsWith('manager-iterative-sessions-circumstances') &&
+        viewCase.query?.dialog !== 'open'
+    );
+    it('covers the card’s seven frames', () => assert.equal(CARD_CASES.length, 7));
+    for (const viewCase of CARD_CASES) {
+      it(viewCase.id, async () => {
+        await open({ state: LAB_CIRCUMSTANCE_STATES[viewCase.query.iterative] });
+        const clicks = viewCase.steps.filter(
+          (step) => typeof step === 'object' && !step.scroll && !step.selector.startsWith('#')
+        );
+        for (const step of clicks) await press(step.selector);
+        assert.ok(Boolean($(viewCase.expectSelector)), viewCase.expectSelector);
+      });
+    }
+  });
+});
