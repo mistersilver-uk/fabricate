@@ -212,6 +212,14 @@ export function authoredStepGroups(recipeLike, stepIndex) {
   return arrayOrEmpty(steps.length > 0 ? steps[stepIndex]?.resultGroups : recipeLike?.resultGroups);
 }
 
+/** A predicate on the action ids a recipe's steps allow: every one unless each step names its own. */
+export function recipeAllowsAction(recipeLike) {
+  const configs = iterativeStepsOf(recipeLike).map((view) => view.iterative);
+  if (configs.some((config) => config?.actions?.mode !== 'only')) return () => true;
+  const named = new Set(configs.flatMap((config) => arrayOrEmpty(config.actions.actionIds)));
+  return (actionId) => named.has(actionId);
+}
+
 /**
  * One `IterativeStepView` per execution step, for a `Recipe` or its plain JSON alike: each
  * explicit step's own configuration and groups, else the implicit step's `Recipe.iterative.step`
