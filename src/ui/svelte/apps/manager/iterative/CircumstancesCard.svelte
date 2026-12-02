@@ -15,7 +15,9 @@
   Invariants:
   - The switch writes at once; turning it on with none seeds Normal and Good.
   - A block kept as authored is read only: a blocking Notice stands in for every control.
-  - A delete confirms with where the circumstance is named, and hands focus on as Statuses does.
+  - A delete confirms with where the circumstance is named, is announced through the card's own
+    live region, and hands focus on as Statuses does; an added row's name takes focus.
+  - The first row with a blocking fault stands open on arrival, until the GM opens or closes a row.
 -->
 <script>
   import { tick } from 'svelte';
@@ -42,7 +44,8 @@
   import FaultLine from './FaultLine.svelte';
   import { iterativeIssueSentence } from './iterativeIssueCopy.js';
   import IterativeWord from './IterativeWord.svelte';
-  import { focusAfterLibraryDelete } from './libraryRowFocus.js';
+  import { focusAfterLibraryDelete, focusRowName } from './libraryRowFocus.js';
+  import { interpolate } from '../checks/checksCopy.js';
 
   let { route, text = (_key, fallback) => fallback, Twister = undefined } = $props();
 
@@ -56,9 +59,16 @@
     'iterativeCircumstanceRollGaps',
     'iterativeCircumstanceNeverChanges',
   ]);
+  // A row's range faults, which mark its range ends and lead its fault lines.
+  const RANGE_CODES = new Set([
+    'iterativeCircumstanceRangesOverlap',
+    'iterativeCircumstanceRangeInverted',
+  ]);
 
   let card = $state(null);
-  let expandedId = $state('');
+  // `null` until the GM opens or closes a row, so a faulted row stands open only on arrival.
+  let expandedId = $state(null);
+  let announcement = $state('');
 
   const block = $derived(route.circumstances);
   const kept = $derived(block != null && circumstancesFault(block) !== null);
@@ -74,8 +84,24 @@
     }))
   );
   const blockFaults = (codes) => faults.filter((f) => f.recordId === null && codes.has(f.code));
-  const rowFaults = (id) => faults.filter((fault) => fault.recordId === id);
-  const openId = $derived(list.some((entry) => entry.id === expandedId) ? expandedId : '');
+  const rowFaults = (id) => {
+    const own = faults.filter((fault) => fault.recordId === id);
+    return [
+      ...own.filter((f) => RANGE_CODES.has(f.code)),
+      ...own.filter((f) => !RANGE_CODES.has(f.code)),
+    ];
+  };
+  const faultsIdOf = (id) => `iterative-circumstance-faults-${id}`;
+  const rangeFaultId = (id) =>
+    faults.some((f) => f.recordId === id && RANGE_CODES.has(f.code)) ? faultsIdOf(id) : '';
+  const firstFaulted = $derived(
+    list.find((entry) => faults.some((f) => f.recordId === entry.id && f.severity === 'critical'))
+      ?.id ?? ''
+  );
+  const openId = $derived.by(() => {
+    if (expandedId === null) return firstFaulted;
+    return list.some((entry) => entry.id === expandedId) ? expandedId : '';
+  });
   const nameOf = (entry) => entry.label || entry.id;
   const mainOdds = $derived(on ? readOdds(block.roll) : null);
   const followOdds = (roll, range) => rangeOddsText(readOdds(roll ?? ''), range, text);
@@ -89,13 +115,21 @@
 
   async function add() {
     const id = await route.addCircumstance();
-    if (id) expandedId = id;
+    if (!id) return;
+    expandedId = id;
+    await tick();
+    focusRowName(card, `[data-iterative-circumstance-name="${id}"]`);
   }
 
   async function remove(entry) {
     const index = list.indexOf(entry);
     if (!(await route.deleteCircumstance(entry))) return;
+    announcement = '';
     await tick();
+    announcement = interpolate(
+      text('FABRICATE.Admin.Manager.Iterative.Circumstances.Deleted', '{name} deleted.'),
+      { name: nameOf(entry) }
+    );
     focusAfterLibraryDelete(
       card,
       {
@@ -235,6 +269,7 @@
             circumstance={entry}
             {list}
             odds={rangeOddsText(mainOdds, entry.range, text)}
+            rangeFaultId={rangeFaultId(entry.id)}
             {text}
             onUpdate={(patch) => route.updateCircumstance(entry.id, patch)}
           />
@@ -246,6 +281,7 @@
             counters={route.counters}
             odds={followOdds}
             faults={rowFaults(entry.id)}
+            faultsId={faultsIdOf(entry.id)}
             {sentence}
             {text}
             onUpdate={(patch) => route.updateCircumstance(entry.id, patch)}
@@ -272,6 +308,9 @@
         )}
       </p>
     {/if}
+    <p class="visually-hidden" aria-live="polite" data-iterative-circumstances-status>
+      {announcement}
+    </p>
   </div>
 </InspectorCard>
 

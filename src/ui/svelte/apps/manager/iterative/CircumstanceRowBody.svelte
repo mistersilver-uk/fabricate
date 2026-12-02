@@ -13,6 +13,7 @@
   | `odds` | `(roll, range) => string` | `() => ''` | a follower range's odds on its roll |
   | `faults` | `{ code, severity?, message? }[]` | `[]` | this circumstance's readiness rows |
   | `sentence` | `(fault) => string \| undefined` | none | the wording of a readiness row |
+  | `faultsId` | string | `''` | the id of the first fault line, which the row's range ends name |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes `description` or `next` |
 
@@ -39,6 +40,7 @@
     odds = () => '',
     faults = [],
     sentence = () => undefined,
+    faultsId = '',
     text = (_key, fallback) => fallback,
     onUpdate = () => {},
   } = $props();
@@ -207,7 +209,7 @@
       )}
     </p>
   {/if}
-  <FaultLine {faults} {sentence} {text} />
+  <FaultLine {faults} {sentence} id={faultsId} {text} />
 </div>
 
 <style>

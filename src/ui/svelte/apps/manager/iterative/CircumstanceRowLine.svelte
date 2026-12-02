@@ -8,7 +8,8 @@
   | --- | --- | --- | --- |
   | `circumstance` | a normalized circumstance | — | the persisted entry |
   | `list` | the library's circumstances | `[]` | read for the name rule |
-  | `odds` | string | `''` | the range's odds on the circumstance roll, from `circumstanceOdds.js` |
+  | `odds` | string | `''` | the range's odds on the circumstance roll, from `circumstanceOdds.js`, which describes both range ends |
+  | `rangeFaultId` | string | `''` | the id of the row's fault line while its range overlaps or is inverted, which marks both ends invalid |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes `label`, `tint`, `range` or `checkBonus` |
 
@@ -32,6 +33,7 @@
     circumstance,
     list = [],
     odds = '',
+    rangeFaultId = '',
     text = (_key, fallback) => fallback,
     onUpdate = () => {},
   } = $props();
@@ -77,6 +79,12 @@
   );
 
   const range = $derived(circumstance.range ?? { min: null, max: null });
+  const oddsId = $derived(`iterative-circumstance-odds-${circumstance.id}`);
+  const rangeEnd = (hook) => ({
+    [hook]: '',
+    'aria-describedby': [oddsId, rangeFaultId].filter(Boolean).join(' '),
+    'aria-invalid': rangeFaultId ? 'true' : undefined,
+  });
   const writeRange = (patch) => onUpdate({ range: { ...range, ...patch } });
 
   function commitName(event) {
@@ -122,7 +130,7 @@
     ariaLabel={low.ariaLabel}
     decrementLabel={low.decrementLabel}
     incrementLabel={low.incrementLabel}
-    inputProps={{ 'data-iterative-circumstance-min': '' }}
+    inputProps={rangeEnd('data-iterative-circumstance-min')}
     onChange={(min) => writeRange({ min })}
   />
   <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.To', 'to')}</IterativeWord>
@@ -134,10 +142,12 @@
     ariaLabel={high.ariaLabel}
     decrementLabel={high.decrementLabel}
     incrementLabel={high.incrementLabel}
-    inputProps={{ 'data-iterative-circumstance-max': '' }}
+    inputProps={rangeEnd('data-iterative-circumstance-max')}
     onChange={(max) => writeRange({ max })}
   />
-  <span class="manager-iterative-circumstance-odds" data-iterative-circumstance-odds>{odds}</span>
+  <span class="manager-iterative-circumstance-odds" id={oddsId} data-iterative-circumstance-odds
+    >{odds}</span
+  >
   <IterativeWord
     >{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Bonus', 'Check bonus')}</IterativeWord
   >

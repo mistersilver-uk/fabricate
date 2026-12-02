@@ -103,7 +103,7 @@ const CIRCUMSTANCE_COPY = (text) => ({
   ),
 });
 
-/** A circumstance's start and follower uses, worded, so the shared line list draws them as they are. */
+/** A circumstance's start, follower and roll uses, worded, so the shared line list draws them as they are. */
 function circumstanceOthers(uses, text) {
   const words = {
     circumstanceStart: () =>
@@ -111,6 +111,16 @@ function circumstanceOthers(uses, text) {
     circumstanceFollow: (use) =>
       interpolate(
         text('FABRICATE.Admin.Manager.Iterative.Circumstances.UseFollow', '{name} · next session'),
+        { name: use.label }
+      ),
+    circumstanceRoll: () =>
+      text('FABRICATE.Admin.Manager.Iterative.Circumstances.UseRoll', 'Circumstance roll'),
+    circumstanceFollowRoll: (use) =>
+      interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Iterative.Circumstances.UseFollowRoll',
+          '{name} · roll for next session'
+        ),
         { name: use.label }
       ),
   };
@@ -182,7 +192,7 @@ export const confirmActionDelete = ({ action, ...rest }) =>
 
 /**
  * As {@link confirmCounterDelete}, for a Circumstance and the `circumstanceUses` that name it: the
- * start, the circumstances it follows, step lists and rules.
+ * start, the circumstances it follows, step lists, rules and `@circumstance` expressions.
  */
 export const confirmCircumstanceDelete = ({ circumstance, uses, text, ...rest }) =>
   confirmDelete({

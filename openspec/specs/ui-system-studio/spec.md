@@ -1644,7 +1644,9 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
   On, it sets the first session's circumstance and the circumstance roll, read as "Rolls {lo} to {hi}" for an exact roll or a constant, else "Dice and character data".
 - Its circumstances are expandable numbered rows that can be reordered: each line holds the name, the colour, the range on the circumstance roll with its odds ("N%" exact, "≈N%" from 4000 seeded draws, "Follow-up only" with no range, "Varies" for a roll that reads workpiece state) and the check bonus; the body holds the description players see and what follows it, Roll again or another circumstance, always or only on its own roll and range, which keeps that roll and range when switched back.
   A blank range end is no end, never 0, and a rename keeps the circumstance's id.
-- "Add circumstance" appends a lavender, unranged "New circumstance", the start when none is chosen; an empty list while on and a missing first session are marked, and deleting a circumstance asks first, naming the start, the circumstances it follows, the step lists and the rules that name it.
+- "Add circumstance" appends a lavender, unranged "New circumstance", the start when none is chosen; an empty list while on and a missing first session are marked, and deleting a circumstance asks first, naming the start, the circumstances it follows, the step lists, the rules that name it and `@circumstance` expressions.
+- The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
+- The first row with a blocking issue stands open on arrival, and a range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
 - Every card writes as it is made, and none of the Circumstances, Every session or Statuses cards draws for a library made by a newer version of Fabricate.
 

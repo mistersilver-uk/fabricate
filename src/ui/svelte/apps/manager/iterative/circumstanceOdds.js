@@ -17,8 +17,8 @@ import { createPreviewRollDie } from '../recipe/iterative/preview/previewDice.js
 export const CIRCUMSTANCE_ODDS_SEED = 0x0c_1c_5e_ed;
 export const ODDS_SAMPLES = 4000;
 
-/** The most die totals an exact roll is convolved over before it is sampled instead. */
-const EXACT_CELLS = 20_000;
+/** The most convolution steps, about `count² · faces² / 2`, an exact roll is counted in before it is sampled instead. */
+const EXACT_WORK = 5_000_000;
 const PROFILE = 'circumstanceRoll';
 const NO_ROOTS = Object.freeze({
   counters: new Map(),
@@ -32,7 +32,9 @@ const refuseDie = () => {
 
 const readsRoot = ({ roots }) =>
   roots.sessionCount ||
-  ['counter', 'min', 'max', 'target', 'recipe', 'status'].some((kind) => roots[kind].length > 0);
+  ['counter', 'min', 'max', 'target', 'recipe', 'status', 'circumstance'].some(
+    (kind) => roots[kind].length > 0
+  );
 
 /** The totals of `count` dice of `faces` faces, each with its probability, shifted by `shift`. */
 function convolved(count, faces, shift) {
@@ -54,7 +56,7 @@ function exactDistribution(roll) {
   if (!match) return null;
   const count = match[1] === '' ? 1 : Number(match[1]);
   const faces = Number(match[2]);
-  if (count < 1 || faces < 1 || count * faces > EXACT_CELLS) return null;
+  if (count < 1 || faces < 1 || (count * count * faces * faces) / 2 > EXACT_WORK) return null;
   return convolved(count, faces, span.low - count);
 }
 
@@ -67,7 +69,10 @@ const constantOf = (roll) => {
   return outcome.ok ? outcome.value : null;
 };
 
-/** {@link ODDS_SAMPLES} totals of `roll` over one Twister seeded with {@link CIRCUMSTANCE_ODDS_SEED}, or `null`. */
+/**
+ * {@link ODDS_SAMPLES} totals of `roll` over one Twister seeded with {@link CIRCUMSTANCE_ODDS_SEED},
+ * as `{ totals }`, or `{ reason }` for the first draw that failed.
+ */
 function sampledTotals(roll, Twister) {
   const rollDie = createPreviewRollDie(CIRCUMSTANCE_ODDS_SEED, Twister);
   const totals = [];
@@ -77,10 +82,10 @@ function sampledTotals(roll, Twister) {
       roots: NO_ROOTS,
       rollDie,
     });
-    if (!outcome.ok) return null;
+    if (!outcome.ok) return { reason: outcome.reason };
     totals.push(outcome.value);
   }
-  return totals;
+  return { totals };
 }
 
 /**
@@ -96,7 +101,8 @@ function distributionOf(roll, Twister) {
   if (exact) return { kind: 'exact', cells: exact };
   const constant = constantOf(roll);
   if (constant !== null) return { kind: 'exact', cells: [{ total: constant, p: 1 }] };
-  const totals = sampledTotals(roll, Twister);
+  const { totals, reason } = sampledTotals(roll, Twister);
+  if (reason === 'roll-unavailable') return { kind: 'none' };
   if (!totals) return { kind: 'varies' };
   return { kind: 'sampled', cells: totals.map((total) => ({ total, p: 1 / totals.length })) };
 }

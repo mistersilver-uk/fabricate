@@ -84,7 +84,12 @@ let mounted = null;
 let target = null;
 let ctx = null;
 
-function makeContext({ circumstances = CIRCUMSTANCES, confirmed = true, state = null } = {}) {
+function makeContext({
+  circumstances = CIRCUMSTANCES,
+  confirmed = true,
+  state = null,
+  recipes = [],
+} = {}) {
   const authored = state ? state(library(null)) : library(circumstances);
   const calls = { updates: [], dialogs: [] };
   const live = new SvelteMap([
@@ -100,7 +105,7 @@ function makeContext({ circumstances = CIRCUMSTANCES, confirmed = true, state = 
   ]);
   const services = {
     notify: { error: () => {} },
-    getRecipeManager: () => ({ getRecipes: () => [] }),
+    getRecipeManager: () => ({ getRecipes: () => recipes }),
     getWorldTime: () => 0,
     getSessionSupplyRoster: () => [],
     confirmDialog: async (options) => {
@@ -476,6 +481,197 @@ describe('the Sessions screen: Circumstances (issue 3090)', () => {
       $('[data-iterative-circumstances] [data-expr-input-reading]').textContent.trim(),
       'Dice and character data'
     );
+  });
+
+  describe('round r1 review', () => {
+    const reads = (amount, extra = {}) => ({ amount, when: { combine: 'all' }, ...extra });
+    /** A library naming Good only through expressions: a cost, two effects, a Modifier, an every-session amount and both rolls. */
+    const expressionState = (base) => ({
+      ...base,
+      counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+      statuses: [{ id: 'blessed', label: 'Blessed', maxStacks: 1 }],
+      actions: [
+        {
+          ...base.actions[0],
+          id: 'tap',
+          label: 'Tap',
+          availability: { combine: 'all', rules: [] },
+          costs: [
+            { id: 'pay', counterId: 'heat', amount: '@circumstance.good', needsEnough: false },
+          ],
+        },
+        {
+          ...base.actions[0],
+          id: 'warm',
+          label: 'Warm',
+          availability: { combine: 'all', rules: [] },
+          effects: [
+            {
+              id: 'gain',
+              op: 'add',
+              target: { kind: 'counter', counterId: 'heat' },
+              ...reads('1 + @circumstance.good'),
+            },
+          ],
+        },
+        {
+          ...base.actions[0],
+          id: 'bless',
+          label: 'Bless',
+          availability: { combine: 'all', rules: [] },
+          effects: [
+            {
+              id: 'grant',
+              op: 'apply',
+              target: { kind: 'status', statusId: 'blessed' },
+              ...reads('@circumstance.good'),
+            },
+          ],
+        },
+      ],
+      actionAdjustments: [
+        {
+          id: 'luck',
+          name: 'Luck',
+          op: 'add',
+          target: 'increase',
+          counterId: 'heat',
+          from: { kind: 'all' },
+          ...reads('@circumstance.good'),
+          when: { combine: 'all', rules: [] },
+        },
+      ],
+      everySession: [
+        {
+          id: 'drift',
+          description: 'Drift',
+          op: 'subtract',
+          target: { kind: 'counter', counterId: 'heat' },
+          ...reads('@circumstance.good'),
+        },
+      ],
+      circumstances: {
+        ...CIRCUMSTANCES,
+        roll: '1d100 + @circumstance.good',
+        list: CIRCUMSTANCES.list.map((item) =>
+          item.id === 'poor'
+            ? {
+                ...item,
+                next: {
+                  circumstanceId: 'normal',
+                  always: false,
+                  roll: '1d20 + @circumstance.good',
+                  range: { min: 1, max: 10 },
+                },
+              }
+            : item
+        ),
+      },
+    });
+
+    it('lists every expression that reads the circumstance in its delete confirm', async () => {
+      await open({ state: expressionState, confirmed: false });
+      await press('[data-iterative-circumstance-delete="good"]');
+      const body = ctx.calls.dialogs[0].content;
+      for (const line of [
+        'Tap · cost',
+        'Warm · effect',
+        'Bless · effect',
+        'Luck · modifier',
+        'Drift · every session',
+        'Circumstance roll',
+        'Poor · roll for next session',
+      ]) {
+        assert.ok(body.includes(`<li>${line}</li>`), `${line} is listed in ${body}`);
+      }
+    });
+
+    it('lists the step lists that allow the circumstance in its delete confirm', async () => {
+      const recipes = [
+        {
+          id: 'r-blade',
+          name: 'Blade',
+          craftingSystemId: 'ironworks',
+          iterative: {
+            counters: [],
+            step: { circumstances: { mode: 'only', circumstanceIds: ['normal'] } },
+          },
+        },
+      ];
+      await open({ confirmed: false, recipes });
+      await press('[data-iterative-circumstance-delete="normal"]');
+      const body = ctx.calls.dialogs[0].content;
+      assert.ok(body.includes('<li>Blade › Step 1</li>'), body);
+      assert.ok(body.includes('<li>Good · next session</li>'), body);
+    });
+
+    it('turns off and on again with a list, keeping it unseeded', async () => {
+      await open();
+      await press('[data-iterative-circumstances-switch]');
+      await press('[data-iterative-circumstances-switch]');
+      assert.equal(lastBlock().enabled, true);
+      assert.deepEqual(
+        lastBlock().list.map((item) => item.id),
+        ['normal', 'good', 'poor']
+      );
+    });
+
+    it('marks the missing start once the start circumstance is removed', async () => {
+      await open();
+      assert.ok(!$('[data-issue-code="iterativeCircumstanceStartMissing"]'));
+      await press('[data-iterative-circumstance-delete="normal"]');
+      assert.ok(Boolean($('[data-issue-code="iterativeCircumstanceStartMissing"]')));
+    });
+
+    it('announces a delete through the card’s live region', async () => {
+      await open();
+      await press('[data-iterative-circumstance-delete="poor"]');
+      assert.match($('[data-iterative-circumstances-status]').textContent, /Poor deleted\./);
+      assert.equal($('[data-iterative-circumstances-status]').getAttribute('aria-live'), 'polite');
+    });
+
+    it('focuses and selects the added row’s name', async () => {
+      await open();
+      await press('[data-iterative-add-circumstance]');
+      const input = $('[data-iterative-circumstance-name="newCircumstance"]');
+      assert.ok(document.activeElement === input, 'the new name has focus');
+      assert.equal(input.selectionStart, 0);
+      assert.equal(input.selectionEnd, input.value.length);
+    });
+
+    it('opens the first faulted row on arrival and marks both its range ends, which the odds describe', async () => {
+      const list = CIRCUMSTANCES.list.map((item) =>
+        item.id === 'normal' ? { ...item, range: { min: 1, max: 80 } } : item
+      );
+      await open({ circumstances: { ...CIRCUMSTANCES, list } });
+      assert.ok(
+        Boolean($(`${ROW('good')} .fabricate-sortable-list-body:not([hidden])`)),
+        'Good opens'
+      );
+      assert.ok(
+        Boolean($(`${ROW('normal')} .fabricate-sortable-list-body[hidden]`)),
+        'Normal stays shut'
+      );
+      for (const end of ['min', 'max']) {
+        const input = $(`${ROW('good')} [data-iterative-circumstance-${end}]`);
+        assert.equal(input.getAttribute('aria-invalid'), 'true');
+        const ids = input.getAttribute('aria-describedby').split(' ');
+        assert.ok(ids.includes('iterative-circumstance-odds-good'));
+        const fault = target.querySelector(`[id="${ids.find((id) => id.includes('faults'))}"]`);
+        assert.equal(fault?.getAttribute('data-issue-code'), 'iterativeCircumstanceRangesOverlap');
+      }
+      const normalMin = $(`${ROW('normal')} [data-iterative-circumstance-min]`);
+      assert.ok(!normalMin.hasAttribute('aria-invalid'));
+      assert.equal(
+        normalMin.getAttribute('aria-describedby'),
+        'iterative-circumstance-odds-normal'
+      );
+      await press(`${ROW('good')} [data-sortable-disclosure]`);
+      assert.ok(
+        Boolean($(`${ROW('good')} .fabricate-sortable-list-body[hidden]`)),
+        'it can be shut'
+      );
+    });
   });
 
   describe('each Circumstances View Lab case reaches its selector over its lab state', () => {

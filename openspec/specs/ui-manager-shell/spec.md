@@ -90,7 +90,7 @@ Selected-system navigation:
   An action-editor route whose action is not in the library redirects to `Actions`.
   The group has no Validation entry, because the system's iterative issues are reported in the Systems › Validation tab.
   The Counters, Actions, Crafting Action editor and Sessions routes are full width and render no inspector.
-  The Sessions route's header reads "Sessions" with the lede "Where {system}'s characters get the sessions they spend on actions.", its breadcrumbs end Crafting, then Sessions, and it has no header buttons.
+  The Sessions route's header reads "Sessions" with the lede the `ui-system-studio` Sessions Screen requirement gives, "What changes between sessions in {system}: …", its breadcrumbs end Crafting, then Sessions, and it has no header buttons.
   The target is resolved from `buildCraftingNavItems` with the same arguments the rail renders from, so the rail and the router cannot disagree about what is available.
   The availability test is taken over the entry that OWNS the active route rather than over the route id, so `Recipes`, `recipe-edit` and `Settings` are never redirected and `recipe-item-edit` follows its `Books & Scrolls` parent.
   This reconciliation is what makes both a crafting-system scope change and a `visibilityMode` edit safe: neither may leave the GM rendering a mode-conditional entry the selected system no longer offers, with no rail entry to return to it.

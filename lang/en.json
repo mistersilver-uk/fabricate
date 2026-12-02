@@ -9606,7 +9606,10 @@
             "UseFollow": "{name} · next session",
             "SeedNormal": "Normal",
             "SeedGood": "Good",
-            "NewLabel": "New circumstance"
+            "NewLabel": "New circumstance",
+            "UseRoll": "Circumstance roll",
+            "UseFollowRoll": "{name} · roll for next session",
+            "Deleted": "{name} deleted."
           }
         },
         "Knowledge": {
