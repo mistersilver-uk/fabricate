@@ -5187,13 +5187,15 @@ export class CraftingEngine {
 
     let applied = false;
     for (const definition of runnable) {
-      // Each macro is isolated: a throw fails that essence only. `essence` and `essenceQuantity`
-      // let a shared macro find its own contribution.
+      // Each macro is isolated: a throw, or facts it cannot be handed, skip that essence only.
+      // `essence` and `essenceQuantity` let a shared macro find its own contribution.
+      const member = iterativeMember(macro?.iterative, definition.propertyMacroUuid);
+      if (!member) continue;
       const updates = await this._runOneEssencePropertyMacro(definition, {
         ...context,
         essence: definition,
         essenceQuantity: resolvedEssences[definition.id],
-        ...iterativeMember(macro?.iterative),
+        ...member,
       });
       if (!updates) continue;
       if (this._applyEssencePropertyUpdates(itemData, updates, definition)) applied = true;
@@ -6003,10 +6005,10 @@ export class CraftingEngine {
     return runResultPropertyMacro({
       macroUuid,
       isAllowed: (uuid) => resultMacroRuns(uuid, gate),
-      buildContext: () => ({
-        ...buildPropertyMacroContext(parts, essences()),
-        ...iterativeMember(macro?.iterative),
-      }),
+      buildContext: () => {
+        const member = iterativeMember(macro?.iterative, macroUuid);
+        return member && { ...buildPropertyMacroContext(parts, essences()), ...member };
+      },
       resolveMacro: (uuid) => fromUuid(uuid),
       execute: (uuid, context) => MacroExecutor.run(uuid, context),
       warn: (message) => console.warn(message),

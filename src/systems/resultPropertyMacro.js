@@ -1,13 +1,13 @@
 /**
- * A result's own property macro (`data-models` § Property Macro Contract): it runs only past S-1's
- * gate and only as a script Macro, and its returned paths are applied to the item data. Every
- * Foundry edge is injected.
+ * A result's own property macro (`data-models` § Property Macro Contract): it runs only past the
+ * run-record link gate (`resultMacroRuns`) and only as a script Macro, and its returned paths are
+ * applied to the item data. Every Foundry edge is injected.
  */
 
 /**
- * The macro's path map, or `null`. `isAllowed` is S-1's gate (`resultMacroRuns`), asked before the
- * uuid resolves; a non-script or unresolvable macro is logged and skipped, and only a body throw
- * calls `notifyError`.
+ * The macro's path map, or `null`. `isAllowed` is the run-record link gate (`resultMacroRuns`),
+ * asked before the uuid resolves; a non-script or unresolvable macro is logged and skipped, as is
+ * one whose `buildContext` answers `null`, and only a body throw calls `notifyError`.
  */
 export async function runResultPropertyMacro({
   macroUuid,
@@ -32,6 +32,7 @@ export async function runResultPropertyMacro({
     return null;
   }
   const context = buildContext();
+  if (!context) return null;
   try {
     const updates = await execute(macroUuid, context);
     if (updates == null) return null;

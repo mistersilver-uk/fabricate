@@ -42,6 +42,38 @@ describe('buildPropertyMacroContext', () => {
     assert.equal(context.checkResult, null);
     assert.equal(context.step, null);
   });
+
+  const parts = () => ({
+    recipe: { id: 'r', toJSON: () => ({ id: 'from-json' }) },
+    system: { id: 'sys' },
+    craftingActor: { id: 'actor' },
+    consumedItems: [],
+    toolItems: [],
+    checkResult: { success: true },
+    result: { id: 'res', toJSON: () => ({ id: 'res-json' }) },
+    step: { id: 'step-1' },
+  });
+  const essences = { resolvedEssences: { fire: 2 }, essenceSources: { fire: ['ore'] } };
+
+  it('maps every member from its own part', () => {
+    const given = parts();
+    const context = buildPropertyMacroContext(given, essences);
+    assert.deepEqual(context.recipe, { id: 'from-json' });
+    assert.deepEqual(context.result, { id: 'res-json' });
+    assert.equal(context.craftingSystem, given.system);
+    assert.equal(context.craftingActor, given.craftingActor);
+    assert.equal(context.resolvedEssences, essences.resolvedEssences);
+    assert.equal(context.essenceSources, essences.essenceSources);
+    assert.equal(context.checkResult, given.checkResult);
+    assert.equal(context.step, given.step);
+  });
+
+  it('falls back to the bare recipe and result when neither serialises', () => {
+    const given = { ...parts(), recipe: { id: 'r' }, result: { id: 'res' } };
+    const context = buildPropertyMacroContext(given, essences);
+    assert.equal(context.recipe, given.recipe);
+    assert.equal(context.result, given.result);
+  });
 });
 
 describe('iterativeMember', () => {
@@ -54,5 +86,12 @@ describe('iterativeMember', () => {
     member.iterative.counters.heat = 999;
     assert.equal(facts.counters.heat, 4, 'the copy never reaches the facts');
     assert.notEqual(iterativeMember(facts).iterative, iterativeMember(facts).iterative);
+  });
+
+  it('answers null with one warning naming the macro when the facts cannot be copied', (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
+    assert.equal(iterativeMember({ counters: {}, terminal: () => {} }, 'Macro.m'), null);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.match(warn.mock.calls[0].arguments[0], /Macro\.m, so it was skipped/);
   });
 });

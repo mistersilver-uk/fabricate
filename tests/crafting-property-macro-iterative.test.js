@@ -56,12 +56,20 @@ async function award(macro) {
     propertyMacroUuid: 'Macro.result',
   };
   const options = { precomputedEssences: { fire: 1, water: 2 }, macro };
-  await engine._createSingleResult(makeCapturingActor(), result, [], [], RECIPE, null, options);
-  return seen;
+  const created = await engine._createSingleResult(
+    makeCapturingActor(),
+    result,
+    [],
+    [],
+    RECIPE,
+    null,
+    options
+  );
+  return { seen, created };
 }
 
 test('every essence and result macro gets its own iterative copy, unchanged by an earlier one', async () => {
-  const seen = await award({ iterative: FACTS });
+  const { seen } = await award({ iterative: FACTS });
   assert.deepEqual(
     seen.map(({ name, essence }) => [name, essence]),
     [
@@ -76,11 +84,24 @@ test('every essence and result macro gets its own iterative copy, unchanged by a
 
 test('a non-iterative award hands no macro an iterative member', async () => {
   for (const macro of [undefined, null, { iterative: null }]) {
-    const seen = await award(macro);
+    const { seen } = await award(macro);
     assert.equal(seen.length, 3);
     assert.ok(
       seen.every(({ iterative }) => iterative === undefined),
       JSON.stringify(seen)
     );
   }
+});
+
+test('facts no macro can be handed skip each macro with a warning, and the award still lands', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const uncloneable = { ...FACTS, terminal: { kind: () => 'success' } };
+  const { seen, created } = await award({ iterative: uncloneable });
+  assert.ok(created, 'the item is still created');
+  assert.deepEqual(seen, [], 'no macro ran');
+  const skipped = warn.mock.calls.map((call) => call.arguments[0]).filter((m) => /skipped/.test(m));
+  assert.deepEqual(
+    skipped.map((message) => message.match(/macro (\S+),/)[1]),
+    ['Macro.fire', 'Macro.water', 'Macro.result']
+  );
 });

@@ -35,5 +35,20 @@ export function buildPropertyMacroContext(
   };
 }
 
-/** `{ iterative }` as a fresh copy, so no macro changes the run or another macro's view; else `{}`. */
-export const iterativeMember = (facts) => (facts ? { iterative: structuredClone(facts) } : {});
+/**
+ * `{ iterative }` as a fresh copy, so no macro changes the run or another macro's view; `{}` with no
+ * facts. Facts that cannot be copied are warned and answer `null`, so the caller skips only the
+ * macro `macroUuid` and the award goes on.
+ */
+export function iterativeMember(facts, macroUuid = null) {
+  if (!facts) return {};
+  try {
+    return { iterative: structuredClone(facts) };
+  } catch (error) {
+    console.warn(
+      `Fabricate | The iterative facts could not be copied for property macro ${macroUuid}, so it was skipped`,
+      error
+    );
+    return null;
+  }
+}

@@ -64,6 +64,9 @@ When `craft()` is called, the engine:
     Only a macro whose own body throws raises a "Property macro failed" error notification.
     On an iterative step's award every macro's context also carries `iterative`: `{ counters, terminal, check }`, the step's final counter values keyed by counter id, how the step ended (`terminal.kind` is `success` or `failure`) and the terminal attempt's logged check, or `null` when its action rolled none.
     Each macro gets its own copy, so changing it changes neither the run nor the next macro.
+    These facts come from the crafting actor's flags, which the actor's owner can edit, so treat them as player input.
+    Fabricate keeps at most 64 counters, each with a plain word id (letters, digits, `_` or `-`) and a finite number value, and reads an oversized `check` as `null`.
+    Look a counter up by an id your macro knows, such as `iterative.counters.heat`, and never put a counter id inside a path your macro returns: `foundry.utils.setProperty` does not block keys such as `toString`, so a crafted id could write onto a shared built-in.
     Its `checkResult` is the evaluated roll plus `resolutionMeta` for a checked end; after a Post-goal Rest, or for an unchecked end, it carries no roll, only `{ resolutionMeta }`; and a reward choice picked later reads `null`.
     Read `iterative.check` and `iterative.terminal.kind` rather than `checkResult`, whose `resolutionMeta.disposition` reads `success` for a failure group too.
     An iterative award runs on the active GM's client, so `game.user` is that GM, a body throw notifies the GM, and `context.craftingActor` is the crafter.

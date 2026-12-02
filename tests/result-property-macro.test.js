@@ -105,6 +105,57 @@ describe('runResultPropertyMacro', () => {
     assert.deepEqual(outcome.notified, ['Property macro failed: boom']);
     assert.equal(error.mock.callCount(), 1);
   });
+
+  it('resolves the uuid exactly once on the happy path', async () => {
+    assert.deepEqual((await run()).resolved, ['Macro.m']);
+  });
+
+  for (const [label, resolveMacro] of [
+    ['a miss', async () => null],
+    ['a chat macro', async () => ({ type: 'chat', command: 'Hi' })],
+    ['a script with no command', async () => ({ type: 'script' })],
+  ]) {
+    it(`builds no context for ${label}`, async () => {
+      assert.equal((await run({ resolveMacro })).built, 0);
+    });
+  }
+
+  it('is silent for a null or undefined return', async () => {
+    for (const value of [null, undefined]) {
+      const outcome = await run({ execute: async () => value });
+      assert.equal(outcome.answer, null);
+      assert.deepEqual(outcome.warned, []);
+      assert.deepEqual(outcome.notified, []);
+    }
+  });
+
+  it('names the uuid when a thrown error carries no message', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const outcome = await run({
+      execute: async () => {
+        const blank = new Error('blank');
+        blank.message = '';
+        throw blank;
+      },
+    });
+    assert.deepEqual(outcome.notified, ['Property macro failed: Macro.m']);
+  });
+
+  it('skips without executing when the context answers null (facts it cannot hand over)', async () => {
+    const outcome = await run({ buildContext: () => null });
+    assert.equal(outcome.answer, null);
+    assert.deepEqual(outcome.executed, []);
+    assert.deepEqual(outcome.notified, []);
+  });
+
+  it('does not report a context build failure as a macro failure', async () => {
+    const failing = run({
+      buildContext: () => {
+        throw new Error('context');
+      },
+    });
+    await assert.rejects(failing, /context/);
+  });
 });
 
 describe('applyResultMacro', () => {
@@ -119,5 +170,16 @@ describe('applyResultMacro', () => {
     for (const none of [null, {}, undefined]) {
       assert.equal(applyResultMacro(itemData, none, { setProperty }), false);
     }
+  });
+
+  it('applies nothing for a non-object answer', () => {
+    const writes = [];
+    const record = (target, path) => {
+      writes.push(path);
+    };
+    for (const none of ['ab', 7, true]) {
+      assert.equal(applyResultMacro({}, none, { setProperty: record }), false);
+    }
+    assert.deepEqual(writes, []);
   });
 });
