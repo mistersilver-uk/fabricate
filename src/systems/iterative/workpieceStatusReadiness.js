@@ -6,7 +6,7 @@
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
-import { iterativeEntryFault } from '../normalize/iterativeLibrary.js';
+import { iterativeEntryFault, presentNonArray } from '../normalize/iterativeLibrary.js';
 import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 
 import { carriedAdjustmentIds } from './adjustmentReadiness.js';
@@ -32,7 +32,6 @@ const EVERY_SESSION_START_BLOCKERS = new Set([
   'iterativeUnknownRecipeValue',
 ]);
 
-const presentNonArray = (value) => value != null && !Array.isArray(value);
 const nameKey = (label) => trimString(label).toLowerCase();
 
 /** An action's codes for a status effect naming a status the library lacks. */

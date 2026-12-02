@@ -76,7 +76,8 @@ export function normalizeEffectWhen(raw) {
   };
 }
 
-const presentNonArray = (value) => value != null && !Array.isArray(value);
+/** Whether `value` is present and not a list, which no normalizer may coerce. */
+export const presentNonArray = (value) => value != null && !Array.isArray(value);
 const holdsNonId = (value) => Array.isArray(value) && value.some((id) => trimString(id) === '');
 
 /**

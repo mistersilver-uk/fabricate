@@ -68,8 +68,8 @@ export const readsUnknownValue = (analysis, recipeValueIds = new Set()) =>
 
 /** A status effect's amount is a Status Duration, and a blank one lasts until removed. */
 const isStatusEffect = (entry) => entry.target.kind === 'status';
-const analyzedEffect = (entry) => !isStatusEffect(entry) || entry.amount !== '';
-const effectAnalysis = (entry) =>
+export const analyzedEffect = (entry) => !isStatusEffect(entry) || entry.amount !== '';
+export const effectAnalysis = (entry) =>
   analyzeIterativeExpression(entry.amount, isStatusEffect(entry) ? 'duration' : 'effect');
 
 /** An action's cost and effect amounts that parse as entries, each with the profile it is judged under. */

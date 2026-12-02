@@ -9,6 +9,10 @@
 import { namesCheckFact } from '../../../../../systems/iterative/attemptLibrary.js';
 import { counterRuleFault, entryFaults } from '../../../../../systems/iterative/counterRule.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
+import {
+  analyzedEffect,
+  effectAnalysis,
+} from '../../../../../systems/iterative/expressionReadiness.js';
 import { unknownMaterialOption } from '../../../../../systems/iterative/iterativeReadiness.js';
 import {
   ACTION_CHECKS,
@@ -84,8 +88,8 @@ export function costFaults(cost, entryFault, context) {
  */
 export function effectFaults(effect, action, entryFault, context) {
   const parses = iterativeEntryFault('effect', effect) === null;
-  const analysis = parses ? analyzeIterativeExpression(effect.amount, 'effect') : null;
-  const readsCheck = parses && (namesCheckFact(effect.when) || analysis.roots.check);
+  const analysis = parses && analyzedEffect(effect) ? effectAnalysis(effect) : null;
+  const readsCheck = parses && (namesCheckFact(effect.when) || analysis?.roots.check);
   return [
     ...entryMark(entryFault),
     ...unknownCounter(effect?.target?.counterId, context.counterIds),
