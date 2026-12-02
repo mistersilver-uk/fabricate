@@ -254,8 +254,51 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 
 ## Sessions
 
-Open **Crafting** > **Sessions** to set what changes between sessions and the statuses that actions share.
-The Every session and Statuses cards save as you edit, so they have no Save button.
+Each action a character completes uses one session, on any workpiece in the system.
+A free action does not.
+Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions and the statuses that actions share.
+The **Session supply**, **Every session** and **Statuses** cards save each change as you make it, so the screen has no header buttons.
+
+- **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
+  With **No limit**, characters can complete as many sessions as they like.
+  With **Game time**, sessions come only from the world clock.
+  With **GM grants**, characters only get sessions when you grant them.
+  With **Both**, characters gain them from game time and you can grant more.
+- **New characters start with** sets how many sessions a character begins with.
+  It is off under **No limit**.
+- **1 session every** sets the game time between sessions, in **Hours** or **Days**, and **Bank** sets the most unspent sessions a character can bank, or **No limit**.
+  Both are off unless the source uses game time.
+  Winding the clock back never takes sessions away.
+- A summary line under the card restates the choice in words.
+
+A system whose session settings cannot be read shows only a notice that says so.
+The settings are kept as they were saved, so no character can spend a session.
+**Reset to defaults** is the way out.
+
+### Character sessions
+
+The **Character sessions** table lists each player character with the sessions it can spend at the current world time.
+Search by character or player, and page the table at 6, 12 or 24 rows.
+A caption states how many rows show.
+A world with no player characters shows "No player characters in this world." in place of a search.
+
+- Each row has a stepper for one more or one fewer session, and an **Undo** that returns the row to its saved count.
+- **+1 to these** adds one session to every row shown, so a search narrows who gets it.
+- A changed row is marked, and its text says it changed.
+- The table has its own **Discard** and **Save**, because the counts live on the characters and not in the system.
+  **Save** writes only the changes, as additions, so a session spent or gained meanwhile is never overwritten.
+  It reads "Saving…" while it is out.
+- A save that got no answer is tried once more.
+  When some rows fail, those stay unsaved under a warning that names the characters.
+  **Retry** sends only the failed rows, and the rows are held until it settles.
+- Rows are editable only under **GM grants** or **Both**.
+  Under **No limit** they stay readable, searchable and paged, but the steppers, **+1 to these**, **Undo** and **Save** are off.
+  Under **Game time** the screen notes that sessions come only from game time.
+- Counts follow the world clock, so a row updates as time passes.
+
+Switching to a source without grants discards unsaved rows.
+Leaving the screen with unsaved rows, including a switch to another system, asks whether to save or discard them first.
+See [Journal]({% link player-app/journal.md %}#sessions-to-spend) for how players see the pool.
 
 ### Every Session
 
@@ -459,6 +502,22 @@ It also warns when the failure result set is set to be produced on success.
 When the last step succeeds the workpiece is finished and the run completes.
 When any step fails the whole run fails, the inputs already taken stay spent, and only a result set with a failure line is produced.
 
+### Resting After the Goal
+
+A step can make its result wait after the step succeeds.
+Each step card in the recipe editor opens with **Rests after the goal is met**, which has duration steppers for years, months, days, hours and minutes.
+The steppers read "No rest" at zero, and a rest set to zero is not kept.
+Once the step succeeds, its result waits that long in game time.
+Sessions cannot speed it up, and the step's Tools are used at the goal as usual.
+The world clock settles the rest, and the GM's client hands the result over once it is due.
+A rest counts a day as 24 hours.
+
+**Called** and **What happens** are disabled while the rest is zero.
+**Called** is the rest's name, such as "Tempering", and players see it exactly as you write it.
+**What happens** is an optional description shown to players.
+A rest with no name warns that players see only "Resting".
+See [Journal]({% link player-app/journal.md %}#resting) for how players see it.
+
 ---
 
 ## Checking a Recipe
@@ -559,6 +618,8 @@ After a failure, the Preview says which step failed and tells you to **Restart**
 **Produced so far**, or **Produced** for a single step, lists what each ended step produces.
 A choice between rewards, a rolled amount, a currency amount and a taught recipe read as you wrote them.
 The dry run does not resolve any of them.
+After a success on a step that rests, the Preview adds a line such as "Then it rests 1 day (Tempering) before the result is ready."
+The dry run never waits for the rest.
 
 ---
 
