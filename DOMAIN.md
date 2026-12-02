@@ -765,6 +765,18 @@ A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player 
 
 [Notes](docs/domain/terms.md#crafting-action)
 
+#### Landing Outcome
+
+The success Outcome Tier a rolling Crafting Action lands on while the iterative check is off, `iterative.check.landingOutcomeId`, else the least demanding success tier.
+
+[Notes](docs/domain/terms.md#landing-outcome)
+
+#### Action Difficulty
+
+What a rolling Crafting Action's check is measured against: the recipe's override, the action's tier or custom value, the recipe's Check tier, else the check's default.
+
+[Notes](docs/domain/terms.md#action-difficulty)
+
 #### Action Material
 
 One entry of a Crafting Action's `materials`: Items or currency each Iterative Attempt of the action uses up through any one of its options.
