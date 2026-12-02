@@ -36,7 +36,7 @@ const keepValue = (value) => value;
  * rolls; a slot-less entry is persisted first, whenever it is dirty, before the active slot draft.
  */
 const CHECK_SLOTS = Object.freeze([
-  // The iterative check's switch and Landing Outcome, in the library (issue 3087).
+  // The iterative check's switch and Landing Outcome, in the library.
   {
     key: 'iterativeCheck',
     activity: 'crafting',

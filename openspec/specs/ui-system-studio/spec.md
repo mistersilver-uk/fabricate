@@ -364,7 +364,7 @@ Under a roll-under check the Formula card notes `The total must stay {cmp} the t
 Its inset reads the formula, the comparison, the target chip (`Target {dc}` for a fixed target, the authored expression for a character value) and the modifier chips, never joining the chips with `+`, and `avg —` stays visible for a transformed formula under every direction, source and kind.
 Its rule sentence reads `The dice are compared raw. Every modifier that applies raises the target instead of being added to the roll.`, naming the previewed tier's adjustment first when one applies.
 
-Every summed check that grades against a target offers the target source as a `RadioCardGroup`, `What the roll is measured against`: `Fixed difficulty` (`The same number for every character, set here and per recipe tier.`) or `Character value` (`Read from the crafting character. Difficulty adjusts it rather than replacing it.`).
+Every summed check that grades against a target offers the target source as a `RadioCardGroup`, `What the roll is measured against`: `Fixed difficulty` (`The same number for every character, set here and per recipe tier.`, which reads `per action tier` on the iterative screen) or `Character value` (`Read from the crafting character. Difficulty adjusts it rather than replacing it.`).
 The Difficulty card's lead names the direction: fixed roll-under "The number the roll must stay {cmp}, and where that number comes from.", character value "The character value the roll must reach, and how difficulty adjusts it." or "…must stay {cmp}, and how difficulty adjusts it."
 A character value is a `RollDataExpressionInput` that shows and writes the stored text unchanged, whose help shows `@skills.craft.value - 2`, never Foundry's V14-only `@{path}` form.
 With a Preview-as actor chosen it passes the field a resolver over that actor's roll data, and the field draws the reading: `= {value}` where the expression reduces to a number, and `Unresolved` where it does not.
@@ -541,7 +541,7 @@ An `iterative` system's Checks › Crafting is the routed check's screen with th
 - The roll section's callout reads Check · Optional, Outcomes · {n} tiers and Difficulty · Per action, and says that actions that roll the check roll it once per session and that the outcome decides which of their effects apply.
 - The record noun is "action", so the difficulty copy reads per action.
 - The tiers card is "Action difficulty tiers": an action picks one, and its value replaces the base; a recipe can override the pick for any of its actions.
-  Each tier says which library actions, how many recipe overrides and how many recipe Check tiers use it, or "Not used yet" only when nothing names it.
+  Each tier says which library actions, how many recipes override it and how many recipe Check tiers use it, or "Not used yet" only when nothing names it.
 - The sections are The roll, Outcomes, Triggers and Modifiers; On failure is not drawn, because its policies are inert for an iterative check.
 - The rail's switch is the library's `iterative.check.enabled`, never `craftingCheck.enabled`, and it is staged and saved with Save checks like every Active switch.
   Beneath it, "When off, every session lands on" picks a success outcome tier as the Landing Outcome, staged the same way, and is disabled while the check is on.

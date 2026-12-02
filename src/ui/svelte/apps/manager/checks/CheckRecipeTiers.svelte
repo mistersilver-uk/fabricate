@@ -35,7 +35,7 @@
     // two true sentences; one sentence would be wrong on one of the two screens.
     anchorsBands = false,
     evaluation = null,
-    // An iterative check's own copy (issue 3087): the card's title, lead and empty text, and
+    // An iterative check's own copy: the card's title, lead and empty text, and
     // `usage(tier)`, the sentence naming what uses each tier.
     title = '',
     lead = '',

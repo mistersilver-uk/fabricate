@@ -3,6 +3,7 @@
  * copy the iterative tiers card and Difficulty card draw over the routed check's tiers. "Not used
  * yet" therefore holds only when nothing names the tier, so it is true before a delete.
  */
+import { activeCheckEvaluation } from '../../../../../../systems/checkTarget.js';
 import { difficultyField } from '../../../../../../systems/iterative/actionDifficulty.js';
 import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
 import { formatList } from '../../../../util/foundryBridge.js';
@@ -26,8 +27,8 @@ export function difficultyTierUsage(tierId, { actions = [], recipes = [] } = {})
 const counted = (count, [oneKey, one], [otherKey, other]) =>
   count === 1 ? localizeOr(oneKey, one, { count }) : localizeOr(otherKey, other, { count });
 const OVERRIDES = [
-  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOne', '{count} recipe override'],
-  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOther', '{count} recipe overrides'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOne', '{count} recipe overrides it'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOther', '{count} recipes override it'],
 ];
 const CHECK_TIERS = [
   ['FABRICATE.Admin.Manager.Checks.Iterative.UsageCheckTierOne', '{count} recipe Check tier'],
@@ -35,7 +36,7 @@ const CHECK_TIERS = [
 ];
 
 /**
- * "Used by {actions}, {n} recipe overrides and {m} recipe Check tiers", or "Not used yet"; the
+ * "Used by {actions}, {n} recipes override it and {m} recipe Check tiers", or "Not used yet"; the
  * list is joined by the language's own list rule.
  */
 export function tierUsageText({ actions = [], overrides = 0, checkTiers = 0 }) {
@@ -52,6 +53,10 @@ export function tierUsageText({ actions = [], overrides = 0, checkTiers = 0 }) {
 }
 
 const LEADS = Object.freeze({
+  target: [
+    'FABRICATE.Admin.Manager.Checks.Iterative.TiersLeadTarget',
+    'An action picks one of these, and its target replaces the base above. A recipe can override the pick for any of its actions.',
+  ],
   dc: [
     'FABRICATE.Admin.Manager.Checks.Iterative.TiersLead',
     'An action picks one of these, and its DC replaces the base above. A recipe can override the pick for any of its actions.',
@@ -71,7 +76,10 @@ const LEADS = Object.freeze({
  * over the staged `routed` check; `recipes()` is read per row, so the usage is current when it draws.
  */
 export function difficultyTierCopy({ routed, actions = [], recipes = () => [] }) {
-  const [leadKey, leadFallback] = LEADS[difficultyField(routed)];
+  const field = difficultyField(routed);
+  const lead =
+    field === 'dc' && activeCheckEvaluation(routed).direction === 'under' ? 'target' : field;
+  const [leadKey, leadFallback] = LEADS[lead];
   return {
     tiers: {
       title: localizeOr(

@@ -3,7 +3,7 @@
   The one off state every activity's check collapses to (`openspec/specs/ui-system-studio/spec.md`
   → "GM Checks Studio"): the check is optional and the GM turned it off, so the way back on is IN
   the panel. `blocker` is a `Notice` drawn above the empty state, never inside it, for an off check
-  that cannot resolve; the rest props land on the page root for a caller's hooks.
+  that cannot resolve, whose other keys are the Notice's hooks; the rest props land on the page root for a caller's hooks.
 -->
 <script>
   import Button from '../../../components/Button.svelte';
@@ -23,13 +23,8 @@
 
 <div class="manager-checks-page" data-checks-off="" data-checks-panel={activity} {...rest}>
   {#if blocker}
-    <Notice
-      tone="danger"
-      blocking
-      title={blocker.title}
-      detail={blocker.detail}
-      data-iterative-check-landing-unknown=""
-    />
+    {@const { title: blockerTitle, detail, ...hooks } = blocker}
+    <Notice tone="danger" blocking title={blockerTitle} {detail} {...hooks} />
   {/if}
   <EmptyState icon="fas fa-dice-d20" data-checks-off-empty {title} {hint}>
     <Button role="primary" data-checks-turn-on onclick={onTurnOn}>

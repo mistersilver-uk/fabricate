@@ -87,7 +87,7 @@
     trackMax = null,
     // The preview's `{ placement, odds }` a counting Formula card composes from (issue 2006).
     countPreview = null,
-    // An iterative check's copy (issue 3087): `{ tiers, difficultyLead, formulaLead }`.
+    // An iterative check's copy: `{ tiers, difficultyLead, formulaLead }`.
     tierCopy = null,
     onSelectPreviewRecord = () => {},
     onChange = () => {},
@@ -430,6 +430,7 @@
         thresholdMode={value?.thresholdMode || 'meet'}
         dcMode={value?.dcMode || 'static'}
         {recordNoun}
+        tierOwner={tierCopy ? recordNoun : 'recipe'}
         {evaluation}
         character={previewCharacter}
         countTiers={type === 'fixed' ? null : showTiers ? recipeTiers : []}
