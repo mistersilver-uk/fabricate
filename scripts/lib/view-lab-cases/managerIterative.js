@@ -82,6 +82,7 @@ function statusEffectCases() {
       steps: [
         openEffect('kindle'),
         { selector: `${KINDLE} [data-iterative-effect-status-op="remove"]`, scroll: true },
+        { selector: `${KINDLE} [data-iterative-effect-status-op="remove"]` },
       ],
       expectSelector: `${KINDLE} [data-iterative-effect-status-op="remove"].is-active`,
     }),
