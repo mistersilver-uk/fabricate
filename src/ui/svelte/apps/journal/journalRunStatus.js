@@ -141,7 +141,7 @@ const STEP_DONE_ATTENTION = Object.freeze({
   icon: 'fa-check',
   labelKey: 'FABRICATE.App.Journal.Status.stepDone',
 });
-// A step whose goal is met and whose Post-goal Rest is pending (issue 3081). Its `data.label` is the
+// A step whose goal is met and whose Post-goal Rest is pending. Its `data.label` is the
 // rest's own name as authored, which both keys interpolate: "{label}", then "{label} is over" once
 // world time reaches it.
 const RESTING_ATTENTION = Object.freeze({
@@ -154,7 +154,7 @@ const REST_OVER_ATTENTION = Object.freeze({
   ...RESTING_ATTENTION,
   labelKey: 'FABRICATE.App.Journal.Status.restOver',
 });
-// A worked step whose limited supply holds no session to spend (issue 3081).
+// A worked step whose limited supply holds no session to spend.
 const NO_SESSIONS_ATTENTION = Object.freeze({
   kind: 'noSessions',
   tone: 'warning',
