@@ -255,7 +255,10 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       await open();
       await press('[data-iterative-every-session-remove="cool"]');
       assert.deepEqual(rowIds('data-iterative-every-session'), ['draw']);
-      assert.match($('[data-iterative-every-session-status]').textContent, /Decrement Heat by 1 deleted\./);
+      assert.match(
+        $('[data-iterative-every-session-status]').textContent,
+        /Decrement Heat by 1 deleted\./
+      );
       assert.equal($('[data-iterative-every-session-status]').getAttribute('aria-live'), 'polite');
       assert.ok(
         document.activeElement === $(`${EFFECT('draw')} [data-sortable-remove]`),
