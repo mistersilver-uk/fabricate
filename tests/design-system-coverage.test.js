@@ -893,7 +893,6 @@ const UNDOCUMENTED_ROWS = [
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
   // Issue 2431: the range bar's single-caller marker; `<RangeBar>` specifies its parent.
   'src/ui/svelte/components/RangeBarMarker.svelte',
-  'src/ui/svelte/components/TintPickerButton.svelte',
   'src/ui/svelte/components/ToggleCard.svelte',
 ];
 

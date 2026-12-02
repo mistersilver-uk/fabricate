@@ -682,9 +682,9 @@ test('a `notAPrimitive` composition is refused', () => {
 
 test('a `notAPrimitive` component is refused', () => {
   const instance =
-    "  import Part from '../../../../src/ui/svelte/components/TintPickerButton.svelte';";
+    "  import Part from '../../../../src/ui/svelte/components/RangeBarMarker.svelte';";
   assert.deepEqual(problemsOf({ instance }), [
-    'imports src/ui/svelte/components/TintPickerButton.svelte, outside svelte, the shipped primitives and the named helpers',
+    'imports src/ui/svelte/components/RangeBarMarker.svelte, outside svelte, the shipped primitives and the named helpers',
   ]);
 });
 

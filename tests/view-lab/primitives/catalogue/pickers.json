@@ -458,6 +458,20 @@
   },
   {
     "spec": "<TintPicker> <Menu>",
+    "cap": "popover trigger — the swatch that opens it",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/TintPickerButton.svelte",
+    "note": "Closed, as each circumstance's colour stands on the Sessions screen: the swatch in its tint, named for the circumstance.",
+    "undrawn": {
+      "Colour for Good": "the trigger's accessible name; the drawing draws the swatch alone"
+    },
+    "props": {
+      "colorToken": "sage",
+      "ariaLabel": "Colour for Good"
+    }
+  },
+  {
+    "spec": "<TintPicker> <Menu>",
     "cap": "inline — a 28px strip in the editor’s column",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/TintPicker.svelte",

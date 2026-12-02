@@ -3703,6 +3703,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           The live popover differs from this drawing in three details: the live key hints are muted, but the live count is the shipped <code>--fab-text-subtle</code> (recorded debt); the count sits at the header&rsquo;s end above the query field rather than beside it; and the query field is 30px at radius 7 rather than 34px at radius 9.
           The shipped unit above draws the live geometry.</span>
         </div>
+      <div class="unit">
+        <span class="cap">popover trigger &mdash; the swatch that opens it</span>
+        <div style="box-sizing:border-box;display:inline-flex;width:30px;height:30px;padding:var(--fab-space-2xs);border-radius:7px"><div style="width:100%;height:100%;border-radius:6px;background:var(--fab-tag-sage)"></div></div>
+        <span class="k-hint"><code>TintPickerButton</code>: a 30px square trigger at radius 7 holding the chosen tint&rsquo;s radius-6 swatch, which opens the popover above as <code>TintPicker</code>&rsquo;s <code>trigger</code> snippet, so the panel owns position, dismissal and focus return.
+          It is named by <code>ariaLabel</code> alone, and <code>unset</code> paints <code>--fab-border-strong</code> and marks no preset.
+          Its two callers are the New-biome swatch and each circumstance&rsquo;s colour on the Sessions screen.</span>
+        </div>
       <div class="unit" style="width:180px">
         <span class="cap">anchored menu &mdash; opened from the keyboard, the first item focused</span>
         <div style="min-width:176px;box-sizing:border-box;border-radius:11px;background:var(--fab-bg-0);border:1px solid var(--fab-border-strong);box-shadow:var(--fab-shadow-lg);padding:4px;display:grid;gap:2px">
@@ -3761,8 +3768,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>TintPicker API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from the <code>$props()</code> of <code>TintPicker.svelte</code> at six importing files: two open it as a popover, the biome edit palette by an anchor and the New-biome swatch through <code>TintPickerButton.svelte</code>&rsquo;s trigger snippet, and four essence surfaces render it inline.
-            <code>TintPicker.svelte</code> is this specimen; <code>TintPickerButton.svelte</code> is its single-caller trigger.</li>
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from the <code>$props()</code> of <code>TintPicker.svelte</code> at six importing files: two open it as a popover, the biome edit palette by an anchor and <code>TintPickerButton.svelte</code> through its trigger snippet, and four essence surfaces render it inline.
+            <code>TintPicker.svelte</code> is this specimen; <code>TintPickerButton.svelte</code> is its popover-trigger unit, drawn by the New-biome swatch and each circumstance&rsquo;s colour.</li>
           <li><b>colorToken</b> string, default <code>'sage'</code> &mdash; the chosen preset, folded onto a member of the shared palette before it is compared, so an unknown key marks the fallback rather than nothing.</li>
           <li><b>customColor</b> string, default <code>''</code> &mdash; the free hex beside the presets.
             Only a six-digit <code>#RRGGBB</code> value is honoured, upper-cased, because an unvalidated string cannot be guaranteed legible across all seven themes.</li>
@@ -3810,7 +3817,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <b>Shipped, with listed differences:</b> the live count is drawn in <code>--fab-text-subtle</code> where the target specimen draws <code>--fab-text-muted</code>, recorded debt, and the live panel places the count above the query field and draws a 30px field at radius 7, where the target specimen draws the count beside a 34px field at radius 9.<span class="cite"><b>TintSwatches.svelte</b> <code>.fabricate-tint-swatch:focus-visible</code> (the inset cursor) &middot; <b>TintSwatches.svelte</b> <code>.fabricate-tint-swatch:hover::after</code> (the outset ring) &middot; <b>fabricate.css</b> <code>.manager-travel-option[data-active-option='true']</code> (the picker&rsquo;s cursor)
         &middot; <b>TintPicker.svelte</b></span></div>
     <div class="delta"><b>One control the set needs.</b> <code>&lt;Menu&gt;</code> is what <code>&lt;PickerRow&gt;</code>’s <code>allowAny</code> opens — eight callers across three studios.
-      <code>&lt;TintPicker&gt;</code> ships <code>allowCustom</code> <b>false by default</b>; the two gathering-biome pickers opt in, and the four inline essence surfaces pass <code>false</code> explicitly.<span class="cite"><b>TintPicker.svelte</b>, the specimen · <b>TintPickerButton.svelte</b>, its single-caller trigger · <b>managerColorTokens.js</b> <code>MANAGER_COLOR_TOKENS</code></span></div>
+      <code>&lt;TintPicker&gt;</code> ships <code>allowCustom</code> <b>false by default</b>; the two gathering-biome pickers opt in, and the four inline essence surfaces pass <code>false</code> explicitly.<span class="cite"><b>TintPicker.svelte</b>, the specimen · <b>TintPickerButton.svelte</b>, its popover trigger · <b>managerColorTokens.js</b> <code>MANAGER_COLOR_TOKENS</code></span></div>
     <div class="delta ok"><code>ActionMenu</code>, the <code>&lt;Menu&gt;</code> primitive, is published through <code>game.fabricate.api.ui</code>.</div>
   </div>
   <div class="spec" data-status="shipped" data-status-TintSwatches="shipped">

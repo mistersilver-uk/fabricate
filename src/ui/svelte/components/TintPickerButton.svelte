@@ -1,5 +1,5 @@
 <!--
-  The single-caller swatch trigger that opens the shared tint palette, `TintPicker.svelte`, as its
+  The swatch trigger that opens the shared tint palette, `TintPicker.svelte`, as its
   popover. The swatch is `TintPicker`'s `trigger` snippet, so `SearchablePopover` owns the panel's
   position, dismissal and focus return, and the button only spreads its attributes and names itself.
 -->

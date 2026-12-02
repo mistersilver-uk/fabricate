@@ -687,7 +687,18 @@
       "scope": "shared",
       "why": [
         "The tint swatch panel, which is the `<TintPicker>` specimen, rendered by 6 importing files: two open it as a popover and four essence surfaces render it inline.",
-        "Its sibling `TintPickerButton.svelte` is the panel's single-caller trigger."
+        "Its sibling `TintPickerButton.svelte` is the panel's popover trigger, the entry's popover-trigger unit."
+      ]
+    },
+    {
+      "path": "src/ui/svelte/components/TintPickerButton.svelte",
+      "library": "<TintPicker>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "manager-only",
+      "why": [
+        "The swatch trigger that opens the `<TintPicker>` panel as its popover, its unit in that entry: a square swatch in the chosen tint, or a neutral one while `unset`, named by `ariaLabel`.",
+        "Two manager callers draw it, the New-biome swatch in `src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte` and each circumstance's colour in `src/ui/svelte/apps/manager/iterative/CircumstanceRowLine.svelte`, so it is manager-only."
       ]
     },
     {
@@ -1224,16 +1235,6 @@
       "why": [
         "Library section 12's routing line: a routed result set's effective sources as positive row chips, stored assignments that do not route struck and removable, and \"Nothing — unreachable\" when nothing reaches the set.",
         "ONE caller, `RecipeResultGroupCard.svelte`, so it is below the two-caller bar."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/TintPickerButton.svelte",
-      "library": null,
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte"],
-      "why": [
-        "The tint panel's trigger.",
-        "ONE caller, `src/ui/svelte/apps/manager/EnvironmentsBrowserView.svelte`; the `<TintPicker>` specimen is its sibling `TintPicker.svelte`, the panel, which clears the bar and is a member of the set."
       ]
     },
     {
