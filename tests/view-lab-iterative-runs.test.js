@@ -94,6 +94,9 @@ const MATRIX_STATES = Object.freeze([
   'statuses',
   'statuses-none',
   'statuses-then',
+  // Issue 3087: a workpiece whose crafting check is off, before and after a landed session.
+  'check-off',
+  'check-off-landed',
 ]);
 
 const USER = 'user-lab-player';
