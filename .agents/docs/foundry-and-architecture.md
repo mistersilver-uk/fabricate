@@ -726,6 +726,8 @@ Reserve combined "tasks and events" / "task or event" wording for surfaces that 
 Use accurate domain terms when adding new strings.
 - Test files under `tests/components/` pin code shapes with `inspectorSource.includes(...)` / `listSource.includes(...)` string assertions.
 When renaming variables, refactoring markup, or removing i18n keys, grep these assertions and update them in lockstep — they fail at test time, not compile time.
+- The Circumstance check bonus rides the prepared check's `toolContributions` as a `circumstance` entry under the fixed ASCII label `CIRCUMSTANCE_TERM_LABEL` (`src/systems/toolCheckBonus.js`), so it lands wherever a Tool bonus does: a formula term under sum/over, the target under sum/under, and the pool or threshold of a count check.
+`circumstanceCheckContributions` (`src/systems/iterative/circumstanceCheckBonus.js`) builds the entry, `withCircumstanceContribution` copies it onto the evaluated result, and `appliedCircumstanceBonus` reads back the bonus that result applied.
 
 ### Extracted normalizer clusters under `src/systems/`
 

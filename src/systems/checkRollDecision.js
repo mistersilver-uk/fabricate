@@ -17,7 +17,13 @@ import { CHECK_MODIFIER_TERM_LABEL } from './toolCheckBonus.js';
 
 /** The deferred `playerPicks` slot the prompt shows as a trailing term, where the resolved term lands. */
 const DEFERRED_MODIFIER_SLOT = `(modifier)[${CHECK_MODIFIER_TERM_LABEL}]`;
-const BENEFIT_SOURCES = Object.freeze(['tool', 'library', 'situational', 'advantage']);
+const BENEFIT_SOURCES = Object.freeze([
+  'tool',
+  'circumstance',
+  'library',
+  'situational',
+  'advantage',
+]);
 
 function requestedModifierIds(modifierChoice, choice) {
   if (Array.isArray(choice?.chosenModifierIds)) return choice.chosenModifierIds;
@@ -65,22 +71,31 @@ export function defersModifierChoice(options) {
   );
 }
 
+/** The finite values of the `contributions` that `matches`, added up. */
+const settledBonus = (contributions, matches) =>
+  contributions.reduce(
+    (sum, entry) => sum + (matches(entry) && Number.isFinite(entry?.value) ? entry.value : 0),
+    0
+  );
+
+const isCircumstance = (entry) => entry?.source === 'circumstance';
+
 /**
  * A summed roll-under prompt's character-value target basis and the Tool bonus already rolled
- * into its target, which the prompt adds to the target it names; nothing for any other check.
+ * into its target, which the prompt adds to the target it names, with any circumstance bonus as
+ * its own `circumstanceBonus`; nothing for any other check.
  */
 export function underTargetPromptFields(
   evaluation,
   { targetBasis = null, toolContributions } = {}
 ) {
   if (evaluation?.product !== 'sum' || evaluation.direction !== 'under') return {};
-  const tools = Array.isArray(toolContributions) ? toolContributions : [];
+  const held = Array.isArray(toolContributions) ? toolContributions : [];
+  const circumstanceBonus = settledBonus(held, isCircumstance);
   return {
     targetBasis,
-    toolBonus: tools.reduce(
-      (sum, tool) => sum + (Number.isFinite(tool?.value) ? tool.value : 0),
-      0
-    ),
+    toolBonus: settledBonus(held, (entry) => !isCircumstance(entry)),
+    ...(circumstanceBonus !== 0 && { circumstanceBonus }),
   };
 }
 

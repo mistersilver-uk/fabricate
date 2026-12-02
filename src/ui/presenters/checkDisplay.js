@@ -10,7 +10,7 @@ import { numberOrNull } from '../../utils/scalars.js';
 import { tileModel } from './countDiceTiles.js';
 
 const TERM_KINDS = Object.freeze(['anchor', 'adjustment', 'multiplier', 'benefit']);
-const TERM_SOURCES = Object.freeze(['tool', 'library', 'situational', 'advantage']);
+const TERM_SOURCES = Object.freeze(['tool', 'circumstance', 'library', 'situational', 'advantage']);
 const ROLL_MODES = Object.freeze(['publicroll', 'gmroll', 'blindroll', 'selfroll']);
 
 const oneOf = (allowed, value) => (allowed.includes(value) ? value : null);

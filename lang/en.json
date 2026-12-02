@@ -2509,6 +2509,7 @@
         "Difficulty": "difficulty {value}",
         "TierAdjustment": "{label} {value}",
         "Tools": "tools {value}",
+        "Circumstance": "Circumstance",
         "Modifiers": "modifiers {value}",
         "Situational": "situational {value}",
         "PreRoll": "{label} {formula} rolled {total}, raising the target",

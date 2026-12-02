@@ -41,6 +41,10 @@ const ROOTS = Object.freeze({
     ['molten', 2],
     ['cool', 0],
   ]),
+  circumstance: new Map([
+    ['good', 1],
+    ['poor', 0],
+  ]),
   sessionCount: 4,
   checkValue: 15,
 });
@@ -104,6 +108,7 @@ describe('the five profiles', () => {
     ['@target.heat', ALLOWED],
     ['@recipe.temper', ALLOWED],
     ['@status.molten', { ...ALLOWED, start: 'forbidden-root' }],
+    ['@circumstance.good', { ...ALLOWED, start: 'forbidden-root' }],
   ];
   for (const [text, expected] of TABLE) {
     for (const [profile, outcome] of Object.entries(expected)) {
@@ -193,11 +198,28 @@ describe('the reserved roots', () => {
     }
   });
 
-  it('refuse every check fact but exactly @check.value, and the roots held for extensions', () => {
-    const rollData = { check: { value: 1 }, circumstance: { id: 1 } };
+  it('refuse every check fact but exactly @check.value', () => {
+    const rollData = { check: { value: 1 } };
     const checks = ['@check.success', '@check', '@{check.value}', '@check.value.x', '@check-1'];
-    for (const text of [...checks, '@circumstance.id', '@{circumstance.id}']) {
+    for (const text of checks) {
       assert.equal(refusal(text, { rollData }), 'forbidden-root', text);
+    }
+  });
+
+  it('read @circumstance.<id> as 1 during that circumstance and 0 otherwise, never from roll data', () => {
+    const rollData = { circumstance: { good: 9, ghost: 9, x: { y: 1 } } };
+    assert.equal(evaluated('@circumstance.good * 10 + @circumstance.poor', { rollData }), 10);
+    for (const profile of Object.keys(ITERATIVE_EXPRESSION_PROFILES)) {
+      const outcome = run('@circumstance.good', { profile, rollData, fill: 1 }).result;
+      assert.deepEqual(
+        outcome.ok ? outcome.value : outcome.reason,
+        profile === 'start' ? 'forbidden-root' : 1,
+        profile
+      );
+    }
+    const forms = ['@circumstance.ghost', '@{circumstance.good}', '@circumstance.x.y'];
+    for (const text of [...forms, '@circumstance', '@circumstance.Good']) {
+      assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
     }
   });
 
@@ -254,6 +276,7 @@ describe('the reserved roots', () => {
       assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
     }
     assert.ok(RESERVED_ID_ROOTS.includes('status'));
+    assert.ok(RESERVED_ID_ROOTS.includes('circumstance'), 'both extensions append their root');
     assert.ok(Object.isFrozen(RESERVED_ID_ROOTS));
     assert.deepEqual(
       analyzeIterativeExpression('@status.molten + @status.molten + @status.cool', 'cost').roots
@@ -263,10 +286,12 @@ describe('the reserved roots', () => {
   });
 
   it('let a Status Duration read every root, and an every-session amount every root but the check', () => {
-    for (const text of ['@status.molten', '@counter.heat', '@sessionCount', '@recipe.temper']) {
+    const roots = ['@status.molten', '@circumstance.good', '@counter.heat', '@sessionCount'];
+    for (const text of [...roots, '@recipe.temper']) {
       assert.equal(analyzeIterativeExpression(text, 'duration').ok, true, text);
       assert.equal(analyzeIterativeExpression(text, 'everySession').ok, true, text);
     }
+    assert.equal(evaluated('@circumstance.good * 3', { profile: 'everySession' }), 3);
     assert.equal(evaluated('@check.value', { profile: 'duration' }), 15);
     assert.equal(refusal('@check.value', { profile: 'everySession' }), 'forbidden-root');
     assert.equal(
@@ -416,6 +441,7 @@ describe('analyzeIterativeExpression', () => {
         target: ['heat'],
         recipe: [],
         status: [],
+        circumstance: [],
         sessionCount: true,
         check: true,
       },
@@ -426,6 +452,11 @@ describe('analyzeIterativeExpression', () => {
       analyzeIterativeExpression('@recipe.temper + @recipe.temper + @recipe.edge', 'cost').roots
         .recipe,
       ['temper', 'edge']
+    );
+    assert.deepEqual(
+      analyzeIterativeExpression('@circumstance.good - @circumstance.poor', 'cost').roots
+        .circumstance,
+      ['good', 'poor']
     );
     const twice = analyzeIterativeExpression('@counter.heat + @counter.heat', 'effect');
     assert.deepEqual(twice.roots.counter, ['heat']);

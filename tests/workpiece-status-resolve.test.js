@@ -213,7 +213,7 @@ describe('phase 4 removes a status', () => {
 });
 
 describe('phase 9 counts statuses down', () => {
-  it('is one frozen step, the status countdown', () => {
+  it('is frozen, the status countdown first', () => {
     assert.equal(COUNTDOWN_STEPS[0].name, 'countDownStatuses', 'the status countdown runs first');
     assert.ok(Object.isFrozen(COUNTDOWN_STEPS));
   });

@@ -163,6 +163,7 @@ function underCopy() {
     targetAdjustment: promptLabel('TargetAdjustment', '{label} {value}'),
     targetDifficulty: promptLabel('TargetDifficulty', 'difficulty {value}'),
     targetTools: promptLabel('TargetTools', 'tools {value}'),
+    circumstance: localize('FABRICATE.Check.Evidence.Circumstance', 'Circumstance'),
     targetModifiers: promptLabel('TargetModifiers', 'modifiers {value}'),
     targetSituational: promptLabel('TargetSituational', 'situational {value}'),
     targetPending: promptLabel('TargetPending', '{target} + {formula}'),
@@ -487,8 +488,8 @@ function faceRule(rule, extreme) {
 /**
  * `displayFormula` is the producer's base without the itemised modifier terms, shown as chips.
  * `target` (else `dc`) is the pre-modifier number; `direction: 'under'` names it a target, which
- * `targetBasis` and `toolBonus` explain (see `rollPromptTarget`). A `product: 'count'` check shows
- * its pool line and required count instead of any formula or DC.
+ * `targetBasis`, `toolBonus` and `circumstanceBonus` explain (see `rollPromptTarget`). A
+ * `product: 'count'` check shows its pool line and required count instead of any formula or DC.
  */
 export function buildSinglePromptData({
   formula,
@@ -506,6 +507,7 @@ export function buildSinglePromptData({
   comparison,
   targetBasis = null,
   toolBonus = 0,
+  circumstanceBonus = 0,
   product,
   pool,
   die,
@@ -569,7 +571,7 @@ export function buildSinglePromptData({
     formula: displayFormula || resolvedFormula || formula || '',
     dc: Number.isFinite(value) ? value : null,
     direction: under ? 'under' : 'over',
-    ...(under && { targetBasis, toolBonus, actorName: actorName || '' }),
+    ...(under && { targetBasis, toolBonus, circumstanceBonus, actorName: actorName || '' }),
     // A character value is a target to name in either direction, never a DC (issue 2005).
     ...(targetSource === 'attribute' && Number.isFinite(value) && { targetSource }),
     comparison:

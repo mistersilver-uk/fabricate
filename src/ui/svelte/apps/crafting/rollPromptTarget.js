@@ -80,10 +80,11 @@ function basisParts(basis, labels, actorName) {
 
 /**
  * Any other chip keeps its prepared `chipText`. A summed roll-under chip names the target after
- * its flat modifiers, Tool bonus and typed flat bonus, which raise it, so it follows the player's
- * picks and typing; a rolled contribution is named as pending, never averaged in. The line names a
- * character-value basis always, and a fixed target only when something raised it. A count pool
- * also settles the `additionalDice` the player chose (issue 2008).
+ * its flat modifiers, Tool and circumstance bonuses and typed flat bonus, which raise it, so it
+ * follows the player's picks and typing; a rolled contribution is named as pending, never
+ * averaged in. The line names a character-value basis always, and a fixed target only when
+ * something raised it. A count pool also settles the `additionalDice` the player chose
+ * (issue 2008).
  */
 export function rollPromptTarget(data, selectedIds, bonus = '', additionalDice = 0) {
   if (data.count) return countTarget(data, selectedIds, bonus, additionalDice);
@@ -91,16 +92,22 @@ export function rollPromptTarget(data, selectedIds, bonus = '', additionalDice =
   const { labels } = data;
   const comparison = data.comparison === 'exceed' ? labels.exceed : labels.meet;
   const tools = Number.isFinite(data.toolBonus) ? data.toolBonus : 0;
+  const circumstance = Number.isFinite(data.circumstanceBonus) ? data.circumstanceBonus : 0;
   const { modifiers, situational, pending } = contributions(data, selectedIds, bonus);
   const parts = data.targetBasis
     ? basisParts(data.targetBasis, labels, data.actorName ?? '')
     : [fill(labels.targetBase, { value: data.dc })];
   if (tools) parts.push(fill(labels.targetTools, { value: formatSignedStep(tools) }));
+  if (circumstance) {
+    const value = formatSignedStep(circumstance);
+    parts.push(fill(labels.targetAdjustment, { label: labels.circumstance, value }));
+  }
   if (modifiers) parts.push(fill(labels.targetModifiers, { value: formatSignedStep(modifiers) }));
   if (situational) {
     parts.push(fill(labels.targetSituational, { value: formatSignedStep(situational) }));
   }
-  const settled = fill(labels.targetValue, { target: data.dc + tools + modifiers + situational });
+  const raised = tools + circumstance + modifiers + situational;
+  const settled = fill(labels.targetValue, { target: data.dc + raised });
   const target =
     pending.length > 0
       ? fill(labels.targetPending, { target: settled, formula: pending.join(' + ') })

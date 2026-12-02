@@ -183,6 +183,9 @@ export function appendToolBonusTerms(formula, terms) {
  */
 export const CHECK_MODIFIER_TERM_LABEL = 'Modifiers';
 
+/** The circumstance check bonus's flavour label, fixed ASCII for the reason above; never authored. */
+export const CIRCUMSTANCE_TERM_LABEL = 'Circumstance';
+
 /**
  * Whether a value can be emitted as a dice-grammar `Constant`, which has no exponent production:
  * `1e-7` would emit `+ 1e-7[Modifiers]` and throw at evaluate, and a non-finite value is no

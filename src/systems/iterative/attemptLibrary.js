@@ -39,8 +39,8 @@ export function clampToBounds(value, { min, max }) {
 /**
  * Gathers one step's data: the system's counters, actions, check switch (`null` for none), Action
  * Adjustments, Recipe Values, Character Prerequisite definitions, statuses, every-session effects
- * and the circumstances block, the recipe's Counter Instances, and the step's configuration and
- * result groups, from live or terms-snapshot JSON alike. A step index past the last gives
+ * and the circumstances block, the recipe's Counter Instances, and the step's index, configuration
+ * and result groups, from live or terms-snapshot JSON alike. A step index past the last gives
  * `step: null` and no groups. `statuses` and `everySession` are `[]` when absent, and a present
  * non-array is kept so phase 1 can refuse it; `circumstances` is the system's block, or `null`.
  */
@@ -58,6 +58,7 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
     everySession: systemIterative?.everySession ?? [],
     circumstances: systemIterative?.circumstances ?? null,
     instances: arrayOrEmpty(recipeLike?.iterative?.counters),
+    stepIndex,
     step: view?.iterative ?? null,
     resultGroups: view?.resultGroups ?? [],
   };
@@ -99,11 +100,24 @@ const statusRoots = (library, statuses) =>
     ])
   );
 
+/** 1 for `circumstanceId` and 0 for every other listed circumstance, on or off. */
+const circumstanceRoots = (library, circumstanceId) =>
+  new Map(
+    arrayOrEmpty(library?.circumstances?.list).map((entry) => [
+      entry?.id,
+      entry?.id === circumstanceId ? 1 : 0,
+    ])
+  );
+
 /**
  * The roots an expression reads: counter values, effective bounds, targets, recipe values, status
- * stacks, session count and check. `statuses` is a fact map; absent, every status reads 0.
+ * stacks, the circumstance in force, session count and check. `statuses` is a fact map; absent,
+ * every status reads 0.
  */
-export function expressionRoots(library, { counters, sessionCount, checkValue, statuses }) {
+export function expressionRoots(
+  library,
+  { counters, sessionCount, checkValue, statuses, circumstanceId }
+) {
   const instances = arrayOrEmpty(library?.instances);
   const side = (name) =>
     new Map(
@@ -120,6 +134,7 @@ export function expressionRoots(library, { counters, sessionCount, checkValue, s
     target: new Map(targets.map((entry) => [entry.counterId, entry.target])),
     recipe: recipeValueRoots(library),
     statuses: statusRoots(library, statuses),
+    circumstance: circumstanceRoots(library, circumstanceId ?? null),
     sessionCount,
     checkValue,
   };
@@ -127,7 +142,8 @@ export function expressionRoots(library, { counters, sessionCount, checkValue, s
 
 /**
  * The facts a rule reads as the state stood: counter values, active statuses
- * (`{ remaining, stacks }` by status id, in state order), session count and the newest log action.
+ * (`{ remaining, stacks }` by status id, in state order), session count, the newest log action and
+ * the circumstance in force.
  */
 export function stateFacts(state) {
   const rows = (key) => arrayOrEmpty(state?.[key]).filter(isPlainObject);
@@ -138,6 +154,7 @@ export function stateFacts(state) {
     ),
     sessionCount: state?.sessionCount,
     previousActionId: arrayOrEmpty(state?.log).at(-1)?.actionId ?? null,
+    circumstanceId: state?.circumstanceId ?? null,
   };
 }
 

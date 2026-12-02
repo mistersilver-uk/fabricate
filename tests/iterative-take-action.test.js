@@ -1046,3 +1046,66 @@ describe('an Iterative Attempt with statuses and every-session effects (#3016)',
     assert.equal(folded.reason, 'stale-run');
   });
 });
+
+describe('a Crafting Session in a circumstance (issue 3017)', () => {
+  /** Normal 1–50 and Good 51–100 on a d100, starting in Normal. */
+  const circumstanceLibrary = () => ({
+    ...forgeLibrary(),
+    circumstances: {
+      enabled: true,
+      startId: 'normal',
+      roll: '1d100',
+      list: [
+        {
+          id: 'normal',
+          label: 'Normal',
+          tint: null,
+          range: { min: 1, max: 50 },
+          next: null,
+          checkBonus: 0,
+        },
+        {
+          id: 'good',
+          label: 'Good',
+          tint: null,
+          range: { min: 51, max: 100 },
+          next: null,
+          checkBonus: 1,
+        },
+      ],
+    },
+  });
+
+  it('writes the advanced circumstance and its entry in the attempt’s one run write, and replays it', async () => {
+    const world = await startedWorld({ library: circumstanceLibrary(), rolls: [80] });
+    assert.equal(world.stepState().circumstanceId, 'normal');
+    const revision = world.revision();
+    const reply = await world.take('stoke', { attemptId: 'circ-1' });
+    assert.equal(reply.success, true, reply.reason);
+    assert.equal(world.revision(), revision + 1, 'one run write');
+    assert.equal(world.stepState().circumstanceId, 'good');
+    const recorded = {
+      id: 'normal',
+      checkBonus: 0,
+      rolls: [{ kind: 'roll', total: 80 }],
+      nextId: 'good',
+    };
+    assert.deepEqual(world.stepState().log.at(-1).circumstance, recorded);
+    const drawn = world.die.requested.length;
+    const replay = await world.take('stoke', { attemptId: 'circ-1' });
+    assert.equal(replay.iterative.replayed, true);
+    assert.deepEqual(replay.iterative.attempt.circumstance, recorded);
+    assert.equal(world.die.requested.length, drawn, 'a replay draws nothing');
+  });
+
+  it('carries the circumstance a journalled step end left into the next step', async () => {
+    const world = await startedWorld({ steps: 2, library: circumstanceLibrary(), rolls: [80] });
+    await world.take('stoke');
+    const ended = await world.take('blast');
+    assert.equal(ended.iterative.stepEnd.kind, 'success');
+    assert.equal(ended.iterative.attempt.circumstance.nextId, null);
+    const begun = await world.begin();
+    assert.equal(begun.success, true, begun.reason);
+    assert.equal(world.stepState(1).circumstanceId, 'good');
+  });
+});

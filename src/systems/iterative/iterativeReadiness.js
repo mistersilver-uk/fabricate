@@ -451,6 +451,7 @@ function recipeEntries(recipe, system, context) {
         instances,
         actions: views.flatMap((view) => allowedActions(view.iterative, context)),
         recipeValueIds: context.recipeValueIds,
+        rollAnalyses: circumstances.circumstanceRollAnalyses(context.library),
       })
     ),
     ...entries(overrideEntries(recipe, context)),

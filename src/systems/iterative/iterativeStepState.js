@@ -76,13 +76,17 @@ function closedState(raw) {
   };
 }
 
-/** A started step's state from its resolved start: `counters` and `startedWith` as resolved. */
-export function createIterativeStepState({ counters, startedWith }) {
+/**
+ * A started step's state from its resolved start: `counters` and `startedWith` as resolved, and
+ * the circumstance its first Crafting Session is worked in.
+ */
+export function createIterativeStepState({ counters, startedWith, circumstanceId = null }) {
   return closedState({
     counters,
     attemptCount: 0,
     sessionCount: 0,
     startedWith,
+    circumstanceId,
   });
 }
 
@@ -154,6 +158,7 @@ export function appendAttemptEntry(state, entry, attemptId) {
     used: listOf(entry.used),
     everySession: listOf(entry.everySession),
     statusChanges: listOf(entry.statusChanges),
+    circumstance: orNull(entry.circumstance),
   };
   return trimLog({ ...state, log: [...arrayOrEmpty(state.log), stamped] }, ITERATIVE_LOG_LIMIT);
 }

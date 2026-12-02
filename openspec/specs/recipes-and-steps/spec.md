@@ -267,6 +267,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
   Run start starts the first step, and the begin operation starts each later step.
 - Starting an iterative step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes its Iterative Step State in that commit.
 - Counter Instance start formulas resolve against live actor roll data before anything is consumed, and a formula that cannot resolve refuses the start with nothing spent.
+- A step start writes the circumstance its first Crafting Session is worked in, carried from the previous step when the step allows it (`resolution-modes` § Iterative Circumstances), and the circumstance a session advances to is written in the same run write as the attempt.
 - A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
 - A timed step arms its gate in the start commit, and the run and the step stay `waitingTime` until the first Iterative Attempt after maturity sets both to `inProgress`.
 - Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
@@ -274,6 +275,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
   It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
 - A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
+- The check described for a `takeAction` is pinned to the command's expected revision: the describe re-reads the live run and refuses `stale-run` before any roll when it has moved past that revision, so the circumstance and its check bonus come from the revision the attempt executes under.
 - A landed attempt, taken while the check in the run's accepted terms is off, prepares and posts no roll; an unresolvable landing refuses `roll-unavailable` with nothing spent.
 - A non-terminal Iterative Attempt whose action uses no material is one run write that advances `runRevision` by one.
 - A refused Iterative Attempt changes no counter, count, Tool, item, currency or Session Supply.

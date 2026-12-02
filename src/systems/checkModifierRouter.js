@@ -3,7 +3,14 @@
  * Original contribution indices identify pre-rolls even when labels repeat.
  */
 
-const SOURCES = new Set(['tool', 'library', 'situational', 'advantage', 'additionalDice']);
+const SOURCES = new Set([
+  'tool',
+  'circumstance',
+  'library',
+  'situational',
+  'advantage',
+  'additionalDice',
+]);
 
 /** The compatibility evaluation every caller places by until an engine activates another mode. */
 export const SUM_OVER_EVALUATION = Object.freeze({
@@ -13,7 +20,7 @@ export const SUM_OVER_EVALUATION = Object.freeze({
 });
 
 function placementOrder({ source, form }) {
-  if (source === 'tool') return 0;
+  if (source === 'tool' || source === 'circumstance') return 0;
   if (source === 'library') return form === 'scalar' ? 1 : 2;
   if (source === 'situational') return 3;
   return source === 'advantage' ? 4 : 5;
