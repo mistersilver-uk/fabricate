@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 export function installFixedFaceRoll(face) {
-  // ratchet-exempt(lint): the preview runners read Foundry's `Roll` global, so the double is one
+  // ratchet-exempt(lint): the preview runners read Foundry's global `Roll`, so the double must be that global
   globalThis.Roll = class {
     total = null;
 

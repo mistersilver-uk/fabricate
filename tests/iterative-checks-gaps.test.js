@@ -24,6 +24,7 @@ import {
 } from '../src/ui/svelte/apps/manager/checks/checksActivityCopy.js';
 import { ACTIVITY_ICONS } from '../src/ui/svelte/apps/manager/checks/checksNav.js';
 import {
+  difficultyTierCopy,
   difficultyTierUsage,
   tierUsageText,
 } from '../src/ui/svelte/apps/manager/checks/iterative/difficultyTierUsage.js';
@@ -78,16 +79,17 @@ const andList = (items) =>
 test('the usage sentence reads each of one and many, in every pairing, as one list', () => {
   const text = (actions, overrides, checkTiers) =>
     tierUsageText({ actions, overrides, checkTiers });
-  assert.equal(text(['A'], 0, 0), 'Used by A');
-  assert.equal(text(['A', 'B'], 0, 0), 'Used by A and B');
-  assert.equal(text([], 1, 0), 'Used by 1 recipe override');
-  assert.equal(text([], 0, 2), 'Used by 2 recipe Check tiers');
-  assert.equal(text(['A'], 2, 0), 'Used by A and 2 recipe overrides');
-  assert.equal(text([], 1, 3), 'Used by 1 recipe override and 3 recipe Check tiers');
-  assert.equal(text(['A', 'B'], 0, 1), `Used by ${andList(['A', 'B', '1 recipe Check tier'])}`);
+  const used = (...items) => `Used by ${andList(items)}`;
+  assert.equal(text(['A'], 0, 0), used('A'));
+  assert.equal(text(['A', 'B'], 0, 0), used('A', 'B'));
+  assert.equal(text([], 1, 0), used('1 recipe overrides it'));
+  assert.equal(text([], 0, 2), used('2 recipe Check tiers'));
+  assert.equal(text(['A'], 2, 0), used('A', '2 recipes override it'));
+  assert.equal(text([], 1, 3), used('1 recipe overrides it', '3 recipe Check tiers'));
+  assert.equal(text(['A', 'B'], 0, 1), used('A', 'B', '1 recipe Check tier'));
   assert.equal(
     text(['A', 'B'], 1, 2),
-    `Used by ${andList(['A', 'B', '1 recipe override', '2 recipe Check tiers'])}`
+    used('A', 'B', '1 recipe overrides it', '2 recipe Check tiers')
   );
 });
 
@@ -106,7 +108,7 @@ test('the usage list is the language’s own, never a hand join', () => {
   try {
     assert.equal(
       tierUsageText({ actions: ['A', 'B'], overrides: 1, checkTiers: 0 }),
-      'Used by A ~AND~ B ~AND~ 1 recipe override'
+      'Used by A ~AND~ B ~AND~ 1 recipe overrides it'
     );
     assert.deepEqual(asked, [{ style: 'long', type: 'conjunction' }]);
   } finally {
@@ -119,6 +121,13 @@ test('an action with no label is named by its id', () => {
     actions: [{ id: 'anneal', difficulty: { tierId: 'rough' } }],
   });
   assert.deepEqual(usage.actions, ['anneal']);
+});
+
+test('the tiers lead names a target, not a DC, on a roll-under check', () => {
+  const lead = (routed) => difficultyTierCopy({ routed: { ...ROUTED, ...routed } }).tiers.lead;
+  assert.match(lead({}), /its DC replaces the base above/);
+  const under = { evaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } } };
+  assert.match(lead(under), /its target replaces the base above/);
 });
 
 const OUTCOME = (id, name, success, dc) => ({ id, name, dc, success, breakTools: false });

@@ -96,6 +96,7 @@ const REGIONS = Object.freeze({
   tiers: '[data-routed-tiers]',
   difficulty: '[data-check-difficulty-card]',
   bands: '[data-outcome-bands]',
+  panel: '[data-checks-panel]',
   off: '[data-checks-off]',
   activation: '[data-checks-active]',
   help: '[data-checks-help]',
@@ -118,7 +119,7 @@ const NON_ITERATIVE = Object.freeze({
       craftingCheck: ROUTED,
       activation: { crafting: { mode: 'routedByCheck', optional: false, enabled: true } },
     },
-    sections: ['roll', 'outcomes'],
+    sections: ['roll', 'outcomes', 'triggers', 'modifiers'],
   },
   simple: {
     props: {
@@ -131,6 +132,25 @@ const NON_ITERATIVE = Object.freeze({
   progressive: {
     props: { resolutionMode: 'progressive', craftingCheckProgressive: PROGRESSIVE },
     sections: ['roll', 'outcomes'],
+  },
+  salvageOn: {
+    props: {
+      activity: 'salvage',
+      salvageResolutionMode: 'simple',
+      salvageCheckSimple: SIMPLE,
+      activation: { salvage: { mode: 'simple', optional: true, enabled: true } },
+    },
+    sections: ['roll'],
+  },
+  gatheringOn: {
+    props: {
+      activity: 'gathering',
+      gatheringResolutionMode: 'routed',
+      gatheringCheckRouted: ROUTED,
+      features: { gathering: true },
+      activation: { gathering: { mode: 'routed', optional: false, enabled: true } },
+    },
+    sections: ['roll'],
   },
   simpleOff: {
     props: {
@@ -204,7 +224,7 @@ const RECIPES = Object.freeze([
 let createChecksRouteModel;
 
 /** A live Ironworks behind the real library section and Checks route model, every write logged. */
-function makeContext({ check, actions = ACTIONS, recipes = RECIPES } = {}) {
+function makeContext({ check, actions = ACTIONS, recipes = RECIPES, routedSave = null } = {}) {
   const calls = { updates: [], saves: [] };
   const live = new SvelteMap([
     [
@@ -245,7 +265,7 @@ function makeContext({ check, actions = ACTIONS, recipes = RECIPES } = {}) {
       confirmDiscardDirty: async () => 'discard',
     }),
     saveCraftingCheckActive: logged('saveCraftingCheckActive'),
-    saveCraftingCheckRouted: logged('saveCraftingCheckRouted'),
+    saveCraftingCheckRouted: routedSave ?? logged('saveCraftingCheckRouted'),
   };
   const route = createChecksRouteModel({
     store: () => store,
@@ -396,12 +416,18 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     const tiers = $('[data-routed-tiers]');
     assert.equal(tiers.querySelector('h3').textContent.trim(), 'Action difficulty tiers');
     assert.match(tiers.textContent, /its DC replaces the base above\. A recipe can override/);
+    const difficulty = $('[data-check-difficulty-card]').textContent;
     assert.match(
-      $('[data-check-difficulty-card]').textContent,
+      difficulty,
       /Each action is measured against the base, or against the difficulty tier it picks\./
     );
-    assert.equal(usageOf('delicate'), 'Used by Stoke the forge and 1 recipe Check tier');
-    assert.equal(usageOf('rough'), 'Used by 2 recipe overrides');
+    assert.match(difficulty, /A fixed DC for every action, with optional named difficulty tiers\./);
+    assert.match(difficulty, /set here and per action tier\./);
+    assert.equal(
+      usageOf('delicate'),
+      `Used by ${andList(['Stoke the forge', '1 recipe Check tier'])}`
+    );
+    assert.equal(usageOf('rough'), 'Used by 2 recipes override it');
     assert.equal(usageOf('solo'), 'Used by 1 recipe Check tier', 'a Check tier alone uses a tier');
     const usage = $('[data-tier-row="delicate"] [data-tier-usage]');
     assert.equal(usage.getAttribute('title'), usageOf('delicate'), 'the truncated text is titled');
@@ -417,7 +443,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     });
     assert.equal(
       usageOf('rough'),
-      `Used by ${andList(['Anneal', '2 recipe overrides', '1 recipe Check tier'])}`
+      `Used by ${andList(['Anneal', '2 recipes override it', '1 recipe Check tier'])}`
     );
     await press('[data-routed-tiers] [data-add-tier]');
     const added = [...target.querySelectorAll(':scope [data-routed-tiers] [data-tier-row]')].at(-1);
@@ -600,7 +626,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(iterativeOff, shared);
   });
 
-  // QE gap tests (#3110): each kills a mutant the cases above leave alive.
+  // The off pane's staged landing, the switch and one Save over the library and routed slots.
 
   it('keeps the check off while a Landing Outcome is picked, and keeps the landing across the switch', async () => {
     const { route, calls } = await open();
@@ -633,6 +659,41 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(route.checkActivation.crafting.enabled, true, 'the iterative check stays on');
   });
 
+  it('keeps the routed draft dirty and names the landing when only the library write lands', async () => {
+    const failure = new Error('routed write rejected');
+    const { route, calls } = await open({
+      routedSave: async () => {
+        throw failure;
+      },
+    });
+    await press('[data-checks-active-toggle]');
+    chooseSelectOption(target, LANDING, 'great');
+    await settle();
+    route.onUpdateCraftingCheck({
+      ...route.checkRoutedDraft,
+      relativeOutcomes: route.checkRoutedDraft.relativeOutcomes.filter(({ id }) => id !== 'great'),
+    });
+    await settle();
+    assert.ok(Boolean($('[data-iterative-check-landing-unknown]')), 'staged, the landing is lost');
+    const { error } = console;
+    console.error = () => {};
+    try {
+      assert.equal(await route.saveChecks(), false, 'one slot failing fails the Save');
+    } finally {
+      console.error = error;
+    }
+    await settle();
+    assert.equal(calls.updates.length, 1, 'the library write landed');
+    assert.equal(calls.updates[0].check.landingOutcomeId, 'great');
+    assert.equal(route.checksDirty, true, 'the routed draft is still unsaved');
+    assert.ok(
+      route.checkRoutedDraft.relativeOutcomes.every(({ id }) => id !== 'great'),
+      'and keeps the deleted tier out'
+    );
+    assert.ok(Boolean($('[data-iterative-check-landing-unknown]')), 'the blocker still shows');
+    assert.notEqual(route.checkActivation.crafting.landing.error, '');
+  });
+
   it('Save checks writes the switch and a tier edit together, each once', async () => {
     const { route, calls } = await open();
     await press('[data-routed-tiers] [data-add-tier]');
@@ -652,7 +713,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     const baseline = JSON.parse(
       readFileSync(resolve(repoRoot, 'tests/fixtures/checksNonIterativeBaseline.json'), 'utf8')
     );
-    for (const name of ['salvageOff', 'gatheringOff']) {
+    for (const name of ['salvageOn', 'gatheringOn', 'salvageOff', 'gatheringOff']) {
       await mountView({ ...NON_ITERATIVE[name].props, resolutionMode: 'iterative' });
       assert.deepEqual(regionMarkup(), baseline[`${name}:roll`], `${name} drew iterative copy`);
       unmountView();
