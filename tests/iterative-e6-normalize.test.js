@@ -304,7 +304,7 @@ describe("a recipe ingredient's override", () => {
     );
   });
 
-  it('is dropped on a tag, essence or currency option, and when not a list', () => {
+  it('is dropped on a tag, essence or currency option', () => {
     const others = [
       { quantity: 1, match: { type: 'tags', tags: ['ore'], tagMatch: 'any' } },
       { quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 2 } },
@@ -314,8 +314,47 @@ describe("a recipe ingredient's override", () => {
       const option = optionOf({ ...other, startingCounterRules: [rule()] });
       assert.ok(!Object.hasOwn(option, 'startingCounterRules'), other.match.type);
     }
-    const mistyped = optionOf(componentOption({ startingCounterRules: { warm: rule() } }));
-    assert.ok(!Object.hasOwn(mistyped, 'startingCounterRules'));
+  });
+
+  it('is held by no alternative instance on read, however deep', () => {
+    const nested = componentOption({
+      startingCounterRules: [rule()],
+      alternatives: [componentOption({ startingCounterRules: [rule()] })],
+    });
+    const read = Ingredient.fromJSON(componentOption({ alternatives: [nested] }));
+    assert.equal(read.alternatives[0].startingCounterRules, null);
+    assert.equal(read.alternatives[0].alternatives[0].startingCounterRules, null);
+    assert.equal(read.startingCounterRules, null);
+  });
+
+  it('is kept as authored when present and not a list, and a second pass changes nothing', () => {
+    for (const value of [{ warm: rule() }, 'warm', 7, true]) {
+      const json = recipeJson({
+        ingredientSets: [
+          {
+            id: 'set',
+            ingredientGroups: [
+              { id: 'g', options: [componentOption({ startingCounterRules: value })] },
+            ],
+          },
+        ],
+      });
+      assert.deepEqual(
+        json.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules,
+        value
+      );
+      assert.deepEqual(twice(json, recipeJson), json);
+    }
+  });
+
+  it('keeps a componentRules entry whose rules are not a list as authored, idempotently', () => {
+    const authoredRules = [
+      { componentId: 'ore', rules: 'warm' },
+      { componentId: 'coal', rules: { warm: rule() } },
+    ];
+    const once = library({ componentRules: authoredRules });
+    assert.deepEqual(once.componentRules, authoredRules);
+    assert.deepEqual(twice(once, normalizeIterativeLibrary), once);
   });
 
   it('is dropped inside alternatives[], however deep', () => {

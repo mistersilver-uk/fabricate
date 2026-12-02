@@ -139,7 +139,9 @@ export class Ingredient {
         alternatives: this.alternatives.map((alt) => withoutStartRules(alt.toJSON())),
         extractEffects: this.extractEffects,
         effectFilter: this.effectFilter,
-        ...(this.startingCounterRules && { startingCounterRules: this.startingCounterRules }),
+        ...(this.startingCounterRules != null && {
+          startingCounterRules: this.startingCounterRules,
+        }),
       },
       INGREDIENT_OMITTED_WHEN_DEFAULT
     );
@@ -148,7 +150,9 @@ export class Ingredient {
   static fromJSON(data) {
     const ingredient = new Ingredient(data);
     if (data.alternatives) {
-      ingredient.alternatives = data.alternatives.map((alt) => Ingredient.fromJSON(alt));
+      ingredient.alternatives = data.alternatives.map((alt) =>
+        Ingredient.fromJSON(withoutStartRules(alt))
+      );
     }
     return ingredient;
   }
