@@ -62,6 +62,8 @@
   const KIND_LINK_LABELS = {
     counter: ['LinkCounter', 'Open counter'],
     action: ['LinkAction', 'Open action'],
+    sessions: ['LinkSessions', 'Open sessions'],
+    statuses: ['LinkSessions', 'Open sessions'],
     recipe: ['LinkRecipe', 'Open recipe'],
     environment: ['LinkEnvironment', 'Open environment'],
     task: ['LinkTask', 'Open gathering task'],
@@ -237,12 +239,18 @@
   // the OWNING environment, so they need an `environmentId` to resolve; recipe
   // and salvage issues resolve via their own `entityId`. The `system` kind is
   // the overview itself, so it has no per-row deep link.
+  // Sessions-screen groups link only the entities that screen lists; Modifier and Recipe Value
+  // issues in the same group have their own owners.
+  const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statuses']);
+  const SESSIONS_LINK_ENTITIES = new Set(['status', 'everySession']);
   const ENVIRONMENT_KINDS = new Set(['environment', 'task', 'event']);
 
   function canDeepLink(issue) {
     const group = overviewIssueGroup(issue);
     if (!KIND_LINK_LABELS[group]) return false;
     if (ENVIRONMENT_KINDS.has(group)) return Boolean(issue.environmentId);
+    if (SESSIONS_LINK_GROUPS.has(group) && !SESSIONS_LINK_ENTITIES.has(issue.entityKind))
+      return false;
     return Boolean(issue.entityId);
   }
 </script>

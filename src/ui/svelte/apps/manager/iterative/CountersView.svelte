@@ -40,7 +40,7 @@
   import CounterRowBody from './CounterRowBody.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import { counterLimitText, counterUsageText } from './iterativeCounterCopy.js';
-  import { counterUses, duplicateCounterIds } from './iterativeLibraryModel.js';
+  import { counterUses, duplicateLibraryIds } from './iterativeLibraryModel.js';
 
   let {
     counters = [],
@@ -81,7 +81,7 @@
       ? counters.filter((counter) => counter.label.toLowerCase().includes(needle))
       : counters
   );
-  const duplicates = $derived(duplicateCounterIds(counters));
+  const duplicates = $derived(duplicateLibraryIds(counters));
   const openId = $derived(
     counters.some((counter) => counter.id === expandedId)
       ? expandedId

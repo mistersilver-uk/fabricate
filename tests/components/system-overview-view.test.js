@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { createOverviewDeepLinks } from '../../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -362,9 +363,13 @@ describe('SystemOverviewView (mounted)', () => {
     const statuses = target.querySelector('[data-system-overview-group="statuses"]');
     assert.match(statuses.textContent, /Statuses and modifiers/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
-    assert.ok(statuses.querySelector('[data-overview-link]') === null, 'it has no link');
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeInvalidExpression"]'));
+    for (const group of [statuses, sessions]) {
+      const link = group.querySelector('[data-overview-link]');
+      assert.equal(link?.getAttribute('data-overview-link'), group.getAttribute('data-system-overview-group'));
+      assert.match(link.textContent, /Open sessions/);
+    }
     harness.remount();
   });
 
@@ -458,5 +463,15 @@ describe('SystemOverviewView (mounted)', () => {
       'no blocker banner with no blocker'
     );
     harness.remount();
+  });
+});
+
+describe('the Validation deep links to Sessions (#3089)', () => {
+  it('opens Sessions for a status and for an every-session issue', () => {
+    const opened = [];
+    const { selectIssue } = createOverviewDeepLinks({ openSessions: (id) => opened.push(id) });
+    selectIssue({ kind: 'system', entityKind: 'status', entityId: 'roaring' });
+    selectIssue({ kind: 'system', entityKind: 'everySession', entityId: 'cool' });
+    assert.deepEqual(opened, ['roaring', 'cool']);
   });
 });

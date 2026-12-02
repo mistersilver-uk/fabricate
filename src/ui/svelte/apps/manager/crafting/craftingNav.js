@@ -50,6 +50,7 @@ export function buildCraftingNavItems({
   recipeItemCount,
   counterCount,
   actionCount,
+  sessionsCount,
 } = {}) {
   const effect = craftingEffect(visibilityMode);
   const items = [
@@ -86,13 +87,13 @@ export function buildCraftingNavItems({
         count: libraryCount(actionCount),
         parentBadge: false,
       },
-      // Count-less until the every-session sections land beside the supply.
       {
         id: 'sessions',
         view: 'iterative-sessions',
         icon: 'fas fa-hourglass-half',
         labelKey: 'FABRICATE.Admin.Manager.Nav.Sessions',
         labelFallback: 'Sessions',
+        count: libraryCount(sessionsCount),
         parentBadge: false,
       }
     );

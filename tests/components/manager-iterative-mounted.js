@@ -124,16 +124,39 @@ export function registerIterativeCases() {
   it('lists Counters and Actions after Recipes with their own counts, outside the parent badge', async () => {
     await openCrafting(iterative());
     assert.deepEqual(subitemIds(), ['recipes', 'counters', 'actions', 'sessions', 'settings']);
-    assert.ok(
-      !craftingSubitem('Sessions').querySelector('.manager-nav-count'),
-      'Sessions is count-less'
-    );
+    assert.equal(countOf('sessions'), '0', 'Sessions counts its effects and statuses');
     assert.equal(countOf('counters'), '2');
     assert.equal(countOf('actions'), '1');
     assert.equal(
       craftingParent().querySelector('.manager-nav-count')?.textContent.trim(),
       countOf('recipes'),
       'the Crafting badge is still the recipe total'
+    );
+  });
+
+  it('counts the every-session effects and the statuses on the Sessions row', async () => {
+    const everySession = {
+      id: 'cool',
+      when: { combine: 'all' },
+      target: { kind: 'counter', counterId: 'heat' },
+      op: 'subtract',
+      amount: '1',
+    };
+    await openCrafting(
+      iterative({
+        ...LIBRARY,
+        everySession: [everySession],
+        statuses: [
+          { id: 'roaring', label: 'Roaring', maxStacks: 1 },
+          { id: 'sealed', label: 'Sealed', maxStacks: 1 },
+        ],
+      })
+    );
+    assert.equal(countOf('sessions'), '3');
+    assert.equal(
+      craftingParent().querySelector('.manager-nav-count')?.textContent.trim(),
+      countOf('recipes'),
+      'Sessions stays out of the Crafting badge'
     );
   });
 

@@ -19,6 +19,8 @@ const ID_FALLBACKS = Object.freeze({
   recipeValue: 'recipeValue',
   startRule: 'startRule',
   circumstance: 'circumstance',
+  status: 'status',
+  everySession: 'everySession',
 });
 
 const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -75,34 +77,48 @@ export function withMaterialOptionIds(material) {
 
 const nameKey = (label) => trimString(label).toLowerCase();
 
-/** `'empty'` or `'duplicate'` when `label` may not name counter `id`, else `null`. */
-export function counterNameFault(counters, id, label) {
+/** `'empty'` or `'duplicate'` when `label` may not name entry `id` of `entries` (counters, statuses), else `null`. */
+export function libraryNameFault(entries, id, label) {
   const key = nameKey(label);
   if (key === '') return 'empty';
-  const clash = arrayOrEmpty(counters).some(
-    (counter) => counter.id !== id && nameKey(counter.label) === key
+  const clash = arrayOrEmpty(entries).some(
+    (entry) => entry.id !== id && nameKey(entry.label) === key
   );
   return clash ? 'duplicate' : null;
 }
 
-/** The ids of every counter whose persisted name another counter shares. */
-export function duplicateCounterIds(counters) {
-  const list = arrayOrEmpty(counters);
+/** A label no other entry of `entries` holds: `base`, then `base 2`, `base 3` and so on. */
+export function uniqueLibraryLabel(entries, base) {
+  let label = base;
+  for (let n = 2; libraryNameFault(entries, '', label); n += 1) label = `${base} ${n}`;
+  return label;
+}
+
+/** The ids of every entry of `entries` whose persisted name another entry shares. */
+export function duplicateLibraryIds(entries) {
+  const list = arrayOrEmpty(entries);
   const tally = new Map();
-  for (const counter of list)
-    tally.set(nameKey(counter.label), (tally.get(nameKey(counter.label)) ?? 0) + 1);
+  for (const entry of list)
+    tally.set(nameKey(entry.label), (tally.get(nameKey(entry.label)) ?? 0) + 1);
   return new Set(
-    list.filter((c) => nameKey(c.label) !== '' && tally.get(nameKey(c.label)) > 1).map((c) => c.id)
+    list.filter((e) => nameKey(e.label) !== '' && tally.get(nameKey(e.label)) > 1).map((e) => e.id)
   );
 }
 
-const ruleNames = (rule, field, id) =>
-  isPlainObject(rule) &&
-  (field === 'counterId'
-    ? rule.source === 'counter' && rule.counterId === id
-    : rule.source === 'previousAction' && arrayOrEmpty(rule.actionIds).includes(id));
+/** The list a list-source rule names: the `field` a caller asks for, as `source` and its id list. */
+const LIST_RULES = Object.freeze({
+  previousAction: { source: 'previousAction', list: 'actionIds' },
+  status: { source: 'status', list: 'statusIds' },
+});
 
-const anyRule = (rules, field, id) =>
+const ruleNames = (rule, field, id) => {
+  if (!isPlainObject(rule)) return false;
+  if (field === 'counterId') return rule.source === 'counter' && rule.counterId === id;
+  const { source, list } = LIST_RULES[field];
+  return rule.source === source && arrayOrEmpty(rule[list]).includes(id);
+};
+
+export const anyRule = (rules, field, id) =>
   arrayOrEmpty(rules).some((rule) => ruleNames(rule, field, id));
 
 function expressionReads(text, profile, id) {
@@ -155,7 +171,7 @@ function stepsOf(recipe) {
   }));
 }
 
-const stepRuleLists = ({ view }) => [
+export const stepRuleLists = ({ view }) => [
   view.iterative?.success,
   view.iterative?.failure,
   ...view.resultGroups.flatMap((group) =>
@@ -180,7 +196,7 @@ function stepUsesAction(step, id) {
 
 const publicStep = ({ view, ...step }) => step;
 
-function usesOf({ actions, recipes, useKind, stepNames, instances = false, id }) {
+export function usesOf({ actions, recipes, useKind, stepNames, instances = false, id }) {
   const steps = arrayOrEmpty(recipes).flatMap((recipe) => {
     const whole =
       instances && arrayOrEmpty(recipe?.iterative?.counters).some((e) => e?.counterId === id);
@@ -202,11 +218,30 @@ const adjustmentUse = (entry) => ({
 });
 
 /** The Action Adjustments for which `names(adjustment)` holds, as `others` rows. */
-const adjustmentUses = (library, names) =>
+export const adjustmentUses = (library, names) =>
   arrayOrEmpty(library?.actionAdjustments)
     .filter(isPlainObject)
     .filter((entry) => names(entry))
     .map(adjustmentUse);
+
+const everySessionUse = (entry) => ({
+  kind: 'everySession',
+  id: entry?.id,
+  label: trimString(entry?.description) || entry?.id,
+});
+
+/** The every-session effects for which `names(entry)` holds, as `others` rows. */
+export const everySessionUses = (library, names) =>
+  arrayOrEmpty(library?.everySession)
+    .filter(isPlainObject)
+    .filter((entry) => names(entry))
+    .map(everySessionUse);
+
+/** Whether an every-session effect names counter `id`: its target, its amount, or an Only when rule. */
+const everySessionNamesCounter = (entry, id) =>
+  entry.target?.counterId === id ||
+  expressionReads(entry.amount, 'everySession', id) ||
+  anyRule(entry.when?.rules, 'counterId', id);
 
 /** Whether an adjustment names counter `id`: its counter, its amount, or a While rule. */
 const adjustmentNamesCounter = (entry, id) =>
@@ -229,8 +264,9 @@ function startRuleUses(library, names, components = []) {
 /**
  * Where counter `id` is used: the Crafting Actions that name it in a cost, an effect target, a rule
  * or an expression, each with how it uses it, the recipe steps that name it, and as `others` the
- * Action Adjustments and the components' Starting Counter Rules that name it. A recipe holding a
- * Counter Instance of it counts every one of its steps, because the counter is live in each.
+ * Action Adjustments, the every-session effects and the components' Starting Counter Rules that
+ * name it. A recipe holding a Counter Instance of it counts every one of its steps, because the
+ * counter is live in each.
  * `components` (`{ id, name }`) name a rule's component.
  * @returns {{ actions: object[], steps: object[], others: {kind: string, id: string, label: string}[] }}
  */
@@ -246,6 +282,7 @@ export function counterUses(library, recipes, id, components = []) {
     }),
     others: [
       ...adjustmentUses(library, (entry) => adjustmentNamesCounter(entry, id)),
+      ...everySessionUses(library, (entry) => everySessionNamesCounter(entry, id)),
       ...startRuleUses(
         library,
         (rule) => rule?.counterId === id || expressionReads(rule?.amount, 'start', id),

@@ -1,7 +1,8 @@
 /**
  * Where a Validation issue deep-links: its group (an issue `kind`, or the `entityKind` of a
- * Counter or Crafting Action library issue) maps to the view it opens and the open helper that
- * selects the record there. A group with no entry, a `system` blocker among them, has no link.
+ * library entity) maps to the view it opens and the open helper that selects the record there.
+ * `sessions` and `statuses` open the Sessions screen, which holds each. A group with no entry, a
+ * `system` blocker among them, has no link.
  */
 import { overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
 
@@ -15,11 +16,17 @@ export function createOverviewDeepLinks({
   editComponent,
   openCounter,
   openAction,
+  openSessions,
 }) {
   const environmentLink = {
     view: 'environment-edit',
     targetId: (issue) => issue.environmentId,
     open: editEnvironment,
+  };
+  const sessionsLink = {
+    view: 'iterative-sessions',
+    targetId: (issue) => issue.entityId,
+    open: openSessions,
   };
   const links = {
     recipe: { view: 'recipe-edit', targetId: (issue) => issue.entityId, open: editRecipe },
@@ -33,6 +40,8 @@ export function createOverviewDeepLinks({
       targetId: (issue) => issue.entityId,
       open: openAction,
     },
+    sessions: sessionsLink,
+    statuses: sessionsLink,
   };
 
   function selectIssue(issue) {

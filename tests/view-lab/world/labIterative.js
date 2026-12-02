@@ -12,6 +12,7 @@ import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import { installWorkpieceWorld, WORKPIECE_CHECK, WORKPIECE_LIBRARY } from './labIterativeRuns.js';
 import { LAB_SESSIONS_STATES, seedSessionCharacters } from './labIterativeSupply.js';
 import { installLabRunStates } from './labRunStates.js';
+import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
 const counter = (id, label, extra = {}) => ({ id, label, limit: 'none', ...extra });
 const costOf = (id, counterId, amount) => ({ id, counterId, amount, needsEnough: true });
@@ -183,6 +184,10 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
       id,
       () => state.library(WORKPIECE_LIBRARY),
     ])
+  ),
+  // Issue 3089: the workpiece library with statuses and every-session effects (see labWorkpieceStatuses.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_STATUS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
   // Issue 3081: the Sessions screen's policies over the workpiece library (see labIterativeSupply.js).
   ...Object.fromEntries(

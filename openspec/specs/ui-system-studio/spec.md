@@ -687,8 +687,8 @@ The tab also carries danger and warning badges in the tab bar reflecting the ope
 
 Issues are grouped by their `kind` —
 `system` (system blockers), `recipe`, `environment`, `task`, `event`, and `salvage` —
-except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`, and `iterativeSessionSupplyInvalid` as `Sessions`, with no link.
-The order is system blockers, Counters, Actions, Sessions, then the rest, so the system blockers surface first.
+except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`, `iterativeSessionSupplyInvalid` as `Sessions` with no link, and a status or every-session issue as `Statuses` or `Sessions`, each linking to the Sessions screen.
+The order is system blockers, Counters, Actions, Sessions, Statuses, then the rest, so the system blockers surface first.
 Each issue renders one row carrying a severity chip
 (`.manager-chip.is-danger` for `critical`, `.manager-chip.is-warning` for `warning`, `.manager-chip.is-neutral` for `info`),
 the offending entity's name, and the issue message.
@@ -1614,7 +1614,8 @@ Opening an entry opens the Crafting Action editor.
 
 ## Sessions Screen
 
-The Sessions screen holds one Session supply card for the selected iterative system.
+The Sessions screen holds a Session supply card, then an Every session card and a Statuses card, for the selected iterative system.
+Its lede reads "What changes between sessions in {system}: where sessions come from, effects after every session, and statuses that actions share."
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
 - The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
@@ -1629,6 +1630,14 @@ The Sessions screen holds one Session supply card for the selected iterative sys
 - Leaving with unsaved rows, a switch to another system included, asks before discarding them.
 - A row re-reads when its character's name, art or player changes, and the roster is walked only while this screen shows it.
 - A policy kept as authored shows only a blocking notice naming it, whose Reset to defaults writes the default policy, its one way out; a library made by a newer version of Fabricate shows only that blocking notice and writes nothing.
+
+- The Every session card lists the effects applied in order after each session, as always-open numbered rows that can be reordered and removed with no confirm.
+  Each row holds a counter change (operation, counter, amount), Only when rules (empty applies after every session) with All or Any, and a description shown to players; an empty list says nothing happens between sessions.
+- The Statuses card lists the statuses as expandable numbered rows, in the order the player's chips and the Preview use.
+  A row shows its name, "Up to {n} stacks" above one, and "Applied by {n} actions" or "Not applied by any action yet"; its body holds the name, the description shown to players and the max stacks.
+  A duplicate or empty name is shown as an error and not written; a persisted duplicate opens its row.
+  Deleting a status asks first, naming every use.
+- Both write as they are made, and neither card draws for a library made by a newer version of Fabricate.
 
 ## Action Editor
 

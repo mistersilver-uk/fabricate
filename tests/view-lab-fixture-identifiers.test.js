@@ -247,15 +247,16 @@ function workpieceIds(collection) {
   return seeded[collection].filter((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS);
 }
 
-/** Every Crafting Action id any seeded iterative library holds, which `data-iterative-action` names. */
-function iterativeActionIds() {
+/** Every id under `key` (actions, statuses, every-session effects) any seeded iterative library holds. */
+function iterativeLibraryIds(key) {
   return Object.keys(LAB_ITERATIVE_STATES).flatMap((state) => {
     const seeded = buildLabContent();
     seedIterativeState(seeded, state);
     const ironworks = seeded.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-    return ironworks.iterative.actions.map((entry) => entry.id);
+    return (ironworks.iterative[key] ?? []).map((entry) => entry.id);
   });
 }
+const iterativeActionIds = () => iterativeLibraryIds('actions');
 
 // Issue 3011: the workbench's recipes join the recipe hooks, and its actions are a hook of their own.
 const WORKPIECE_RECIPE_IDS = workpieceIds('recipes').map((entry) => entry.id);
@@ -263,6 +264,10 @@ for (const hook of ['data-recipe-id', 'data-recipe-edit']) {
   IDENTITY_SOURCES[hook] = new Set([...IDENTITY_SOURCES[hook], ...WORKPIECE_RECIPE_IDS]);
 }
 IDENTITY_SOURCES['data-iterative-action'] = new Set(iterativeActionIds());
+// Issue 3089: the Sessions cards' rows and the player's chips, from the status library states.
+IDENTITY_SOURCES['data-iterative-status'] = new Set(iterativeLibraryIds('statuses'));
+IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterative-status'];
+IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),

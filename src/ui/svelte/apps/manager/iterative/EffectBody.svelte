@@ -33,8 +33,8 @@
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { BAND_CHIP_TONES, bandToneFor } from '../checks/checkBandModel.js';
 
-  import ActionExpressionField from './ActionExpressionField.svelte';
   import CounterRuleList from './CounterRuleList.svelte';
+  import EffectLine from './EffectLine.svelte';
   import FaultLine from './FaultLine.svelte';
   import { counterOpOptions, effectOpOptions, whenFootnote } from './iterativeEffectCopy.js';
   import { isAmountFault } from './iterativeFieldFaults.js';
@@ -254,46 +254,34 @@
   <div class="manager-iterative-effect-line" data-iterative-effect-line>
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.EffectHeading', 'Effect')}</Kicker>
     <div class="manager-iterative-when-line">
-      <SegmentedControl
-        options={effectOpOptions(text)}
-        value={effect.op}
-        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
-        optionDataAttr="data-iterative-effect-op"
-        onChange={(next) =>
-          change((entry) => {
-            entry.op = next;
-          })}
-      />
-      <Select
-        size="inline"
-        ariaLabel={text(
+      <EffectLine
+        op={effect.op}
+        opOptions={effectOpOptions(text)}
+        opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
+        opDataAttr="data-iterative-effect-op"
+        target={effect.target?.counterId ?? null}
+        targetOptions={counterOptions}
+        targetLabel={text(
           'FABRICATE.Admin.Manager.Iterative.EffectCounterLabel',
           'Counter to change'
         )}
-        value={effect.target?.counterId ?? null}
-        options={counterOptions}
-        invalid={targetMissing}
-        ariaDescribedBy={targetMissing && lineFaults.length > 0 ? lineFaultId : ''}
-        triggerProps={{ 'data-iterative-effect-counter': '' }}
-        onChange={(next) =>
+        targetProps={{ 'data-iterative-effect-counter': '' }}
+        targetInvalid={targetMissing}
+        targetDescribedBy={targetMissing && lineFaults.length > 0 ? lineFaultId : ''}
+        amount={String(effect.amount ?? '')}
+        {counters}
+        {text}
+        amountFaults={open ? faults.filter(isAmountFault) : []}
+        amountLabel={text('FABRICATE.Admin.Manager.Iterative.EffectAmountLabel', 'Effect value')}
+        onOp={(next) =>
+          change((entry) => {
+            entry.op = next;
+          })}
+        onTarget={(next) =>
           change((entry) => {
             entry.target = { kind: 'counter', counterId: next };
           })}
-      />
-      <span class="manager-iterative-word">
-        {effect.op === 'set'
-          ? text('FABRICATE.Admin.Manager.Iterative.EffectTo', 'to')
-          : text('FABRICATE.Admin.Manager.Iterative.EffectBy', 'by')}
-      </span>
-      <ActionExpressionField
-        value={String(effect.amount ?? '')}
-        profile="effect"
-        {counters}
-        {text}
-        faults={open ? faults.filter(isAmountFault) : []}
-        kind="effect"
-        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.EffectAmountLabel', 'Effect value')}
-        onChange={(next) =>
+        onAmount={(next) =>
           change((entry) => {
             entry.amount = next;
           })}

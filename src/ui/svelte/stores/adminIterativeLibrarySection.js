@@ -17,12 +17,18 @@ import {
 } from '../../../systems/normalize/iterativeSessionSupply.js';
 import { arrayOrEmpty, cloneJson, trimString } from '../../../utils/scalars.js';
 import {
-  counterNameFault,
   deriveIterativeId,
+  libraryNameFault,
+  uniqueLibraryLabel,
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
 import { createSessionSupplySection } from './adminSessionSupplySection.js';
 import { reorderListByIndex } from './adminStoreInternals.js';
+import {
+  reorderedEntries,
+  sessionsLibraryWriters,
+  withoutEntry,
+} from './adminWorkpieceStatusesSection.js';
 
 const COUNTER_FIELDS = Object.freeze(['description', 'limit', 'min', 'max']);
 const isUnset = (value) => [null, undefined, ''].includes(value);
@@ -37,18 +43,11 @@ const libraryOf = (raw) => ({
   actions: cloneJson(arrayOrEmpty(raw?.actions)),
 });
 
-/** A label no other Counter holds: `base`, then `base 2`, `base 3` and so on. */
-function uniqueCounterLabel(counters, base) {
-  let label = base;
-  for (let n = 2; counterNameFault(counters, '', label); n += 1) label = `${base} ${n}`;
-  return label;
-}
-
 /** `counter` with the keys `patch` names applied, or `null` when its new name may not be written. */
 function patchedCounter(counters, counter, patch) {
   const next = { ...counter };
   if ('label' in patch) {
-    if (counterNameFault(counters, counter.id, patch.label)) return null;
+    if (libraryNameFault(counters, counter.id, patch.label)) return null;
     next.label = trimString(patch.label);
   }
   for (const key of COUNTER_FIELDS) {
@@ -62,7 +61,7 @@ function patchedCounter(counters, counter, patch) {
 // Each change takes the library clone and answers `{ library, value }`, or `null` to refuse.
 
 function addedCounter(library, base) {
-  const label = uniqueCounterLabel(library.counters, base);
+  const label = uniqueLibraryLabel(library.counters, base);
   const id = deriveIterativeId(label, 'counter', idsOf(library.counters));
   library.counters.push({ id, label, limit: 'none' });
   return { library, value: id };
@@ -73,17 +72,6 @@ function updatedCounter(library, id, patch) {
   const next = index < 0 ? null : patchedCounter(library.counters, library.counters[index], patch);
   if (!next) return null;
   library.counters[index] = next;
-  return { library, value: true };
-}
-
-function reorderedCounters(library, from, to) {
-  const counters = reorderListByIndex(library.counters, from, to);
-  return counters ? { library: { ...library, counters }, value: true } : null;
-}
-
-function withoutEntry(library, key, id) {
-  if (indexOf(library[key], id) < 0) return null;
-  library[key] = library[key].filter((entry) => entry.id !== id);
   return { library, value: true };
 }
 
@@ -282,9 +270,11 @@ export function createIterativeLibrarySection({
       ),
     /** Writes `patch` (`label`, `description`, `limit`, `min`, `max`); an unset value drops its key. */
     updateCounter: (id, patch) => commit((library) => updatedCounter(library, id, patch ?? {})),
-    reorderCounters: (from, to) => commit((library) => reorderedCounters(library, from, to)),
+    reorderCounters: (from, to) =>
+      commit((library) => reorderedEntries(library, 'counters', from, to)),
     /** Removes the Counter and rewrites no reference to it; the caller has confirmed. */
     deleteCounter: (id) => commit((library) => withoutEntry(library, 'counters', id)),
+    ...sessionsLibraryWriters(commit, localized),
     newActionDraft: blankAction,
     /** Inserts or replaces the action; a draft with no id gets one from its label. Answers its id. */
     saveAction: (draft) => commit((library) => savedAction(library, draft)),

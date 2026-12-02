@@ -1588,8 +1588,7 @@
     resolutionMode: craftingResolutionMode,
     recipeCount,
     recipeItemCount,
-    counterCount: iterativeRoute.counterCount,
-    actionCount: iterativeRoute.actionCount,
+    ...iterativeRoute.navCounts,
   });
   const craftingNavItems = $derived(buildCraftingNavItems(craftingNavArgs));
   // The Crafting parent-group badge totals its visible sub-tabs (Recipes + Books & Scrolls where
@@ -2517,6 +2516,7 @@
     editComponent: (id) => editComponent(id),
     openCounter: iterativeRoute.openCounter,
     openAction: iterativeRoute.openAction,
+    openSessions: iterativeRoute.openSessions,
   });
 
   // Activating the PARENT opens the group and routes to the first available child, which is

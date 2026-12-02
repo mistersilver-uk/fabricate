@@ -73,6 +73,23 @@ const checksCraftingCopy = (text, system) => ({
   ),
 });
 
+/** The Sessions lede's clauses in order; a feature that lands on the screen adds its own. */
+const sessionsClauses = (text) => [
+  text('FABRICATE.Admin.Manager.Iterative.Sessions.ClauseSupply', 'where sessions come from'),
+  text(
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseEverySession',
+    'effects after every session'
+  ),
+  text('FABRICATE.Admin.Manager.Iterative.Sessions.ClauseStatuses', 'statuses that actions share'),
+];
+
+/** "a", "a and b", or "a, b, and c". */
+function joinClauses(clauses, text) {
+  if (clauses.length < 3)
+    return clauses.join(text('FABRICATE.Admin.Manager.Iterative.Sessions.ClauseAnd', ' and '));
+  return `${clauses.slice(0, -1).join(', ')}, ${text('FABRICATE.Admin.Manager.Iterative.Sessions.ClauseAndLast', 'and')} ${clauses.at(-1)}`;
+}
+
 const SYSTEM_ROUTE_COPY = Object.freeze({
   recipes: recipesCopy,
   'crafting-settings': craftingSettingsCopy,
@@ -131,9 +148,9 @@ export function iterativeHeaderCopy({
       subtitle: interpolate(
         text(
           'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
-          'Where {system}’s characters get the sessions they spend on actions.'
+          'What changes between sessions in {system}: {clauses}.'
         ),
-        { system }
+        { system, clauses: joinClauses(sessionsClauses(text), text) }
       ),
     };
   }

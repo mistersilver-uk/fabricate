@@ -780,3 +780,157 @@ describe('the iterative library section: the other writes keep statuses and ever
     }
   });
 });
+
+describe('the iterative library section: Statuses (#3089)', () => {
+  const WITH_STATUSES = {
+    ...LIBRARY,
+    statuses: [
+      { id: 'roaring', label: 'Roaring', maxStacks: 1 },
+      { id: 'veneration', label: 'Veneration', description: 'Blessed.', maxStacks: 2 },
+    ],
+  };
+
+  it('adds a status under a unique placeholder name with one stack, and answers its id', async () => {
+    const { section, calls } = harness();
+    assert.equal(await section.addStatus(), 'newStatus');
+    assert.equal(await section.addStatus(), 'newStatus2');
+    assert.deepEqual(lastWrite(calls).statuses, [
+      { id: 'newStatus', label: 'New status', maxStacks: 1 },
+      { id: 'newStatus2', label: 'New status 2', maxStacks: 1 },
+    ]);
+  });
+
+  it('refuses a duplicate or empty name, and writes nothing', async () => {
+    const { section, calls } = harness({ iterative: WITH_STATUSES });
+    assert.equal(await section.updateStatus('roaring', { label: ' veneration ' }), false);
+    assert.equal(await section.updateStatus('roaring', { label: '   ' }), false);
+    assert.deepEqual(calls.updates, [], 'commit is never reached');
+    assert.equal(calls.refreshes, 0);
+  });
+
+  it('writes the name, the description and the stacks, and forwards the whole library', async () => {
+    const { section, calls } = harness({ iterative: WITH_STATUSES });
+    assert.equal(await section.updateStatus('roaring', { label: ' Blazing ', maxStacks: 3 }), true);
+    assert.equal(await section.updateStatus('veneration', { description: '' }), true);
+    assert.equal(calls.updates.length, 2);
+    assert.deepEqual(calls.updates[0], [
+      'sys',
+      {
+        iterative: {
+          ...WITH_STATUSES,
+          statuses: [{ id: 'roaring', label: 'Blazing', maxStacks: 3 }, WITH_STATUSES.statuses[1]],
+        },
+      },
+    ]);
+    assert.equal(Object.hasOwn(lastWrite(calls).statuses[1], 'description'), false);
+  });
+
+  it('refuses stacks that are not a positive integer', async () => {
+    const { section, calls } = harness({ iterative: WITH_STATUSES });
+    for (const maxStacks of [0, -1, 1.5, '2', null]) {
+      assert.equal(await section.updateStatus('roaring', { maxStacks }), false, String(maxStacks));
+    }
+    assert.deepEqual(calls.updates, []);
+  });
+
+  it('reorders and deletes, refusing an unknown id or index', async () => {
+    const { section, calls } = harness({ iterative: WITH_STATUSES });
+    assert.equal(await section.reorderStatuses(0, 1), true);
+    assert.deepEqual(
+      lastWrite(calls).statuses.map((entry) => entry.id),
+      ['veneration', 'roaring']
+    );
+    assert.equal(await section.reorderStatuses(0, 5), false);
+    assert.equal(await section.deleteStatus('ghost'), false);
+    assert.equal(await section.deleteStatus('veneration'), true);
+    assert.deepEqual(
+      lastWrite(calls).statuses.map((entry) => entry.id),
+      ['roaring']
+    );
+  });
+
+  it('refuses to write a statuses list held as authored that is not an array', async () => {
+    const { section, calls } = harness({ iterative: { ...LIBRARY, statuses: 'kept' } });
+    assert.equal(await section.addStatus(), false);
+    assert.equal(await section.deleteStatus('x'), false);
+    assert.deepEqual(calls.updates, []);
+  });
+});
+
+describe('the iterative library section: Every session (#3089)', () => {
+  const WITH_EFFECTS = {
+    ...LIBRARY,
+    everySession: [
+      {
+        id: 'cool',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'subtract',
+        amount: '1',
+      },
+    ],
+  };
+
+  it('adds a decrement of the first counter, with an id from the kind', async () => {
+    const { section, calls } = harness();
+    assert.equal(await section.addEverySession(), 'everySession');
+    assert.equal(await section.addEverySession(), 'everySession2');
+    assert.deepEqual(lastWrite(calls).everySession[0], {
+      id: 'everySession',
+      target: { kind: 'counter', counterId: 'iron' },
+      op: 'subtract',
+      amount: '1',
+      when: { combine: 'all' },
+    });
+  });
+
+  it('refuses to add one while the library has no counter', async () => {
+    const { section, calls } = harness({ iterative: { ...LIBRARY, counters: [] } });
+    assert.equal(await section.addEverySession(), false);
+    assert.deepEqual(calls.updates, []);
+  });
+
+  it('writes an op, a target, an amount, a description and its rules, dropping an empty description', async () => {
+    const { section, calls } = harness({ iterative: WITH_EFFECTS });
+    const when = {
+      combine: 'any',
+      rules: [{ source: 'status', op: 'notIn', statusIds: ['roaring'] }],
+    };
+    assert.equal(
+      await section.updateEverySession('cool', {
+        op: 'set',
+        target: { kind: 'counter', counterId: 'iron' },
+        amount: '0',
+        description: 'The piece cools.',
+        when,
+      }),
+      true
+    );
+    assert.deepEqual(lastWrite(calls).everySession[0], {
+      id: 'cool',
+      when,
+      target: { kind: 'counter', counterId: 'iron' },
+      op: 'set',
+      amount: '0',
+      description: 'The piece cools.',
+    });
+    assert.equal(await section.updateEverySession('cool', { description: '' }), true);
+    assert.equal(Object.hasOwn(lastWrite(calls).everySession[0], 'description'), false);
+    assert.equal(await section.updateEverySession('ghost', { op: 'add' }), false);
+  });
+
+  it('reorders and deletes without a confirm', async () => {
+    const { section, calls } = harness({ iterative: WITH_EFFECTS });
+    await section.addEverySession();
+    assert.equal(await section.reorderEverySession(1, 0), true);
+    assert.deepEqual(
+      lastWrite(calls).everySession.map((entry) => entry.id),
+      ['everySession', 'cool']
+    );
+    assert.equal(await section.deleteEverySession('everySession'), true);
+    assert.deepEqual(
+      lastWrite(calls).everySession.map((entry) => entry.id),
+      ['cool']
+    );
+  });
+});

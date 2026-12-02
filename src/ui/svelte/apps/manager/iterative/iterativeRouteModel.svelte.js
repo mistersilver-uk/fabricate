@@ -11,10 +11,11 @@ import { createActionsBrowserState } from '../../../../model/managerBrowserViewS
 
 import { createIterativeActionDraft } from './iterativeActionDraft.svelte.js';
 import { createIterativeCounterRoute } from './iterativeCounterRoute.svelte.js';
-import { confirmActionDelete } from './iterativeDeleteConfirm.js';
+import { confirmActionDelete, confirmStatusDelete } from './iterativeDeleteConfirm.js';
 import { actionIssueCounts, actionUses } from './iterativeLibraryModel.js';
 import { createIterativeRecipeReads } from './iterativeRecipeReads.svelte.js';
 import { createIterativeSessionsRoute } from './iterativeSessionsRoute.svelte.js';
+import { sessionsCount } from './sessionsRailCount.js';
 
 /** Read-only accessors for `reads`, each a thunk, so the model hands out live values. */
 const accessors = (reads) =>
@@ -33,6 +34,48 @@ async function deleteStagedAction({ staged, section, services, text, uses }) {
   if (!confirmed || !(await section().deleteAction(id))) return false;
   staged.clear();
   return true;
+}
+
+/** The Sessions screen's writes to statuses and every-session effects, over the library section. */
+function sessionsLibraryHandlers({ section, services, text }) {
+  return {
+    addStatus: () => section()?.addStatus(),
+    updateStatus: (id, patch) => section()?.updateStatus(id, patch) ?? false,
+    reorderStatuses: (from, to) => section()?.reorderStatuses(from, to) ?? false,
+    /** Confirms with where `status` is used, then deletes it; answers whether it did. */
+    deleteStatus: async (status, uses) => {
+      const confirmed = await confirmStatusDelete({
+        confirmDialog: services()?.confirmDialog,
+        text,
+        status,
+        uses,
+      });
+      return confirmed && (await section().deleteStatus(status.id));
+    },
+    addEverySession: () => section()?.addEverySession(),
+    updateEverySession: (id, patch) => section()?.updateEverySession(id, patch) ?? false,
+    reorderEverySession: (from, to) => section()?.reorderEverySession(from, to) ?? false,
+    deleteEverySession: (id) => section()?.deleteEverySession(id) ?? false,
+  };
+}
+
+/** The Sessions screen's lists, and the rail count over them; a library newer than this build lists nothing and draws no count. */
+function createSessionLists({ library, unsupported }) {
+  const statuses = $derived(unsupported() ? [] : arrayOrEmpty(library()?.statuses));
+  const everySession = $derived(unsupported() ? [] : arrayOrEmpty(library()?.everySession));
+  const navCounts = $derived({
+    counterCount: unsupported() ? null : arrayOrEmpty(library()?.counters).length,
+    actionCount: unsupported() ? null : arrayOrEmpty(library()?.actions).length,
+    sessionsCount: unsupported() ? null : sessionsCount(library()),
+  });
+  // Thunks for the route model's read-only accessors.
+  return {
+    statuses: () => statuses,
+    everySession: () => everySession,
+    navCounts: () => navCounts,
+    counterCount: () => navCounts.counterCount,
+    actionCount: () => navCounts.actionCount,
+  };
 }
 
 /** The route-exit guard of a dirty staged action, in the shape the shell's confirm-discard chain reads. */
@@ -138,6 +181,10 @@ export function createIterativeRouteModel({
   const unsupported = $derived(iterativeLibraryVersionUnsupported(library));
   const counters = $derived(unsupported ? [] : arrayOrEmpty(library?.counters));
   const actions = $derived(unsupported ? [] : arrayOrEmpty(library?.actions));
+  const sessionLists = createSessionLists({
+    library: () => library,
+    unsupported: () => unsupported,
+  });
   const recipes = $derived.by(() => {
     viewState();
     return section()?.systemRecipes?.() ?? [];
@@ -185,8 +232,10 @@ export function createIterativeRouteModel({
     }),
     openChecks: () => setView('checks'),
     openCounters: () => setView('iterative-counters'),
+    openSessions: () => setView('iterative-sessions'),
     ...counterRoute.handlers,
     ...sessions.handlers,
+    ...sessionsLibraryHandlers({ section, services, text }),
     ...recipeReads,
   };
 
@@ -200,9 +249,7 @@ export function createIterativeRouteModel({
       unsupported: () => unsupported,
       counters: () => counters,
       actions: () => actions,
-      // A library newer than this build lists nothing, so the rail draws no count for it.
-      counterCount: () => (unsupported ? null : counters.length),
-      actionCount: () => (unsupported ? null : actions.length),
+      ...sessionLists,
       recipes: () => recipes,
       ...counterRoute.reads,
       ...sessions.reads,

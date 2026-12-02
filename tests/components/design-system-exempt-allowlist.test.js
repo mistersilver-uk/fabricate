@@ -183,6 +183,22 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte': 1 },
   ],
   [
+    "a composition of SegmentedControl, Select and ActionExpressionField for one counter change, shared by a Crafting Action's effects and the Sessions screen's every-session effects rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/EffectLine.svelte': 1 },
+  ],
+  [
+    'a composition of EffectLine, CounterRuleList, Kicker and Field for one every-session effect rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's Every session card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, Chip, EmptyState and Button for the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
+  ],
+  [
     'a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and ' +
       'CounterRuleList for one recipe step, shared by the single-step Working the recipe card ' +
       'and the multi-step Steps card rather than offered as a vocabulary member',

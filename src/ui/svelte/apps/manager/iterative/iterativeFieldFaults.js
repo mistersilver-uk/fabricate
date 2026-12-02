@@ -105,16 +105,39 @@ export function effectFaults(effect, action, entryFault, context) {
   ];
 }
 
-/** The mark on one rule: unreadable, naming a counter, or naming an action the lists lack. */
-export function ruleFault(rule, { counterIds, actionIds }) {
+/**
+ * The marks on one every-session effect: a counter the library lacks, its amount under the
+ * `everySession` profile, and each Only when rule. A rule's mark carries `field: 'rule'`.
+ * @param {object} entry The effect as stored.
+ * @param {{ counterIds: Set<string>, actionIds: Set<string>, statusIds: Set<string> }} context
+ */
+export function everySessionFaults(entry, context) {
+  return [
+    ...unknownCounter(entry?.target?.counterId, context.counterIds),
+    ...expressionFaults(entry?.amount, 'everySession', context),
+    ...arrayOrEmpty(entry?.when?.rules).flatMap((rule) => {
+      const fault = ruleFault(rule, context);
+      return fault ? [{ ...fault, field: 'rule' }] : [];
+    }),
+  ];
+}
+
+/**
+ * The mark on one rule: unreadable, naming a counter, or naming an action or status the lists lack.
+ * A context with no `statusIds` does not judge a status rule's ids.
+ */
+export function ruleFault(rule, { counterIds, actionIds, statusIds }) {
   const fault = counterRuleFault(rule);
   if (fault) return { code: 'iterativeInvalidRule', reason: fault };
   if (rule.source === 'counter' && !counterIds.has(rule.counterId)) {
     return { code: 'iterativeUnknownCounter' };
   }
-  const unknown =
-    rule.source === 'previousAction' && rule.actionIds.some((id) => !actionIds.has(id));
-  return unknown ? { code: 'iterativeUnknownAction' } : null;
+  if (rule.source === 'previousAction' && rule.actionIds.some((id) => !actionIds.has(id))) {
+    return { code: 'iterativeUnknownAction' };
+  }
+  const unknownStatus =
+    rule.source === 'status' && statusIds && rule.statusIds.some((id) => !statusIds.has(id));
+  return unknownStatus ? { code: 'iterativeUnknownStatus' } : null;
 }
 
 const parses = (kind, entry) => iterativeEntryFault(kind, entry) === null;
@@ -236,6 +259,11 @@ const CODE_SENTENCES = Object.freeze({
     text(
       'FABRICATE.Admin.Manager.Iterative.FaultUnknownAction',
       'This rule names an action that is not in the action library.'
+    ),
+  iterativeUnknownStatus: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultUnknownStatus',
+      'This status isn’t set up in Sessions. Choose another.'
     ),
   iterativeInvalidRule: (text) =>
     text('FABRICATE.Admin.Manager.Iterative.FaultInvalidRule', 'This rule is incomplete.'),
