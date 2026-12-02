@@ -10,10 +10,10 @@ import { expressionRoots } from './attemptLibrary.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 import { expressionRefusal } from './preflightAttempt.js';
 
-/** Rolls of the circumstance roll one advance may draw before it keeps the current circumstance. */
+/** Rolls of the Circumstance Roll one advance may draw before it keeps the current circumstance. */
 export const CIRCUMSTANCE_REROLL_LIMIT = 20;
 
-/** The `expression-invalid` entry id a failing circumstance roll names. */
+/** The `expression-invalid` entry id a failing Circumstance Roll names. */
 const ROLL_ENTRY_ID = 'circumstanceRoll';
 
 /** Whether the block is readable and explicitly on; absent and off read the same. */
@@ -25,7 +25,7 @@ export function circumstancesOn(library) {
 const listOf = (library) => arrayOrEmpty(library?.circumstances?.list).filter(isPlainObject);
 
 /**
- * The analyses of the circumstance roll and of each parsed rolled follower's roll while
+ * The analyses of the Circumstance Roll and of each parsed rolled follower's roll while
  * circumstances are on, else none: the roots the advance can read.
  */
 export function circumstanceRollAnalyses(library) {
@@ -86,7 +86,7 @@ function follow(current, allowed, draw) {
   return rangeHolds(next.range, total) ? { nextId: next.circumstanceId } : null;
 }
 
-/** The circumstance roll, drawn until it holds an allowed circumstance, a miss or the limit. */
+/** The Circumstance Roll, drawn until it holds an allowed circumstance, a miss or the limit. */
 function rollFor(library, current, allowed, draw) {
   for (let drawn = 0; drawn < CIRCUMSTANCE_REROLL_LIMIT; drawn += 1) {
     const total = draw('roll', library.circumstances.roll, ROLL_ENTRY_ID);
@@ -141,7 +141,7 @@ export function advanceCircumstance(ctx) {
 
 /**
  * The attempt's `{ circumstanceId, circumstance }`: the circumstance in force after it, and its
- * entry record, `null` while none is in force. `checkBonus` is the bonus the check applied.
+ * entry record, `null` while off or none is in force. `checkBonus` is the bonus the check applied.
  */
 export function circumstanceRecord(ctx) {
   const current = currentCircumstance(ctx.library, ctx.before.circumstanceId);

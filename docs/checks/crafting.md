@@ -363,7 +363,7 @@ Only the presets offered for a new one follow the switch.
 A **Lower is better** check reads differently at the table.
 The roll prompt shows a **Target** chip instead of a **DC** chip.
 The chip reads "stay at or under," or, on a strict comparison, "stay under."
-A flat or rolled situational bonus, and any Tool bonus or eligible named modifier, raise that target rather than joining the roll, and the prompt says so beneath the formula.
+A flat or rolled situational bonus, and any Tool bonus, Circumstance bonus or eligible named modifier, raise that target rather than joining the roll, and the prompt says so beneath the formula.
 The check's own rule sentence, under the resolved formula, states the same thing: the dice are compared raw, and every modifier that applies raises the target instead of being added to the roll.
 Where a character-value target's tier supplies its own adjustment, the rule sentence names that tier and the adjustment it applied first.
 
@@ -396,7 +396,7 @@ See [Routed Result Selection]({% link gathering/tasks.md %}#routed-result-select
 An executed roll-under check, or one measured against a character value in either direction, states a **Target** row and, once the roll settles, a **Margin** row on the roll's chat card and on the crafter's own result box.
 A **Higher is better** check against a **Fixed difficulty** keeps its familiar **Needed** and **Margin** rows instead, unchanged.
 
-The Target row names the source: the character and the typed formula for a character value, for example "Sera Vane `@skills.smith.level` 12," or "fixed" for a fixed difficulty, followed by the difficulty tier's own adjustment where one applied, and any Tool bonus, named modifier, or situational bonus that raised it.
+The Target row names the source: the character and the typed formula for a character value, for example "Sera Vane `@skills.smith.level` 12," or "fixed" for a fixed difficulty, followed by the difficulty tier's own adjustment where one applied, and any Tool bonus, Circumstance bonus, named modifier, or situational bonus that raised it.
 A bonus that is itself rolled, such as a `1d4` situational bonus, states its own **Pre-rolled** row naming the formula and what it rolled, because raising the target is still something that happened during the roll.
 The Margin row reads "under the target" for a **Lower is better** check, so a positive margin always means the roll did better, whichever way the check reads.
 
