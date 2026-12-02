@@ -29,7 +29,7 @@ import { resolvedComponentsFor } from '../scopedEntityReads.js';
 import { difficultyIssueCodes } from './actionDifficulty.js';
 import * as adjustments from './adjustmentReadiness.js';
 import { effectiveBounds } from './attemptLibrary.js';
-import { landedCheckSummary } from './checkLanding.js';
+import { iterativeLandingUnknown } from './checkLanding.js';
 import * as circumstances from './circumstanceReadiness.js';
 import {
   addressedEntry,
@@ -39,46 +39,15 @@ import {
   ruleEntries,
   unknownEntries,
 } from './expressionReadiness.js';
+import { ITERATIVE_READINESS_MESSAGES as BASE_READINESS_MESSAGES } from './iterativeReadinessMessages.js';
 import { iterativeTermsSubset } from './iterativeTerms.js';
 import { supplyPolicyOf } from './sessionSupply.js';
 import * as startRules from './startRuleReadiness.js';
 import * as statuses from './workpieceStatusReadiness.js';
 
-/** Headless English per code; the manager localizes by `code`. */
+/** Headless English per code: the base set and each extension's; the manager localizes by `code`. */
 export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
-  iterativeNoCounters: 'The recipe has no counters yet, so it needs iterative setup.',
-  iterativeNoSuccessRule: 'A step has no success rule yet, so it needs iterative setup.',
-  iterativeUnknownCounter: 'A counter reference names a counter that does not exist.',
-  iterativeUnknownAction: 'An action reference names a crafting action that does not exist.',
-  iterativeNoAllowedActions: "A step allows no actions, so it can't be worked.",
-  iterativeInvalidNumber:
-    'A counter start, start formula, bound or target, or a step’s recipe value, cannot be read.',
-  iterativeBoundsInverted: 'A counter minimum is above its maximum.',
-  iterativeStartOutOfBounds: 'A counter starts outside its minimum or maximum.',
-  iterativeInvalidRule: 'A counter rule cannot be read.',
-  iterativeInvalidEntry: 'An iterative setting cannot be read.',
-  iterativeCheckUnavailable:
-    'An allowed action rolls a check, but the routed crafting check has no roll formula.',
-  iterativeMultiStepOff: 'The recipe has steps while multi-step recipes are turned off.',
-  iterativeSuccessLineOnFailureGroup: 'The failure result set is produced when a step succeeds.',
-  iterativeFinalStepProducesNothing: 'Nothing is produced when the final step succeeds.',
-  iterativeUnknownCheckOutcome: 'An effect names a crafting-check outcome that does not exist.',
-  iterativeVersionUnsupported: 'The iterative settings were made by a newer version of Fabricate.',
-  iterativeInvalidExpression: 'An amount or start formula cannot be read as an expression here.',
-  iterativeExplodeUnbounded: 'An exploding die in an expression can never stop.',
-  iterativeExpressionBoundUnset:
-    'An expression reads a counter minimum, maximum or target that is not set.',
-  iterativeCheckFactWithoutCheck: 'An action with no check reads a check result in an effect.',
-  iterativeUnknownMaterial: 'A material names a component or currency unit that does not exist.',
-  iterativeMaterialCurrencyOff:
-    "A material can be paid in currency while this system's currency is turned off.",
-  iterativeSessionSupplyInvalid: 'This system’s session supply settings can’t be read.',
-  iterativeCheckLandingUnknown:
-    'The crafting check is turned off, but the outcome a rolling action lands on can’t be found.',
-  iterativeUnknownDifficultyTier:
-    'An action difficulty names a difficulty tier that does not exist.',
-  iterativeDifficultyInvalidForKind:
-    'An action difficulty’s custom adjustment isn’t valid for how the check adjusts its target.',
+  ...BASE_READINESS_MESSAGES,
   ...adjustments.ADJUSTMENT_READINESS_MESSAGES,
   ...startRules.START_RULE_READINESS_MESSAGES,
   ...statuses.STATUS_READINESS_MESSAGES,
@@ -250,13 +219,6 @@ function libraryIssue(system, record, code, entityKind, severity = codeSeverity(
   };
 }
 
-/** While the live check is off and an action rolls it, whether no Landing Outcome resolves. */
-function landingUnknown({ library, check, routed }) {
-  if (check.enabled) return false;
-  const rolls = arrayOrEmpty(library.actions).some((action) => action?.check === 'roll');
-  return rolls && landedCheckSummary(check, routed) === null;
-}
-
 /** The name of each known component by id, for a row that would otherwise show the raw id. */
 const componentNames = (system, references) => {
   const given = references?.components; // ratchet-exempt(world-scope): not-a-system
@@ -274,7 +236,11 @@ function libraryIssues(system, context, references) {
     ...(supplyPolicyOf(library).readable
       ? []
       : [libraryIssue(system, null, 'iterativeSessionSupplyInvalid', 'system')]),
-    ...(landingUnknown(context)
+    ...(iterativeLandingUnknown({
+      check: context.check,
+      actions: library.actions,
+      routed: context.routed,
+    })
       ? [libraryIssue(system, null, 'iterativeCheckLandingUnknown', 'system')]
       : []),
     ...arrayOrEmpty(library.counters).flatMap((counter) =>

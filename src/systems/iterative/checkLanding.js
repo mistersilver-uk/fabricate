@@ -1,5 +1,6 @@
 /** The Landing Outcome a rolling action lands on while the iterative check is off. */
 import { routedOutcomeTierOptions } from '../../utils/routedOutcomeKeywords.js';
+import { arrayOrEmpty } from '../../utils/scalars.js';
 import { routedOutcomeOrder } from '../checkRouting.js';
 import { activeCheckEvaluation } from '../checkTarget.js';
 import { normalizeIterativeCheck } from '../normalize/iterativeCheck.js';
@@ -33,4 +34,15 @@ export function landedCheckSummary(check, routed) {
   );
   const outcomeId = landingOutcomeId(check, routed, successIds);
   return outcomeId === null ? null : { success: true, outcomeId, value: null, landed: true };
+}
+
+/**
+ * While the check is off and an action rolls it, whether no Landing Outcome resolves: readiness's
+ * `iterativeCheckLandingUnknown`, and the Checks screen's landing error and blocker.
+ */
+export function iterativeLandingUnknown({ check, actions, routed }) {
+  const normalized = normalizeIterativeCheck(check);
+  if (normalized.enabled) return false;
+  const rolls = arrayOrEmpty(actions).some((action) => action?.check === 'roll');
+  return rolls && landedCheckSummary(normalized, routed) === null;
 }
