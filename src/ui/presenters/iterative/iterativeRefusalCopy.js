@@ -20,6 +20,8 @@ const K = Object.freeze({
   unspent: 'FABRICATE.App.Journal.Iterative.Refusal.Unspent',
   askGm: 'FABRICATE.App.Journal.Iterative.Refusal.AskGm',
   gmFix: 'FABRICATE.App.Journal.Iterative.Refusal.GmFix',
+  supplyEmpty: 'FABRICATE.App.Journal.Iterative.Refusal.SessionSupplyEmpty',
+  supplyUnavailable: 'FABRICATE.App.Journal.Iterative.Refusal.SessionSupplyUnavailable',
 });
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -58,6 +60,8 @@ const LINES = Object.freeze({
   },
   'action-unavailable': ({ card, localize }) =>
     clean(card?.requirements) && localize(K.actionUnavailable, { requirements: card.requirements }),
+  'session-supply-empty': ({ localize }) => localize(K.supplyEmpty),
+  'session-supply-unavailable': ({ localize }) => localize(K.supplyUnavailable),
   'roll-unavailable': ({ detail, localize }) =>
     typeof detail.entryId === 'string' && detail.entryId !== '' ? localize(K.effectDice) : null,
   'material-short': materialShortLine,

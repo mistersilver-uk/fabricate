@@ -194,7 +194,7 @@ A past or future step's card is frozen: what it consumed and produced, or will c
 A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser, names no material, and a card whose materials it cannot cover reads "{actor} doesn’t carry what this action uses up"; its progress still reads the goal's counter and threshold, which its counter card already shows.
 
 A card commits on press, so no card is a primary and the pane offers neither a primary nor a pause while a step is worked; at a step's successful end with a later step, "Start step N" is its only primary.
-A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended; its time has not passed ("Waiting until" the world time); its setup needs the GM; its unmet requirements; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
+A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended or is resting; its time has not passed ("Waiting until" the world time); its setup needs the GM; its unmet requirements; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
 A material with one option is a chip stating its quantity and, for a component, how many the run's sources hold.
 A material with several options is a single-choice group, named for its action, offering each option with what is held.
 An option the sources cannot cover, counting what the action's other materials' choices take, cannot be chosen.
@@ -207,10 +207,21 @@ Sessions lists the focus step's Iterative Attempts newest first, five a page wit
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
 With refunds on, the cancel prompt of a step that used any material adds that materials already used up stay spent.
 
+##### Session Supply and Post-goal Rest
+
+The Active list states, per system holding an active iterative run of the character, how many sessions it has to spend and where more come from, recomputed as world time passes.
+It reads the character's whole active list, not the page, and names the system only when two or more show.
+A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
+A card that would spend a session reads "No sessions left to spend" and cannot be taken while none are left, or "Sessions can’t be counted" while the policy is unreadable; a free action can.
+The actions caption counts the sessions left, and at none states in a non-blocking warning that none are left.
+A resting step's verdict says what it reached, what the rest is, when it is ready and what it will give; its cards read "{rest} until {when}", and it offers no cancel until the rest has passed.
+A rest that has passed but is not yet settled reads "{rest} is over" and offers cancel again, so a player is never held by a settle that waits on the GM’s client.
+A rest's name is shown exactly as authored.
+
 ##### Iterative notice precedence
 
 The run detail shows at most one state notice, ranked: recovery, unsupported version, any other blocker (active GM required included), the Iterative Attempt notice, then the shipped reward, choice and paused notices.
-The Iterative Attempt notice is the first that applies of: saving, outcome unknown, stale, refused (a check that cannot roll and a missing id service included), a step boundary's verdict, a step started, the last result, and resume.
+The Iterative Attempt notice is the first that applies of: saving, outcome unknown, stale, refused (a check that cannot roll and a missing id service included), a step boundary's or a resting step's verdict, a step started, the last result, and resume.
 Resume says the workpiece was read fresh when the window opened, and is shown only until the next press or selection.
 It is polite and never blocking, and it keeps one instance from saving through to the result.
 

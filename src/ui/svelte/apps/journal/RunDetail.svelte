@@ -55,7 +55,7 @@
   const workpiece = $derived(terminal ? null : (run?.iterative ?? null));
   // The same "waiting on you" signal the Active row carries, so the opened run agrees with
   // the list it was opened from (M10).
-  const attention = $derived(runAttentionPresentation(run));
+  const attention = $derived(runAttentionPresentation(run, now));
   const stages = $derived(Array.isArray(run?.steps) ? run.steps : []);
   const currentIndex = $derived.by(() => {
     if (!terminal) return Math.max(0, Number(run?.stepIndex) || 0);
@@ -187,7 +187,7 @@
   const transient = $derived(journal?.commandResult?.runKey === runIdentity);
   // ONE run, ONE state, ONE notice — see `runStateNotice.js`.
   const stateNotice = $derived(
-    runStateNotice(run, localize, journal?.iterative?.noticeFor?.(run) ?? null)
+    runStateNotice(run, localize, journal?.iterative?.noticeFor?.(run) ?? null, { now, services })
   );
   let reconciling = $state(false);
 
@@ -411,7 +411,7 @@
               density="list"
               tone={statusChipTone(attention.tone)}
               icon={`fas ${attention.icon}`}
-              data-run-attention={attention.kind}>{localize(attention.labelKey)}</Chip
+              data-run-attention={attention.kind}>{localize(attention.labelKey, attention)}</Chip
             >{/if}
           {#if run?.blindSecretPreview}<Chip density="list" tone="warning" icon="fas fa-eye-slash"
               >{localize('FABRICATE.App.Journal.BlindSecret.Badge')}</Chip
@@ -478,7 +478,7 @@
     <HistoricalRunDetail {run} {services} {transient} {journal} />
   {:else}
     {#if workpiece}
-      <WorkpieceView {run} runKey={runIdentity} {journal} {services} />
+      <WorkpieceView {run} runKey={runIdentity} {journal} {services} {now} />
     {:else if stages.length > 0}
       <section class="journal-detail-stages" data-journal-stages>
         <RunProgress

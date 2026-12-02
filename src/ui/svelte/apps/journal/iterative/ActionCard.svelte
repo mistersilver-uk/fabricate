@@ -21,13 +21,19 @@
     check: 'FABRICATE.App.Journal.Iterative.Card.CheckTag',
     noCost: 'FABRICATE.App.Journal.Iterative.Card.NoCost',
     waiting: 'FABRICATE.App.Journal.Iterative.Card.Waiting',
+    resting: 'FABRICATE.App.Journal.Iterative.Card.Resting',
+    restOver: 'FABRICATE.App.Journal.Status.restOver',
   });
 
-  /** `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt. */
+  /**
+   * `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt; `now` is
+   * the world time a resting card is read at.
+   */
   let {
     card,
     state = 'disabled',
     services = null,
+    now = NaN,
     onPress = () => {},
     note: noteOverride = '',
     ariaLabel = '',
@@ -44,12 +50,19 @@
   const noteText = $derived.by(() => {
     if (busy) return card.busyNote;
     if (noteOverride) return noteOverride;
-    if (card.note !== 'waiting') return card.noteText ?? '';
+    const resting = card.note === 'resting';
+    if (card.note !== 'waiting' && !resting) return card.noteText ?? '';
     const at = Number(card.availableAt);
+    if (resting && now >= at) return localize(K.restOver, { label: card.restLabel });
     const components = Number.isFinite(at) ? services?.getWorldTimeComponents?.(at) : null;
-    return localize(K.waiting, { time: worldTimeLabel(components ?? null, { localize }) });
+    const time = worldTimeLabel(components ?? null, { localize });
+    return resting
+      ? localize(K.resting, { label: card.restLabel, when: time })
+      : localize(K.waiting, { time });
   });
-  const ink = $derived(busy ? 'info' : card.noteTone === 'danger' ? 'danger' : 'muted');
+  const ink = $derived(
+    busy ? 'info' : ['danger', 'warning'].includes(card.noteTone) ? card.noteTone : 'muted'
+  );
   const name = $derived(busy ? localize(K.busy, { action: card.name }) : card.name);
 </script>
 
@@ -142,6 +155,10 @@
   }
   .workpiece-action-note.is-danger {
     color: var(--fab-danger-text);
+    font-weight: 600;
+  }
+  .workpiece-action-note.is-warning {
+    color: var(--fab-warning-text);
     font-weight: 600;
   }
   .workpiece-action-effect {

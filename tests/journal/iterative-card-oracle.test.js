@@ -15,12 +15,14 @@ import {
 import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
 import { ITERATIVE_SUPPLY_REFUSALS } from '../../src/systems/iterative/sessionSupply.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import {
   materialChoices,
   materialViews,
 } from '../../src/ui/presenters/iterative/iterativeMaterials.js';
+import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
-import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
+import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
 
 const PREFLIGHT_REASONS = new Set([
@@ -320,4 +322,96 @@ describe('every card agrees with the authority while the check is off, at each f
       assert.equal((await world.take('hammer')).iterative.attempt.check.landed, true);
     });
   }
+});
+
+describe('every card agrees with the authority under a Session Supply (issue 3081)', () => {
+  const EMPTY = { available: 0, accruedThrough: 1000 };
+
+  /** A started forge under `policy`, its character holding `entry`. */
+  async function suppliedWorld(policy, entry, options = {}) {
+    const library = oracleLibrary();
+    library.sessionSupply = policy;
+    const world = await startedWorld({ library, ...options });
+    if (entry) world.setSupply(entry);
+    return world;
+  }
+
+  /** The cards as the workpiece draws them: the projection with the supply applied at world time. */
+  function drawnCards(world) {
+    const { iterative } = drawn(world);
+    const view = supplyViewOf(iterative.supply, globalThis.game.time.worldTime);
+    return iterative.cards.map((card) => withSupply(card, view, workpieceLocalize));
+  }
+
+  const FREE = (cards) => cards.filter((card) => card.free);
+
+  test('a card noted noSessions is refused session-supply-empty, and a free one is never', async () => {
+    const world = await suppliedWorld({ mode: 'gm', start: 0 }, EMPTY);
+    const cards = drawnCards(world);
+    assert.ok(FREE(cards).length > 0, 'the library holds a free action');
+    for (const card of cards) {
+      const reply = await (
+        await suppliedWorld({ mode: 'gm', start: 0 }, EMPTY)
+      ).take(card.actionId);
+      if (card.free) {
+        assert.equal(card.enabled, true, `${card.actionId} stays takeable`);
+        assert.equal(reply.success, true, `${card.actionId}: ${JSON.stringify(reply)}`);
+        continue;
+      }
+      assert.equal(card.note, 'noSessions', card.actionId);
+      assert.equal(card.enabled, false, card.actionId);
+      assert.equal(
+        reply.reason,
+        'session-supply-empty',
+        `${card.actionId} is refused for want of one`
+      );
+    }
+  });
+
+  test('a card of an unreadable policy is refused session-supply-unavailable', async () => {
+    /** A started run whose system's live policy was then kept as authored, no mode it reads. */
+    const unreadable = async () => {
+      const world = await suppliedWorld({ mode: 'gm', start: 2 }, null);
+      world.system.iterative.sessionSupply = { mode: 'sometimes' };
+      return world;
+    };
+    const cards = drawnCards(await unreadable());
+    assert.ok(cards.some((card) => !card.free));
+    for (const card of cards) {
+      if (card.free) continue;
+      assert.equal(card.note, 'supplyUnavailable', card.actionId);
+      const reply = await (await unreadable()).take(card.actionId);
+      assert.equal(reply.reason, 'session-supply-unavailable', card.actionId);
+    }
+  });
+
+  test('a resting card is refused step-ended, whatever the supply holds', async () => {
+    const library = forgeLibrary();
+    library.sessionSupply = { mode: 'gm', start: 5 };
+    const world = iterativeCommandWorld({ steps: 1, rest: COOLING, library });
+    assert.equal((await world.start()).success, true);
+    assert.equal((await world.take('blast')).success, true);
+    assert.equal((await world.take('stoke')).success, true);
+    world.setSupply(EMPTY);
+    const cards = drawnCards(world);
+    assert.ok(cards.length > 0);
+    for (const card of cards) {
+      assert.equal(card.note, 'resting', card.actionId);
+      assert.equal(card.enabled, false, card.actionId);
+      assert.equal((await world.take(card.actionId)).reason, 'step-ended', card.actionId);
+    }
+  });
+
+  test('a version-unsupported card keeps its setup note and is refused version-unsupported', async () => {
+    const world = await suppliedWorld({ mode: 'gm', start: 0 }, EMPTY);
+    world.editTerms((terms) => {
+      terms.iterative.version = ITERATIVE_LIBRARY_VERSION + 1;
+    });
+    const cards = drawnCards(world);
+    assert.ok(cards.length > 0);
+    for (const card of cards) {
+      assert.deepEqual([card.note, card.reason], ['setup', 'version-unsupported'], card.actionId);
+      assert.equal((await world.take(card.actionId)).reason, 'version-unsupported', card.actionId);
+    }
+  });
 });

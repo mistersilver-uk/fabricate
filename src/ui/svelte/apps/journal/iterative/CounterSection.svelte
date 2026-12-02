@@ -9,12 +9,14 @@
 
   const KICKER = 'FABRICATE.App.Journal.Iterative.Workpiece.Kicker';
 
-  let { counters = [], caption = '', children = undefined } = $props();
+  /** `hint` prefaces the caption: the rest the goal ends in (issue 3081). */
+  let { counters = [], caption = '', hint = '', children = undefined } = $props();
 </script>
 
 <section class="counter-section">
   <div class="counter-section-heading">
     <Kicker as="span">{localize(KICKER)}</Kicker>
+    {#if hint}<span class="counter-section-caption" data-iterative-hint-rest>{hint}</span>{/if}
     {#if caption}<span class="counter-section-caption">{caption}</span>{/if}
   </div>
   {@render children?.()}

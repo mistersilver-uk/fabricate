@@ -17,10 +17,11 @@
   import ListRow from '../../components/ListRow.svelte';
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
+  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
 
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
-  let { run = null, selected = false, onSelect = null, now = 0 } = $props();
+  let { run = null, selected = false, onSelect = null, now = 0, services = null } = $props();
 
   const id = $derived(String(run?.id ?? ''));
   const title = $derived(String(run?.names?.title ?? ''));
@@ -30,8 +31,27 @@
   const runStatus = $derived(runStatusPresentation(status));
   // What the run needs from the PLAYER, which its status cannot say: an unstarted stage reads
   // `inProgress` whether it is ready to begin or waiting on a choice nobody has made (M10).
-  const attention = $derived(runAttentionPresentation(run));
-  const stepLabel = $derived(String(run?.stepLabel ?? ''));
+  const attention = $derived(runAttentionPresentation(run, now));
+  // A resting member's authored `label` is interpolated as authored, never lowercased.
+  const attentionText = $derived.by(() => {
+    if (!attention) return '';
+    return attention.label === undefined
+      ? localize(attention.labelKey)
+      : localize(attention.labelKey, attention);
+  });
+  // A resting workpiece reads when it is ready in place of its session count (issue 3081).
+  const rest = $derived(run?.iterative?.rest ?? null);
+  const stepLabel = $derived.by(() => {
+    if (!rest) return String(run?.stepLabel ?? '');
+    const when = worldTimeLabel(services?.getWorldTimeComponents?.(rest.readyAt) ?? null, {
+      localize,
+    });
+    const count = run.iterative.progress?.stages?.length ?? 1;
+    if (count < 2)
+      return localize('FABRICATE.App.Journal.Iterative.StepLabel.ReadySingle', { when });
+    const index = (run.iterative.focusStepIndex ?? 0) + 1;
+    return localize('FABRICATE.App.Journal.Iterative.StepLabel.Ready', { index, count, when });
+  });
   // On the final step the run finishes rather than continuing, so the matured
   // countdown mirrors the detail button's "finish" wording.
   const isFinalStep = $derived(run?.isFinalStep === true);
@@ -122,7 +142,7 @@
       title,
       completesAsTimePasses && boltLabel,
       localize(runStatus.labelKey),
-      attention && localize(attention.labelKey),
+      attention && attentionText,
       blindSecretPreview && localize('FABRICATE.App.Journal.BlindSecret.Badge'),
     ]
       .filter(Boolean)
@@ -158,7 +178,7 @@
         density="list"
         tone={statusChipTone(attention.tone)}
         icon={`fas ${attention.icon}`}
-        data-run-attention={attention.kind}>{localize(attention.labelKey)}</Chip
+        data-run-attention={attention.kind}>{attentionText}</Chip
       >
     {/if}
     {#if blindSecretPreview}

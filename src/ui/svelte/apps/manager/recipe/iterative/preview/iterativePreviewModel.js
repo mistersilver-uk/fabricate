@@ -8,7 +8,6 @@ import {
   authoredStepGroups,
   iterativeStepsOf,
   normalizeStepIterative,
-  REST_TIME_UNITS,
 } from '../../../../../../../models/iterativeStepConfig.js';
 import {
   buildAttemptLibrary,
@@ -31,6 +30,7 @@ import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterati
 import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
+import { restDuration } from '../../../../../../presenters/iterative/iterativeRest.js';
 import {
   NEXT_STEP_TIER,
   NOTHING_TIER,
@@ -138,30 +138,6 @@ const GOAL_KINDS = Object.freeze({
     none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoFailureRule',
     held: 'fas fa-circle-xmark',
   },
-});
-
-/** Each rest unit's singular and plural words, keyed as `REST_TIME_UNITS` names them. */
-const REST_UNITS = Object.freeze({
-  years: [
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestYearOne',
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestYearMany',
-  ],
-  months: [
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMonthOne',
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMonthMany',
-  ],
-  days: [
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestDayOne',
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestDayMany',
-  ],
-  hours: [
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestHourOne',
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestHourMany',
-  ],
-  minutes: [
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMinuteOne',
-    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RestMinuteMany',
-  ],
 });
 
 /** The recipe editor tab labels a blocked Start names. */
@@ -542,16 +518,6 @@ function endDetail(ctx) {
     ? outcomeLabel(entry.check, outcomeNames(terms.craftingCheck), localize)
     : localize(K.noCheck);
   return localize(success ? K.endSuccess : K.endFailure, { rules, ender, outcome });
-}
-
-/** "1 day 18 hours" over a rest's non-zero units, largest first. */
-function restDuration(time, localize) {
-  return REST_TIME_UNITS.filter((unit) => time[unit] > 0)
-    .map((unit) => {
-      const [one, many] = REST_UNITS[unit];
-      return time[unit] === 1 ? localize(one) : localize(many, { count: time[unit] });
-    })
-    .join(' ');
 }
 
 /**

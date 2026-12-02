@@ -259,3 +259,62 @@ test('1773: the group preview reads who chooses and how many, over its alternati
   );
   assert.equal(rolled.name, 'FABRICATE.App.Crafting.Io.GroupRolledUpTo{"count":"1d3"}');
 });
+
+test('3081: a resting step and an empty supply rank under the reward and the choice, above the start', () => {
+  const resting = { iterative: { rest: { readyAt: 5000, label: 'Tempering' } } };
+  const empty = {
+    iterative: {
+      nextSession: 4,
+      supply: {
+        systemId: 'iw',
+        policy: { readable: true, mode: 'gm', start: 0, bankLimited: false, period: 3600 },
+        entry: { available: 0, accruedThrough: 0 },
+        derived: null,
+      },
+    },
+  };
+  const starting = { actions: { atStageStart: true, beginStep: true } };
+  assert.equal(runAttentionPresentation({ ...resting, ...starting }, 100).kind, 'resting');
+  assert.equal(runAttentionPresentation({ ...empty, ...starting }, 100).kind, 'noSessions');
+  assert.equal(
+    runAttentionPresentation({ ...resting, awardChoicePending: true }, 100).kind,
+    'reward',
+    'the reward outranks a rest'
+  );
+  assert.equal(
+    runAttentionPresentation({ ...empty, awaitingChoice: true }, 100).kind,
+    'choice',
+    'a choice outranks an empty supply'
+  );
+  assert.equal(runAttentionPresentation(starting, 100).kind, 'start');
+});
+
+test('3081: a resting step reads its rest as authored, and "is over" once world time reaches it', () => {
+  const resting = { iterative: { rest: { readyAt: 5000, label: 'Slow TEMPERING' } } };
+  const pending = runAttentionPresentation(resting, 4999);
+  assert.equal(pending.label, 'Slow TEMPERING', 'never lowercased');
+  assert.match(pending.labelKey, /Status\.restLabel$/);
+  const over = runAttentionPresentation(resting, 5000);
+  assert.match(over.labelKey, /Status\.restOver$/);
+  assert.equal(over.label, 'Slow TEMPERING');
+  assert.equal(
+    runAttentionPresentation(resting).labelKey.endsWith('restLabel'),
+    true,
+    'no world time is not a due rest'
+  );
+});
+
+test('3081: no sessions is not a badge on an unlimited, unreadable or unworked supply', () => {
+  const run = (policy, nextSession = 4) => ({
+    iterative: {
+      nextSession,
+      supply: { systemId: 'iw', policy, entry: { available: 0, accruedThrough: 0 }, derived: null },
+    },
+  });
+  const timed = { readable: true, mode: 'time', every: 1, unit: 'hours', start: 0, period: 3600 };
+  assert.equal(runAttentionPresentation(run({ ...timed, mode: 'none' }), 0), null, 'unlimited');
+  assert.equal(runAttentionPresentation(run({ readable: false }), 0), null, 'unreadable');
+  assert.equal(runAttentionPresentation(run(timed, null), 0), null, 'a step that is not worked');
+  assert.equal(runAttentionPresentation(run(timed), 0).kind, 'noSessions');
+  assert.equal(runAttentionPresentation(run(timed), 3600), null, 'a tick accrued one');
+});

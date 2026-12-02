@@ -42,7 +42,7 @@
   const reason = $derived(reasonFor(actions.disabledReason, gateReady));
   // An iterative run is worked card by card: no primary, no pause, its own begin and cancel (D-6).
   const workpiece = $derived(
-    run?.iterative ? workpieceBar({ run, busy, canCancel, reason, localize }) : null
+    run?.iterative ? workpieceBar({ run, busy, canCancel, reason, localize, now }) : null
   );
   const hasCheck = $derived(
     Boolean(
@@ -156,18 +156,20 @@
       label: localize('FABRICATE.App.Journal.Actions.Resume'),
       title: reason,
     }}
-    cancel={workpiece?.cancel ?? {
-      disabled: !canCancel,
-      ariaLabel: localize('FABRICATE.App.Journal.Actions.CancelCraft'),
-      title: canCancel ? localize('FABRICATE.App.Journal.Actions.CancelCraft') : reason,
-      prompt: localize(
-        run?.refundOnCancel === false
-          ? 'FABRICATE.App.Journal.Actions.CancelConfirmForfeit'
-          : 'FABRICATE.App.Journal.Actions.CancelConfirmRefund'
-      ),
-      confirmLabel: localize('FABRICATE.App.Journal.Actions.CancelConfirmYes'),
-      keepLabel: localize('FABRICATE.App.Journal.Actions.CancelKeep'),
-    }}
+    cancel={workpiece
+      ? workpiece.cancel
+      : {
+          disabled: !canCancel,
+          ariaLabel: localize('FABRICATE.App.Journal.Actions.CancelCraft'),
+          title: canCancel ? localize('FABRICATE.App.Journal.Actions.CancelCraft') : reason,
+          prompt: localize(
+            run?.refundOnCancel === false
+              ? 'FABRICATE.App.Journal.Actions.CancelConfirmForfeit'
+              : 'FABRICATE.App.Journal.Actions.CancelConfirmRefund'
+          ),
+          confirmLabel: localize('FABRICATE.App.Journal.Actions.CancelConfirmYes'),
+          keepLabel: localize('FABRICATE.App.Journal.Actions.CancelKeep'),
+        }}
     {completion}
     onPrimary={(event) => withRollPromptOrigin(event, () => journal?.execute?.(run))}
     onBegin={() => (workpiece ? journal?.iterative?.beginStep?.(run) : journal?.beginStep?.(run))}
