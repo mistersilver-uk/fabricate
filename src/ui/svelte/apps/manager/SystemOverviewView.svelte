@@ -13,6 +13,7 @@
   import Chip from '../../components/Chip.svelte';
   import Button from '../../components/Button.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import { everySessionName } from './iterative/everySessionName.js';
   import { iterativeIssueSentence, overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
 
   let {
@@ -22,12 +23,27 @@
       counts: { critical: 0, warning: 0, info: 0, blockers: 0 },
       blocksSystem: false,
     },
+    // The selected system, whose iterative library names an every-session issue by its change.
+    system = null,
     onSelectIssue = () => {},
   } = $props();
 
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
+  }
+
+  // An every-session effect has no name of its own, so its row reads its description or change.
+  function entityName(issue) {
+    if (issue.entityKind !== 'everySession') return issue.entityName;
+    const library = system?.iterative;
+    const list = Array.isArray(library?.everySession) ? library.everySession : [];
+    const entry = list.find((candidate) => candidate?.id === issue.entityId);
+    if (!entry) return issue.entityName;
+    const counters = (Array.isArray(library?.counters) ? library.counters : []).map(
+      ({ id, label }) => ({ id, label: label || id })
+    );
+    return everySessionName(entry, counters, text);
   }
 
   // Stable group order so the system blockers surface first, then the library, then per-entity gaps.
@@ -343,7 +359,7 @@
               <Chip tone={severityTone(issue.severity)} data-overview-severity={issue.severity}
                 >{severityLabel(issue.severity)}</Chip
               >
-              <span class="manager-system-overview-entity">{issue.entityName}</span>
+              <span class="manager-system-overview-entity">{entityName(issue)}</span>
               <span class="manager-system-overview-message">{issueMessage(issue)}</span>
               {#if canDeepLink(issue)}
                 <!-- Ghost (issue 1118, row 21). The quiet NAVIGATIONAL verb of

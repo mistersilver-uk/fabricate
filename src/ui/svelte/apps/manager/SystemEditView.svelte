@@ -491,7 +491,7 @@
             </form>
           </main>
         {:else if activeTab === 'validation'}
-          <SystemOverviewView report={validationReport} {onSelectIssue} />
+          <SystemOverviewView report={validationReport} system={selectedSystem} {onSelectIssue} />
         {/if}
       </div>
     </div>

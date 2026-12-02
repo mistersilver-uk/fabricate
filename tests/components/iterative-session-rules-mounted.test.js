@@ -232,6 +232,48 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       assert.deepEqual(ctx.calls.dialogs, [], 'an effect needs no confirm');
     });
 
+    it('names a row by its description, else its change in words, never its id', async () => {
+      await open();
+      const label = (id) => $(`${EFFECT(id)} [data-sortable-remove]`).getAttribute('aria-label');
+      assert.match(label('cool'), /Decrement Heat by 1/);
+      assert.ok(!/\bcool\b/.test(label('cool')), 'the stored id is not shown');
+      const system = ctx.live.get('system');
+      ctx.live.set('system', {
+        ...system,
+        iterative: {
+          ...system.iterative,
+          everySession: system.iterative.everySession.map((entry) =>
+            entry.id === 'cool' ? { ...entry, description: 'The piece cools.' } : entry
+          ),
+        },
+      });
+      await settle();
+      assert.match(label('cool'), /The piece cools\./);
+    });
+
+    it('announces a delete and hands focus to the next row, the previous, then the adder', async () => {
+      await open();
+      await press('[data-iterative-every-session-remove="cool"]');
+      assert.deepEqual(rowIds('data-iterative-every-session'), ['draw']);
+      assert.match($('[data-iterative-every-session-status]').textContent, /Decrement Heat by 1 deleted\./);
+      assert.equal($('[data-iterative-every-session-status]').getAttribute('aria-live'), 'polite');
+      assert.ok(
+        document.activeElement === $(`${EFFECT('draw')} [data-sortable-remove]`),
+        'focus lands on the next row'
+      );
+      await press('[data-iterative-every-session-remove="draw"]');
+      assert.ok(
+        document.activeElement === $('[data-iterative-add-every-session]'),
+        'focus lands on the adder'
+      );
+    });
+
+    it('hands focus to the row before when the last effect is deleted', async () => {
+      await open();
+      await press('[data-iterative-every-session-remove="draw"]');
+      assert.ok(document.activeElement === $(`${EFFECT('cool')} [data-sortable-remove]`));
+    });
+
     it('edits the operation, the counter and the amount, each through one write', async () => {
       await open();
       const radio = $(`${EFFECT('cool')} [data-iterative-every-session-op="set"] input`);

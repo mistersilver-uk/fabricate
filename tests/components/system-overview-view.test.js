@@ -20,7 +20,11 @@ const harness = createMountedComponentHarness({
   tmpPrefix: 'fabricate-system-overview-',
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
-    'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js'
+    'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+    'src/ui/svelte/apps/manager/iterative/everySessionName.js',
+    'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
+    'src/ui/svelte/apps/manager/checks/checksCopy.js',
+    'src/utils/scalars.js'
   ],
   compiledModules: [
     // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
@@ -142,6 +146,33 @@ describe('SystemOverviewView (mounted)', () => {
       'system kind carries no deep-link button'
     );
 
+    harness.remount();
+  });
+
+  it('names an every-session issue by its description or its change, never its id', async () => {
+    const issue = (entityId) => ({
+      kind: 'system',
+      entityKind: 'everySession',
+      entityId,
+      entityName: entityId,
+      severity: 'critical',
+      code: 'iterativeUnknownCounter',
+      message: 'x',
+      nav: { view: 'system-overview' }
+    });
+    const library = {
+      counters: [{ id: 'heat', label: 'Heat' }],
+      everySession: [
+        { id: 'cool', target: { kind: 'counter', counterId: 'heat' }, op: 'subtract', amount: '1' },
+        { id: 'warm', description: 'The piece warms.', target: { kind: 'counter', counterId: 'heat' }, op: 'add', amount: '2' }
+      ]
+    };
+    const target = await harness.mount({
+      report: { issues: [issue('cool'), issue('warm'), issue('gone')], counts: { critical: 3, warning: 0, info: 0, blockers: 0 } },
+      system: { iterative: library }
+    });
+    const names = [...target.querySelectorAll('.manager-system-overview-entity')].map((el) => el.textContent);
+    assert.deepEqual(names, ['Decrement Heat by 1', 'The piece warms.', 'gone']);
     harness.remount();
   });
 

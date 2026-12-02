@@ -13,16 +13,23 @@
 
   Invariants:
   - Rows carry no disclosure and no summary: order is the meaning, and every body is open.
-  - Deleting an effect asks nothing, because nothing else names it.
+  - Deleting an effect asks nothing, because nothing else names it; it is announced through the card's own live
+    region and hands focus to the next row's remove control, the previous one's, or the adder.
+  - A row is named by its description, else its change in words, never its stored id.
   - With no counter to change the adder is off, because an effect needs one.
 -->
 <script>
+  import { tick } from 'svelte';
+
   import Button from '../../../components/Button.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SortableList from '../../../components/SortableList.svelte';
+  import { interpolate } from '../checks/checksCopy.js';
 
   import EverySessionBody from './EverySessionBody.svelte';
+  import { everySessionName } from './everySessionName.js';
+  import { focusAfterLibraryDelete } from './libraryRowFocus.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 
@@ -31,7 +38,31 @@
   const counters = $derived(labelled(route.counters));
   const actions = $derived(labelled(route.actions));
   const statuses = $derived(labelled(route.statuses));
-  const nameOf = (entry) => entry.description || entry.id;
+  const nameOf = (entry) => everySessionName(entry, counters, text);
+
+  let card = $state(null);
+  let announcement = $state('');
+
+  async function remove(entry) {
+    const index = entries.indexOf(entry);
+    const name = nameOf(entry);
+    if (!(await route.deleteEverySession(entry.id))) return;
+    announcement = '';
+    await tick();
+    announcement = interpolate(
+      text('FABRICATE.Admin.Manager.Iterative.EverySession.Deleted', '{name} deleted.'),
+      { name }
+    );
+    focusAfterLibraryDelete(
+      card,
+      {
+        rowSelector: '[data-iterative-every-session]',
+        adderSelector: '[data-iterative-add-every-session]',
+        handle: '[data-sortable-remove]',
+      },
+      index
+    );
+  }
 </script>
 
 <InspectorCard class="manager-iterative-sessions-card" data-iterative-every-session-card="">
@@ -43,7 +74,7 @@
       'FABRICATE.Admin.Manager.Iterative.EverySession.Lede',
       'Applied in order after each session.'
     )}{/snippet}
-  <div class="manager-iterative-every-session">
+  <div class="manager-iterative-every-session" bind:this={card}>
     {#if entries.length === 0}
       <EmptyState
         inline
@@ -63,7 +94,7 @@
       reorderable
       alwaysOpen
       onReorder={route.reorderEverySession}
-      onRemove={(entry) => route.deleteEverySession(entry.id)}
+      onRemove={remove}
       data-iterative-every-session-list
       rowData={(entry) => ({ 'data-iterative-every-session': entry.id })}
       removeData={(entry) => ({ 'data-iterative-every-session-remove': entry.id })}
@@ -93,6 +124,9 @@
         </li>
       {/snippet}
     </SortableList>
+    <p class="visually-hidden" aria-live="polite" data-iterative-every-session-status>
+      {announcement}
+    </p>
   </div>
 </InspectorCard>
 

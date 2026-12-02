@@ -9376,6 +9376,7 @@
             "Lede": "Applied in order after each session.",
             "Empty": "Nothing happens between sessions. Counters change only through actions.",
             "Add": "Add every-session effect",
+            "Deleted": "{name} deleted.",
             "Description": "Description · shown to players",
             "DescriptionPlaceholder": "What players see, such as “The piece cools between sessions.”"
           },
