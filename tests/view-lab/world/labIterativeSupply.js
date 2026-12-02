@@ -1,6 +1,7 @@
 /**
  * The Session Supply lab states (issue 3081), each over the workpiece library with its own
- * `sessionSupply` policy. The manager's `sessions*` states also seed five more player characters
+ * `sessionSupply` policy: the player's `supply*` and rest states, whose journal actors hold the
+ * entry each names, and the manager's `sessions*` states, which also seed five more player characters
  * and every character's supply entry, only under those states, and answer three Saves with a seam:
  * a Save naming Vosk never resolves, Idrin's row is refused `actor-not-found`, and a Save naming
  * Wren is refused `active-gm-required` with no rows answered.
@@ -18,6 +19,57 @@ const policyOf = (sessionSupply) => (workpiece) => ({
   sessionSupply,
 });
 const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
+
+export const GLASSWORKS = 'lab-glassworks';
+const entryOf = (available, hoursAgo = 0) => ({
+  available,
+  accruedThrough: NOW - hoursAgo * HOUR,
+});
+
+/**
+ * Each player state: the `library` it makes from the workpiece one, the `entry` every lab actor
+ * holds for Ironworks, and `second` for the one that adds a second iterative system. The rest
+ * states (`resting`, `restDue`, `rested`, `restAhead`) keep the library and its default policy.
+ */
+export const LAB_SUPPLY_STATES = Object.freeze({
+  // Both sources, bank 5, 3 left, anchored two hours back, so the next one is six hours away.
+  supply: { library: policyOf(BOTH), entry: entryOf(3, 2) },
+  supplyUncapped: {
+    library: policyOf({ ...BOTH, mode: 'time', bankLimited: false }),
+    entry: entryOf(3, 2),
+  },
+  supplyEmpty: { library: policyOf({ ...BOTH, mode: 'gm', start: 0 }), entry: entryOf(0) },
+  supplyFull: { library: policyOf({ ...BOTH, mode: 'time' }), entry: entryOf(5) },
+  supplyUnlimited: { library: policyOf({ ...BOTH, mode: 'none' }), entry: null },
+  // Kept as authored: no mode the build reads, so every count is unavailable.
+  supplyInvalid: { library: policyOf({ mode: 'sometimes' }), entry: null },
+  supplyTwoSystems: { library: policyOf(BOTH), entry: entryOf(3, 2), second: true },
+  resting: { library: (workpiece) => structuredClone(workpiece), entry: null },
+  restDue: { library: (workpiece) => structuredClone(workpiece), entry: null },
+  rested: { library: (workpiece) => structuredClone(workpiece), entry: null },
+  restAhead: { library: (workpiece) => structuredClone(workpiece), entry: null },
+});
+
+export const isSupplyState = (state) => Object.hasOwn(LAB_SUPPLY_STATES, state);
+
+/** Glassworks' own policy: one session a day, no bank, so its chip names its own wait. */
+export const GLASSWORKS_POLICY = Object.freeze({
+  mode: 'time',
+  start: 2,
+  every: 1,
+  unit: 'days',
+  bankLimited: false,
+  bankLimit: 5,
+});
+
+/** Writes each supply state's entries onto every lab actor, which includes the Journal's own. */
+export function seedSupplyEntries(actors, state) {
+  const entry = LAB_SUPPLY_STATES[state]?.entry;
+  if (!entry) return;
+  const entries = { [IRONWORKS]: { ...entry } };
+  if (LAB_SUPPLY_STATES[state].second) entries[GLASSWORKS] = entryOf(1, 6);
+  for (const actor of actors) seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], entries);
+}
 
 /** The manager's Sessions screen states, each a library made from the workpiece one. */
 export const LAB_SESSIONS_STATES = Object.freeze({

@@ -19,8 +19,10 @@ import {
 } from '../../../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../../../src/systems/iterative/iterativeTerms.js';
 import { resolveAttempt } from '../../../src/systems/iterative/resolveAttempt.js';
+import { actorSpendPatch, readSupplyPolicy } from '../../../src/systems/iterative/sessionSupply.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { materialJudge } from '../../../src/ui/presenters/iterative/iterativeMaterialStock.js';
+import { durationToSeconds } from '../../../src/ui/presenters/runJournalActions.js';
 import { cloneJson } from '../../../src/utils/scalars.js';
 import { scriptedRollDie } from '../../helpers/scriptedRollDie.js';
 
@@ -28,6 +30,7 @@ import { stockComponent } from './labActors.js';
 import { component, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
+import { GLASSWORKS, GLASSWORKS_POLICY, seedSupplyEntries } from './labIterativeSupply.js';
 
 const NOW = 1_209_600;
 const HOUR = 3600;
@@ -229,6 +232,42 @@ export const WORKPIECE_RECIPES = Object.freeze([
       step: stepConfig([counterRule('finish', '>=', 100)]),
     },
   }),
+  // Issue 3081: step 1 ends in a rest, "Tempering", and step 2 rests "Cooling" after its own goal.
+  forge('iw-r-temper', 'Forge and temper', {
+    iterative: {
+      counters: [instance('shape', 0), instance('integrity', 12), instance('heat', 60)],
+    },
+    steps: [
+      {
+        id: 'iw-temper-forge',
+        name: 'Forge and temper',
+        ingredientSets: [barSet()],
+        toolIds: [],
+        resultGroups: [
+          group('iw-temper-fine', 'Tempered blank', 'iw-blade-blank', [
+            { end: 'success', rules: [] },
+          ]),
+        ],
+        iterative: stepConfig([counterRule('shape', '>=', 60)], {
+          rest: {
+            time: { days: 1 },
+            label: 'Tempering',
+            description: 'Quenched, then left to temper.',
+          },
+        }),
+      },
+      {
+        id: 'iw-temper-quench',
+        name: 'Quench the blade',
+        ingredientSets: [barSet()],
+        toolIds: [],
+        resultGroups: [],
+        iterative: stepConfig([counterRule('shape', '>=', 100)], {
+          rest: { time: { hours: 2 }, label: 'Cooling' },
+        }),
+      },
+    ],
+  }),
   forge('iw-r-veiled', 'Qzx-Secret-Recipe', {
     iterative: {
       counters: [instance('shape', 0), instance('integrity', 12), instance('heat', 60), hidden()],
@@ -248,12 +287,39 @@ export const WORKPIECE_RECIPES = Object.freeze([
 
 /** Adds the workpiece components, recipes and vocabulary to a freshly seeded Ironworks. */
 export function installWorkpieceWorld(content, system) {
+  LIBRARIES.set(system.id, system.iterative);
   const components = structuredClone(WORKPIECE_COMPONENTS);
   system.components = components;
   system.componentCategories = ['Stock'];
   system.features = { ...system.features, multiStepRecipes: true };
   content.components.push(...structuredClone(components));
   content.recipes.push(...structuredClone(WORKPIECE_RECIPES));
+}
+
+/** Each seeded system's library by id, so the lab's own take spends under the policy it shows. */
+const LIBRARIES = new Map();
+
+/** Glassworks: Ironworks' twin with its own policy and one recipe, so a second chip has a run. */
+export function installGlassworks(content, ironworks) {
+  const library = {
+    ...structuredClone(ironworks.iterative),
+    sessionSupply: { ...GLASSWORKS_POLICY },
+  };
+  content.systems.push({
+    ...structuredClone(ironworks),
+    id: GLASSWORKS,
+    name: 'Glassworks',
+    description: 'Glass work in sessions.',
+    iterative: library,
+  });
+  LIBRARIES.set(GLASSWORKS, library);
+  const spear = WORKPIECE_RECIPES.find((entry) => entry.id === 'iw-r-spear');
+  content.recipes.push({
+    ...structuredClone(spear),
+    id: 'gw-r-vase',
+    name: 'Blow a Vase',
+    craftingSystemId: GLASSWORKS,
+  });
 }
 
 const WORKPIECE_RECIPE_BY_ID = new Map(WORKPIECE_RECIPES.map((entry) => [entry.id, entry]));
@@ -283,6 +349,7 @@ function stockHoldings(content, actors, holdings) {
 /** The world's per-state edits that need more than the library: who knows what, and cancel refunds. */
 export function seedWorkpieceJourney(content, actors, iterative, journalCaseState) {
   if (!isWorkpieceState(iterative)) return;
+  seedSupplyEntries(actors, iterative);
   stockComponent(content, actors, 'iw-iron-bar', 6);
   stockHoldings(content, actors, LAB_MATERIAL_STATES[iterative]?.holdings ?? {});
   const system = content.systems.find((entry) => entry.id === IRONWORKS);
@@ -522,6 +589,51 @@ function veiled(context, id) {
   return workpieceRun(context, id, 'iw-r-veiled', [startedRecord(VEILED, 0, state)]);
 }
 
+const TEMPER = WORKPIECE_RECIPE_BY_ID.get('iw-r-temper');
+const TEMPERED = { shape: 60, integrity: 10, heat: 50 };
+
+/** Step 1 of the tempering piece ended in success, with the rest it began ready `readyIn` away. */
+function temperEnded(id, readyIn) {
+  const start = { shape: 0, integrity: 12, heat: 60 };
+  const state = stepState({ start, values: TEMPERED, log: [HAMMERED(HIT, 60)] }, id);
+  return {
+    ...state,
+    terminal: { kind: 'success', attempt: state.attemptCount, resultGroupId: 'iw-temper-fine' },
+    rest: { readyAt: NOW + readyIn },
+  };
+}
+
+/** The tempering piece resting, ready `readyIn` seconds from now (negative once due). */
+function resting(context, id, readyIn) {
+  const steps = [
+    startedRecord(TEMPER, 0, temperEnded(id, readyIn)),
+    stepRecord(TEMPER, 1, 'pending'),
+  ];
+  return workpieceRun(context, id, 'iw-r-temper', steps);
+}
+
+/** The tempering piece after its rest settled: step 1 succeeded, step 2 not yet begun. */
+function rested(context, id) {
+  const steps = [
+    stepRecord(TEMPER, 0, 'succeeded', {
+      completedAt: NOW - HOUR,
+      preparedConsumption: consumed('iw-temper-forge'),
+      iterative: temperEnded(id, -2 * HOUR),
+    }),
+    stepRecord(TEMPER, 1, 'inProgress'),
+  ];
+  return workpieceRun(context, id, 'iw-r-temper', steps, { currentStepIndex: 1 });
+}
+
+/** The tempering piece worked, its goal not yet met, so its config's rest is still ahead. */
+function restAhead(context, id) {
+  const start = { shape: 0, integrity: 12, heat: 60 };
+  const values = { shape: 30, integrity: 10, heat: 50 };
+  const state = stepState({ start, values, log: [HAMMERED(HIT, 30)] }, id);
+  const steps = [startedRecord(TEMPER, 0, state), stepRecord(TEMPER, 1, 'pending')];
+  return workpieceRun(context, id, 'iw-r-temper', steps);
+}
+
 const flags = (active = [], history = []) => ({
   craftingRuns: {
     active: Object.fromEntries(active.map((run) => [run.id, run])),
@@ -612,6 +724,8 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
       'refusal-action-unavailable',
       'refusal-unknown-counter',
       'refusal-material-short',
+      'refusal-session-supply-empty',
+      'refusal-session-supply-unavailable',
       'step-done',
     ].map((suffix) => [
       `iterative-${suffix}`,
@@ -746,6 +860,19 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     runId: 'iw-run-longsword',
     build: (c) => only(longsword(c, 'iw-run-longsword', READY)),
   },
+  'iterative-resting': {
+    runId: 'iw-run-temper',
+    build: (c) => only(resting(c, 'iw-run-temper', 18 * HOUR)),
+  },
+  'iterative-rest-due': {
+    runId: 'iw-run-temper',
+    build: (c) => only(resting(c, 'iw-run-temper', -HOUR)),
+  },
+  'iterative-rested': { runId: 'iw-run-temper', build: (c) => only(rested(c, 'iw-run-temper')) },
+  'iterative-rest-ahead': {
+    runId: 'iw-run-temper',
+    build: (c) => only(restAhead(c, 'iw-run-temper')),
+  },
 });
 
 export const isIterativeState = (state) => Object.hasOwn(ITERATIVE_SCENARIOS, state);
@@ -757,7 +884,23 @@ export function seedIterativeWorkpieces(context, state) {
       `labIterativeRuns: "${state}" needs the lab world seeded with iterative: 'workpiece'`
     );
   }
-  return ITERATIVE_SCENARIOS[state].build(context);
+  const containers = ITERATIVE_SCENARIOS[state].build(context);
+  const glass = context.systems?.find((entry) => entry?.id === GLASSWORKS);
+  if (glass) addGlassRun(context, containers.craftingRuns, glass);
+  return containers;
+}
+
+/** Glassworks' own begun run, which the second pool chip is drawn for. */
+function addGlassRun(context, container, glass) {
+  const run = spear(context, 'iw-run-glass', { values: { shape: 20 }, log: [HAMMERED(HIT, 10)] });
+  const vase = { ...cloneJson(SPEAR), id: 'gw-r-vase', craftingSystemId: GLASSWORKS };
+  Object.assign(run, { craftingSystemId: GLASSWORKS, recipeId: vase.id });
+  run.termsSnapshot = {
+    recipe: vase,
+    craftingCheck: { enabled: true, routed: cloneJson(WORKPIECE_CHECK) },
+    ...iterativeTermsEntry(vase, glass),
+  };
+  container.active[run.id] = run;
 }
 
 // ── controller ──────────────────────────────────────────────────────────────
@@ -819,6 +962,22 @@ const stockOf = (actor) => ({
 });
 
 /**
+ * Spends the session a Crafting Session owes from `actor`'s own entry, under the system's policy, or
+ * answers the refusal with nothing written; a free action, an unlimited system or no actor spends none.
+ */
+function spendSession({ actor, run, action: chosen, now }) {
+  if (!actor || chosen.usesSession === false) return null;
+  const policy = readSupplyPolicy(LIBRARIES.get(run.craftingSystemId), durationToSeconds);
+  const systemId = run.craftingSystemId;
+  const patch = actorSpendPatch(actor, policy, { now, systemId });
+  if (patch === null) return null;
+  if (!patch.ok) return refusal(patch.reason, patch.detail);
+  const held = actor.getFlag?.('fabricate', 'sessionSupply') ?? {};
+  seedFabricateFlag(actor, ['fabricate', 'sessionSupply'], { ...held, [systemId]: patch.entry });
+  return null;
+}
+
+/**
  * One Iterative Attempt: `resolveAttempt` plus `appendAttemptEntry` on the current step, with a
  * scripted die and check, exactly as the authority persists it. Its materials are the
  * `materialChoices`, else the first option the `actor` covers; nothing leaves the actor.
@@ -843,6 +1002,8 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   const judge = materialJudge(stockOf(material.actor), LAB_BASIS);
   const picked = chooseMaterialOptions(chosen, material.materialChoices, judge);
   if (!picked.ok) return refusal(picked.reason, picked.detail);
+  const unspent = spendSession({ actor: material.actor, run, action: chosen, now });
+  if (unspent) return unspent;
   const entry = { ...resolved.entry, used: materialUse(picked.picks) };
   const next = appendAttemptEntry(resolved.next, entry, attemptId);
   recordAttemptOnRun(run, stepIndex, next, { checked: resolved.entry.check !== null });
@@ -910,6 +1071,9 @@ const TAKE_ACTION_REPLIES = Object.freeze({
     refusal('action-unavailable', { actionId: 'hammer' }),
   'iterative-refusal-unknown-counter': () => refusal('unknown-counter', { counterId: 'finish' }),
   // Refused under the claim: another window used the fuel the card counted.
+  // Refused by the authority: the character's supply holds none, or cannot be counted.
+  'iterative-refusal-session-supply-empty': () => refusal('session-supply-empty'),
+  'iterative-refusal-session-supply-unavailable': () => refusal('session-supply-unavailable'),
   'iterative-refusal-material-short': () =>
     refusal('material-short', {
       materialId: 'fuel',

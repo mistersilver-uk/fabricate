@@ -45,7 +45,7 @@ import {
 } from './view-lab/world/labIterative.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
-import { LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
+import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
 import {
   JOURNAL_PROTOTYPE_BINDINGS,
   REDACTED_STAGE_STATES,
@@ -268,6 +268,8 @@ IDENTITY_SOURCES['data-iterative-action'] = new Set(iterativeActionIds());
 IDENTITY_SOURCES['data-iterative-status'] = new Set(iterativeLibraryIds('statuses'));
 IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterative-status'];
 IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
+// Issue 3081: the pool chip's system ids, the lab's own and the second iterative system.
+IDENTITY_SOURCES['data-iterative-supply'] = new Set([...Object.values(LAB_SYSTEM_IDS), GLASSWORKS]);
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),
@@ -367,7 +369,15 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
     assert.deepEqual(content.systems.slice(0, base.systems.length), base.systems, state);
     assert.deepEqual(content.recipes.slice(0, base.recipes.length), base.recipes, state);
     const [ironworks, ...rest] = content.systems.slice(base.systems.length);
-    assert.equal(rest.length, 0, `${state} adds exactly one system`);
+    // Issue 3081: the one state that adds a second iterative system, Glassworks, after Ironworks.
+    if (state === 'supplyTwoSystems') {
+      assert.deepEqual(
+        rest.map((entry) => entry.id),
+        ['lab-glassworks'],
+        `${state} adds exactly two systems`
+      );
+      assert.equal(rest[0].resolutionMode, 'iterative');
+    } else assert.equal(rest.length, 0, `${state} adds exactly one system`);
     assert.equal(ironworks.id, LAB_SYSTEM_IDS.IRONWORKS);
     assert.equal(ironworks.resolutionMode, 'iterative');
     assert.notEqual(ironworks.name, 'Karrun Forgecraft', 'the lab names its systems apart');
@@ -379,7 +389,7 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
   const appended = workbench.recipes.slice(base.recipes.length);
   assert.deepEqual(
     appended.map((entry) => entry.id),
-    ['iw-r-longsword', 'iw-r-spear', 'iw-r-veiled']
+    ['iw-r-longsword', 'iw-r-spear', 'iw-r-temper', 'iw-r-veiled']
   );
   assert.ok(appended.every((entry) => entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS));
   assert.ok(
@@ -616,6 +626,7 @@ const PREVIEW_IDS = [
   'iw-r-longsword',
   'iw-r-rivet',
   'iw-r-spear',
+  'iw-r-temper',
   'iw-r-tongs',
   'iw-r-veiled',
 ];

@@ -7,6 +7,7 @@
  */
 import { component } from './labContent.js';
 import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
+import { isSupplyState } from './labIterativeSupply.js';
 
 const COAL = 'iw-coal';
 const CHARCOAL = 'iw-charcoal';
@@ -104,8 +105,12 @@ export const LAB_MATERIAL_STATES = Object.freeze({
   },
 });
 
-/** Whether `state` seeds the workpiece world: `workpiece` itself, or a material or status state over it. */
+/**
+ * Whether `state` seeds the workpiece world: `workpiece` itself, or any material, status or player
+ * supply state over it.
+ */
 export const isWorkpieceState = (state) =>
   state === 'workpiece' ||
   Object.hasOwn(LAB_MATERIAL_STATES, state) ||
-  Object.hasOwn(LAB_STATUS_STATES, state);
+  Object.hasOwn(LAB_STATUS_STATES, state) ||
+  isSupplyState(state);
