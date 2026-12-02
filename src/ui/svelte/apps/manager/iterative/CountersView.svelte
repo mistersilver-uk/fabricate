@@ -231,9 +231,8 @@
               'Duplicate name'
             )}
             chip={counterLimitText(counter, text)}
-            chipProps={{ 'data-iterative-counter-limit': '' }}
             usage={counterUsageText(usage.get(counter.id), text)}
-            usageProps={{ 'data-iterative-counter-usage': '' }}
+            kind="counter"
           />
         {/snippet}
         {#snippet body(counter)}

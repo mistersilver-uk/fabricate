@@ -9,8 +9,9 @@
   | --- | --- | --- | --- |
   | `label` / `labelClass` | string | — / `''` | the row's name, ellipsised, with its full text as the title, and an extra class for the caller's hook |
   | `duplicate` / `duplicateText` | boolean / string | `false` / `''` | whether to draw the "Duplicate name" chip, and its words |
-  | `chip` / `chipProps` | string / data attributes | `''` / `{}` | the neutral fact chip, drawn when `chip` is set |
-  | `usage` / `usageProps` | string / data attributes | — / `{}` | the usage sentence, and its hook |
+  | `chip` | string | `''` | the neutral fact chip, drawn when set |
+  | `usage` | string | — | the usage sentence |
+  | `kind` | `'counter'` / `'status'` | — | which library's row this is, naming the DOM hooks on the chip and the usage sentence |
 -->
 <script>
   import Chip from '../../../components/Chip.svelte';
@@ -20,9 +21,8 @@
     duplicate = false,
     duplicateText = '',
     chip = '',
-    chipProps = {},
     usage,
-    usageProps = {},
+    kind,
     labelClass = '',
   } = $props();
 </script>
@@ -33,9 +33,17 @@
 {/if}
 <span class="manager-iterative-row-facts">
   {#if chip}
-    <Chip tone="neutral" {...chipProps}>{chip}</Chip>
+    <Chip
+      tone="neutral"
+      data-iterative-counter-limit={kind === 'counter' ? '' : undefined}
+      data-iterative-status-stacks-chip={kind === 'status' ? '' : undefined}>{chip}</Chip
+    >
   {/if}
-  <span class="manager-iterative-row-usage" {...usageProps}>{usage}</span>
+  <span
+    class="manager-iterative-row-usage"
+    data-iterative-counter-usage={kind === 'counter' ? '' : undefined}
+    data-iterative-status-usage={kind === 'status' ? '' : undefined}>{usage}</span
+  >
 </span>
 
 <style>

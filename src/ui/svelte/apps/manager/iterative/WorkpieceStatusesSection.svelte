@@ -150,9 +150,8 @@
           duplicate={duplicates.has(status.id)}
           duplicateText={text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
           chip={status.maxStacks > 1 ? stacksText(status) : ''}
-          chipProps={{ 'data-iterative-status-stacks-chip': '' }}
           usage={usageText(status)}
-          usageProps={{ 'data-iterative-status-usage': '' }}
+          kind="status"
         />
       {/snippet}
       {#snippet body(status)}
