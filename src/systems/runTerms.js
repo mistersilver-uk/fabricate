@@ -56,6 +56,33 @@ export function withAcceptedCraftingCheck(system, recipe, systems = null, recipe
   return { ...system, craftingCheck: cloneJson(accepted) };
 }
 
+/** The difficulty tier a custom Action Difficulty is described as; `randomID` never mints a hyphen. */
+export const ACTION_DIFFICULTY_TIER_ID = 'iterative-action-difficulty';
+
+/**
+ * A view of a terms `recipe`, on its prototype, whose check is described at an iterative action's
+ * resolved difficulty (`resolveActionDifficulty`): `checkTierId` names the resolved tier, and a
+ * custom pick joins the view's own accepted `routed.tiers` as one record named `name`.
+ */
+export function recipeWithDifficulty(recipe, resolved, name = '') {
+  const view = Object.create(
+    Object.getPrototypeOf(recipe),
+    Object.getOwnPropertyDescriptors(recipe)
+  );
+  view.checkTierId = resolved?.tierId ?? null;
+  const custom = resolved?.custom;
+  const routed = Object.hasOwn(recipe, ACCEPTED_CRAFTING_CHECK)
+    ? recipe[ACCEPTED_CRAFTING_CHECK]?.routed
+    : null;
+  if (!custom || !isPlainObject(routed)) return view;
+  const accepted = cloneJson(recipe[ACCEPTED_CRAFTING_CHECK]);
+  const tier = { id: ACTION_DIFFICULTY_TIER_ID, name, [custom.field]: custom.value };
+  accepted.routed.tiers = [...arrayOrEmpty(routed.tiers), tier];
+  view[ACCEPTED_CRAFTING_CHECK] = accepted;
+  view.checkTierId = ACTION_DIFFICULTY_TIER_ID;
+  return view;
+}
+
 /** Every recipe id an active run of these actors resolves against, so an import prune spares it. */
 export function activeRunRecipeIds(runManager, actors) {
   const ids = new Set();

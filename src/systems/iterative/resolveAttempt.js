@@ -15,6 +15,7 @@ import {
   namesCheckFact,
   stateFacts,
 } from './attemptLibrary.js';
+import { iterativeCheckOff } from './checkLanding.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 import {
@@ -112,12 +113,18 @@ function endOf(ctx) {
   return arrayOrEmpty(ctx.step.failure).some(holds) ? 'failure' : null;
 }
 
-function checkPhase({ action, check }) {
+/** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
+const valueHolds = (check, library) =>
+  check.landed === true
+    ? check.value === null && iterativeCheckOff(library.check)
+    : Number.isFinite(check.value);
+
+function checkPhase({ action, check, library }) {
   const wellFormed =
     isPlainObject(check) &&
     typeof check.success === 'boolean' &&
     (check.outcomeId === null || typeof check.outcomeId === 'string') &&
-    Number.isFinite(check.value);
+    valueHolds(check, library);
   const matches = action.check === 'roll' ? wellFormed : check === null;
   return matches ? null : refuse(REASON.checkMismatch, { actionId: action.id });
 }
@@ -129,7 +136,10 @@ function costsPhase(ctx) {
   }
 }
 
-/** A comparison of the check value, read through the rule evaluator with the value as the one fact. */
+/**
+ * A comparison of the check value, read through the rule evaluator with the value as the one fact,
+ * so a landed attempt's `null` value holds no comparison.
+ */
 const checkValueHolds = (comparison, value) =>
   evaluateCounterRule(
     { source: 'sessionCount', op: comparison.op, value: comparison.value },
@@ -149,12 +159,15 @@ function whenHolds(when, check, facts) {
   return combineHolds(when?.combine, conditions);
 }
 
-/** Whether `entry` runs now: not on a locked counter, and not on a check fact the attempt lacks. */
+/**
+ * Whether `entry` runs now: not on a locked counter, not on a check fact the attempt lacks, and,
+ * on a landed attempt, not with an amount reading `@check`, which has no value to read.
+ */
 function effectApplies(entry, ctx) {
   if (arrayOrEmpty(ctx.step.lockedCounterIds).includes(entry.target.counterId)) return false;
-  const readsCheck =
-    namesCheckFact(entry.when) || analyzeIterativeExpression(entry.amount, 'effect').roots.check;
-  if (ctx.check === null && readsCheck) return false;
+  const amountReadsCheck = analyzeIterativeExpression(entry.amount, 'effect').roots.check;
+  if (ctx.check === null && (namesCheckFact(entry.when) || amountReadsCheck)) return false;
+  if (ctx.check?.landed === true && amountReadsCheck) return false;
   return whenHolds(entry.when, ctx.check, ctx.before);
 }
 
@@ -247,7 +260,12 @@ function buildResult(ctx) {
       attempt,
       sessionNumber: action.usesSession ? state.sessionCount + 1 : null,
       actionId: action.id,
-      check: check && { success: check.success, outcomeId: check.outcomeId, value: check.value },
+      check: check && {
+        success: check.success,
+        outcomeId: check.outcomeId,
+        value: check.value,
+        ...(check.landed === true && { landed: true }),
+      },
       rolls: ctx.rolls,
       paid: ctx.paid.rows(),
       changed: ctx.changed.rows(),
@@ -258,7 +276,8 @@ function buildResult(ctx) {
 
 /**
  * Resolves one attempt. `check` is `null` exactly when `action.check` is `'none'`, else
- * `{ success, outcomeId, value }`; `rollDie(faces)` returns an integer in `[1, faces]`.
+ * `{ success, outcomeId, value }`, or `{ ..., value: null, landed: true }` while the library's check
+ * is off; `rollDie(faces)` returns an integer in `[1, faces]`.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }
  *   | { ok: false, reason: string, detail: object }}
  */
