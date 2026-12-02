@@ -363,6 +363,23 @@ async function proveEditorFloor(ctx, forge) {
   return { saved: ROLLED_FORMULA };
 }
 
+/** DIAG(rolled-amount): every item named `name` the crafter holds, in full. */
+async function diagItems(page, crafterId, name) {
+  return await page.evaluate(
+    ({ crafterId, name }) =>
+      (game.actors.get(crafterId)?.items?.contents ?? [])
+        .filter((item) => item.name === name)
+        .map((item) => ({
+          id: item.id,
+          type: item.type,
+          quantity: item.system?.quantity ?? null,
+          rawQuantity: JSON.stringify(item._source?.system?.quantity ?? null),
+          fabricate: JSON.stringify(item.flags?.fabricate ?? null).slice(0, 300),
+        })),
+    { crafterId, name }
+  );
+}
+
 /** Steps 4 and 5: the craft awards 2 to 5, rolls no resolver, and its one card carries the roll. */
 async function proveRolledCraft(ctx, forge) {
   const { page } = ctx;
@@ -372,6 +389,7 @@ async function proveRolledCraft(ctx, forge) {
     throw new Error(`the recipe holds ${JSON.stringify(stored)}, not "${ROLLED_FORMULA}"`);
   }
   await closeOpenApplications(page);
+  const diagBefore = await diagItems(page, crafterId, forge.charmName);
   const before = await itemCounts(page, crafterId, [forge.charmName]);
   const crafted = craftAndCollect(page, { ...forge, crafterId });
   crafted.catch(() => {});
@@ -379,6 +397,12 @@ async function proveRolledCraft(ctx, forge) {
   if (result.success !== true) throw new Error(`the craft failed: ${result.message}`);
   const after = await itemCounts(page, crafterId, [forge.charmName]);
   const increase = after[forge.charmName] - before[forge.charmName];
+  const diagAfter = await diagItems(page, crafterId, forge.charmName);
+  await page.waitForTimeout(2000);
+  const diagLater = await diagItems(page, crafterId, forge.charmName);
+  process.stderr.write(
+    `  DIAG rolled-amount-craft: ${JSON.stringify({ before, after, diagBefore, diagAfter, diagLater, data: result.data, rolls: messages.map((m) => m.rolls) })}\n`
+  );
   if (increase < 2 || increase > 5) throw new Error(`the charms rose by ${increase}, not 2 to 5`);
   await assertNoResolver(page, 'the craft');
   const picked = pickCraftCardMessage(messages);
