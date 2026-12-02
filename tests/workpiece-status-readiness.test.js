@@ -407,3 +407,49 @@ describe('QE gaps: what a status reaches, and what an every-session list refuses
     ]);
   });
 });
+
+describe('an @status read reaches its status (#3016 P2)', () => {
+  /** brittle broken, and cool no longer testing molten, so only `edit`'s read reaches brittle. */
+  const readsBrittle = (edit) => (lib) => {
+    lib.statuses[1].maxStacks = 0;
+    lib.everySession[0].when = { rules: [heatAt(1)] };
+    edit(lib);
+  };
+  const BRITTLE = ['iterativeInvalidEntry@status:brittle'];
+  const TAP_READS = [
+    [
+      'a cost',
+      (lib) =>
+        lib.actions[1].costs.push({ id: 'pay', counterId: 'heat', amount: '@status.brittle' }),
+    ],
+    ['an effect', (lib) => (lib.actions[1].effects[0].amount = '1 + @status.brittle')],
+    [
+      'a Status Duration',
+      (lib) => lib.actions[1].effects.push(applies('molten', '@status.brittle')),
+    ],
+  ];
+
+  for (const [where, edit] of TAP_READS) {
+    it(`blocks the recipe whose action reads it in ${where}`, () => {
+      const w = world(readsBrittle(edit));
+      assert.deepEqual(tags(w.issues), BRITTLE);
+      assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+    });
+  }
+
+  it('blocks every recipe when an every-session amount reads it', () => {
+    const w = world(readsBrittle((lib) => (lib.everySession[1].amount = '@status.brittle')));
+    assert.deepEqual(tags(w.issues), BRITTLE);
+    assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+    assert.deepEqual(blockersOf(w, STOKER), BRITTLE);
+  });
+
+  it('raises iterativeUnknownStatus for an amount reading a missing status', () => {
+    const tap = world((lib) => (lib.actions[1].effects[0].amount = '@status.ghost'));
+    assert.deepEqual(tags(tap.issues), ['iterativeUnknownStatus@action:tap']);
+    assert.deepEqual(blockersOf(tap, TAPPER), ['iterativeUnknownStatus@action:tap']);
+    const every = world((lib) => (lib.everySession[1].amount = '@status.ghost'));
+    assert.deepEqual(tags(every.issues), ['iterativeUnknownStatus@everySession:flare']);
+    assert.equal(blockersOf(every, TAPPER).length, 1);
+  });
+});

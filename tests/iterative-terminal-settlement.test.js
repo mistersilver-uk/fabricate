@@ -435,3 +435,41 @@ describe('result macros on a terminal award (#3020)', () => {
     assert.deepEqual(context.checkResult, { resolutionMeta: { disposition: 'success' } });
   });
 });
+
+describe('a terminal attempt with statuses and every-session effects (#3016)', () => {
+  it('persists the ending session countdown, and runs no every-session effect on it', async () => {
+    const library = forgeLibrary();
+    library.statuses = [{ id: 'gleam', label: 'Gleam', maxStacks: 1 }];
+    library.everySession = [
+      {
+        id: 'refill',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'fuel' },
+        op: 'add',
+        amount: '1',
+      },
+    ];
+    library.actions
+      .find((action) => action.id === 'blast')
+      .effects.push({
+        id: 'shine',
+        when: { combine: 'all' },
+        target: { kind: 'status', statusId: 'gleam' },
+        op: 'apply',
+        amount: '1',
+      });
+    const world = await startedWorld({ library });
+    assert.equal((await world.take('blast')).success, true);
+    assert.deepEqual(world.stepState(0).statuses, [{ statusId: 'gleam', remaining: 1, stacks: 1 }]);
+    const ended = await world.take('stoke', { attemptId: 'end' });
+    assert.equal(ended.success, true, JSON.stringify(ended));
+    assert.equal(ended.iterative.stepEnd.kind, 'success');
+    const state = world.stepState(0);
+    assert.deepEqual(state.statuses, []);
+    assert.deepEqual(state.log.at(-1).statusChanges, [
+      { statusId: 'gleam', change: 'ended', remaining: 1, stacks: 1 },
+    ]);
+    assert.deepEqual(state.log.at(-1).everySession, []);
+    assert.deepEqual(ended.iterative.attempt, state.log.at(-1));
+  });
+});

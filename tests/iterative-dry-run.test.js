@@ -35,10 +35,23 @@ import {
 
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 15 });
 
-/** Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat. */
+/**
+ * Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat and
+ * applying `keen` for `1d3` sessions, and an every-session effect adding `1d2` edge.
+ */
 function daggerLibrary() {
   const library = forgeLibrary();
   library.counters.push({ id: 'edge', label: 'Edge', limit: 'none' });
+  library.statuses = [{ id: 'keen', label: 'Keen', maxStacks: 2 }];
+  library.everySession = [
+    {
+      id: 'hone',
+      when: { combine: 'all' },
+      target: { kind: 'counter', counterId: 'edge' },
+      op: 'add',
+      amount: '1d2',
+    },
+  ];
   library.actions.push({
     id: 'grind',
     label: 'Grind',
@@ -54,6 +67,13 @@ function daggerLibrary() {
         target: { kind: 'counter', counterId: 'heat' },
         op: 'add',
         amount: '1d4',
+      },
+      {
+        id: 'sharpen',
+        when: { combine: 'all' },
+        target: { kind: 'status', statusId: 'keen' },
+        op: 'apply',
+        amount: '1d3',
       },
     ],
   });
@@ -222,7 +242,7 @@ describe('the dry run', () => {
     assert.equal(first.at(-1).stepIndex, 1);
   });
 
-  it('draws one stream from one twister: start dice, then effect dice, and nothing else', () => {
+  it('draws one stream from one twister: start dice, then effect and every-session dice', () => {
     const { Twister, made } = scriptedTwister();
     const faces = [];
     const base = dagger({ Twister });
@@ -236,13 +256,18 @@ describe('the dry run', () => {
     };
     const trail = runScript(recorded);
     assert.equal(made.length, 1, 'one twister across every press and Next');
-    const grinds = trail.slice(1).filter((dry) => dry.last?.entry?.actionId === 'grind').length;
-    assert.equal(made[0].draws, 1 + grinds, 'the d6 start, then one d4 per grind');
-    assert.equal(faces[0][0], 6, 'the start formula draws first');
-    assert.ok(
-      faces.slice(1).every(([n]) => n === 4),
-      'then only grind draws'
+    const entries = [...new Set(trail.slice(1).map((dry) => dry.last?.entry))].filter(Boolean);
+    const perEntry = entries.flatMap((entry) => [
+      ...(entry.actionId === 'grind' ? [4, 3] : []),
+      ...entry.everySession.map(() => 2),
+    ]);
+    assert.ok(perEntry.includes(3) && perEntry.includes(2), 'the premise: both kinds drew');
+    assert.deepEqual(
+      faces.map(([n]) => n),
+      [6, ...perEntry],
+      'the d6 start, then each grind d4 and d3, then each session d2'
     );
+    assert.equal(made[0].draws, faces.length);
     const { Twister: Reference } = scriptedTwister();
     const stream = new Reference(7);
     const expected = faces.map(([n]) => Math.ceil((1 - stream.random()) * n));
@@ -679,8 +704,12 @@ describe('the C4 oracle', () => {
       workpiece.push(step === 0 ? world.stepState(0) : finalState(world));
     }
     world.die.assertDrained();
-    const comparable = ({ counters: rows, sessionCount, terminal, log }) => ({
+    const rows = (key) => workpiece.flatMap((state) => state.log.flatMap((entry) => entry[key]));
+    assert.ok(rows('statusChanges').length > 0, 'the premise: a status changed');
+    assert.ok(rows('everySession').length > 0, 'the premise: an every-session effect ran');
+    const comparable = ({ counters: rows, statuses, sessionCount, terminal, log }) => ({
       counters: rows,
+      statuses,
       sessionCount,
       terminal,
       log: log.map(({ requestId: _requestId, ...entry }) => entry),
