@@ -1069,6 +1069,18 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
     assert.equal(sessions[0].check.private, false);
   });
 
+  test('reads a rolling action’s attempt logged with no check as No check in a check-off run', () => {
+    const uncheck = (node) => {
+      if (node === null || typeof node !== 'object') return;
+      if (node.actionId === 'hammer' && Object.hasOwn(node, 'check')) node.check = null;
+      for (const child of Object.values(node)) uncheck(child);
+    };
+    const { sessions } = model('iterative-check-off-landed', { mutate: uncheck }).iterative;
+    assert.deepEqual([sessions[0].check.private, sessions[0].check.text], [false, 'No check']);
+    const live = model('iterative-list', { mutate: uncheck }).iterative.sessions;
+    assert.equal(live[2].check.private, true, 'a check-on run still reads it as a private roll');
+  });
+
   test('titles a landed result by its action and session, never by an outcome', () => {
     const row = { action: 'Hammer', sessionNumber: 2, check: { outcome: 'Success', value: null } };
     const landed = resultNotice({ reason: 'no-check', row, fallback: {}, localize });

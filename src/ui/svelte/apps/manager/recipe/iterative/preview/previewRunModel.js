@@ -42,10 +42,18 @@ const K = Object.freeze({
 
 /**
  * The mode and outcome controls, or `null` with no usable check: Roll or Choose, and every
- * choosable tier, the best one the default (`proto:5272`, whose list is worst first).
+ * tier choosable under `plan` and each of the `others` (the plans of the actions that roll), the
+ * best one the default (`proto:5272`, whose list is worst first).
  */
-export function previewCheckControls({ plan, actor, actorName, localize, off = false }) {
-  const tiers = off ? [] : choosablePreviewOutcomes(plan);
+export function previewCheckControls({
+  plan,
+  others = [],
+  actor,
+  actorName,
+  localize,
+  off = false,
+}) {
+  const tiers = off ? [] : choosablePreviewOutcomes(plan, others);
   if (tiers.length === 0) return null;
   const roll =
     actor && actorName ? localize(K.modeRoll, { name: actorName }) : localize(K.modeRollNoActor);
@@ -57,7 +65,7 @@ export function previewCheckControls({ plan, actor, actorName, localize, off = f
     ],
     outcomeLabel: localize(K.outcome),
     outcomes: tiers.map((tier) => ({ value: tier.id, label: tier.name })),
-    defaultOutcome: bestPreviewOutcome(plan),
+    defaultOutcome: bestPreviewOutcome(plan, others),
   };
 }
 
@@ -88,7 +96,9 @@ function againstText(against, localize) {
     const { adjustment: shift, target } = against;
     if (!shift) return localize(K.againstUnderPlain, { target });
     const sign =
-      shift.kind === 'multiply' ? `×${shift.value}` : formatSigned(shift.value, { plus: true });
+      shift.kind === 'multiply'
+        ? `× ${shift.value}`
+        : formatSigned(shift.value, { plus: true }).replace(/^([+−])/, '$1 ');
     const data = { attr: against.attr, value: against.value, adjustment: sign, target };
     return localize(K.againstUnder, data);
   }

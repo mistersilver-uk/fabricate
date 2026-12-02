@@ -20,7 +20,12 @@ import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
-import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  RELATIVE_ROUTED_CHECK,
+  ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { repoRoot } from './helpers/sourceScan.js';
 
@@ -120,12 +125,20 @@ const oneStep = (edit = () => {}, options = {}) => {
 function preview(draft, { sys = system(), actor = IDRIN } = {}) {
   const terms = dryRunTerms(draft, sys);
   const plan = previewCheckPlan({ terms, system: sys, actor });
+  const planFor = (pressed) =>
+    previewCheckPlan({
+      terms,
+      system: sys,
+      actor,
+      action: terms.iterative.actions.find((entry) => entry.id === pressed?.id),
+    });
   const model = (dryRun) =>
     iterativePreviewModel({
       dryRun,
       draft,
       system: sys,
       plan,
+      planFor,
       localize,
       currencyUnits: () => [{ id: 'gp', name: 'Gold' }],
       taughtName: (id) => (id === 'r-lore' ? 'Forge Lore' : null),
@@ -544,6 +557,15 @@ describe('the cards', () => {
     assert.deepEqual(card(ready, 'hammer').effect, { line: 'Heat +1', detail: 'Hit: Heat +1' });
   });
 
+  it('falls back to the landing outcome’s id when its name is blank, never an empty tier label', () => {
+    const routed = structuredClone(ROUTED_CHECK);
+    routed.fixedOutcomes[1].name = '';
+    const sys = system({ ...library(), check: { enabled: false } }, routed);
+    const { dryRun, model } = preview(oneStep(), { sys });
+    const { detail } = card(model(startDryRunStep(dryRun)), 'hammer').effect;
+    assert.equal(detail, 'hit: Heat +1');
+  });
+
   it('lists a refused tier’s effects that hold against the counters now', () => {
     const lib = library();
     lib.actions.push(
@@ -573,6 +595,22 @@ describe('the cards', () => {
       detail: `Miss: No change
 ${hit}`,
     });
+  });
+
+  it('reads a card at its own action’s difficulty, so a custom pick changes its value-gated reading', () => {
+    const lib = library();
+    const gated = (id, extra = {}) =>
+      action(id, {
+        check: 'roll',
+        ...extra,
+        effects: [effect('big', 'heat', '3', { combine: 'all', value: { op: '>=', value: 12 } })],
+      });
+    lib.actions.push(gated('plain'), gated('hard', { difficulty: { dc: 18 } }));
+    const sys = system(lib, structuredClone(RELATIVE_ROUTED_CHECK));
+    const { dryRun, model } = preview(oneStep(), { sys });
+    const ready = model(startDryRunStep(dryRun));
+    assert.equal(card(ready, 'plain').effect.line, 'Heat 0 / 0 / +3');
+    assert.equal(card(ready, 'hard').effect.line, 'Heat +3');
   });
 
   it('reads a setup fault in the GM voice, with nothing said about what was spent', () => {

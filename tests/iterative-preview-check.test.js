@@ -11,6 +11,7 @@ import {
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
+  bestPreviewOutcome,
   choosablePreviewOutcomes,
   chosenCheckSummary,
   decideDryRunCheck,
@@ -269,6 +270,32 @@ describe('Choose mode', () => {
       ['pass', { success: true, outcomeId: 'pass', value: 2 }],
       ['short', { success: false, outcomeId: 'short', value: 0 }],
     ]);
+  });
+
+  it('offers a tier every pressing action’s own plan can take, so a custom successes pick refuses nothing', async () => {
+    const counted = routedWith({
+      type: 'relative',
+      evaluation: { product: 'count', pool: { die: 10, base: '6', threshold: '8', required: 2 } },
+      relativeOutcomes: [
+        { id: 'great', name: 'Great', success: true, dc: 2 },
+        { id: 'pass', name: 'Pass', success: true, dc: 0 },
+        { id: 'short', name: 'Short', success: false, dc: -2 },
+      ],
+    });
+    const terms = termsOf(forgeSystem(counted));
+    const plan = previewCheckPlan({ terms, system: {} });
+    const hammer = { id: 'hammer', label: 'Hammer', difficulty: { successes: 0 } };
+    const pressed = previewCheckPlan({ terms, system: {}, action: hammer });
+    const ids = (tiers) => tiers.map((tier) => tier.id);
+    assert.deepEqual(ids(choosablePreviewOutcomes(plan)), ['great', 'pass', 'short']);
+    assert.equal(chosenCheckSummary(pressed, 'short'), null, 'no band when none are needed');
+    assert.deepEqual(ids(choosablePreviewOutcomes(plan, [pressed])), ['great', 'pass']);
+    assert.equal(bestPreviewOutcome(plan, [pressed]), 'great');
+    const dry = started(terms);
+    const choose = (decidingPlan) =>
+      decideDryRunCheck(dry, 'hammer', { mode: 'choose', outcomeId: 'short', plan: decidingPlan });
+    assert.equal((await choose(pressed)).refusal.reason, 'roll-unavailable');
+    assert.equal((await choose(plan)).check.outcomeId, 'short');
   });
 
   it('does not offer a tier with no band', () => {

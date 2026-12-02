@@ -33,11 +33,7 @@ import { cloneRollData } from '../../../checks/checkPreview.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';
 
-import {
-  choosablePreviewOutcomes,
-  chosenCheckSummary,
-  previewCheckUsable,
-} from './previewCheck.js';
+import { choosablePreviewOutcomes, chosenCheckSummary } from './previewCheck.js';
 import { refusingRollDie } from './previewDice.js';
 
 const K = Object.freeze({
@@ -151,8 +147,9 @@ const NO_CHECK_CASES = Object.freeze([{ tier: '', check: null }]);
 
 /** `{ line, detail }`: the collapsed effect line, and every tier's full reading. */
 function effectOf(action, ctx) {
-  const rolls = action.check === 'roll' && ctx.cases.length > 0;
-  const cases = rolls ? ctx.cases : NO_CHECK_CASES;
+  const rolled = checkCases(ctx, action);
+  const rolls = rolled.length > 0;
+  const cases = rolls ? rolled : NO_CHECK_CASES;
   const readings = cases.map(({ tier, check }) => ({ tier, ...tierReading(action, check, ctx) }));
   const perTier = readings.map((reading) =>
     ctx.localize(K.tier, { tier: reading.tier, changes: reading.text })
@@ -195,32 +192,44 @@ function previewCard(card, ctx) {
   };
 }
 
-/** The choosable tiers and the cases a rolling card reads: the one Landing Outcome while the check is off. */
-function checkCases(ctx) {
-  const routed = ctx.terms?.craftingCheck?.routed ?? null;
+/** The cases a rolling `action` reads: its own plan's choosable tiers, or the one Landing Outcome while the check is off. */
+function checkCases(ctx, action) {
+  if (action.check !== 'roll') return [];
   if (iterativeCheckOff(ctx.library?.check)) {
+    const routed = ctx.terms?.craftingCheck?.routed ?? null;
     const landed = landedCheckSummary(ctx.library.check, routed);
-    const tier = outcomeNames(ctx.terms.craftingCheck).get(landed?.outcomeId) ?? '';
-    return { tiers: [], cases: landed ? [{ tier, check: landed }] : [] };
+    const tier = outcomeNames(ctx.terms.craftingCheck).get(landed?.outcomeId) || landed?.outcomeId;
+    return landed ? [{ tier, check: landed }] : [];
   }
-  const tiers = previewCheckUsable(ctx.plan) ? choosablePreviewOutcomes(ctx.plan) : [];
-  const cases = tiers.map((tier) => ({
+  const plan = ctx.planFor(action);
+  return choosablePreviewOutcomes(plan).map((tier) => ({
     tier: tier.name,
-    check: chosenCheckSummary(ctx.plan, tier.id),
+    check: chosenCheckSummary(plan, tier.id),
   }));
-  return { tiers, cases };
+}
+
+/** The plan of each rolling action the step allows, as its own difficulty rolls it. */
+export const rollingPlans = ({ library, planFor }) =>
+  allowedActions(library)
+    .filter((action) => action.check === 'roll')
+    .map((action) => planFor(action));
+
+/** The tiers the Choose control offers: those choosable under the check's plan and every rolling action's own. */
+function sharedTiers(ctx) {
+  if (iterativeCheckOff(ctx.library?.check)) return [];
+  return choosablePreviewOutcomes(ctx.plan, rollingPlans(ctx));
 }
 
 /**
  * `{ cards, allowed, fxKey }` of the running step `state`: one card per allowed action, how many
  * the step allows, and the key to the tier amounts, `''` with no usable check. `ctx` holds the
- * dry run's `state`, `library`, `actor`, the GM's `labels`, `counterLabels`, `plan`, the
+ * dry run's `state`, `library`, `actor`, the GM's `labels`, `counterLabels`, `plan`, `planFor(action)` (the plan the action's own difficulty rolls), the
  * material `names` and `localize`.
  */
 export function previewCards(ctx) {
-  const { tiers, cases } = checkCases(ctx);
+  const tiers = sharedTiers(ctx);
   const rollData = cloneRollData(ctx.actor);
-  const context = { ...ctx, rollData, cases };
+  const context = { ...ctx, rollData };
   const views = ctx.state
     ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
     : [];

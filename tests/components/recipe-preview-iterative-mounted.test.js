@@ -1355,6 +1355,20 @@ describe('a press', () => {
     assert.match(against.textContent, /Against DC 16, meet or beat/, 'stoke picks Delicate');
   });
 
+  it('measures a press against its own action’s difficulty, not the recipe Check tier’s', async () => {
+    const world = ironworks('checkTiered', null);
+    const hinge = world.recipes.find((entry) => entry.id === 'iw-r-hinge');
+    hinge.checkTierId = 'rough';
+    await pressRolled('iw-r-hinge', 'stoke', { world });
+    const against = $('[data-iterative-preview-against]');
+    assert.match(
+      against.textContent,
+      /Against DC 16, meet or beat/,
+      'stoke picks Delicate, not Rough'
+    );
+    assert.doesNotMatch(against.textContent, /DC 8/);
+  });
+
   it('states a refusal, changing nothing', async () => {
     const controller = await running('iw-r-dagger');
     await press('warp');

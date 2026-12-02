@@ -60,6 +60,14 @@
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');
   const terms = $derived(dryRunTerms(recipe, system));
   const plan = $derived(previewCheckPlan({ terms, system, actor }));
+  // The plan an action's own difficulty rolls (`action` names it by `id`): its card and press read this.
+  const planFor = (action) =>
+    previewCheckPlan({
+      terms,
+      system,
+      actor,
+      action: arrayOrEmpty(terms.iterative?.actions).find((entry) => entry?.id === action?.id),
+    });
 
   $effect.pre(() => {
     const inputs = { recipeId: recipe?.id, actorId, actor, terms };
@@ -73,6 +81,7 @@
           draft: recipe,
           system: previewSystem,
           plan,
+          planFor,
           actorName,
           localize: localizeData,
           currencyUnits: () => currencyUnits,
@@ -112,8 +121,7 @@
 
   /** Takes the press; a step-ending one focuses Next or the end, and a card it disables the next card. */
   async function press(actionId) {
-    const action = arrayOrEmpty(terms.iterative?.actions).find((entry) => entry?.id === actionId);
-    const pressed = previewCheckPlan({ terms, system, actor, action });
+    const pressed = planFor({ id: actionId });
     const reply = await controller.press(actionId, {
       mode,
       outcomeId,

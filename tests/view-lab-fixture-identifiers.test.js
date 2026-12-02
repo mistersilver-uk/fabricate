@@ -568,7 +568,8 @@ test('every Preview matrix row has its own case, beyond the smoke walk, with its
     assert.deepEqual(viewCase.smokeLabels, [], id);
     assert.equal(viewCase.expectView, 'recipe-edit', id);
     const seeded =
-      viewCase.query.iterativeRecipes || Object.hasOwn(LAB_CHECK_STATES, viewCase.query.iterative);
+      viewCase.query.iterativeRecipes ||
+      typeof LAB_CHECK_STATES[viewCase.query.iterative]?.recipes === 'function';
     assert.ok(seeded, `${id} seeds its recipes`);
   }
 });

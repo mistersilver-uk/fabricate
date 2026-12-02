@@ -441,8 +441,7 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
     sourceMatches: MATERIAL_SOURCES,
   }),
-  // Issue 3087: the Preview over the iterative check lab states, which author Tempered Blade and Heavy Hinge.
-  // Strike needs Temper, which neither recipe tracks, so the landed press is Heavy Hinge's Stoke.
+  // Issue 3087: the Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-check-off',
     label: 'Manager — Recipe edit iterative preview, check off',

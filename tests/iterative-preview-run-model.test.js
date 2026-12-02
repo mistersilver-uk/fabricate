@@ -214,7 +214,15 @@ describe('the latest press', () => {
     const under = { kind: 'under', target: 14, attr: '@dex', value: 12 };
     assert.equal(
       against({ ...under, adjustment: { kind: 'add', value: 2 } }),
-      'Rolled under @dex 12 +2 = 14'
+      'Rolled under @dex 12 + 2 = 14'
+    );
+    assert.equal(
+      against({ ...under, target: 10, adjustment: { kind: 'add', value: -2 } }),
+      'Rolled under @dex 12 − 2 = 10'
+    );
+    assert.equal(
+      against({ ...under, target: 24, adjustment: { kind: 'multiply', value: 2 } }),
+      'Rolled under @dex 12 × 2 = 24'
     );
   });
 

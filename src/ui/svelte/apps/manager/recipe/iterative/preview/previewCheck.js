@@ -11,9 +11,11 @@ import {
   landedCheckSummary,
 } from '../../../../../../../systems/iterative/checkLanding.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
-import { ACTION_DIFFICULTY_TIER_ID } from '../../../../../../../systems/runTerms.js';
+import {
+  ACTION_DIFFICULTY_TIER_ID,
+  tiersWithCustomPick,
+} from '../../../../../../../systems/runTerms.js';
 import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
-import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
 import {
   buildPreviewCheckArgs,
@@ -32,14 +34,10 @@ const rollUnavailable = (detail = {}) => ({ refusal: dryRunRefusal('roll-unavail
 function difficultyRecord(routed, { recipe, action }) {
   const resolved = resolveActionDifficulty({ routed, recipe, action });
   const { custom } = resolved;
-  const tier = custom && {
-    id: ACTION_DIFFICULTY_TIER_ID,
-    name: action?.label ?? '',
-    [custom.field]: custom.value,
-  };
-  const check = tier ? { ...routed, tiers: [...arrayOrEmpty(routed?.tiers), tier] } : routed;
+  const tiers = custom ? tiersWithCustomPick(routed?.tiers, custom, action?.label ?? '') : null;
+  const check = tiers ? { ...routed, tiers } : routed;
   const records = buildPreviewRecords({ check });
-  const id = tier ? tier.id : resolved.tierId;
+  const id = tiers ? ACTION_DIFFICULTY_TIER_ID : resolved.tierId;
   return records.find((entry) => entry.id === id) ?? records[0];
 }
 
@@ -106,15 +104,22 @@ export function chosenCheckSummary(plan, outcomeId) {
   return band ? { success: band.success === true, outcomeId, value: bandValue(band) } : null;
 }
 
-/** The tiers Choose mode offers: every routed tier that has a band. */
-export function choosablePreviewOutcomes(plan) {
+/**
+ * The tiers Choose mode offers: every routed tier that has a band, and a band under each of the
+ * `others` (the plans of the actions that press it), so any press of a tier offered can take it.
+ */
+export function choosablePreviewOutcomes(plan, others = []) {
   if (!previewCheckUsable(plan)) return [];
-  return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
+  return routedOutcomeTierOptions(plan.args).filter(
+    (tier) =>
+      chosenCheckSummary(plan, tier.id) &&
+      others.every((other) => chosenCheckSummary(other, tier.id))
+  );
 }
 
 /** The best tier Choose mode offers: last in the check's worst-first ranking; `null` with none. */
-export function bestPreviewOutcome(plan) {
-  const choosable = new Set(choosablePreviewOutcomes(plan).map((tier) => tier.id));
+export function bestPreviewOutcome(plan, others = []) {
+  const choosable = new Set(choosablePreviewOutcomes(plan, others).map((tier) => tier.id));
   const ranked =
     plan.evaluation?.product === 'count'
       ? tierBands(plan).map((band) => band.id)

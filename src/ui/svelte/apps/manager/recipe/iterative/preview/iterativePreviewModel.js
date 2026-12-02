@@ -55,7 +55,7 @@ import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 
-import { previewCards } from './previewCardModel.js';
+import { previewCards, rollingPlans } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
 import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
 
@@ -235,6 +235,7 @@ function readyState({ terms, steps, stepIndex, actor }) {
 
 function contextOf(input) {
   const { dryRun, localize } = input;
+  const planFor = input.planFor ?? (() => input.plan);
   const { terms, stepIndex } = dryRun;
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
@@ -248,6 +249,7 @@ function contextOf(input) {
   const reader = rowReader(input);
   return {
     ...input,
+    planFor,
     terms,
     stepIndex,
     library,
@@ -592,7 +594,7 @@ function producedOf({ dryRun, multi, localize, reader }) {
 
 /**
  * The Preview's model of `dryRun` over the staged `draft` and saved `system`. `plan` is the
- * dry run's `previewCheckPlan` and `actorName` the character's; `localize(key, data)`,
+ * dry run's `previewCheckPlan` and `planFor(action)` the one for an action's own difficulty (default: `plan`) and `actorName` the character's; `localize(key, data)`,
  * `currencyUnits()` and `taughtName(recipeId)` read words, currency units and a taught recipe's name.
  */
 export function iterativePreviewModel(input) {
@@ -626,6 +628,7 @@ export function iterativePreviewModel(input) {
     fxKey: actions.fxKey,
     checks: previewCheckControls({
       plan: ctx.plan,
+      others: rollingPlans(ctx),
       actor: dryRun.actor,
       actorName,
       localize,
