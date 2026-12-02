@@ -691,7 +691,7 @@ except that a `system` issue whose `entityKind` is `counter` or `action` is grou
 `iterativeSessionSupplyInvalid` as `Sessions` with no link,
 a status, Modifier or Recipe Value issue as `Statuses and modifiers`, and an every-session or circumstance issue as `Sessions`.
 Only status and every-session rows link to the Sessions screen.
-The order is system blockers, Counters, Actions, Sessions, Statuses, then the rest, so the system blockers surface first.
+The order is system blockers, Counters, Actions, Sessions, Statuses and modifiers, then the rest, so the system blockers surface first.
 Each issue renders one row carrying a severity chip
 (`.manager-chip.is-danger` for `critical`, `.manager-chip.is-warning` for `warning`, `.manager-chip.is-neutral` for `info`),
 the offending entity's name, and the issue message.
