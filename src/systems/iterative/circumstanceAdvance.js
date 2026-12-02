@@ -106,8 +106,9 @@ class DrawRefusal {
 
 /**
  * Countdown step: after an unended Crafting Session taken with `advance` on, picks the next
- * circumstance against the post-clamp draft, recording every total in draw order on
- * `ctx.circumstanceRolls` and the pick on `ctx.circumstanceNextId`. Returns a refusal or `null`.
+ * circumstance against the post-clamp draft and the counted-down statuses, recording every total in
+ * draw order on `ctx.circumstanceRolls` and the pick on `ctx.circumstanceNextId`. Returns a refusal
+ * or `null`.
  */
 export function advanceCircumstance(ctx) {
   const { library, draft, before } = ctx;
@@ -117,6 +118,7 @@ export function advanceCircumstance(ctx) {
     counters: draft.counters,
     sessionCount: draft.sessionCount,
     checkValue: null,
+    statuses: ctx.nextStatuses,
     circumstanceId: current.id,
   });
   const rolls = [];

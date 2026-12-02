@@ -806,12 +806,12 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 
 ## Iterative Step State
 
-It is `{ version, counters, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal, rest, circumstanceId }`, present only on a started step of an iterative run.
+It is `{ version, counters, statuses, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal, rest, circumstanceId }`, present only on a started step of an iterative run.
 Starting a step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes the state in that commit.
 The first step's `counters` and `startedWith` come from the Counter Instances' start values, resolved once against live actor roll data before anything is consumed.
 A later step carries the previous step's final counter values verbatim, records each as a plain start, and restarts `attemptCount` and `sessionCount` at 0.
 Every write rebuilds the closed key set, and `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId`, `rest` and `circumstanceId` are explicit `null` when empty.
-`circumstanceId` is the **Circumstance** the next Crafting Session is worked in, written at the step start and moved only by the countdown phase.
+`statuses` holds the active Workpiece Statuses ([Notes](#workpiece-status)), and `circumstanceId` is the **Circumstance** the next Crafting Session is worked in, written at the step start and moved only by the countdown phase, after the status countdown.
 Foundry's flag merge replaces the `steps` array whole, so a key the writer drops is never resurrected.
 `readIterativeStepState` drops unknown keys, and a state whose `version` is above the build's is kept verbatim, never trimmed, and refuses every Iterative Attempt.
 A version-1 state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, a version-2 one as version 3 with `rest: null`, and every supported write stamps the build's `ITERATIVE_STEP_STATE_VERSION`.
@@ -843,14 +843,14 @@ Preflight, costs and effects read the step state as it stood when the attempt be
 Preflight prices every cost before any check is prepared, so a negative, invalid or unaffordable cost refuses with nothing spent.
 Effects apply in authored order, `add` and `subtract` accumulate, `set` replaces, and a locked counter ignores every cost and effect aimed at it.
 A failed check is not terminal: the step succeeds only when it has a success rule and every success rule holds, and otherwise fails when any failure rule holds.
-The countdown phase advances the **Circumstance**, and a phase whose extension is absent is a no-op, so the order never changes.
-Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
-A skipped effect draws nothing, and a cost draws nothing.
+The countdown phase counts the Workpiece Statuses down and then advances the **Circumstance**, and a phase whose extension is absent is a no-op, so the order never changes.
+Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, then Every-session Effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
+A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 **Reserved expression roots.** A cost, effect or start amount is an iterative expression: the deterministic grammar plus `abs`, `min`, `max` and `NdF` dice with an optional `x` and then an optional `kh` or `kl`.
-The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
+The reserved roots `@counter.<id>`, `@min.<id>`, `@max.<id>`, `@target.<id>`, `@recipe.<id>`, `@status.<id>`, `@circumstance.<id>`, `@sessionCount` and `@check.value` resolve before actor roll data and are never shadowed by it, and every other root reads roll data.
 A reserved root ends at the first character that cannot continue it, so `@counter.heat-1` is the counter minus one, because an id never holds a hyphen.
-`@circumstance.<id>` is 1 while that Circumstance is in force and 0 otherwise, and every field profile but the start formula reads it.
-`@status` is reserved and refuses as `forbidden-root` until its extension defines it, and `@check.value` is the only check fact an expression reads.
+`@status.<id>` reads a Workpiece Status's stacks while it is active and 0 otherwise, and `@circumstance.<id>` is 1 while that Circumstance is in force and 0 otherwise; every field profile but the start formula reads both.
+`@check.value` is the only check fact an expression reads.
 A cost reads no dice and no `@check`, a start formula rolls once and reads only `@min`, `@max` and `@target` of the reserved roots, and an effect reads everything.
 A dice term of more than 1000 dice, or one whose explosions would pass 1000 results, refuses as `explode-limit`.
 At runtime the die source is `Math.ceil((1 - u) * faces)` for `u = CONFIG.Dice.randomUniform()`, built at the bootstrap edge, and effect dice post no chat roll.
@@ -867,7 +867,7 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-
 
 ## Attempt Entry
 
-An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed, used, circumstance }`.
+An entry is `{ attempt, sessionNumber, actionId, requestId, check, rolls, paid, changed, used, everySession, statusChanges, circumstance }`.
 `attempt` restarts at 1 on each step, and `sessionNumber` is `null` for a free action.
 `requestId` is the Attempt id, which the command and `takeCraftingAction` call `attemptId`, so a retry with the same id is answered from the log and never pays twice.
 The stored `check` is `null` or the check summary `{ success, outcomeId, value }`, and a reply hides it as `null` from a sender who cannot see a secret check's recipe.
@@ -899,7 +899,7 @@ Each listed circumstance has a label, an optional inclusive range of Circumstanc
 A step narrows the ones it allows with `circumstances: { mode, circumstanceIds }`, and an absent narrowing allows them all.
 **Start circumstance.** `startId` names the circumstance step 1 starts in, and step 1 always allows it whatever its narrowing says.
 A later step keeps the circumstance its predecessor ended in when it allows it, else takes the first allowed one in list order, and no step start draws a die.
-**Circumstance Roll.** The system's `roll`, under the `circumstanceRoll` expression profile, drawn after a Crafting Session that does not end the step.
+**Circumstance Roll.** The system's `roll`, under the `circumstanceRoll` expression profile, drawn after a Crafting Session that does not end the step, once its statuses have counted down.
 The first circumstance in the whole list whose range holds the total is taken when the step allows it, a disallowed hit rolls again up to 20 times, and a total in no range keeps the current circumstance.
 **Follower.** A circumstance's `next`, the circumstance taken ahead of the Circumstance Roll when the step allows it: always, or, when `always` is false, only when the follower's own roll lands in its own range.
 A free action, a resting step and an attempt that ends its step keep the circumstance and draw nothing.

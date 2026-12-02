@@ -1261,7 +1261,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - Step 1 starts in the start circumstance.
   A later step keeps the circumstance the previous step ended in when it allows it, else takes the first allowed one in list order.
   No die is drawn at a step start.
-- After a Crafting Session that does not end the step, the countdown phase advances the circumstance:
+- After a Crafting Session that does not end the step, the countdown phase advances the circumstance once the statuses have counted down:
   - When the current circumstance's follower is allowed, an always-follower is taken; otherwise the follower's roll is drawn and the follower taken when its total lies in the follower's range.
   - Otherwise the circumstance roll is drawn, and the first circumstance of the whole list whose range holds the total is taken when the step allows it.
     A hit the step disallows rolls again, up to 20 rolls, after which the current circumstance is kept.
