@@ -187,6 +187,7 @@ a{color:var(--fab-accent)}
 .k-field.mono{font-family:var(--fab-font-mono);font-size:11.5px}
 .k-field.center{justify-content:center}
 .k-field.readonly{background:transparent;border-style:dashed}
+.k-field.disabled{color:var(--fab-text-muted);background:var(--fab-overlay-light-04)}
 .k-field.invalid{border-color:var(--fab-danger-border);background:var(--fab-danger-soft)}
 .k-field.focus{border-color:var(--fab-accent-border)}
 .k-field.ring{outline:2px solid var(--fab-accent);outline-offset:2px}
@@ -2485,6 +2486,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <span class="k-kicker">Standing</span>
           <div class="k-field readonly">Honoured</div>
           <span class="k-hint">takes focus, refuses edit</span>
+        </div>
+        <div class="k-lbl">
+          <span class="k-kicker">Locked</span>
+          <div class="k-field disabled">Frontier Outpost</div>
+          <span class="k-hint">muted ink on the disabled wash, refuses focus</span>
         </div>
       </div>
       <div class="unit">
