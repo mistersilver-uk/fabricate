@@ -19,8 +19,8 @@ import {
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOMAIN = readFileSync(path.join(REPOSITORY_ROOT, 'DOMAIN.md'), 'utf8');
 
-/** The size `DOMAIN.md` must stay under, in bytes. */
-const MAXIMUM_BYTES = 121 * 1024;
+/** The size `DOMAIN.md` must stay under, in bytes: room for the iterative extension glossary (E4–E8). */
+const MAXIMUM_BYTES = 123 * 1024;
 
 /** The file's real size on disk. `String#length` counts UTF-16 units, and 77 lines here are
  * not ASCII — em dashes, arrows, ellipses — so the two disagree by a few hundred bytes. */

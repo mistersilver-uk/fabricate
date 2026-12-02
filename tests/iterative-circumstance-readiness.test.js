@@ -311,6 +311,17 @@ describe('each circumstance code fires on its minimal input, on its record', () 
     });
   }
 
+  it('judges a roll reading @status against the library statuses (#3016)', () => {
+    const reads = (statuses) => (edit) => {
+      edit.library.statuses = statuses;
+      block(edit.library).roll = '1d100 + @status.molten';
+    };
+    assert.deepEqual(tagsAfter(reads([{ id: 'molten', label: 'Molten' }])), []);
+    assert.deepEqual(tagsAfter(reads(undefined)), [
+      'iterativeCircumstanceRollInvalid@circumstance:null',
+    ]);
+  });
+
   it('the copy and the Validation group of a library issue are the Sessions group', () => {
     const { issues } = issuesAfter(({ library }) => {
       block(library).startId = null;

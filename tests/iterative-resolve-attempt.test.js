@@ -584,7 +584,7 @@ describe('the effects phase', () => {
     assert.deepEqual(die.requested, []);
   });
 
-  it('leaves the counters alone for a status effect, which only a later resolver applies', () => {
+  it('dispatches a status effect to the status phase, leaving the counters alone', () => {
     const apply = {
       id: 'glow',
       when: { combine: 'all' },
@@ -592,18 +592,32 @@ describe('the effects phase', () => {
       op: 'apply',
       amount: '2',
     };
-    const remove = { ...apply, id: 'cool', op: 'remove', amount: '' };
     const { next, entry } = succeeds({
-      action: effectsOn(apply, effect('a', 'heat', 'add', '3'), remove),
-      ...OPEN_STEP,
+      action: effectsOn(apply, effect('a', 'heat', 'add', '3')),
+      library: {
+        ...OPEN_STEP.library,
+        statuses: [{ id: 'molten', label: 'Molten', maxStacks: 1 }],
+      },
     });
-    assert.equal(counterValues(next).heat, 5);
-    assert.equal(counterValues(next).ember, 5);
-    assert.equal(
-      next.counters.every((row) => Number.isFinite(row.value)),
-      true
-    );
+    assert.deepEqual(counterValues(next), { heat: 5, ember: 5, fuel: 3 });
     assert.deepEqual(entry.changed, [{ counterId: 'heat', delta: 3 }]);
+    assert.deepEqual(next.statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
+    assert.deepEqual(entry.statusChanges, [
+      { statusId: 'molten', change: 'applied', remaining: 2, stacks: 1 },
+    ]);
+  });
+
+  it('refuses a status effect naming a status the terms lack, as invalid-entry', () => {
+    const apply = {
+      id: 'glow',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'molten' },
+      op: 'apply',
+      amount: '2',
+    };
+    const { result } = go({ action: effectsOn(apply), ...OPEN_STEP });
+    assert.equal(result.reason, 'invalid-entry');
+    assert.deepEqual(result.detail, { entryId: 'molten', kind: 'status' });
   });
 
   it('never rounds an amount implicitly', () => {
@@ -750,9 +764,11 @@ describe('the entry and the next state', () => {
       'attempt',
       'changed',
       'check',
+      'everySession',
       'paid',
       'rolls',
       'sessionNumber',
+      'statusChanges',
     ]);
     assert.equal(next.attemptCount, 4);
     assert.equal(next.sessionCount, 3);
@@ -786,6 +802,7 @@ describe('the entry and the next state', () => {
       'log',
       'sessionCount',
       'startedWith',
+      'statuses',
       'terminal',
       'toolBreakOwed',
       'version',
@@ -796,6 +813,7 @@ describe('the entry and the next state', () => {
       { counterId: 'ember', value: 5 },
       { counterId: 'fuel', value: 3 },
     ]);
+    assert.deepEqual(next.statuses, []);
     assert.equal(next.version, ITERATIVE_STEP_STATE_VERSION);
     assert.equal(next.terminal, null);
   });

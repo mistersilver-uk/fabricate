@@ -423,6 +423,41 @@ const CASES = [
       inspect(library).effects[0].when = { rules: [] };
     },
   ],
+  [
+    'iterativeUnknownStatus',
+    'system',
+    'a cost reading a status the library lacks (#3016)',
+    ({ library }) => {
+      stoke(library).costs[0].amount = '1 + @status.molten';
+    },
+    ({ library }) => {
+      stoke(library).costs[0].amount = '1 + @status.molten';
+      library.statuses = [{ id: 'molten', label: 'Molten' }];
+    },
+  ],
+  [
+    'iterativeUnknownStatus',
+    'system',
+    'a Status Duration reading a status the library lacks (#3016)',
+    ({ library }) => {
+      library.statuses = [{ id: 'molten', label: 'Molten' }];
+      inspect(library).effects.push({
+        id: 'glow',
+        target: { kind: 'status', statusId: 'molten' },
+        op: 'apply',
+        amount: '@status.brittle',
+      });
+    },
+    ({ library }) => {
+      library.statuses = [{ id: 'molten', label: 'Molten' }];
+      inspect(library).effects.push({
+        id: 'glow',
+        target: { kind: 'status', statusId: 'molten' },
+        op: 'apply',
+        amount: '@status.molten',
+      });
+    },
+  ],
 ];
 
 describe('each expression code fires on its minimal input and not on its corrected twin', () => {

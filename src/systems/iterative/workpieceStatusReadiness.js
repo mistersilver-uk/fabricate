@@ -6,13 +6,18 @@
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
-import { iterativeEntryFault, presentNonArray } from '../normalize/iterativeLibrary.js';
+import { presentNonArray } from '../normalize/iterativeLibrary.js';
 import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 
 import { carriedAdjustmentIds } from './adjustmentReadiness.js';
-import { analyzeIterativeExpression } from './expression.js';
 import { everySessionExpressionCodes } from './expressionReadiness.js';
 import { iterativeTermsSubset } from './iterativeTerms.js';
+import {
+  actionStatusIds,
+  everySessionStatusIds,
+  statusIdsOf,
+  statusReads,
+} from './workpieceStatusPhase.js';
 
 export const STATUS_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownStatus: 'A status reference names a status that does not exist.',
@@ -85,32 +90,9 @@ export function statusLibraryIssues(system, context, libraryIssue, ruleCodes) {
   ];
 }
 
-const statusIdsOf = (rules) =>
-  arrayOrEmpty(rules).flatMap((rule) =>
-    rule?.source === 'status' ? arrayOrEmpty(rule.statusIds) : []
-  );
-
-const statusReads = (text, profile) =>
-  arrayOrEmpty(analyzeIterativeExpression(text, profile).roots.status);
-
-function actionStatusIds(action) {
-  const effects = arrayOrEmpty(action?.effects).filter(
-    (entry) => iterativeEntryFault('effect', entry) === null
-  );
-  return [
-    ...effects.filter((entry) => entry.target.kind === 'status').map((e) => e.target.statusId),
-    ...statusIdsOf(action?.availability?.rules),
-    ...arrayOrEmpty(action?.effects).flatMap((entry) => statusIdsOf(entry?.when?.rules)),
-    ...arrayOrEmpty(action?.costs).flatMap((entry) => statusReads(entry?.amount, 'cost')),
-    ...effects.flatMap((entry) =>
-      statusReads(entry.amount, entry.target.kind === 'status' ? 'duration' : 'effect')
-    ),
-  ];
-}
-
 /**
  * Every status the recipe can reach: through its allowed actions, its step rules, the While rules
- * of the Modifiers it carries, or any every-session entry.
+ * and amounts of the Modifiers it carries, or any every-session entry.
  */
 function statusIdsReached(recipe, library) {
   const steps = iterativeStepsOf(recipe).flatMap((view) => [
@@ -120,16 +102,16 @@ function statusIdsReached(recipe, library) {
       arrayOrEmpty(group?.producedWhen).flatMap((line) => statusIdsOf(line?.rules))
     ),
   ]);
-  const everySession = everySessionEntryFaults(
-    Array.isArray(library?.everySession) ? library.everySession : []
-  ).flatMap(({ entry }) => [
-    ...statusIdsOf(entry?.when?.rules),
-    ...statusReads(entry?.amount, 'everySession'),
-  ]);
+  const everySession = everySessionStatusIds(library);
   const { actions } = iterativeTermsSubset(recipe, library);
   const carried = carriedAdjustmentIds(library, actions);
   const modifiers = arrayOrEmpty(library?.actionAdjustments).flatMap((entry) =>
-    carried.has(entry?.id) ? statusIdsOf(entry?.when?.rules) : []
+    carried.has(entry?.id)
+      ? [
+          ...statusIdsOf(entry?.when?.rules),
+          ...statusReads(entry?.amount, entry?.target === 'cost' ? 'cost' : 'actionAdjustment'),
+        ]
+      : []
   );
   return new Set([...actions.flatMap(actionStatusIds), ...steps, ...modifiers, ...everySession]);
 }

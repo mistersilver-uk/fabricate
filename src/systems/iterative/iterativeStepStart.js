@@ -1,7 +1,7 @@
 /**
  * The Iterative Step State a step start writes, resolved before the start consumes anything: the
- * first step's Counter Instance starts against live roll data, a later step the counters the
- * previous step ended with.
+ * first step's Counter Instance starts against live roll data, a later step the counters and
+ * statuses the previous step ended with.
  */
 import { cloneJson } from '../../utils/scalars.js';
 import { actorRollData } from '../checkTarget.js';
@@ -12,7 +12,7 @@ import { ITERATIVE_ATTEMPT_REFUSALS, resolveStartedWith } from './resolveAttempt
 
 const refusal = (reason, detail = {}) => ({ refusal: { success: false, reason, detail } });
 
-/** A later step's start: the previous step's final counters verbatim, recorded as carried. */
+/** A later step's start: the previous step's final counters and statuses verbatim, recorded as carried. */
 function carriedStart(previous) {
   const counters = cloneJson(previous.counters);
   const startedWith = counters.map(({ counterId, value }) => ({
@@ -22,7 +22,8 @@ function carriedStart(previous) {
     rolls: [],
     clamped: false,
   }));
-  return createIterativeStepState({ counters, startedWith });
+  const state = createIterativeStepState({ counters, startedWith });
+  return { ...state, statuses: cloneJson(previous.statuses) };
 }
 
 /**

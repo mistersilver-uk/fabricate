@@ -14,7 +14,12 @@ import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterative
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
 import { counterRuleFault, isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
-import { bareEntries, idsRead, readsUnknownValue } from './expressionReadiness.js';
+import {
+  bareEntries,
+  idsRead,
+  readsUnknownStatus,
+  readsUnknownValue,
+} from './expressionReadiness.js';
 
 /** Headless English per code; the manager localizes by `code`. */
 export const ADJUSTMENT_READINESS_MESSAGES = Object.freeze({
@@ -116,8 +121,8 @@ function matchesNothing({ target, counterId, from, when }, context) {
 
 /**
  * One adjustment's codes: `iterativeInvalidAdjustment` alone when it or a While rule does not
- * parse, else its amount judged under `cost` or `actionAdjustment`, whether it matches nothing, and
- * the codes its circumstance While rules raise.
+ * parse, else its amount judged under `cost` or `actionAdjustment` (counters, Recipe Values and
+ * statuses it reads), whether it matches nothing, and the codes its circumstance While rules raise.
  */
 function adjustmentCodes(adjustment, context) {
   const rules = arrayOrEmpty(adjustment?.when?.rules);
@@ -132,6 +137,7 @@ function adjustmentCodes(adjustment, context) {
       ? ['iterativeUnknownCounter']
       : []),
     ...(readsUnknownValue(analysis, context.recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
+    ...(readsUnknownStatus(analysis, context.libraryStatusIds) ? ['iterativeUnknownStatus'] : []),
     ...(matchesNothing(adjustment, context) ? ['iterativeAdjustmentMatchesNothing'] : []),
     ...circumstanceRuleCodes(rules, context),
   ];

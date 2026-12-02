@@ -798,6 +798,12 @@ It is distinct from a client session, and an Iterative Attempt that is not a Cra
 
 [Notes](docs/domain/terms.md#crafting-session)
 
+#### Every-session Effect
+
+A system-defined counter change applied after each Crafting Session that does not end the step.
+
+[Notes](docs/domain/terms.md#every-session-effect)
+
 #### Session Supply
 
 The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, GM grants or both, as the system's live policy sets.
@@ -816,6 +822,12 @@ The UI word for an active iterative Crafting Run, with no record or persisted na
 It is distinct from the alchemy **Workbench**.
 
 [Notes](docs/domain/terms.md#workpiece)
+
+#### Workpiece Status
+
+A system-defined condition a workpiece holds for some Crafting Sessions or until removed; action effects apply and remove it.
+
+[Notes](docs/domain/terms.md#workpiece-status)
 
 #### Produced When
 

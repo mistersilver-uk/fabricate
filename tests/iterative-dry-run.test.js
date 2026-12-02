@@ -35,10 +35,23 @@ import {
 
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 15 });
 
-/** Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat. */
+/**
+ * Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat and
+ * applying `keen` for `1d3` sessions, and an every-session effect adding `1d2` edge.
+ */
 function daggerLibrary() {
   const library = forgeLibrary();
   library.counters.push({ id: 'edge', label: 'Edge', limit: 'none' });
+  library.statuses = [{ id: 'keen', label: 'Keen', maxStacks: 2 }];
+  library.everySession = [
+    {
+      id: 'hone',
+      when: { combine: 'all' },
+      target: { kind: 'counter', counterId: 'edge' },
+      op: 'add',
+      amount: '1d2',
+    },
+  ];
   library.actions.push({
     id: 'grind',
     label: 'Grind',
@@ -54,6 +67,13 @@ function daggerLibrary() {
         target: { kind: 'counter', counterId: 'heat' },
         op: 'add',
         amount: '1d4',
+      },
+      {
+        id: 'sharpen',
+        when: { combine: 'all' },
+        target: { kind: 'status', statusId: 'keen' },
+        op: 'apply',
+        amount: '1d3',
       },
     ],
   });
@@ -222,7 +242,7 @@ describe('the dry run', () => {
     assert.equal(first.at(-1).stepIndex, 1);
   });
 
-  it('draws one stream from one twister: start dice, then effect dice, and nothing else', () => {
+  it('draws one stream from one twister: start dice, then effect and every-session dice', () => {
     const { Twister, made } = scriptedTwister();
     const faces = [];
     const base = dagger({ Twister });
@@ -236,13 +256,18 @@ describe('the dry run', () => {
     };
     const trail = runScript(recorded);
     assert.equal(made.length, 1, 'one twister across every press and Next');
-    const grinds = trail.slice(1).filter((dry) => dry.last?.entry?.actionId === 'grind').length;
-    assert.equal(made[0].draws, 1 + grinds, 'the d6 start, then one d4 per grind');
-    assert.equal(faces[0][0], 6, 'the start formula draws first');
-    assert.ok(
-      faces.slice(1).every(([n]) => n === 4),
-      'then only grind draws'
+    const entries = [...new Set(trail.slice(1).map((dry) => dry.last?.entry))].filter(Boolean);
+    const perEntry = entries.flatMap((entry) => [
+      ...(entry.actionId === 'grind' ? [4, 3] : []),
+      ...entry.everySession.map(() => 2),
+    ]);
+    assert.ok(perEntry.includes(3) && perEntry.includes(2), 'the premise: both kinds drew');
+    assert.deepEqual(
+      faces.map(([n]) => n),
+      [6, ...perEntry],
+      'the d6 start, then each grind d4 and d3, then each session d2'
     );
+    assert.equal(made[0].draws, faces.length);
     const { Twister: Reference } = scriptedTwister();
     const stream = new Reference(7);
     const expected = faces.map(([n]) => Math.ceil((1 - stream.random()) * n));
@@ -647,10 +672,23 @@ describe('isolation', () => {
 
 describe('the C4 oracle', () => {
   const finalState = (world) => world.manager.getRunHistory(world.actor)[0].steps[1].iterative;
+  /** daggerLibrary with stoke also applying keen until removed, so keen crosses the step end. */
+  function crossingLibrary() {
+    const library = daggerLibrary();
+    const stoke = library.actions.find((entry) => entry.id === 'stoke');
+    stoke.effects.push({
+      id: 'temper',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'keen' },
+      op: 'apply',
+      amount: '',
+    });
+    return library;
+  }
 
   it('ends each step with the counters, sessions, terminal and log a workpiece reaches', async () => {
     const faces = [];
-    const base = dagger();
+    const base = dagger({ sys: system(crossingLibrary()) });
     const recorded = {
       ...base,
       rollDie: (n) => {
@@ -664,14 +702,18 @@ describe('the C4 oracle', () => {
       trail.findLast((dry) => dry.phase === 'ended' && dry.stepIndex === index)
     );
     const world = iterativeCommandWorld({
-      library: daggerLibrary(),
+      library: crossingLibrary(),
       recipe: new Recipe(daggerJson()),
       rolls: faces,
     });
     assert.equal((await world.start()).success, true);
     const workpiece = [];
+    let carried = null;
     for (let step = 0; step < 2; step += 1) {
-      if (step > 0) assert.equal((await world.begin()).success, true);
+      if (step > 0) {
+        assert.equal((await world.begin()).success, true);
+        carried = structuredClone(world.stepState(1).statuses);
+      }
       for (let press = 0; press < ends[step].state.log.length; press += 1) {
         const reply = await world.take(SCRIPT[press % SCRIPT.length]);
         assert.equal(reply.success, true, JSON.stringify(reply));
@@ -679,8 +721,18 @@ describe('the C4 oracle', () => {
       workpiece.push(step === 0 ? world.stepState(0) : finalState(world));
     }
     world.die.assertDrained();
-    const comparable = ({ counters: rows, sessionCount, terminal, log }) => ({
+    const rows = (key) => workpiece.flatMap((state) => state.log.flatMap((entry) => entry[key]));
+    assert.ok(rows('statusChanges').length > 0, 'the premise: a status changed');
+    assert.ok(rows('everySession').length > 0, 'the premise: an every-session effect ran');
+    assert.ok(workpiece[0].statuses.length > 0, 'the premise: a status crosses the step boundary');
+    assert.deepEqual(
+      carried,
+      workpiece[0].statuses,
+      'step 1 begins with the statuses step 0 ended'
+    );
+    const comparable = ({ counters: rows, statuses, sessionCount, terminal, log }) => ({
       counters: rows,
+      statuses,
       sessionCount,
       terminal,
       log: log.map(({ requestId: _requestId, ...entry }) => entry),

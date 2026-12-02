@@ -4008,14 +4008,16 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    A started iterative step also carries `preparedConsumption`, timed or not.
 2. `counters` holds one row per Counter Instance, in instance order.
    A later step starts with the previous step's final values verbatim, and `attemptCount` and `sessionCount` start at 0 on every step.
+   `statuses` likewise carry verbatim from the previous step's final state, and a first step starts with `statuses: []`.
 3. `startedWith` holds one row per Counter Instance.
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
    `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
 4. An `AttemptEntry` holds ids and numbers only.
-   `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, and `requestId` is the Attempt id, unique within the run.
+   `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, a Status Duration's included, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
    `check.value` is `null` and `check.landed` is `true` when the check in the run's accepted terms was off and the attempt landed; `landed` is absent on a rolled entry.
-   `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and `statusChanges` one row per status change in change order: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
+   `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and an Every-session Effect's delta is recorded only there, never in `changed`.
+   `statusChanges` holds one row per status change in change order, a re-apply at the stack cap included: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
    The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
    `circumstance` is always written, `null` while circumstances are off: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
@@ -4030,6 +4032,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    Foundry's flag merge replaces the `steps` array whole, so a step-state key is never resurrected.
 10. Each Iterative Attempt's flag write resends the run's whole `steps` array, including finished steps' logs, so one write can carry up to about 8 KiB per started step.
     With every-session effects, each Crafting Session's entry also carries one row per every-session effect that ran, so a step's 25 logged entries can add 25 × N rows for N every-session effects to each write.
+    Each entry also carries one `statusChanges` row per status change, and a Status Duration that drew dice adds one `rolls` total; the step state's `statuses` holds at most one row per library status.
 11. A step state whose `version` is above the build's is preserved verbatim, is never trimmed, is readable, and refuses every Iterative Attempt.
     A version-1 step state reads as version 2 with `used: []` on every entry and on a non-null `compacted`, and every supported read-then-write stores the build's `ITERATIVE_STEP_STATE_VERSION` (`4`).
     A version-2 step state reads as version 3 with `rest: null`, and a version-3 one as version 4 with no `contributions`, unchanged by the difficulty model.

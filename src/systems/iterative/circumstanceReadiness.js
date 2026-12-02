@@ -10,7 +10,7 @@ import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterati
 
 import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
-import { readsUnknownValue } from './expressionReadiness.js';
+import { readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
 
 export const CIRCUMSTANCE_READINESS_MESSAGES = Object.freeze({
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
@@ -58,10 +58,18 @@ const hi = (range) => range.max ?? Infinity;
 const inverted = (range) => isPlainObject(range) && lo(range) > hi(range);
 const overlaps = (left, right) => lo(left) <= hi(right) && lo(right) <= hi(left);
 
-/** Whether a roll fails its profile, explodes forever, or reads a Recipe Value `values` lacks. */
+/**
+ * Whether a roll fails its profile, explodes forever, or reads a Recipe Value or status `values`
+ * (`{ recipeValueIds, statusIds }`) lacks.
+ */
 function rollBroken(roll, values) {
   const analysis = analyzeIterativeExpression(roll, 'circumstanceRoll');
-  return !analysis.ok || analysis.explodeUnbounded || readsUnknownValue(analysis, values);
+  return (
+    !analysis.ok ||
+    analysis.explodeUnbounded ||
+    readsUnknownValue(analysis, values.recipeValueIds) ||
+    readsUnknownStatus(analysis, values.statusIds)
+  );
 }
 
 const EXACT_ROLL = /^(\d*)d(\d+)(?:\s*([+-])\s*(\d+))?$/u;
@@ -174,7 +182,11 @@ export function circumstanceLibraryRows(library) {
   const faulted = list.filter((entry) => circumstanceEntryFault(entry) !== null).map(invalid);
   if (block.enabled !== true) return faulted;
   if (list.length === 0) return [row(null, 'iterativeCircumstancesEmpty')];
-  const values = new Set(arrayOrEmpty(library.recipeValues).map((entry) => entry?.id));
+  const idsOf = (entries) => new Set(arrayOrEmpty(entries).map((entry) => entry?.id));
+  const values = {
+    recipeValueIds: idsOf(library.recipeValues),
+    statusIds: idsOf(library.statuses),
+  };
   return [...faulted, ...listedRows(block, list, values)];
 }
 

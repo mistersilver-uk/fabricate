@@ -81,6 +81,7 @@ const RECIPE_RAW_MODULES = [
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',
   'src/systems/iterative/workpieceStatusReadiness.js',
+  'src/systems/iterative/workpieceStatusPhase.js',
   'src/systems/iterative/circumstanceReadiness.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/checkLanding.js',

@@ -856,6 +856,24 @@ Canonical mapping: `usesSession` (`CraftingSystem.iterative.actions[]`), `Iterat
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
 
+## Every-session Effect
+
+An Every-session Effect is a `CraftingSystem.iterative.everySession[]` entry, `{ id, description?, when: { combine, rules? }, target: { kind: 'counter', counterId }, op, amount }`, with `op` one of `add`, `subtract` and `set`.
+It runs after each Crafting Session that does not end the step, in authored order, and never on a free action.
+Its `when` holds only Counter Rules, so it reads no check fact, and its amount is judged under the `everySession` profile, which reads dice and every reserved root but `@check`, because a check total never reaches an effect applied between sessions.
+**One post-effect snapshot.** Every entry reads one snapshot taken as the phase begins: the post-effect, post-clamp draft, in which `@sessionCount` counts this session, the previous action is this action and statuses applied in this attempt are active.
+No entry reads a value an earlier entry wrote, so two entries on one counter both read the same value, and none reads the state from before the attempt or the counted-down statuses.
+**Skips and refusals.** An entry whose counter the step locks or the recipe does not track is skipped silently and draws nothing, because the effect is system-wide and a recipe may not track its counter.
+An amount that fails at evaluation refuses the whole attempt with nothing spent, as an action effect's does.
+**Records.** Each entry that runs appends `{ everySessionId, counterId, delta, rolled }` to the Attempt Entry's `everySession`, a delta of 0 included, with `rolled` its dice total or `null`.
+Its delta is never part of the entry's `changed`, and a folded log sums the rows per counter into `compacted.everySession`.
+The persisted key is `everySession`, never `then`, because an object with a `then` key is thenable.
+The terms snapshot carries every Every-session Effect whole, so a mid-run edit changes no begun workpiece.
+
+Canonical mapping: `CraftingSystem.iterative.everySession`, `everySessionEntry` and `everySessionFault` (`src/systems/normalize/everySessionEffects.js`), `everySessionPhase` (`src/systems/iterative/everySessionPhase.js`), `AttemptEntry.everySession`, `compacted.everySession`, `ITERATIVE_TERMS_EXTENSION_KEYS` (`src/systems/iterative/iterativeTerms.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md
+
 ## Session Supply
 
 A Session Supply is the number of Crafting Sessions one character may still spend in one crafting system, stored on the actor per system and replenished by game time, GM adjustments or both, as the system's policy says.
@@ -917,6 +935,29 @@ It is distinct from the alchemy **Workbench**, which holds submitted components 
 Canonical mapping: no persisted name; the `IterativeCostUnaffordable`, `IterativeCheckMismatch`, `IterativeActionNotFound` and `IterativeNotReady` sentences (`FABRICATE.App.Journal.Reason.*` in `lang/en.json`), the `MidRunTitle` and `ActionInProgress` sentences (`FABRICATE.Admin.Manager.*`), `activeIterativeRuns` and `createActiveRunsMemo`
 
 Spec reference: openspec/specs/ui-journal-app/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-system-studio/spec.md
+
+## Workpiece Status
+
+A Workpiece Status is a `CraftingSystem.iterative.statuses[]` entry, `{ id, label, description?, maxStacks }`, that a workpiece holds for a Status Duration or until removed, and UI copy calls it a "Status".
+Only an action effect whose `target` is `{ kind: 'status', statusId }` applies or removes it, with `op` `apply` or `remove`.
+A status rule, `{ source: 'status', op: 'in' | 'notIn', statusIds }`, tests whether any named status is active, and `@status.<id>` reads its stacks while it is active and 0 otherwise.
+**Not the other statuses.** It is never a run or step `status`, the recipe's iterative status (`ITERATIVE_STATUS`), `derivedStatus`, Crafting Browse Status, Workbench Status Mode or `StatusToggle`.
+In persisted data it is always `iterative.statuses`, and its modules are named `workpieceStatus*`.
+**Status Duration and stacks.** A Status Duration is the number of Crafting Sessions a status lasts, written as the status effect's `amount`, and a blank one lasts until removed.
+It is never a recipe's or step's game-time crafting duration, the one a Pre-Craft Duration Preview shows.
+It is judged under the `duration` profile, rounded to the nearest integer, and a result below 1 applies nothing.
+Stacks count how many times an active status has been applied, up to its `maxStacks`, and they never lengthen its duration.
+A re-apply adds one stack up to `maxStacks` and keeps the longer remaining duration, with until removed the longest, and a remove clears every stack.
+**Countdown.** After each Crafting Session, the one that ends the step included, every active timed status loses one, and it ends at 0.
+A fresh status, one applied in this attempt, skips its first countdown, so a status applied for 3 sessions is still active for the next 3.
+A free action counts nothing down, and routing reads the statuses the step's end was judged on, before the countdown.
+**Step state.** The Iterative Step State holds the active statuses as `statuses: [{ statusId, remaining, stacks }]` in first-application order, with `remaining: null` until removed.
+Each apply, remove or end appends a `statusChanges` row to the Attempt Entry, and a later step starts with the statuses the previous step ended with, as counters carry.
+The terms snapshot carries every status whole, so deleting one changes no begun workpiece.
+
+Canonical mapping: `CraftingSystem.iterative.statuses`, `statusesEntry` and `workpieceStatusFault` (`src/systems/normalize/workpieceStatuses.js`), `applyStatusEffect`, `countDownStatuses` and `statusFault` (`src/systems/iterative/workpieceStatusPhase.js`), `statusLibraryIssues` and `statusStartBlocks` (`src/systems/iterative/workpieceStatusReadiness.js`), `IterativeStepState.statuses`, `AttemptEntry.statusChanges`, `@status`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md
 
 ## Produced When
 

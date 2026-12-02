@@ -21,6 +21,7 @@ const {
   analyzeIterativeExpression,
   evaluateIterativeExpression,
   ITERATIVE_EXPRESSION_PROFILES,
+  RESERVED_ID_ROOTS,
   RESERVED_ROOT_TOKEN,
 } = await import('../src/systems/iterative/expression.js');
 
@@ -36,6 +37,10 @@ const ROOTS = Object.freeze({
   max: new Map([['heat', 20]]),
   target: new Map([['heat', 12]]),
   recipe: new Map([['temper', 3]]),
+  statuses: new Map([
+    ['molten', 2],
+    ['cool', 0],
+  ]),
   sessionCount: 4,
   checkValue: 15,
 });
@@ -98,6 +103,7 @@ describe('the five profiles', () => {
     ['@max.heat', ALLOWED],
     ['@target.heat', ALLOWED],
     ['@recipe.temper', ALLOWED],
+    ['@status.molten', { ...ALLOWED, start: 'forbidden-root' }],
   ];
   for (const [text, expected] of TABLE) {
     for (const [profile, outcome] of Object.entries(expected)) {
@@ -190,7 +196,7 @@ describe('the reserved roots', () => {
   it('refuse every check fact but exactly @check.value, and the roots held for extensions', () => {
     const rollData = { check: { value: 1 }, circumstance: { id: 1 } };
     const checks = ['@check.success', '@check', '@{check.value}', '@check.value.x', '@check-1'];
-    for (const text of [...checks, '@circumstance.id', '@status.id', '@{circumstance.id}']) {
+    for (const text of [...checks, '@circumstance.id', '@{circumstance.id}']) {
       assert.equal(refusal(text, { rollData }), 'forbidden-root', text);
     }
   });
@@ -236,6 +242,38 @@ describe('the reserved roots', () => {
     }
     assert.equal(analyzeIterativeExpression('@{recipe.temper}', 'cost').reason, 'unresolved-path');
     assert.equal(analyzeIterativeExpression('@recipe.x.y', 'start').reason, 'unresolved-path');
+  });
+
+  it('read @status.<id> as its stacks, 0 when inactive, never from roll data (E4, #3016)', () => {
+    const rollData = { status: { molten: 99, cool: 99, ghost: 99 } };
+    assert.equal(evaluated('@status.molten * 2', { rollData }), 4);
+    assert.equal(evaluated('@status.cool', { rollData }), 0);
+    assert.equal(evaluated('@status.molten-1', { rollData }), 1);
+    assert.equal(refusal('@status.ghost', { rollData }), 'unresolved-path');
+    for (const text of ['@{status.molten}', '@status.molten.x', '@status', '@status.Molten']) {
+      assert.equal(refusal(text, { rollData }), 'unresolved-path', text);
+    }
+    assert.ok(RESERVED_ID_ROOTS.includes('status'));
+    assert.ok(Object.isFrozen(RESERVED_ID_ROOTS));
+    assert.deepEqual(
+      analyzeIterativeExpression('@status.molten + @status.molten + @status.cool', 'cost').roots
+        .status,
+      ['molten', 'cool']
+    );
+  });
+
+  it('let a Status Duration read every root, and an every-session amount every root but the check', () => {
+    for (const text of ['@status.molten', '@counter.heat', '@sessionCount', '@recipe.temper']) {
+      assert.equal(analyzeIterativeExpression(text, 'duration').ok, true, text);
+      assert.equal(analyzeIterativeExpression(text, 'everySession').ok, true, text);
+    }
+    assert.equal(evaluated('@check.value', { profile: 'duration' }), 15);
+    assert.equal(refusal('@check.value', { profile: 'everySession' }), 'forbidden-root');
+    assert.equal(
+      analyzeIterativeExpression('@check.value', 'everySession').reason,
+      'forbidden-root'
+    );
+    assert.equal(evaluated('1d4', { profile: 'everySession', script: [3] }), 3);
   });
 
   it('are matched by one token that carries no match state', () => {
@@ -377,6 +415,7 @@ describe('analyzeIterativeExpression', () => {
         max: ['b'],
         target: ['heat'],
         recipe: [],
+        status: [],
         sessionCount: true,
         check: true,
       },

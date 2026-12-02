@@ -957,3 +957,92 @@ describe('an Iterative Attempt while the check is off, the gaps', () => {
     );
   });
 });
+
+describe('an Iterative Attempt with statuses and every-session effects (#3016)', () => {
+  /** Stoke applies molten for 2 sessions while it is inactive; every session puts one fuel back. */
+  function statusLibrary() {
+    const library = forgeLibrary();
+    library.statuses = [{ id: 'molten', label: 'Molten', maxStacks: 1 }];
+    library.everySession = [
+      {
+        id: 'refill',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'fuel' },
+        op: 'add',
+        amount: '1',
+      },
+    ];
+    library.actions[0].effects.push({
+      id: 'melt',
+      when: { combine: 'all', rules: [{ source: 'status', op: 'notIn', statusIds: ['molten'] }] },
+      target: { kind: 'status', statusId: 'molten' },
+      op: 'apply',
+      amount: '2',
+    });
+    return library;
+  }
+  const REFILL = [{ everySessionId: 'refill', counterId: 'fuel', delta: 1, rolled: null }];
+
+  it('persists three attempts and reads each back as resolved', async () => {
+    const world = await startedWorld({ library: statusLibrary() });
+    const expected = [
+      [
+        [{ statusId: 'molten', remaining: 2, stacks: 1 }],
+        [{ statusId: 'molten', change: 'applied', remaining: 2, stacks: 1 }],
+      ],
+      [[{ statusId: 'molten', remaining: 1, stacks: 1 }], []],
+      [[], [{ statusId: 'molten', change: 'ended', remaining: 1, stacks: 1 }]],
+    ];
+    for (const [index, [statuses, statusChanges]] of expected.entries()) {
+      const reply = await world.take('stoke', { attemptId: `stoke-${index}` });
+      assert.equal(reply.success, true, JSON.stringify(reply));
+      const state = world.stepState();
+      assert.deepEqual(state.statuses, statuses, `attempt ${index + 1}`);
+      assert.deepEqual(state.log.at(-1).statusChanges, statusChanges);
+      assert.deepEqual(state.log.at(-1).everySession, REFILL);
+      assert.deepEqual(reply.iterative.attempt, state.log.at(-1));
+    }
+    assert.equal(world.stepState().counters.find((row) => row.counterId === 'fuel').value, 6);
+  });
+
+  it('replays a logged entry with its rows, charging nothing', async () => {
+    const world = await startedWorld({ library: statusLibrary() });
+    await world.take('stoke', { attemptId: 'first' });
+    const revision = world.revision();
+    await world.take('stoke', { attemptId: 'second' });
+    const replay = await unchangedBy(world, () =>
+      world.take('stoke', { attemptId: 'first', expectedRevision: revision - 1 })
+    );
+    assert.equal(replay.replayed, true);
+    assert.deepEqual(replay.iterative.attempt.statusChanges, [
+      { statusId: 'molten', change: 'applied', remaining: 2, stacks: 1 },
+    ]);
+    assert.deepEqual(replay.iterative.attempt.everySession, REFILL);
+  });
+
+  it('refuses a stale write with the statuses unchanged', async () => {
+    const world = await startedWorld({ library: statusLibrary() });
+    await world.take('stoke');
+    const reply = await unchangedBy(world, () =>
+      world.take('stoke', { expectedRevision: world.revision() - 1 })
+    );
+    assert.equal(reply.reason, 'stale-run');
+    assert.deepEqual(world.stepState().statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
+  });
+
+  it('folds a status entry past 25 and answers its replay by the shipped folded rule', async () => {
+    const world = await startedWorld({ library: statusLibrary() });
+    const first = world.revision();
+    await world.take('stoke', { attemptId: 'stoke-01' });
+    for (let n = 2; n <= 26; n += 1) await world.take('idle', { attemptId: `idle-${n}` });
+    const state = world.stepState();
+    assert.equal(state.log.length, 25);
+    assert.deepEqual(state.compacted.everySession, [{ counterId: 'fuel', total: 1 }]);
+    assert.deepEqual(state.statuses, [{ statusId: 'molten', remaining: 2, stacks: 1 }]);
+    const folded = await unchangedBy(world, () =>
+      world.take('stoke', { attemptId: 'stoke-01', expectedRevision: first })
+    );
+    assert.equal(folded.success, false);
+    assert.equal(folded.reason, 'stale-run');
+  });
+});

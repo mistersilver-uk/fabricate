@@ -240,14 +240,20 @@ describe('the narrowed craft gate', () => {
     assert.equal(ores(world), 2, 'only the start spent');
   });
 
-  it('begins a later step carrying the earlier step counters, the counts at zero', async () => {
+  it('begins a later step carrying the earlier step counters and statuses, the counts at zero', async () => {
     const world = await started();
+    assert.deepEqual(world.stepState(0).statuses, [], 'a first step starts with no status');
     const run = world.run();
+    const statuses = [
+      { statusId: 'molten', remaining: 2, stacks: 1 },
+      { statusId: 'brittle', remaining: null, stacks: 2 },
+    ];
     run.steps[0].iterative = { ...world.stepState(0), attemptCount: 4, sessionCount: 4 };
     run.steps[0].iterative.counters = [
       { counterId: 'heat', value: 5 },
       { counterId: 'fuel', value: 2 },
     ];
+    run.steps[0].iterative.statuses = structuredClone(statuses);
     const saved = await world.manager.updateRun(world.actor, run, {
       expectedRevision: run.runRevision,
     });
@@ -260,6 +266,7 @@ describe('the narrowed craft gate', () => {
       { counterId: 'heat', value: 5 },
       { counterId: 'fuel', value: 2 },
     ]);
+    assert.deepEqual(next.statuses, statuses);
     assert.equal(next.attemptCount, 0);
     assert.equal(next.sessionCount, 0);
     assert.deepEqual(next.startedWith[0], {
