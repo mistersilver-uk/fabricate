@@ -7,7 +7,7 @@ import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 installFoundryEnv();
 
-const { action, atLeast, deepFreeze, effect, library, state, step } =
+const { action, atLeast, cost, deepFreeze, effect, library, state, step } =
   await import('./helpers/iterativeAttemptFixtures.js');
 const { resolveAttempt } = await import('../src/systems/iterative/resolveAttempt.js');
 const { CIRCUMSTANCE_REROLL_LIMIT } =
@@ -57,6 +57,7 @@ function attempt({
   circumstanceId = 'normal',
   edit,
   stepConfig = OPEN,
+  stepIndex = 1,
   script = [],
   ...rest
 } = {}) {
@@ -64,7 +65,7 @@ function attempt({
   const inputs = {
     state: state({ circumstanceId }),
     action: action(rest.action),
-    library: library({ stepIndex: 1, step: stepConfig, circumstances }),
+    library: library({ stepIndex, step: stepConfig, circumstances }),
     rollData: {},
     check: rest.check ?? null,
   };
@@ -155,6 +156,27 @@ describe('the advance after an unended Crafting Session', () => {
     assert.equal(CIRCUMSTANCE_REROLL_LIMIT, 20);
     assert.equal(record.rolls.length, 20);
     assert.equal(record.nextId, 'normal');
+  });
+
+  it('keeps the current circumstance after the reroll limit, not the first allowed one', () => {
+    const narrowed = step({
+      ...OPEN,
+      circumstances: { mode: 'only', circumstanceIds: ['normal', 'good'] },
+    });
+    const script = Array.from({ length: CIRCUMSTANCE_REROLL_LIMIT }, () => 95);
+    const record = advanced({ circumstanceId: 'good', stepConfig: narrowed, script });
+    assert.equal(record.rolls.length, 20);
+    assert.ok(record.rolls.every((roll) => roll.kind === 'roll' && roll.total === 95));
+    assert.equal(record.nextId, 'good');
+  });
+
+  it('reads the counter after its clamp, not the raw sum the effect reached', () => {
+    const edit = (inputs) => {
+      inputs.library.circumstances.roll = '@counter.heat * 5 + @sessionCount';
+    };
+    const record = advanced({ edit, action: { effects: [effect('warm', 'heat', 'add', '30')] } });
+    assert.deepEqual(record.rolls, [{ kind: 'roll', total: 91 }], 'heat clamps to 18');
+    assert.equal(record.nextId, 'poor');
   });
 
   it('reads the post-clamp draft: the counter after the effect, the session after this one', () => {
@@ -283,16 +305,17 @@ describe('the recorded check bonus', () => {
 });
 
 describe('the circumstance a step starts in', () => {
-  const recipe = (secondList) => ({
+  const listed = (list) => step(list ? { circumstances: list } : {});
+  const recipe = (secondList, firstList) => ({
     iterative: { counters: [{ counterId: 'heat', start: 1 }] },
     steps: [
-      { iterative: step(), resultGroups: [] },
-      { iterative: step(secondList ? { circumstances: secondList } : {}), resultGroups: [] },
+      { iterative: listed(firstList), resultGroups: [] },
+      { iterative: listed(secondList), resultGroups: [] },
     ],
   });
-  const run = ({ previousId = 'poor', secondList, enabled = true } = {}) => ({
+  const run = ({ previousId = 'poor', secondList, firstList, enabled = true } = {}) => ({
     termsSnapshot: {
-      recipe: recipe(secondList),
+      recipe: recipe(secondList, firstList),
       iterative: {
         version: library().version,
         counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
@@ -311,6 +334,23 @@ describe('the circumstance a step starts in', () => {
 
   it('starts step 1 in the start circumstance, drawing nothing', () => {
     assert.equal(started(0), 'normal');
+  });
+
+  it('starts step 1 in the start circumstance whatever its list leaves out', () => {
+    assert.equal(started(0, { firstList: { mode: 'only', circumstanceIds: [] } }), 'normal');
+    assert.equal(started(0, { firstList: { mode: 'only', circumstanceIds: ['good'] } }), 'normal');
+  });
+
+  it('lets step 1’s advance land on the start circumstance its list leaves out', () => {
+    const goodOnly = step({ ...OPEN, circumstances: { mode: 'only', circumstanceIds: ['good'] } });
+    const record = advanced({
+      circumstanceId: 'good',
+      stepIndex: 0,
+      stepConfig: goodOnly,
+      script: [30],
+    });
+    assert.deepEqual(record.rolls, [{ kind: 'roll', total: 30 }]);
+    assert.equal(record.nextId, 'normal');
   });
 
   it('carries the previous step’s circumstance to a step that allows it', () => {
@@ -383,5 +423,21 @@ describe('circumstance rules in the resolver', () => {
       advance: false,
     });
     assert.equal(open.result.terminal, null);
+  });
+
+  it('read @circumstance as 1 in it and 0 out of it in an effect amount', () => {
+    const warm = { effects: [effect('warm', 'heat', 'add', '@circumstance.good * 3')] };
+    const changed = (circumstanceId) =>
+      attempt({ circumstanceId, action: warm, advance: false }).result.entry.changed;
+    assert.deepEqual(changed('good'), [{ counterId: 'heat', delta: 3 }]);
+    assert.deepEqual(changed('normal'), []);
+  });
+
+  it('read @circumstance in a cost amount when pricing it', () => {
+    const fuelled = { costs: [cost('burn', 'ember', '@circumstance.good')] };
+    const paid = (circumstanceId) =>
+      attempt({ circumstanceId, action: fuelled, advance: false }).result.entry.paid;
+    assert.deepEqual(paid('good'), [{ counterId: 'ember', delta: -1 }]);
+    assert.deepEqual(paid('normal'), []);
   });
 });
