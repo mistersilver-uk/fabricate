@@ -3,7 +3,8 @@
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
  * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
  * entry and on a non-null `compacted`, a version-2 one with `rest: null`, a version-3 one with no
- * start contributions, and every write stamps this build's version.
+ * start contributions, `statuses: []` and empty `everySession` and `statusChanges` rows, and every
+ * write stamps this build's version.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
@@ -25,9 +26,22 @@ function terminalOf(terminal) {
 const restOf = (rest) =>
   isPlainObject(rest) ? { readyAt: Number.isFinite(rest.readyAt) ? rest.readyAt : 0 } : null;
 
-/** A logged entry, or a non-null `compacted`, with its `used` rows, `[]` when it has none. */
-const withUsed = (record) =>
-  isPlainObject(record) ? { ...cloneJson(record), used: listOf(record.used) } : orNull(record);
+/** A logged entry with its `used`, `everySession` and `statusChanges` rows, `[]` when it has none. */
+const withEntryLists = (record) =>
+  isPlainObject(record)
+    ? {
+        ...cloneJson(record),
+        used: listOf(record.used),
+        everySession: listOf(record.everySession),
+        statusChanges: listOf(record.statusChanges),
+      }
+    : orNull(record);
+
+/** A non-null `compacted` with its `used` and `everySession` totals, `[]` when it has none. */
+const compactedOf = (record) =>
+  isPlainObject(record)
+    ? { ...cloneJson(record), used: listOf(record.used), everySession: listOf(record.everySession) }
+    : orNull(record);
 
 /** A `startedWith` row, its `contributions` written only when it lists one; absent reads as `[]`. */
 function startedRow(row) {
@@ -41,11 +55,12 @@ function closedState(raw) {
   return {
     version: ITERATIVE_STEP_STATE_VERSION,
     counters: listOf(raw.counters),
+    statuses: listOf(raw.statuses),
     attemptCount: raw.attemptCount,
     sessionCount: raw.sessionCount,
     startedWith: arrayOrEmpty(raw.startedWith).map(startedRow),
-    log: arrayOrEmpty(raw.log).map(withUsed),
-    compacted: withUsed(raw.compacted),
+    log: arrayOrEmpty(raw.log).map(withEntryLists),
+    compacted: compactedOf(raw.compacted),
     labels: orNull(raw.labels),
     toolBreakOwed: orNull(raw.toolBreakOwed),
     terminal: terminalOf(raw.terminal),
@@ -105,6 +120,7 @@ function fold(compacted, entries) {
     paid: foldTotals(compacted?.paid, entries, 'paid'),
     changed: foldTotals(compacted?.changed, entries, 'changed'),
     used: foldUsed(compacted?.used, entries),
+    everySession: foldTotals(compacted?.everySession, entries, 'everySession'),
   };
 }
 
@@ -128,6 +144,8 @@ export function appendAttemptEntry(state, entry, attemptId) {
     paid: listOf(entry.paid),
     changed: listOf(entry.changed),
     used: listOf(entry.used),
+    everySession: listOf(entry.everySession),
+    statusChanges: listOf(entry.statusChanges),
   };
   return trimLog({ ...state, log: [...arrayOrEmpty(state.log), stamped] }, ITERATIVE_LOG_LIMIT);
 }
@@ -144,7 +162,7 @@ export function findAttemptEntry(run, attemptId) {
     if (!entry) continue;
     const ended = state.terminal?.attempt === entry.attempt;
     return {
-      attempt: withUsed(entry),
+      attempt: withEntryLists(entry),
       stepEnd: ended ? terminalOf(state.terminal) : null,
       rest: ended ? restOf(state.rest) : null,
     };

@@ -1,11 +1,12 @@
 /**
  * The system's iterative library, `CraftingSystem.iterative = { version, counters, actions,
- * sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check? }`, rebuilt with a fixed key
- * set at every level (`data-models` CraftingSystem 37). A counter or action whose id is missing,
- * malformed or repeated is dropped; a cost, effect, material or material option that does not parse
- * is kept with only its known keys, and a present non-array `availability.rules`, `costs`,
- * `effects`, `materials` or `prerequisiteIds` is kept as authored. A block whose `version` is
- * above this build's is kept verbatim; an older one needs no migration.
+ * sessionSupply?, actionAdjustments?, recipeValues?, componentRules?, check?, statuses?,
+ * everySession? }`, rebuilt with a fixed key set at every level (`data-models` CraftingSystem 37).
+ * A counter or action whose id is missing, malformed or repeated is dropped; a cost, effect,
+ * material or material option that does not parse is kept with only its known keys, and a present
+ * non-array `availability.rules`, `costs`, `effects`, `materials` or `prerequisiteIds` is kept as
+ * authored. A block whose `version` is above this build's is kept verbatim; an older one needs no
+ * migration.
  */
 import {
   arrayOrEmpty,
@@ -29,6 +30,7 @@ import {
   uniqueIdentified,
 } from '../iterative/counterRule.js';
 
+import { everySessionEntry } from './everySessionEffects.js';
 import {
   actionAdjustmentsEntry,
   prerequisiteIdsEntry,
@@ -37,6 +39,7 @@ import {
 import { difficultyEntry, difficultyFault, iterativeCheckEntry } from './iterativeCheck.js';
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
 import { componentRulesEntry } from './iterativeStartRules.js';
+import { statusEffectFault, statusEffectParts, statusesEntry } from './workpieceStatuses.js';
 
 export { RULE_COMBINES } from '../iterative/counterRule.js';
 
@@ -49,7 +52,7 @@ export const EFFECT_OPS = Object.freeze(['add', 'subtract', 'set']);
 
 const COST_KEYS = Object.freeze(['id', 'counterId', 'amount', 'needsEnough']);
 const EFFECT_KEYS = Object.freeze(['id', 'name', 'description', 'when', 'target', 'op', 'amount']);
-const TARGET_KEYS = Object.freeze(['kind', 'counterId']);
+const TARGET_KEYS = Object.freeze(['kind', 'counterId', 'statusId']);
 const WHEN_KEYS = Object.freeze(['combine', 'checkOutcomeIds', 'success', 'value', 'rules']);
 const MATERIAL_KEYS = Object.freeze(['id', 'options']);
 const MATERIAL_OPTION_KEYS = Object.freeze(['id', 'quantity', 'match']);
@@ -97,15 +100,20 @@ function costFault(raw) {
   return normalizeAmount(raw.amount) === null ? 'amount' : null;
 }
 
-function effectFault(raw) {
-  if (!isIterativeId(raw?.id)) return 'id';
+function counterEffectFault(raw) {
   const { target } = raw;
   if (!isPlainObject(target) || target.kind !== 'counter' || !isIterativeId(target.counterId)) {
     return 'target';
   }
   if (!EFFECT_OPS.includes(raw.op)) return 'op';
-  if (normalizeAmount(raw.amount) === null) return 'amount';
-  return effectWhenFault(raw.when);
+  return normalizeAmount(raw.amount) === null ? 'amount' : null;
+}
+
+/** A counter effect, or a status effect (`target.kind: 'status'`) that applies or removes a status. */
+function effectFault(raw) {
+  if (!isIterativeId(raw?.id)) return 'id';
+  const status = isPlainObject(raw.target) && raw.target.kind === 'status';
+  return (status ? statusEffectFault(raw) : counterEffectFault(raw)) ?? effectWhenFault(raw.when);
 }
 
 const isReferenceId = (value) => typeof value === 'string' && value.trim() !== '';
@@ -217,9 +225,13 @@ function normalizeEffect(entry, fault) {
     ...optionalText('name', entry.name),
     ...optionalText('description', entry.description),
     when: normalizeEffectWhen(entry.when),
-    target: { kind: 'counter', counterId: entry.target.counterId },
-    op: entry.op,
-    amount: normalizeAmount(entry.amount),
+    ...(entry.target.kind === 'status'
+      ? statusEffectParts(entry)
+      : {
+          target: { kind: 'counter', counterId: entry.target.counterId },
+          op: entry.op,
+          amount: normalizeAmount(entry.amount),
+        }),
   };
 }
 
@@ -320,6 +332,8 @@ export function normalizeIterativeLibrary(raw) {
     ...recipeValuesEntry(raw.recipeValues),
     ...componentRulesEntry(raw.componentRules),
     ...iterativeCheckEntry(raw.check),
+    ...statusesEntry(raw.statuses),
+    ...everySessionEntry(raw.everySession),
   };
 }
 

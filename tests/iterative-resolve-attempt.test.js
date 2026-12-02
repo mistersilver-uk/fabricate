@@ -900,6 +900,8 @@ describe('the attempt library', () => {
       actionAdjustments: [],
       recipeValues: [],
       prerequisites: [],
+      statuses: [],
+      everySession: [],
       instances: [{ counterId: 'heat', start: 1 }],
       step: stepConfig,
       resultGroups: [

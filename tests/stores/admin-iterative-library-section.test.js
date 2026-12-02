@@ -568,6 +568,55 @@ describe('the iterative library section: keys no Counter or Action write edits',
   });
 });
 
+describe('the iterative library section: statuses and every-session effects (#3016)', () => {
+  const E4_KEYS = {
+    statuses: [
+      { id: 'molten', label: 'Molten', maxStacks: 3 },
+      { id: 'odd', label: 'Odd', maxStacks: 0 },
+    ],
+    everySession: [
+      {
+        id: 'cool',
+        when: { combine: 'all', rules: [{ source: 'status', op: 'notIn', statusIds: ['molten'] }] },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'subtract',
+        amount: '1',
+      },
+    ],
+  };
+
+  for (const [name, keys] of [
+    ['readable lists', E4_KEYS],
+    ['lists kept as authored', { statuses: { molten: true }, everySession: 'cool' }],
+  ]) {
+    it(`every Counter and Action write keeps both keys deep-equal, for ${name}`, async () => {
+      const { section, calls } = harness({ iterative: { ...LIBRARY, ...keys } });
+      await section.addCounter();
+      await section.updateCounter('iron', { label: 'Iron ore' });
+      await section.reorderCounters(0, 1);
+      await section.deleteCounter('heat');
+      await section.duplicateAction('stoke');
+      await section.deleteAction('stoke');
+      assert.equal(calls.updates.length, 6);
+      for (const [, patch] of calls.updates) {
+        assert.deepEqual(patch.iterative.statuses, keys.statuses, 'statuses');
+        assert.deepEqual(patch.iterative.everySession, keys.everySession, 'everySession');
+      }
+    });
+  }
+
+  it('rides the build version over an older library, writing copies of both lists', async () => {
+    const older = { ...LIBRARY, version: ITERATIVE_LIBRARY_VERSION - 1, ...E4_KEYS };
+    const { section, calls, system } = harness({ iterative: older });
+    const stored = system.iterative.statuses;
+    await section.addCounter();
+    const written = lastWrite(calls);
+    assert.equal(written.version, ITERATIVE_LIBRARY_VERSION);
+    assert.deepEqual(written.statuses, E4_KEYS.statuses);
+    assert.notEqual(written.statuses, stored, 'a clone, not the stored list');
+  });
+});
+
 describe('the iterative library section: a write over an older library with E6 keys', () => {
   const componentRules = [
     { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },

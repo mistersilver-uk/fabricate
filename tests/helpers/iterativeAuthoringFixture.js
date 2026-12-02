@@ -1,7 +1,8 @@
 /**
  * The full authoring fixture switched to `iterative` mode, with every persisted iterative key
  * authored in the shape its normalizer emits, so a round trip can compare each field verbatim:
- * one of each library key, a recipe ingredient's start-rule override and step recipe values.
+ * one of each library key (two statuses and two every-session effects), a status effect and a
+ * status rule, a recipe ingredient's start-rule override and step recipe values.
  * Built on a fresh `buildFullAuthoringFixture()` result, which it never edits.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
@@ -12,6 +13,7 @@ export const ITERATIVE_SINGLE_RECIPE_ID = 'recipe-tempered-blade';
 export const ITERATIVE_MULTI_RECIPE_ID = 'recipe-forged-shield';
 
 const atLeast = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
+const statusRule = (op, ...statusIds) => ({ source: 'status', op, statusIds });
 
 /** The world Character Prerequisite the hammer and the blade name; ids are world scope. */
 export const STRONG_PREREQUISITE_ID = 'prereq-strong';
@@ -84,6 +86,13 @@ function iterativeLibrary() {
             op: 'add',
             amount: '1d4 + @counter.ember',
           },
+          {
+            id: 'melt',
+            when: { combine: 'all', rules: [statusRule('notIn', 'brittle')] },
+            target: { kind: 'status', statusId: 'molten' },
+            op: 'apply',
+            amount: '2',
+          },
         ],
         prerequisiteIds: [STRONG_PREREQUISITE_ID],
       },
@@ -126,6 +135,27 @@ function iterativeLibrary() {
       },
     ],
     check: { enabled: false, landingOutcomeId: 'tier-hit' },
+    statuses: [
+      { id: 'molten', label: 'Molten', description: 'The metal flows.', maxStacks: 3 },
+      { id: 'brittle', label: 'Brittle', maxStacks: 1 },
+    ],
+    everySession: [
+      {
+        id: 'cool',
+        description: 'The forge cools.',
+        when: { combine: 'all', rules: [statusRule('notIn', 'molten')] },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'subtract',
+        amount: '1',
+      },
+      {
+        id: 'flare',
+        when: { combine: 'any' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'add',
+        amount: '1d4',
+      },
+    ],
   };
 }
 

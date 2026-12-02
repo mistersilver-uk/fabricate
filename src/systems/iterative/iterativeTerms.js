@@ -7,6 +7,17 @@ import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
+/** Library keys the terms carry whole when present; the list is append-only (conventions 10, 13). */
+export const ITERATIVE_TERMS_EXTENSION_KEYS = Object.freeze(['statuses', 'everySession']);
+
+const extensionTerms = (library) =>
+  Object.fromEntries(
+    ITERATIVE_TERMS_EXTENSION_KEYS.filter((key) => library[key] !== undefined).map((key) => [
+      key,
+      library[key],
+    ])
+  );
+
 /** Every action under any step allowing them all, else the union each step names. */
 function reachableActions(recipe, actions) {
   const configs = iterativeStepsOf(recipe).map((view) => view.iterative);
@@ -100,9 +111,10 @@ function modifierTerms(recipe, system, actions, seam) {
 }
 
 /**
- * `{ iterative: { version, counters, actions, ..., check? } }` for an iterative system with a library,
- * else `{}`. `seam` reaches the world Character Prerequisite library, as the resolver reads it. The
- * check switch is accepted with the terms, so a begun workpiece keeps it.
+ * `{ iterative: { version, counters, actions, ..., check?, statuses?, everySession? } }` for an
+ * iterative system with a library, else `{}`. `seam` reaches the world Character Prerequisite
+ * library, as the resolver reads it. The check switch, statuses and every-session effects are
+ * accepted with the terms, so a begun workpiece keeps them.
  */
 export function iterativeTermsEntry(recipe, system, seam = null) {
   const library = system?.iterative;
@@ -116,6 +128,7 @@ export function iterativeTermsEntry(recipe, system, seam = null) {
       actions,
       ...modifierTerms(recipe, system, actions, seam),
       ...(check && { check }),
+      ...extensionTerms(library),
     }),
   };
 }
