@@ -1662,6 +1662,10 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Check chooses between rolling the system's routed crafting check and no check.
   Choosing no check clears every effect's outcome tiers, check success and check-value comparison in the unsaved edit, which discarding it restores.
 - While the Crafting Action rolls, Check shows the routed check read-only with a link to Checks, and warns when that check has no usable roll.
+- While the Crafting Action rolls a usable relative check that is on, Check offers its difficulty: the action picks Default, a difficulty tier or Custom, and sees the bands and the outcome ladder at that difficulty.
+  Only Custom enables the number, which writes the field this check reads, and a pick writes a tier or a custom value, never both.
+  A fixed check draws no control, and a custom value kept for another evaluation is named, not edited.
+- While the system's check is off, Check reads that every session of every action succeeds, with a link to Checks, and draws no difficulty.
 - Effects apply top to bottom in a reorderable list.
 - Each effect edits its name, its description, when it applies, and the Counter it increments, decrements or sets by an amount expression.
 - An effect may instead apply a Workpiece Status for a Status Duration, an expression in Sessions, or until removed when the duration is empty, or remove it.

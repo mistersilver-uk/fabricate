@@ -8,7 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | the staged `actionDraft`, `actionBlockingIssues`, the library lists, `routedCheck`, `editAction` and `openChecks` |
+  | `route` | the `iterativeRouteModel` instance | — | the staged `actionDraft`, `actionBlockingIssues`, the library lists, `routedCheck`, `iterativeCheck`, `editAction` and `openChecks` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
@@ -134,6 +134,7 @@
     <ActionCheckSection
       {draft}
       routed={route.routedCheck}
+      iterativeCheck={route.iterativeCheck}
       systemName={route.systemName}
       {faults}
       {text}
