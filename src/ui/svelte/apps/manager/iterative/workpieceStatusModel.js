@@ -2,7 +2,7 @@
  * Where a Workpiece Status is used, for its usage line and its delete confirmation, as pure
  * functions over the iterative library.
  */
-import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
+import { statusReads } from '../../../../../systems/iterative/workpieceStatusPhase.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 import {
@@ -15,10 +15,7 @@ import {
 } from './iterativeLibraryModel.js';
 
 /** Whether `text`, read under `profile`, names `@status.<id>`; a build that holds the root back reads none. */
-function readsStatus(text, profile, id) {
-  const { roots } = analyzeIterativeExpression(text, profile);
-  return Array.isArray(roots.status) && roots.status.includes(id);
-}
+const readsStatus = (text, profile, id) => statusReads(text, profile).includes(id);
 
 const effectTargets = (effect, id) => effect?.target?.statusId === id;
 
