@@ -109,6 +109,21 @@ const EXPECTED = Object.freeze({
   },
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
   narrow: (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['running', 1]),
+  // Issue 3089: each stoke applies Roaring, and every session then cools the piece.
+  statuses: (dry) => {
+    assert.equal(dry.phase, 'running');
+    assert.deepEqual(
+      dry.state.statuses.map((row) => row.statusId),
+      ['roaring']
+    );
+  },
+  'every-session': (dry) => {
+    assert.equal(dry.phase, 'running');
+    assert.ok(
+      dry.last.entry.everySession.some((row) => row.delta !== 0),
+      'every session moves'
+    );
+  },
   used: (dry) => {
     assert.equal(dry.phase, 'running');
     const used = dry.state.log.flatMap((entry) => entry.used);

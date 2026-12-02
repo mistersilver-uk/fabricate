@@ -91,6 +91,9 @@ const MATRIX_STATES = Object.freeze([
   'rest-due',
   'rested',
   'rest-ahead',
+  'statuses',
+  'statuses-none',
+  'statuses-then',
 ]);
 
 const USER = 'user-lab-player';

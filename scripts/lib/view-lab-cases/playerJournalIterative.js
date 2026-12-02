@@ -245,6 +245,62 @@ const REST_CASES = [
   }),
 ];
 
+/** The statuses row, THEN and the status sentences (issue 3089), over the lab's `statuses` library. */
+const STATUS_ROW = '[data-iterative-statuses]';
+const SESSIONS = '[data-iterative-sessions]';
+const statusCase = (entry) => supplyCase({ iterative: 'statuses', ...entry });
+const STATUS_CASES = [
+  statusCase({
+    id: 'statuses',
+    label: 'workpiece statuses, stacked and counting down',
+    scenario: 'statuses',
+    steps: [{ selector: STATUS_ROW, scroll: true }],
+    expectSelector: '[data-iterative-status-chip="veneration"]',
+  }),
+  statusCase({
+    id: 'statuses-none',
+    label: 'workpiece statuses, none active',
+    scenario: 'statuses-none',
+    steps: [{ selector: STATUS_ROW, scroll: true }],
+    expectSelector: `${STATUS_ROW}[data-iterative-statuses-empty]`,
+  }),
+  supplyCase({
+    id: 'statuses-absent',
+    label: 'workpiece in a system with no statuses',
+    scenario: 'cards',
+    iterative: 'workpiece',
+    expectSelector: `[data-workpiece] [data-iterative-step-card]:not(:has(${STATUS_ROW}))`,
+  }),
+  statusCase({
+    id: 'then-ledger',
+    label: 'workpiece result, what every session then changed',
+    scenario: 'statuses-then',
+    steps: [press('stoke'), { selector: notice('result', 'no-check'), scroll: true }],
+    expectSelector: '[data-iterative-ledger] [data-iterative-ledger-then]',
+  }),
+  statusCase({
+    id: 'then-sessions',
+    label: 'workpiece sessions, changed then every session',
+    scenario: 'statuses-then',
+    steps: [{ selector: SESSIONS, scroll: true }],
+    expectSelector: `${SESSIONS} [data-iterative-session-then]`,
+  }),
+  statusCase({
+    id: 'status-notice',
+    label: 'workpiece result, the statuses it changed',
+    scenario: 'statuses-then',
+    steps: [press('stoke'), { selector: notice('result', 'no-check'), scroll: true }],
+    expectSelector: '[data-iterative-notice="result"][data-iterative-status-sentences]',
+  }),
+  statusCase({
+    id: 'status-rule-card',
+    label: 'workpiece card needing a status',
+    scenario: 'statuses-none',
+    steps: [{ selector: '[data-iterative-action="hammer"]', scroll: true }],
+    expectSelector: card('hammer', 'needs'),
+  }),
+];
+
 export const CASES = Object.freeze([
   workpieceCase({
     id: 'player-journal-iterative-list',
@@ -637,4 +693,5 @@ export const CASES = Object.freeze([
   }),
   ...SUPPLY_CASES,
   ...REST_CASES,
+  ...STATUS_CASES,
 ]);

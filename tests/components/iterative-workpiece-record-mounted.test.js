@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { archiveRunTerms } from '../../src/systems/iterative/iterativeStepState.js';
 import { iterativeStepEndVerdict } from '../../src/ui/presenters/iterative/iterativeVerdict.js';
 import {
   WORKPIECE_GM,
@@ -337,6 +338,30 @@ describe('A closed iterative record', () => {
     );
     assert.match(record.textContent, /Workpiece\.Kicker/);
     assert.match(query(record, '[data-run-progress]').textContent, /Progress\.Label/);
+  });
+
+  it('draws no statuses row, and marks the THEN session from the archive’s labels alone', async () => {
+    const run = workpieceModel('iterative-statuses-then', {
+      iterative: 'statuses',
+      mutate: (target) => {
+        target.status = 'cancelled';
+        archiveRunTerms(target);
+      },
+    });
+    assert.equal(run.iterative.statuses, null);
+    const [stoked] = run.iterative.sessions;
+    assert.deepEqual(
+      stoked.everySessionChips.map((chip) => [chip.label, chip.title]),
+      [
+        ['Heat −3', ''],
+        ['Integrity −2', ''],
+      ],
+      'a record reads no every-session description'
+    );
+    const root = await mount(run);
+    assert.ok(Boolean(query(root, '[data-iterative-record]')), 'the record is drawn');
+    assert.ok(!query(root, '[data-iterative-statuses]'), 'with no statuses row');
+    assert.equal(all(root, '[data-iterative-sessions] [data-iterative-session-then]').length, 1);
   });
 
   it('draws the focus bar of a cancelled mid-step record empty', async () => {

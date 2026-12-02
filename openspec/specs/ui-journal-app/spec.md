@@ -204,6 +204,10 @@ A cost whose formula cannot be read is a setup fault found while pricing, so it 
 While an Iterative Attempt saves, the pressed card is busy, every other card and the cancel control are disabled, and the pane states which session is saving; once it settles, focus returns to the pressed card while it is enabled, else to the begin control, else to the first enabled card, and a step's start settles the same way.
 A committed attempt's notice carries what it checked, paid and changed, and what it used up when it used any, each as a chip, and a step's verdict carries what it gives.
 Sessions lists the focus step's Iterative Attempts newest first, five a page with the pager shown past five, marks another window's entries "(other window)", returns to the first page on a new session or a change of run or step, and states how many earlier attempts are not listed.
+While a step is worked in a system with statuses, the Workpiece shows each active status, with its stacks and the sessions it has left, or "None active".
+Its statuses follow the counters and precede the actions, in library order, each with its description as its tooltip and in its accessible name; a system without statuses draws no statuses row, and neither does a closed record.
+A session's result names the every-session changes per counter on a THEN line, says which statuses it applied, removed or ended, and the sessions table appends "· then …" to Changed; none is drawn when no visible counter changed.
+A THEN line sums each counter's every-session changes into one chip, leaves out a counter hidden from the viewer, and draws "· then" after "Nothing" when nothing else changed.
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
 With refunds on, the cancel prompt of a step that used any material adds that materials already used up stay spent.
 

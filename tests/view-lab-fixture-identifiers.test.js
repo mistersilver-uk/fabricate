@@ -519,6 +519,8 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'long-names-actions',
     'narrow',
     'materials-cards',
+    'statuses',
+    'every-session',
     'used',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
@@ -666,6 +668,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },
   previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewRest: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewStatuses: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewLongNames: {
     base: 'workpiece',
     recipeIds: PREVIEW_IDS,

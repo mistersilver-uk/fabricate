@@ -1,13 +1,15 @@
 /**
  * The described step's Iterative Attempts, newest first, each with what it checked, paid and
  * changed, and what it used up. A delta on a counter this viewer may not see is left out, a check
- * rolled privately reads as such, and a private run names no material.
+ * rolled privately reads as such, and a private run names no material. Every-session changes sum
+ * per counter on a THEN line, and the statuses an attempt changed read as sentences.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { deltaText } from './iterativeCards.js';
 import { materialLabel } from './iterativeMaterials.js';
 import { commaText } from './iterativeRuleText.js';
+import { statusChangeSentences } from './workpieceStatuses.js';
 
 const K = Object.freeze({
   check: 'FABRICATE.App.Journal.Iterative.Sessions.Check',
@@ -15,6 +17,7 @@ const K = Object.freeze({
   private: 'FABRICATE.App.Journal.Iterative.Ledger.CheckPrivate',
   noPaid: 'FABRICATE.App.Journal.Iterative.Sessions.NoPaid',
   nothing: 'FABRICATE.App.Journal.Iterative.Sessions.Nothing',
+  afterwards: 'FABRICATE.App.Journal.Iterative.Sessions.Then',
   success: 'FABRICATE.Check.Evidence.Success',
   failure: 'FABRICATE.Check.Evidence.Failure',
 });
@@ -91,10 +94,54 @@ function usedChips(used, { names, privately, localize }) {
   }));
 }
 
+/**
+ * The every-session rows summed per counter this viewer may see, in first-row order, a total of 0
+ * left out; each chip's `title` joins the descriptions of the effects that moved it.
+ */
+export function everySessionChips(rows, context) {
+  const totals = new Map();
+  for (const row of arrayOrEmpty(rows)) {
+    const delta = Number(row?.delta);
+    if (!Number.isFinite(delta) || delta === 0) continue;
+    const held = totals.get(row.counterId) ?? { delta: 0, ids: [] };
+    totals.set(row.counterId, {
+      delta: held.delta + delta,
+      ids: [...held.ids, row.everySessionId],
+    });
+  }
+  return [...totals].flatMap(([counterId, { delta, ids }]) =>
+    deltaChips([{ counterId, delta }], context).map((chip) => ({
+      ...chip,
+      title: ids
+        .map((id) => context.labels.everySession?.(id))
+        .filter(Boolean)
+        .join(' '),
+    }))
+  );
+}
+
+/** "Heat +25, Integrity −1", "Nothing" when none, then " · then {list}" when every session moved any. */
+function changedWords(changed, after, localize) {
+  const words =
+    changed.length > 0
+      ? commaText(
+          changed.map((chip) => chip.label),
+          localize
+        )
+      : localize(K.nothing);
+  if (after.length === 0) return words;
+  const list = commaText(
+    after.map((chip) => chip.label),
+    localize
+  );
+  return localize(K.afterwards, { changed: words, list });
+}
+
 function sessionRow(entry, context) {
   const { labels, localize, actionRolls } = context;
   const paid = deltaChips(entry.paid, context);
   const changed = deltaChips(entry.changed, context);
+  const after = everySessionChips(entry.everySession, context);
   return {
     attempt: entry.attempt,
     sessionNumber: entry.sessionNumber ?? null,
@@ -111,13 +158,9 @@ function sessionRow(entry, context) {
           )
         : localize(K.noPaid),
     changed,
-    changedText:
-      changed.length > 0
-        ? commaText(
-            changed.map((chip) => chip.label),
-            localize
-          )
-        : localize(K.nothing),
+    changedText: changedWords(changed, after, localize),
+    everySessionChips: after,
+    statusSentences: statusChangeSentences(entry.statusChanges, labels, localize),
     used: usedChips(entry.used, context),
   };
 }

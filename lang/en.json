@@ -1312,6 +1312,7 @@
             "CheckPrivate": "Rolled privately by the GM",
             "Nothing": "Nothing",
             "Paid": "Paid",
+            "Then": "Then",
             "Used": "Used up"
           },
           "List": {
@@ -1409,7 +1410,9 @@
           "Rule": {
             "Counter": "{counter} {op} {value}",
             "Previous": "right after {actions}",
-            "Sessions": "{threshold} sessions"
+            "Sessions": "{threshold} sessions",
+            "StatusIn": "{statuses} is active",
+            "StatusNotIn": "{statuses} isn’t active"
           },
           "Sessions": {
             "Action": "Action",
@@ -1425,7 +1428,22 @@
             "Nothing": "Nothing",
             "Number": "#",
             "OtherWindow": "{action} (other window)",
-            "Paid": "Paid"
+            "Paid": "Paid",
+            "Then": "{changed} · then {list}"
+          },
+          "Statuses": {
+            "AppliedFor": "{status} is active for the next {n} sessions.",
+            "AppliedOne": "{status} is active for the next session.",
+            "AppliedUntil": "{status} is active until it’s removed.",
+            "Ended": "{status} has worn off.",
+            "Kicker": "Statuses",
+            "Label": "Active statuses",
+            "Left": "{status} · {n} sessions left",
+            "LeftOne": "{status} · 1 session left",
+            "Named": "{text}. {description}",
+            "None": "None active",
+            "Removed": "{status} was removed.",
+            "Stacked": "{status} ×{stacks}"
           },
           "Step": {
             "Carried": "Succeeded. Its work carried into step {index}",

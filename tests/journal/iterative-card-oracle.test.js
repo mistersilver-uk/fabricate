@@ -415,3 +415,46 @@ describe('every card agrees with the authority under a Session Supply (issue 308
     }
   });
 });
+
+describe('a card needing a Workpiece Status agrees with the authority (issue 3089)', () => {
+  /** The oracle library with `glowing`, an action applying it and one needing it active. */
+  function statusLibrary() {
+    const library = oracleLibrary();
+    const [stoke] = library.actions;
+    const glow = { id: 'glow', when: { combine: 'all' }, op: 'apply', amount: '2' };
+    library.statuses = [{ id: 'glowing', label: 'Glowing', maxStacks: 1 }];
+    library.actions.push(
+      {
+        ...structuredClone(stoke),
+        id: 'shape',
+        label: 'Shape',
+        availability: {
+          combine: 'all',
+          rules: [{ source: 'status', op: 'in', statusIds: ['glowing'] }],
+        },
+      },
+      {
+        ...structuredClone(stoke),
+        id: 'kindle',
+        label: 'Kindle',
+        effects: [{ ...glow, target: { kind: 'status', statusId: 'glowing' } }],
+      }
+    );
+    return library;
+  }
+  const shapeCard = (world) =>
+    drawn(world).iterative.cards.find((card) => card.actionId === 'shape');
+
+  test('needs the status, is refused until it is applied, then is taken', async () => {
+    const world = iterativeCommandWorld({ library: statusLibrary() });
+    assert.equal((await world.start()).success, true);
+    const needing = shapeCard(world);
+    assert.deepEqual([needing.enabled, needing.note], [false, 'needs']);
+    assert.equal(needing.noteText, 'Needs Glowing is active');
+    const refused = await world.take('shape');
+    assert.equal(refused.reason, needing.reason);
+    assert.equal((await world.take('kindle')).success, true);
+    assert.equal(shapeCard(world).enabled, true);
+    assert.equal((await world.take('shape')).success, true);
+  });
+});

@@ -1,8 +1,8 @@
 /**
  * The recipe editor Preview's view model (`ui-entity-editors` § Iterative Recipe Preview): the
- * step card's title, status, step chips, goal, route strip, what it used up, counters, Start,
- * cards and end, and the Produced card, read from one dry run. It draws no die: before a step
- * starts, its counters come from a dry step start with `refusingRollDie`.
+ * step card's title, status, step chips, goal, route strip, what it used up, counters, statuses,
+ * Start, cards and end, and the Produced card, read from one dry run. It draws no die: before a
+ * step starts, its counters come from a dry step start with `refusingRollDie`.
  */
 import {
   authoredStepGroups,
@@ -49,6 +49,7 @@ import {
   outcomeLabel,
   outcomeNames,
 } from '../../../../../../presenters/iterative/iterativeSessions.js';
+import { workpieceStatusChips } from '../../../../../../presenters/iterative/workpieceStatuses.js';
 import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.js';
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
@@ -214,14 +215,21 @@ function plainStartTerms(terms) {
 }
 
 /**
- * The counters a step's goal and table read before it starts: a dry step start, over the
- * plain starts alone on the first step and the carried counters after it; none when it refuses.
+ * What a step's goal, rules and table read before it starts: a dry step start, over the plain
+ * starts alone on the first step and the carried counters and statuses after it, with its starting
+ * circumstance; empty when it refuses.
  */
-function readyCounters({ terms, steps, stepIndex, actor }) {
+function readyState({ terms, steps, stepIndex, actor }) {
   const termsSnapshot = stepIndex === 0 ? plainStartTerms(terms) : terms;
   const run = { termsSnapshot, steps };
   const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie: refusingRollDie });
-  return arrayOrEmpty(prepared?.state?.counters);
+  return {
+    counters: arrayOrEmpty(prepared?.state?.counters),
+    statuses: arrayOrEmpty(prepared?.state?.statuses),
+    circumstanceId: prepared?.state?.circumstanceId ?? null,
+    sessionCount: 0,
+    log: [],
+  };
 }
 
 function contextOf(input) {
@@ -229,11 +237,9 @@ function contextOf(input) {
   const { terms, stepIndex } = dryRun;
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
-  const state =
-    dryRun.phase === 'ready'
-      ? { counters: readyCounters(dryRun), sessionCount: 0, log: [] }
-      : dryRun.state;
-  const vocabulary = { counters: terms.iterative?.counters, actions: terms.iterative?.actions };
+  const state = dryRun.phase === 'ready' ? readyState(dryRun) : dryRun.state;
+  const { counters, actions, statuses, everySession } = terms.iterative ?? {};
+  const vocabulary = { counters, actions, statuses, everySession };
   const labels = labelReader(vocabulary, NONE);
   const counterLabels = Object.fromEntries(
     arrayOrEmpty(terms.iterative?.counters).map((entry) => [entry?.id, entry?.label])
@@ -612,6 +618,7 @@ export function iterativePreviewModel(input) {
     produces: producesOf(ctx),
     used: usedOf(ctx),
     counters: countersOf(ctx),
+    statuses: workpieceStatusChips(ctx.state, ctx.terms.iterative?.statuses, localize),
     start: startOf(ctx),
     cards: actions.cards,
     noActions: actions.allowed === 0 ? localize(multi ? K.noActionsStep : K.noActionsRecipe) : '',

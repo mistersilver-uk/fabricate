@@ -27,6 +27,7 @@ import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
 import { outcomeNames, sessionRows } from './iterativeSessions.js';
 import { iterativeVerdict, namedCounters } from './iterativeVerdict.js';
+import { workpieceStatusChips } from './workpieceStatuses.js';
 
 const K = Object.freeze({
   stepName: 'FABRICATE.App.Journal.Iterative.Step.Name',
@@ -58,13 +59,23 @@ const EVERY = Object.freeze({ has: () => true });
 
 const plural = (count, one, many) => (count === 1 ? one : many);
 
-/** A label reader that names no counter in `hidden`, so every rule and delta on one drops out. */
-export function labelReader({ counters, actions }, hidden) {
-  const counterLabels = new Map(arrayOrEmpty(counters).map((entry) => [entry?.id, entry?.label]));
-  const actionLabels = new Map(arrayOrEmpty(actions).map((entry) => [entry?.id, entry?.label]));
+const byId = (entries, key) =>
+  new Map(arrayOrEmpty(entries).map((entry) => [entry?.id, entry?.[key] || null]));
+
+/**
+ * A label reader that names no counter in `hidden`, so every rule and delta on one drops out;
+ * `status(id)` names a Workpiece Status and `everySession(id)` reads an effect's description.
+ */
+export function labelReader({ counters, actions, statuses, everySession }, hidden) {
+  const counterLabels = byId(counters, 'label');
+  const actionLabels = byId(actions, 'label');
+  const statusLabels = byId(statuses, 'label');
+  const descriptions = byId(everySession, 'description');
   return {
     counter: (id) => (hidden.has(id) ? null : (counterLabels.get(id) ?? null)),
     action: (id) => actionLabels.get(id) ?? null,
+    status: (id) => statusLabels.get(id) ?? null,
+    everySession: (id) => descriptions.get(id) ?? null,
   };
 }
 
@@ -394,6 +405,8 @@ function livePresentation(ctx) {
     rest,
     restHint,
     supply: supplyOf(ctx),
+    statuses:
+      ended || !state ? null : workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize),
     materialJudge: materials?.judge ?? null,
     usedMaterials: usedAny(state),
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
@@ -432,6 +445,7 @@ function recordPresentation(ctx) {
     rest: null,
     restHint: '',
     supply: null,
+    statuses: null,
     materialJudge: null,
     usedMaterials: usedAny(state),
     nextSession: null,
@@ -492,7 +506,12 @@ function contextOf(args) {
   const views = iterativeStepsOf(recipeLike);
   const hiding = hidingOf({ gm, live, terms, recipe, views });
   const vocabulary = live
-    ? { counters: terms.iterative?.counters, actions: terms.iterative?.actions }
+    ? {
+        counters: terms.iterative?.counters,
+        actions: terms.iterative?.actions,
+        statuses: terms.iterative?.statuses,
+        everySession: terms.iterative?.everySession,
+      }
     : (read.state?.labels ?? {});
   const mapResult =
     typeof args.mapResult === 'function' ? args.mapResult : (result) => ({ ...result });
@@ -525,7 +544,8 @@ function contextOf(args) {
  * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith`, `cards`, `nextSession`,
  * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
  * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
- * `description`, `duration`, `set`) with the `restHint` a worked step carries, and the actor's
+ * `description`, `duration`, `set`) with the `restHint` a worked step carries, the worked step's
+ * active `statuses` chips (`null` when the terms define none, or once the step ends), and the actor's
  * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
  * time. `materialStock` and `currencyUnits()` are what the cards' materials are judged against
  * and named by.

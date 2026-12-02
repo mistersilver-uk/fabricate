@@ -470,6 +470,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeSupply.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
+  // The statuses row's chips and the status sentences (issue 3089).
+  'src/ui/presenters/iterative/workpieceStatuses.js',
   'src/systems/iterative/sessionSupply.js',
   'src/config/flags.js',
   // The verdict of a resting step joins the workpiece's own notices.
@@ -516,6 +518,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
+  'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
 ]);

@@ -83,6 +83,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('failed')]: [MISS, MISS, MISS],
   [id('narrow')]: [HIT, HIT, 'next', HIT],
   [id('used')]: [{ action: 'stoke' }, { action: 'stoke' }],
+  [id('statuses')]: [{ action: 'stoke' }, { action: 'stoke' }],
+  [id('every-session')]: [{ action: 'stoke' }],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -398,6 +400,29 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action="stoke"] [data-iterative-preview-uses]`,
     expectCenterHit: [CARD('stoke')],
     sourceMatches: MATERIAL_SOURCES,
+  }),
+  // Issue 3089: the active statuses under Counters, and "· then" in the sessions.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-statuses',
+    steps: script('statuses', [{ selector: `${PREVIEW} [data-iterative-statuses]`, scroll: true }]),
+    label: 'Manager — Recipe edit iterative preview, active statuses',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewStatuses',
+    expectSelector: `${PREVIEW} [data-iterative-statuses] [data-iterative-status-chip="roaring"]`,
+    sourceMatches: [
+      ...PREVIEW_SOURCES,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/WorkpieceStatusRow\.svelte$/,
+    ],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-every-session',
+    steps: script('every-session', [
+      { selector: `${PREVIEW} [data-iterative-sessions]`, scroll: true },
+    ]),
+    label: 'Manager — Recipe edit iterative preview, every session then',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewStatuses',
+    expectSelector: `${PREVIEW} [data-iterative-sessions] [data-iterative-session-then]`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-used',

@@ -659,6 +659,48 @@ describe('rule text', () => {
     );
     assert.equal(listText(['a', 'b', 'c'], 'any', localize), 'a, b or c');
   });
+
+  test('a status rule reads which statuses are or aren’t active (issue 3089)', () => {
+    const named = { ...labels, status: (id) => ({ roaring: 'Roaring', sealed: 'Sealed' })[id] };
+    const rule = (op, statusIds) => ({ source: 'status', op, statusIds });
+    assert.equal(ruleText(rule('in', ['roaring']), named, localize), 'Roaring is active');
+    assert.equal(
+      ruleText(rule('notIn', ['roaring', 'sealed']), named, localize),
+      'Roaring or Sealed isn’t active'
+    );
+    assert.equal(ruleText(rule('in', ['ghost']), named, localize), null, 'an unknown status');
+    assert.equal(ruleText(rule('in', ['roaring']), labels, localize), null, 'a reader naming none');
+  });
+});
+
+describe('statuses and every-session effects (issue 3089)', () => {
+  test('the live workpiece carries its active statuses, and a record none', () => {
+    const statuses = model('iterative-statuses', { iterative: 'statuses' }).iterative.statuses;
+    assert.deepEqual(
+      statuses.map((chip) => chip.statusId),
+      ['roaring', 'veneration', 'sealed']
+    );
+    assert.equal(model('iterative-record').iterative.statuses, null);
+  });
+
+  test('a card needing a status that is not active says so', () => {
+    const run = model('iterative-statuses-none', { iterative: 'statuses' });
+    const hammer = card(run, 'hammer');
+    assert.equal(hammer.note, 'needs');
+    assert.equal(hammer.noteText, 'Needs Roaring is active');
+  });
+
+  test('the sessions name every-session effects and status changes by the terms', () => {
+    const [stoked] = model('iterative-statuses-then', { iterative: 'statuses' }).iterative.sessions;
+    assert.deepEqual(
+      stoked.everySessionChips.map((chip) => [chip.counterId, chip.delta]),
+      [
+        ['heat', -3],
+        ['integrity', -2],
+      ]
+    );
+    assert.deepEqual(stoked.statusSentences, ['Roaring is active for the next 2 sessions.']);
+  });
 });
 
 describe('hidden counters (D18) and redaction', () => {

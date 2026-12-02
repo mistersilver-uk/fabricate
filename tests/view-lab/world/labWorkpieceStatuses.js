@@ -77,10 +77,34 @@ function invalidStatusLibrary(workpiece) {
   };
 }
 
-/** The manager's Sessions states; the player's `statuses` and `statusRule` follow in their own packet. */
+/** What players read of each status and every-session effect, for the player's and Preview's states. */
+const DESCRIPTIONS = Object.freeze({
+  roaring: 'The forge roars, and the iron takes heat fast.',
+  veneration: 'The smith works with care.',
+  cool: 'The piece cools between sessions.',
+  draw: 'The roaring fire draws heat out of the piece.',
+});
+const described = (entries) =>
+  entries.map((entry) =>
+    DESCRIPTIONS[entry.id] ? { ...entry, description: DESCRIPTIONS[entry.id] } : entry
+  );
+
+/** `statusLibrary` with what players read of its statuses and every-session effects. */
+export function describedStatusLibrary(workpiece) {
+  const library = statusLibrary(workpiece);
+  return {
+    ...library,
+    statuses: described(library.statuses),
+    everySession: described(library.everySession),
+  };
+}
+
+/** The manager's Sessions states and the player's `statuses` state. */
 export const LAB_STATUS_STATES = Object.freeze({
   sessionRules: statusLibrary,
   // No statuses and no every-session effects, so both sections draw their empty line.
   sessionRulesEmpty: (workpiece) => structuredClone(workpiece),
   sessionRulesInvalid: invalidStatusLibrary,
+  // The player's Workpiece and its runs (issue 3089, P5): `sealed` carries no description.
+  statuses: describedStatusLibrary,
 });

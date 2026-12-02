@@ -410,9 +410,10 @@ const SESSIONLESS = new Set(['fitHilt']);
 
 /**
  * One persisted step state: `values` are the final counters, `log` the entries as
- * `[actionId, check | null, paid, changed]`, and `compacted` the folded older ones.
+ * `[actionId, check | null, paid, changed]`, `compacted` the folded older ones, and `statuses` the
+ * active Workpiece Statuses.
  */
-function stepState({ start, values, log = [], compacted = null }, runId) {
+function stepState({ start, values, log = [], compacted = null, statuses = [] }, runId) {
   const base = createIterativeStepState({
     counters: rowsOf(start ?? values),
     startedWith: rowsOf(start ?? values).map(startRow),
@@ -422,6 +423,7 @@ function stepState({ start, values, log = [], compacted = null }, runId) {
   let state = {
     ...base,
     counters: rowsOf(values),
+    statuses,
     attemptCount: folded,
     sessionCount: (compacted?.sessions ?? 0) + sessionsOf(log),
     compacted,
@@ -555,9 +557,9 @@ const VEILED = WORKPIECE_RECIPE_BY_ID.get('iw-r-veiled');
 const VISIBLE = { qzxHidden: HIDDEN_COUNTER.value };
 
 /** A longsword in step 1, started, with the counters and log the state asks for. */
-function longsword(context, id, { values, log = [], compacted = null, ...extra } = {}) {
+function longsword(context, id, { values, log = [], compacted = null, statuses, ...extra } = {}) {
   const start = { shape: 0, integrity: 12, heat: 60, ...VISIBLE };
-  const state = stepState({ start, values: { ...start, ...values }, log, compacted }, id);
+  const state = stepState({ start, values: { ...start, ...values }, log, compacted, statuses }, id);
   return workpieceRun(
     context,
     id,
@@ -680,6 +682,22 @@ function libraryRuns(context) {
 }
 
 const only = (run) => flags([run]);
+
+/** Roaring with 2 sessions left, Veneration twice with 3 left, and Sealed until removed. */
+const ACTIVE_STATUSES = Object.freeze([
+  { statusId: 'roaring', remaining: 2, stacks: 1 },
+  { statusId: 'veneration', remaining: 3, stacks: 2 },
+  { statusId: 'sealed', remaining: null, stacks: 1 },
+]);
+
+/** A fresh longsword after one Stoke, resolved by `applyAttempt` over the seeded library's terms. */
+function stokedOnce(context, id) {
+  const container = flags([longsword(context, id)]);
+  const run = container.craftingRuns.active[id];
+  const press = { actionId: 'stoke', attemptId: `iw-fixed-${id}-1`, check: null };
+  applyAttempt({ container: container.craftingRuns, run, now: NOW - HOUR, ...press });
+  return container;
+}
 
 /** Each `iterative-*` Journal state: the run its frame selects, and the persisted world around it. */
 export const ITERATIVE_SCENARIOS = Object.freeze({
@@ -875,6 +893,20 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
   'iterative-rest-ahead': {
     runId: 'iw-run-temper',
     build: (c) => only(restAhead(c, 'iw-run-temper')),
+  },
+  // Issue 3089: the Workpiece's statuses, over the lab's `statuses` library.
+  'iterative-statuses': {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(longsword(c, 'iw-run-longsword', { ...READY, statuses: cloneJson(ACTIVE_STATUSES) })),
+  },
+  'iterative-statuses-none': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(longsword(c, 'iw-run-longsword', READY)),
+  },
+  'iterative-statuses-then': {
+    runId: 'iw-run-longsword',
+    build: (c) => stokedOnce(c, 'iw-run-longsword'),
   },
 });
 
