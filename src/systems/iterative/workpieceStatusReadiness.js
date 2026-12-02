@@ -127,9 +127,9 @@ function statusIdsReached(recipe, library) {
   ]);
   const { actions } = iterativeTermsSubset(recipe, library);
   const carried = carriedAdjustmentIds(library, actions);
-  const modifiers = arrayOrEmpty(library?.actionAdjustments)
-    .filter((entry) => carried.has(entry?.id))
-    .flatMap((entry) => statusIdsOf(entry?.when?.rules));
+  const modifiers = arrayOrEmpty(library?.actionAdjustments).flatMap((entry) =>
+    carried.has(entry?.id) ? statusIdsOf(entry?.when?.rules) : []
+  );
   return new Set([...actions.flatMap(actionStatusIds), ...steps, ...modifiers, ...everySession]);
 }
 
