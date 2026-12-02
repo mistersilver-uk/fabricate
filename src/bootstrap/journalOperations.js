@@ -59,6 +59,9 @@ export function promptJournalStageCheck(descriptor, prompt = promptCheckRoll, { 
     ...(descriptor?.targetSource === 'attribute' && { targetSource: 'attribute' }),
     targetBasis: descriptor?.targetBasis,
     toolBonus: descriptor?.toolBonus,
+    ...(Number.isFinite(descriptor?.circumstanceBonus) && {
+      circumstanceBonus: descriptor.circumstanceBonus,
+    }),
     comparison: descriptor?.comparison,
     thresholdMode: descriptor?.comparison === 'exceed' ? 'exceed' : null,
     selectedModifiers: descriptor?.selectedModifiers,

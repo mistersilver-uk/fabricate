@@ -2,7 +2,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { forgeLibrary, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { installCountDice } from './helpers/countEngineDice.js';
+import { countEvaluation } from './helpers/countFixtures.js';
+import {
+  forgeLibrary,
+  iterativeCommandWorld,
+  RELATIVE_ROUTED_CHECK,
+} from './helpers/iterativeCommandWorld.js';
 
 const { planModifierPlacement } = await import('../src/systems/checkModifierRouter.js');
 const { CIRCUMSTANCE_TERM_LABEL } = await import('../src/systems/toolCheckBonus.js');
@@ -11,6 +18,16 @@ const { hasPlainD20 } = await import('../src/utils/craftingCheckExpression.js');
 const { circumstanceCheckContributions } =
   await import('../src/systems/iterative/circumstanceCheckBonus.js');
 const { iterativeCheckSummary } = await import('../src/systems/iterative/iterativeAttemptCheck.js');
+const { evaluatePreparedCraftingCheck } = await import('../src/systems/checkRoll.js');
+const { planDecisionPlacement, underTargetPromptFields } =
+  await import('../src/systems/checkRollDecision.js');
+const { executedCheckDisplay, foldTargetTerms } =
+  await import('../src/ui/presenters/checkDisplay.js');
+const { checkEvidenceRows } = await import('../src/ui/presenters/checkEvidenceRows.js');
+const { promptJournalStageCheck } = await import('../src/bootstrap/journalOperations.js');
+const { promptCheckRoll } = await import('../src/ui/svelte/apps/crafting/rollPrompt.js');
+const { rollPromptTarget } = await import('../src/ui/svelte/apps/crafting/rollPromptTarget.js');
+const { stubPromptSurface } = await import('./helpers/rollPromptDialogStub.js');
 
 /** The forge with circumstances on, starting in `startId`; Lucky 1d20 adds `bonus` to the check. */
 function circumstanceLibrary({ bonus = 2, startId = 'lucky', enabled = true } = {}) {
@@ -172,11 +189,38 @@ describe('a checked attempt in a circumstance', () => {
   });
 });
 
+/** The pre-circumstance (base 5b497da) descriptor of the forge's routed check, as it shipped. */
+const BASE_DESCRIPTOR = Object.freeze({
+  publicPrompt: {
+    label: 'Forged Blade',
+    activity: 'Crafting',
+    subject: 'Forged Blade',
+    actorName: 'Smith',
+    img: 'icons/sundries/documents/blueprint-recipe-alchemical.webp',
+    formula: '1d20',
+    resolvedFormula: null,
+    displayFormula: '1d20',
+    target: null,
+    direction: null,
+    comparison: null,
+    selectedModifiers: [],
+    mode: 'iterative',
+    allowsSituationalModifier: true,
+    offerSituationalBonus: true,
+    allowAdvantage: false,
+    advantageOffer: { advantage: false, disadvantage: false, kind: null, detail: null },
+    modifierChoice: null,
+  },
+  rollFormula: '1d20',
+  toolContributions: [],
+  decisionPolicyTarget: { target: 15, targetTerms: [{ kind: 'anchor', value: 15 }] },
+});
+
 describe('a non-iterative descriptor', () => {
-  it('is deep-equal with no contributions passed and with an empty list', async () => {
+  it('is the pre-circumstance descriptor when no contributions are passed', async () => {
     const world = iterativeCommandWorld({ steps: 1 });
     const step = world.recipe.getExecutionSteps()[0];
-    const args = {
+    const descriptor = await describeVersionedCheck(world.engine, {
       actor: world.actor,
       componentSourceActors: [world.actor],
       recipe: world.recipe,
@@ -184,10 +228,131 @@ describe('a non-iterative descriptor', () => {
       stepIndex: 0,
       selectedSet: step.ingredientSets[0],
       prepareTools: async () => [],
+    });
+    const { publicPrompt, privateEvaluation } = descriptor;
+    const { target, targetTerms } = privateEvaluation.decisionPolicy;
+    assert.deepEqual(
+      {
+        publicPrompt,
+        rollFormula: privateEvaluation.rollFormula,
+        toolContributions: privateEvaluation.checkConfig.toolContributions,
+        decisionPolicyTarget: { target, targetTerms },
+      },
+      BASE_DESCRIPTOR
+    );
+  });
+});
+
+const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
+
+/** One checked hammer attempt under `routed`, with the Lucky bonus of `bonus`: its descriptor. */
+async function describedAttempt(routed, bonus) {
+  const world = iterativeCommandWorld({
+    steps: 1,
+    library: circumstanceLibrary({ bonus }),
+    routed,
+  });
+  await world.start();
+  const reply = await world.take('hammer');
+  return { world, reply, described: world.described[0] };
+}
+
+describe('a roll-under checked attempt in a circumstance, end to end', () => {
+  const routed = { ...RELATIVE_ROUTED_CHECK, evaluation: UNDER };
+  const executed = async (bonus) => {
+    const { world, described } = await describedAttempt(routed, bonus);
+    const { privateEvaluation } = described;
+    const { toolContributions } = privateEvaluation.checkConfig;
+    const { placementPlan } = planDecisionPlacement({
+      evaluation: UNDER,
+      toolContributions,
+      selected: [],
+    });
+    const result = await evaluatePreparedCraftingCheck(privateEvaluation, world.actor, {});
+    return { placementPlan, result };
+  };
+
+  it('raises the executed target by the bonus, and its terms fold to that target', async () => {
+    const plain = await executed(0);
+    const lucky = await executed(2);
+    assert.equal(lucky.placementPlan.targetDelta, 2);
+    assert.equal(lucky.result.data.target, plain.result.data.target + 2);
+    const { targetTerms } = lucky.result.data;
+    assert.deepEqual(
+      targetTerms.filter((term) => term.kind === 'benefit'),
+      [{ kind: 'benefit', value: 2, source: 'circumstance' }]
+    );
+    assert.equal(foldTargetTerms(targetTerms), lucky.result.data.target);
+  });
+
+  it('names the circumstance’s bonus on the executed Target row', async () => {
+    const { result } = await executed(2);
+    const [row] = checkEvidenceRows(executedCheckDisplay(result), shippedLocalize);
+    assert.equal(row.id, 'target');
+    assert.match(row.text, /Circumstance \+2/u);
+  });
+});
+
+describe('a count checked attempt in a circumstance, end to end', () => {
+  const executed = async (modifierDestination) => {
+    const routed = {
+      ...RELATIVE_ROUTED_CHECK,
+      type: 'fixed',
+      fixedOutcomes: [{ id: 'all', name: 'All', success: true, start: 0, end: 20 }],
+      evaluation: countEvaluation({ modifierDestination }),
     };
-    const bare = await describeVersionedCheck(world.engine, args);
-    const empty = await describeVersionedCheck(world.engine, { ...args, contributions: [] });
-    assert.deepEqual(empty, bare);
-    assert.equal(bare.privateEvaluation.rollFormula, '1d20');
+    const dice = installCountDice({ faces: Array.from({ length: 12 }, () => 9) });
+    try {
+      const { world, reply, described } = await describedAttempt(routed, 2);
+      assert.equal(reply.success, true, reply.reason);
+      return await evaluatePreparedCraftingCheck(described.privateEvaluation, world.actor, {});
+    } finally {
+      dice.restore();
+    }
+  };
+  const sum = (terms) => terms.reduce((total, term) => total + term.value, 0);
+
+  it('adds the bonus to the pool, and the pool’s display terms sum to it', async () => {
+    const { pool } = (await executed('pool')).countDisplay;
+    assert.equal(pool.rolled, pool.base + 2);
+    assert.deepEqual(pool.terms, [{ source: 'circumstance', value: 2 }]);
+    assert.equal(pool.base + sum(pool.terms), pool.rolled);
+  });
+
+  it('lowers a roll-high threshold by the bonus, and its display terms sum to it', async () => {
+    const { threshold } = (await executed('threshold')).countDisplay;
+    assert.equal(threshold.effective, threshold.anchor - 2);
+    assert.deepEqual(threshold.terms, [{ source: 'circumstance', value: -2 }]);
+    assert.equal(threshold.anchor + sum(threshold.terms), threshold.effective);
+  });
+});
+
+describe('the roll-under prompt', () => {
+  const held = [{ source: 'tool', label: 'Hammer', form: 'scalar', value: 3 }, contribution(2)];
+
+  it('keeps the circumstance’s bonus out of the Tool bonus', () => {
+    assert.deepEqual(underTargetPromptFields(UNDER, { toolContributions: held }), {
+      targetBasis: null,
+      toolBonus: 3,
+      circumstanceBonus: 2,
+    });
+    assert.deepEqual(underTargetPromptFields(UNDER, { toolContributions: held.slice(0, 1) }), {
+      targetBasis: null,
+      toolBonus: 3,
+    });
+  });
+
+  it('names it as Circumstance on the target line, carried from the Journal descriptor', async () => {
+    const surface = stubPromptSurface(() => null);
+    try {
+      const descriptor = { target: 10, direction: 'under', toolBonus: 3, circumstanceBonus: 2 };
+      await promptJournalStageCheck(descriptor, promptCheckRoll);
+      assert.deepEqual(rollPromptTarget(surface.view, []), {
+        chipText: 'Target 15 · stay at or under',
+        source: 'Base 10 · tools +3 · Circumstance +2',
+      });
+    } finally {
+      surface.restore();
+    }
   });
 });
