@@ -26,12 +26,17 @@ export function snapshotRunTerms(recipe, system) {
 /**
  * The recipe a begun run resolves against: its accepted terms, marked as a run record so its result
  * macros run only when the live recipe links them (`resultMacroTrust.js`), else the live recipe.
+ * A terms recipe's `craftingSystemId` is player-writable and selects every live system gate its
+ * award reads, so it is pinned to the live recipe's system, and kept from the terms only when the
+ * live recipe is gone.
  */
 export function resolveRunRecipe(run, recipeManager) {
   const terms = run?.termsSnapshot;
   if (!terms?.recipe) return recipeManager?.getRecipe?.(run?.recipeId) ?? null;
   const recipe = Recipe.fromJSON(cloneJson(terms.recipe));
   recipe[ACCEPTED_CRAFTING_CHECK] = cloneJson(terms.craftingCheck ?? null);
+  recipe.craftingSystemId =
+    recipeManager?.getRecipe?.(recipe.id)?.craftingSystemId ?? recipe.craftingSystemId;
   return markRunRecord(recipe);
 }
 
