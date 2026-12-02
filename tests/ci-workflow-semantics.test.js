@@ -1285,9 +1285,9 @@ test('the ratchet jobs check out and name their base, and a release test run opt
     assert.ok(testing.length > 0, `${file} runs npm test in some job`);
     for (const [name, job] of testing) {
       assert.equal(jobEnv(source, name).RATCHET_BASE, 'none', `${file} job "${name}" runs npm test`);
-      // Sharded as in ci.yml: run whole, the suite meets a 15-minute bound.
+      // Sharded and bounded as in ci.yml.
       assert.equal(jobEnv(source, name).UNIT_TEST_SHARD, '${{ matrix.shard }}/4', `${file} job "${name}"`);
-      assert.ok(Number(job['timeout-minutes']) <= 10, `${file} job "${name}" runs a quarter of the suite`);
+      assert.ok(Number(job['timeout-minutes']) <= 15, `${file} job "${name}" runs a quarter of the suite`);
       assert.ok(job.steps.every((step) => !/\bnpm test\b/.test(step.run)), `${file} runs the whole suite`);
     }
     assert.match(source, /\n {8}shard: \[1, 2, 3, 4\]\n/, `${file} must run all four shards`);

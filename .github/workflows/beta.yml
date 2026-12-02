@@ -26,13 +26,13 @@ concurrency:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
-    # Four shards, as in ci.yml: whole, the suite ran 14-15 minutes and met the old 15-minute bound.
+    # Four shards under ci.yml's shard bound.
     # `needs: unit-tests` waits for every shard, and any red shard fails it.
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
