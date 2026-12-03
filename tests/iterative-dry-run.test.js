@@ -818,9 +818,9 @@ describe('circumstances (issue 3090)', () => {
 
   it('advances nothing itself: a resolver that does not advance keeps the circumstance', () => {
     const still = (input) => resolveAttempt({ ...input, advance: false });
-    const damp = setDryRunCircumstance(startDryRunStep(circumstanceDagger()), 'damp');
-    const after = takeDryRunAction(damp, 'stoke', null, { resolve: still });
-    assert.equal(after.state.circumstanceId, 'damp');
+    const hot = setDryRunCircumstance(startDryRunStep(circumstanceDagger()), 'hot');
+    const after = takeDryRunAction(hot, 'stoke', null, { resolve: still });
+    assert.equal(after.state.circumstanceId, 'hot');
     assert.deepEqual(after.last.entry.circumstance.rolls, []);
   });
 
