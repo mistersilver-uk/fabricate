@@ -630,6 +630,48 @@ const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
 const MODIFIERS_CARD = { selector: '[data-iterative-modifiers-card]', scroll: true };
 const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
+/** The action editor's Character prerequisites (issue 3088), over `labIterativeRequirements.js`. */
+function prerequisiteCases() {
+  const CARD = '[data-iterative-action-prerequisites]';
+  const card = ({ suffix, label, state, ...entry }) =>
+    editorCase({
+      id: `manager-iterative-action-prerequisite${suffix}`,
+      label: `Manager — Iterative action editor, ${label}`,
+      state,
+      steps: [{ selector: CARD, scroll: true }],
+      ...entry,
+    });
+  return [
+    card({
+      suffix: 's',
+      label: 'character prerequisites chosen',
+      state: 'actionPrerequisites',
+      expectSelector: `${CARD} .fabricate-set-picker:has([data-set-picker-token="lab-guild-crafter"])`,
+      expectCenterHit: `${CARD} [data-iterative-prerequisites-add]`,
+    }),
+    card({
+      suffix: 's-empty',
+      label: 'no character prerequisite chosen',
+      state: 'actionPrerequisitesEmpty',
+      expectSelector: `${CARD}:has(.fabricate-set-picker) [data-iterative-prerequisites-empty]`,
+    }),
+    card({
+      suffix: 's-none',
+      label: 'no character prerequisites in the world',
+      state: 'actionPrerequisitesNone',
+      expectSelector: `${CARD} [data-iterative-prerequisites-manage]`,
+      expectCenterHit: `${CARD} [data-iterative-prerequisites-manage]`,
+    }),
+    card({
+      suffix: '-unknown',
+      label: 'a character prerequisite no longer in the world',
+      state: 'actionPrerequisiteUnknown',
+      expectSelector: '[data-iterative-prerequisite-missing] .fab-notice.is-danger',
+      expectCenterHit: '[data-iterative-prerequisite-missing] .fab-notice-button',
+    }),
+  ];
+}
+
 /** The Modifiers and Recipe values cards (issue 3088), over the Ironworks states in `labIterativeModifiers.js`. */
 function modifiersCases() {
   const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
@@ -1129,4 +1171,6 @@ export const CASES = Object.freeze([
   ...circumstancesCases(),
   // Issue 3088: the Modifiers and Recipe values cards (`labIterativeModifiers.js`).
   ...modifiersCases(),
+  // Issue 3088: the action editor's Character prerequisites (`labIterativeRequirements.js`).
+  ...prerequisiteCases(),
 ]);

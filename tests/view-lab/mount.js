@@ -17,6 +17,7 @@ import {
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
 import { LAB_INTERACTABLE_REFS } from './world/labInteractables.js';
+import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
 import { installSessionSupplySeam } from './world/labIterativeSupply.js';
 import { buildLabWorld } from './world/labWorld.js';
 import { installLabChatLog } from './labChatLog.js';
@@ -1162,6 +1163,7 @@ async function boot() {
         tagStacks: params.tagStacks,
       });
   await seedRollPromptFixture(world, params.rollPromptState);
+  await seedIterativeRequirements(world, params);
   if (world && params.labRollPending) holdLabRollEvaluation(globalThis.Roll);
   if (params.longDowntimeLabels) applyLongDowntimeLocalization(world);
   const localize = world ? world.localize : (key) => key;
