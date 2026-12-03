@@ -509,7 +509,8 @@ function circumstancesCases() {
       state: 'circumstancesOn',
       steps: ['Crafting'],
       expectView: 'recipes',
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("3")',
+      // Three circumstances and Ironworks' one Modifier.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("4")',
     }),
     iterativeCase({
       id: 'manager-system-edit-validation-circumstances',

@@ -13,6 +13,8 @@ const SESSIONS_COUNT_TERMS = Object.freeze([
   (library) => listLength(library?.everySession) + listLength(library?.statuses),
   // Circumstances, counted only while they are on.
   (library) => (circumstancesOn(library) ? listLength(library.circumstances.list) : 0),
+  // Modifiers (Action Adjustments); recipe values are configuration, so they never count.
+  (library) => listLength(library?.actionAdjustments),
 ]);
 
 /** @returns {number} What the Sessions rail item counts for `library`. */
