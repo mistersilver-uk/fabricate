@@ -181,7 +181,7 @@ export function rowFlags({ recipe, system, craftingActor, holdsWorkpiece }) {
 export function withRequirementStatus(model, face, localize) {
   const iterative = iterativeCraftingFace(face);
   const requirements = iterative.requirements;
-  if (!(requirements?.unmet?.length > 0)) return { ...model, iterative };
+  if (!requirements?.unmet?.length) return { ...model, iterative };
   if (model.browseStatus !== CRAFTING_BROWSE_STATUS.AVAILABLE) return { ...model, iterative };
   const sentence = localize(UNMET_KEY, { actor: requirements.actor, names: requirements.names });
   const browseStatus = CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET;
