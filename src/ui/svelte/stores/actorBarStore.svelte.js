@@ -88,7 +88,8 @@ export function createActorBarStore({ services } = {}) {
     selectableActors = Array.isArray(actors) ? actors : [];
 
     const seededId = services?.getSelectedActorId?.() ?? '';
-    const isPresent = seededId && selectableActors.some((actor) => actor?.id === seededId);
+    const isPresent = seededId
+      && selectableActors.some((actor) => actor?.id === seededId);
 
     if (isPresent) {
       selectedActorId = seededId;
@@ -170,7 +171,7 @@ export function createActorBarStore({ services } = {}) {
   function setConditionVisibility(next) {
     conditionVisibility = {
       weather: next?.weather !== false,
-      timeOfDay: next?.timeOfDay !== false,
+      timeOfDay: next?.timeOfDay !== false
     };
   }
 
@@ -184,7 +185,7 @@ export function createActorBarStore({ services } = {}) {
   function setRealmContext(next) {
     realmContext = {
       enabled: next?.enabled === true,
-      realms: Array.isArray(next?.realms) ? next.realms : [],
+      realms: Array.isArray(next?.realms) ? next.realms : []
     };
   }
 
@@ -220,6 +221,6 @@ export function createActorBarStore({ services } = {}) {
     setStaminaPool,
     refreshConditions,
     setConditionVisibility,
-    setRealmContext,
+    setRealmContext
   };
 }

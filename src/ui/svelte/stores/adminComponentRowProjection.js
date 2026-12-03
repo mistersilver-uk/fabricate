@@ -186,13 +186,7 @@ function _stableStringify(value) {
 // `essences` array is rebuilt on every `_createItemCard` call, so a recolour or a world
 // map edit cannot be served stale from here, and a term for either would cost a
 // serialization per essence per card and buy nothing.
-export function itemCardSignature(
-  item,
-  showTags,
-  showEssences,
-  showSalvage,
-  essenceDefinitionById
-) {
+export function itemCardSignature(item, showTags, showEssences, showSalvage, essenceDefinitionById) {
   const essenceResolution = Object.keys(item?.essences || {})
     .sort((a, b) => a.localeCompare(b))
     .map((id) => {
