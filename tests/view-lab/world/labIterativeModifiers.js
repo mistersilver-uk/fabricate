@@ -78,4 +78,46 @@ export const LAB_MODIFIER_STATES = Object.freeze({
       { ...HEAT_CAP, defaultValue: null },
     ],
   }),
+  // Iron Bar adds 2 Heat per bar, up to 6, and 1 Temper once; Tempered Blade tracks only Heat.
+  startRules: (library) => ({ ...library, componentRules: [ironBarRules()] }),
+  // Iron Bar's Heat amount does not parse.
+  startRulesInvalid: (library) => ({
+    ...library,
+    componentRules: [
+      { ...ironBarRules(), rules: [startRule('heatPerBar', 'heat', { amount: '2 +' })] },
+    ],
+  }),
+});
+
+const startRule = (id, counterId, extra = {}) => ({
+  id,
+  counterId,
+  op: 'add',
+  amount: '2',
+  per: 'unit',
+  ...extra,
+});
+
+/** Iron Bar's Starting Counter Rules. */
+function ironBarRules() {
+  return {
+    componentId: 'iw-iron-bar',
+    rules: [
+      startRule('heatPerBar', 'heat', { cap: 6 }),
+      startRule('temperOnce', 'temper', { amount: '1', per: 'once' }),
+    ],
+  };
+}
+
+/** Sets Tempered Blade's Iron Bar option's override to `rules`. */
+function bladeOverride(content, rules) {
+  const blade = content.recipes.find((entry) => entry.id === 'iw-r-blade');
+  blade.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = rules;
+}
+
+/** The recipe states of a Tempered Blade ingredient's own Starting counters, over `authoring`. */
+export const LAB_START_RULE_RECIPE_STATES = Object.freeze({
+  ingredientOverride: (content) =>
+    bladeOverride(content, [startRule('blade', 'heat', { amount: '1', per: 'once' })]),
+  ingredientOverrideEmpty: (content) => bladeOverride(content, []),
 });

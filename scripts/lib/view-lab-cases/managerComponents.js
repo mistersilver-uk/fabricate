@@ -127,6 +127,101 @@ const overrideCase = ({ id, label, field, frame, sees, claim = '' }) =>
     ],
   });
 
+/** The component editor's Starting counters card and its sources (issue 3088). */
+const START_RULES_CARD = '[data-component-edit-section="starting-counters"]';
+const START_RULES_SOURCES = Object.freeze([
+  /^src\/ui\/svelte\/apps\/manager\/component\/(IterativeStartingCountersCard|StartRuleRows)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/component\/startRuleEdits\.js$/,
+  /^src\/ui\/svelte\/stores\/adminComponentRulesSection\.js$/,
+]);
+
+/** One Ironworks component's editor scrolled to its Starting counters card, over a library state. */
+function startRulesCase({
+  suffix,
+  label,
+  iterative,
+  component = 'Iron Bar',
+  steps = [],
+  ...entry
+}) {
+  return managerCase({
+    id: `manager-component-edit-iterative-${suffix}`,
+    label: `Manager — Component edit iterative, ${label}`,
+    reaches: 'beyond',
+    smokeLabels: [],
+    position: { width: 1280, height: 900 },
+    query: { system: 'lab-ironworks', iterative, iterativeRecipes: 'authoring' },
+    steps: [
+      { selector: '#manager-nav-component-rules' },
+      { selector: '[data-component-search] input', fill: component },
+      { selector: '[data-component-edit]' },
+      { selector: START_RULES_CARD, scroll: true },
+      ...steps,
+    ],
+    expectView: 'component-edit',
+    kinds: ['manager', 'components', 'iterative'],
+    sourceMatches: START_RULES_SOURCES,
+    ...entry,
+  });
+}
+
+/** The Starting counters card's states, and the browser row's rules chip (issue 3088). */
+function startRulesCases() {
+  return [
+    startRulesCase({
+      suffix: 'start-rules-empty',
+      label: 'no starting-counter rules',
+      iterative: 'populated',
+      expectSelector: `${START_RULES_CARD} [data-start-rules-empty]`,
+    }),
+    startRulesCase({
+      suffix: 'start-rules',
+      label: 'starting-counter rules',
+      iterative: 'startRules',
+      steps: [{ selector: `${START_RULES_CARD} [data-start-rule-add]`, scroll: true }],
+      expectSelector: `${START_RULES_CARD} [data-start-rule="heatPerBar"] [data-start-rule-cap]`,
+      expectCenterHit: `${START_RULES_CARD} [data-start-rule-add]`,
+    }),
+    startRulesCase({
+      suffix: 'start-rules-invalid',
+      label: 'a starting-counter rule whose amount does not parse',
+      iterative: 'startRulesInvalid',
+      expectSelector: `${START_RULES_CARD} [data-start-rule] .manager-iterative-fault`,
+    }),
+    startRulesCase({
+      suffix: 'start-rules-uses',
+      label: 'where it is used',
+      iterative: 'startRules',
+      steps: [{ selector: '[data-start-rule-uses]', scroll: true }],
+      expectSelector: '[data-start-rule-uses] .fab-stat-box',
+    }),
+    startRulesCase({
+      suffix: 'start-rules-uses-none',
+      label: 'used by no recipe',
+      iterative: 'startRules',
+      component: 'Steel Blade',
+      steps: [{ selector: '[data-start-rule-uses-none]', scroll: true }],
+      expectSelector: '[data-start-rule-uses-none]',
+    }),
+    managerCase({
+      id: 'manager-components-iterative-rules',
+      label: 'Manager — Components browser, an iterative component’s rules chip',
+      reaches: 'beyond',
+      smokeLabels: [],
+      position: { width: 1280, height: 900 },
+      query: { system: 'lab-ironworks', iterative: 'startRules', iterativeRecipes: 'authoring' },
+      steps: [{ selector: '#manager-nav-component-rules' }],
+      expectView: 'components',
+      expectSelector: '.manager-component-row [data-component-start-rules-summary]',
+      kinds: ['manager', 'components', 'iterative'],
+      sourceMatches: [
+        /^src\/ui\/svelte\/apps\/manager\/components\/(ComponentRow\.svelte|componentRowLabels\.js)$/,
+        /^src\/ui\/svelte\/stores\/adminComponentRowProjection\.js$/,
+      ],
+    }),
+  ];
+}
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-components-normal',
@@ -1414,4 +1509,5 @@ export const CASES = Object.freeze([
       ':not(:has([data-salvage-successes-custom]))' +
       ':has([data-salvage-override-kept])',
   }),
+  ...startRulesCases(),
 ]);

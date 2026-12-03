@@ -498,6 +498,77 @@ function requirementsCases() {
   ];
 }
 
+const START_RULES_SOURCES = Object.freeze([
+  ...ITERATIVE_RECIPE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/(RecipeIngredientsTab|RecipeIngredientsSection|RecipeIngredientSetCard)\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/component\/(StartRuleRows\.svelte|startRuleEdits\.js)$/,
+]);
+const START_RULES_LINE = (source) => `[data-iterative-start-rules="${source}"]`;
+
+/** Tempered Blade's Iron Bar ingredient and its Starting counters line (issue 3088). */
+function ingredientStartRulesCases() {
+  const ingredient = ({
+    suffix,
+    label,
+    iterative,
+    recipes = 'authoring',
+    line,
+    steps = [],
+    ...entry
+  }) =>
+    iterativeRecipeCase({
+      id: `manager-recipe-edit-iterative-${suffix}`,
+      label: `Manager — Recipe edit iterative ingredient, ${label}`,
+      recipeId: 'iw-r-blade',
+      recipes,
+      query: { system: 'lab-ironworks', iterative, iterativeRecipes: recipes },
+      steps: [{ selector: '#recipe-tab-ingredients' }, SCROLL_TO(START_RULES_LINE(line)), ...steps],
+      sourceMatches: START_RULES_SOURCES,
+      ...entry,
+    });
+  return [
+    ingredient({
+      suffix: 'ingredient-rules',
+      label: 'the component’s starting counters',
+      iterative: 'startRules',
+      line: 'component',
+      expectSelector: START_RULES_LINE('component'),
+      expectCenterHit: '[data-start-rules-override]',
+    }),
+    ingredient({
+      suffix: 'ingredient-override',
+      label: 'starting counters set for this recipe',
+      iterative: 'startRules',
+      line: 'component',
+      steps: [CLICK('[data-start-rules-override]'), SCROLL_TO(START_RULES_LINE('recipe'))],
+      expectSelector: `${START_RULES_LINE('recipe')} [data-start-rule]`,
+    }),
+    ingredient({
+      suffix: 'ingredient-override-empty',
+      label: 'an override with no rules',
+      iterative: 'startRules',
+      recipes: 'ingredientOverrideEmpty',
+      line: 'recipe',
+      expectSelector: `${START_RULES_LINE('recipe')} [data-iterative-start-rules-empty]`,
+      expectCenterHit: '[data-start-rules-inherit]',
+    }),
+    ingredient({
+      suffix: 'ingredient-no-rules',
+      label: 'a component with no counter rules',
+      iterative: 'populated',
+      line: 'none',
+      expectSelector: START_RULES_LINE('none'),
+    }),
+    ingredient({
+      suffix: 'ingredient-untracked',
+      label: 'a rule on a counter the recipe does not track',
+      iterative: 'startRules',
+      line: 'component',
+      expectSelector: `${START_RULES_LINE('component')} [data-start-rule-untracked]`,
+    }),
+  ];
+}
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-normal',
@@ -3033,4 +3104,5 @@ export const CASES = Object.freeze([
   }),
   ...difficultyCases(),
   ...requirementsCases(),
+  ...ingredientStartRulesCases(),
 ]);
