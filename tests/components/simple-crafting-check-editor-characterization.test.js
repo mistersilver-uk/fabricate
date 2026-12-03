@@ -7,8 +7,8 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
-import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   createMountedComponentHarness,
   SEARCHABLE_POPOVER_RAW_MODULES,
@@ -318,7 +318,7 @@ describe('3147 SimpleCraftingCheckEditor DC macro zone follows a renamed macro',
     await new Promise((done) => setTimeout(done, 0));
   };
   const zoneOf = (target) => target.querySelector('[data-check-macro-dropzone]');
-  const fire = async (name, doc, changes) => {
+  const fire = async (name, doc, changes = null) => {
     globalThis.Hooks.callAll(name, doc, changes);
     await settle();
   };
@@ -326,7 +326,9 @@ describe('3147 SimpleCraftingCheckEditor DC macro zone follows a renamed macro',
     const emitted = [];
     const target = await harness.mount({
       value: dynamicValue({ macroUuid }),
-      onChange: (next) => emitted.push(next),
+      onChange: (next) => {
+        emitted.push(next);
+      },
     });
     await settle();
     return { target, emitted };
@@ -342,7 +344,7 @@ describe('3147 SimpleCraftingCheckEditor DC macro zone follows a renamed macro',
   beforeEach(() => {
     hooks = installMacroHooks();
     docs = new Map([[UUID, { uuid: UUID, name: 'Scaling DC', type: 'script' }]]);
-    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+    Object.assign(globalThis, { fromUuid: async (uuid) => docs.get(uuid) ?? null });
   });
   afterEach(() => {
     hooks.restore();
@@ -383,7 +385,7 @@ describe('3147 SimpleCraftingCheckEditor DC macro zone follows a renamed macro',
 
   it('ignores the old uuid answer when the link changes mid-read', async () => {
     const held = new Map();
-    globalThis.fromUuid = (uuid) => new Promise((done) => held.set(uuid, done));
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => held.set(uuid, done)) });
     const { target } = await mountLinked();
     await harness.setProps({ value: dynamicValue({ macroUuid: 'Macro.other' }) });
     held.get('Macro.other')({ uuid: 'Macro.other', name: 'Fresh', type: 'script' });

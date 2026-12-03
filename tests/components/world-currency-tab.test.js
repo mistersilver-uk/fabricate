@@ -14,12 +14,12 @@ import {
   selectOptionValues,
 } from '../helpers/select-control.js';
 import { assertNoElement } from '../helpers/svelte-dom.js';
-import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { installLangBackedI18n } from '../helpers/langBackedI18n.js';
 import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -748,8 +748,12 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
       currencyUnits: UNITS,
       currencySpendStrategy: 'macro',
       currencyMacros,
-      onSetCurrencyMacro: async (...args) => calls.set.push(args),
-      onClearCurrencyMacro: async (key) => calls.clear.push(key),
+      onSetCurrencyMacro: async (...args) => {
+        calls.set.push(args);
+      },
+      onClearCurrencyMacro: async (key) => {
+        calls.clear.push(key);
+      },
       ...extra
     });
     await settle();
@@ -771,15 +775,15 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
     ]);
     asked = [];
     previousFromUuid = globalThis.fromUuid;
-    globalThis.fromUuid = async (uuid) => {
+    Object.assign(globalThis, { fromUuid: async (uuid) => {
       asked.push(uuid);
       return docs.get(uuid) ?? null;
-    };
+    } });
   });
 
   afterEach(() => {
     hooks.restore();
-    if (previousFromUuid) globalThis.fromUuid = previousFromUuid;
+    if (previousFromUuid) Object.assign(globalThis, { fromUuid: previousFromUuid });
     else delete globalThis.fromUuid;
   });
 
@@ -842,11 +846,11 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
   it('never shows the old macro name or icon under a relinked uuid', async () => {
     const { root } = await mountLinked(links({ canAfford: 'Macro.a', increment: 'Macro.b' }));
     let release;
-    globalThis.fromUuid = (uuid) =>
+    Object.assign(globalThis, { fromUuid: (uuid) =>
       new Promise((done) => {
         if (uuid === 'Macro.c') release = () => done(docs.get(uuid));
         else done(docs.get(uuid) ?? null);
-      });
+      }) });
     await harness.setProps({ currencyMacros: links({ canAfford: 'Macro.c', increment: 'Macro.b' }) });
     await settle();
     const pending = zone(root, 'canAfford');
@@ -871,7 +875,9 @@ describe('World > Currency linked macro zones follow a rename (mounted)', () => 
     await settle();
     assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2');
     const held = [];
-    globalThis.fromUuid = (uuid) => new Promise((done) => held.push(() => done(docs.get(uuid))));
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
+      held.push(() => done(docs.get(uuid)));
+    }) });
     await harness.setProps({ currencyMacros: links({ canAfford: 'Macro.a', increment: 'Macro.b' }) });
     assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2', 'kept while reads wait');
     for (const release of held) release();

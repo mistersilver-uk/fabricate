@@ -227,10 +227,18 @@ test('3147: resolveMacroDoc answers name, img and missing, and stays silent once
   const restore = withDocuments({ 'Macro.a': { name: 'A', img: 'a.png' } });
   try {
     const seen = [];
-    resolveMacroDoc('Macro.a', (state) => seen.push(state));
-    resolveMacroDoc('Macro.gone', (state) => seen.push(state));
-    resolveMacroDoc('', (state) => seen.push(state))();
-    resolveMacroDoc('Macro.a', (state) => seen.push({ late: state }))();
+    resolveMacroDoc('Macro.a', (state) => {
+      seen.push(state);
+    });
+    resolveMacroDoc('Macro.gone', (state) => {
+      seen.push(state);
+    });
+    resolveMacroDoc('', (state) => {
+      seen.push(state);
+    })();
+    resolveMacroDoc('Macro.a', (state) => {
+      seen.push({ late: state });
+    })();
     await settle();
     assert.deepEqual(seen, [
       { name: '', img: '', missing: false },
@@ -248,7 +256,9 @@ test('3147: watchMacroDoc re-reads on a name or img change and ignores other cha
   const restore = withDocuments(docs);
   try {
     const seen = [];
-    watchMacroDoc('Macro.a', (state) => seen.push(state));
+    watchMacroDoc('Macro.a', (state) => {
+      seen.push(state);
+    });
     await settle();
     assert.equal(seen.length, 1);
     docs['Macro.a'] = { uuid: 'Macro.a', name: 'B', img: 'a.png' };
@@ -275,7 +285,9 @@ test('3147: watchMacroName still ignores an img-only change', async () => {
   const restore = withDocuments({ 'Macro.a': { uuid: 'Macro.a', name: 'A', img: 'a.png' } });
   try {
     const seen = [];
-    watchMacroName('Macro.a', (state) => seen.push(state));
+    watchMacroName('Macro.a', (state) => {
+      seen.push(state);
+    });
     await settle();
     Hooks.callAll('updateMacro', { uuid: 'Macro.a' }, { img: 'b.png' });
     await settle();
@@ -290,10 +302,17 @@ test('3147: a stale watchMacroDoc read is ignored after a newer one starts or af
   const hooks = installMacroHooks();
   const pending = [];
   const previous = globalThis.fromUuid;
-  globalThis.fromUuid = () => new Promise((done) => pending.push(done));
+  Object.assign(globalThis, {
+    fromUuid: () =>
+      new Promise((done) => {
+        pending.push(done);
+      }),
+  });
   try {
     const seen = [];
-    const stop = watchMacroDoc('Macro.a', (state) => seen.push(state.name));
+    const stop = watchMacroDoc('Macro.a', (state) => {
+      seen.push(state.name);
+    });
     Hooks.callAll('updateMacro', { uuid: 'Macro.a' }, { name: 'Second' });
     pending[1]({ name: 'Second' });
     pending[0]({ name: 'First' });
@@ -305,7 +324,7 @@ test('3147: a stale watchMacroDoc read is ignored after a newer one starts or af
     await settle();
     assert.deepEqual(seen, ['Second'], 'a cancelled read never reports');
   } finally {
-    globalThis.fromUuid = previous;
+    Object.assign(globalThis, { fromUuid: previous });
     hooks.restore();
   }
 });
@@ -315,15 +334,23 @@ test('3147: cancel drops both hook ids, and a null or rejected read answers miss
   const restore = withDocuments({});
   try {
     const seen = [];
-    const stop = watchMacroDoc('Macro.gone', (state) => seen.push(state.missing));
-    const stopName = watchMacroName('Macro.gone', (state) => seen.push(state.missing));
+    const stop = watchMacroDoc('Macro.gone', (state) => {
+      seen.push(state.missing);
+    });
+    const stopName = watchMacroName('Macro.gone', (state) => {
+      seen.push(state.missing);
+    });
     assert.equal(hooks.live('updateMacro'), 2);
     assert.equal(hooks.live('deleteMacro'), 2);
     await settle();
-    globalThis.fromUuid = async () => {
-      throw new Error('offline');
-    };
-    resolveMacroDoc('Macro.x', (state) => seen.push(state.missing));
+    Object.assign(globalThis, {
+      fromUuid: async () => {
+        throw new Error('offline');
+      },
+    });
+    resolveMacroDoc('Macro.x', (state) => {
+      seen.push(state.missing);
+    });
     await settle();
     assert.deepEqual(seen, [true, true, true]);
     stop();

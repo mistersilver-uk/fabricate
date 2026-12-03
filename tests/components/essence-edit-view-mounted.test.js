@@ -5,7 +5,6 @@ import { resolve } from 'node:path';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
-import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import {
@@ -13,6 +12,7 @@ import {
   describeValidationHostContract,
 } from '../helpers/validationAddressContracts.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -1216,8 +1216,8 @@ describe('3147 EssenceEditView — the property macro card follows a renamed mac
     flushSync();
   };
   const card = (root) =>
-    root.querySelector('[data-essence-section="macro"] [data-manager-item-drop-zone]');
-  const event = (name, doc, changes) => {
+    root.querySelector(':scope [data-essence-section="macro"] [data-manager-item-drop-zone]');
+  const event = (name, doc, changes = null) => {
     globalThis.Hooks.callAll(name, doc, changes);
     return settle();
   };
@@ -1226,9 +1226,15 @@ describe('3147 EssenceEditView — the property macro card follows a renamed mac
     const calls = { drafts: [], saves: [], dirty: [] };
     const root = await harness.mount(
       props({
-        onDraftChange: (draft) => calls.drafts.push(draft),
-        onSave: (...args) => calls.saves.push(args),
-        onDirtyChange: (value) => calls.dirty.push(value),
+        onDraftChange: (draft) => {
+          calls.drafts.push(draft);
+        },
+        onSave: (...args) => {
+          calls.saves.push(args);
+        },
+        onDirtyChange: (value) => {
+          calls.dirty.push(value);
+        },
         ...extra,
       })
     );
@@ -1240,7 +1246,7 @@ describe('3147 EssenceEditView — the property macro card follows a renamed mac
   beforeEach(() => {
     hooks = installMacroHooks();
     docs = new Map([[UUID, { uuid: UUID, name: 'Binding', type: 'script' }]]);
-    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+    Object.assign(globalThis, { fromUuid: async (uuid) => docs.get(uuid) ?? null });
   });
 
   afterEach(() => {
@@ -1298,9 +1304,9 @@ describe('3147 EssenceEditView — the property macro card follows a renamed mac
 
   it('ignores the old uuid answer when the link changes mid-read', async () => {
     const held = new Map();
-    globalThis.fromUuid = (uuid) => new Promise((done) => held.set(uuid, done));
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => held.set(uuid, done)) });
     const { root } = await mountMacro();
-    globalThis.fromUuid = async (uuid) => ({ uuid, name: `Doc ${uuid}`, type: 'script' });
+    Object.assign(globalThis, { fromUuid: async (uuid) => ({ uuid, name: `Doc ${uuid}`, type: 'script' }) });
     dropMacro(root, { type: 'Macro', uuid: 'Macro.other' });
     await settle();
     held.get(UUID)({ uuid: UUID, name: 'Stale', type: 'script' });

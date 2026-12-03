@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   SEARCHABLE_POPOVER_RAW_MODULES,
   PAGINATION_COMPILED_MODULES,
@@ -152,7 +152,7 @@ describe('EssenceBrowserInspector macro card follows a renamed macro', () => {
   const card = (root) => root.querySelector('[data-essence-oncraft-card="macro"]');
   const mountLinked = () =>
     harness.mount({ essence: LINKED, showSourceUi: true, showPropertyMacroUi: true });
-  const fire = async (name, doc, changes) => {
+  const fire = async (name, doc, changes = null) => {
     globalThis.Hooks.callAll(name, doc, changes);
     await settle();
   };
@@ -163,12 +163,12 @@ describe('EssenceBrowserInspector macro card follows a renamed macro', () => {
     hooks = installMacroHooks();
     docs = new Map([[UUID, { uuid: UUID, name: 'Binder', type: 'script' }]]);
     previousFromUuid = globalThis.fromUuid;
-    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+    Object.assign(globalThis, { fromUuid: async (uuid) => docs.get(uuid) ?? null });
   });
   afterEach(() => {
     hooks.restore();
     harness.remount();
-    if (previousFromUuid) globalThis.fromUuid = previousFromUuid;
+    if (previousFromUuid) Object.assign(globalThis, { fromUuid: previousFromUuid });
     else delete globalThis.fromUuid;
   });
 

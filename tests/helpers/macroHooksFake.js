@@ -19,7 +19,7 @@ export function installMacroHooks() {
         if (listeners.get(id)?.event === event) listeners.delete(id);
       },
       callAll: (event, ...args) => {
-        for (const row of [...listeners.values()]) if (row.event === event) row.fn(...args);
+        for (const row of listeners.values()) if (row.event === event) row.fn(...args);
       },
     },
   });

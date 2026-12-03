@@ -453,7 +453,7 @@ describe('3147 the additional-dice wells follow a renamed macro', () => {
   const enabled = (overrides = {}) =>
     simple.value({ ...STORED, enabled: true, source: 'macro', ...overrides });
   const well = (state, slot) => state.query(`[data-check-additional-dice-${slot}-macro]`);
-  const fire = async (name, doc, changes) => {
+  const fire = async (name, doc, changes = null) => {
     globalThis.Hooks.callAll(name, doc, changes);
     await settle();
   };
@@ -550,7 +550,7 @@ describe('3147 the additional-dice wells follow a renamed macro', () => {
       }
       assert.equal(hooks.live(), 4);
     } finally {
-      globalThis.fromUuid = resolver;
+      Object.assign(globalThis, { fromUuid: resolver });
     }
   });
 });

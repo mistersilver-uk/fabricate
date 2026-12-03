@@ -1225,7 +1225,7 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
   };
   const zoneOf = (target) => target.querySelector('[data-item-drop-zone="complication-macro"]');
   const bodyOf = (target) => target.querySelector('.fab-complication-row-body').textContent;
-  const fire = async (name, doc, changes) => {
+  const fire = async (name, doc, changes = null) => {
     globalThis.Hooks.callAll(name, doc, changes);
     await settle();
   };
@@ -1246,15 +1246,15 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
     docs = new Map([[UUID, { uuid: UUID, name: 'Old Name', type: 'script' }]]);
     asked = [];
     previousFromUuid = globalThis.fromUuid;
-    globalThis.fromUuid = async (uuid) => {
+    Object.assign(globalThis, { fromUuid: async (uuid) => {
       asked.push(uuid);
       return docs.get(uuid) ?? null;
-    };
+    } });
   });
   afterEach(() => {
     hooks.restore();
     harness.remount();
-    if (previousFromUuid) globalThis.fromUuid = previousFromUuid;
+    if (previousFromUuid) Object.assign(globalThis, { fromUuid: previousFromUuid });
     else delete globalThis.fromUuid;
   });
 
@@ -1315,7 +1315,9 @@ describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)',
     docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
     await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
     const held = [];
-    globalThis.fromUuid = (uuid) => new Promise((done) => held.push(() => done(docs.get(uuid))));
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
+      held.push(() => done(docs.get(uuid)));
+    }) });
     const second = complication({ id: 'cx-2', macroUuid: 'Macro.def' });
     await harness.setProps({ complications: [complication({ macroUuid: UUID, name: 'Other' })] });
     assert.match(bodyOf(target), /runs New Name$/, 'unrelated edit, reads pending');

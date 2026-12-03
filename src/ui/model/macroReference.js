@@ -73,7 +73,8 @@ function followMacro(uuid, fields, read, onResolved) {
 
   const reread = (doc, changes) => {
     if (doc?.uuid !== linked) return;
-    if (changes && typeof changes === 'object' && !fields.some((field) => field in changes)) return;
+    if (changes && typeof changes === 'object' && fields.every((field) => !(field in changes)))
+      return;
     cancelRead();
     cancelRead = read(linked, onResolved);
   };
