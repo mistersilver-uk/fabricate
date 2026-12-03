@@ -16,7 +16,10 @@ import {
   LAB_CIRCUMSTANCE_STATES,
 } from './view-lab/world/labIterativeCircumstances.js';
 import { LAB_MATERIAL_STATES } from './view-lab/world/labIterativeMaterials.js';
-import { LAB_MODIFIER_STATES } from './view-lab/world/labIterativeModifiers.js';
+import {
+  LAB_MODIFIER_STATES,
+  LAB_START_RULE_RECIPE_STATES,
+} from './view-lab/world/labIterativeModifiers.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import {
   LAB_REQUIREMENT_RECIPE_STATES,
@@ -110,6 +113,7 @@ const STATE_MAPS = Object.freeze({
   LAB_CIRCUMSTANCE_RECIPE_STATES,
   LAB_STATUS_STATES,
   LAB_MODIFIER_STATES,
+  LAB_START_RULE_RECIPE_STATES, // the ingredient start-rule recipe states (#3088)
   LAB_REQUIREMENT_STATES,
   LAB_REQUIREMENT_RECIPE_STATES,
   LAB_MATERIAL_STATES,
