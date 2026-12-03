@@ -74,7 +74,15 @@
 
   $effect.pre(() => {
     const prerequisites = arrayOrEmpty(iterative?.characterPrerequisites);
-    const inputs = { recipeId: recipe?.id, actorId, actor, terms, prerequisites };
+    const inputs = {
+      recipeId: recipe?.id,
+      actorId,
+      actor,
+      terms,
+      prerequisites,
+      system: previewSystem,
+      draft: recipe,
+    };
     untrack(() => controller.sync(inputs));
   });
 

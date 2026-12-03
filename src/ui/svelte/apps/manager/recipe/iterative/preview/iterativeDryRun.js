@@ -16,6 +16,7 @@ import {
   stateFacts,
 } from '../../../../../../../systems/iterative/attemptLibrary.js';
 import {
+  chooseMaterialOptions,
   materialsOf,
   materialUse,
 } from '../../../../../../../systems/iterative/attemptMaterials.js';
@@ -24,13 +25,17 @@ import {
   allowedCircumstanceIds,
   circumstancesOn,
 } from '../../../../../../../systems/iterative/circumstanceAdvance.js';
-import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import {
+  iterativeStartBlocker,
+  iterativeStartRefusal,
+} from '../../../../../../../systems/iterative/iterativeCraftGate.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
+  endingRules,
   preflightAttempt,
   resolveAttempt,
 } from '../../../../../../../systems/iterative/resolveAttempt.js';
@@ -100,7 +105,14 @@ export function dryRunConsumed(recipe, stepIndex) {
 export function dryRunRequirements(dryRun, prerequisites = null) {
   if (prerequisites == null) return [];
   const recipe = dryRun.terms?.recipe;
-  const ids = [...new Set(arrayOrEmpty(recipe?.iterative?.prerequisiteIds).map(String))];
+  const ids = [
+    ...new Set(
+      arrayOrEmpty(recipe?.iterative?.prerequisiteIds)
+        .filter((id) => typeof id === 'string')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    ),
+  ];
   if (ids.length === 0) return [];
   const rollData = actorRollData(dryRun.actor);
   const unmet = new Set(unmetRecipePrerequisites({ recipe, definitions: prerequisites, rollData }));
@@ -132,24 +144,54 @@ export function treatDryRunRequirement(dryRun, id, on, prerequisites = null) {
   return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
 }
 
-/** The requirements that refuse the ready step's start: on step 1 each unmet, untreated one; later none. */
-export function dryRunStartBlockers(dryRun, prerequisites = null) {
-  if (dryRun.stepIndex !== 0) return [];
-  return dryRunRequirements(dryRun, prerequisites).filter((row) => !row.met && !row.treated);
+const startReferences = (prerequisites) =>
+  Array.isArray(prerequisites) ? { characterPrerequisites: prerequisites } : {};
+
+/** `system` judged as an iterative one; `null` with no system, which a prerequisite union may not lack. */
+function judgedSystem(system, prerequisites) {
+  if (system) return { ...system, resolutionMode: 'iterative' };
+  if (Array.isArray(prerequisites)) {
+    throw new TypeError('A prerequisite union is judged under a system, and none was given.');
+  }
+  return null;
+}
+
+/** The runtime start refusal for the ready step, or `null`; "Treat as met" ids are removed from `prerequisiteIds`. */
+export function dryRunStartRefusal(
+  dryRun,
+  { system = null, recipe = dryRun.terms?.recipe, prerequisites = null } = {}
+) {
+  const judged = judgedSystem(system, prerequisites);
+  if (!judged) return null;
+  const references = startReferences(prerequisites);
+  const refusal = iterativeStartRefusal(judged, recipe, dryRun.actor, {
+    prerequisites: prerequisites ?? [],
+    references,
+  });
+  if (refusal?.reason !== 'recipe-prerequisite-unmet') return refusal;
+  if (prerequisites == null || dryRun.stepIndex !== 0) return null;
+  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
+  const prerequisiteIds = arrayOrEmpty(refusal.detail.prerequisiteIds).filter(
+    (id) => !treated.has(id)
+  );
+  return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
+}
+
+/** The full readiness issue behind an `iterative-not-ready` start refusal, else `null`. */
+export function dryRunStartBlocker({ system = null, recipe, prerequisites = null }) {
+  const judged = judgedSystem(system, prerequisites);
+  return judged ? iterativeStartBlocker(judged, recipe, startReferences(prerequisites)) : null;
 }
 
 /**
  * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it, then
- * the contributions of what this step consumes. Step 1 first refuses an unmet requirement of
- * `prerequisites`, the live union, that the GM has not treated as met.
+ * the contributions of what this step consumes. The runtime start refusal comes first, judged
+ * under `system` against `recipe` (the terms' own by default) and `prerequisites`, the live union.
  */
-export function startDryRunStep(dryRun, { prerequisites = null } = {}) {
+export function startDryRunStep(dryRun, { system = null, recipe, prerequisites = null } = {}) {
   if (dryRun.phase !== 'ready') return dryRun;
-  const blockers = dryRunStartBlockers(dryRun, prerequisites);
-  if (blockers.length > 0) {
-    const prerequisiteIds = blockers.map((row) => row.id);
-    return refuseDryRun(dryRun, dryRunRefusal('recipe-prerequisite-unmet', { prerequisiteIds }));
-  }
+  const refusal = dryRunStartRefusal(dryRun, { system, recipe, prerequisites });
+  if (refusal) return refuseDryRun(dryRun, refusal);
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
   const consumed = dryRunConsumed(terms.recipe, stepIndex);
@@ -205,12 +247,11 @@ export function inspectDryRunAction(dryRun, actionId) {
 }
 
 /** The rules that ended the step: every success rule, or the first failure rule that holds. */
-function endingRules(kind, library, state) {
+function endedRules(kind, library, state) {
   const step = stepOf(library);
   if (kind === 'success') return cloneJson(arrayOrEmpty(step.success));
-  const facts = stateFacts(state);
-  const held = arrayOrEmpty(step.failure).find((rule) => evaluateCounterRule(rule, facts));
-  return held ? [cloneJson(held)] : [];
+  // Facts here follow the session countdown, which the runtime's end precedes; naming the deciding rules on the resolver's terminal would close that.
+  return cloneJson(endingRules({ ...step, success: [] }, stateFacts(state))?.rules ?? []);
 }
 
 function endStep(dryRun, { kind, resultGroupId }, library) {
@@ -219,20 +260,23 @@ function endStep(dryRun, { kind, resultGroupId }, library) {
   const produced = group
     ? [...dryRun.produced, { stepIndex: dryRun.stepIndex, group: cloneJson(group) }]
     : dryRun.produced;
-  const rules = endingRules(kind, library, dryRun.state);
+  const rules = endedRules(kind, library, dryRun.state);
   return { ...dryRun, phase: 'ended', ended: { kind, resultGroupId, rules }, produced };
 }
 
 /**
- * Each material's pick with everything held: its first option `materialBasis` holds, as the
- * authority's default is with every source covering, else its first option.
+ * Each material's pick with everything held, as the authority's default is with every source
+ * covering and `materialBasis` saying what exists; a material nothing supplies takes its first
+ * option, or none when it has none.
  */
 export function firstOptionPicks(action, materialBasis = null) {
   const available = materialBasis ? materialAvailable(materialBasis) : () => true;
+  const judge = { available, cover: () => ({ covers: true, held: 0 }) };
   return materialsOf(action).flatMap((material) => {
     const options = arrayOrEmpty(material?.options);
-    const option = options.find(available) ?? options[0];
-    return option ? [{ material, option, index: options.indexOf(option) }] : [];
+    if (options.length === 0) return [];
+    const chosen = chooseMaterialOptions({ materials: [material] }, [], judge);
+    return chosen.ok ? chosen.picks : [{ material, option: options[0], index: 0 }];
   });
 }
 

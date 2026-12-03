@@ -18,15 +18,27 @@ export function iterativeCraftRefusal(mode, { start = false } = {}) {
   return mode === 'iterative' && !start ? ITERATIVE_CRAFT_REFUSAL : null;
 }
 
+/** The first critical issue refusing a new start of `recipe`, else `null`; `references` as `evaluateIterativeReadiness` reads them. */
+export function iterativeStartBlocker(system, recipe, references = {}) {
+  const issues = evaluateIterativeReadiness(system, [recipe], references);
+  return iterativeStartBlockers(issues, recipe, system)[0] ?? null;
+}
+
 /**
  * A new iterative run's refusal while its first start blocker stands, then while `actor` fails a
  * recipe Character Prerequisite, judged against live roll data and `prerequisites`, else the live
- * union; `null` when it may start. Only a new run's first step is judged.
+ * union; `null` when it may start. Only a new run's first step is judged. `prerequisites` and
+ * `references.characterPrerequisites` carry the same union deliberately, so a missing union differs
+ * from an empty one.
  */
-export function iterativeStartRefusal(system, recipe, actor, { prerequisites } = {}) {
+export function iterativeStartRefusal(
+  system,
+  recipe,
+  actor,
+  { prerequisites, references = {} } = {}
+) {
   if (system?.resolutionMode !== 'iterative') return null;
-  const issues = evaluateIterativeReadiness(system, [recipe]);
-  const [blocker] = iterativeStartBlockers(issues, recipe, system);
+  const blocker = iterativeStartBlocker(system, recipe, references);
   if (blocker) {
     const { code, message } = blocker;
     return { success: false, reason: 'iterative-not-ready', detail: { code, message } };

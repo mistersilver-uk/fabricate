@@ -130,14 +130,16 @@ function clampDraft({ draft, library }) {
   }
 }
 
-/** `'success'` when the step has a success rule and all hold, else `'failure'` when any failure rule holds. */
-function endOf(ctx) {
-  const facts = draftFacts(ctx);
+/** How `step` ends over `facts`: `{ kind: 'success', rules }` when it has success rules and all hold, else `{ kind: 'failure', rules: [firstHolding] }`, else `null`; rules are the step's own objects. */
+export function endingRules(step, facts) {
   const holds = (rule) => evaluateCounterRule(rule, facts);
-  const success = arrayOrEmpty(ctx.step.success);
-  if (success.length > 0 && success.every(holds)) return 'success';
-  return arrayOrEmpty(ctx.step.failure).some(holds) ? 'failure' : null;
+  const success = arrayOrEmpty(step.success);
+  if (success.length > 0 && success.every(holds)) return { kind: 'success', rules: success };
+  const held = arrayOrEmpty(step.failure).find(holds);
+  return held ? { kind: 'failure', rules: [held] } : null;
 }
+
+const endOf = (ctx) => endingRules(ctx.step, draftFacts(ctx))?.kind ?? null;
 
 /** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
 const valueHolds = (check, library) =>

@@ -32,12 +32,13 @@ const RESULTS_CODES = new Set([
   'iterativeFinalStepProducesNothing',
 ]);
 
-/** The recipe editor tab whose controls fix an iterative issue of `code`. */
-export const iterativeIssueTab = (code) => (RESULTS_CODES.has(code) ? 'results' : 'overview');
-
-/** Whether `issue` is the recipe's own Character Prerequisite fault, fixed on the Requirements tab. */
-const requirementsIssue = (issue) =>
-  issue.entityKind === 'recipe' && issue.code === 'iterativeUnknownPrerequisite';
+/** The recipe editor tab whose controls fix `issue`: Requirements for the recipe's own Character Prerequisite fault, Results for a results code, else Overview. */
+export const iterativeIssueTarget = (issue) => {
+  if (issue.entityKind === 'recipe' && issue.code === 'iterativeUnknownPrerequisite') {
+    return 'requirements';
+  }
+  return RESULTS_CODES.has(issue.code) ? 'results' : 'overview';
+};
 
 /** The step codes whose control is the step's allowed-actions picker. */
 const ACTION_CODES = new Set(['iterativeUnknownAction', 'iterativeNoAllowedActions']);
@@ -88,7 +89,7 @@ function mappedIssue(issue, owner, { steps, counterIds }) {
     ...(issue.message && { message: issue.message }),
     severity: issue.severity,
     ...(!library && issue.severity === 'critical' && { blocks: 'enable' }),
-    target: requirementsIssue(issue) ? 'requirements' : iterativeIssueTab(issue.code),
+    target: iterativeIssueTarget(issue),
     ...(focusTarget && { focusTarget }),
     ...(library && { entityName: issue.entityName }),
     ...(issue.counterId && { counterId: issue.counterId, counterName: issue.counterName }),

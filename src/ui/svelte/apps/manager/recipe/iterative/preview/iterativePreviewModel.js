@@ -19,10 +19,6 @@ import {
   evaluateCounterRule,
   iterativeNumber,
 } from '../../../../../../../systems/iterative/counterRule.js';
-import {
-  evaluateIterativeReadiness,
-  iterativeStartBlockers,
-} from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
@@ -53,9 +49,9 @@ import {
 import { workpieceStatusChips } from '../../../../../../presenters/iterative/workpieceStatuses.js';
 import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.js';
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
-import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
+import { iterativeIssueTarget } from '../iterativeRecipeReadiness.js';
 
-import { dryRunCircumstances, dryRunStartBlockers } from './iterativeDryRun.js';
+import { dryRunCircumstances, dryRunStartBlocker, dryRunStartRefusal } from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
 import { previewMacroLines } from './previewMacroLines.js';
@@ -154,6 +150,7 @@ const GOAL_KINDS = Object.freeze({
 const TAB_KEYS = Object.freeze({
   overview: 'FABRICATE.Admin.Manager.Recipe.Tabs.Overview',
   results: 'FABRICATE.Admin.Manager.Recipe.Tabs.Results',
+  requirements: 'FABRICATE.Admin.Manager.Recipe.Tabs.Requirements',
 });
 
 const DASH = '—';
@@ -480,7 +477,7 @@ function countersOf(ctx) {
 function blockedNote(blocker, localize) {
   const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);
   const issue = iterativeIssueSentence(blocker, say) || blocker.message || blocker.code;
-  const tab = localize(TAB_KEYS[iterativeIssueTab(blocker.code)]);
+  const tab = localize(TAB_KEYS[iterativeIssueTarget(blocker)]);
   return blocker.stepIndex == null
     ? localize(K.blockedRecipe, { issue, tab })
     : localize(K.blockedStep, { index: blocker.stepIndex + 1, issue, tab });
@@ -526,11 +523,12 @@ function startRefusal(ctx) {
  */
 function startBlock(ctx) {
   const { draft, system, dryRun, prerequisites, localize } = ctx;
-  const references = Array.isArray(prerequisites) ? { characterPrerequisites: prerequisites } : {};
-  const issues = evaluateIterativeReadiness(system, [draft], references);
-  const blocker = iterativeStartBlockers(issues, draft, system)[0] ?? null;
-  if (blocker) return blockedNote(blocker, localize);
-  if (dryRunStartBlockers(dryRun, prerequisites).length === 0) return null;
+  const refusal = dryRunStartRefusal(dryRun, { system, recipe: draft, prerequisites });
+  if (!refusal) return null;
+  if (refusal.reason === 'iterative-not-ready') {
+    const blocker = dryRunStartBlocker({ system, recipe: draft, prerequisites });
+    return blockedNote(blocker, localize);
+  }
   return `${unmetSentence(ctx)} ${localize(K.unmetHint)}`;
 }
 
