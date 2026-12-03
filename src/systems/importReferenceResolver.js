@@ -12,6 +12,7 @@ import { randomBase36 } from '../utils/randomId.js';
 
 import { reportIterativeComponentRuleReferences } from './iterativeComponentRuleReferences.js';
 import { reportIterativeMaterialReferences } from './iterativeMaterialReferences.js';
+import { collectResultMacroDescriptors } from './resultMacroReferences.js';
 import { sourceReferencesOf, toolSourceReferences } from './worldScopeEntityGrouping.js';
 import {
   keyedRemapper,
@@ -513,6 +514,7 @@ function collectExternalDescriptors(payload) {
   // Essence property macros (issue 1036) sit on a differently named field.
   collectMacroDescriptors(system.essenceDefinitions, 'essence', descriptors, 'propertyMacroUuid'); // ratchet-exempt(world-scope): import
   collectComplicationMacroDescriptors(system.components, descriptors); // ratchet-exempt(world-scope): import
+  collectResultMacroDescriptors(payload, descriptors);
 
   return descriptors;
 }

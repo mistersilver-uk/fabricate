@@ -62,6 +62,7 @@ When `craft()` is called, the engine:
     A macro whose return cannot be applied, or an essence macro whose own body throws, is skipped in isolation, leaving every other essence macro and the result's own macro unaffected.
     Each macro runs only when it resolves to a script Macro; a non-script or unresolvable one is logged to the console and skipped, with no notification, and the item is still created without its changes.
     Only a macro whose own body throws raises a "Property macro failed" error notification.
+    Import reports and remaps a result's `propertyMacroUuid` like any external macro reference, so an imported result does not run whatever that uuid names in the importing world.
     On an iterative step's award every macro's context also carries `iterative`: `{ counters, terminal, check }`, the step's final counter values keyed by counter id, how the step ended (`terminal.kind` is `success` or `failure`) and the terminal attempt's logged check, or `null` when its action rolled none.
     Each macro gets its own copy, so changing it changes neither the run nor the next macro.
     These facts come from the crafting actor's flags, which the actor's owner can edit, so treat them as player input.

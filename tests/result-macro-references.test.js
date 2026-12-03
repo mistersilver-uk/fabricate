@@ -1,0 +1,110 @@
+/** MR (issue 3020 D-6): `Result.propertyMacroUuid` is collected, reported and remapped on import. */
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const { collectResultMacroDescriptors } = await import('../src/systems/resultMacroReferences.js');
+const { resolveImportReferences, REFERENCE_KINDS } =
+  await import('../src/systems/importReferenceResolver.js');
+
+const uuid = (name) => `Macro.${name}`;
+const result = (name, extra = {}) => ({ id: `r-${name}`, propertyMacroUuid: uuid(name), ...extra });
+
+function buildPayload() {
+  return {
+    system: {
+      components: [
+        { id: 'c1', name: 'Ore', salvage: { resultGroups: [{ results: [result('salvage')] }] } },
+      ],
+    },
+    recipes: [
+      {
+        id: 'rec1',
+        name: 'Blade',
+        resultGroups: [
+          {
+            results: [
+              result('top'),
+              { id: 'choice', alternatives: [result('top-alt-a'), result('top-alt-b')] },
+            ],
+          },
+        ],
+        steps: [
+          { resultGroups: [{ results: [result('step', { alternatives: [result('step-alt')] })] }] },
+        ],
+        results: [result('flat')],
+      },
+    ],
+  };
+}
+
+function collect(payload) {
+  const descriptors = [];
+  collectResultMacroDescriptors(payload, descriptors);
+  return descriptors;
+}
+
+test('collects group, alternative, step, flat-alias and salvage macros with the right owner', () => {
+  const byValue = new Map(collect(buildPayload()).map((d) => [d.referenceValue, d]));
+  assert.deepEqual(
+    [...byValue.keys()].sort((a, b) => a.localeCompare(b)),
+    ['top', 'top-alt-a', 'top-alt-b', 'step', 'step-alt', 'flat', 'salvage']
+      .map(uuid)
+      .sort((a, b) => a.localeCompare(b))
+  );
+  for (const [name, ownerType, ownerId, ownerName] of [
+    ['top', 'recipe', 'rec1', 'Blade'],
+    ['top-alt-a', 'recipe', 'rec1', 'Blade'],
+    ['top-alt-b', 'recipe', 'rec1', 'Blade'],
+    ['step', 'recipe', 'rec1', 'Blade'],
+    ['step-alt', 'recipe', 'rec1', 'Blade'],
+    ['flat', 'recipe', 'rec1', 'Blade'],
+    ['salvage', 'component', 'c1', 'Ore'],
+  ]) {
+    const d = byValue.get(uuid(name));
+    assert.equal(d.kind, REFERENCE_KINDS.MACRO, name);
+    assert.deepEqual([d.ownerType, d.ownerId, d.ownerName], [ownerType, ownerId, ownerName], name);
+  }
+});
+
+test('each descriptor set(v) remaps its own result', () => {
+  const payload = buildPayload();
+  for (const d of collect(payload)) d.set(`${d.referenceValue}.v2`);
+  const after = collect(payload).map((d) => d.referenceValue);
+  assert.equal(after.length, 7);
+  assert.ok(after.every((v) => v.endsWith('.v2')));
+});
+
+test('a payload with no result macros adds nothing', () => {
+  const payload = {
+    system: { components: [{ id: 'c', salvage: { resultGroups: [{ results: [{ id: 'x' }] }] } }] },
+    recipes: [{ id: 'r', resultGroups: [{ results: [{ id: 'y', propertyMacroUuid: null }] }] }],
+  };
+  assert.deepEqual(collect(payload), []);
+  assert.deepEqual(collect({}), []);
+});
+
+test('resolver reports an absent result macro and remaps a relocated one', async () => {
+  const absent = await resolveImportReferences(buildPayload(), { resolveUuid: async () => null });
+  const reported = absent.unresolvedReferences.filter(
+    (r) => r.kind === REFERENCE_KINDS.MACRO && r.disposition === 'reported'
+  );
+  assert.equal(reported.length, 7);
+  assert.equal(reported.find((r) => r.referenceValue === uuid('salvage')).ownerType, 'component');
+
+  const payload = buildPayload();
+  const { resolved, unresolvedReferences } = await resolveImportReferences(payload, {
+    resolveUuid: async (u) => ({ uuid: u === uuid('step-alt') ? 'Macro.moved' : u }),
+  });
+  const remapped = unresolvedReferences.filter((r) => r.disposition === 'remapped');
+  assert.equal(remapped.length, 1);
+  assert.equal(remapped[0].referenceValue, uuid('step-alt'));
+  assert.equal(
+    resolved.recipes[0].steps[0].resultGroups[0].results[0].alternatives[0].propertyMacroUuid,
+    'Macro.moved'
+  );
+  assert.equal(
+    payload.recipes[0].steps[0].resultGroups[0].results[0].alternatives[0].propertyMacroUuid,
+    uuid('step-alt')
+  );
+});
