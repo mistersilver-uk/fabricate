@@ -252,6 +252,7 @@ const RAW_MODULES = [
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/iterativeStepStart.js',
   'src/systems/iterative/startContributions.js',
+  'src/systems/iterative/iterativeStartInputs.js',
   'src/systems/iterative/iterativeStepState.js',
   'src/systems/iterative/everySessionPhase.js',
   'src/systems/iterative/preflightAttempt.js',
@@ -309,6 +310,7 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCardModel.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js',
+  'src/ui/svelte/apps/manager/recipe/iterative/preview/previewStarted.js',
   'src/ui/model/macroReference.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js',
@@ -451,6 +453,7 @@ const RECIPE_COMPILED = [
   // The step card's Recipe values and the Requirements tab (issue 3088).
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepValues.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeRequirementsTab.svelte',
+  'src/ui/svelte/apps/manager/recipe/iterative/RequirementGlyph.svelte',
   'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte',
   'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
   'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte',

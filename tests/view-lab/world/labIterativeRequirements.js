@@ -24,6 +24,12 @@ const GUILD_CRAFTER = Object.freeze({
 });
 const RETIRED = 'lab-retired-charter';
 
+/** The world entries' ids, which the recipe Preview's requirement state names. */
+export const LAB_PREREQUISITE_IDS = Object.freeze({
+  steadyHand: STEADY_HAND.id,
+  guildCrafter: GUILD_CRAFTER.id,
+});
+
 /** Strike with `prerequisiteIds`. */
 const strikeNeeds = (library, prerequisiteIds) => ({
   ...library,
@@ -76,7 +82,25 @@ const WORLDS = Object.freeze({
 
 const isRequirementState = (state) =>
   Object.hasOwn(LAB_REQUIREMENT_STATES, state) ||
-  Object.hasOwn(LAB_REQUIREMENT_RECIPE_STATES, state);
+  Object.hasOwn(LAB_REQUIREMENT_RECIPE_STATES, state) ||
+  String(state ?? '').startsWith('previewRequirements');
+
+/**
+ * The pf2e `actor` root of live roll data: a class-instance view of the lab actor, as a real
+ * document is, so a roll-data copy passes it through rather than walking the actor's items, which
+ * point back at it.
+ */
+class ActorRoot {
+  #actor;
+
+  constructor(actor) {
+    this.#actor = actor;
+  }
+
+  get system() {
+    return this.#actor.system;
+  }
+}
 
 /**
  * Brenna is a guild crafter, Vosk's hand is not steady, and every player character's roll data
@@ -94,7 +118,8 @@ function shapeCharacters(world, playerCharacters) {
       crafting: { rank: actor.id === 'lab-actor-brenna' ? 2 : 0 },
     };
     if (actor.id === 'lab-actor-vosk') actor.system.abilities.str = { mod: 1 };
-    actor.getRollData = () => ({ ...actor.system, prof: 3, actor });
+    const root = new ActorRoot(actor);
+    actor.getRollData = () => ({ ...actor.system, prof: 3, actor: root });
   }
 }
 

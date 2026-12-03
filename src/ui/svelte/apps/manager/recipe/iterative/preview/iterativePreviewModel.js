@@ -55,11 +55,13 @@ import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 
-import { dryRunCircumstances } from './iterativeDryRun.js';
+import { dryRunCircumstances, dryRunStartBlockers } from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
 import { previewMacroLines } from './previewMacroLines.js';
 import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
+import { previewRequirements } from './previewSetupModel.js';
+import { previewStarted } from './previewStarted.js';
 
 const K = Object.freeze({
   stepTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepTitle',
@@ -92,6 +94,9 @@ const K = Object.freeze({
   startRefusedRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedRecipe',
   startAmount: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmount',
   startAmountNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmountNoActor',
+  unmet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirements',
+  unmetNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsNoActor',
+  unmetHint: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsHint',
   noActionsStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsStep',
   noActionsRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsRecipe',
   stepSucceeded: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepSucceeded',
@@ -239,13 +244,23 @@ function readyState({ terms, steps, stepIndex, actor }) {
 
 function contextOf(input) {
   const { dryRun, localize } = input;
+  const prerequisites = input.prerequisites ?? null;
   const planFor = input.planFor ?? (() => input.plan);
   const { terms, stepIndex } = dryRun;
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
   const state = dryRun.phase === 'ready' ? readyState(dryRun) : dryRun.state;
-  const { counters, actions, statuses, circumstances, everySession } = terms.iterative ?? {};
-  const vocabulary = { counters, actions, statuses, circumstances, everySession };
+  const { counters, actions, statuses, circumstances, everySession, actionAdjustments } =
+    terms.iterative ?? {};
+  // The Modifiers too, so the shared ledger can name each one an attempt applied.
+  const vocabulary = {
+    counters,
+    actions,
+    statuses,
+    circumstances,
+    everySession,
+    actionAdjustments,
+  };
   const labels = labelReader(vocabulary, NONE);
   const counterLabels = Object.fromEntries(
     arrayOrEmpty(terms.iterative?.counters).map((entry) => [entry?.id, entry?.label])
@@ -253,6 +268,7 @@ function contextOf(input) {
   const reader = rowReader(input);
   return {
     ...input,
+    prerequisites,
     planFor,
     terms,
     stepIndex,
@@ -476,8 +492,14 @@ const START_REASONS = Object.freeze({
   'iterative-not-ready': 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedNotReady',
 });
 
+/** "{name} doesn’t meet this recipe’s requirements.", or its No actor form. */
+const unmetSentence = ({ dryRun, actorName, localize }) =>
+  dryRun.actor && actorName ? localize(K.unmet, { name: actorName }) : localize(K.unmetNoActor);
+
 /** The sentence a refused Start reads: its counter for an unreadable start value, else its reason. */
-function startRefusalSentence(refusal, { dryRun, counterLabels, localize }) {
+function startRefusalSentence(refusal, ctx) {
+  const { dryRun, counterLabels, localize } = ctx;
+  if (refusal.reason === 'recipe-prerequisite-unmet') return unmetSentence(ctx);
   const counter = counterLabels[refusal.detail?.entryId];
   if (refusal.reason === 'expression-invalid' && counter) {
     return localize(dryRun.actor ? K.startAmount : K.startAmountNoActor, { counter });
@@ -498,15 +520,28 @@ function startRefusal(ctx) {
   return { title, text: startRefusalSentence(refusal, ctx) };
 }
 
-function startOf(ctx) {
-  const { draft, system, multi, stepIndex, localize } = ctx;
-  const issues = evaluateIterativeReadiness(system, [draft]);
+/**
+ * The blocked note, readiness first, then step 1's unmet requirements; `null` when Start is ready.
+ * Readiness judges prerequisite ids against the live union, which the projection cannot show.
+ */
+function startBlock(ctx) {
+  const { draft, system, dryRun, prerequisites, localize } = ctx;
+  const references = Array.isArray(prerequisites) ? { characterPrerequisites: prerequisites } : {};
+  const issues = evaluateIterativeReadiness(system, [draft], references);
   const blocker = iterativeStartBlockers(issues, draft, system)[0] ?? null;
+  if (blocker) return blockedNote(blocker, localize);
+  if (dryRunStartBlockers(dryRun, prerequisites).length === 0) return null;
+  return `${unmetSentence(ctx)} ${localize(K.unmetHint)}`;
+}
+
+function startOf(ctx) {
+  const { multi, stepIndex, localize } = ctx;
+  const blocked = startBlock(ctx);
   return {
     label: multi ? localize(K.startStep, { index: stepIndex + 1 }) : localize(K.startCrafting),
-    disabled: blocker !== null,
-    noteState: blocker ? 'blocked' : 'ready',
-    note: blocker ? blockedNote(blocker, localize) : localize(K.startReady),
+    disabled: blocked !== null,
+    noteState: blocked ? 'blocked' : 'ready',
+    note: blocked ?? localize(K.startReady),
     refusal: startRefusal(ctx),
   };
 }
@@ -615,6 +650,8 @@ function circumstancePicker({ dryRun, localize }) {
  * The Preview's model of `dryRun` over the staged `draft` and saved `system`. `plan` is the
  * dry run's `previewCheckPlan` and `planFor(action)` the one for an action's own difficulty (default: `plan`) and `actorName` the character's; `localize(key, data)`,
  * `currencyUnits()` and `taughtName(recipeId)` read words, currency units and a taught recipe's name.
+ * `prerequisites` is the live Character Prerequisite union the requirements are judged against;
+ * without it no requirement is read.
  */
 export function iterativePreviewModel(input) {
   const ctx = contextOf(input);
@@ -653,7 +690,8 @@ export function iterativePreviewModel(input) {
       localize,
       off: iterativeCheckOff(ctx.terms.iterative?.check),
     }),
-    last: previewLast(ctx, { sessions }),
+    last: previewStarted(previewLast(ctx, { sessions }), ctx),
+    requirements: previewRequirements(ctx),
     sessions,
     circumstance: circumstancePicker(ctx),
     end: endOf(ctx),

@@ -13,6 +13,7 @@ import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 import {
   createDryRun,
+  dryRunConsumed,
   dryRunTerms,
   firstOptionPicks,
   dryRunCircumstances,
@@ -36,6 +37,14 @@ import {
 } from './helpers/iterativeCommandWorld.js';
 
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 15 });
+/** Each ore a step start consumes adds `1d6` edge, rolled once and multiplied by the units. */
+const ORE_EDGE = Object.freeze({
+  id: 'oreEdge',
+  counterId: 'edge',
+  op: 'add',
+  amount: '1d6',
+  per: 'unit',
+});
 
 /**
  * Forge's library with an `edge` counter and `grind`, a free-check session adding `1d4` heat and
@@ -755,7 +764,7 @@ describe('the C4 oracle', () => {
     assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
 
-  it('agrees on a start formula, a cost-halving Modifier and a step’s recipe value', async () => {
+  it('agrees on a start formula, a cost-halving Modifier, a step’s recipe value and an ore rule', async () => {
     const library = crossingLibrary();
     library.actionAdjustments = [
       {
@@ -779,12 +788,20 @@ describe('the C4 oracle', () => {
         op: 'add',
         amount: '@recipe.bite',
       });
+    library.componentRules = [{ componentId: 'ore', rules: [ORE_EDGE] }];
     const json = daggerJson();
     json.iterative.counters[0].startFormula = '1d4';
     json.steps[0].iterative.values = [{ recipeValueId: 'bite', value: 2 }];
+    json.steps[0].ingredientSets[0].ingredientGroups[0].options[0].quantity = 2;
     const { workpiece, ends } = await bothEnds(library, json);
     const entries = workpiece.flatMap((state) => state.log);
     assert.ok(workpiece[0].startedWith[0].rolls.length > 0, 'the premise: the formula rolled');
+    const edge = workpiece[0].startedWith.find((row) => row.counterId === 'edge');
+    assert.deepEqual(
+      edge.contributions.map(({ componentId, units, rolls }) => [componentId, units, rolls.length]),
+      [['ore', 2, 1]],
+      'the premise: two ore contributed one 1d6, times two'
+    );
     assert.ok(
       entries.some((entry) => entry.adjustments?.length > 0),
       'the premise: the Modifier applied'
@@ -899,5 +916,98 @@ describe('circumstances (issue 3090)', () => {
     assert.equal(sequence(7)[0], 'steady');
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => sequence(seed).join(','));
     assert.ok(new Set(seeds).size > 1, 'another seed may pick another sequence');
+  });
+});
+
+const tagOption = (quantity) => ({ quantity, match: { type: 'tags', tags: ['metal'] } });
+const oreOption = (quantity, extra = {}) => ({
+  quantity,
+  match: { type: 'component', componentId: 'ore' },
+  ...extra,
+});
+/** `daggerJson` with step `index`'s one ingredient offering `options`, in order. */
+function withOptions(json, index, options) {
+  json.steps[index].ingredientSets[0].ingredientGroups[0].options = options;
+  return json;
+}
+const contributionsOf = (dry, counterId = 'edge') =>
+  dry.state.startedWith.find((row) => row.counterId === counterId).contributions ?? [];
+
+describe('starting-counter contributions (issue 3088, D-9)', () => {
+  const oreLibrary = () => ({
+    ...daggerLibrary(),
+    componentRules: [{ componentId: 'ore', rules: [ORE_EDGE] }],
+  });
+
+  it('consumes each ingredient’s first component option at its quantity, never a tag option', () => {
+    const json = withOptions(daggerJson(), 0, [tagOption(3), oreOption(2)]);
+    assert.deepEqual(dryRunConsumed(json, 0), [{ componentId: 'ore', units: 2, override: null }]);
+    const tagOnly = withOptions(daggerJson(), 0, [tagOption(3)]);
+    assert.deepEqual(dryRunConsumed(tagOnly, 0), []);
+    const terms = dryRunTerms(json, system(oreLibrary()));
+    const started = startDryRunStep(
+      createDryRun({ terms, actor: IDRIN, seed: 7, Twister: scriptedTwister().Twister })
+    );
+    assert.deepEqual(
+      contributionsOf(started).map(({ componentId, units }) => [componentId, units]),
+      [['ore', 2]],
+      'the component’s quantity, not the tag’s'
+    );
+  });
+
+  it('reads a single-step recipe’s own set, and an option’s override as the recipe’s rules', () => {
+    const json = forgeRecipe({ steps: 1 }).toJSON();
+    const override = [{ ...ORE_EDGE, id: 'own', amount: '3', per: 'once' }];
+    json.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = override;
+    const rows = dryRunConsumed(dryRunTerms(json, system()).recipe, 0);
+    assert.deepEqual(rows, [{ componentId: 'ore', units: 1, override }]);
+  });
+
+  it('applies a step start’s contributions from that step’s consumption only', () => {
+    const json = withOptions(daggerJson(), 1, [oreOption(1)]);
+    withOptions(json, 0, [oreOption(2)]);
+    const terms = deepFreeze(dryRunTerms(json, system(oreLibrary())));
+    let dry = startDryRunStep(
+      createDryRun({ terms, actor: IDRIN, seed: 7, Twister: scriptedTwister().Twister })
+    );
+    assert.deepEqual(
+      contributionsOf(dry).map(({ units }) => units),
+      [2]
+    );
+    for (let press = 0; dry.phase === 'running' && press < 30; press += 1) {
+      const actionId = SCRIPT[press % SCRIPT.length];
+      dry = takeDryRunAction(dry, actionId, checkOf(actionId));
+    }
+    assert.equal(dry.ended?.kind, 'success', 'the premise: step 1 succeeded');
+    const carried = dry.state.counters.find((row) => row.counterId === 'edge').value;
+    dry = startDryRunStep(nextDryRunStep(dry));
+    const [only, ...rest] = contributionsOf(dry);
+    assert.deepEqual([only.units, rest.length], [1, 0], 'step 2 applies its own one ore, once');
+    const edge = dry.state.counters.find((row) => row.counterId === 'edge').value;
+    assert.equal(edge, carried + only.delta, 'step 1’s contribution persists only as the carry');
+  });
+
+  it('rolls a contribution’s dice on the dry run’s seeded twister, never the global one', () => {
+    const previous = globalThis.CONFIG;
+    let reads = 0;
+    const randomUniform = () => {
+      reads += 1;
+      return 0.5;
+    };
+    const { Twister, made } = scriptedTwister();
+    const json = withOptions(daggerJson({ edge: '5' }), 0, [oreOption(2)]);
+    const terms = dryRunTerms(json, system(oreLibrary()));
+    Object.assign(globalThis, { CONFIG: { Dice: { randomUniform } } });
+    let started;
+    try {
+      started = startDryRunStep(createDryRun({ terms, actor: IDRIN, seed: 7, Twister }));
+    } finally {
+      Object.assign(globalThis, { CONFIG: previous });
+    }
+    assert.equal(reads, 0, 'the global twister is never read');
+    assert.deepEqual([made.length, made[0].seedValue, made[0].draws], [1, 7, 1]);
+    const [row] = contributionsOf(started);
+    const face = Math.ceil((1 - new (scriptedTwister().Twister)(7).random()) * 6);
+    assert.deepEqual([row.rolls, row.delta], [[face], face * 2]);
   });
 });

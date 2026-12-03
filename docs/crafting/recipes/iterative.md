@@ -676,7 +676,7 @@ Tag options never carry an override.
 Swapping an option to another component clears its override.
 
 A start formula can read a [recipe value](#recipe-values) with its `@recipe` token.
-The Preview does not apply them yet, so it shows no contributions.
+The Preview applies them when a step starts, as [Starting a Step](#starting-a-step) describes.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
 
@@ -833,6 +833,9 @@ The **Simulate this recipe** card sets the dry run up.
   A start value, cost or effect that reads a character value cannot be worked out, and the Preview says so.
 - **Check** says what the crafting check rolls, or that no crafting check is set up.
   While the check is off, it reads "The crafting check is off, so every session succeeds."
+- **Requirements** lists each requirement of the recipe and whether the character meets it right now.
+  It reads "None, so anyone can attempt it." when the recipe has none.
+  See [Requirements in the Preview](#requirements-in-the-preview).
 - **Restart** begins the dry run again.
 
 The dry run also starts again when you change the character, the recipe or anything in it that a workpiece would start with, such as a name or the crafting check.
@@ -845,6 +848,10 @@ Before a step starts, the Preview shows its goal, what it would produce now, and
 A counters table lists each counter's start value, bounds, target and whether players see it.
 When the library defines [statuses](#statuses), the Preview shows the same active statuses row players see in the Journal.
 Before the step starts, its rules already see the statuses it carries and the circumstance it would start in.
+Starting a step also applies the starting counter contributions of what that step consumes, as described under [Starting Counter Contributions](#starting-counter-contributions).
+The Preview treats every ingredient as held and takes each one's first component option.
+A tag option contributes nothing.
+Before the first action, **Last session** says what the start did, such as "Started with Heat 4 (Iron bar +4)."
 **Start crafting**, or **Start step N** for a multi-step recipe, begins the step.
 It works out the start values as a workpiece would, so a formula's dice roll once, and a later step begins with the counters the earlier step ended with.
 
@@ -852,8 +859,24 @@ The button is unavailable while the recipe has a blocking issue.
 Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
 It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
 Warnings do not stop it, and the **Validation** tab lists them.
-The Preview does not yet check a recipe's requirements.
+On step 1 the button is also unavailable while the character fails a requirement you have not treated as met.
+Its note says the character doesn’t meet this recipe’s requirements.
+It then tells you to turn on **Treat as met** in Setup to simulate it anyway.
+A later step is never blocked by a requirement.
 A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn’t start the step", with the reason, and changes nothing.
+
+### Requirements in the Preview
+
+The **Requirements** field of the **Simulate this recipe** card judges each requirement for the picked character on their current data.
+A row names the requirement and says whether it is met, with a check or a cross and a reading for screen readers.
+A requirement the world no longer has reads "Unknown requirement" followed by its id, and it counts as unmet.
+A requirement list that cannot be read shows a fault line and never reads as having none.
+
+While step 1 is ready, each unmet row offers **Treat as met**.
+Turn it on to simulate the recipe for a character who would be refused.
+A met row offers nothing.
+Once step 1 has started, a treated row reads **Treated as met**, is locked, and says "Checked only when step 1 starts."
+Changing the character or the recipe, or pressing **Restart**, clears every **Treat as met** choice.
 
 ### Taking Actions
 
@@ -893,6 +916,8 @@ After each Crafting Session that does not end the step, the Preview advances the
 See [Circumstances](#circumstances) for how the next circumstance is chosen and what the bonus changes.
 
 The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
+
+[Modifiers](#prerequisites-and-modifiers) apply to simulated sessions as they do in play.
 
 **Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
 **Recent sessions** lists the step's sessions, newest first and five to a page.
