@@ -357,7 +357,7 @@ describe('Recipe Overview: the Action difficulty card (issue 3087)', () => {
     assert.deepEqual(library.actions, actionsBefore, 'an override write never touches an action');
   });
 
-  it('draws an override row in the adjustment unit and writes a tier through it (issue 3096)', async () => {
+  it('draws an override row in the adjustment unit and writes a difficulty tier or a custom adjustment through it (issue 3096)', async () => {
     const { patches } = await mountCard('checkAdjust', 'iw-r-blade');
     const field = `${ROW('strike')} [data-iterative-difficulty-field="adjustment"]`;
     assert.ok(Boolean($c(field)), 'the lab case asserts this selector');

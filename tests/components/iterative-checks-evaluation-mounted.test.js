@@ -1,7 +1,7 @@
 /**
  * Checks › Crafting for an iterative system in each evaluation the lab registers (issue 3096): the
  * lab's own routed checks are mounted, each new case's expectSelector must resolve in the mount,
- * and the zero-point path of each (a tier with no adjustment, a tier with no successes) is acted on.
+ * and the unset path of each (a tier with a null Difficulty Adjustment, which is identity, and a tier with no successes) is acted on.
  */
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
@@ -96,7 +96,7 @@ describe('Checks › Crafting, iterative evaluations (issue 3096)', () => {
     }
   });
 
-  it('draws an adjustment stepper per tier, no DC, and names a tier with no adjustment', async () => {
+  it('draws an adjustment stepper per tier, no DC, and names a tier with no Difficulty Adjustment', async () => {
     const state = await openChecks(routedOf('checkAdjust'));
     assert.equal(all('[data-routed-tiers] [data-tier-row] input[data-tier-adjustment]').length, 2);
     assert.equal(all('[data-routed-tiers] [data-tier-dc]').length, 0, 'no DC under an adjustment');
@@ -140,7 +140,7 @@ describe('Checks › Crafting, iterative evaluations (issue 3096)', () => {
     assert.equal(all('[data-tier-successes-missing]').length, 0, 'setting it clears the name');
   });
 
-  it('marks the panel as a roll-under check and keeps the DC stepper per tier', async () => {
+  it('marks the panel as a roll-under evaluation and keeps the DC stepper per tier', async () => {
     await openChecks(routedOf('checkUnder'));
     assert.equal($('[data-checks-panel="crafting"]').dataset.checksEvaluationDirection, 'under');
     assert.equal(all('[data-routed-tiers] [data-tier-dc]').length, 2);

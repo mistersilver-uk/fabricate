@@ -395,7 +395,7 @@ function difficultyCases() {
     }),
     difficultyCase({
       suffix: 'adjust',
-      label: 'an adjustment',
+      label: 'a Difficulty Adjustment',
       state: 'checkAdjust',
       expectSelector: overrideField('adjustment'),
     }),

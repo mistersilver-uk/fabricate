@@ -2970,7 +2970,7 @@ export const CASES = Object.freeze([
   // Issue 3096: the evaluation states of the iterative check, each with a surface only it draws.
   iterativeChecksCase({
     id: 'manager-checks-iterative-adjust',
-    label: 'a character-value adjustment tier',
+    label: 'a character-value Difficulty Adjustment per tier',
     state: 'checkAdjust',
     steps: [{ selector: '[data-routed-tiers]', scroll: true }],
     expectSelector: '[data-routed-tiers] [data-tier-row="delicate"] input[data-tier-adjustment]',
@@ -2986,7 +2986,7 @@ export const CASES = Object.freeze([
   }),
   iterativeChecksCase({
     id: 'manager-checks-iterative-under',
-    label: 'a roll-under check',
+    label: 'a roll-under evaluation',
     state: 'checkUnder',
     expectSelector: '[data-checks-evaluation-direction="under"] [data-routed-tiers] [data-tier-dc]',
   }),

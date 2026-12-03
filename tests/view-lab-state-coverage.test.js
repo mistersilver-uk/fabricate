@@ -47,12 +47,13 @@ const CHECK_SCREENS = Object.freeze([CHECKS, EDITOR, ACTION]);
 const CHECK_WAIVERS = Object.freeze({
   checkNoTiers: {
     [ACTION]:
-      'the pick lists Default and Custom with the tier entries absent; no element is unique to the state',
+      'the pick lists Default and Custom with the difficulty-tier entries absent; no element is unique to the state',
   },
   checkOffNoLanding: {
     [EDITOR]:
-      'the Landing Outcome is read on Checks only; the editor hides the card as checkOff does',
-    [ACTION]: 'the Landing Outcome is read on Checks only; the card shows the checkOff note',
+      'the Landing Outcome is chosen on Checks › Crafting only; the editor hides the card as checkOff does',
+    [ACTION]:
+      'the Landing Outcome is chosen on Checks › Crafting only; the card shows the checkOff note',
   },
   checkUnknownTier: {
     [CHECKS]:
