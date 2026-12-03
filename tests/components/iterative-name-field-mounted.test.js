@@ -171,6 +171,7 @@ describe('the library-name field in its four hosts (issue 3168)', () => {
         await type(input(), ' Forge ');
         assert.deepEqual(writes, [{ label: ' Forge ' }]);
         assert.equal(input().value, store.get('entries')[0].label);
+        assert.ok(!input().hasAttribute('aria-describedby'));
         store.set(
           'entries',
           store
@@ -180,7 +181,35 @@ describe('the library-name field in its four hosts (issue 3168)', () => {
         await settle();
         assert.equal(input().value, 'Anvil', 'the typed text is cleared, so the label shows');
         assert.ok(!input().hasAttribute('aria-invalid'));
+        assert.ok(!input().hasAttribute('aria-describedby'));
         assert.ok(!target.querySelector('[data-iterative-name-error]'));
+      });
+
+      it('clears the fault once a refused name is fixed, and writes once', async () => {
+        const { writes, input } = await open(host);
+        await type(input(), 'ember');
+        assert.ok(input().hasAttribute('aria-invalid'), 'the duplicate is refused first');
+        await type(input(), 'Forge');
+        assert.deepEqual(writes, [{ label: 'Forge' }], 'exactly one write');
+        assert.ok(!input().hasAttribute('aria-invalid'));
+        assert.ok(!input().hasAttribute('aria-describedby'));
+        assert.ok(!target.querySelector('[data-iterative-name-error]'), 'no name-error wrapper');
+        assert.ok(!target.querySelector('.manager-iterative-fault'), 'no fault line names it');
+      });
+
+      it('keeps refused typed text, and its fault, through an external rename', async () => {
+        const { store, input } = await open(host);
+        await type(input(), 'ember');
+        store.set(
+          'entries',
+          store
+            .get('entries')
+            .map((held, index) => (index === 0 ? { ...held, label: 'Anvil' } : held))
+        );
+        await settle();
+        assert.equal(input().value, 'ember', 'the typed text survives');
+        assert.equal(input().getAttribute('aria-invalid'), 'true');
+        assert.ok(Boolean(input().getAttribute('aria-describedby')), 'the duplicate fault stays');
       });
 
       it('writes nothing for a name whose trimmed value is unchanged', async () => {

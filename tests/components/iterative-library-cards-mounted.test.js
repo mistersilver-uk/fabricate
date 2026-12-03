@@ -24,6 +24,7 @@ const text = (_key, fallback) => fallback;
 const DISCLOSURE = '[data-sortable-disclosure]';
 const REMOVE = '[data-sortable-remove]';
 const OPEN_BODY = '.fabricate-sortable-list-body:not([hidden])';
+const REFUSAL = 'refused';
 
 const effect = (id, description) => ({
   id,
@@ -162,6 +163,7 @@ const CARDS = [
       row: 'data-iterative-circumstance-row',
       remove: 'data-iterative-circumstance-delete',
       adder: 'data-iterative-add-circumstance',
+      // the off state stands in for the empty state (deviation 1)
       empty: 'data-iterative-circumstances-off',
       status: 'data-iterative-circumstances-status',
       name: 'data-iterative-circumstance-name',
@@ -178,6 +180,7 @@ let createRoute;
 let mounted = null;
 let target = null;
 let ctx = null;
+let errors = [];
 
 function makeContext(library) {
   const calls = { updates: [] };
@@ -286,11 +289,20 @@ describe('the Sessions library cards (issue 3168)', () => {
   });
 
   beforeEach(() => {
-    mock.method(console, 'error', () => {});
+    errors = [];
+    mock.method(console, 'error', (...args) => {
+      errors.push(args);
+    });
   });
 
   afterEach(async () => {
     mock.restoreAll();
+    const unexpected = errors.filter(
+      (args) =>
+        !(ctx?.state.fail && args.some((arg) => String(arg?.message ?? arg).includes(REFUSAL)))
+    );
+    errors = [];
+    assert.deepEqual(unexpected, [], 'no unexpected console.error');
     if (mounted) unmount(mounted);
     mounted = null;
     target?.remove();
@@ -312,6 +324,7 @@ describe('the Sessions library cards (issue 3168)', () => {
           assert.ok(Boolean(read.within(`[${hooks.remove}="${id}"]`)), `the remove hook of ${id}`);
         }
         assert.ok(Boolean(read.adder()), 'the adder hook');
+        assert.ok(!read.within(`[${hooks.empty}]`), 'no empty hook while the card has rows');
         const region = read.region();
         assert.equal(region.getAttribute('aria-live'), 'polite', 'the live region');
         assert.ok(region.classList.contains('visually-hidden'));
@@ -327,7 +340,7 @@ describe('the Sessions library cards (issue 3168)', () => {
         assert.ok(Boolean(read.within(`[${hooks.empty}]`)), 'the empty hook');
       });
 
-      it('draws its pieces in order: empty state, list, then the live region', async () => {
+      it('draws the list, then the live region, with the adder as the list’s footer', async () => {
         await open();
         const read = over(card);
         const list = read.within(`[${hooks.list}]`);
@@ -340,6 +353,20 @@ describe('the Sessions library cards (issue 3168)', () => {
           list.compareDocumentPosition(read.adder()) & 16,
           'the adder is the list’s own footer'
         );
+      });
+
+      it('reorders a row down, and offers a grip on every row', async () => {
+        await open();
+        const read = over(card);
+        const [first, second, third] = card.ids;
+        for (const id of card.ids) {
+          assert.ok(
+            Boolean(read.within(`[${hooks.row}="${id}"] [data-sortable-grip]`)),
+            `a grip on ${id}`
+          );
+        }
+        await press(`${card.root} [${hooks.row}="${first}"] [data-sortable-move="down"]`);
+        assert.deepEqual(read.rowIds(), [second, first, third]);
       });
 
       it('focuses and selects the added name, and opens the row where rows open', async () => {

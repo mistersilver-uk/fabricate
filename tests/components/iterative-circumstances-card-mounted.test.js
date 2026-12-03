@@ -144,15 +144,18 @@ const settle = async () => {
   flushSync();
 };
 
-async function open(options = {}, { component = View, props = {} } = {}) {
+/** Builds the context, then mounts `component` over its route with the props `propsOf` reads from it. */
+async function mountOver(options, component, propsOf) {
   ctx = makeContext(options);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(component, { target, props: { route: ctx.route, text, ...props } });
+  mounted = mount(component, { target, props: propsOf(ctx.route) });
   await settle();
   return ctx;
 }
+
+const open = (options = {}) => mountOver(options, View, (route) => ({ route, text }));
 
 /** The card's narrow props, read live from the real route and bound to its real handlers. */
 function cardProps(route, extra) {
@@ -176,15 +179,7 @@ function cardProps(route, extra) {
   return props;
 }
 
-async function openCard(options, extra) {
-  ctx = makeContext(options);
-  target = document.createElement('div');
-  target.className = 'fabricate-manager';
-  document.body.appendChild(target);
-  mounted = mount(Card, { target, props: cardProps(ctx.route, extra) });
-  await settle();
-  return ctx;
-}
+const openCard = (options, extra) => mountOver(options, Card, (route) => cardProps(route, extra));
 
 const $ = (selector) => target.querySelector(selector);
 const $$ = (selector) => [...target.querySelectorAll(selector)];
