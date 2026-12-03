@@ -39,7 +39,7 @@
   import { focusValidationTarget } from '../validationFocus.js';
   import { announceValidationOutcome } from '../validationAnnouncement.js';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import { checkIssueText, convertActionCopy } from './checksCopy.js';
+  import { checkIssueText, convertActionCopy, outcomesLeadCopy } from './checksCopy.js';
   import {
     activityWordFor,
     failurePolicyInertNote as inertNoteFor,
@@ -652,22 +652,9 @@
   // `activeReadiness` pass the strip's dot is counted from and renders the SAME exported copy
   // the Validation route does; the heading is keyed on the SECTION, the activity being named
   // by the rail, the breadcrumb and the route title.
-  const outcomesLead = $derived.by(() => {
-    if (routeIsRouted)
-      return text(
-        'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadRouted',
-        'What each result of the roll produces. A record binds its result sets to the tiers set here.'
-      );
-    if (activeMode === 'progressive')
-      return text(
-        'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadProgressive',
-        'How the rolled value is spent down an ordered list of results.'
-      );
-    return text(
-      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadSimple',
-      'A simple check has exactly two outcomes.'
-    );
-  });
+  const outcomesLead = $derived(
+    outcomesLeadCopy(text, { routed: routeIsRouted, iterative, mode: activeMode })
+  );
 
   const paneHead = $derived.by(() => {
     if (activity === 'validation') return null;

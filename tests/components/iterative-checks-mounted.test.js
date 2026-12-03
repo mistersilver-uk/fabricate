@@ -428,10 +428,40 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
       usageOf('delicate'),
       `Used by ${andList(['Stoke the forge', '1 recipe Check tier'])}`
     );
-    assert.equal(usageOf('rough'), 'Used by 2 recipes override it');
+    assert.equal(usageOf('rough'), 'Used by 2 recipe overrides');
     assert.equal(usageOf('solo'), 'Used by 1 recipe Check tier', 'a Check tier alone uses a tier');
     const usage = $('[data-tier-row="delicate"] [data-tier-usage]');
     assert.equal(usage.getAttribute('title'), usageOf('delicate'), 'the truncated text is titled');
+  });
+
+  it('words its Outcomes lede and Fixed type for an action, not a routed record (issue 3096)', async () => {
+    await open();
+    await openSection('outcomes');
+    const lede = $('[data-checks-pane-head="outcomes"] .manager-checks-pane-lead').textContent;
+    assert.equal(
+      lede.trim(),
+      'What each result of the roll means. The outcome decides which of an action’s effects apply.'
+    );
+    assert.doesNotMatch(lede, /record|result sets/);
+    const fixed = target.textContent.match(/Bands are absolute roll values[^.]*\.[^.]*\./)?.[0];
+    assert.equal(
+      fixed,
+      'Bands are absolute roll values and never move — 13 to 17 is always Good. Actions carry no DC at all; the outcome decides which of their effects apply.'
+    );
+    assert.doesNotMatch(target.textContent, /route their result sets/);
+  });
+
+  it('keeps the routed Outcomes lede and Fixed type on their result-set words (issue 3096)', async () => {
+    await mountView({ activity: 'crafting', ...NON_ITERATIVE.routed.props });
+    await openSection('outcomes');
+    assert.equal(
+      $('[data-checks-pane-head="outcomes"] .manager-checks-pane-lead').textContent.trim(),
+      'What each result of the roll produces. A record binds its result sets to the tiers set here.'
+    );
+    assert.match(
+      target.textContent,
+      /Recipes carry no DC at all; they only route their result sets to these tiers\./
+    );
   });
 
   it('names all three uses of a tier, and a tier nothing names', async () => {
@@ -444,7 +474,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     });
     assert.equal(
       usageOf('rough'),
-      `Used by ${andList(['Anneal', '2 recipes override it', '1 recipe Check tier'])}`
+      `Used by ${andList(['Anneal', '2 recipe overrides', '1 recipe Check tier'])}`
     );
     await press('[data-routed-tiers] [data-add-tier]');
     const added = [...target.querySelectorAll(':scope [data-routed-tiers] [data-tier-row]')].at(-1);
