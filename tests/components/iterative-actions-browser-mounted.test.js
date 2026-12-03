@@ -10,7 +10,11 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { createActionsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
 import { actionIssueCounts } from '../../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
-import { chooseSelectOption } from '../helpers/select-control.js';
+import {
+  chooseSelectOption,
+  selectOptionValues,
+  selectTriggerText,
+} from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -259,6 +263,53 @@ describe('the Actions browser (issue 3009)', () => {
     chooseSelectOption(target, '[data-iterative-category]', '__none');
     await settle();
     assert.deepEqual(rowIds(), ['polish']);
+  });
+
+  describe('folding categories by case', () => {
+    const FOLDED = [
+      action('stoke', 'Stoke', { categories: ['Fire'] }),
+      action('ember', 'Ember', { categories: ['fire'] }),
+      action('strike', 'Strike', { categories: ['Forging'] }),
+      action('polish', 'Polish'),
+      action('both', 'Both', { categories: ['Fire', 'fire'] }),
+      action('blank', 'Blank', { categories: ['  '] }),
+    ];
+    const CATEGORY = '[data-iterative-category]';
+    // The Select renders the empty "All categories" value under its own marker id.
+    const ALL_OPTIONS = ['__unchanged__', 'Fire', 'Forging', '__none'];
+
+    it('offers Fire and fire as one option that lists both, and No category lists blanks', async () => {
+      mountView({ actions: FOLDED.slice(0, 4) });
+      assert.deepEqual(selectOptionValues(target, CATEGORY), ALL_OPTIONS);
+      unmount(mounted);
+      target.remove();
+      mountView({ actions: FOLDED });
+      assert.deepEqual(selectOptionValues(target, CATEGORY), ALL_OPTIONS);
+      const fire = target.querySelector('[data-popover-option="Fire"]');
+      assert.match(fire.textContent, /3/, 'stoke, ember and both, with both counted once');
+      chooseSelectOption(target, CATEGORY, 'Fire');
+      await settle();
+      assert.deepEqual(rowIds(), ['stoke', 'ember', 'both']);
+      chooseSelectOption(target, CATEGORY, '__none');
+      await settle();
+      assert.deepEqual(rowIds(), ['polish', 'blank']);
+    });
+
+    it('resolves a stored category trimmed and case-folded to the option it names', async () => {
+      const lifted = liftedState();
+      lifted.category = ' FIRE ';
+      mountView({ actions: FOLDED, browserState: lifted });
+      assert.deepEqual(rowIds(), ['stoke', 'ember', 'both']);
+      assert.equal(selectTriggerText(target, CATEGORY), 'Fire');
+    });
+
+    it('reads a stored category no action uses as All categories', async () => {
+      const lifted = liftedState();
+      lifted.category = 'Ghost';
+      mountView({ actions: FOLDED, browserState: lifted });
+      assert.equal(rowIds().length, FOLDED.length);
+      assert.equal(selectTriggerText(target, CATEGORY), 'All categories');
+    });
   });
 
   it('lists an action with only warnings under Has issues, with no blocking chip or danger row', async () => {

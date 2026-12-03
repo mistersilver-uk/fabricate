@@ -22,6 +22,11 @@ export function actionCategoryNames(actions, draftCategories = []) {
   return [...seen.values()].sort((left, right) => left.localeCompare(right));
 }
 
+/** Whether two category names are the same ignoring case and surrounding space. */
+export function sameCategory(left, right) {
+  return fold(left) === fold(right);
+}
+
 /** Levenshtein distance between `left` and `right`, case-folded. */
 export function editDistance(left, right) {
   const a = fold(left);

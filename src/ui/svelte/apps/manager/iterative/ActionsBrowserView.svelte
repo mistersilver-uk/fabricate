@@ -34,6 +34,7 @@
   import { interpolate } from '../checks/checksCopy.js';
   import LibraryShelf from '../library/LibraryShelf.svelte';
 
+  import { actionCategoryNames, sameCategory } from './actionCategories.js';
   import ActionRow from './ActionRow.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
 
@@ -72,19 +73,16 @@
   const hasCounters = $derived(counters.length > 0);
   const counterLabels = $derived(new Map(counters.map((counter) => [counter.id, counter.label])));
   const componentNames = $derived(new Map(componentOptions.map((item) => [item.id, item.name])));
-  const categories = $derived(
-    [...new Set(actions.flatMap((action) => action.categories ?? []))].sort((a, b) =>
-      a.localeCompare(b)
-    )
-  );
-  const hasUncategorised = $derived(actions.some((action) => !(action.categories ?? []).length));
+  const categories = $derived(actionCategoryNames(actions));
+  const isUncategorised = (action) => !actionCategoryNames([action]).length;
+  const usesCategory = (action, name) =>
+    (action.categories ?? []).some((own) => sameCategory(own, name));
+  const hasUncategorised = $derived(actions.some(isUncategorised));
   // A category no action uses any more reads as "All categories".
   const category = $derived(
     ui.category === NO_CATEGORY && hasUncategorised
       ? NO_CATEGORY
-      : categories.includes(ui.category)
-        ? ui.category
-        : ''
+      : (categories.find((name) => sameCategory(name, ui.category)) ?? '')
   );
   const needle = $derived(
     String(ui.searchTerm ?? '')
@@ -99,8 +97,8 @@
     if (ui.rollsCheck && action.check !== 'roll') return false;
     if (ui.noCheck && action.check === 'roll') return false;
     if (ui.hasIssues && issueCount === 0) return false;
-    if (category === NO_CATEGORY) return (action.categories ?? []).length === 0;
-    return !category || (action.categories ?? []).includes(category);
+    if (category === NO_CATEGORY) return isUncategorised(action);
+    return !category || usesCategory(action, category);
   }
 
   const filtered = $derived(actions.filter(matches));
@@ -121,14 +119,14 @@
     ...categories.map((name) => ({
       value: name,
       label: name,
-      hint: String(actions.filter((action) => (action.categories ?? []).includes(name)).length),
+      hint: String(actions.filter((action) => usesCategory(action, name)).length),
     })),
     ...(hasUncategorised
       ? [
           {
             value: NO_CATEGORY,
             label: text('FABRICATE.Admin.Manager.Iterative.CategoryNone', 'No category'),
-            hint: String(actions.filter((action) => !(action.categories ?? []).length).length),
+            hint: String(actions.filter(isUncategorised).length),
           },
         ]
       : []),
