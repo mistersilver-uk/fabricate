@@ -15,7 +15,9 @@ import {
   createDryRun,
   dryRunTerms,
   firstOptionPicks,
+  dryRunCircumstances,
   nextDryRunStep,
+  setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
@@ -741,5 +743,106 @@ describe('the C4 oracle', () => {
       workpiece.map(comparable),
       ends.map((dry) => comparable(dry.state))
     );
+  });
+});
+
+/** Steady 1–50 and Hot 51–100 at +3, which Steady always follows, and Damp only ever picked. */
+function circumstanceLibrary({ enabled = true } = {}) {
+  const entry = (id, label, range, extra = {}) => ({
+    id,
+    label,
+    tint: null,
+    range,
+    next: null,
+    checkBonus: 0,
+    ...extra,
+  });
+  return {
+    ...daggerLibrary(),
+    circumstances: {
+      enabled,
+      startId: 'steady',
+      roll: '1d100',
+      list: [
+        entry('steady', 'Steady', { min: 1, max: 50 }),
+        entry('hot', 'Hot', { min: 51, max: 100 }, { checkBonus: 3 }),
+        entry('damp', 'Damp', null, { checkBonus: -2 }),
+      ],
+    },
+  };
+}
+
+const circumstanceDagger = (options = {}) =>
+  dagger({ sys: system(circumstanceLibrary(options)), ...options });
+/** The circumstance each logged session was worked in, oldest first. */
+const workedIn = (dry) => dry.state.log.map((entry) => entry.circumstance?.id ?? null);
+
+describe('circumstances (issue 3090)', () => {
+  it('lists the running step’s circumstances, none before a start or while off', () => {
+    const ready = circumstanceDagger();
+    assert.deepEqual(dryRunCircumstances(ready), []);
+    const ids = (dry) => dryRunCircumstances(dry).map((entry) => entry.id);
+    assert.deepEqual(ids(startDryRunStep(ready)), ['steady', 'hot', 'damp']);
+    assert.deepEqual(ids(startDryRunStep(circumstanceDagger({ enabled: false }))), []);
+  });
+
+  it('sets the next session’s circumstance in the dry run only, never an unlisted one', () => {
+    const running = deepFreeze(startDryRunStep(circumstanceDagger()));
+    assert.equal(running.state.circumstanceId, 'steady');
+    const damp = setDryRunCircumstance(running, 'damp');
+    assert.equal(damp.state.circumstanceId, 'damp');
+    assert.equal(damp.steps[0].iterative.circumstanceId, 'damp');
+    assert.deepEqual(damp.state.counters, running.state.counters);
+    assert.equal(damp.actor, IDRIN, 'the actor is the frozen one it was given');
+    assert.ok(setDryRunCircumstance(running, 'gale') === running, 'an unlisted id');
+    const ready = circumstanceDagger();
+    assert.ok(setDryRunCircumstance(ready, 'damp') === ready, 'before a start');
+  });
+
+  it('works the session in the pick, then advances inside the shared resolveAttempt', () => {
+    const calls = [];
+    const spy = (input) => {
+      calls.push(input);
+      return resolveAttempt(input);
+    };
+    const damp = setDryRunCircumstance(startDryRunStep(circumstanceDagger()), 'damp');
+    const after = takeDryRunAction(damp, 'stoke', null, { resolve: spy });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].state.circumstanceId, 'damp');
+    assert.notEqual(calls[0].advance, false, 'a press advances');
+    assert.deepEqual(workedIn(after), ['damp']);
+    const rolls = after.last.entry.circumstance.rolls;
+    assert.equal(rolls.length, 1, 'Damp has no follower, so the roll is drawn once');
+    assert.equal(after.state.circumstanceId, rolls[0].total <= 50 ? 'steady' : 'hot');
+  });
+
+  it('advances nothing itself: a resolver that does not advance keeps the circumstance', () => {
+    const still = (input) => resolveAttempt({ ...input, advance: false });
+    const damp = setDryRunCircumstance(startDryRunStep(circumstanceDagger()), 'damp');
+    const after = takeDryRunAction(damp, 'stoke', null, { resolve: still });
+    assert.equal(after.state.circumstanceId, 'damp');
+    assert.deepEqual(after.last.entry.circumstance.rolls, []);
+  });
+
+  it('records a chosen tier’s bonus of 0, and a rolled one’s', () => {
+    const hot = setDryRunCircumstance(startDryRunStep(circumstanceDagger()), 'hot');
+    const chosen = takeDryRunAction(hot, 'hammer', { ...HIT, circumstanceBonus: 0 });
+    assert.equal(chosen.last.entry.circumstance.checkBonus, 0);
+    const rolled = takeDryRunAction(hot, 'hammer', { ...HIT, circumstanceBonus: 3 });
+    assert.equal(rolled.last.entry.circumstance.checkBonus, 3);
+  });
+
+  it('gives one seed one circumstance sequence, twice', () => {
+    const sequence = (seed) => {
+      let dry = startDryRunStep(circumstanceDagger({ seed }));
+      for (let press = 0; press < 4 && dry.phase === 'running'; press += 1) {
+        dry = takeDryRunAction(dry, 'stoke');
+      }
+      return workedIn(dry);
+    };
+    assert.deepEqual(sequence(7), sequence(7));
+    assert.equal(sequence(7)[0], 'steady');
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => sequence(seed).join(','));
+    assert.ok(new Set(seeds).size > 1, 'another seed may pick another sequence');
   });
 });

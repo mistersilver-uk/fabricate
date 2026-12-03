@@ -55,6 +55,7 @@ import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 
+import { dryRunCircumstances } from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
 import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
@@ -124,6 +125,7 @@ const K = Object.freeze({
   success: 'FABRICATE.Check.Evidence.Success',
   failure: 'FABRICATE.Check.Evidence.Failure',
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
+  circumstance: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Circumstance',
 });
 
 /** Each rule kind's label, join, empty reading and the glyph a holding rule takes. */
@@ -240,8 +242,8 @@ function contextOf(input) {
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
   const state = dryRun.phase === 'ready' ? readyState(dryRun) : dryRun.state;
-  const { counters, actions, statuses, everySession } = terms.iterative ?? {};
-  const vocabulary = { counters, actions, statuses, everySession };
+  const { counters, actions, statuses, circumstances, everySession } = terms.iterative ?? {};
+  const vocabulary = { counters, actions, statuses, circumstances, everySession };
   const labels = labelReader(vocabulary, NONE);
   const counterLabels = Object.fromEntries(
     arrayOrEmpty(terms.iterative?.counters).map((entry) => [entry?.id, entry?.label])
@@ -593,6 +595,20 @@ function producedOf({ dryRun, multi, localize, reader }) {
 }
 
 /**
+ * The running step's circumstance picker: the one in force and each the step allows, its
+ * description the hint; `null` off the running face, while off, or with none allowed.
+ */
+function circumstancePicker({ dryRun, localize }) {
+  const options = dryRunCircumstances(dryRun).map((entry) => ({
+    value: entry.id,
+    label: entry.label,
+    hint: entry.description ?? '',
+  }));
+  if (options.length === 0) return null;
+  return { label: localize(K.circumstance), value: dryRun.state.circumstanceId, options };
+}
+
+/**
  * The Preview's model of `dryRun` over the staged `draft` and saved `system`. `plan` is the
  * dry run's `previewCheckPlan` and `planFor(action)` the one for an action's own difficulty (default: `plan`) and `actorName` the character's; `localize(key, data)`,
  * `currencyUnits()` and `taughtName(recipeId)` read words, currency units and a taught recipe's name.
@@ -636,6 +652,7 @@ export function iterativePreviewModel(input) {
     }),
     last: previewLast(ctx, { sessions }),
     sessions,
+    circumstance: circumstancePicker(ctx),
     end: endOf(ctx),
     produced: producedOf(ctx),
   };

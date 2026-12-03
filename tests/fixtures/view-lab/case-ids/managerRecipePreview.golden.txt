@@ -33,3 +33,6 @@ manager-recipe-edit-iterative-preview-used
 manager-recipe-edit-iterative-preview-check-off
 manager-recipe-edit-iterative-preview-check-off-last
 manager-recipe-edit-iterative-preview-against
+manager-recipe-edit-iterative-preview-circumstance
+manager-recipe-edit-iterative-preview-circumstance-bonus
+manager-recipe-edit-iterative-preview-circumstance-log

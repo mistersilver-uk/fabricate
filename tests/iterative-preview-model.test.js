@@ -12,11 +12,13 @@ import {
   dryRunTerms,
   nextDryRunStep,
   refuseDryRun,
+  setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
+import { createPreviewRollDie } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
@@ -1254,5 +1256,92 @@ describe('the active statuses and a step’s pre-start rules (issue 3089)', () =
     });
     const { dryRun, model } = preview(draft, { sys: system(lib) });
     assert.equal(listRuleFact(model(dryRun)).holds, true, 'the start circumstance holds');
+  });
+});
+
+describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)', () => {
+  const entry = (id, label, range, extra = {}) => ({
+    id,
+    label,
+    tint: null,
+    range,
+    next: null,
+    checkBonus: 0,
+    ...extra,
+  });
+  /** Normal 1–60 and Good 61–100 at +2, starting Normal; Poor at −2 only ever picked. */
+  function circumstanceLibrary(enabled = true) {
+    const lib = library();
+    lib.circumstances = {
+      enabled,
+      startId: 'normal',
+      roll: '1d100',
+      list: [
+        entry('normal', 'Normal', { min: 1, max: 60 }, { description: 'The forge burns steady.' }),
+        entry('good', 'Good', { min: 61, max: 100 }, { checkBonus: 2 }),
+        entry('poor', 'Poor', null, { checkBonus: -2, description: 'The coal is wet.' }),
+      ],
+    };
+    return lib;
+  }
+  /** A twister answering 0.5, so the d100 reads 50 and every advance picks Normal. */
+  class Half {
+    random() {
+      return 0.5;
+    }
+  }
+  const running = (sys) => {
+    const { dryRun, model } = preview(oneStep(), { sys });
+    return {
+      dryRun: startDryRunStep({ ...dryRun, rollDie: createPreviewRollDie(7, Half) }),
+      model,
+    };
+  };
+
+  it('offers the step’s circumstances while running, each described, the one in force picked', () => {
+    const { dryRun, model } = running(system(circumstanceLibrary()));
+    assert.deepEqual(model(dryRun).circumstance, {
+      label: 'Circumstance',
+      value: 'normal',
+      options: [
+        { value: 'normal', label: 'Normal', hint: 'The forge burns steady.' },
+        { value: 'good', label: 'Good', hint: '' },
+        { value: 'poor', label: 'Poor', hint: 'The coal is wet.' },
+      ],
+    });
+    assert.equal(model(setDryRunCircumstance(dryRun, 'poor')).circumstance.value, 'poor');
+  });
+
+  it('offers no picker before the start or while circumstances are off', () => {
+    const { dryRun, model } = preview(oneStep(), { sys: system(circumstanceLibrary()) });
+    assert.equal(model(dryRun).circumstance, null);
+    const off = running(system(circumstanceLibrary(false)));
+    assert.equal(off.model(off.dryRun).circumstance, null);
+  });
+
+  it('states a rolled check’s bonus in the ledger, summed under sum/over', () => {
+    const { dryRun, model } = running(system(circumstanceLibrary()));
+    const good = setDryRunCircumstance(dryRun, 'good');
+    const rolled = { ...HIT, value: 14, circumstanceBonus: 2 };
+    const read = model(
+      takeDryRunAction(good, 'hammer', rolled, { checkResult: { mode: 'chosen' } })
+    );
+    const { check, circumstance } = read.last.ledger;
+    assert.equal(check.ledgerBonus, 2);
+    assert.equal(check.ledgerText, 'Hit · 12 + 2 Good = 14');
+    assert.equal(check.text, 'Hit · 14', 'the sessions table keeps the plain reading');
+    assert.deepEqual(circumstance, { id: 'good', label: 'Good' });
+  });
+
+  it('names each session’s circumstance in the log, and its next one', () => {
+    const { dryRun, model } = running(system(circumstanceLibrary()));
+    const read = model(press(setDryRunCircumstance(dryRun, 'poor'), 'stoke', 'stoke'));
+    assert.deepEqual(
+      read.sessions.rows.map((row) => [row.circumstance.label, row.nextCircumstance.label]),
+      [
+        ['Normal', 'Normal'],
+        ['Poor', 'Normal'],
+      ]
+    );
   });
 });

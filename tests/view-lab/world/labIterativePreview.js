@@ -5,6 +5,7 @@
  * `iterative: 'workpiece'`.
  */
 import { LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { LAB_CIRCUMSTANCE_STATES } from './labIterativeCircumstances.js';
 import { describedStatusLibrary } from './labWorkpieceStatuses.js';
 
 const INGOT = 'commodities/metal/ingot-worn-iron.webp';
@@ -212,6 +213,11 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   previewStatuses: (content) => {
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = describedStatusLibrary(system.iterative);
+  },
+  // Issue 3090: Normal, Good (+2) and Poor (−2), starting Normal (see labIterativeCircumstances.js).
+  previewCircumstances: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (system) system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
   },
   previewRest: (content) => {
     if (!seedPreviewRecipes(content)) return;

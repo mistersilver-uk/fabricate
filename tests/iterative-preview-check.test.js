@@ -7,6 +7,7 @@ import { iterativeCheckSummary } from '../src/systems/iterative/iterativeAttempt
 import {
   createDryRun,
   dryRunTerms,
+  setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
@@ -30,6 +31,11 @@ import {
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
+const UNDER_EVALUATION = Object.freeze({
+  product: 'sum',
+  direction: 'under',
+  target: { source: 'fixed' },
+});
 const STEADY = Object.freeze({ id: 'steady', label: 'Steady', expression: '2' });
 
 const routedWith = (extra = {}) => ({
@@ -154,11 +160,13 @@ describe('Choose mode', () => {
       success: false,
       outcomeId: 'miss',
       value: 9,
+      circumstanceBonus: 0,
     });
     assert.deepEqual(chosenCheckSummary(plan, 'hit'), {
       success: true,
       outcomeId: 'hit',
       value: 10,
+      circumstanceBonus: 0,
     });
   });
 
@@ -266,9 +274,9 @@ describe('Choose mode', () => {
       chosenCheckSummary(plan, tier.id),
     ]);
     assert.deepEqual(values, [
-      ['great', { success: true, outcomeId: 'great', value: 4 }],
-      ['pass', { success: true, outcomeId: 'pass', value: 2 }],
-      ['short', { success: false, outcomeId: 'short', value: 0 }],
+      ['great', { success: true, outcomeId: 'great', value: 4, circumstanceBonus: 0 }],
+      ['pass', { success: true, outcomeId: 'pass', value: 2, circumstanceBonus: 0 }],
+      ['short', { success: false, outcomeId: 'short', value: 0, circumstanceBonus: 0 }],
     ]);
   });
 
@@ -411,7 +419,7 @@ describe('decideDryRunCheck', () => {
       rollCheck,
     });
     assert.deepEqual(decided, {
-      check: { success: false, outcomeId: 'miss', value: 9 },
+      check: { success: false, outcomeId: 'miss', value: 9, circumstanceBonus: 0 },
       checkResult: { mode: 'chosen', outcomeId: 'miss' },
     });
     assert.equal(calls.length, 0);
@@ -523,5 +531,83 @@ describe('rollPreviewCheck', () => {
     assert.equal(valueless.refusal.reason, 'roll-unavailable');
     assert.equal(misconfigured.result.refusal.reason, 'roll-unavailable');
     assert.match(misconfigured.result.refusal.detail.message, /@nope\.value/);
+  });
+});
+
+describe('the circumstance’s bonus (issue 3090)', () => {
+  /** Forge with Normal (no bonus) and Good (+2), starting Normal. */
+  function circumstanceSystem(routed = routedWith()) {
+    const entry = (id, range, checkBonus) => ({
+      id,
+      label: id,
+      tint: null,
+      range,
+      next: null,
+      checkBonus,
+    });
+    const system = forgeSystem(routed);
+    system.iterative.circumstances = {
+      enabled: true,
+      startId: 'normal',
+      roll: '1d100',
+      list: [entry('normal', { min: 1, max: 50 }, 0), entry('good', { min: 51, max: 100 }, 2)],
+    };
+    return system;
+  }
+  const circumstanceTerms = (system = circumstanceSystem()) => termsOf(system);
+  const planIn = (circumstanceId, system = circumstanceSystem()) =>
+    previewCheckPlan({ terms: circumstanceTerms(system), system, circumstanceId });
+  const GOOD = Object.freeze({
+    source: 'circumstance',
+    label: 'Circumstance',
+    form: 'scalar',
+    value: 2,
+  });
+
+  it('adds the bonus of the circumstance in force to the plan, under the fixed label', () => {
+    const plan = planIn('good');
+    assert.equal(plan.formula, '1d20 + 2[Circumstance]');
+    assert.deepEqual(plan.circumstanceContribution, GOOD);
+    assert.equal(plan.args.rollOptions, null, 'a fixed sum/over check carries it in the formula');
+    const under = planIn('good', circumstanceSystem(routedWith({ evaluation: UNDER_EVALUATION })));
+    assert.deepEqual(under.args.rollOptions, { toolContributions: [GOOD] });
+  });
+
+  it('is the plain plan for a 0 bonus, no circumstance, or circumstances off', () => {
+    const plain = previewCheckPlan({ terms: termsOf(), system: forgeSystem() });
+    assert.deepEqual(planIn('normal'), plain);
+    assert.deepEqual(planIn(null), plain);
+    const off = circumstanceSystem();
+    off.iterative.circumstances.enabled = false;
+    assert.deepEqual(planIn('good', off), plain);
+  });
+
+  it('records the planned bonus on a rolled check, and none on a chosen tier', async () => {
+    const rollCheck = async () => ({
+      check: { success: true, outcomeId: 'hit', value: 15, circumstanceBonus: 0 },
+      checkResult: { mode: 'rolled' },
+    });
+    const Twister = class {
+      random() {
+        return 0.5;
+      }
+    };
+    const ready = createDryRun({ terms: circumstanceTerms(), seed: 7, Twister });
+    const dry = setDryRunCircumstance(startDryRunStep(ready), 'good');
+    const plan = planIn('good');
+    const rolled = await decideDryRunCheck(dry, 'hammer', { plan, rollCheck });
+    assert.equal(rolled.check.circumstanceBonus, 2);
+    const taken = takeDryRunAction(dry, 'hammer', rolled.check, rolled);
+    assert.equal(taken.last.entry.circumstance.checkBonus, 2);
+    const chosen = await decideDryRunCheck(dry, 'hammer', {
+      mode: 'choose',
+      outcomeId: 'hit',
+      plan,
+      rollCheck,
+    });
+    assert.equal(chosen.check.circumstanceBonus, 0);
+    assert.equal(chosen.check.value, 10, 'the chosen tier stands at its band value');
+    const kept = takeDryRunAction(dry, 'hammer', chosen.check, chosen);
+    assert.equal(kept.last.entry.circumstance.checkBonus, 0);
   });
 });

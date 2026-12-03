@@ -7,6 +7,7 @@ import {
   createDryRun,
   nextDryRunStep,
   refuseDryRun,
+  setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
 } from './iterativeDryRun.js';
@@ -120,6 +121,11 @@ class PreviewController {
 
   restart() {
     if (this.#inputs) this.#reset(false);
+  }
+
+  /** Sets the next session's circumstance; refused while a roll is pending. */
+  chooseCircumstance(id) {
+    if (this.dryRun && !this.pending) this.dryRun = setDryRunCircumstance(this.dryRun, id);
   }
 
   chooseActor(id) {

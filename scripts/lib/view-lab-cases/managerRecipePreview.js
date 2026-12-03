@@ -60,6 +60,13 @@ const ACTIONS_FIT = Object.freeze([
 const USED_STRIP = `${PREVIEW} [data-iterative-preview-used]`;
 const TO_USED = Object.freeze({ selector: USED_STRIP, scroll: true });
 const PAGER = `${PREVIEW} [data-iterative-sessions] [data-pagination-next]`;
+const SESSIONS = `${PREVIEW} [data-iterative-sessions]`;
+const CIRCUMSTANCE = `${PREVIEW} [data-iterative-preview-circumstance]`;
+/** Opens the head's circumstance picker and picks `id`, each its own click. */
+const PICK_CIRCUMSTANCE = (id) => [
+  { selector: CIRCUMSTANCE },
+  { selector: `.fabricate-picker-popover [data-popover-option="${id}"]` },
+];
 
 const id = (row) => `manager-recipe-edit-iterative-preview-${row}`;
 const HIT = Object.freeze({ action: 'hammer', outcome: 'success' });
@@ -87,6 +94,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('every-session')]: [{ action: 'stoke' }],
   [id('check-off-last')]: [{ action: 'stoke' }],
   [id('against')]: [{ action: 'stoke' }],
+  [id('circumstance-bonus')]: [{ action: 'hammer' }],
+  [id('circumstance-log')]: [{ action: 'stoke' }, { action: 'stoke' }],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -467,5 +476,36 @@ export const CASES = Object.freeze([
     iterative: 'checkTiered',
     recipes: null,
     expectSelector: `${PREVIEW} [data-iterative-preview-against]`,
+  }),
+  // Issue 3090: the head's circumstance picker, a rolled check's bonus and the log's circumstance.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-circumstance',
+    label: 'Manager — Recipe edit iterative preview, circumstance picker',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewCircumstances',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-circumstance]`,
+    expectCenterHit: [CIRCUMSTANCE],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-circumstance-bonus',
+    label: 'Manager — Recipe edit iterative preview, a rolled check in a Good session',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewCircumstances',
+    steps: [{ selector: START }, ...PICK_CIRCUMSTANCE('good'), { selector: CARD('hammer') }],
+    expectSelector: `${PREVIEW} [data-iterative-ledger-bonus]`,
+    sourceMatches: RUN_SOURCES,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-circumstance-log',
+    steps: script('circumstance-log', [{ selector: SESSIONS, scroll: true }]),
+    label: 'Manager — Recipe edit iterative preview, each session’s circumstance in the log',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewCircumstances',
+    expectSelector: `${PREVIEW} [data-iterative-session-circumstance]`,
+    sourceMatches: [
+      ...PREVIEW_SOURCES,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+    ],
   }),
 ]);

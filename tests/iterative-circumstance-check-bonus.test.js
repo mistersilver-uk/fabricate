@@ -28,6 +28,10 @@ const { promptJournalStageCheck } = await import('../src/bootstrap/journalOperat
 const { promptCheckRoll } = await import('../src/ui/svelte/apps/crafting/rollPrompt.js');
 const { rollPromptTarget } = await import('../src/ui/svelte/apps/crafting/rollPromptTarget.js');
 const { stubPromptSurface } = await import('./helpers/rollPromptDialogStub.js');
+const { buildPreviewCheckArgs } =
+  await import('../src/ui/svelte/apps/manager/checks/checkPreview.js');
+const { checkReading } = await import('../src/ui/presenters/iterative/iterativeSessions.js');
+const { activeCheckEvaluation } = await import('../src/systems/checkTarget.js');
 
 /** The forge with circumstances on, starting in `startId`; Lucky 1d20 adds `bonus` to the check. */
 function circumstanceLibrary({ bonus = 2, startId = 'lucky', enabled = true } = {}) {
@@ -354,5 +358,87 @@ describe('the roll-under prompt', () => {
     } finally {
       surface.restore();
     }
+  });
+});
+
+/** The deltas a placement settles off the formula: the target, the threshold and the pool. */
+const settledDeltas = (evaluation, contributions) => {
+  const { targetDelta, thresholdDelta, poolDelta } = planModifierPlacement({
+    evaluation,
+    contributions: contributions ?? [],
+  });
+  return { targetDelta, thresholdDelta, poolDelta };
+};
+const interpolating = (key, data = {}) =>
+  shippedLocalize(key).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ''));
+
+describe('the Preview’s arguments agree with the runtime’s prepared check (issue 3090)', () => {
+  const countRouted = (modifierDestination) => ({
+    ...RELATIVE_ROUTED_CHECK,
+    type: 'fixed',
+    fixedOutcomes: [{ id: 'all', name: 'All', success: true, start: 0, end: 20 }],
+    evaluation: countEvaluation({ modifierDestination }),
+  });
+  const TABLE = [
+    ['sum/over', RELATIVE_ROUTED_CHECK, /\+ 2 Lucky 1d20 =/u],
+    ['sum/under', { ...RELATIVE_ROUTED_CHECK, evaluation: UNDER }, /· Lucky 1d20 \+2$/u],
+    ['count→pool', countRouted('pool'), /· Lucky 1d20 \+2$/u],
+    ['count→threshold', countRouted('threshold'), /· Lucky 1d20 \+2$/u],
+  ];
+
+  for (const [name, routed, ledger] of TABLE) {
+    it(`places the bonus alike under ${name}, and the ledger restates it`, async () => {
+      const dice = installCountDice({ faces: Array.from({ length: 12 }, () => 9) });
+      let attempt;
+      try {
+        attempt = await describedAttempt(routed, 2);
+      } finally {
+        dice.restore();
+      }
+      const { world, reply, described } = attempt;
+      assert.equal(reply.success, true, reply.reason);
+      const { rollFormula, checkConfig } = described.privateEvaluation;
+      const plan = buildPreviewCheckArgs({
+        activity: 'crafting',
+        mode: 'routed',
+        draft: routed,
+        system: null,
+        circumstanceTerm: { value: 2 },
+      });
+      const evaluation = activeCheckEvaluation(routed);
+      // A count check rolls its pool, so the Preview drops the formula it would never roll.
+      if (evaluation.product === 'count') {
+        assert.equal(plan.formula, '');
+        assert.ok(!rollFormula.includes('[Circumstance]'), rollFormula);
+      } else assert.equal(plan.formula, rollFormula);
+      assert.deepEqual(
+        settledDeltas(evaluation, plan.args.rollOptions?.toolContributions),
+        settledDeltas(evaluation, checkConfig.toolContributions)
+      );
+      const entry = world.stepState().log.at(-1);
+      const reading = checkReading(entry.check, {
+        rolls: true,
+        privately: false,
+        outcomes: new Map(),
+        localize: interpolating,
+        circumstance: { label: 'Lucky 1d20', checkBonus: entry.circumstance.checkBonus },
+        evaluation,
+      });
+      assert.equal(reading.ledgerBonus, 2);
+      assert.match(reading.ledgerText, ledger);
+    });
+  }
+
+  it('leaves the Preview’s arguments as they were without a circumstance term', () => {
+    const args = {
+      activity: 'crafting',
+      mode: 'routed',
+      draft: RELATIVE_ROUTED_CHECK,
+      system: null,
+    };
+    assert.deepEqual(
+      buildPreviewCheckArgs({ ...args, circumstanceTerm: { value: 0 } }),
+      buildPreviewCheckArgs(args)
+    );
   });
 });

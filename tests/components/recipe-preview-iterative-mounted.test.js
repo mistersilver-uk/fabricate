@@ -1292,6 +1292,26 @@ describe('the check off', () => {
   });
 });
 
+/**
+ * Presses `actionId` of `id` through the real runner, over a lab die that rolls low; `before(controller)`
+ * runs once the step has started.
+ */
+async function pressRolled(id, actionId, { world, before = async () => {} } = {}) {
+  const previous = { Roll: globalThis.Roll };
+  const { replaceFormulaData, validate } = recordedRollDouble();
+  Object.assign(globalThis, {
+    Roll: createLabRoll({ random: () => 0.1, replaceFormulaData, validate }),
+  });
+  try {
+    const controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
+    await before(controller);
+    await press(actionId);
+    for (let turn = 0; turn < 40 && controller.pending; turn += 1) await wait(5);
+  } finally {
+    Object.assign(globalThis, previous);
+  }
+}
+
 describe('a press', () => {
   it('states a no-check result and its ledger, keeping focus on the card', async () => {
     const controller = await running('iw-r-longsword');
@@ -1324,22 +1344,6 @@ describe('a press', () => {
       '10'
     );
   });
-
-  /** Presses `actionId` of `id` through the real runner, over a lab die that rolls low. */
-  async function pressRolled(id, actionId, { world } = {}) {
-    const previous = { Roll: globalThis.Roll };
-    const { replaceFormulaData, validate } = recordedRollDouble();
-    Object.assign(globalThis, {
-      Roll: createLabRoll({ random: () => 0.1, replaceFormulaData, validate }),
-    });
-    try {
-      const controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
-      await press(actionId);
-      for (let turn = 0; turn < 40 && controller.pending; turn += 1) await wait(5);
-    } finally {
-      Object.assign(globalThis, previous);
-    }
-  }
 
   it('rolls the check through the runner, stating its evidence', async () => {
     await pressRolled('iw-r-longsword', 'hammer');
@@ -2159,5 +2163,125 @@ describe('the active statuses and every session then (issue 3089)', () => {
     assert.match(marked[0].textContent, /· then Heat −3/);
     await press('stoke');
     assert.ok(Boolean(target.querySelector(CASE('statuses'))));
+  });
+});
+
+describe('the circumstance picker, its bonus and the log (issue 3090)', () => {
+  const circumstanceWorld = () => ironworks('workpiece', 'previewCircumstances');
+  const trigger = () =>
+    $('[data-iterative-preview-step-card] [data-iterative-preview-circumstance]');
+  const ledger = () => $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
+
+  /** Opens the head's picker and picks `id`. */
+  async function pick(id) {
+    await click(trigger(), 'the circumstance trigger');
+    await click(document.querySelector(`[data-popover-option="${id}"]`), `the ${id} option`);
+  }
+
+  /** A Longsword run in circumstances whose hammer rolls 14 and whose `plans` records each roll. */
+  async function circumstanceRun() {
+    const plans = [];
+    const rollCheck = async (plan) => {
+      plans.push(plan);
+      return {
+        check: { success: true, outcomeId: 'success', value: 14, circumstanceBonus: 0 },
+        checkResult: { mode: 'rolled', raw: null },
+      };
+    };
+    const controller = await running('iw-r-longsword', { world: circumstanceWorld(), rollCheck });
+    return { controller, plans };
+  }
+
+  it('draws the picker in the head only while running with circumstances on', async () => {
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { world: circumstanceWorld(), controller });
+    assert.ok(!trigger(), 'no picker on the ready face');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.ok(Boolean(target.querySelector(CASE('circumstance'))));
+    assert.ok(Boolean(trigger().closest('.fab-card-trailing')), 'in the step card’s head');
+    assert.match(trigger().closest('.fab-card-trailing').textContent, /Circumstance/);
+    assert.match(trigger().textContent, /Normal/, 'the start circumstance is in force');
+    unmount(mounted);
+    target.remove();
+    await running('iw-r-longsword');
+    assert.ok(!trigger(), 'a library without circumstances draws none');
+  });
+
+  it('offers each circumstance with its description, and sets the next session to the pick', async () => {
+    const { controller } = await circumstanceRun();
+    await click(trigger(), 'the circumstance trigger');
+    const option = document.querySelector('[data-popover-option="poor"]');
+    assert.match(option.textContent, /The coal is wet\./, 'the description is the hint');
+    await click(option, 'the poor option');
+    assert.equal(controller.dryRun.state.circumstanceId, 'poor');
+    assert.match(trigger().textContent, /Poor/);
+    await press('stoke');
+    assert.equal(controller.dryRun.state.log.at(-1).circumstance.id, 'poor', 'worked in the pick');
+  });
+
+  it('states Good’s bonus in the ledger of a check rolled in a Good session', async () => {
+    const { plans } = await circumstanceRun();
+    await pick('good');
+    await press('hammer');
+    assert.ok(Boolean(target.querySelector(CASE('circumstance-bonus'))));
+    assert.match(plans[0].formula, /\+ 2\[Circumstance\]$/, 'the roll carries the bonus');
+    assert.match(ledger().textContent, /Success · 12 \+ 2 Good = 14/);
+  });
+
+  it('re-derives the plan after a later pick, so the roll states Poor’s bonus, not Good’s', async () => {
+    const { plans } = await circumstanceRun();
+    await pick('good');
+    await pick('poor');
+    await press('hammer');
+    assert.match(plans[0].formula, /- 2\[Circumstance\]$/);
+    assert.match(ledger().textContent, /Success · 16 − 2 Poor = 14/);
+    assert.doesNotMatch(ledger().textContent, /Good/);
+  });
+
+  it('states no bonus for a chosen tier, which stands at its band value', async () => {
+    const { controller } = await circumstanceRun();
+    await pick('good');
+    await press('hammer', 'success');
+    assert.ok(!ledger().querySelector('[data-iterative-ledger-bonus]'), 'no bonus chip');
+    assert.equal(controller.dryRun.state.log.at(-1).circumstance.checkBonus, 0);
+  });
+
+  it('rolls the bonus through the real runner', async () => {
+    await pressRolled('iw-r-longsword', 'hammer', {
+      world: circumstanceWorld(),
+      before: () => pick('good'),
+    });
+    const bonus = ledger().querySelector('[data-iterative-ledger-bonus]');
+    assert.ok(Boolean(bonus), 'the ledger states the bonus');
+    assert.match(ledger().textContent, /\+ 2 Good =/);
+  });
+
+  it('disables the picker while a roll is pending, and the controller refuses a pick', async () => {
+    let release;
+    const rollCheck = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const controller = await running('iw-r-longsword', { world: circumstanceWorld(), rollCheck });
+    await click(openButton('hammer'), 'the hammer card');
+    assert.equal(trigger().disabled, true);
+    controller.chooseCircumstance('poor');
+    assert.equal(controller.dryRun.state.circumstanceId, 'normal');
+    release({ check: { success: true, outcomeId: 'success', value: 14 }, checkResult: null });
+    await settle();
+    assert.equal(trigger().disabled, false);
+  });
+
+  it('names each session’s circumstance in the log', async () => {
+    await running('iw-r-longsword', { world: circumstanceWorld() });
+    await press('stoke');
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('circumstance-log'))));
+    const named = [...preview().querySelectorAll('[data-iterative-session-circumstance]')];
+    assert.equal(named.length, 2);
+    assert.deepEqual(
+      named.map((span) => span.getAttribute('data-iterative-session-circumstance')),
+      ['normal', 'normal']
+    );
   });
 });

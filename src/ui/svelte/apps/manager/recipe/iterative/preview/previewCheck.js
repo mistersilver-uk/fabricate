@@ -10,6 +10,7 @@ import {
   iterativeCheckOff,
   landedCheckSummary,
 } from '../../../../../../../systems/iterative/checkLanding.js';
+import { circumstanceCheckContributions } from '../../../../../../../systems/iterative/circumstanceCheckBonus.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
 import {
   ACTION_DIFFICULTY_TIER_ID,
@@ -43,13 +44,24 @@ function difficultyRecord(routed, { recipe, action }) {
 
 /**
  * The plan the terms' check rolls for the pressed `action` (none: the recipe's Check tier): its
- * resolved difficulty record, its picked modifiers, no Tool.
+ * resolved difficulty record, its picked modifiers, no Tool, and the bonus of the circumstance
+ * `circumstanceId`, which it also carries as `circumstanceContribution`.
  */
-export function previewCheckPlan({ terms, system, actor = null, action = null }) {
+export function previewCheckPlan({
+  terms,
+  system,
+  actor = null,
+  action = null,
+  circumstanceId = null,
+}) {
   const craftingCheck = terms?.craftingCheck ?? null;
   const routed = craftingCheck?.routed ?? null;
   const record = difficultyRecord(routed, { recipe: terms?.recipe ?? null, action });
-  return buildPreviewCheckArgs({
+  const [circumstanceTerm = null] = circumstanceCheckContributions(
+    { circumstances: terms?.iterative?.circumstances ?? null },
+    { circumstanceId }
+  );
+  const plan = buildPreviewCheckArgs({
     activity: 'crafting',
     mode: 'routed',
     draft: routed,
@@ -57,8 +69,13 @@ export function previewCheckPlan({ terms, system, actor = null, action = null })
     subject: terms?.recipe ?? null,
     actor,
     record,
+    circumstanceTerm,
   });
+  return circumstanceTerm ? { ...plan, circumstanceContribution: circumstanceTerm } : plan;
 }
+
+/** The circumstance bonus the plan's roll applies, 0 with none. */
+const planCircumstanceBonus = (plan) => plan?.circumstanceContribution?.value ?? 0;
 
 /** Whether the plan has a tier to land on and a roll `runCheckPreview` would make. */
 export function previewCheckUsable(plan) {
@@ -96,12 +113,21 @@ function tierBands(plan) {
 /** A band's first value, or its last when it is open-ended below, so a tier reads a total a roll can make. */
 const bandValue = (band) => (band.low === null ? band.to : band.from);
 
-/** A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. */
+/**
+ * A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. A chosen
+ * tier stands at that value, so it applies no circumstance bonus.
+ */
 export function chosenCheckSummary(plan, outcomeId) {
   const band = tierBands(plan).find(
     (entry) => entry.id === outcomeId && Number.isFinite(bandValue(entry))
   );
-  return band ? { success: band.success === true, outcomeId, value: bandValue(band) } : null;
+  if (!band) return null;
+  return {
+    success: band.success === true,
+    outcomeId,
+    value: bandValue(band),
+    circumstanceBonus: 0,
+  };
 }
 
 /**
@@ -189,7 +215,11 @@ export async function decideDryRunCheck(
     const rolled = await rollCheck(plan);
     const { checkResult } = rolled;
     if (!checkResult) return rolled;
-    return { ...rolled, checkResult: { ...checkResult, against: previewAgainst(plan) } };
+    return {
+      ...rolled,
+      check: { ...rolled.check, circumstanceBonus: planCircumstanceBonus(plan) },
+      checkResult: { ...checkResult, against: previewAgainst(plan) },
+    };
   } catch {
     return rollUnavailable();
   }
