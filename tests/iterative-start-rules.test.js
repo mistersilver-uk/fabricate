@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { iterativeStartInputs } from '../src/systems/iterative/iterativeStartInputs.js';
-import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
+import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 
 import { deepFreeze } from './helpers/iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe } from './helpers/iterativeCommandWorld.js';

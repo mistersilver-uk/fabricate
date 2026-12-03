@@ -47,13 +47,14 @@ function contribution(rule, { componentId, units, source }, context) {
 
 /** Every contribution to `counterId`, in consumption order and then rule order. */
 function counterContributions(counterId, sources, context) {
+  const pairs = sources.flatMap((source) =>
+    source.rules.filter((rule) => rule.counterId === counterId).map((rule) => [rule, source])
+  );
   const rows = [];
-  for (const source of sources) {
-    for (const rule of source.rules.filter((entry) => entry.counterId === counterId)) {
-      const made = contribution(rule, source, context);
-      if (!made.ok) return made;
-      rows.push(made.row);
-    }
+  for (const [rule, source] of pairs) {
+    const made = contribution(rule, source, context);
+    if (!made.ok) return made;
+    rows.push(made.row);
   }
   return { ok: true, rows };
 }
@@ -82,7 +83,7 @@ export function withContributions(built, { library, consumed, componentRules, ro
   const startedWith = [...built.startedWith];
   for (const { counterId } of arrayOrEmpty(library?.instances)) {
     const index = startedWith.findIndex((row) => row?.counterId === counterId);
-    if (index < 0) continue;
+    if (index === -1) continue;
     const made = counterContributions(counterId, sources, context);
     if (!made.ok) return made;
     if (made.rows.length > 0)

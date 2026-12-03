@@ -789,9 +789,9 @@ describe('the C4 oracle', () => {
       entries.some((entry) => entry.adjustments?.length > 0),
       'the premise: the Modifier applied'
     );
-    const bites = workpiece[0].log
-      .filter((entry) => entry.actionId === 'grind')
-      .flatMap((entry) => entry.changed.filter((row) => row.counterId === 'edge'));
+    const bites = workpiece[0].log.flatMap((entry) =>
+      entry.actionId === 'grind' ? entry.changed.filter((row) => row.counterId === 'edge') : []
+    );
     assert.ok(bites.length > 0, 'the premise: grind moved edge');
     assert.ok(
       bites.every((row) => row.delta === 2),
