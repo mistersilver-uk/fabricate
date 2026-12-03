@@ -966,6 +966,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - the header primary "Start crafting", which stays "Start crafting" after an earlier roll;
     - when the crafting actor fails a recipe Character Prerequisite, a warning above the goal strip, "{actor} doesn’t meet this recipe’s requirements: {names}.", and no "Start crafting", because craftability never consults the iterative start refusal.
       It is judged as the start refusal judges it: on the actor's live roll data, never a clone, against the system's read union (the world library and the system's surviving legacy list), and only while no workpiece of the recipe exists.
+      Its browser row and header then read "Requirements unmet" where they would read "Ready to craft", and the header draws no blocking callout, so the reason is stated once and never as missing materials; missing materials still outrank it, as the start refuses them first.
   - While the actor has an active workpiece of the recipe:
     - the header primary is "Continue in Journal", which opens that workpiece in the Journal and starts nothing; when the Journal lists another actor, it switches to the crafting actor first;
     - the body is one strip headed "In progress: {step}", or "In progress" alone for an unnamed single step, stating the counters the viewer may see and "Session {session} next", and the pane shows no material shortfall, status, scrim, blocker or requirement table;

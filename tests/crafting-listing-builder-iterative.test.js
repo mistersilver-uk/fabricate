@@ -516,4 +516,42 @@ describe('CraftingListingBuilder — the recipe requirements a new workpiece nee
   it('judges nothing with no crafting actor', () => {
     assert.deepEqual(faceFor(null).requirements, { unmet: [], actor: '', names: '' });
   });
+
+  /** The builder over the required recipe, with Trained crafter only in the legacy list. */
+  const requiredBuilder = (runs = []) => {
+    const recipe = required();
+    const extra = { characterPrerequisites: [structuredClone(TRAINED)] };
+    const made = makeBuilder({ recipe, runs, extra });
+    made.builder.recipeVisibility.getVisibleRecipes = () => [
+      { recipe, access: { visible: true, reason: 'ok' } },
+    ];
+    return made.builder;
+  };
+  const rowFor = (craftingActor, runs) =>
+    requiredBuilder(runs).buildListing({ craftingActor, viewer: PLAYER }).summaries[0];
+  const detailFor = (craftingActor, runs) =>
+    requiredBuilder(runs).buildRecipeDetail({
+      recipeId: 'recipe-1',
+      craftingActor,
+      viewer: PLAYER,
+    });
+
+  it('the row, and the detail, read requirementsUnmet, never available, while unmet', () => {
+    const untrained = { ...pf2eCharacter(0), name: 'Akra' };
+    assert.equal(rowFor(untrained).browseStatus, 'requirementsUnmet');
+    const model = detailFor(untrained);
+    assert.equal(model.browseStatus, 'requirementsUnmet');
+    assert.deepEqual(model.blockingReasons, [
+      'Akra doesn’t meet this recipe’s requirements: Trained crafter.',
+    ]);
+    const trained = pf2eCharacter(2);
+    assert.notEqual(rowFor(trained).browseStatus, 'requirementsUnmet');
+    assert.equal(detailFor(trained).browseStatus, 'available');
+  });
+
+  it('a row holding a workpiece is in progress, and judges no requirement', () => {
+    const row = rowFor({ ...pf2eCharacter(0), ...ACTOR }, [runOf()]);
+    assert.equal(row.inProgress, true);
+    assert.notEqual(row.browseStatus, 'requirementsUnmet');
+  });
 });

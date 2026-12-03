@@ -663,6 +663,7 @@ export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
 export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/craftingFormulaDisplay.js',
   'src/ui/presenters/iterative/iterativeCraftingFace.js',
+  'src/ui/presenters/craftingBrowseStatus.js',
   'src/ui/presenters/iterative/iterativeCounters.js',
   'src/ui/presenters/iterative/iterativeLabels.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',

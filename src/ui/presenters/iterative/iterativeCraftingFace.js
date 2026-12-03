@@ -10,6 +10,7 @@ import { actorRollData } from '../../../systems/checkTarget.js';
 import { unmetRecipePrerequisites } from '../../../systems/iterative/attemptPrerequisites.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
+import { CRAFTING_BROWSE_STATUS } from '../craftingBrowseStatus.js';
 
 import { hiddenCounterIds } from './iterativeCounters.js';
 import { labelReader } from './iterativeLabels.js';
@@ -17,6 +18,7 @@ import { listText, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
+const UNMET_KEY = 'FABRICATE.App.Crafting.Iterative.RequirementsUnmet';
 
 const rulesText = (rules, combine, labels, localize) =>
   listText(
@@ -105,6 +107,12 @@ function workpieceOf({ run, gm }) {
   };
 }
 
+/** The recipe's requirement ids `actor` fails, on its live roll data; none when it names none. */
+function unmetIds({ recipe, definitions, actor }) {
+  if (arrayOrEmpty(recipe?.iterative?.prerequisiteIds).length === 0) return [];
+  return unmetRecipePrerequisites({ recipe, definitions, rollData: actorRollData(actor) });
+}
+
 /**
  * `{ unmet: [{ id, name }], actor, names }`: the recipe Character Prerequisites `actor` fails, judged
  * as the start refusal judges them, on its live roll data against the system's read union, named by
@@ -113,7 +121,7 @@ function workpieceOf({ run, gm }) {
 function requirementsOf({ recipe, system, actor, localize }) {
   if (!actor) return { unmet: [], actor: '', names: '' };
   const definitions = resolveCharacterPrerequisiteLibrary(system);
-  const ids = unmetRecipePrerequisites({ recipe, definitions, rollData: actorRollData(actor) });
+  const ids = unmetIds({ recipe, definitions, actor });
   const named = new Map(definitions.map((entry) => [String(entry?.id), entry?.name]));
   const unmet = ids.map((id) => ({ id, name: named.get(id) || id }));
   const names = listText(
@@ -148,4 +156,34 @@ export function iterativeCraftingFace({ recipe, system, run, gm = false, actor =
     workpiece: null,
     requirements: requirementsOf({ recipe, system, actor, localize }),
   };
+}
+
+/**
+ * The browse row's iterative flags, `{ inProgress, requirementsUnmet }`: whether `craftingActor`
+ * holds a workpiece of the recipe, else whether it fails a recipe requirement, judged as the face
+ * judges it. Neither reads anything outside `iterative`.
+ */
+export function rowFlags({ recipe, system, craftingActor, holdsWorkpiece }) {
+  if (system?.resolutionMode !== 'iterative') return { inProgress: false };
+  if (holdsWorkpiece(recipe.id)) return { inProgress: true };
+  if (!craftingActor) return { inProgress: false };
+  const definitions = resolveCharacterPrerequisiteLibrary(system);
+  const requirementsUnmet = unmetIds({ recipe, definitions, actor: craftingActor }).length > 0;
+  return { inProgress: false, requirementsUnmet };
+}
+
+/**
+ * `model` with the iterative `face` (`iterativeCraftingFace` input) projected onto it. While the
+ * actor fails a recipe requirement and nothing else blocks the start, its status is
+ * `requirementsUnmet` and its one blocking reason the face's sentence, so the row, header and body
+ * agree.
+ */
+export function withRequirementStatus(model, face, localize) {
+  const iterative = iterativeCraftingFace(face);
+  const requirements = iterative.requirements;
+  if (!(requirements?.unmet?.length > 0)) return { ...model, iterative };
+  if (model.browseStatus !== CRAFTING_BROWSE_STATUS.AVAILABLE) return { ...model, iterative };
+  const sentence = localize(UNMET_KEY, { actor: requirements.actor, names: requirements.names });
+  const browseStatus = CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET;
+  return { ...model, iterative, browseStatus, blockingReasons: [sentence] };
 }

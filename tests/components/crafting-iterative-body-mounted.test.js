@@ -345,6 +345,17 @@ describe('IterativeRecipeBody — unmet recipe requirements (issue 3088, D-10)',
     assert.deepEqual(started, []);
   });
 
+  it('names no missing materials in the header when only a requirement is unmet', async () => {
+    // Materials held: the live craftability can craft, and the listing baked "available".
+    const target = await harness.mount({ recipe: requiring(UNMET), craftability: craftability() });
+    assert.ok(!target.querySelector('[data-recipe-blocking]'), 'the body states the reason once');
+    const statuses = [...target.querySelectorAll('[data-crafting-status]')].map((chip) =>
+      chip.getAttribute('data-crafting-status')
+    );
+    assert.deepEqual(statuses, ['requirementsUnmet'], 'neither available nor missing materials');
+    assert.ok(!target.querySelector('.crafting-detail-thumb-scrim'), 'the art is not dimmed');
+  });
+
   it('offers Start and draws no notice when every requirement is met', async () => {
     const target = await harness.mount({
       recipe: requiring({ unmet: [], actor: 'Akra', names: '' }),

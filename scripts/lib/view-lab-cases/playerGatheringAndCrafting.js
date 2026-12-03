@@ -2009,7 +2009,7 @@ export const CASES = Object.freeze([
       journalCaseState: 'iterative-requirements-unmet',
     },
     steps: ironRecipe('iw-r-spear', 'Forge a Spear'),
-    expectSelector: `${ITERATIVE_FACE('goal')}:not(:has([data-crafting-craft])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
+    expectSelector: `${ITERATIVE_FACE('goal')}:has([data-crafting-status="requirementsUnmet"]):not(:has([data-crafting-craft], [data-recipe-blocking])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
   }),
   ...playerCountResultCases(),
   ...playerAdvantagePromptCases(),

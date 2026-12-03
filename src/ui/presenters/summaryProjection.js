@@ -427,6 +427,8 @@ function materialsWithTools({ availability, toolReadySets, snapshot, system }) {
  *   recomputed here — recipe-visibility/spec.md forbids a second candidate collection.
  *   Ignored for the GM audience, which bypasses the knowledge gate.
  * @param {boolean} [input.checkRefused] Whether the recipe's check refuses the acting character.
+ * @param {boolean} [input.requirementsUnmet] Whether the acting character fails an iterative
+ *   recipe's requirements while holding no workpiece of it (issue 3088).
  * @param {object[]|null} [input.toolReadySets] The first step's sets whose Tools are all
  *   available, or `null` when Tools rule nothing out. The cheap rule consults no Tool, so the
  *   caller asks the Tool owner; materials are then judged over these sets alone.
@@ -448,6 +450,7 @@ export function projectRecipeSummary({
   snapshot = null,
   exhausted = false,
   checkRefused = false,
+  requirementsUnmet = false,
   toolReadySets = null,
   favourite = false,
   inProgress = false,
@@ -481,6 +484,7 @@ export function projectRecipeSummary({
       // exhausted status".
       exhausted: !isGM && exhausted === true,
       checkRefused: checkRefused === true,
+      requirementsUnmet: !redaction.redacted && requirementsUnmet === true,
     }),
     category: normalizeRecipeCategory(recipe?.category),
     // The display facet of `category`, through the SAME helper the shipped listing model

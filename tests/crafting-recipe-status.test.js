@@ -36,6 +36,10 @@ const EXPECTED = {
     tone: 'danger',
     labelKey: 'FABRICATE.App.Crafting.Status.CheckUnrollable',
   },
+  [CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET]: {
+    tone: 'warning',
+    labelKey: 'FABRICATE.App.Crafting.Status.RequirementsUnmet',
+  },
 };
 
 describe('craftingRecipeStatus', () => {

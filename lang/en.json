@@ -989,7 +989,8 @@
           "Exhausted": "Out of uses",
           "MissingMaterials": "Missing materials",
           "Discovery": "Undiscovered",
-          "CheckUnrollable": "Check can't roll"
+          "CheckUnrollable": "Check can't roll",
+          "RequirementsUnmet": "Requirements unmet"
         },
         "Blocking": {
           "Locked": "This recipe is locked by your GM.",
@@ -998,6 +999,7 @@
           "Discovery": "Discover this recipe to reveal its details.",
           "MissingMaterials": "You're missing some required materials.",
           "CheckUnrollable": "This recipe's check can't roll for this character, so crafting it will be refused.",
+          "RequirementsUnmet": "This character doesn’t meet this recipe’s requirements, so it can’t be started.",
           "AuthorityRefused": "Starting a craft will be refused until this clears."
         },
         "Browser": {

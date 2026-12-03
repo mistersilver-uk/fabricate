@@ -46,7 +46,14 @@
   // The listing bakes its status once, while the player's own choices re-evaluate craftability, so
   // a baked "available" yields to the live reading: `false` reads as missing materials, and
   // `null` claims nothing, neither readiness nor a shortfall.
-  const listedStatus = $derived(String(recipe?.browseStatus ?? ''));
+  // An iterative recipe's unmet requirements outrank a baked "available" (issue 3088).
+  const listedStatus = $derived.by(() => {
+    const baked = String(recipe?.browseStatus ?? '');
+    const unmet = recipe?.iterative?.requirements?.unmet?.length > 0;
+    return unmet && baked === CRAFTING_BROWSE_STATUS.AVAILABLE
+      ? CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET
+      : baked;
+  });
   const working = $derived(Boolean(recipe?.iterative?.workpiece));
   const unconfirmed = $derived(
     listedStatus === CRAFTING_BROWSE_STATUS.AVAILABLE && !redacted && !busy && canCraft !== true
@@ -82,8 +89,9 @@
   // truth, mirroring the RecipeListRow treatment.
   const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const statusLabel = $derived(localize(descriptor.labelKey));
+  // An unmet recipe requirement is stated once, by the iterative body beneath.
   const blockingReasons = $derived.by(() => {
-    if (working) return [];
+    if (working || status === CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET) return [];
     if (status !== listedStatus) return [localize(BROWSE_BLOCKING_REASON_KEYS[status])];
     return Array.isArray(recipe?.blockingReasons) ? recipe.blockingReasons : [];
   });
