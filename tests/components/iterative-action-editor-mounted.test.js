@@ -1301,6 +1301,42 @@ describe('the Crafting Action editor (issue 3009)', () => {
       assert.ok(Boolean($(`${card} [data-iterative-prerequisites-none]`)));
       await press(`${card} [data-iterative-prerequisites-manage]`);
       assert.equal(calls.views.at(-1), 'world-prerequisites');
+      assert.equal(
+        $(`${card} [data-iterative-prerequisites-none]`).textContent.trim(),
+        'No character prerequisites are defined in this world yet. They are defined under World, Rules and resources.'
+      );
+    });
+
+    it('says anyone can take it only while no prerequisite, known or gone, is named', async () => {
+      await openEditor('strike', gated(['gone']));
+      assert.ok(Boolean($(`${card} [data-iterative-prerequisite-missing="gone"]`)));
+      assert.ok(!$(`${card} [data-iterative-prerequisites-empty]`), 'a gone id still gates it');
+    });
+
+    it('labels the Add "Choose prerequisites" and describes each Remove by its id', async () => {
+      await openEditor('strike', gated(['gone']));
+      assert.equal(
+        $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),
+        'Choose prerequisites'
+      );
+      const remove = $('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
+      const described = document.getElementById(remove.getAttribute('aria-describedby'));
+      assert.equal(described.textContent.trim(), 'Removes gone.');
+    });
+
+    it('moves focus to the next gone notice after Remove, then to the Add', async () => {
+      await openEditor('strike', gated(['gone', 'lost']));
+      await press('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
+      assert.ok(
+        document.activeElement ===
+          $('[data-iterative-prerequisite-missing="lost"] .fab-notice-button'),
+        'focus is on the next notice'
+      );
+      await press('[data-iterative-prerequisite-missing="lost"] .fab-notice-button');
+      assert.ok(
+        document.activeElement === $(`${card} [data-iterative-prerequisites-add]`),
+        'focus falls back to the Add'
+      );
     });
   });
 

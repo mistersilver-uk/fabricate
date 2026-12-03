@@ -68,6 +68,12 @@
   );
 
   const options = $derived(prerequisiteOptions(prerequisites));
+  let prerequisitesCard = $state(null);
+  // Where focus lands once the last gone notice is removed: the picker's Add, else Manage.
+  const focusPrerequisiteControl = () =>
+    prerequisitesCard
+      ?.querySelector('[data-iterative-prerequisites-add], [data-iterative-prerequisites-manage]')
+      ?.focus();
   const chosen = $derived(splitPrerequisiteIds(draft.prerequisiteIds, prerequisites));
 
   function setPrerequisites(ids) {
@@ -116,15 +122,19 @@
         data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
       >
     </div>
-    <div class="manager-iterative-prerequisites" data-iterative-action-prerequisites>
+    <div
+      class="manager-iterative-prerequisites"
+      data-iterative-action-prerequisites
+      bind:this={prerequisitesCard}
+    >
       {#if options.length === 0}
         <Kicker
           >{text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}</Kicker
         >
         <p class="manager-iterative-note" data-iterative-prerequisites-none>
           {text(
-            'FABRICATE.Admin.Manager.Iterative.PrerequisitesNone',
-            'No character prerequisites are defined in this world yet.'
+            'FABRICATE.Admin.Manager.Tools.Editor.NoPrerequisites',
+            'No character prerequisites are defined in this world yet. They are defined under World, Rules and resources.'
           )}
         </p>
         <Button
@@ -149,11 +159,14 @@
             'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
             'Search character prerequisites'
           )}
-          addLabel={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd', 'Prerequisite')}
+          addLabel={text(
+            'FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd',
+            'Choose prerequisites'
+          )}
           addProps={{ 'data-iterative-prerequisites-add': '' }}
           onChange={(ids) => setPrerequisites([...ids, ...chosen.missing])}
         />
-        {#if chosen.known.length === 0}
+        {#if chosen.known.length === 0 && chosen.missing.length === 0}
           <p class="manager-iterative-note" data-iterative-prerequisites-empty>
             {text(
               'FABRICATE.Admin.Manager.Iterative.PrerequisitesEmpty',
@@ -165,6 +178,7 @@
       <MissingPrerequisiteNotices
         ids={chosen.missing}
         {text}
+        focusFallback={focusPrerequisiteControl}
         onRemove={(id) =>
           setPrerequisites(arrayOrEmpty(draft.prerequisiteIds).filter((held) => held !== id))}
       />
