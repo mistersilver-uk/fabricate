@@ -2,7 +2,11 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { iterativeRecipeReadiness } from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
+import {
+  iterativeIssueTarget,
+  iterativeRecipeReadiness,
+  RESULTS_CODES,
+} from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { describeValidationHostContract } from '../helpers/validationAddressContracts.js';
@@ -1209,4 +1213,27 @@ describeValidationHostContract({
       order: 'and outside the tab chain'
     }
   ]
+});
+
+describe('iterativeIssueTarget', () => {
+  const recipeIssue = (code, extra = {}) => ({ code, entityKind: 'recipe', ...extra });
+
+  it('sends a results code to Results', () => {
+    for (const code of RESULTS_CODES) {
+      assert.equal(iterativeIssueTarget(recipeIssue(code)), 'results', code);
+    }
+  });
+
+  it('sends the recipe’s own unknown prerequisite to Requirements, at any step', () => {
+    const code = 'iterativeUnknownPrerequisite';
+    assert.equal(iterativeIssueTarget(recipeIssue(code)), 'requirements');
+    assert.equal(iterativeIssueTarget(recipeIssue(code, { stepIndex: 1 })), 'requirements');
+  });
+
+  it('sends the same code on a library entity, and any other code, to Overview', () => {
+    const library = { code: 'iterativeUnknownPrerequisite', entityKind: 'actionAdjustment' };
+    assert.equal(iterativeIssueTarget(library), 'overview');
+    assert.equal(iterativeIssueTarget(recipeIssue('iterativeNoSuccessRule')), 'overview');
+    assert.equal(iterativeIssueTarget({ code: 'iterativeNoCounters' }), 'overview');
+  });
 });

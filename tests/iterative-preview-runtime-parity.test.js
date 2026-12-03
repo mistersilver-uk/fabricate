@@ -1,0 +1,343 @@
+/**
+ * The recipe editor Preview and the iterative runtime agree on a start refusal, how a step ends
+ * and a default material pick: the Preview calls the runtime's rules instead of restating them.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { buildAttemptLibrary, stateFacts } from '../src/systems/iterative/attemptLibrary.js';
+import { chooseMaterialOptions } from '../src/systems/iterative/attemptMaterials.js';
+import {
+  iterativeStartBlocker,
+  iterativeStartRefusal,
+} from '../src/systems/iterative/iterativeCraftGate.js';
+import { stepOf } from '../src/systems/iterative/preflightAttempt.js';
+import { endingRules, resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { materialJudge } from '../src/ui/presenters/iterative/iterativeMaterialStock.js';
+import {
+  createDryRun,
+  dryRunStartBlocker,
+  dryRunStartRefusal,
+  dryRunTerms,
+  firstOptionPicks,
+  startDryRunStep,
+  takeDryRunAction,
+  treatDryRunRequirement,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
+
+import { atLeast } from './helpers/iterativeAttemptFixtures.js';
+import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+
+const GUILD = Object.freeze({
+  id: 'guild',
+  name: 'Guild crafter',
+  path: 'actor.rank',
+  op: 'gte',
+  value: 1,
+});
+const STEADY = Object.freeze({
+  id: 'steady',
+  name: 'Steady hand',
+  path: 'abilities.str.mod',
+  op: 'gte',
+  value: 4,
+});
+const UNION = Object.freeze([GUILD, STEADY]);
+const IDRIN = Object.freeze({
+  id: 'idrin',
+  name: 'Idrin',
+  getRollData: () => ({ abilities: { str: { mod: 3 } } }),
+});
+
+const forgeSystem = (library = forgeLibrary()) => ({
+  id: 'forge',
+  resolutionMode: 'iterative',
+  features: { multiStepRecipes: true },
+  craftingCheck: { routed: structuredClone(ROUTED_CHECK), consumption: {} },
+  iterative: library,
+});
+
+/** A one-step forge draft, edited by `edit` before it is read. */
+function draftOf(edit = () => {}) {
+  const json = forgeRecipe({ steps: 1 }).toJSON();
+  edit(json);
+  return json;
+}
+
+function dryRunOf(draft, { system = forgeSystem(), actor = IDRIN } = {}) {
+  const terms = dryRunTerms(draft, system);
+  return createDryRun({ terms, actor, seed: 7, Twister: null });
+}
+
+const requiring = (ids) => draftOf((json) => (json.iterative.prerequisiteIds = ids));
+const unready = () => draftOf((json) => (json.iterative.step.success = []));
+
+/** What the runtime refuses for `draft`, with the union the Preview carries as its own. */
+const runtimeRefusal = (system, draft, actor, prerequisites) =>
+  iterativeStartRefusal(system, draft, actor, {
+    prerequisites,
+    references: { characterPrerequisites: prerequisites },
+  });
+
+describe('the start refusal', () => {
+  const system = forgeSystem();
+
+  it('deep-equals the runtime refusal for a readiness blocker', () => {
+    const draft = unready();
+    const dry = dryRunOf(draft);
+    const refusal = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: UNION });
+    assert.equal(refusal.reason, 'iterative-not-ready');
+    assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
+  });
+
+  it('deep-equals the runtime refusal for an unmet prerequisite, until each id is treated', () => {
+    const draft = requiring(['guild', 'steady']);
+    const dry = dryRunOf(draft);
+    const gate = { system, recipe: draft, prerequisites: UNION };
+    const refusal = dryRunStartRefusal(dry, gate);
+    assert.equal(refusal.reason, 'recipe-prerequisite-unmet');
+    assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
+    const partly = treatDryRunRequirement(dry, 'guild', true, UNION);
+    assert.deepEqual(dryRunStartRefusal(partly, gate).detail.prerequisiteIds, ['steady']);
+    const treated = treatDryRunRequirement(partly, 'steady', true, UNION);
+    assert.equal(dryRunStartRefusal(treated, gate), null);
+  });
+
+  it('reads an id only the passed union holds as a blocker without it, none with it', () => {
+    const draft = requiring(['guild']);
+    const unknown = iterativeStartBlocker(system, draft, { characterPrerequisites: [STEADY] });
+    assert.equal(unknown.code, 'iterativeUnknownPrerequisite');
+    assert.equal(iterativeStartBlocker(system, draft, { characterPrerequisites: UNION }), null);
+    const dry = dryRunOf(draft);
+    const refusal = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: UNION });
+    assert.equal(refusal.reason, 'recipe-prerequisite-unmet', 'the union is read, not the system');
+    const lacking = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: [STEADY] });
+    assert.equal(lacking.reason, 'iterative-not-ready');
+  });
+
+  it('refuses at startDryRunStep as the gate does, before the step starts (D1)', () => {
+    const draft = unready();
+    const dry = dryRunOf(draft);
+    const refused = startDryRunStep(dry, { system, recipe: draft, prerequisites: UNION });
+    assert.equal(refused.phase, 'ready');
+    assert.deepEqual(refused.last.refusal, runtimeRefusal(system, draft, IDRIN, UNION));
+    assert.deepEqual(Object.keys(refused.last.refusal.detail), ['code', 'message']);
+  });
+
+  it('judges no prerequisite without a union, but still judges readiness under a system (D4)', () => {
+    const unmet = requiring(['guild']);
+    const dry = dryRunOf(unmet);
+    assert.equal(dryRunStartRefusal(dry, { system, recipe: unmet }), null);
+    assert.equal(dryRunStartRefusal(dry, {}), null, 'no system judges nothing');
+    const draft = unready();
+    const refusal = dryRunStartRefusal(dryRunOf(draft), { system, recipe: draft });
+    assert.equal(refusal.reason, 'iterative-not-ready');
+    const bare = dryRunStartRefusal(dryRunOf(draft), {
+      system,
+      recipe: draft,
+      prerequisites: null,
+    });
+    assert.deepEqual(bare, refusal);
+  });
+
+  it('judges prerequisites on step 1 only, and readiness on every step (D5)', () => {
+    const draft = requiring(['guild']);
+    const later = { ...dryRunOf(draft), stepIndex: 1 };
+    assert.equal(dryRunStartRefusal(later, { system, recipe: draft, prerequisites: UNION }), null);
+    const blocked = unready();
+    const refused = dryRunStartRefusal(
+      { ...dryRunOf(blocked), stepIndex: 1 },
+      { system, recipe: blocked, prerequisites: UNION }
+    );
+    assert.equal(refused.reason, 'iterative-not-ready');
+  });
+
+  it('gives the full readiness issue behind a not-ready refusal, and null behind a prerequisite one', () => {
+    const blocked = unready();
+    const issue = dryRunStartBlocker({ system, recipe: blocked, prerequisites: UNION });
+    assert.deepEqual(
+      issue,
+      iterativeStartBlocker(system, blocked, { characterPrerequisites: UNION })
+    );
+    assert.equal(issue.severity, 'critical');
+    assert.equal(issue.code, 'iterativeNoSuccessRule');
+    assert.equal(
+      dryRunStartBlocker({ system, recipe: requiring(['guild']), prerequisites: UNION }),
+      null
+    );
+  });
+
+  it('throws for a prerequisite union with no system, never passing silently', () => {
+    const dry = dryRunOf(requiring(['guild']));
+    assert.throws(() => dryRunStartRefusal(dry, { prerequisites: UNION }), TypeError);
+    assert.throws(() => dryRunStartBlocker({ prerequisites: UNION }), TypeError);
+  });
+});
+
+describe('the step end', () => {
+  /** Presses `ids` in order, keeping each outcome the resolver gave. */
+  function pressed(draft, ids, system = forgeSystem()) {
+    const outcomes = [];
+    const resolve = (input) => {
+      const outcome = resolveAttempt(input);
+      outcomes.push(outcome);
+      return outcome;
+    };
+    let dry = startDryRunStep(dryRunOf(draft, { system }));
+    for (const id of ids) {
+      if (dry.phase === 'running') dry = takeDryRunAction(dry, id, null, { resolve });
+    }
+    return { dry, outcomes };
+  }
+
+  const stepOfDry = (dry) =>
+    stepOf(buildAttemptLibrary(dry.terms.iterative, dry.terms.recipe, dry.stepIndex));
+  const FUEL_OUT = { source: 'counter', counterId: 'fuel', op: '<=', value: 0 };
+  const EXHAUSTED = ['heave', 'stoke'];
+
+  it('ends in the runtime’s kind with its rules, for a failure', () => {
+    const { dry, outcomes } = pressed(draftOf(), EXHAUSTED);
+    assert.equal(dry.ended.kind, 'failure');
+    assert.equal(dry.ended.kind, outcomes.at(-1).terminal.kind);
+    const expected = endingRules(stepOfDry(dry), stateFacts(dry.state));
+    assert.deepEqual(dry.ended.rules, expected.rules);
+    assert.deepEqual(dry.ended.rules, [FUEL_OUT]);
+  });
+
+  it('ends in the runtime’s kind with every success rule, for a success', () => {
+    const { dry, outcomes } = pressed(draftOf(), ['stoke', 'stoke', 'stoke', 'stoke']);
+    assert.equal(dry.ended.kind, 'success');
+    assert.equal(dry.ended.kind, outcomes.at(-1).terminal.kind);
+    const step = stepOfDry(dry);
+    assert.deepEqual(dry.ended.rules, endingRules(step, stateFacts(dry.state)).rules);
+    assert.deepEqual(dry.ended.rules, step.success);
+  });
+
+  it('takes success when success and failure both hold', () => {
+    const draft = draftOf((json) => {
+      json.iterative.step.failure = [atLeast('heat', 4)];
+    });
+    const { dry, outcomes } = pressed(draft, ['stoke', 'stoke', 'stoke', 'stoke']);
+    assert.equal(outcomes.at(-1).terminal.kind, 'success');
+    assert.equal(dry.ended.kind, 'success');
+  });
+
+  it('names only the first of several failure rules that hold', () => {
+    const draft = draftOf((json) => {
+      json.iterative.step.failure = [atLeast('heat', 1), FUEL_OUT];
+    });
+    const { dry, outcomes } = pressed(draft, EXHAUSTED);
+    assert.equal(outcomes.at(-1).terminal.kind, 'failure');
+    assert.deepEqual(dry.ended.rules, [atLeast('heat', 1)]);
+    assert.deepEqual(dry.ended.rules, endingRules(stepOfDry(dry), stateFacts(dry.state)).rules);
+  });
+
+  it('copies the rules: not the terms’ own, and a mutation leaves the terms intact', () => {
+    const { dry } = pressed(draftOf(), EXHAUSTED);
+    const [rule] = dry.ended.rules;
+    const own = stepOfDry(dry).failure[0];
+    assert.notEqual(rule, own);
+    const before = structuredClone(own);
+    rule.value = 99;
+    assert.deepEqual(stepOfDry(dry).failure[0], before);
+  });
+
+  it('D6 characterization: reads the facts after the session countdown, claiming no parity', () => {
+    const library = forgeLibrary();
+    library.statuses = [{ id: 'molten', label: 'Molten', maxStacks: 1 }];
+    const draft = draftOf((json) => {
+      json.iterative.step.success = [atLeast('heat', 99)];
+      json.iterative.step.failure = [{ source: 'status', op: 'in', statusIds: ['molten'] }];
+    });
+    const started = startDryRunStep(dryRunOf(draft, { system: forgeSystem(library) }));
+    const statuses = [{ statusId: 'molten', remaining: 1, stacks: 1 }];
+    const held = { ...started, state: { ...started.state, statuses } };
+    let outcome = null;
+    const resolve = (input) => (outcome = resolveAttempt(input));
+    const dry = takeDryRunAction(held, 'stoke', null, { resolve });
+    assert.equal(outcome.terminal.kind, 'failure', 'the runtime ends it before the countdown');
+    assert.equal(dry.ended.kind, 'failure');
+    assert.deepEqual(dry.ended.rules, [], 'the countdown has removed the status the rule read');
+  });
+});
+
+describe('the default material pick', () => {
+  const component = (id, componentId, quantity = 1) => ({
+    id,
+    quantity,
+    match: { type: 'component', componentId },
+  });
+  const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
+  const BASIS = {
+    componentIds: new Set(['coal', 'charcoal']),
+    unitIds: new Set(['gp']),
+    currencyEnabled: true,
+  };
+  const STOCKED = { held: () => 1000, affords: () => true };
+  const judge = () => materialJudge(STOCKED, BASIS);
+  const idsOf = (picks) =>
+    picks.map(({ material, option, index }) => [material.id, option.id, index]);
+  const GONE = [component('a', 'iw-gone'), component('b', 'iw-lost')];
+
+  /** The Preview's picks beside the runtime's, for an action every material of which is supplied. */
+  function assertAgree(action) {
+    const chosen = chooseMaterialOptions(action, [], judge());
+    assert.equal(chosen.ok, true, 'the premise: the runtime picks');
+    assert.deepEqual(idsOf(firstOptionPicks(action, BASIS)), idsOf(chosen.picks));
+    return chosen.picks;
+  }
+
+  it('picks the second option when the first is unavailable', () => {
+    const action = { materials: [{ id: 'fuel', options: [component('a', 'iw-gone'), coin] }] };
+    const [only] = assertAgree({
+      materials: [{ id: 'fuel', options: [component('a', 'iw-gone'), component('b', 'coal')] }],
+    });
+    assert.deepEqual([only.option.id, only.index], ['b', 1]);
+    assert.equal(chooseMaterialOptions(action, [], judge()).ok, true);
+  });
+
+  it('agrees for two materials drawing the same component, and with no basis', () => {
+    const action = {
+      materials: [
+        { id: 'fuel', options: [component('a', 'coal', 1)] },
+        { id: 'more', options: [component('b', 'coal', 2), component('c', 'charcoal')] },
+      ],
+    };
+    assertAgree(action);
+    assert.deepEqual(
+      idsOf(firstOptionPicks(action)),
+      idsOf(
+        chooseMaterialOptions(action, [], { available: () => true, cover: judge().cover }).picks
+      )
+    );
+  });
+
+  it('gives an all-unavailable material its first option beside a normal one', () => {
+    const action = {
+      materials: [
+        { id: 'gone', options: GONE },
+        { id: 'fuel', options: [component('a', 'iw-gone'), component('c', 'coal')] },
+      ],
+    };
+    assert.equal(chooseMaterialOptions(action, [], judge()).ok, false, 'the runtime refuses');
+    assert.deepEqual(idsOf(firstOptionPicks(action, BASIS)), [
+      ['gone', 'a', 0],
+      ['fuel', 'c', 1],
+    ]);
+    assert.deepEqual(
+      idsOf(firstOptionPicks({ materials: [action.materials[1]] }, BASIS)),
+      idsOf(chooseMaterialOptions({ materials: [action.materials[1]] }, [], judge()).picks)
+    );
+  });
+
+  it('skips a material with no options and keeps the others', () => {
+    const action = {
+      materials: [
+        { id: 'empty', options: [] },
+        { id: 'fuel', options: [component('c', 'coal')] },
+      ],
+    };
+    assert.deepEqual(idsOf(firstOptionPicks(action, BASIS)), [['fuel', 'c', 0]]);
+    assert.deepEqual(firstOptionPicks({}), []);
+  });
+});

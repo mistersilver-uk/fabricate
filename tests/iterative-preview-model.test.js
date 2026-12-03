@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { iterativeIssueTarget } from '../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
 import {
   createDryRun,
   dryRunRefusal,
@@ -17,7 +18,10 @@ import {
   takeDryRunAction,
   treatDryRunRequirement,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
-import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
+import {
+  iterativePreviewModel,
+  TAB_KEYS,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 import { createPreviewRollDie } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
 
@@ -404,6 +408,25 @@ describe('Start', () => {
       'Step 2 has a blocking issue: A step has no success rule yet, so it needs iterative setup. Fix it on the Overview tab first.'
     );
     assert.equal(step.model(step.dryRun).start.disabled, true);
+  });
+
+  it('sends a recipe-scoped unknown prerequisite to the Requirements tab', () => {
+    const recipe = preview(oneStep((json) => (json.iterative.prerequisiteIds = ['ghost'])));
+    const { disabled, note } = recipe.model(recipe.dryRun).start;
+    assert.equal(disabled, true);
+    assert.match(
+      note,
+      /^This recipe has a blocking issue: .* Fix it on the Requirements tab first\.$/
+    );
+  });
+
+  it('keys every issue target to a tab the blocked note can name', () => {
+    const targets = [
+      iterativeIssueTarget({ code: 'iterativeNoSuccessRule', entityKind: 'recipe' }),
+      iterativeIssueTarget({ code: 'iterativeSuccessLineOnFailureGroup', entityKind: 'recipe' }),
+      iterativeIssueTarget({ code: 'iterativeUnknownPrerequisite', entityKind: 'recipe' }),
+    ];
+    assert.deepEqual(new Set(targets), new Set(Object.keys(TAB_KEYS)));
   });
 
   it('carries a refused start in the GM voice, naming the counter whose start fails', () => {
@@ -1415,7 +1438,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
   it('keeps the rows on step 2, where they block nothing', () => {
     const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
     const treated = treatDryRunRequirement(dryRun, 'steady', true, prerequisites);
-    const ended = pressUntil(startDryRunStep(treated, { prerequisites }), 'stoke');
+    const ended = pressUntil(startDryRunStep(treated, { prerequisites, system: multi }), 'stoke');
     assert.equal(ended.ended?.kind, 'success', 'the premise: step 1 succeeded');
     const second = model({ ...nextDryRunStep(ended), treatedAsMet: [] });
     assert.equal(second.stepIndex, 1);
@@ -1463,7 +1486,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
 
   it('reads a refused start by the character, as the blocked note does', () => {
     const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
-    const refused = model(startDryRunStep(dryRun, { prerequisites }));
+    const refused = model(startDryRunStep(dryRun, { prerequisites, system: multi }));
     assert.equal(refused.start.refusal.text, 'Idrin doesn’t meet this recipe’s requirements.');
   });
 });

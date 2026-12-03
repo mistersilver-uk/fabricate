@@ -231,6 +231,26 @@ describe('the recipe requirement at a new workpiece’s start', () => {
     assert.deepEqual(unresolved.detail, { prerequisiteIds: ['ranked'] });
   });
 
+  it('reads references.characterPrerequisites for the readiness of an id, and the full blocker', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld();
+    const { iterativeStartBlocker } =
+      await import('../src/systems/iterative/iterativeCraftGate.js');
+    const references = { characterPrerequisites: [] };
+    assert.equal(iterativeStartBlocker(system, recipe), null, 'omitted references: unchanged');
+    const blocker = iterativeStartBlocker(system, recipe, references);
+    assert.equal(blocker.code, 'iterativeUnknownPrerequisite');
+    assert.equal(blocker.severity, 'critical');
+    assert.equal(blocker.entityKind, 'recipe');
+    const refused = iterativeStartRefusal(system, recipe, actorOf(2), { references });
+    assert.deepEqual(refused, {
+      success: false,
+      reason: 'iterative-not-ready',
+      detail: { code: blocker.code, message: blocker.message },
+    });
+    const omitted = iterativeStartRefusal(system, recipe, actorOf(2), {});
+    assert.equal(omitted, null, 'without references the system union holds the id');
+  });
+
   it('judges a pf2e actor.-rooted path against the actor’s live roll data', async () => {
     const { system, recipe, iterativeStartRefusal } = await gateWorld(['trained']);
     const { pf2eCharacter, TRAINED } = await import('./helpers/pf2eRollData.js');

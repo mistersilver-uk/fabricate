@@ -21,8 +21,13 @@ const { action, atLeast, cost, deepFreeze, effect, instance, library, logEntry, 
 const { buildAttemptLibrary, iterativeLabels } =
   await import('../src/systems/iterative/attemptLibrary.js');
 const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');
-const { ATTEMPT_PHASES, ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt, resolveAttempt } =
-  await import('../src/systems/iterative/resolveAttempt.js');
+const {
+  ATTEMPT_PHASES,
+  ITERATIVE_ATTEMPT_REFUSALS,
+  endingRules,
+  preflightAttempt,
+  resolveAttempt,
+} = await import('../src/systems/iterative/resolveAttempt.js');
 const { ITERATIVE_LIBRARY_VERSION, iterativeEntryFault } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { ITERATIVE_STEP_STATE_VERSION } =
@@ -1135,5 +1140,41 @@ describe('a landed attempt, the gaps around its summary and its @check reads', (
         assert.deepEqual(entry.check, HIT);
       }
     }
+  });
+});
+
+describe('endingRules', () => {
+  const facts = (heat) => ({
+    counters: new Map([['heat', heat]]),
+    statuses: new Map(),
+    sessionCount: 1,
+    previousActionId: null,
+    circumstanceId: null,
+  });
+  const win = [atLeast('heat', 2)];
+  const loseA = atLeast('heat', 1);
+  const loseB = atLeast('heat', 0);
+
+  it('is a success naming the step’s own success rules once all hold', () => {
+    const ended = endingRules({ success: win, failure: [] }, facts(2));
+    assert.equal(ended.kind, 'success');
+    assert.ok(ended.rules === win, 'the step’s own objects');
+  });
+
+  it('takes the first failure rule that holds, and none after it', () => {
+    const ended = endingRules({ success: win, failure: [loseA, loseB] }, facts(1));
+    assert.equal(ended.kind, 'failure');
+    assert.equal(ended.rules.length, 1);
+    assert.ok(ended.rules[0] === loseA);
+  });
+
+  it('prefers success when success and failure both hold', () => {
+    assert.equal(endingRules({ success: win, failure: [loseA] }, facts(2)).kind, 'success');
+  });
+
+  it('is null when nothing holds, and a step with no success rule never succeeds', () => {
+    assert.equal(endingRules({ success: win, failure: [loseB] }, facts(-1)), null);
+    assert.equal(endingRules({ success: [], failure: [] }, facts(5)), null);
+    assert.equal(endingRules({}, facts(5)), null);
   });
 });

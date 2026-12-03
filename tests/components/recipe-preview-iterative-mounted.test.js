@@ -2327,6 +2327,8 @@ describe('the requirements (issue 3088, D-9)', () => {
         actor: who,
         terms,
         prerequisites: PREREQUISITES,
+        system: multi(),
+        draft: terms.recipe,
       });
     sync(actor);
     return { controller, sync, terms };
@@ -2561,6 +2563,16 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     await click($(START), 'Start');
     assert.equal(hook('phase'), 'running');
     assert.ok(Boolean(rowOf('guild')), 'the rows stay while running');
+  });
+
+  it('refuses the controller’s start on an untreated requirement, and starts once treated', async () => {
+    const { controller } = countedController();
+    await open({ controller });
+    assert.equal(controller.start(), true, 'Start is refused');
+    assert.deepEqual(controller.dryRun.last.refusal.detail.prerequisiteIds, ['guild']);
+    controller.treatAsMet('guild', true);
+    assert.equal(controller.start(), false, 'Start runs once treated');
+    assert.equal(controller.dryRun.phase, 'running');
   });
 
   it('names the prerequisite a card needs on the running face, with no Treat as met for it', async () => {

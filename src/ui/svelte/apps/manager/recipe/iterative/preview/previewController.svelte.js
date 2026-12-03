@@ -42,6 +42,9 @@ class PreviewController {
   #inputs = null;
   // The live Character Prerequisite union the requirements are judged against.
   #prerequisites = null;
+  // The system and staged draft the start gate judges, held beside the union.
+  #system = null;
+  #draft = null;
   #seams;
 
   constructor(seams) {
@@ -62,11 +65,21 @@ class PreviewController {
   /**
    * Builds the dry run on first call, and again when the recipe, the character or the terms
    * change. Answers `'created'`, `'actor'`, `'terms'` or `null` when nothing reset.
-   * `prerequisites`, the live union, is kept for the requirements and never resets the dry run;
-   * without it no requirement is judged.
+   * `prerequisites`, the live union, `system` and `draft` are kept for the start gate and never
+   * reset the dry run; without a union no requirement is judged.
    */
-  sync({ recipeId, actorId, actor = null, terms, prerequisites = null }) {
+  sync({
+    recipeId,
+    actorId,
+    actor = null,
+    terms,
+    prerequisites = null,
+    system = null,
+    draft = null,
+  }) {
     this.#prerequisites = prerequisites;
+    this.#system = system;
+    this.#draft = draft;
     const next = keyOf({ recipeId, actorId, terms });
     const previous = this.#key;
     this.#inputs = { terms, actor };
@@ -87,7 +100,11 @@ class PreviewController {
   /** Starts the ready step; answers whether it was refused. */
   start() {
     if (!this.dryRun || this.pending) return false;
-    this.dryRun = startDryRunStep(this.dryRun, { prerequisites: this.#prerequisites });
+    this.dryRun = startDryRunStep(this.dryRun, {
+      prerequisites: this.#prerequisites,
+      system: this.#system,
+      recipe: this.#draft ?? undefined,
+    });
     this.resetNotice = false;
     return Boolean(this.dryRun.last?.refusal);
   }
