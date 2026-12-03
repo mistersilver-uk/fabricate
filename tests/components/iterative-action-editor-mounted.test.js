@@ -1320,7 +1320,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
         'Choose prerequisites'
       );
       const remove = $('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
-      const described = document.getElementById(remove.getAttribute('aria-describedby'));
+      const described = document.querySelector(`#${remove.getAttribute('aria-describedby')}`);
       assert.equal(described.textContent.trim(), 'Removes gone.');
     });
 

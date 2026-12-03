@@ -14,9 +14,9 @@ import { Recipe } from '../../src/models/Recipe.js';
 import { iterativeStartRefusal } from '../../src/systems/iterative/iterativeCraftGate.js';
 import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createManagerServices } from '../../src/ui/managerServices.js';
+import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
-import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
