@@ -5,7 +5,7 @@
  * writes `null`, and a retype away from component drops the macro while a re-pick keeps it.
  */
 import assert from 'node:assert/strict';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -20,10 +20,13 @@ const SECTION = 'src/ui/svelte/apps/manager/recipe/iterative/IterativeResultsSec
 const QUALITY = 'Macro.quality';
 const CHAT = 'Macro.announce';
 const RETIRED = 'Macro.retired';
+const PACKED = 'Compendium.world.lab.quality';
 const MACROS = new Map([
   [QUALITY, { uuid: QUALITY, name: 'Quality from counters', type: 'script' }],
   [CHAT, { uuid: CHAT, name: 'Announce', type: 'chat' }],
+  [PACKED, { uuid: PACKED, name: 'Packed quality', type: 'script' }],
 ]);
+const lookup = async (uuid) => MACROS.get(uuid) ?? null;
 const COMPONENTS = [
   { id: 'bar', name: 'Iron Bar' },
   { id: 'blade', name: 'Steel Blade' },
@@ -84,6 +87,8 @@ async function mountSection(groups, { propertyMacros = true } = {}) {
 const $ = (selector) => target.querySelector(selector);
 const zone = (id) => $(`[data-iterative-result-macro="${id}"]`);
 const block = (setId) => $(`[data-iterative-result-set="${setId}"] [data-iterative-result-macros]`);
+const statusOf = (id) =>
+  zone(id).closest('.manager-iterative-result-macro-row').querySelector('[role="status"]');
 const subline = (id) => zone(id).querySelector('[data-item-drop-zone-subline]')?.textContent.trim();
 
 async function drop(id, uuid) {
@@ -98,6 +103,32 @@ async function press(element, what) {
   await settle();
 }
 
+/** A `fromUuid` whose every call waits until the test settles it, newest first unless `oldest`. */
+function deferredLookup() {
+  const calls = [];
+  const fromUuid = (uuid) =>
+    new Promise((resolve, reject) => {
+      calls.push({ uuid, resolve, reject });
+    });
+  Object.assign(globalThis, { fromUuid });
+  const take = (uuid, oldest) => {
+    const match = (call) => call.uuid === uuid;
+    const at = oldest ? calls.findIndex(match) : calls.findLastIndex(match);
+    assert.ok(at >= 0, `a pending lookup of ${uuid}`);
+    return calls.splice(at, 1)[0];
+  };
+  return {
+    answer: async (uuid, doc, { oldest = false } = {}) => {
+      take(uuid, oldest).resolve(doc);
+      await settle();
+    },
+    fail: async (uuid) => {
+      take(uuid, false).reject(new Error('offline'));
+      await settle();
+    },
+  };
+}
+
 const set = (results, extra = {}) => ({
   id: 'g1',
   name: 'Bright',
@@ -108,7 +139,10 @@ const set = (results, extra = {}) => ({
 
 before(async () => {
   Section = await managerComponent(SECTION);
-  Object.assign(globalThis, { fromUuid: async (uuid) => MACROS.get(uuid) ?? null });
+});
+
+beforeEach(() => {
+  Object.assign(globalThis, { fromUuid: lookup });
 });
 
 afterEach(() => {
@@ -226,6 +260,7 @@ describe('iterative Result macros', () => {
       ['r1', 'r2']
     );
     assert.ok(!zone('gold'), 'a currency result has no zone');
+    assert.match(zone('r1').textContent, /Drop a script macro for Iron Bar \(1\)/);
     assert.match(zone('r2').textContent, /Drop a script macro for Iron Bar \(2\)/);
     assert.ok(!block('g1').querySelector('[data-iterative-result-macros-empty]'));
     assert.equal(
@@ -279,5 +314,160 @@ describe('iterative Result macros', () => {
     assert.equal(writes.at(-1)[0].results[0].kind, 'currency');
     assert.ok(!('propertyMacroUuid' in writes.at(-1)[0].results[0]), 'a retype drops it');
     assert.ok(!zone('r1'), 'and its zone');
+  });
+
+  it('holds a refusal in the row’s always-drawn live region, and names each unlink by its item', async () => {
+    await mountSection([
+      set([
+        { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY },
+        { id: 'r2', componentId: 'blade', quantity: 1 },
+      ]),
+    ]);
+    assert.equal(statusOf('r2').getAttribute('aria-live'), 'polite');
+    assert.equal(statusOf('r2').textContent.trim(), '', 'the region waits empty');
+    await drop('r2', CHAT);
+    assert.equal(statusOf('r2').textContent.trim(), NOT_SCRIPT, 'the refusal is announced there');
+    assert.equal(
+      zone('r1').querySelector('[data-iterative-result-macro-unlink]').getAttribute('aria-label'),
+      'Unlink macro from Iron Bar'
+    );
+  });
+
+  it('labels a missing component apart from an unnamed result, and hooks no id-less row', async () => {
+    await mountSection([
+      set([
+        { id: 'r1', componentId: 'retired', quantity: 1 },
+        { componentId: null, quantity: 1 },
+        { id: 'r3', componentId: null, quantity: 1 },
+      ]),
+    ]);
+    assert.match(zone('r1').textContent, /Drop a script macro for a missing component/);
+    assert.match(zone('r3').textContent, /Drop a script macro for an unnamed result \(3\)/);
+    const zones = block('g1').querySelectorAll('[data-item-drop-zone="iterative-result-macro"]');
+    assert.equal(zones.length, 3);
+    assert.match(zones[1].textContent, /an unnamed result \(2\)/);
+    assert.ok(!zones[1].hasAttribute('data-iterative-result-macro'), 'no empty identity hook');
+  });
+
+  it('links a dropped macro to its result by id after the set reorders, and drops nothing on a removed one', async () => {
+    const lookups = deferredLookup();
+    const r1 = { id: 'r1', componentId: 'bar', quantity: 1 };
+    const r2 = { id: 'r2', componentId: 'blade', quantity: 1 };
+    const { writes, live } = await mountSection([set([r1, r2])]);
+
+    await drop('r2', QUALITY);
+    live.set('groups', [set([r2, r1])]);
+    await settle();
+    await lookups.answer(QUALITY, MACROS.get(QUALITY));
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0][0].results, [{ ...r2, propertyMacroUuid: QUALITY }, r1]);
+    assert.match(zone('r2').textContent, /Quality from counters/, 'the drop’s name shows at once');
+
+    await drop('r1', QUALITY);
+    live.set('groups', [set([{ ...r2, propertyMacroUuid: QUALITY }])]);
+    await settle();
+    await lookups.answer(QUALITY, MACROS.get(QUALITY));
+    assert.equal(writes.length, 1, 'a removed result receives nothing');
+  });
+
+  it('writes nothing for a drop that resolves after unmount', async () => {
+    const lookups = deferredLookup();
+    const { writes } = await mountSection([
+      set([{ id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: RETIRED }]),
+    ]);
+    await drop('r1', QUALITY);
+    unmount(mounted);
+    mounted = null;
+    await lookups.answer(QUALITY, MACROS.get(QUALITY));
+    await lookups.answer(RETIRED, null);
+    assert.deepEqual(writes, []);
+  });
+
+  it('ignores a name lookup left over from a relink, and reads a rejected lookup as missing', async () => {
+    const lookups = deferredLookup();
+    const { writes } = await mountSection([
+      set([
+        { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: RETIRED },
+        { id: 'r2', componentId: 'blade', quantity: 1, propertyMacroUuid: CHAT },
+      ]),
+    ]);
+    await lookups.fail(CHAT);
+    assert.equal(zone('r2').getAttribute('data-item-drop-state'), 'missing');
+
+    await drop('r1', QUALITY);
+    await lookups.answer(QUALITY, MACROS.get(QUALITY));
+    await drop('r1', RETIRED);
+    await lookups.answer(RETIRED, { uuid: RETIRED, name: 'Restored', type: 'script' });
+    assert.equal(writes.at(-1)[0].results[0].propertyMacroUuid, RETIRED);
+
+    // The lookup the first link started, answered last with the macro gone.
+    await lookups.answer(RETIRED, null, { oldest: true });
+    assert.ok(!zone('r1').hasAttribute('data-item-drop-state'), 'the stale answer is dropped');
+    assert.match(zone('r1').textContent, /Restored/);
+  });
+
+  it('fetches no name again for an edit that keeps the same links', async () => {
+    const asked = [];
+    const fromUuid = (uuid) => {
+      asked.push(uuid);
+      return lookup(uuid);
+    };
+    Object.assign(globalThis, { fromUuid });
+    const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
+    const { live } = await mountSection([set([linked])]);
+    assert.deepEqual(asked, [QUALITY]);
+    live.set('groups', [set([{ ...linked, quantity: 4 }], { name: 'Brighter' })]);
+    await settle();
+    assert.deepEqual(asked, [QUALITY], 'a quantity or name edit refetches nothing');
+  });
+
+  it('refuses a payload with no uuid in the zone, and links a compendium payload', async () => {
+    const { writes } = await mountSection([set([{ id: 'r1', componentId: 'bar', quantity: 1 }])]);
+    dispatchDrop(zone('r1'), { type: 'Macro', uuid: null });
+    await settle();
+    assert.deepEqual(writes, []);
+    assert.equal(statusOf('r1').textContent.trim(), '', 'the zone refuses it before any lookup');
+
+    dispatchDrop(zone('r1'), { type: 'Macro', pack: 'world.lab', id: 'quality' });
+    await settle();
+    assert.equal(writes.at(-1)[0].results[0].propertyMacroUuid, PACKED);
+    assert.match(zone('r1').textContent, /Packed quality/);
+  });
+
+  it('clears a shown refusal when Property macros turns off and on', async () => {
+    const { writes, live } = await mountSection([
+      set([{ id: 'r1', componentId: 'bar', quantity: 1 }]),
+    ]);
+    await drop('r1', CHAT);
+    assert.equal(statusOf('r1').textContent.trim(), NOT_SCRIPT);
+    live.set('on', false);
+    await settle();
+    assert.ok(!block('g1'), 'the block and its refusal go');
+    live.set('on', true);
+    await settle();
+    assert.equal(statusOf('r1').textContent.trim(), '');
+    assert.deepEqual(writes, []);
+  });
+
+  it('drops a choice member’s macro when the member is retyped to currency', async () => {
+    const group = {
+      id: 'pick',
+      alternatives: [
+        { id: 'm1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY },
+        { id: 'm2', componentId: 'blade', quantity: 1 },
+      ],
+    };
+    const { writes } = await mountSection([set([group])]);
+    chooseSelectOption(
+      target,
+      '[data-recipe-result-member] .fabricate-select-trigger[data-recipe-option-kind]',
+      'currency'
+    );
+    await settle();
+    const [first] = writes.at(-1)[0].results[0].alternatives;
+    assert.equal(first.kind, 'currency');
+    assert.ok(!('propertyMacroUuid' in first), 'the retype drops the macro');
+    assert.ok(!zone('m1'), 'and its zone');
+    assert.ok(Boolean(zone('m2')));
   });
 });

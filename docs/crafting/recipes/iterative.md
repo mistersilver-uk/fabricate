@@ -628,7 +628,7 @@ The macro reads them from `context.iterative`.
 
 ```js
 const { counters, terminal } = context.iterative ?? {};
-if (!counters || terminal.kind !== 'success') return null;
+if (!counters || terminal?.kind !== 'success') return null;
 return { 'system.quality': counters.heat >= 9 ? 'fine' : 'common' };
 ```
 

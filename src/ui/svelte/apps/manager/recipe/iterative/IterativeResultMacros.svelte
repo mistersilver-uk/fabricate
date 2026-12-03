@@ -14,11 +14,14 @@
   - `onChange(nextGroup)` — the set with one result's `propertyMacroUuid` linked, or `null` once unlinked.
 
   Invariants:
-  - A drop links only a script macro (`evaluateMacroDrop`); a refusal writes nothing and states why.
+  - A drop links only a script macro (`evaluateMacroDrop`); a refusal writes nothing and states why
+    in the row's live region. A drop resolved after its row is gone, or after unmount, writes nothing.
   - Every write spreads the set, so its id, role and Produced when lines survive — pinned by
     `tests/components/iterative-result-macros-mounted.test.js`.
 -->
 <script>
+  import { onDestroy } from 'svelte';
+
   import ItemDropZone from '../../../../components/ItemDropZone.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
@@ -39,13 +42,18 @@
   } = $props();
 
   const rows = $derived(macroRows(group, componentOptions));
-  const uuids = $derived([...new Set(rows.map((row) => row.uuid).filter(Boolean))]);
+  // A string, so an edit that keeps the same links does not refetch every name.
+  const uuidKey = $derived([...new Set(rows.map((row) => row.uuid).filter(Boolean))].join('\n'));
 
   let resolved = $state({});
   let faults = $state({});
+  let destroyed = false;
+  onDestroy(() => {
+    destroyed = true;
+  });
 
   $effect(() => {
-    const cancels = uuids.map((uuid) =>
+    const cancels = (uuidKey ? uuidKey.split('\n') : []).map((uuid) =>
       resolveMacroName(uuid, (answer) => {
         resolved[uuid] = answer;
       })
@@ -56,7 +64,15 @@
   function itemOf(row) {
     const name =
       row.name ||
-      text('FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.Unnamed', 'an unnamed result');
+      (row.missingComponent
+        ? text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.MissingComponent',
+            'a missing component'
+          )
+        : text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.Unnamed',
+            'an unnamed result'
+          ));
     return row.repeat
       ? fill(
           text('FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.Repeat', '{item} ({row})'),
@@ -102,14 +118,25 @@
         );
   }
 
+  // The row as the set reads now: the same key, else the same id at its new place.
+  function current(row) {
+    if (destroyed) return undefined;
+    return (
+      rows.find((now) => now.key === row.key) ?? rows.find((now) => row.id && now.id === row.id)
+    );
+  }
+
   async function drop(row, data) {
     faults[row.key] = '';
     const result = await evaluateMacroDrop(resolveDropUuid(data));
+    const now = current(row);
+    if (!now) return;
     if (!result.accepted) {
-      faults[row.key] = refusal(result.reason);
+      faults[now.key] = refusal(result.reason);
       return;
     }
-    onChange(withMacro(group, row.path, result.uuid));
+    resolved[result.uuid] = { name: result.name, missing: false };
+    onChange(withMacro(group, now.path, result.uuid));
   }
 </script>
 
@@ -143,7 +170,7 @@
         kind="iterative-result-macro"
         documentType="Macro"
         state={missing(row) ? 'missing' : undefined}
-        hookAttrs={{ root: { 'data-iterative-result-macro': row.id } }}
+        hookAttrs={{ root: row.id ? { 'data-iterative-result-macro': row.id } : {} }}
         title={fill(
           text(
             'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.DropTitle',
@@ -163,25 +190,44 @@
               'Drop a script Macro from this world or an installed compendium.'
             )}
         subline={subline(row)}
-        unlinkLabel={text('FABRICATE.Admin.Manager.Essence.Macro.Unlink', 'Unlink macro')}
+        unlinkLabel={fill(
+          text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.Unlink',
+            'Unlink macro from {item}'
+          ),
+          { item: itemOf(row) }
+        )}
         unlinkDataAttr="data-iterative-result-macro-unlink"
         onDrop={(data) => drop(row, data)}
         onUnlink={row.uuid ? () => onChange(withMacro(group, row.path, null)) : null}
       />
-      {#if faults[row.key]}
-        <FaultLine faults={[{ message: faults[row.key] }]} {text} />
-      {/if}
+      <div role="status" aria-live="polite">
+        {#if faults[row.key]}
+          <div class="manager-iterative-result-macro-fault">
+            <FaultLine faults={[{ message: faults[row.key] }]} {text} />
+          </div>
+        {/if}
+      </div>
     </div>
   {/each}
 </div>
 
 <style>
   .manager-iterative-result-macros,
-  .manager-iterative-result-macros-head,
-  .manager-iterative-result-macro-row {
+  .manager-iterative-result-macros-head {
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  /* No gap: the always-drawn live region stays flush until it holds a refusal. */
+  .manager-iterative-result-macro-row {
+    display: grid;
+    min-width: 0;
+  }
+
+  .manager-iterative-result-macro-fault {
+    padding-top: var(--fab-space-2);
   }
 
   .manager-iterative-result-macros-head p {

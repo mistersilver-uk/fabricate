@@ -3927,6 +3927,8 @@
               "DropTitle": "Drop a script macro for {item}",
               "Repeat": "{item} ({row})",
               "Unnamed": "an unnamed result",
+              "MissingComponent": "a missing component",
+              "Unlink": "Unlink macro from {item}",
               "Linked": "Runs on {item}, with this step’s final counter values.",
               "Missing": "This macro no longer resolves, so {item} is made unchanged."
             },
