@@ -811,6 +811,7 @@ describe('the end', () => {
       ],
       next: { label: 'Start step 2' },
       finish: '',
+      macros: [],
     });
   });
 
