@@ -1,17 +1,18 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of Field, RollDataExpressionInput and FaultLine with the iterative expression profiles, shared by the Costs and Effects cards rather than offered as a vocabulary member -->
 <!--
-  One amount of a Crafting Action, or the Circumstances card's roll: a `RollDataExpressionInput` in a
-  `Field`, with the roots its C3 profile admits always listed as tokens, a reading, and the marks
-  under it.
+  One amount of a Crafting Action, a Modifier or a starting-counter rule, or the Circumstances card's
+  roll: a `RollDataExpressionInput` in a `Field`, with the roots its C3 profile admits always listed
+  as tokens, a reading, and the marks under it.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | string | `''` | the expression as typed |
-  | `profile` | `'cost'` \| `'effect'` \| `'duration'` \| `'circumstanceRoll'` | `'cost'` | the C3 field profile; `@check.value` is offered to `effect` and `duration` |
-  | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` |
+  | `profile` | a key of `ITERATIVE_EXPRESSION_PROFILES` | `'cost'` | the C3 field profile, whose roots decide which tokens are offered |
+  | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` where the profile reads it, so never to `start` |
   | `circumstances` | `{ id, label }[]` | `[]` | each is offered as `@circumstance.<id>` where the profile reads it; a caller passes them only while circumstances are on |
+  | `recipeValues` | `{ id, label }[]` | `[]` | each is offered as `@recipe.<id>` where the profile reads it |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
   | `reading` | `(expression) => string` \| `null` | `null` | the caller's own reading of the whole expression, in place of the constant's; `''` draws none |
   | `ariaLabel` / `kind` | strings | `''` / `'cost'` | the input's name, and the value of its `data-iterative-amount` hook |
@@ -39,6 +40,7 @@
     profile = 'cost',
     counters = [],
     circumstances = [],
+    recipeValues = [],
     faults = [],
     reading = null,
     ariaLabel = '',
@@ -54,13 +56,14 @@
   };
   const noRoots = { counters: new Map(), min: new Map(), max: new Map(), target: new Map() };
 
+  const roots = $derived(ITERATIVE_EXPRESSION_PROFILES[profile]?.roots ?? []);
+  const offered = (root, entries) => (roots.includes(root) ? entries : []);
   const tokens = $derived([
-    ...(profile === 'effect' || profile === 'duration' ? ['@check.value'] : []),
-    '@sessionCount',
-    ...counters.map((counter) => `@counter.${counter.id}`),
-    ...(ITERATIVE_EXPRESSION_PROFILES[profile]?.roots.includes('circumstance')
-      ? circumstances.map((entry) => `@circumstance.${entry.id}`)
-      : []),
+    ...offered('check', ['@check.value']),
+    ...offered('sessionCount', ['@sessionCount']),
+    ...offered('counter', counters).map((counter) => `@counter.${counter.id}`),
+    ...offered('circumstance', circumstances).map((entry) => `@circumstance.${entry.id}`),
+    ...offered('recipe', recipeValues).map((entry) => `@recipe.${entry.id}`),
   ]);
   const blocking = $derived(faults.some((fault) => !isWarningFault(fault)));
   const unparsed = $derived(faults.some((fault) => fault.code === 'iterativeInvalidExpression'));
