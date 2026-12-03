@@ -129,6 +129,29 @@ function deferredLookup() {
   };
 }
 
+/** A `Hooks` fake that counts live listeners, so an unmount can be seen to remove its own. */
+function installHooks() {
+  const listeners = new Map();
+  let next = 1;
+  const previous = globalThis.Hooks;
+  Object.assign(globalThis, {
+    Hooks: {
+      on: (event, fn) => {
+        listeners.set(next, { event, fn });
+        return next++;
+      },
+      off: (_event, id) => listeners.delete(id),
+      callAll: (event, ...args) => {
+        for (const row of listeners.values()) if (row.event === event) row.fn(...args);
+      },
+    },
+  });
+  return {
+    live: () => listeners.size,
+    restore: () => Object.assign(globalThis, { Hooks: previous }),
+  };
+}
+
 const set = (results, extra = {}) => ({
   id: 'g1',
   name: 'Bright',
@@ -419,6 +442,48 @@ describe('iterative Result macros', () => {
     live.set('groups', [set([{ ...linked, quantity: 4 }], { name: 'Brighter' })]);
     await settle();
     assert.deepEqual(asked, [QUALITY], 'a quantity or name edit refetches nothing');
+  });
+
+  it('shows a linked macro’s renamed name while it stays linked by uuid', async () => {
+    const hooks = installHooks();
+    try {
+      const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
+      const { writes } = await mountSection([set([linked])]);
+      assert.match(zone('r1').textContent, /Quality from counters/);
+      MACROS.set(QUALITY, { ...MACROS.get(QUALITY), name: 'Quality v2' });
+      globalThis.Hooks.callAll('updateMacro', MACROS.get(QUALITY), { name: 'Quality v2' });
+      await settle();
+      assert.match(zone('r1').textContent, /Quality v2/);
+      assert.deepEqual(writes, [], 'a rename writes nothing');
+
+      MACROS.delete(QUALITY);
+      globalThis.Hooks.callAll('deleteMacro', { uuid: QUALITY });
+      await settle();
+      assert.equal(zone('r1').getAttribute('data-item-drop-state'), 'missing');
+      globalThis.Hooks.callAll('updateMacro', { uuid: QUALITY, name: 'Late' }, { name: 'Late' });
+      await settle();
+      assert.equal(zone('r1').getAttribute('data-item-drop-state'), 'missing', 'still missing');
+    } finally {
+      MACROS.set(QUALITY, { uuid: QUALITY, name: 'Quality from counters', type: 'script' });
+      hooks.restore();
+    }
+  });
+
+  it('removes its macro subscriptions on unmount, so a later rename writes nothing', async () => {
+    const hooks = installHooks();
+    try {
+      const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
+      const { writes } = await mountSection([set([linked])]);
+      assert.ok(hooks.live() > 0, 'subscribed while mounted');
+      unmount(mounted);
+      mounted = null;
+      assert.equal(hooks.live(), 0, 'every subscription removed');
+      globalThis.Hooks.callAll('updateMacro', MACROS.get(QUALITY), { name: 'Gone' });
+      await settle();
+      assert.deepEqual(writes, []);
+    } finally {
+      hooks.restore();
+    }
   });
 
   it('refuses a payload with no uuid in the zone, and links a compendium payload', async () => {

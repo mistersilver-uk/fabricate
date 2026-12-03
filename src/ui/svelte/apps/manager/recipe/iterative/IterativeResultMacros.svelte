@@ -28,7 +28,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../../../model/macroReference.js';
   import { resolveDropUuid } from '../../../../util/dropUtils.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
@@ -54,7 +54,7 @@
 
   $effect(() => {
     const cancels = (uuidKey ? uuidKey.split('\n') : []).map((uuid) =>
-      resolveMacroName(uuid, (answer) => {
+      watchMacroName(uuid, (answer) => {
         resolved[uuid] = answer;
       })
     );

@@ -34,6 +34,32 @@ export function resolveMacroName(uuid, onResolved) {
   };
 }
 
+/**
+ * `resolveMacroName`, kept current: the name is read again when Foundry updates or deletes the
+ * linked Macro, so a rename shows without relinking (issue 3020). The link stays the uuid.
+ * Returns one cleanup that cancels a pending read and drops the hook subscriptions.
+ */
+export function watchMacroName(uuid, onResolved) {
+  const linked = String(uuid || '').trim();
+  let cancelRead = resolveMacroName(linked, onResolved);
+  const hooks = globalThis.Hooks;
+  if (!linked || !hooks?.on) return () => cancelRead();
+
+  const reread = (doc, changes) => {
+    if (doc?.uuid !== linked) return;
+    if (changes && typeof changes === 'object' && !('name' in changes)) return;
+    cancelRead();
+    cancelRead = resolveMacroName(linked, onResolved);
+  };
+  const updateId = hooks.on('updateMacro', (doc, changes) => reread(doc, changes));
+  const deleteId = hooks.on('deleteMacro', (doc) => reread(doc, null));
+  return () => {
+    cancelRead();
+    hooks.off?.('updateMacro', updateId);
+    hooks.off?.('deleteMacro', deleteId);
+  };
+}
+
 /** Whether a dropped macro uuid may be LINKED as an executable macro. */
 export async function evaluateMacroDrop(uuid) {
   const linked = String(uuid || '').trim();

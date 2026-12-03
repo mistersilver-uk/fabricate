@@ -507,6 +507,7 @@ In an iterative system, Results lists each scope's result sets in a reorderable 
 Each set states its Produced when lines, each a Success or Failure end with rules that all hold.
 A set with no line says it is never produced, and a scope with no set says it produces nothing.
 While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro and names a macro that no longer resolves.
+A zone shows the linked macro's current name, so renaming the Macro updates it while the link stays by uuid.
 A non-script or missing drop is refused with its reason, announced in that row's live region.
 An item name two rows share, two unnamed rows, or two rows whose component is missing carry each row's position among the set's component results.
 A set with no component result says so.
@@ -570,7 +571,7 @@ Produced lists, by step, what each ended step's selected result set produces.
 A choice between rewards, a rolled amount, a currency amount and a taught recipe read as authored, and the dry run resolves none of them.
 While Property macros is on, an ended step whose selected result set links a script macro on a component result or a choice-group member draws one standing note under the produced items for each distinct macro, naming the macro, the items that run it and the final value of every counter, hidden ones included, and saying that what it changes depends on the macro.
 A choice wrapper and a currency or knowledge reward carry no macro, so they add no note.
-A note waits until its macro's name resolves, so it never shows a raw uuid, and a macro that no longer resolves draws a warning note saying it won't run on those items and to relink it under Result macros.
+A note waits until its macro's name resolves, so it never shows a raw uuid, shows the macro's current name after a rename, and a macro that no longer resolves draws a warning note saying it won't run on those items and to relink it under Result macros.
 The note is absent while Property macros is off or when no item links a macro, and the dry run never runs a macro.
 
 ## Component Studio

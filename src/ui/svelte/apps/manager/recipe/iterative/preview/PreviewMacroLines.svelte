@@ -10,7 +10,7 @@
   | `lines` | `previewMacroLines` output | `[]` | One entry per distinct macro: `uuid`, `items`, `counters`, `ran(name)` and `missing`. The component reads `uuid`, `ran` and `missing`. |
 -->
 <script>
-  import { resolveMacroName } from '../../../../../../model/macroReference.js';
+  import { watchMacroName } from '../../../../../../model/macroReference.js';
   import Callout from '../../../../../components/Callout.svelte';
 
   let { lines = [] } = $props();
@@ -23,7 +23,7 @@
 
   $effect(() => {
     const cancels = (uuidKey ? uuidKey.split('\n') : []).map((uuid) =>
-      resolveMacroName(uuid, (answer) => {
+      watchMacroName(uuid, (answer) => {
         resolved[uuid] = answer;
       })
     );
