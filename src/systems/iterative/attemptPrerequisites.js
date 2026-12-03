@@ -25,3 +25,7 @@ export function unmetPrerequisiteIds({ holder, definitions, rollData }) {
     .map((definition) => String(definition.id));
   return [...failing, ...unresolvedIds];
 }
+
+/** The ids `recipe.iterative.prerequisiteIds` names that `rollData` fails or `definitions` lack. */
+export const unmetRecipePrerequisites = ({ recipe, definitions, rollData }) =>
+  unmetPrerequisiteIds({ holder: recipe?.iterative, definitions, rollData });

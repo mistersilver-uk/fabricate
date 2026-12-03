@@ -2037,7 +2037,8 @@
           "GmRequired": "Only a GM can do that.",
           "RestNotDue": "The rest hasn’t finished yet.",
           "RestNotPending": "Nothing is resting on this workpiece.",
-          "IterativeNotReady": "This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent."
+          "IterativeNotReady": "This recipe’s iterative setup isn’t finished, so the workpiece can’t be started. Ask your GM to review it. Nothing was spent.",
+          "IterativeRecipePrerequisiteUnmet": "You don’t meet this recipe’s requirements, so the workpiece can’t be started. Nothing was spent."
         },
         "Tips": {
           "Title": "Tips",
