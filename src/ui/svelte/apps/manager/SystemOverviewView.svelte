@@ -255,10 +255,14 @@
   // the OWNING environment, so they need an `environmentId` to resolve; recipe
   // and salvage issues resolve via their own `entityId`. The `system` kind is
   // the overview itself, so it has no per-row deep link.
-  // Sessions-screen groups link only the entities that screen lists; Modifier and Recipe Value
-  // issues in the same group have their own owners.
+  // Sessions-screen groups link only the entities that screen edits row by row.
   const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statuses']);
-  const SESSIONS_LINK_ENTITIES = new Set(['status', 'everySession']);
+  const SESSIONS_LINK_ENTITIES = new Set([
+    'status',
+    'everySession',
+    'actionAdjustment',
+    'recipeValue',
+  ]);
   const ENVIRONMENT_KINDS = new Set(['environment', 'task', 'event']);
 
   function canDeepLink(issue) {

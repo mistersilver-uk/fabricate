@@ -377,7 +377,39 @@ describe('SystemOverviewView (mounted)', () => {
     assert.match(statuses.textContent, /Statuses and modifiers/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidRecipeValue"]'));
-    assert.ok(statuses.querySelector('[data-overview-link]') === null, 'it has no link');
+    const links = [...statuses.querySelectorAll('[data-overview-link]')];
+    assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both (#3088)');
+    for (const link of links) {
+      assert.equal(link.getAttribute('data-overview-link'), 'statuses');
+      assert.match(link.textContent, /Open sessions/);
+    }
+    harness.remount();
+  });
+
+  it("reaches the lab's Modifiers Validation case selector from its library's readiness report (#3088)", async () => {
+    const lab = CASES.find((entry) => entry.id === 'manager-iterative-validation-modifiers');
+    const issues = evaluateIterativeReadiness(
+      {
+        id: 'lab-ironworks',
+        name: 'Ironworks',
+        resolutionMode: 'iterative',
+        iterative: LAB_ITERATIVE_STATES.modifierInvalid({
+          version: ITERATIVE_LIBRARY_VERSION,
+          counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+          actions: [],
+          actionAdjustments: []
+        })
+      },
+      []
+    ).map((issue) => ({ ...issue, nav: { view: 'system-overview' } }));
+    const target = await harness.mount({
+      report: { issues, counts: { critical: issues.length, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+    });
+    assert.ok(target.querySelector(lab.expectSelector), `the case selector ${lab.expectSelector} matches a rendered row`);
+    assert.match(
+      target.querySelector('[data-system-overview-group="statuses"]').textContent,
+      /Statuses and modifiers/
+    );
     harness.remount();
   });
 
@@ -544,6 +576,8 @@ describe('the Validation deep links to Sessions (#3089)', () => {
     });
     selectIssue({ kind: 'system', entityKind: 'status', entityId: 'roaring' });
     selectIssue({ kind: 'system', entityKind: 'everySession', entityId: 'cool' });
-    assert.deepEqual(opened, ['roaring', 'cool']);
+    selectIssue({ kind: 'system', entityKind: 'actionAdjustment', entityId: 'halve' });
+    selectIssue({ kind: 'system', entityKind: 'recipeValue', entityId: 'quality' });
+    assert.deepEqual(opened, ['roaring', 'cool', 'halve', 'quality']);
   });
 });
