@@ -22,6 +22,7 @@ const COUNTERS = { heat: 'Heat', fuel: 'Fuel' };
 const CARD = {
   requirements: 'Heat 4 or more',
   prerequisites: 'Steady hand',
+  actorName: 'Akra',
   costEntries: { burn: 'fuel', hidden: 'qzxHidden' },
   effectIds: ['warm'],
 };
@@ -63,7 +64,7 @@ describe('the interpolated lines', () => {
     [
       'prerequisite-unmet',
       { actionId: 'temper', prerequisiteIds: ['steady'] },
-      `Needs Steady hand. ${UNSPENT}`,
+      `Akra doesn’t meet Steady hand. ${UNSPENT}`,
     ],
     [
       'roll-unavailable',
@@ -140,6 +141,15 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
       { card: { requirements: '' } }
     );
     assert.equal(result, mapped('action-unavailable'));
+  });
+
+  test('a prerequisite refusal with no actor named reads "Needs" (#3088)', () => {
+    const detail = { actionId: 'temper', prerequisiteIds: ['steady'] };
+    const result = copy(
+      { success: false, reason: 'prerequisite-unmet', detail },
+      { card: { prerequisites: 'Steady hand', actorName: '' } }
+    );
+    assert.equal(result, `Needs Steady hand. ${UNSPENT}`);
   });
 
   test('a prerequisite the card cannot name reads the mapped sentence (#3088)', () => {

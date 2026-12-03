@@ -183,7 +183,7 @@ When the reloaded revision is still below the reply's, the cards stay disabled u
 A press that ends a step keeps its verdict for the rest of the window, worded from the counters the viewer may see.
 
 A refused press reads the reply's own message, else a sentence naming the counter, cost or requirement it concerns when the viewer may see it, else the mapped sentence for its reason; each states that nothing was spent and the session was not counted, unless additional dice were bought.
-A `prerequisite-unmet` refusal names the Character Prerequisites the pressed card names ("Needs {names}."), else reads its mapped sentence; it never names a raw prerequisite id.
+A `prerequisite-unmet` refusal names the character and the Character Prerequisites the pressed card names ("{actor} doesn’t meet {names}.", or "Needs {names}." with no actor named), else reads its mapped sentence; it never names a raw prerequisite id.
 A `recipe-prerequisite-unmet` start refusal reads its mapped sentence, which counts no session.
 A check that cannot roll states that nothing happened and who to ask; an effect whose dice cannot roll states which.
 
@@ -197,7 +197,7 @@ An active iterative run's detail MUST show, in order: its header, which adds the
 The live step's card shows the counters the viewer may see, each against its scale with its route thresholds marked and one caption; the step's results in authored order, with the one the rules select now marked "Now" and none once the step ends; and one card per allowed Crafting Action.
 The workpiece caption states what the step started with, how many counters are hidden, and whether the values are saved or saving.
 A counter the step start's consumption moved reads "{counter} {value} ({parts})" in "Started with", each part "{component} {±delta}" named from the components the step consumed, and is its own node; a contribution to a counter hidden from the viewer is never shown.
-The step-started notice reads the same parts.
+The step-started notice keeps its detail and states "Step {index} starts with {counters}." with the same parts as its evidence, and the recipe Preview's "Started with" line draws the same sentence, joiner, signs and unknown-component name.
 A past or future step's card is frozen: what it consumed and produced, or will consume and produce, the tools it used or needs, its time, check and rules, and how it ended or what it starts with.
 A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser, names no material, and a card whose materials it cannot cover reads "{actor} doesn’t carry what this action uses up"; its progress still reads the goal's counter and threshold, which its counter card already shows.
 

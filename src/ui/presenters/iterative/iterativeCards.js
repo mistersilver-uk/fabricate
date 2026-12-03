@@ -343,7 +343,7 @@ function cardOf(action, context) {
     costs: chips,
     hazards: hazards.map(({ rule, ...chip }) => chip),
     materials: materials.named,
-    actorName: context.materials?.actor ?? '',
+    actorName: context.materials?.actor ?? context.actorName ?? '',
     noCost:
       !setupFault &&
       chips.length === 0 &&
@@ -360,7 +360,7 @@ function cardOf(action, context) {
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
  * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether
- * the run is `redacted`.
+ * the run is `redacted`; `actorName`, else the materials' `actor`, names the character.
  */
 export function cardViews(context) {
   if (!context.state) return [];

@@ -1627,7 +1627,7 @@ describe('The Workpiece prerequisites, contributions and Modifiers (issue 3088, 
     const root = await mount(run, journalFor(run, { notice }));
     const shown = query(root, '[data-iterative-notice="refusal"]');
     assert.equal(shown.getAttribute('data-iterative-reason'), 'prerequisite-unmet');
-    assert.match(shown.textContent, /You don’t meet this action’s prerequisites\./);
+    assert.match(shown.textContent, /You don’t meet this action’s requirements\./);
     assert.doesNotMatch(shown.textContent, /lab-guild-crafter/, 'never the raw id');
   });
 

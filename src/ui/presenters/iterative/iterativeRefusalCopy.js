@@ -15,6 +15,7 @@ const K = Object.freeze({
   costUnaffordable: 'FABRICATE.App.Journal.Iterative.Refusal.CostUnaffordable',
   actionUnavailable: 'FABRICATE.App.Journal.Iterative.Refusal.ActionUnavailable',
   prerequisiteUnmet: 'FABRICATE.App.Journal.Iterative.Refusal.PrerequisiteUnmet',
+  prerequisiteUnmetNoActor: 'FABRICATE.App.Journal.Iterative.Refusal.PrerequisiteUnmetNoActor',
   effectDice: 'FABRICATE.App.Journal.Iterative.Refusal.EffectDice',
   materialShort: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialShort',
   choiceInvalid: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialChoiceInvalid',
@@ -43,6 +44,16 @@ function materialShortLine({ detail, card, localize }) {
   });
 }
 
+/** "{actor} doesn’t meet {names}.", or "Needs {names}." when the card names no actor. */
+function prerequisiteLine({ card, localize }) {
+  const names = clean(card?.prerequisites);
+  if (!names) return null;
+  const actor = clean(card.actorName);
+  return actor
+    ? localize(K.prerequisiteUnmet, { actor, names })
+    : localize(K.prerequisiteUnmetNoActor, { names });
+}
+
 /** The line each interpolated reason reads, or `null` when its facts are hidden or missing. */
 const LINES = Object.freeze({
   'unknown-counter': ({ detail, counters, localize }) => {
@@ -61,8 +72,7 @@ const LINES = Object.freeze({
   },
   'action-unavailable': ({ card, localize }) =>
     clean(card?.requirements) && localize(K.actionUnavailable, { requirements: card.requirements }),
-  'prerequisite-unmet': ({ card, localize }) =>
-    clean(card?.prerequisites) && localize(K.prerequisiteUnmet, { names: card.prerequisites }),
+  'prerequisite-unmet': prerequisiteLine,
   'session-supply-empty': ({ localize }) => localize(K.supplyEmpty),
   'session-supply-unavailable': ({ localize }) => localize(K.supplyUnavailable),
   'roll-unavailable': ({ detail, localize }) =>

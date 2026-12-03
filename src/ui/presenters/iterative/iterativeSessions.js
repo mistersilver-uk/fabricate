@@ -187,7 +187,7 @@ function namedCircumstance(id, labels) {
  * The Action Adjustments an entry applied, one row per kind and counter this viewer may see, each
  * naming its Modifiers in application order: `{ kind: 'cost' | 'effect', counterId, modifier }`.
  */
-export function appliedAdjustments(entry, { labels, localize }) {
+function appliedAdjustments(entry, { labels, localize }) {
   const named = new Map();
   for (const row of arrayOrEmpty(entry?.adjustments)) {
     const counterId = labels.entryCounter?.(row?.kind, entry.actionId, row?.entryId);
@@ -264,7 +264,6 @@ function sessionRow(entry, context) {
           )
         : localize(K.noPaid),
     changed,
-    adjustments,
     changedText: changedWords(changed, after, localize),
     everySessionChips: after,
     statusSentences: statusChangeSentences(entry.statusChanges, labels, localize),

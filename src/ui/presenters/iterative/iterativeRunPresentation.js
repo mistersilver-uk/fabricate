@@ -192,7 +192,12 @@ function stageOf(index, ctx) {
       !redacted && live
         ? producedYields(authoredStepGroups(recipeLike, index), ctx.mapResult)
         : { groups: 0, items: [] },
-    startsWith: state ? namedCounters(startedWithRows(state, { labels, localize }), localize) : '',
+    startsWith: state
+      ? namedCounters(
+          startedWithRows(state, { labels, names: ctx.namesOf(index), localize }),
+          localize
+        )
+      : '',
     endedWith: state?.terminal ? namedCounters(namedRows(state, labels), localize) : '',
     carriedWith: namedCounters(carried, localize),
     carriedIds: carried.map((row) => row.counterId),
@@ -411,6 +416,7 @@ function livePresentation(ctx) {
     state,
     library,
     rollData: actorRollData(ctx.actor),
+    actorName: ctx.actor?.name ?? '',
     labels,
     localize,
     takeAction,
