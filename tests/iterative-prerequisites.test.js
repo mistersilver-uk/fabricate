@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
-import { preflightAttempt } from '../src/systems/iterative/preflightAttempt.js';
+import {
+  ITERATIVE_STEP_STATE_VERSION,
+  preflightAttempt,
+} from '../src/systems/iterative/preflightAttempt.js';
 import { cardViews } from '../src/ui/presenters/iterative/iterativeCards.js';
 import { cloneRollData } from '../src/ui/svelte/apps/manager/checks/checkPreview.js';
 import {
@@ -153,6 +156,25 @@ describe('the cards', () => {
     });
     const stoke = cards.find((card) => card.actionId === 'stoke');
     assert.equal(stoke.card.enabled, true, stoke.note);
+  });
+
+  it('gives a version-unsupported setup card its setupDetail, with the note setup', () => {
+    const { state, terms } = started(pf2eCharacter(2));
+    const stale = { ...state, version: ITERATIVE_STEP_STATE_VERSION + 1 };
+    const cards = cardViews(
+      {
+        state: stale,
+        library: buildAttemptLibrary(terms.iterative, terms.recipe),
+        labels: LABELS,
+        localize,
+        takeAction: true,
+      },
+      { setupDetail: true }
+    );
+    const stoke = cards.find((card) => card.actionId === 'stoke');
+    assert.equal(stoke.note, 'setup');
+    assert.equal(stoke.reason, 'version-unsupported');
+    assert.ok('setupDetail' in stoke, 'the Preview reads the setup detail of a setup card');
   });
 
   it('warns nothing while rendering a card whose prerequisite path does not resolve', () => {

@@ -1338,6 +1338,25 @@ describe('a press the Session Supply has emptied', () => {
     });
     assert.deepEqual(only.journal.iterative.focusTarget(only.run(), 'stoke'), { kind: 'detail' });
   });
+
+  test('after a paid press, a reload onto the emptied listing never aims focus back at the pressed card', async () => {
+    const world = await pressed(
+      workpieceSupply('supplyUncapped', { available: 1, accruedThrough: NOW })
+    );
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 1, 'the paid press was sent');
+    world.set(suppliedRun(workpieceSupply('supplyUncapped', EMPTY)));
+    await world.journal.load(true);
+    flushSync();
+    const target = world.journal.iterative.focusTarget(world.run(), 'stoke');
+    assert.notDeepEqual(target, { kind: 'card', actionId: 'stoke' });
+    assert.ok(
+      target.kind === 'begin' ||
+        target.kind === 'detail' ||
+        (target.kind === 'card' && target.actionId !== 'stoke'),
+      `focus went to ${JSON.stringify(target)}`
+    );
+  });
 });
 
 describe('the focus after a reply', () => {

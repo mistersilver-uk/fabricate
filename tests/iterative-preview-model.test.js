@@ -493,6 +493,7 @@ const EXPECTED_REFUSAL_NOTES = {
     'muted',
   ],
   bodge: ['The Fuel cost doesn’t work out. Fix it in the recipe or the system.', 'muted'],
+  garble: ['This action’s setup can’t be read. Fix it in the recipe or the system.', 'muted'],
   gated: ['Its requirements aren’t met yet', 'muted'],
   temper: ['Needs Heat ≥ 2', 'muted'],
   heave: ['Needs 5 Fuel; the piece has 4', 'danger'],
@@ -674,7 +675,8 @@ ${hit}`,
     lib.actions.push(
       costed('ghost', [{ id: 'c1', counterId: 'nowhere', amount: '1', needsEnough: true }]),
       costed('bodge', [{ id: 'botch', counterId: 'fuel', amount: '1 / 0', needsEnough: true }]),
-      action('gated', { prerequisiteIds: ['steady'] })
+      action('gated', { prerequisiteIds: ['steady'] }),
+      action('garble', { check: 'sometimes' })
     );
     const { dryRun, model } = preview(oneStep(), {
       sys: system(lib),
@@ -686,7 +688,7 @@ ${hit}`,
     assert.deepEqual(
       {
         ...Object.fromEntries(
-          ['ghost', 'bodge', 'gated', 'temper'].map((id) => [id, read(start, id)])
+          ['ghost', 'bodge', 'garble', 'gated', 'temper'].map((id) => [id, read(start, id)])
         ),
         heave: read(short, 'heave'),
       },
