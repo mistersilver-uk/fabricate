@@ -246,6 +246,68 @@ function iterativeRecipeCase({
   });
 }
 
+/** One result's macro drop zone in an iterative result set (issue 3020). */
+const MACRO_ZONE = (id) =>
+  `[data-iterative-result-macro="${id}"][data-item-drop-zone="iterative-result-macro"]`;
+const MACRO_UNLINK = (id) => `${MACRO_ZONE(id)} [data-iterative-result-macro-unlink]`;
+
+/** Issue 3020: each set's Result macros, linked, empty, missing, on members, and while off. */
+function resultMacroCases() {
+  const results = (id, zone, entry) =>
+    iterativeRecipeCase({
+      recipeId: 'iw-r-sword',
+      recipes: 'resultMacros',
+      steps: [OPEN_RESULTS, SCROLL_TO(zone)],
+      sourceMatches: ITERATIVE_RESULTS_SOURCES,
+      id: `manager-recipe-edit-iterative-results-${id}`,
+      ...entry,
+    });
+  const linked = MACRO_ZONE('iw-sword-g1-bar');
+  return [
+    results('macros-off', RESULT_SET_ROW('g1'), {
+      label: 'Manager — Recipe edit iterative results, property macros off',
+      recipes: 'resultMacrosOff',
+      expectSelector: `${RESULTS_TAB} [data-iterative-result-set="g1"]:not(:has([data-iterative-result-macros]))`,
+    }),
+    results('macro-unlinked', MACRO_ZONE('iw-sword-g2-blade'), {
+      label: 'Manager — Recipe edit iterative results, a result with no macro',
+      expectSelector: `${MACRO_ZONE('iw-sword-g2-blade')}:not(.is-linked)`,
+      expectCenterHit: MACRO_ZONE('iw-sword-g2-blade'),
+    }),
+    ...[
+      { suffix: '', position: { width: 1280, height: 900 } },
+      { suffix: '-narrow', position: { width: 1024, height: 640 } },
+    ].map(({ suffix, position }) =>
+      results(`macros${suffix}`, linked, {
+        label: `Manager — Recipe edit iterative results, a linked result macro${suffix ? ' at 1024px' : ''}`,
+        position,
+        // The wide frame also proves the currency-only set's line; the narrow one, the zone alone.
+        expectSelector: suffix
+          ? `${RESULT_SET_ROW('g1')} ${linked}.is-linked`
+          : `${RESULTS_TAB}:has([data-iterative-result-set="g3"] [data-iterative-result-macros-empty]) ` +
+            `${linked}.is-linked`,
+        expectCenterHit: [linked, MACRO_UNLINK('iw-sword-g1-bar')],
+        ...(suffix && {
+          expectLayout: {
+            controls: [{ selector: linked, styles: 'display: grid; border-style: solid' }],
+          },
+        }),
+      })
+    ),
+    results('macro-missing', MACRO_ZONE('iw-sword-g1-fail-bar'), {
+      label: 'Manager — Recipe edit iterative results, a result macro that no longer resolves',
+      expectSelector: `${RESULT_SET_ROW('g1-fail')} [data-item-drop-state="missing"]`,
+      expectCenterHit: [MACRO_ZONE('iw-sword-g1-fail-bar'), MACRO_UNLINK('iw-sword-g1-fail-bar')],
+    }),
+    results('macro-members', MACRO_ZONE('iw-blade-pick-bar'), {
+      label: 'Manager — Recipe edit iterative results, macros on a choice group’s members',
+      recipeId: 'iw-r-blade',
+      expectSelector: `${RESULTS_TAB}:has(${MACRO_ZONE('iw-blade-pick-blank')}) ${MACRO_ZONE('iw-blade-pick-bar')}.is-linked`,
+      expectCenterHit: [MACRO_ZONE('iw-blade-pick-bar'), MACRO_UNLINK('iw-blade-pick-bar')],
+    }),
+  ];
+}
+
 const DIFFICULTY_CARD = '[data-iterative-action-difficulty]';
 const DIFFICULTY_ROW = (id) => `[data-iterative-action-difficulty-row="${id}"]`;
 const DIFFICULTY_ADD = '[data-iterative-action-difficulty-add]';
@@ -2845,6 +2907,7 @@ export const CASES = Object.freeze([
     },
     sourceMatches: ITERATIVE_RESULTS_SOURCES,
   }),
+  ...resultMacroCases(),
   // Issue 3010: an iterative recipe's Validation, and the mid-run banner.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-validation',

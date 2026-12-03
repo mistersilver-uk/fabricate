@@ -44,6 +44,7 @@ Crafting Settings ends with a Features section of three toggle cards, Multi-step
 Each writes its field through the admin store's `toggleFeature`, the action System Overview's Optional features tiles call, so both controls of one field share one label, one confirmation and one refusal path.
 The page has no Effect on this system panel.
 While Multi-step is off, its sub-line counts the recipes the disable affects: those with two or more steps, which run as one combined step, or in an `iterative` system every recipe with explicit steps, a one-step recipe included, which can't be started.
+In an iterative system the Property macros sub-line ends ', using the step’s final counter values'.
 
 ### Salvage Resolution Mode Card
 

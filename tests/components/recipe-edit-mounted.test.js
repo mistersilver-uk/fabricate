@@ -169,6 +169,9 @@ const RAW_MODULES = [
   // The editor's tab counts and modifier disposition, each a leaf beside its host (issue 3010).
   'src/ui/svelte/apps/manager/recipe/recipeModifierDisposition.js',
   'src/ui/svelte/apps/manager/recipe/recipeTabCounts.js',
+  // The Result macros' rows and the macro checks a drop goes through (issue 3020).
+  'src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js',
+  'src/ui/model/macroReference.js',
   // The iterative Counters table's rows and copy, and the judges they read (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeCounterRows.js',
   'src/ui/svelte/apps/manager/recipe/iterative/counterInstanceCopy.js',
@@ -440,6 +443,9 @@ const RECIPE_COMPILED = [
   // The iterative Results tab's sets and their Produced when lines (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeResultsSection.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/ProducedWhenLines.svelte',
+  // Each set's Result macros and the drop zone they draw (issue 3020).
+  'src/ui/svelte/apps/manager/recipe/iterative/IterativeResultMacros.svelte',
+  'src/ui/svelte/components/ItemDropZone.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeMidRunBanner.svelte',
   // The iterative Preview tab and the primitives it draws (issue 3013).
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',

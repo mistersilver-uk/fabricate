@@ -97,6 +97,7 @@ async function mountEditor(world, draft, { runs = 0, ...extra } = {}) {
     iterativeCheck: world.system.iterative.check ?? null,
     recipeIssues: reads.recipeIssues,
     recipeReadinessInput: reads.recipeReadinessInput,
+    propertyMacrosOn: reads.propertyMacrosOn,
     activeRunCount: (recipeId) => (recipeId === draft.id ? runs : 0),
     openCounters: () => {
       calls.routed += 1;
@@ -1076,6 +1077,39 @@ describe('iterative recipe Results', () => {
     await press($('[data-recipe-add="result-set"]'), 'Add result set');
     assert.equal(groupsOf(calls).length, 1);
     assert.ok(Boolean(groupsOf(calls)[0].id), 'a new set carries an id');
+  });
+
+  it('draws each set’s Result macros from the system’s live Property macros, and writes a link into its step', async () => {
+    const zone = (id) => $(`[data-iterative-result-macro="${id}"]`);
+    const off = ironworks('resultMacrosOff');
+    await mountEditor(off, await draftOf(off, 'iw-r-sword'));
+    await press($('#recipe-tab-results'), 'Results');
+    assert.ok(Boolean(setRow('g1')), 'the sets draw while off');
+    assert.ok(!$('[data-iterative-result-macros]'), 'and no Result macros block');
+    unmount(mounted);
+    target.remove();
+
+    const on = ironworks('resultMacros');
+    const { calls } = await mountWithHandlers(on, await draftOf(on, 'iw-r-sword'));
+    await press($('#recipe-tab-results'), 'Results');
+    assert.ok(zone('iw-sword-g1-bar').classList.contains('is-linked'), 'the seeded link');
+    assert.ok(!zone('iw-sword-g2-blade').classList.contains('is-linked'), 'the empty zone');
+    assert.ok(Boolean(setRow('g3').querySelector('[data-iterative-result-macros-empty]')));
+    assert.ok(!zone('iw-sword-g3-gold'), 'a currency result has no zone');
+
+    await press(
+      zone('iw-sword-g1-bar').querySelector('[data-iterative-result-macro-unlink]'),
+      'unlink'
+    );
+    const [linked] = stepGroupsOf(calls)[0].results;
+    assert.equal(linked.propertyMacroUuid, null);
+    assert.deepEqual(stepGroupsOf(calls)[0].producedWhen, [{ end: 'success', rules: [] }]);
+    assert.equal(stepGroupsOf(calls).length, 3, 'the step keeps every set');
+    assert.equal(
+      calls.patches.at(-1).steps[0].resultGroups[1].results[0].propertyMacroUuid,
+      'Macro.lab-retired',
+      'the other set is untouched'
+    );
   });
 
   it('names an untracked rule and marks a line that does not parse', async () => {

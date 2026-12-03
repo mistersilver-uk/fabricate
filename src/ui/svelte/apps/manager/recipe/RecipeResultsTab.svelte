@@ -169,6 +169,7 @@
     {resultKinds}
     {isTerminalStep}
     idPrefix={stepId ? `step-${stepId}-` : ''}
+    propertyMacros={iterative?.propertyMacrosOn?.() === true}
     {text}
     {onOpenComponent}
     onChange={(nextGroups) => onUpdateResultGroups(stepId, nextGroups)}

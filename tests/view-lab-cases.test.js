@@ -1359,6 +1359,14 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
   // Each macro zone fills its well, so the two wells end level (issue 2466).
   'manager-checks-v3-count-additional-dice-macro-narrow': macroZonesFill(),
   'manager-checks-v3-count-additional-dice-macro-pair-narrow': macroZonesFill(),
+  // An iterative result's linked macro zone keeps its linked grid at 1024px (issue 3020).
+  'manager-recipe-edit-iterative-results-macros-narrow': [
+    {
+      selector:
+        '[data-iterative-result-macro="iw-sword-g1-bar"][data-item-drop-zone="iterative-result-macro"]',
+      styles: 'display: grid; border-style: solid',
+    },
+  ],
   'manager-component-edit-salvage': toolbarSelects('[data-salvage-dc-preset]'),
   // The requirement row at the library specimen's figures, and its search's focus face (issue 2515).
   'manager-recipe-edit-ingredients': [

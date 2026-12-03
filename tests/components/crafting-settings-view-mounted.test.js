@@ -869,6 +869,28 @@ describe('CraftingSettingsView (mounted)', () => {
       }
     });
 
+    it('ends the Property macros sub-line with the final counter values in saved Iterative only', async () => {
+      const plain = 'Let each recipe step run a script macro on every item it produces.';
+      const sub = (root) =>
+        root.querySelector('[data-crafting-feature-property-macros-sub]').textContent.trim();
+      for (const mode of ALL_MODES) {
+        const { root } = await mountSettings({
+          system: { resolutionMode: mode, features: FEATURES },
+        });
+        assert.equal(
+          sub(root),
+          mode === 'iterative'
+            ? `${plain.slice(0, -1)}, using the step’s final counter values.`
+            : plain,
+          mode
+        );
+        harness.remount();
+      }
+      const { root } = await mountSettings({ system: { features: FEATURES } });
+      await press(root, 'iterative');
+      assert.equal(sub(root), plain, 'a staged Iterative keeps the shipped sub-line');
+    });
+
     for (const saved of ['alchemy', 'cauldron']) {
       it(`locks Multi-step off under saved ${saved}, with or without a staged mode`, async () => {
         await assertLockedUnder(saved);
