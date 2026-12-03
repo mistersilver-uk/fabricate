@@ -39,6 +39,8 @@ export const LAB_REQUIREMENT_STATES = Object.freeze({
   // The world library is empty (see `WORLDS`), so the card offers Manage prerequisites.
   actionPrerequisitesNone: (library) => library,
   actionPrerequisiteUnknown: (library) => strikeNeeds(library, [STEADY_HAND.id, RETIRED]),
+  // Only a prerequisite the world no longer holds, so nobody is said to be able to take it.
+  actionPrerequisiteOnlyUnknown: (library) => strikeNeeds(library, [RETIRED]),
 });
 
 const bladeNeeds = (content, prerequisiteIds) => {

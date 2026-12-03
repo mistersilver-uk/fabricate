@@ -120,3 +120,5 @@ manager-iterative-action-prerequisites
 manager-iterative-action-prerequisites-empty
 manager-iterative-action-prerequisites-none
 manager-iterative-action-prerequisite-unknown
+manager-iterative-action-prerequisite-only-unknown
+manager-iterative-action-prerequisites-open

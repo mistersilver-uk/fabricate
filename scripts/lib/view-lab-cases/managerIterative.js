@@ -669,6 +669,25 @@ function prerequisiteCases() {
       expectSelector: '[data-iterative-prerequisite-missing] .fab-notice.is-danger',
       expectCenterHit: '[data-iterative-prerequisite-missing] .fab-notice-button',
     }),
+    card({
+      suffix: '-only-unknown',
+      label: 'only a character prerequisite no longer in the world',
+      state: 'actionPrerequisiteOnlyUnknown',
+      expectSelector: `${CARD}:not(:has([data-iterative-prerequisites-empty])) [data-iterative-prerequisite-missing]`,
+    }),
+    card({
+      suffix: 's-open',
+      label: 'the character prerequisite picker open',
+      state: 'actionPrerequisitesEmpty',
+      steps: [
+        { selector: CARD, scroll: true },
+        { selector: `${CARD} [data-iterative-prerequisites-add]` },
+      ],
+      // The panel is portaled to the manager root.
+      expectSelector:
+        '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"] .fabricate-set-picker-option-meta',
+      expectCenterHit: '.fabricate-set-picker-popover [data-popover-option="lab-guild-crafter"]',
+    }),
   ];
 }
 
