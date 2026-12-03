@@ -1113,6 +1113,35 @@ describe('the Crafting Action editor (issue 3009)', () => {
       assert.deepEqual(tokensOf('[data-iterative-effect="shape"]').slice(-3), ids);
       await openEditor('strike', { library: withCircumstances('circumstancesOff') });
       assert.ok(tokensOf('[data-iterative-cost]').every((token) => !token.startsWith('@circ')));
+      await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
+      const effectTokens = tokensOf('[data-iterative-effect="shape"]');
+      assert.ok(effectTokens.length > 0, 'the effect amount offers tokens');
+      assert.ok(effectTokens.every((token) => !token.startsWith('@circ')));
+    });
+
+    const AMOUNT_MARK = (code) =>
+      `[data-iterative-cost] .manager-iterative-amount [data-issue-code="${code}"]`;
+
+    it('marks a cost amount reading a missing circumstance under the amount, as readiness does', async () => {
+      const { route } = await openEditor('strike', { library: withCircumstances() });
+      await type('[data-iterative-amount="cost"]', '@circumstance.ghost');
+      assert.ok(
+        $(AMOUNT_MARK('iterativeUnknownCircumstance')).textContent.includes('Choose another.')
+      );
+      assert.ok(
+        expectedIssues().some((issue) => issue.code === 'iterativeUnknownCircumstance'),
+        'readiness raises it'
+      );
+      assert.equal(route.actionHeading.issueCount, 1, 'the notice it is marked below counts it');
+      assert.ok($('[data-iterative-blocking-notice]'));
+    });
+
+    it('warns under a cost amount that reads a circumstance while they are off', async () => {
+      await openEditor('strike', { library: withCircumstances('circumstancesOff') });
+      await type('[data-iterative-amount="cost"]', '@circumstance.good');
+      const mark = $(AMOUNT_MARK('iterativeCircumstanceRuleWhileOff'));
+      assert.ok(mark.classList.contains('is-warning'), 'a warning');
+      assert.ok(!$(AMOUNT_MARK('iterativeUnknownCircumstance')), 'a known id is not unknown');
     });
   });
 

@@ -25,13 +25,12 @@
   import EmptyState from '../../../components/EmptyState.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SortableList from '../../../components/SortableList.svelte';
-  import { circumstancesOn as readsOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
-  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import EverySessionBody from './EverySessionBody.svelte';
   import { everySessionName } from './everySessionName.js';
   import { focusAfterLibraryDelete } from './libraryRowFocus.js';
+  import { ruleCircumstances } from './ruleCircumstances.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 
@@ -40,12 +39,9 @@
   const counters = $derived(labelled(route.counters));
   const actions = $derived(labelled(route.actions));
   const statuses = $derived(labelled(route.statuses));
-  const circumstances = $derived(
-    labelled(
-      arrayOrEmpty(route.circumstances?.list).filter((entry) => typeof entry?.id === 'string')
-    )
-  );
-  const circumstancesOn = $derived(readsOn({ circumstances: route.circumstances }));
+  const circumstanceReads = $derived(ruleCircumstances(route.circumstances));
+  const circumstances = $derived(circumstanceReads.list);
+  const circumstancesOn = $derived(circumstanceReads.on);
   const nameOf = (entry) => everySessionName(entry, counters, text);
 
   let card = $state(null);

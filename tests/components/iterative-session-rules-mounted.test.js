@@ -446,6 +446,20 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       );
     });
 
+    it('marks an amount reading a circumstance the list lacks, under the amount (issue 3090)', async () => {
+      const library = LAB_CIRCUMSTANCE_STATES.circumstancesOn(structuredClone(LIBRARY));
+      library.everySession = [effect('cool', { amount: '@circumstance.ghost' })];
+      await open({ library });
+      const mark = $(
+        `${EFFECT('cool')} .manager-iterative-amount [data-issue-code="iterativeUnknownCircumstance"]`
+      );
+      assert.ok(mark.textContent.includes('Choose another.'));
+      assert.equal(
+        $(`${EFFECT('cool')} [data-iterative-amount]`).getAttribute('aria-invalid'),
+        'true'
+      );
+    });
+
     it('says so when there is nothing, and offers no adder without a counter', async () => {
       await open({ library: { ...BARE, statuses: undefined, counters: [] } });
       assert.ok(Boolean($('[data-iterative-every-session-empty]')));

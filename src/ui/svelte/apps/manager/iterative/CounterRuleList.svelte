@@ -26,13 +26,14 @@
 
   Invariants:
   - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, then
-    Previous action, then Active status, then Circumstance. A counter or Session number then takes an op and a value;
-    Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries only
-    `actionIds`; Active status takes an includes / doesn't include `Select` (`op` `in` or `notIn`)
-    and a `SetPicker` of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of
-    circumstances.
-  - A rule that does not parse, or names a counter, action or status the lists lack, draws its mark,
-    which describes its source.
+    Previous action, then Active status, then Circumstance. A counter or Session number then takes
+    an op and a value; Previous action takes a `SetPicker` of actions and has no "is not", because
+    the rule carries only `actionIds`; Active status takes an includes / doesn't include `Select`
+    (`op` `in` or `notIn`) and a `SetPicker` of statuses; Circumstance takes an is / is not
+    `Select` and a `SetPicker` of circumstances.
+  - A rule that does not parse, or names a counter, action, status or circumstance the lists lack,
+    draws its mark, which describes its source; a Circumstance rule while circumstances are off
+    draws a warning instead, and its source `Select` is not marked invalid.
   - Every edit starts from `rules` as passed, so a rule that is not an object is written back as it
     was, and removing a rule hands focus to the adder.
 -->

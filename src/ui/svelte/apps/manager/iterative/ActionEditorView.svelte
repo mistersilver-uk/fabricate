@@ -22,9 +22,7 @@
 <script>
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
-  import { circumstancesOn as readsOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
   import { routedOutcomeTierOptions } from '../../../../../utils/routedOutcomeKeywords.js';
-  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import ActionCheckSection from './ActionCheckSection.svelte';
@@ -34,6 +32,7 @@
   import ActionTakenSection from './ActionTakenSection.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import { actionLevelFaults } from './iterativeFieldFaults.js';
+  import { ruleCircumstances } from './ruleCircumstances.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 
@@ -41,12 +40,9 @@
   const counters = $derived(route.counters.map(({ id, label }) => ({ id, label: label || id })));
   const actions = $derived(route.actions.map(({ id, label }) => ({ id, label: label || id })));
   const statuses = $derived(route.statuses.map(({ id, label }) => ({ id, label: label || id })));
-  const circumstances = $derived(
-    arrayOrEmpty(route.circumstances?.list)
-      .filter((entry) => typeof entry?.id === 'string')
-      .map(({ id, label }) => ({ id, label: label || id }))
-  );
-  const circumstancesOn = $derived(readsOn({ circumstances: route.circumstances }));
+  const circumstanceReads = $derived(ruleCircumstances(route.circumstances));
+  const circumstances = $derived(circumstanceReads.list);
+  const circumstancesOn = $derived(circumstanceReads.on);
   const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
     counterIds: new Set(counters.map((counter) => counter.id)),

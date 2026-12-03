@@ -40,13 +40,28 @@ export const isAmountFault = (fault) =>
 
 const idsRead = ({ roots }) => [...roots.counter, ...roots.min, ...roots.max, ...roots.target];
 
-function analysisFaults(analysis, { counterIds }) {
+/** An amount's `@circumstance` marks; a context with no `circumstanceIds` judges none. */
+function circumstanceReadFaults({ roots }, { circumstanceIds, circumstancesOn }) {
+  const read = arrayOrEmpty(roots?.circumstance);
+  if (!circumstanceIds || read.length === 0) return [];
+  return [
+    ...(read.some((id) => !circumstanceIds.has(id))
+      ? [{ code: 'iterativeUnknownCircumstance', reason: 'expression' }]
+      : []),
+    ...(circumstancesOn
+      ? []
+      : [{ code: 'iterativeCircumstanceRuleWhileOff', reason: 'expression' }]),
+  ];
+}
+
+function analysisFaults(analysis, context) {
   return [
     ...(analysis.ok ? [] : [{ code: 'iterativeInvalidExpression', reason: analysis.reason }]),
     ...(analysis.explodeUnbounded ? [{ code: 'iterativeExplodeUnbounded' }] : []),
-    ...(idsRead(analysis).some((id) => !counterIds.has(id))
+    ...(idsRead(analysis).some((id) => !context.counterIds.has(id))
       ? [{ code: 'iterativeUnknownCounter', reason: 'expression' }]
       : []),
+    ...circumstanceReadFaults(analysis, context),
   ];
 }
 
@@ -293,12 +308,12 @@ const CODE_SENTENCES = Object.freeze({
   iterativeUnknownCircumstance: (text) =>
     text(
       'FABRICATE.Admin.Manager.Iterative.FaultUnknownCircumstance',
-      'This names a circumstance that isn’t set up in Sessions. Untick it or choose another.'
+      'This names a circumstance that isn’t set up in Sessions. Choose another.'
     ),
   iterativeCircumstanceRuleWhileOff: (text) =>
     text(
       'FABRICATE.Admin.Manager.Iterative.FaultCircumstanceRuleWhileOff',
-      'Circumstances are off, so this rule reads no circumstance until they are turned on.'
+      'Circumstances are off, so this reads no circumstance until they are turned on.'
     ),
   iterativeStepNoCircumstance: (text) =>
     text(
