@@ -19,6 +19,7 @@ import {
   WORKPIECE_GM,
   WORKPIECE_NOW,
   installWorkpieceEnv,
+  pressedModel,
   workpieceActor,
   workpieceLocalize,
   workpieceModel,
@@ -1367,5 +1368,151 @@ describe('The Workpiece statuses and every-session effects (issue 3089)', () => 
     harness.remount();
     const plain = await mount(workpieceModel('iterative-resume'));
     assert.equal(all(plain, '[data-iterative-session-then]').length, 0);
+  });
+});
+
+describe('The Workpiece circumstance (issue 3090)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const WORLDS = { resting: 'resting', due: 'restDue' };
+  const circumstanceRun = (state) =>
+    workpieceModel(`iterative-circumstance-${state}`, { iterative: WORLDS[state] });
+  const banner = (root) => query(root, '[data-iterative-step-card] [data-iterative-circumstance-state]');
+  const HIT = { success: true, outcomeId: 'success', value: 14 };
+  const pressed = (state, circumstanceBonus) =>
+    pressedModel(`iterative-circumstance-${state}`, {
+      actionId: 'hammer',
+      check: { ...HIT, circumstanceBonus },
+    });
+  const noticeOf = (run) => {
+    const row = run.iterative.sessions[0];
+    return resultNotice({
+      reason: 'check-passed',
+      row,
+      fallback: { action: row.action, session: row.sessionNumber },
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+  };
+
+  it('draws the banner after the statuses and counters, before the actions, as one InfoStrip', async () => {
+    const root = await mountAt(circumstanceRun('working'), WORKPIECE_NOW);
+    const strip = banner(root);
+    assert.ok(strip.matches('.fabricate-info-strip[role="group"]'), 'one InfoStrip');
+    assert.equal(strip.getAttribute('data-iterative-circumstance'), 'good');
+    assert.equal(strip.getAttribute('data-iterative-circumstance-state'), 'working');
+    assert.equal(strip.getAttribute('data-iterative-circumstance-next'), 'always');
+    assert.ok(before_(query(root, '[data-iterative-counter]'), strip), 'after the counters');
+    assert.ok(before_(strip, card(root, 'hammer')), 'before the actions');
+    assert.match(query(strip, '.fab-kicker').textContent, new RegExp(K('Circumstance.Kicker')));
+    const chip = query(strip, '.fabricate-info-strip-head > .manager-chip');
+    assert.equal(chip.textContent, 'Good', 'the name as authored');
+    assert.ok(chip.classList.contains('has-tint'));
+    assert.match(chip.getAttribute('style'), /--fab-tag-sage/);
+    assert.equal(query(strip, '.fabricate-info-strip-note').textContent, 'A hot spot glows.');
+    const fact = query(strip, '.fabricate-info-strip-fact');
+    assert.ok(Boolean(query(fact, '.fa-forward')));
+    assert.match(fact.textContent, /Circumstance\.Then:\{"label":"Normal"\}/);
+  });
+
+  it('carries the ended and resting state on the badge, with no kicker', async () => {
+    for (const [state, hook, tone] of [
+      ['ended', 'ended', 'is-neutral'],
+      ['resting', 'resting', 'is-info'],
+      ['due', 'due', 'is-info'],
+    ]) {
+      const root = await mountAt(circumstanceRun(state), WORKPIECE_NOW);
+      const strip = banner(root);
+      assert.equal(strip.getAttribute('data-iterative-circumstance-state'), hook, state);
+      assert.ok(!query(strip, '.fab-kicker'), `${state} draws no kicker`);
+      assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'), 'named still');
+      assert.ok(query(strip, '.manager-chip').classList.contains(tone), state);
+      assert.equal(strip.getAttribute('data-iterative-circumstance-next'), null);
+      assert.equal(all(strip, '.fabricate-info-strip-fact').length, 0);
+      harness.remount();
+    }
+  });
+
+  it('turns the resting badge to "is over" once the journal’s world time reaches the rest', async () => {
+    const root = await mountAt(circumstanceRun('resting'), WORKPIECE_NOW);
+    assert.match(banner(root).textContent, /Card\.Resting:\{"label":"Tempering"/);
+    await setNow(WORKPIECE_NOW + 18 * 3600);
+    assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'due');
+    assert.match(banner(root).textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+  });
+
+  it('draws no banner while circumstances are off, and the step card as before', async () => {
+    const off = workpieceModel('iterative-circumstance-working', {
+      mutate: (run) => {
+        run.termsSnapshot.iterative.circumstances.enabled = false;
+      },
+    });
+    const root = await mountAt(off, WORKPIECE_NOW);
+    assert.ok(Boolean(query(root, '[data-iterative-step-card]')));
+    assert.ok(!query(root, '[data-iterative-circumstance-state]'), 'no banner while off');
+  });
+
+  it('states the bonus on the ledger’s check and the next session in the notice', async () => {
+    const run = pressed('ledger', 2);
+    const root = await mount(run, journalFor(run, { notice: noticeOf(run) }));
+    const shown = query(root, '[data-iterative-notice="result"]');
+    assert.equal(shown.getAttribute('data-iterative-next-circumstance'), 'normal');
+    assert.match(shown.textContent, /The next session is Normal\./);
+    const chip = query(shown, '[data-iterative-ledger] [data-iterative-ledger-bonus]');
+    assert.equal(chip.getAttribute('data-iterative-ledger-bonus'), '2');
+    assert.equal(chip.textContent, 'Success · 12 + 2 Good = 14');
+  });
+
+  it('names each session’s circumstance in the action cell, the check cell left plain', async () => {
+    const root = await mount(pressed('ledger', 2));
+    const rows = all(root, '[data-iterative-sessions] tbody tr');
+    const named = query(rows[0], '[data-iterative-session-circumstance]');
+    assert.equal(named.getAttribute('data-iterative-session-circumstance'), 'good');
+    assert.equal(
+      named.parentElement.textContent.trim(),
+      `Hammer ${K('Sessions.Circumstance')}:{"circumstance":"Good"}`,
+      'the action, a space, then the circumstance'
+    );
+    assert.match(rows[0].textContent, /Success · 14/);
+    assert.doesNotMatch(rows[0].textContent, /12 \+ 2/, 'the ledger’s sum stays out of the table');
+    assert.equal(
+      query(rows[1], '[data-iterative-session-circumstance]').getAttribute(
+        'data-iterative-session-circumstance'
+      ),
+      'normal'
+    );
+    harness.remount();
+    const plain = await mount(workpieceModel('iterative-result'));
+    assert.ok(!query(plain, '[data-iterative-session-circumstance]'), 'none without circumstances');
+  });
+
+  it('reaches each circumstance View Lab case’s selector in the state the case renders', async () => {
+    const selectorOf = (id) =>
+      VIEW_LAB_CASES.find((entry) => entry.id === `player-journal-iterative-${id}`).expectSelector;
+    const ledger = pressed('ledger', 2);
+    const penalty = pressed('penalty', -2);
+    const frames = [
+      ['circumstance', circumstanceRun('working')],
+      ['circumstance-follow', circumstanceRun('follow')],
+      ['circumstance-rolled', circumstanceRun('rolled')],
+      ['circumstance-ended', circumstanceRun('ended')],
+      ['circumstance-resting', circumstanceRun('resting')],
+      ['circumstance-due', circumstanceRun('due')],
+      ['circumstance-ledger', ledger, noticeOf(ledger)],
+      ['circumstance-penalty', penalty, noticeOf(penalty)],
+      ['circumstance-next-notice', ledger, noticeOf(ledger)],
+      ['circumstance-table', ledger],
+      ['circumstance-needs', circumstanceRun('needs')],
+    ];
+    for (const [id, run, notice = null] of frames) {
+      const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+      assert.ok(Boolean(query(root, selectorOf(id))), `${id} reaches its selector`);
+      harness.remount();
+    }
   });
 });
