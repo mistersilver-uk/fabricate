@@ -6,7 +6,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
-import { forgeRecipe, iterativeCommandWorld } from './helpers/iterativeCommandWorld.js';
+import {
+  forgeLibrary,
+  forgeRecipe,
+  iterativeCommandWorld,
+} from './helpers/iterativeCommandWorld.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from './view-lab/world/labIterative.js';
 
@@ -238,6 +242,22 @@ describe('a run whose step 1 has no result set', () => {
     const run = world.run();
     assert.equal(run.currentStepIndex, 1);
     assert.equal(run.steps[0].status, 'succeeded');
+  });
+
+  it('adds the ore’s contribution when the non-final step starts and when the next begins', async () => {
+    const library = forgeLibrary();
+    const glow = { id: 'glow', counterId: 'heat', op: 'add', amount: '1', per: 'unit' };
+    library.componentRules = [{ componentId: 'ore', rules: [glow] }];
+    const world = iterativeCommandWorld({ library, recipe: chainForge() });
+    assert.equal((await world.start()).success, true);
+    assert.equal(world.stepState(0).counters[0].value, 1);
+    const replies = [];
+    for (let take = 0; take < 3; take += 1) replies.push(await world.take('stoke'));
+    assert.equal(replies.at(-1).iterative.stepEnd?.kind, 'success', JSON.stringify(replies.at(-1)));
+    assert.equal((await world.begin()).success, true);
+    const next = world.stepState(1);
+    assert.equal(next.counters[0].value, 5, 'the carried 4, plus 1');
+    assert.equal(next.startedWith[0].contributions[0].ruleId, 'glow');
   });
 });
 
