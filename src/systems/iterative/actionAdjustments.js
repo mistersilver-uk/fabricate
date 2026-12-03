@@ -8,7 +8,7 @@ import { arrayOrEmpty } from '../../utils/scalars.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
 
 import { combineHolds } from './attemptLibrary.js';
-import { evaluateCounterRule } from './counterRule.js';
+import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 
 const OPS = Object.freeze({
@@ -21,10 +21,15 @@ const OPS = Object.freeze({
 export const effectAdjustmentKind = (op) =>
   ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
 
-/** Phase 1's fault for a library adjustment kept as authored, as `{ entryId, kind }`, else `null`. */
+/**
+ * Phase 1's fault for a library adjustment kept as authored or with a While rule that does not
+ * parse, as `{ entryId, kind }`, else `null`.
+ */
 export function adjustmentFault(library) {
   const bad = arrayOrEmpty(library?.actionAdjustments).find(
-    (entry) => actionAdjustmentFault(entry) !== null
+    (entry) =>
+      actionAdjustmentFault(entry) !== null ||
+      arrayOrEmpty(entry?.when?.rules).some((rule) => counterRuleFault(rule) !== null)
   );
   return bad === undefined ? null : { entryId: bad?.id ?? null, kind: 'actionAdjustment' };
 }

@@ -153,6 +153,25 @@ const REFUSALS = [
   ['invalid-entry', { action: { prerequisiteIds: 'smith' } }],
   ['invalid-entry', { library: { actionAdjustments: [{ id: 'half', op: 'halve' }] } }],
   [
+    'invalid-entry',
+    {
+      library: {
+        actionAdjustments: [
+          {
+            id: 'half',
+            name: 'Half',
+            op: 'multiply',
+            target: 'cost',
+            counterId: null,
+            from: { kind: 'all' },
+            amount: '0.5',
+            when: { combine: 'all', rules: [BAD_RULE] },
+          },
+        ],
+      },
+    },
+  ],
+  [
     'action-unavailable',
     { action: { availability: { combine: 'all', rules: [atLeast('heat', 9)] } } },
   ],
