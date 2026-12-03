@@ -1134,6 +1134,10 @@ describe('an Iterative Attempt gated by Character Prerequisites (#3018)', () => 
       assert.equal(Object.hasOwn(reply, 'rollHandoff'), false);
     }
     assert.deepEqual(world.messages, [], 'no roll was posted');
+    assert.ok(
+      world.described.every((descriptor) => descriptor.required === false),
+      'no check was described for the routed roll'
+    );
   });
 
   it('takes the action once the live roll data meets it', async () => {
