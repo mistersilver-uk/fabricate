@@ -34,6 +34,9 @@ const PREVIEW_TAB_SOURCES = Object.freeze([
 ]);
 
 const PREVIEW = '[data-iterative-preview]';
+/** The Preview's linked and missing result-macro lines, each one element (issue 3020). */
+const MACRO_LINKED = `${PREVIEW} [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing])`;
+const MACRO_MISSING = `${PREVIEW} [data-iterative-preview-macro-missing]`;
 const START = `${PREVIEW} [data-iterative-preview-start]`;
 const RESTART = `${PREVIEW} [data-iterative-preview-restart]`;
 const CHARACTER = '[data-iterative-preview-character]';
@@ -538,7 +541,7 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-longsword',
     recipes: 'previewMacroMissing',
     expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line][data-iterative-preview-macro-missing]`,
-    expectCenterHit: ['[data-iterative-preview-macro-missing]'],
+    expectCenterHit: [MACRO_MISSING],
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-macro-many',
@@ -548,7 +551,10 @@ export const CASES = Object.freeze([
     recipes: 'previewMacroMany',
     position: NARROW,
     expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing]) ~ [data-iterative-preview-macro-missing]`,
-    expectNoHorizontalOverflow: [`${PREVIEW} [data-iterative-preview-macro-line]`],
-    expectContained: [{ container: PREVIEW, target: '[data-iterative-preview-macro-line]' }],
+    expectNoHorizontalOverflow: [MACRO_LINKED, MACRO_MISSING],
+    expectContained: [
+      { container: PREVIEW, target: MACRO_LINKED },
+      { container: PREVIEW, target: MACRO_MISSING },
+    ],
   }),
 ]);
