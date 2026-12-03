@@ -1042,20 +1042,6 @@ Canonical mapping: `CraftingSystem.iterative.statuses`, `statusesEntry` and `wor
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md
 
-## Produced When
-
-`producedWhen` is `[{ end: 'success' | 'failure', rules: CounterRule[] }]` on a recipe or step result group, and it is the iterative routing basis.
-A Counter Rule is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }` or `{ source: 'previousAction', actionIds }`, with `op` one of `>=`, `<=`, `>`, `<` and `=`.
-It is normalized on recipe and step groups only, salvage and gathering normalizers drop it, and it is emitted only when it holds a line.
-In iterative mode the reserved `role: 'failure'` group is selected only by its `producedWhen`, never by its role.
-A line that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`.
-An `end: 'success'` line on the failure group raises the warning `iterativeSuccessLineOnFailureGroup`, and a final step with no `end: 'success'` line raises `iterativeFinalStepProducesNothing`.
-The recipe editor's Results tab lists each scope's result sets in checked order, marks the failure set, and says a set with no line is never produced.
-
-Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeProducedWhen`, `producedWhenLineFault` and `iterativeStepsOf` (`src/models/iterativeStepConfig.js`), `CounterRule` and `counterRuleFault` (`src/systems/iterative/counterRule.js`)
-
-Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
-
 ## Start Rule
 
 A Start Rule adds or subtracts an amount on one Counter when a step's start consumes a component.
@@ -1069,6 +1055,20 @@ The GM edits a component's rules on its Starting counters card, and a recipe ove
 Canonical mapping: `componentRules` (`src/systems/iterative/iterativeTerms.js`), `Ingredient.startingCounterRules` (`src/models/Ingredient.js`, `src/models/componentStartRules.js`), `ruleSources` (`src/systems/iterative/startContributions.js`), `iterativeStepStart` (`src/systems/iterative/iterativeStepStart.js`)
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
+## Produced When
+
+`producedWhen` is `[{ end: 'success' | 'failure', rules: CounterRule[] }]` on a recipe or step result group, and it is the iterative routing basis.
+A Counter Rule is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }` or `{ source: 'previousAction', actionIds }`, with `op` one of `>=`, `<=`, `>`, `<` and `=`.
+It is normalized on recipe and step groups only, salvage and gathering normalizers drop it, and it is emitted only when it holds a line.
+In iterative mode the reserved `role: 'failure'` group is selected only by its `producedWhen`, never by its role.
+A line that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`.
+An `end: 'success'` line on the failure group raises the warning `iterativeSuccessLineOnFailureGroup`, and a final step with no `end: 'success'` line raises `iterativeFinalStepProducesNothing`.
+The recipe editor's Results tab lists each scope's result sets in checked order, marks the failure set, and says a set with no line is never produced.
+
+Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeProducedWhen`, `producedWhenLineFault` and `iterativeStepsOf` (`src/models/iterativeStepConfig.js`), `CounterRule` and `counterRuleFault` (`src/systems/iterative/counterRule.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
 
 ## Result Macro
 

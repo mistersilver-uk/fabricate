@@ -1489,9 +1489,8 @@ describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
     const running = startDryRunStep(dryRun);
     assert.deepEqual(model(running).last.started, {
       before: 'Started with ',
-      joiner: ', ',
       after: '.',
-      counters: [{ counterId: 'edge', text: 'Edge 11 (Iron ore +6)' }],
+      rows: [{ counterId: 'edge', text: 'Edge 11 (Iron ore +6)', parts: true, lead: '' }],
     });
     assert.equal(model(press(running, 'stoke')).last.started, undefined, 'gone after a press');
     const plain = preview(oneStep(addEdge('5')));
