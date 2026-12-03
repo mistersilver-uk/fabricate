@@ -533,6 +533,7 @@ A step writes values only for defined Recipe values, so a value the library no l
 Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
 A requirement list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
 Removing a gone requirement moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
+The editor judges a requirement as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
 
 ### Iterative Recipe Preview
 
