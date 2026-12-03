@@ -139,7 +139,7 @@ function countedController(extra = {}) {
 /** Mounts the editor on `id` and opens the Preview; `writes` counts every persisting call. */
 async function openPreview(
   id,
-  { world = ironworks(), runs = 0, controller, edit = () => {}, ...extra } = {}
+  { world = ironworks(), runs = 0, controller, edit = () => {}, prerequisites, ...extra } = {}
 ) {
   const draft = await draftOf(world, id);
   edit(draft);
@@ -155,6 +155,7 @@ async function openPreview(
     recipeReadinessInput: () => null,
     activeRunCount: () => runs,
     updateSystem: writing('updateSystem'),
+    ...(prerequisites && { characterPrerequisites: prerequisites }),
   };
   live.set('iterative', iterative);
   target = document.createElement('div');
@@ -770,13 +771,13 @@ describe('the Setup card, read closely', () => {
     assert.equal(sentence(), 'Brenna rolls 4d10; each die showing 3 or lower is a success.');
   });
 
-  it('captions its two fields, and words the terms-change notice as information', async () => {
+  it('captions its three fields, and words the terms-change notice as information', async () => {
     const { live } = await openPreview('iw-r-longsword');
     const captions = () =>
       [
         ...$('[data-iterative-preview-setup]').querySelectorAll(':scope .fabricate-field > span'),
       ].map((caption) => caption.textContent);
-    assert.deepEqual(captions(), ['Character', 'Check']);
+    assert.deepEqual(captions(), ['Character', 'Requirements', 'Check']);
     await click($('#recipe-tab-overview'), 'Overview');
     live.set('recipe', { ...live.get('recipe'), name: 'Forge a Sabre' });
     await settle();
@@ -2536,5 +2537,97 @@ describe('the step start’s contributions (issue 3088, D-9)', () => {
     assert.ok(part.textContent.endsWith(`(${name} +${2 * option.quantity})`), part.textContent);
     await press('stoke');
     assert.ok(!$('[data-iterative-preview-started]'), 'gone after the first press');
+  });
+});
+
+describe('the Requirements row through the tab (issue 3088, D-9)', () => {
+  const START = '[data-iterative-preview-start]';
+  const rowOf = (id) => $(`[data-iterative-preview-requirement="${id}"]`);
+  const treatOf = (id) => rowOf(id)?.querySelector('[data-iterative-preview-treat]');
+  const requiring = (draft) => {
+    draft.iterative = { ...draft.iterative, prerequisiteIds: ['steady', 'guild'] };
+  };
+  /** Steady hand at 2, which Brenna's strength meets, and Guild crafter, which only Guild is. */
+  const LIBRARY = [{ ...STEADY_HAND, value: 2 }, GUILD];
+  const GUILD_PC = { ...GUILD_ACTOR, type: 'character', img: '' };
+
+  beforeEach(() => {
+    const roster = [BRENNA, GUILD_PC];
+    globalThis.game.actors = {
+      contents: roster,
+      get: (id) => roster.find((entry) => entry.id === id) ?? null,
+    };
+  });
+
+  const open = (extra = {}) =>
+    openPreview('iw-r-longsword', {
+      edit: requiring,
+      prerequisites: LIBRARY,
+      controller: countedController().controller,
+      ...extra,
+    });
+
+  it('reads None with no requirement', async () => {
+    await openPreview('iw-r-longsword', { prerequisites: LIBRARY });
+    const none = $('[data-iterative-preview-requirements="none"]');
+    assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
+    assert.ok(Boolean(target.querySelector(CASE('requirements-none'))));
+  });
+
+  it('judges each row on the character’s live roll data, offering Treat as met only when unmet', async () => {
+    await open();
+    assert.equal(rowOf('steady').getAttribute('data-met'), 'true');
+    assert.ok(!treatOf('steady'), 'no toggle on a met requirement');
+    assert.equal(rowOf('guild').getAttribute('data-met'), 'false');
+    assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'false');
+    assert.ok(Boolean(target.querySelector(CASE('requirements'))));
+  });
+
+  it('blocks step 1’s Start while unmet, and starts once treated as met', async () => {
+    await open();
+    assert.equal($(START).getAttribute('aria-disabled'), 'true');
+    const note = $('[data-iterative-preview-start-note]');
+    assert.equal(note.getAttribute('data-iterative-preview-start-note'), 'blocked');
+    assert.equal(note.textContent.trim(), 'Brenna doesn’t meet this recipe’s requirements.');
+    assert.ok(Boolean(target.querySelector(CASE('requirements-start-blocked'))));
+    await click($(START), 'the blocked Start');
+    assert.equal(hook('phase'), 'ready', 'a blocked Start starts nothing');
+    await click(treatOf('guild'), 'Treat as met');
+    assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'true');
+    assert.equal(treatOf('guild').textContent.trim(), 'Treated as met');
+    assert.ok(Boolean(target.querySelector(CASE('requirements-treated'))));
+    assert.equal($(START).getAttribute('aria-disabled'), null);
+    await click($(START), 'Start');
+    assert.equal(hook('phase'), 'running');
+    assert.ok(Boolean(rowOf('guild')), 'the rows stay while running');
+  });
+
+  it('drops the override when the character changes', async () => {
+    const { controller } = countedController();
+    await open({ controller });
+    await click(treatOf('guild'), 'Treat as met');
+    assert.deepEqual(controller.dryRun.treatedAsMet, ['guild']);
+    await chooseCharacter(GUILD_PC.id);
+    assert.deepEqual(controller.dryRun.treatedAsMet, []);
+    assert.equal(rowOf('guild').getAttribute('data-met'), 'true', 'Guild is a guild crafter');
+    await chooseCharacter(BRENNA.id);
+    assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'false', 'nothing carried back');
+    assert.equal($(START).getAttribute('aria-disabled'), 'true');
+  });
+
+  it('keeps the rows on step 2, whose Start no requirement blocks', async () => {
+    await open();
+    await click(treatOf('guild'), 'Treat as met');
+    await click($(START), 'Start');
+    await press(...HAMMER_HIT);
+    await press(...HAMMER_HIT);
+    await click($('[data-iterative-preview-next]'), 'Next');
+    assert.deepEqual([hook('step'), hook('phase')], ['1', 'ready']);
+    assert.ok(Boolean(target.querySelector(CASE('requirements-later-step'))));
+    await click(treatOf('guild'), 'Treated as met');
+    assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'false', 'the row is unmet again');
+    assert.equal($(START).getAttribute('aria-disabled'), null, 'step 2 is never blocked');
+    await click($(START), 'Start');
+    assert.equal(hook('phase'), 'running');
   });
 });

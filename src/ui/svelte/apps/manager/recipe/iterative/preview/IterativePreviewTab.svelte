@@ -73,7 +73,8 @@
     });
 
   $effect.pre(() => {
-    const inputs = { recipeId: recipe?.id, actorId, actor, terms };
+    const prerequisites = arrayOrEmpty(iterative?.characterPrerequisites);
+    const inputs = { recipeId: recipe?.id, actorId, actor, terms, prerequisites };
     untrack(() => controller.sync(inputs));
   });
 
@@ -89,6 +90,7 @@
           localize: localizeData,
           currencyUnits: () => currencyUnits,
           taughtName: (id) => recipeOptions.find((entry) => entry?.id === id)?.name ?? null,
+          prerequisites: arrayOrEmpty(iterative?.characterPrerequisites),
         })
       : null
   );
@@ -181,6 +183,8 @@
     {checkOff}
     resetNotice={controller.resetNotice}
     disabled={busy}
+    requirements={model?.requirements ?? null}
+    onTreatAsMet={(id, on) => controller.treatAsMet(id, on)}
     {text}
     onChooseActor={chooseActor}
     onRestart={restart}
