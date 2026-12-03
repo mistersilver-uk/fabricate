@@ -107,6 +107,16 @@ const EXPECTED = Object.freeze({
     assert.equal(dry.stepIndex, dryRunStepCount(dry) - 1, 'on the last step');
     assert.equal(dry.produced.at(-1).group.id, 'iw-edge-fine');
   },
+  // Issue 3020: the edge step ends on its fine group, which links a macro in the three macro states.
+  ...Object.fromEntries(
+    ['macro', 'macro-off', 'macro-missing'].map((row) => [
+      row,
+      (dry) => {
+        assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'success']);
+        assert.equal(dry.ended.resultGroupId, 'iw-edge-fine');
+      },
+    ])
+  ),
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
   narrow: (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['running', 1]),
   // Issue 3089: each stoke applies Roaring, and every session then cools the piece.

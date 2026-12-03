@@ -41,6 +41,7 @@
   import SessionsTable from '../../../../journal/iterative/SessionsTable.svelte';
   import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewLatestAttempt from './PreviewLatestAttempt.svelte';
+  import PreviewMacroLines from './PreviewMacroLines.svelte';
 
   let {
     model,
@@ -294,6 +295,7 @@
           {/each}
         </div>
       {/if}
+      <PreviewMacroLines lines={model.end.macros} />
       {#if model.end.next}
         <div class="iterative-preview-next">
           <Button

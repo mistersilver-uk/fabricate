@@ -96,6 +96,10 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('against')]: [{ action: 'stoke' }],
   [id('circumstance-bonus')]: [{ action: 'hammer' }],
   [id('circumstance-log')]: [{ action: 'stoke' }, { action: 'stoke' }],
+  // Issue 3020: two Hammer successes end each step, the second on Longsword's fine edge.
+  [id('macro')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -507,5 +511,32 @@ export const CASES = Object.freeze([
       ...PREVIEW_SOURCES,
       /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
     ],
+  }),
+  // Issue 3020: the ended step's result-macro line over Longsword's fine edge.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro',
+    steps: script('macro'),
+    label: 'Manager — Recipe edit iterative preview, a result macro line',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacro',
+    expectSelector: `${PREVIEW}:has([data-iterative-preview-end-items]) [data-iterative-preview-macro-line]`,
+    expectCenterHit: ['[data-iterative-preview-macro-line]'],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-off',
+    steps: script('macro-off'),
+    label: 'Manager — Recipe edit iterative preview, result macros off',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroOff',
+    expectSelector: `${PREVIEW}:has([data-iterative-preview-end-items]):not(:has([data-iterative-preview-macro-line]))`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-missing',
+    steps: script('macro-missing'),
+    label: 'Manager — Recipe edit iterative preview, result macro missing',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroMissing',
+    expectSelector:
+      '[data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line][data-iterative-preview-macro-missing]',
   }),
 ]);

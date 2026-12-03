@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { LAB_CIRCUMSTANCE_STATES } from './labIterativeCircumstances.js';
+import { LAB_MACRO_UUIDS } from './labMacros.js';
 import { describedStatusLibrary } from './labWorkpieceStatuses.js';
 
 const INGOT = 'commodities/metal/ingot-worn-iron.webp';
@@ -181,6 +182,25 @@ const TEMPERING = Object.freeze({
   description: 'Quenched, then left to temper.',
 });
 
+/** A uuid no lab Macro answers, so its link reads missing. */
+const RETIRED_MACRO = 'Macro.lab-retired';
+
+/**
+ * Issue 3020: the feature on and Longsword's fine edge linking `uuid` on its component result and
+ * its choice member, `blank` in the Preview's end items.
+ */
+function linkEdgeMacro(content, uuid, { on = true } = {}) {
+  const system = seedPreviewRecipes(content);
+  if (!system) return;
+  system.features = { ...system.features, propertyMacros: on };
+  const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
+  const fine = longsword.steps[1].resultGroups.find((entry) => entry.id === 'iw-edge-fine');
+  const choice = fine.results.find((entry) => Array.isArray(entry.alternatives));
+  fine.results[0].propertyMacroUuid = uuid;
+  choice.alternatives.find((entry) => entry.componentId === 'iw-blade-blank').propertyMacroUuid =
+    uuid;
+}
+
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
 export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   preview: (content) => {
@@ -219,6 +239,10 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
   },
+  previewMacro: (content) => linkEdgeMacro(content, LAB_MACRO_UUIDS.qualityFromCounters),
+  previewMacroOff: (content) =>
+    linkEdgeMacro(content, LAB_MACRO_UUIDS.qualityFromCounters, { on: false }),
+  previewMacroMissing: (content) => linkEdgeMacro(content, RETIRED_MACRO),
   previewRest: (content) => {
     if (!seedPreviewRecipes(content)) return;
     const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
