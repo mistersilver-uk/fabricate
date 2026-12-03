@@ -535,6 +535,11 @@ Each value a step sets that no definition names is listed with a Remove, even wh
 A requirement list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
 Removing a gone requirement moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
 The editor judges a requirement as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
+Beneath each component option of an iterative recipe's ingredients, a Starting counters line states the rules that option uses: its component's rules, "from the component’s rules", or "No change" when the component has none.
+A tag, essence or currency option draws no line.
+"Override for this recipe" stages a copy of the component's rules as the option's own, which reads "Set for this recipe" and edits its own rule rows, and an override with no rules reads "No change".
+"Use the component’s rules" deletes the option's override rather than leaving an empty list, which would override with no rules.
+A rule on a counter the recipe does not track reads "(not tracked here)", and "Component rules" opens the component's editor.
 
 ### Iterative Recipe Preview
 
@@ -677,6 +682,12 @@ The GM component surfaces: the component browser and the component editor.
     The nested list is named for its count and its owning component, and it sits inside the stage's own list item, so a screen reader announces it as a separate list without counting one more stage than the award loop spends down.
     The stage row's own Edit link, which opens the referenced component, is the one route to changing a complication, because the complication belongs to that component, whose editor owns its save lifecycle; the list adds no second link, and that link's accessible name and tooltip name complications as well as difficulty.
     Neither list changes the stage row it sits under: a stage whose component authors no complication for the activity draws no body, so it renders exactly as it did before this feature.
+17. In an iterative system, the component editor draws a Starting counters card before Complications, and no other system draws it.
+    It lists the component's Starting Counter Rules, each a counter, Add or Subtract, an amount, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap.
+    An amount that does not parse states its fault under it.
+    The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.
+    "Where it is used" counts the system's recipes that name the component, their component options, and how many of those use its rules or set their own, or says no recipe uses it yet.
+    The component browser's row shows a chip naming the component's rule count in an iterative system.
 
 ## Step Editor
 

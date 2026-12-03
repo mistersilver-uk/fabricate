@@ -2441,6 +2441,8 @@ On the ingredient side it is exactly that OR: the crafter spends one alternative
 On the RESULT side the bundle is not always exclusive — its award strategy states how many of its alternatives are handed over — so the name is retained for the shape the two sides share, which is a set of alternatives authored as one thing, rather than for the cardinality, which differs by side.
 Where the two documents are read together, they name one thing.
 `<ChoiceGroup>` takes `kindsAllowed`, an allow-list intersected with the kinds it offers, so the action editor's materials offer component and currency only, and `orHint`, the bare row's `or…` tooltip; absent, it offers and says what it always has.
+`<ChoiceGroup>` takes `optionDetail`, a snippet `(option, index)` drawn beneath each ingredient-side row in both the bare and the box forms, so an iterative recipe states each component row's Starting counters there.
+Absent, the group draws exactly what it drew before.
 `<ChoiceOptionList>` takes `ariaLabel`, which names its radiogroup without drawing the visible heading; absent, `label` names it.
 `<ListRow>` takes `asideControls`, under which the aside's own controls, and the whole box of a `radiogroup`, sit above the open control and take their own clicks, so a click between two radios presses neither, while the rest of the aside still opens the row; absent, the aside lies wholly beneath it.
 A choice group is valid in BOTH containers and means something different in each, which the surface MUST make legible.
