@@ -71,24 +71,12 @@ async function readHost(kind, fault) {
   return nameSentence(calls);
 }
 
-function recipeRoute(entries) {
-  return {
-    recipeValues: entries.map((entry) => ({ ...entry, defaultValue: 1 })),
-    system: {},
-    componentOptions: [],
-    addRecipeValue: async () => '',
-    updateRecipeValue: async () => {},
-    reorderRecipeValues: () => {},
-    deleteRecipeValue: async () => false,
-  };
-}
-
 describe('the library-name fault sentences', () => {
   before(async () => {
     for (const [kind, host] of Object.entries(HOSTS)) {
       components[kind] = await managerComponent(host.path);
     }
-    components.recipeValue = await managerComponent(`${DIR}/sessions/RecipeValuesSection.svelte`);
+    components.recipeValue = await managerComponent(`${DIR}/sessions/RecipeValueRowBody.svelte`);
   });
 
   afterEach(async () => {
@@ -105,7 +93,11 @@ describe('the library-name fault sentences', () => {
     it(`words a ${fault} ${kind} name as captured`, async () => {
       let read;
       if (kind === 'recipeValue') {
-        const calls = mountWith(components.recipeValue, { route: recipeRoute(ENTRIES[fault]) });
+        const entries = ENTRIES[fault];
+        const calls = mountWith(components.recipeValue, {
+          value: { ...entries[0], defaultValue: 1 },
+          values: entries,
+        });
         await settle();
         read = nameSentence(calls);
       } else {

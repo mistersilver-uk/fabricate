@@ -37,7 +37,7 @@
   import SessionSupplyTable from './SessionSupplyTable.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
-  import { iterativeIssueSentence } from './iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from './iterativeFaultCopy.js';
   import ModifiersSection from './sessions/ModifiersSection.svelte';
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import {
@@ -288,11 +288,64 @@
     </InspectorCard>
   {/if}
   {#if !route.unsupported}
-    <CircumstancesCard {route} {text} />
-    <EverySessionSection {route} {text} />
-    <WorkpieceStatusesSection {route} {text} />
-    <ModifiersSection {route} {text} />
-    <RecipeValuesSection {route} {text} />
+    <CircumstancesCard
+      block={route.circumstances}
+      library={route.library}
+      counters={route.counters}
+      {text}
+      onEnable={route.setCircumstancesEnabled}
+      onUpdateBlock={route.updateCircumstances}
+      onAdd={route.addCircumstance}
+      onUpdate={route.updateCircumstance}
+      onReorder={route.reorderCircumstances}
+      onDelete={route.deleteCircumstance}
+    />
+    <EverySessionSection
+      entries={route.everySession}
+      counters={route.counters}
+      actions={route.actions}
+      statuses={route.statuses}
+      circumstances={route.circumstances}
+      {text}
+      onAdd={route.addEverySession}
+      onUpdate={route.updateEverySession}
+      onReorder={route.reorderEverySession}
+      onDelete={route.deleteEverySession}
+    />
+    <WorkpieceStatusesSection
+      statuses={route.statuses}
+      library={route.library}
+      recipes={route.recipes}
+      systemName={route.systemName}
+      {text}
+      onAdd={route.addStatus}
+      onUpdate={route.updateStatus}
+      onReorder={route.reorderStatuses}
+      onDelete={route.deleteStatus}
+    />
+    <ModifiersSection
+      entries={route.actionAdjustments}
+      counters={route.counters}
+      actions={route.actions}
+      statuses={route.statuses}
+      recipeValues={route.recipeValues}
+      circumstances={route.circumstances}
+      system={route.system}
+      {text}
+      onAdd={route.addModifier}
+      onUpdate={route.updateModifier}
+      onReorder={route.reorderModifiers}
+      onDelete={route.deleteModifier}
+    />
+    <RecipeValuesSection
+      values={route.recipeValues}
+      system={route.system}
+      {text}
+      onAdd={route.addRecipeValue}
+      onUpdate={route.updateRecipeValue}
+      onReorder={route.reorderRecipeValues}
+      onDelete={(value) => route.deleteRecipeValue(value, route.componentOptions)}
+    />
   {/if}
 </div>
 

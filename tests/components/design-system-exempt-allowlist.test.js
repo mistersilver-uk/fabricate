@@ -195,7 +195,7 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/EverySessionBody.svelte': 1 },
   ],
   [
-    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's Every session card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard and EverySessionBody for the Sessions screen's Every session card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': 1 },
   ],
   [
@@ -203,8 +203,24 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/LibraryRowSummary.svelte': 1 },
   ],
   [
-    "a composition of InspectorCard, SortableList, Chip, EmptyState and Button for the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard and LibraryRowSummary for the Sessions screen's Statuses card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's library cards rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/LibraryListCard.svelte': 1 },
+  ],
+  [
+    "the spread is the caller's `data-*` hooks, from `hooks` or its own rest, forwarded to the primitive it composes",
+    { 'src/ui/svelte/apps/manager/iterative/LibraryListCard.svelte': 4 },
+  ],
+  [
+    'a composition of Field and FaultLine for the name of a library entry, shared by the Counters, Statuses, Circumstances and Recipe values rows rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': 1 },
+  ],
+  [
+    'a composition of LibraryNameField, Field, Stepper, Chip and FaultLine for one Recipe value row on the Sessions screen rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': 1 },
   ],
   [
     'a composition of Notice for the Character Prerequisites the world library no longer holds, shared by the action editor and the Requirements tab rather than offered as a vocabulary member',
@@ -231,15 +247,15 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/sessions/ModifierRowBody.svelte': 1 },
   ],
   [
-    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's Modifiers card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard and ModifierRowBody for the Sessions screen's Modifiers card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/sessions/ModifiersSection.svelte': 1 },
   ],
   [
-    "a composition of InspectorCard, SortableList, Field, Stepper, Chip, EmptyState and Button for the Sessions screen's Recipe values card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard and RecipeValueRowBody for the Sessions screen's Recipe values card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': 1 },
   ],
   [
-    "a composition of InspectorCard, StatusToggle, EmptyState, Select, ActionExpressionField, SortableList and Button for the Sessions screen's Circumstances card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard, StatusToggle, EmptyState, Notice, Select and ActionExpressionField for the Sessions screen's Circumstances card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte': 1 },
   ],
   [

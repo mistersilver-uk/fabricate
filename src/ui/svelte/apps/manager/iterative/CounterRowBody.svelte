@@ -27,7 +27,7 @@
 
   import FaultLine from './FaultLine.svelte';
   import { counterBoundsError } from './iterativeCounterCopy.js';
-  import { libraryNameFault } from './iterativeLibraryModel.js';
+  import LibraryNameField from './LibraryNameField.svelte';
 
   let {
     counter,
@@ -37,10 +37,6 @@
     onUpdate = () => {},
   } = $props();
 
-  let typed = $state(null);
-
-  const fault = $derived(libraryNameFault(counters, counter.id, typed ?? counter.label));
-  const shownName = $derived(typed ?? counter.label);
   const nameId = $derived(`iterative-counter-name-note-${counter.id}`);
   const boundsId = $derived(`iterative-counter-bounds-note-${counter.id}`);
   const limit = $derived(counter.limit ?? 'none');
@@ -81,45 +77,20 @@
       ),
     }[limit] ?? ''
   );
-
-  const faultText = $derived(
-    fault === 'empty'
-      ? text('FABRICATE.Admin.Manager.Iterative.NameEmpty', 'Give this counter a name.')
-      : interpolate(
-          text(
-            'FABRICATE.Admin.Manager.Iterative.NameDuplicate',
-            'Another counter in {system} is already called {label}. Names must be unique so GMs can tell them apart in pickers.'
-          ),
-          { system: systemName, label: shownName.trim() }
-        )
-  );
-
-  function commitName(event) {
-    const value = event.currentTarget.value;
-    if (libraryNameFault(counters, counter.id, value)) return;
-    typed = null;
-    if (value.trim() !== counter.label) onUpdate({ label: value });
-  }
 </script>
 
 <div class="manager-iterative-counter-body" data-iterative-counter-body={counter.id}>
-  <Field as="label" invalid={Boolean(fault)}>
-    <span>{text('FABRICATE.Admin.Manager.Iterative.NameField', 'Name')}</span>
-    <input
-      type="text"
-      data-iterative-counter-name={counter.id}
-      value={shownName}
-      aria-invalid={fault ? 'true' : undefined}
-      aria-describedby={fault ? nameId : undefined}
-      oninput={(event) => (typed = event.currentTarget.value)}
-      onchange={commitName}
-    />
-  </Field>
-  {#if fault}
-    <div data-iterative-name-error={fault}>
-      <FaultLine faults={[{ message: faultText }]} id={nameId} {text} />
-    </div>
-  {/if}
+  <LibraryNameField
+    entry={counter}
+    entries={counters}
+    kind="counter"
+    {systemName}
+    hook="data-iterative-counter-name"
+    label={text('FABRICATE.Admin.Manager.Iterative.NameField', 'Name')}
+    faultId={nameId}
+    {text}
+    onCommit={(label) => onUpdate({ label })}
+  />
 
   <Field as="label">
     <span

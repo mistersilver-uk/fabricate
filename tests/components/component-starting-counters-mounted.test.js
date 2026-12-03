@@ -209,6 +209,15 @@ describe('the component editor’s Starting counters card (issue 3088)', () => {
     assert.equal($$('[data-start-rule]').length, 2);
   });
 
+  it('focuses the new rule’s amount once Add writes it', async () => {
+    await open();
+    await press('[data-start-rule-add]');
+    const added = persistedRules().at(-1).id;
+    const amount = $(`[data-start-rule="${added}"] [data-iterative-amount]`);
+    assert.ok(Boolean(amount), 'the new rule draws an amount');
+    assert.ok(document.activeElement === amount, 'focus lands on the new rule’s amount');
+  });
+
   it('writes the counter, the change and the amount, and marks an amount that does not parse', async () => {
     await open();
     chooseSelectOption(target, `${ROW} [data-start-rule-counter]`, 'quality');
