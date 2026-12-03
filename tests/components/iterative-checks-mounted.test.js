@@ -23,6 +23,7 @@ import {
   chooseSelectOption,
   selectOptionLabels,
   selectTriggerText,
+  assertPreviewRecordCaptions,
 } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -545,6 +546,19 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     await settle();
     assert.ok(!$('[data-iterative-check-landing-unknown]'));
     assert.equal(route.checkActivation.crafting.landing.error, '');
+  });
+
+  it('captions the rail record selector when tiered and not while the check is off (issue 3096)', async () => {
+    await open();
+    assertPreviewRecordCaptions(target, 1);
+    assert.ok(!$('[data-checks-digest-row="off"]'), 'a tiered check carries no off row to wrap');
+    unmountView();
+    await open({ check: { enabled: false, landingOutcomeId: null } });
+    assertPreviewRecordCaptions(target, 0);
+    assert.ok(
+      $('[data-checks-digest-row="off"]').classList.contains('is-wrapping'),
+      'the iterative off row wraps'
+    );
   });
 
   it('previews against a difficulty tier and rolls a test check against it', async () => {

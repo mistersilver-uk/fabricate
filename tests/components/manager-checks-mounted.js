@@ -18,7 +18,11 @@ import {
   compareStrings,
 } from './manager-mounted-shared.js';
 // A converted control's value is read off its trigger rather than off a `.value` (issue 1510).
-import { assertSelectHasResolvedName, selectTriggerText } from '../helpers/select-control.js';
+import {
+  assertPreviewRecordCaptions,
+  assertSelectHasResolvedName,
+  selectTriggerText,
+} from '../helpers/select-control.js';
 
 let Component;
 let ChecksRightMenuComponent;
@@ -70,7 +74,6 @@ export function registerChecksCases() {
     await settleBetweenTests();
     assertNoTitledIconButton(titled);
   });
-
 
   it('routes the Checks nav to a four-tab view with a tab-aware context menu', async () => {
     target = document.createElement('div');
@@ -1866,7 +1869,9 @@ export function registerChecksCases() {
 
   // A trigger's controls sit behind a disclosure (issue 1096).
   function openTrigger(root, id) {
-    const disclosure = root.querySelector(`:scope [data-trigger="${id}"] [data-rule-row-disclosure]`);
+    const disclosure = root.querySelector(
+      `:scope [data-trigger="${id}"] [data-rule-row-disclosure]`
+    );
     assert.ok(Boolean(disclosure), `the head of trigger ${id} renders`);
     disclosure.click();
     flushSync();
@@ -3070,7 +3075,10 @@ export function registerChecksCases() {
   /** A two-entry system whose Medicine entry is transformed, so ranking it needs an average. */
   const transformedModifierSystem = (defaultModifierPolicy) => {
     const system = modifierRuleSystem(defaultModifierPolicy);
-    system.modifiers = [{ ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' }, MODIFIER_CATALOGUE[1]];
+    system.modifiers = [
+      { ...MODIFIER_CATALOGUE[0], expression: '1d20cs>15' },
+      MODIFIER_CATALOGUE[1],
+    ];
     system.craftingCheck.defaultModifierIds = ['med', 'alch'];
     return system;
   };
@@ -3099,9 +3107,7 @@ export function registerChecksCases() {
     const noticeSelector = '[data-checks-section-notice="modifierAverageUnavailable"]';
     assert.ok(!target.querySelector(noticeSelector), 'addAll has no transformed-ranking warning');
 
-    const highest = target.querySelector(
-      '[data-crafting-modifier-policy-option="highest"] input'
-    );
+    const highest = target.querySelector('[data-crafting-modifier-policy-option="highest"] input');
     assert.ok(highest, 'the production highest policy input renders');
     await settleControl(highest);
     const highestWarning = target.querySelector(noticeSelector);
@@ -3112,9 +3118,15 @@ export function registerChecksCases() {
     const eligibility = target.querySelector('[data-crafting-modifier-eligibility-input="med"]');
     assert.ok(eligibility, 'the production eligibility control renders');
     await settleControl(eligibility);
-    assert.ok(!target.querySelector(noticeSelector), 'the warning clears when the entry is ineligible');
+    assert.ok(
+      !target.querySelector(noticeSelector),
+      'the warning clears when the entry is ineligible'
+    );
     await settleControl(eligibility);
-    assert.ok(target.querySelector(noticeSelector), 'the warning returns when the entry is eligible');
+    assert.ok(
+      target.querySelector(noticeSelector),
+      'the warning returns when the entry is eligible'
+    );
 
     const playerPicks = target.querySelector(
       '[data-crafting-modifier-policy-option="playerPicks"] input'
@@ -3219,7 +3231,6 @@ export function registerChecksCases() {
   });
 
   // ── Issue 1096, revision 2: the seven behaviours whose mutations SURVIVED ─────────────
-
 
   async function mountChecks(calls = [], storeOptions = {}) {
     mountManager(calls, storeOptions);
@@ -3469,6 +3480,66 @@ export function registerChecksCases() {
     }
   });
 
+  it('captions the rail record selector wherever it renders, and nowhere it does not (issue 3096)', async () => {
+    const routes = [
+      ['simple', { alchemyResolutionMode: 'simple' }, 'crafting', 1],
+      ['routed', routedCraftingOptions('1d20'), 'crafting', 1],
+      [
+        'check off',
+        {
+          alchemyResolutionMode: 'simple',
+          craftingCheck: { enabled: false, simple: { rollFormula: '1d20', dc: 12 } },
+        },
+        'crafting',
+        0,
+      ],
+    ];
+    for (const [name, options, activity, expected] of routes) {
+      await mountChecks([], options);
+      await openChecksActivity(activity);
+      assertPreviewRecordCaptions(target, expected);
+      assert.ok(Boolean(target.querySelector('[data-checks-rail]')), `${name} renders the rail`);
+      unmount(mounted);
+      mounted = null;
+      target.remove();
+      target = null;
+    }
+    await mountChecks([], {
+      salvageResolutionMode: 'progressive',
+      salvageCraftingCheck: {
+        enabled: true,
+        progressive: { awardMode: 'equal', rollFormula: '1d20' },
+      },
+    });
+    await openChecksActivity('salvage');
+    assert.ok(Boolean(target.querySelector('[data-checks-preview-difficulties]')), 'sandbox');
+    assertPreviewRecordCaptions(target, 0);
+  });
+
+  it('wraps only the OFF digest row (issue 3096)', async () => {
+    await mountChecks([], {
+      alchemyResolutionMode: 'simple',
+      craftingCheck: { enabled: false, simple: { rollFormula: '1d20', dc: 12 } },
+    });
+    await openChecksActivity('crafting');
+    assert.ok(
+      target.querySelector('[data-checks-digest-row="off"]').classList.contains('is-wrapping'),
+      'the off row wraps'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    target = null;
+    await mountChecks([], routedCraftingOptions('1d20'));
+    await openChecksActivity('crafting');
+    const rows = [...target.querySelectorAll('[data-checks-digest-row]')];
+    assert.ok(rows.length >= 2, 'the on digest states several rows');
+    assert.ok(
+      rows.every((row) => !row.classList.contains('is-wrapping')),
+      'no other digest row wraps'
+    );
+  });
+
   it('opens the section a digest row describes, and offers nothing to press on an absence', async () => {
     // The digest rows grew the prototype's trailing chevron.
     await mountChecks([], routedCraftingOptions('1d20'));
@@ -3646,7 +3717,11 @@ export function registerChecksCases() {
         .querySelector('.manager-checks-rail-row-detail');
     const detailOf = (id) => detailNode(id).textContent.trim();
     assert.equal(detailOf('salvage'), 'Routed by check · 6d10 each ≥ 8');
-    assert.equal(detailOf('crafting'), 'Routed by check · 1d20', 'a summing check keeps its formula');
+    assert.equal(
+      detailOf('crafting'),
+      'Routed by check · 1d20',
+      'a summing check keeps its formula'
+    );
     assert.equal(
       detailNode('salvage').getAttribute('title'),
       'Routed by check · 6d10 each ≥ 8',
@@ -3754,8 +3829,15 @@ export function registerChecksCases() {
     await openChecksActivity('crafting');
     const notice = target.querySelector('[data-checks-section-notice="noRollFormula"]');
     assert.ok(Boolean(notice), 'the roll section explains its own dot');
-    assert.equal(notice.getAttribute('data-notice-tone'), 'warning', 'amber, as the prototype draws it');
-    assert.equal(notice.querySelector('.fab-notice-title').textContent.trim(), 'The check has no roll formula');
+    assert.equal(
+      notice.getAttribute('data-notice-tone'),
+      'warning',
+      'amber, as the prototype draws it'
+    );
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent.trim(),
+      'The check has no roll formula'
+    );
     assert.equal(
       notice.querySelector('.fab-notice-detail').textContent.trim(),
       'Nothing is rolled, so this check cannot resolve until you enter a formula.'
@@ -3765,7 +3847,10 @@ export function registerChecksCases() {
       panel.firstElementChild.matches('[data-checks-section-notices="roll"]'),
       'the notices open the pane, above its heading and the mode callout'
     );
-    assert.ok(!target.querySelector('[data-checks-section-callout]'), 'no readiness issue is a callout');
+    assert.ok(
+      !target.querySelector('[data-checks-section-callout]'),
+      'no readiness issue is a callout'
+    );
     const focused = await reviewNotice('noRollFormula');
     assert.ok(
       focused === target.querySelector('[data-validation-target="checks-roll-formula"]'),
@@ -3781,14 +3866,21 @@ export function registerChecksCases() {
 
   it('hides the section notices while the check is switched off, and restores them when it is on', async () => {
     // Off is the GM's choice, so an off check reports nothing to fix until it is back on.
-    await mountChecks([], { alchemyResolutionMode: 'simple', craftingCheck: { enabled: true, simple: { rollFormula: '' } } });
+    await mountChecks([], {
+      alchemyResolutionMode: 'simple',
+      craftingCheck: { enabled: true, simple: { rollFormula: '' } },
+    });
     await openChecksActivity('crafting');
     assert.deepEqual(noticeIds(), ['noRollFormula'], 'an on check explains its missing formula');
-    const toggle = () => target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
+    const toggle = () =>
+      target.querySelector('[data-checks-active="crafting"] [data-checks-active-toggle]');
     toggle().click();
     await tick();
     flushSync();
-    assert.ok(target.querySelector('[data-checks-panel="crafting"][data-checks-off]'), 'the check reads off');
+    assert.ok(
+      target.querySelector('[data-checks-panel="crafting"][data-checks-off]'),
+      'the check reads off'
+    );
     assert.ok(!target.querySelector('[data-checks-section-notices]'), 'and states no notice');
     toggle().click();
     await tick();
@@ -3825,9 +3917,15 @@ export function registerChecksCases() {
     await openChecksSection('outcomes');
     const notice = target.querySelector('[data-checks-section-notice="unnamedOutcome"]');
     assert.ok(Boolean(notice), 'Outcomes explains its unnamed tier');
-    assert.equal(notice.querySelector('.fab-notice-title').textContent.trim(), 'An outcome tier has no name');
+    assert.equal(
+      notice.querySelector('.fab-notice-title').textContent.trim(),
+      'An outcome tier has no name'
+    );
     const focused = await reviewNotice('unnamedOutcome');
-    assert.ok(focused === target.querySelector('[role="tabpanel"]'), 'Review focuses the Outcomes panel');
+    assert.ok(
+      focused === target.querySelector('[role="tabpanel"]'),
+      'Review focuses the Outcomes panel'
+    );
   });
 
   it('focuses the trigger list when a trigger’s target tier is missing', async () => {
@@ -3890,8 +3988,8 @@ export function registerChecksCases() {
     assert.equal(recordSelect.tagName, 'BUTTON', 'and its hook is on the picker trigger too');
     assert.equal(
       assertSelectHasResolvedName(target, '[data-checks-preview-record]'),
-      'Preview against record',
-      'and the screen-reader-only caption it lost is its own name at route level'
+      'Preview against',
+      'and the visible caption above it is its own name at route level'
     );
     // The actor control is a `SearchablePopover` rather than a `<select>` (the issue 1097
     // follow-up): the list is filtered to player characters and searched, because a world's
