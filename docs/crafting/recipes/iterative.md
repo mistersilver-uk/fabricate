@@ -877,6 +877,8 @@ A start that cannot be worked out reads "Couldnâ€™t start crafting", or "Couldnâ
 The **Requirements** field of the **Simulate this recipe** card judges each requirement for the picked character on their current data.
 A row names the requirement and says whether it is met, with a check or a cross and a reading for screen readers.
 A requirement the world no longer has reads "Unknown requirement" followed by its id, and it counts as unmet.
+A recipe that names such a requirement is blocked from starting.
+The Preview's note then says to fix it on the Requirements tab first.
 A requirement list that cannot be read shows a fault line and never reads as having none.
 
 While step 1 is ready, each unmet row offers **Treat as met**.
