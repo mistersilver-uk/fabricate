@@ -828,6 +828,24 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.equal(joiner('failure'), 'or');
   });
 
+  it('lists each step’s circumstances, keeps step 1’s start and writes step 2’s list (issue 3090)', async () => {
+    const world = ironworks('stepCircumstances');
+    const { calls } = await mountWithHandlers(world, await draftOf(world, 'iw-r-sword'));
+    const box = (step, id) =>
+      stepRow(step).querySelector(`input[data-iterative-step-circumstance="${id}"]`);
+    assert.equal(box('iw-sword-heat', 'normal').disabled, true);
+    assert.equal(box('iw-sword-heat', 'normal').checked, true);
+    assert.equal(box('iw-sword-etch', 'normal').disabled, false);
+    assert.equal(box('iw-sword-etch', 'poor').checked, false);
+    await press(box('iw-sword-etch', 'poor'), 'Poor on step 2');
+    const steps = calls.patches.at(-1).steps;
+    assert.deepEqual(steps[1].iterative.circumstances, {
+      mode: 'only',
+      circumstanceIds: ['normal', 'good', 'poor'],
+    });
+    assert.ok(!('circumstances' in steps[0].iterative), 'step 1 is untouched');
+  });
+
   it('writes a rest on its own step only', async () => {
     const world = ironworks();
     const { calls } = await mountWithHandlers(world, await draftOf(world, 'iw-r-sword'));
@@ -1150,6 +1168,17 @@ describe('iterative recipe Validation', () => {
       target.remove();
       mounted = null;
     }
+  });
+
+  it('lands View on a later step’s circumstance list when it allows none (issue 3090)', async () => {
+    const world = ironworks('stepNoCircumstance');
+    const list = '[data-recipe-step-id="iw-sword-etch"] [data-iterative-step-circumstances]';
+    const focused = await focusedByView(
+      world,
+      await draftOf(world, 'iw-r-sword'),
+      'iterativeStepNoCircumstance:1'
+    );
+    assert.ok(focused === $(list), 'View focuses the circumstance list');
   });
 
   /** Opens Validation on `draft`, presses View on `issueId` and returns what holds focus. */
