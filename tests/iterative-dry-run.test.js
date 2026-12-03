@@ -1037,7 +1037,8 @@ describe('the dry run’s gate', () => {
     const dry = withDryRunGate(dagger(), gate);
     assert.equal(dry.gate, gate);
     assert.ok(withDryRunGate(dry, { ...gate }) === dry, 'the same references keep the dry run');
-    assert.ok(withDryRunGate(dagger(), null) !== null);
+    const ungated = dagger();
+    assert.equal(withDryRunGate(ungated, null), ungated, 'a null gate keeps an ungated dry run');
   });
 
   it('gives a new dry run when any one field differs, or from a null gate', () => {
