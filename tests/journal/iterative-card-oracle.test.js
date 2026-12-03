@@ -625,6 +625,41 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     ]);
   });
 
+  test("an adjusted hazard's chip is the amount the authority changes", async () => {
+    const library = oracleLibrary();
+    const singe = {
+      id: 'singe',
+      when: {
+        combine: 'all',
+        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 0 }],
+      },
+      target: { kind: 'counter', counterId: 'fuel' },
+      op: 'subtract',
+      amount: '1',
+    };
+    library.actions.find((action) => action.id === 'idle').effects = [singe];
+    library.actionAdjustments = [
+      {
+        id: 'harsh',
+        name: 'Harsh',
+        op: 'add',
+        target: 'reduction',
+        counterId: null,
+        from: { kind: 'all' },
+        amount: '1',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    const world = await startedWorld({ library });
+    const idle = drawn(world).iterative.cards.find((entry) => entry.actionId === 'idle');
+    assert.deepEqual(
+      idle.hazards.map((chip) => chip.label),
+      [deltaText('subtract', 'Fuel', 2, workpieceLocalize)]
+    );
+    const { attempt } = (await world.take('idle')).iterative;
+    assert.deepEqual(attempt.changed, [{ counterId: 'fuel', delta: -2 }]);
+  });
+
   test('a terms snapshot with no prerequisites leaves an action naming no prerequisite enabled', async () => {
     const world = await startedWorld({});
     assert.equal((await world.take('blast')).success, true);
