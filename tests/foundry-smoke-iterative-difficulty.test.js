@@ -157,7 +157,7 @@ const landedReply = (check, extra = {}) => ({
 });
 
 test('a landed take with the exact landed check and no message passes', () => {
-  judgeLanded(landedReply({}));
+  assert.doesNotThrow(() => judgeLanded(landedReply({})));
 });
 
 test('a landed take that posts a message fails', () => {
