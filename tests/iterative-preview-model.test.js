@@ -134,7 +134,13 @@ describe('the dry run’s dice', () => {
     let uniform = 0;
     Object.assign(globalThis, { CONFIG: { Dice: { randomUniform: () => (uniform += 1) && 0.5 } } });
     try {
-      const ready = createDryRun({ terms, actor: IDRIN, seed: 7, Twister });
+      const ready = createDryRun({
+        terms,
+        actor: IDRIN,
+        seed: 7,
+        Twister,
+        gate: { system: sys, recipe: draft, prerequisites: null },
+      });
       build(ready);
       assert.equal(draws, 0, 'the ready face draws no start die');
       const running = startDryRunStep(ready);
