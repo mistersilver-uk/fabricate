@@ -28,7 +28,7 @@ export const settle = async () => {
 /** `runs` are the active runs the services report, watched as the mounted header watches them. */
 function makeRoute(createRoute, defaults, options) {
   const { library, routed, recipes, answer = true, runs = null } = { ...defaults, ...options };
-  const { system = {}, worldCurrency = null } = options;
+  const { system = {}, worldCurrency = null, prerequisiteLibrary = null } = options;
   const calls = { updates: [], views: [], dialogs: [] };
   const projected = { id: 'ironworks', name: 'Ironworks', resolutionMode: 'iterative' };
   const live = new SvelteMap([
@@ -45,8 +45,11 @@ function makeRoute(createRoute, defaults, options) {
     },
     getRecipeManager: () => ({ getRecipes: () => recipes }),
     // As the shell's: the union the start refusal reads over the held system.
+    // `prerequisiteLibrary` stands for a raw system's union the projection cannot show.
     getCharacterPrerequisiteLibrary: (id) =>
-      id === live.get('system').id ? resolveCharacterPrerequisiteLibrary(live.get('system')) : [],
+      id === live.get('system').id
+        ? (prerequisiteLibrary ?? resolveCharacterPrerequisiteLibrary(live.get('system')))
+        : [],
     ...(runs && { getActiveIterativeRuns: () => runs }),
     getCraftingSystemManager: () => ({
       getSystem: () => live.get('system'),

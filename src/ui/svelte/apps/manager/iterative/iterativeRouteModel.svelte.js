@@ -197,20 +197,24 @@ const stagedReads = (staged) => ({
 
 /**
  * What a material may name: the projection's components and the shell's world ladder, each only
- * when it is carried, so readiness and the editor's marks judge one basis (`materialBasisOf`).
+ * when it is carried, so readiness and the editor's marks judge one basis (`materialBasisOf`);
+ * and the Character Prerequisite union the start refusal reads, which the projection cannot show.
  */
-function createMaterialReads({ selectedSystem, viewState }) {
+function createMaterialReads({ selectedSystem, viewState, services }) {
+  const requirements = createRequirementReads({ selectedSystem, viewState, services });
   const components = $derived(selectedSystem()?.managedItemOptions);
   const units = $derived(viewState()?.worldCurrency?.units);
   const references = $derived({
     components: Array.isArray(components) ? components : undefined,
     currencyUnits: Array.isArray(units) ? units : undefined,
+    characterPrerequisites: requirements.characterPrerequisites,
   });
   const basis = $derived(materialBasisOf(selectedSystem(), references));
   return {
     get references() {
       return references;
     },
+    requirements,
     // The route's own reads: the choice group's catalogues and the basis its marks judge against.
     reads: {
       componentOptions: () => references.components ?? [],
@@ -278,27 +282,26 @@ export function createIterativeRouteModel({
     viewState();
     return section()?.systemRecipes?.() ?? [];
   });
-  const materials = createMaterialReads({ selectedSystem, viewState });
+  const inputs = createMaterialReads({ selectedSystem, viewState, services });
   const issueCounts = $derived(
     unsupported || !selectedSystem()
       ? { blocking: new Map(), all: new Map() }
-      : actionIssueCounts(selectedSystem(), recipes, materials.references)
+      : actionIssueCounts(selectedSystem(), recipes, inputs.references)
   );
   const staged = createIterativeActionDraft({
     selectedSystem,
     library: () => (unsupported ? null : library),
     actions: () => actions,
-    references: () => materials.references,
+    references: () => inputs.references,
     section,
   });
-  const recipeReads = createIterativeRecipeReads({ section, selectedSystem, currentView });
+  const recipeReads = createIterativeRecipeReads({ section, selectedSystem, currentView, inputs });
   const sessions = createIterativeSessionsRoute({
     section,
     library: () => (unsupported ? null : library),
     systemId: () => selectedSystem()?.id ?? '',
     currentView,
   });
-  const requirements = createRequirementReads({ selectedSystem, viewState, services });
   const libraryReads = { library: () => library, recipes: () => recipes };
   const methods = {
     exitGuards: {
@@ -324,7 +327,7 @@ export function createIterativeRouteModel({
     ...sessions.handlers,
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
     ...recipeReads,
-    attemptRoster: requirements.attemptRoster,
+    attemptRoster: inputs.requirements.attemptRoster,
   };
 
   return Object.defineProperties(
@@ -339,7 +342,7 @@ export function createIterativeRouteModel({
       actions: () => actions,
       ...sessionLists,
       recipes: () => recipes,
-      characterPrerequisites: () => requirements.characterPrerequisites,
+      characterPrerequisites: () => inputs.requirements.characterPrerequisites,
       ...counterRoute.reads,
       ...sessions.reads,
       actionsBrowse: () => actionsBrowse,
@@ -347,7 +350,7 @@ export function createIterativeRouteModel({
       actionIssueTotals: () => issueCounts.all,
       routedCheck: () => selectedSystem()?.craftingCheck?.routed ?? null,
       iterativeCheck: () => (unsupported ? null : (library?.check ?? null)),
-      ...materials.reads,
+      ...inputs.reads,
       ...stagedReads(staged),
     })
   );

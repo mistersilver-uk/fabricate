@@ -380,4 +380,21 @@ describe('the Requirements tab over the manager projection (issue 3088 review M1
     assert.equal(row('pc-low').dataset.meets, 'false');
     assert.match(row('pc-low').textContent, /Old guild mark/);
   });
+
+  it('keeps a legacy-only requirement out of the recipe Validation the editor draws', async () => {
+    const { raw, projection, draft } = legacyWorld();
+    world.raw = raw;
+    world.definitions = [];
+    const { route } = await mountTab(draft, { system: projection });
+    const codes = route.recipeReadinessInput(draft).issues.map((issue) => issue.code);
+    assert.ok(!codes.includes('iterativeUnknownPrerequisite'), codes.join(', '));
+    const gone = structuredClone(draft);
+    gone.iterative.prerequisiteIds = ['legacy', 'retired'];
+    assert.ok(
+      route
+        .recipeReadinessInput(gone)
+        .issues.some((issue) => issue.code === 'iterativeUnknownPrerequisite'),
+      'an id no library holds still raises it'
+    );
+  });
 });

@@ -1307,6 +1307,23 @@ describe('the Crafting Action editor (issue 3009)', () => {
       );
     });
 
+    it('judges a legacy-only id against the raw union the authority reads, so it never blocks', async () => {
+      world = [];
+      const legacy = { id: 'legacy', name: 'Old guild mark', path: 'rank', op: 'gte', value: 2 };
+      const { route } = await openEditor('strike', {
+        ...gated(['legacy']),
+        prerequisiteLibrary: [legacy],
+      });
+      assert.ok(Boolean($(`${card} [data-set-picker-token="legacy"]`)), 'the picker knows it');
+      assert.ok(!$('[data-iterative-prerequisite-missing]'));
+      assert.ok(
+        !route.actionIssues.some((issue) => issue.code === 'iterativeUnknownPrerequisite'),
+        'the staged issues accept it'
+      );
+      assert.ok(!$('[data-iterative-blocking-notice]'), 'and the blocking alert counts nothing');
+      assert.ok(!(route.actionBlocking.get('strike') > 0), 'nor does the Actions browser chip');
+    });
+
     it('says anyone can take it only while no prerequisite, known or gone, is named', async () => {
       await openEditor('strike', gated(['gone']));
       assert.ok(Boolean($(`${card} [data-iterative-prerequisite-missing="gone"]`)));
