@@ -4034,6 +4034,8 @@
               "FinishFailedLast": "Step {index} failed. Restart to try again.",
               "RestThen": "Then it rests {duration} ({label}) before the result is ready.",
               "RestResting": "Resting",
+              "MacroRuns": "{macro} runs on {items} with {counters}. What it changes depends on the macro.",
+              "MacroMissing": "The macro for {items} no longer resolves, so they are made unchanged.",
               "RestYearOne": "1 year",
               "RestYearMany": "{count} years",
               "RestMonthOne": "1 month",

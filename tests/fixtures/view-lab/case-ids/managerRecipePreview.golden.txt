@@ -36,3 +36,6 @@ manager-recipe-edit-iterative-preview-against
 manager-recipe-edit-iterative-preview-circumstance
 manager-recipe-edit-iterative-preview-circumstance-bonus
 manager-recipe-edit-iterative-preview-circumstance-log
+manager-recipe-edit-iterative-preview-macro
+manager-recipe-edit-iterative-preview-macro-off
+manager-recipe-edit-iterative-preview-macro-missing
