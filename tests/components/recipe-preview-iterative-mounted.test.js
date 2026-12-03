@@ -20,6 +20,7 @@ import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from '../helpers/iterativeCom
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import {
   identityLocalize,
+  shippedString,
   useShippedLocalization,
 } from '../helpers/manager/managerLocalization.js';
 import { recordedRollDouble } from '../helpers/recordedRollParse.js';
@@ -2326,5 +2327,214 @@ describe('the circumstance picker, its bonus and the log (issue 3090)', () => {
       named.map((span) => span.getAttribute('data-iterative-session-circumstance')),
       ['normal', 'normal']
     );
+  });
+});
+
+/** A pf2e-shaped roll-data root: its rank is a prototype getter, so a structured clone drops it. */
+class GuildRoot {
+  get system() {
+    return { skills: { crafting: { rank: 2 } } };
+  }
+}
+const STEADY_HAND = Object.freeze({
+  id: 'steady',
+  name: 'Steady hand',
+  path: 'abilities.str.mod',
+  op: 'gte',
+  value: 4,
+});
+const GUILD = Object.freeze({
+  id: 'guild',
+  name: 'Guild crafter',
+  path: 'actor.system.skills.crafting.rank',
+  op: 'gte',
+  value: 1,
+});
+const PREREQUISITES = Object.freeze([STEADY_HAND, GUILD]);
+/** The shipped string for `key`, its `{name}` slots filled from `data`. */
+const localizeShipped = (key, data = {}) =>
+  shippedString(key).replaceAll(/\{(\w+)\}/gu, (slot, name) => String(data[name] ?? slot));
+const GUILD_ACTOR = Object.freeze({
+  id: 'pc-guild',
+  name: 'Guild',
+  getRollData: () => ({ abilities: { str: { mod: 2 } }, actor: new GuildRoot() }),
+});
+
+describe('the requirements (issue 3088, D-9)', () => {
+  const SETUP = 'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewSetupCard.svelte';
+  const SETUP_MODEL = 'src/ui/svelte/apps/manager/recipe/iterative/preview/previewSetupModel.js';
+  const multi = () => ({ ...forgeSystem(), features: { multiStepRecipes: true } });
+
+  /** Forge terms whose two steps end at 2 heat and whose recipe requires `ids`. */
+  async function requiringTerms(ids) {
+    const { dryRunTerms } = await managerModule(DRY_RUN);
+    const json = forgeRecipe({ steps: 2 }).toJSON();
+    json.iterative.prerequisiteIds = ids;
+    for (const step of json.steps)
+      step.iterative.success = [{ source: 'counter', counterId: 'heat', op: '>=', value: 2 }];
+    return dryRunTerms(json, multi());
+  }
+
+  /** A controller synced on the requiring recipe for `actor`, with the live union. */
+  async function synced(actor = GUILD_ACTOR, ids = ['steady', 'guild']) {
+    const { controller } = countedController();
+    const terms = await requiringTerms(ids);
+    const sync = (who) =>
+      controller.sync({
+        recipeId: 'forge-recipe',
+        actorId: who.id,
+        actor: who,
+        terms,
+        prerequisites: PREREQUISITES,
+      });
+    sync(actor);
+    return { controller, sync, terms };
+  }
+
+  it('refuses step 1’s start while unmet, judged on live roll data, and starts once treated', async () => {
+    const { controller } = await synced();
+    assert.equal(controller.start(), true, 'Start is refused');
+    assert.deepEqual(controller.dryRun.last.refusal.detail, { prerequisiteIds: ['steady'] });
+    controller.treatAsMet('guild', true);
+    assert.deepEqual(controller.dryRun.treatedAsMet, [], 'a met requirement cannot be treated');
+    controller.treatAsMet('steady', true);
+    assert.equal(controller.start(), false);
+    assert.equal(controller.dryRun.phase, 'running');
+  });
+
+  it('drops an override at a character change, a terms change and Restart', async () => {
+    const { controller, sync, terms } = await synced();
+    controller.treatAsMet('steady', true);
+    sync({ ...GUILD_ACTOR, id: 'pc-other' });
+    assert.deepEqual(controller.dryRun.treatedAsMet, [], 'a character change');
+    controller.treatAsMet('steady', true);
+    controller.sync({
+      recipeId: 'forge-recipe',
+      actorId: 'pc-other',
+      actor: GUILD_ACTOR,
+      terms: { ...terms, recipe: { ...terms.recipe, name: 'Renamed' } },
+      prerequisites: PREREQUISITES,
+    });
+    assert.deepEqual(controller.dryRun.treatedAsMet, [], 'a terms change');
+    controller.treatAsMet('steady', true);
+    controller.restart();
+    assert.deepEqual(controller.dryRun.treatedAsMet, [], 'Restart');
+  });
+
+  it('never blocks step 2’s start on an unmet requirement', async () => {
+    const { controller } = await synced();
+    controller.treatAsMet('steady', true);
+    controller.start();
+    for (let n = 0; controller.dryRun.phase === 'running' && n < 10; n += 1) {
+      await controller.press('stoke');
+    }
+    assert.equal(controller.dryRun.ended?.kind, 'success', 'the premise: step 1 succeeded');
+    controller.next();
+    controller.dryRun = { ...controller.dryRun, treatedAsMet: [] };
+    assert.equal(controller.start(), false, 'step 2 starts');
+    assert.equal(controller.dryRun.phase, 'running');
+  });
+
+  /** The Setup card mounted alone over `requirements`, recording each toggle press. */
+  async function mountSetup(requirements, extra = {}) {
+    const Setup = await managerComponent(SETUP);
+    const pressed = [];
+    target = document.createElement('div');
+    target.className = 'fabricate-manager';
+    document.body.appendChild(target);
+    mounted = mount(Setup, {
+      target,
+      context: new Map([[Symbol.for('fabricate.appTooltips'), foundryTooltips]]),
+      props: {
+        requirements,
+        text: (key, fallback) => fallback ?? key,
+        onTreatAsMet: (id, on) => {
+          pressed.push([id, on]);
+        },
+        ...extra,
+      },
+    });
+    await settle();
+    return pressed;
+  }
+
+  async function requirementsFor(actor) {
+    const { createDryRun } = await managerModule(DRY_RUN);
+    const { previewRequirements } = await managerModule(SETUP_MODEL);
+    const terms = await requiringTerms(['steady', 'guild']);
+    const dryRun = createDryRun({ terms, actor, seed: 1, Twister: null });
+    const localize = (key, data) => localizeShipped(key, data);
+    return previewRequirements({ dryRun, prerequisites: PREREQUISITES, localize });
+  }
+
+  const rowOf = (id) => $(`[data-iterative-preview-requirement="${id}"]`);
+
+  it('draws one row per requirement, offering Treat as met only on an unmet one', async () => {
+    const pressed = await mountSetup(await requirementsFor(GUILD_ACTOR));
+    assert.equal(rowOf('steady').getAttribute('data-met'), 'false');
+    assert.equal(rowOf('guild').getAttribute('data-met'), 'true', 'judged on live roll data');
+    assert.ok(
+      !rowOf('guild').querySelector('[data-iterative-preview-treat]'),
+      'no toggle when met'
+    );
+    const toggle = rowOf('steady').querySelector('[data-iterative-preview-treat]');
+    assert.ok(Boolean(toggle), 'Treat as met on the unmet row');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(toggle.textContent.trim(), 'Treat as met');
+    await click(toggle, 'Treat as met');
+    assert.deepEqual(pressed, [['steady', true]]);
+  });
+
+  it('reads None with no requirement, and draws nothing with no union', async () => {
+    const { createDryRun } = await managerModule(DRY_RUN);
+    const { previewRequirements } = await managerModule(SETUP_MODEL);
+    const terms = await requiringTerms([]);
+    const dryRun = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null });
+    const localize = (key, data) => localizeShipped(key, data);
+    await mountSetup(previewRequirements({ dryRun, prerequisites: PREREQUISITES, localize }));
+    const none = $('[data-iterative-preview-requirements="none"]');
+    assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
+    unmount(mounted);
+    target.remove();
+    await mountSetup(null);
+    assert.ok(!$('[data-iterative-preview-requirements]'), 'no row without the live union');
+  });
+});
+
+describe('the step start’s contributions (issue 3088, D-9)', () => {
+  it('reaches the start-rules and Modifier lab cases', async () => {
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewStartRules') });
+    assert.ok(Boolean(target.querySelector(CASE('start-rules'))));
+    unmount(mounted);
+    target.remove();
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewModifier') });
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('modifier'))));
+    const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
+    assert.match(ledger.textContent, /Heat \+26/u, 'Stoke’s 25 heat, and 1 from Bellows');
+  });
+
+  it('names each counter the start’s consumption moved, until the first press', async () => {
+    const world = ironworks();
+    const draft = await draftOf(world, 'iw-r-longsword');
+    const option = draft.steps[0].ingredientSets[0].ingredientGroups[0].options.find(
+      (entry) => entry.match?.type === 'component'
+    );
+    world.system.iterative.componentRules = [
+      {
+        componentId: option.match.componentId,
+        rules: [{ id: 'warmth', counterId: 'heat', op: 'add', amount: '2', per: 'unit' }],
+      },
+    ];
+    await running('iw-r-longsword', { world });
+    const started = $('[data-iterative-preview-started]');
+    assert.ok(Boolean(started), 'the Started with line');
+    const part = started.querySelector('[data-start-part="heat"]');
+    const name = world.system.components.find(
+      (entry) => entry.id === option.match.componentId
+    ).name;
+    assert.ok(part.textContent.endsWith(`(${name} +${2 * option.quantity})`), part.textContent);
+    await press('stoke');
+    assert.ok(!$('[data-iterative-preview-started]'), 'gone after the first press');
   });
 });

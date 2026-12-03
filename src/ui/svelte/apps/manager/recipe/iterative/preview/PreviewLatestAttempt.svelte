@@ -3,7 +3,8 @@
   The Preview's "Last session" (`ui-entity-editors` § Iterative Recipe Preview): an idle line
   before the first press, then one polite `Notice` that serves every Result and Refusal after it.
   A Result's evidence is what a rolled check was measured against and its rows, the chosen outcome,
-  or `—` and "Check off" for a landed session, then its ledger.
+  or `—` and "Check off" for a landed session, then its ledger. Before the first press, the line
+  "Started with" names each counter the step start's consumption moved.
 
   Props:
   | prop | values | default | contract |
@@ -47,6 +48,11 @@
     data-iterative-preview-last="idle"
     data-iterative-preview-check="none"
   />
+  {#if last.started}<p class="iterative-preview-chosen" data-iterative-preview-started="">
+      {last.started.label}
+      {#each last.started.counters as row, index (row.counterId)}{#if index > 0},
+        {/if}<span data-start-part={row.counterId}>{row.text}</span>{/each}
+    </p>{/if}
 {:else}
   <Notice
     tone={last.tone}
