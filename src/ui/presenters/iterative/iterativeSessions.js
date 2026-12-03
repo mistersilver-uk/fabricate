@@ -36,7 +36,10 @@ export function outcomeNames(craftingCheck) {
 export const outcomeLabel = (check, outcomes, localize) =>
   outcomes.get(check?.outcomeId) ?? localize(check?.success ? K.success : K.failure);
 
-/** What the CHECK reading says: private, none, or "{outcome} · {value}" in its tone, with its parts. */
+/**
+ * What the CHECK reading says: private, none (no check, or one the check being off landed), or
+ * "{outcome} · {value}" in its tone, with its parts.
+ */
 export function checkReading(check, { rolls, privately, outcomes, localize }) {
   if (privately || (check == null && rolls)) {
     return {
@@ -48,7 +51,7 @@ export function checkReading(check, { rolls, privately, outcomes, localize }) {
       success: null,
     };
   }
-  if (check == null) {
+  if (check == null || check.landed === true) {
     return {
       text: localize(K.noCheck),
       tone: null,

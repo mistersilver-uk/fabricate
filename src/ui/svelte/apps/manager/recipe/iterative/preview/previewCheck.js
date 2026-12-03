@@ -5,7 +5,16 @@
  */
 import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
 import { routedOutcomeOrder } from '../../../../../../../systems/checkRouting.js';
+import { resolveActionDifficulty } from '../../../../../../../systems/iterative/actionDifficulty.js';
+import {
+  iterativeCheckOff,
+  landedCheckSummary,
+} from '../../../../../../../systems/iterative/checkLanding.js';
 import { iterativeCheckSummary } from '../../../../../../../systems/iterative/iterativeAttemptCheck.js';
+import {
+  ACTION_DIFFICULTY_TIER_ID,
+  tiersWithCustomPick,
+} from '../../../../../../../systems/runTerms.js';
 import { routedOutcomeTierOptions } from '../../../../../../../utils/routedOutcomeKeywords.js';
 import { buildCountBands, buildRoutedBands } from '../../../checks/checkBandModel.js';
 import {
@@ -21,12 +30,25 @@ const NO_NAMES = Object.freeze({ success: '', failure: '', botch: '' });
 
 const rollUnavailable = (detail = {}) => ({ refusal: dryRunRefusal('roll-unavailable', detail) });
 
-/** The plan the terms' check rolls: the recipe's tier record, its picked modifiers, no Tool. */
-export function previewCheckPlan({ terms, system, actor = null }) {
+/** The record `action` rolls against, resolved as the run resolves it; a custom pick joins the tiers. */
+function difficultyRecord(routed, { recipe, action }) {
+  const resolved = resolveActionDifficulty({ routed, recipe, action });
+  const { custom } = resolved;
+  const tiers = custom ? tiersWithCustomPick(routed?.tiers, custom, action?.label ?? '') : null;
+  const check = tiers ? { ...routed, tiers } : routed;
+  const records = buildPreviewRecords({ check });
+  const id = tiers ? ACTION_DIFFICULTY_TIER_ID : resolved.tierId;
+  return records.find((entry) => entry.id === id) ?? records[0];
+}
+
+/**
+ * The plan the terms' check rolls for the pressed `action` (none: the recipe's Check tier): its
+ * resolved difficulty record, its picked modifiers, no Tool.
+ */
+export function previewCheckPlan({ terms, system, actor = null, action = null }) {
   const craftingCheck = terms?.craftingCheck ?? null;
   const routed = craftingCheck?.routed ?? null;
-  const records = buildPreviewRecords({ check: routed });
-  const record = records.find((entry) => entry.id === terms?.recipe?.checkTierId) ?? records[0];
+  const record = difficultyRecord(routed, { recipe: terms?.recipe ?? null, action });
   return buildPreviewCheckArgs({
     activity: 'crafting',
     mode: 'routed',
@@ -82,20 +104,53 @@ export function chosenCheckSummary(plan, outcomeId) {
   return band ? { success: band.success === true, outcomeId, value: bandValue(band) } : null;
 }
 
-/** The tiers Choose mode offers: every routed tier that has a band. */
-export function choosablePreviewOutcomes(plan) {
+/**
+ * The tiers Choose mode offers: every routed tier that has a band, and a band under each of the
+ * `others` (the plans of the actions that press it), so any press of a tier offered can take it.
+ */
+export function choosablePreviewOutcomes(plan, others = []) {
   if (!previewCheckUsable(plan)) return [];
-  return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
+  return routedOutcomeTierOptions(plan.args).filter(
+    (tier) =>
+      chosenCheckSummary(plan, tier.id) &&
+      others.every((other) => chosenCheckSummary(other, tier.id))
+  );
 }
 
 /** The best tier Choose mode offers: last in the check's worst-first ranking; `null` with none. */
-export function bestPreviewOutcome(plan) {
-  const choosable = new Set(choosablePreviewOutcomes(plan).map((tier) => tier.id));
+export function bestPreviewOutcome(plan, others = []) {
+  const choosable = new Set(choosablePreviewOutcomes(plan, others).map((tier) => tier.id));
   const ranked =
     plan.evaluation?.product === 'count'
       ? tierBands(plan).map((band) => band.id)
       : routedOutcomeOrder({ ...plan.args, evaluation: plan.evaluation });
   return ranked.findLast((id) => choosable.has(id)) ?? null;
+}
+
+/**
+ * What the plan's roll is measured against, as `{ kind, ... }` facts the result card words: a
+ * count's `required`, else the final `target`, with a character value's `attr`, base `value` and
+ * `adjustment` (`add` or `multiply`) and the comparison.
+ */
+export function previewAgainst(plan) {
+  const { evaluation, target, dc } = plan;
+  if (evaluation?.product === 'count') return { kind: 'count', required: dc };
+  const resolved = target?.ok ? target.target : dc;
+  const against = {
+    kind: evaluation?.direction === 'under' ? 'under' : 'over',
+    target: resolved,
+    comparison: plan.args?.thresholdMode === 'exceed' ? 'exceed' : 'meet',
+  };
+  const [base, shift] = target?.ok ? (target.terms ?? []) : [];
+  if (evaluation?.target?.source !== 'attribute' || !base) return against;
+  const attr = evaluation.target.expression;
+  const kind = evaluation.target.adjustmentKind === 'multiply' ? 'multiply' : 'add';
+  return {
+    ...against,
+    attr,
+    value: base.value,
+    adjustment: shift ? { kind, value: shift.value } : null,
+  };
 }
 
 /** Rolls the plan through the outcome-preview runner; the raw result is kept for its evidence. */
@@ -121,13 +176,20 @@ export async function decideDryRunCheck(
   const inspected = inspectDryRunAction(dryRun, actionId);
   if (inspected.refusal) return inspected;
   if (inspected.action.check !== 'roll') return { check: null, checkResult: null };
+  if (iterativeCheckOff(inspected.library.check)) {
+    const check = landedCheckSummary(inspected.library.check, dryRun.terms.craftingCheck?.routed);
+    return check ? { check, checkResult: { mode: 'landed' } } : rollUnavailable();
+  }
   if (!previewCheckUsable(plan)) return rollUnavailable();
   if (mode === 'choose') {
     const check = chosenCheckSummary(plan, outcomeId);
     return check ? { check, checkResult: { mode: 'chosen', outcomeId } } : rollUnavailable();
   }
   try {
-    return await rollCheck(plan);
+    const rolled = await rollCheck(plan);
+    const { checkResult } = rolled;
+    if (!checkResult) return rolled;
+    return { ...rolled, checkResult: { ...checkResult, against: previewAgainst(plan) } };
   } catch {
     return rollUnavailable();
   }

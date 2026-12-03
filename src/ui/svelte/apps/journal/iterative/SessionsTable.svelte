@@ -51,6 +51,12 @@
     { key: 'changed', label: localize(K.changed), mono: true },
   ]);
 
+  /** What the row's check reading is: `private`, `none` (no check, or a landed one) or `checked`. */
+  function checkKind(reading) {
+    if (reading?.private) return 'private';
+    return reading?.outcome == null ? 'none' : 'checked';
+  }
+
   function turnTo(next) {
     paged = { scope, newest, page: next };
   }
@@ -61,8 +67,11 @@
   {:else if column.key === 'action'}{isOtherWindow(row)
       ? localize(K.other, { action: row.action })
       : row.action}
-  {:else if column.key === 'check'}<Chip density="row" mono tone={row.check?.tone ?? ''}
-      >{row.check?.text ?? ''}</Chip
+  {:else if column.key === 'check'}<Chip
+      density="row"
+      mono
+      tone={row.check?.tone ?? ''}
+      data-iterative-session-check={checkKind(row.check)}>{row.check?.text ?? ''}</Chip
     >
   {:else if column.key === 'paid'}{row.paidText}
   {:else}{row.changedText}{/if}

@@ -43,6 +43,7 @@ import {
   seedIterativeRecipes,
   seedIterativeState,
 } from './view-lab/world/labIterative.js';
+import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
@@ -522,6 +523,9 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'statuses',
     'every-session',
     'used',
+    'check-off',
+    'check-off-last',
+    'against',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
@@ -563,7 +567,10 @@ test('every Preview matrix row has its own case, beyond the smoke walk, with its
     assert.equal(viewCase.reaches, 'beyond', id);
     assert.deepEqual(viewCase.smokeLabels, [], id);
     assert.equal(viewCase.expectView, 'recipe-edit', id);
-    assert.ok(viewCase.query.iterativeRecipes, `${id} seeds its recipes`);
+    const seeded =
+      viewCase.query.iterativeRecipes ||
+      typeof LAB_CHECK_STATES[viewCase.query.iterative]?.recipes === 'function';
+    assert.ok(seeded, `${id} seeds its recipes`);
   }
 });
 

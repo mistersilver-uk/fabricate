@@ -59,6 +59,14 @@ describe('the Preview check sentence, as the GM reads it', () => {
     );
   });
 
+  it('states that every session succeeds while the check is off, whatever the roll', () => {
+    const plan = previewCheckPlan({ terms: { craftingCheck: null }, system: {} });
+    assert.equal(
+      previewCheckSentence({ plan, actor: IDRIN, name: 'Idrin', localize, off: true }),
+      'The crafting check is off, so every session succeeds.'
+    );
+  });
+
   it('reads a count pool whose size is a character value as 0 under No actor', () => {
     const pool = { die: 10, base: '@skills.smith.rank + 2', threshold: '8', required: 2 };
     const counted = { evaluation: { product: 'count', direction: 'over', pool } };

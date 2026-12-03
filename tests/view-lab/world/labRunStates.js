@@ -165,6 +165,8 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-statuses': 'iw-run-longsword',
   'iterative-statuses-none': 'iw-run-longsword',
   'iterative-statuses-then': 'iw-run-longsword',
+  'iterative-check-off': 'iw-run-longsword',
+  'iterative-check-off-landed': 'iw-run-longsword',
   ...Object.fromEntries(
     [
       'history-checked-choice',
@@ -821,6 +823,9 @@ function journalCaseFactories(context) {
       seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-empty'),
     'iterative-refusal-session-supply-unavailable': () =>
       seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-unavailable'),
+    'iterative-check-off': () => seedIterativeWorkpieces(context, 'iterative-check-off'),
+    'iterative-check-off-landed': () =>
+      seedIterativeWorkpieces(context, 'iterative-check-off-landed'),
     // Persisted history-data witnesses live in their own module; each state seeds one selected
     // record, plus the earlier record a recovery genuinely reads.
     ...Object.fromEntries(

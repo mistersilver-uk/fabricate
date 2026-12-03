@@ -698,7 +698,7 @@ describe('the controller', () => {
     };
     const { controller } = countedController({ rollCheck });
     const { dryRunTerms } = await managerModule(DRY_RUN);
-    const { previewCheckPlan } = await managerModule(PREVIEW_CHECK);
+    const { previewAgainst, previewCheckPlan } = await managerModule(PREVIEW_CHECK);
     const system = forgeSystem();
     const synced = dryRunTerms(forgeRecipe({ steps: 2 }).toJSON(), system);
     controller.sync({ recipeId: 'forge-recipe', actorId: 'none', actor: null, terms: synced });
@@ -706,7 +706,11 @@ describe('the controller', () => {
     const plan = previewCheckPlan({ terms: synced, system, actor: null });
     assert.deepEqual(await controller.press('hammer', { plan }), { dropped: false, ended: false });
     assert.deepEqual(calls, [plan], 'Roll mode hands the plan to the runner');
-    assert.deepEqual(controller.dryRun.last.checkResult, RESULT, 'the runner’s result is kept');
+    assert.deepEqual(
+      controller.dryRun.last.checkResult,
+      { ...RESULT, against: previewAgainst(plan) },
+      'the runner’s result is kept, with what it was measured against'
+    );
     const choose = { mode: 'choose', outcomeId: 'hit', plan };
     assert.deepEqual(await controller.press('hammer', choose), { dropped: false, ended: false });
     assert.equal(calls.length, 1, 'Choose mode rolls nothing');
@@ -1256,6 +1260,38 @@ describe('the running face', () => {
   });
 });
 
+describe('the check off', () => {
+  const off = () => ironworks('checkOff', null);
+
+  it('says every session succeeds, and offers no Choose mode', async () => {
+    await running('iw-r-blade', { world: off() });
+    assert.ok(Boolean(target.querySelector(CASE('check-off'))));
+    const sentence = $('[data-iterative-preview-check-sentence]');
+    assert.equal(
+      sentence.textContent.trim(),
+      'The crafting check is off, so every session succeeds.'
+    );
+    assert.equal(sentence.getAttribute('data-iterative-preview-check'), 'off');
+    assert.ok(!$('[data-iterative-preview-mode-option]'), 'no Roll or Choose segments');
+    assert.equal(hook('mode'), 'roll');
+  });
+
+  it('lands a press with no roll, stating "Check off" and no value', async () => {
+    const controller = await running('iw-r-hinge', { world: off() });
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('check-off-last'))));
+    const notice = $('[data-iterative-preview-last][data-check-landed]');
+    assert.equal(notice.getAttribute('data-iterative-preview-check'), 'landed');
+    assert.match(notice.textContent, /Check off/);
+    assert.match(notice.textContent, /The crafting check is off, so every session succeeds\./);
+    assert.ok(!notice.querySelector('[data-check-evidence-rows]'), 'no roll is shown');
+    assert.deepEqual(
+      [controller.dryRun.last.entry.check.landed, controller.dryRun.last.entry.check.value],
+      [true, null]
+    );
+  });
+});
+
 describe('a press', () => {
   it('states a no-check result and its ledger, keeping focus on the card', async () => {
     const controller = await running('iw-r-longsword');
@@ -1289,22 +1325,48 @@ describe('a press', () => {
     );
   });
 
-  it('rolls the check through the runner, stating its evidence', async () => {
+  /** Presses `actionId` of `id` through the real runner, over a lab die that rolls low. */
+  async function pressRolled(id, actionId, { world } = {}) {
     const previous = { Roll: globalThis.Roll };
     const { replaceFormulaData, validate } = recordedRollDouble();
     Object.assign(globalThis, {
       Roll: createLabRoll({ random: () => 0.1, replaceFormulaData, validate }),
     });
     try {
-      const controller = await running('iw-r-longsword', { rollCheck: undefined });
-      await press('hammer');
+      const controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
+      await press(actionId);
       for (let turn = 0; turn < 40 && controller.pending; turn += 1) await wait(5);
     } finally {
       Object.assign(globalThis, previous);
     }
+  }
+
+  it('rolls the check through the runner, stating its evidence', async () => {
+    await pressRolled('iw-r-longsword', 'hammer');
     assert.ok(Boolean(target.querySelector(CASE('rolled'))));
     const rows = $('[data-iterative-preview-check="rolled"] [data-check-evidence-rows]');
     assert.match(rows.textContent, /DC \d+/);
+  });
+
+  it('states the difficulty a roll was measured against, resolved as the run resolves it', async () => {
+    await pressRolled('iw-r-hinge', 'stoke', { world: ironworks('checkTiered', null) });
+    assert.ok(Boolean(target.querySelector(CASE('against'))));
+    const against = $('[data-iterative-preview-against]');
+    assert.match(against.textContent, /Against DC 16, meet or beat/, 'stoke picks Delicate');
+  });
+
+  it('measures a press against its own action’s difficulty, not the recipe Check tier’s', async () => {
+    const world = ironworks('checkTiered', null);
+    const hinge = world.recipes.find((entry) => entry.id === 'iw-r-hinge');
+    hinge.checkTierId = 'rough';
+    await pressRolled('iw-r-hinge', 'stoke', { world });
+    const against = $('[data-iterative-preview-against]');
+    assert.match(
+      against.textContent,
+      /Against DC 16, meet or beat/,
+      'stoke picks Delicate, not Rough'
+    );
+    assert.doesNotMatch(against.textContent, /DC 8/);
   });
 
   it('states a refusal, changing nothing', async () => {

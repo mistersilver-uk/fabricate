@@ -13,6 +13,7 @@ import { displayFormula } from '../../../../../../../utils/craftingCheckExpressi
 import { previewCheckUsable } from './previewCheck.js';
 
 const K = Object.freeze({
+  off: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckOff',
   rolls: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckRolls',
   poolOver: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckPoolOver',
   poolUnder: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckPoolUnder',
@@ -39,8 +40,16 @@ function poolReading(plan, Roll) {
   };
 }
 
-/** The sentence, for `actor` (`null` for No actor) named `name`. */
-export function previewCheckSentence({ plan, actor, name, localize, Roll = globalThis.Roll }) {
+/** The sentence, for `actor` (`null` for No actor) named `name`; `off` reads the check-off one. */
+export function previewCheckSentence({
+  plan,
+  actor,
+  name,
+  localize,
+  off = false,
+  Roll = globalThis.Roll,
+}) {
+  if (off) return localize(K.off);
   if (!previewCheckUsable(plan)) return localize(K.none);
   if (plan.evaluation?.product === 'count') {
     const { pool, threshold, under } = poolReading(plan, Roll);

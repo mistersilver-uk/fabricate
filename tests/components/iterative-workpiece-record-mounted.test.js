@@ -227,6 +227,23 @@ describe('A closed iterative record', () => {
     assertNoLiveParts(root);
   });
 
+  it('reads a landed attempt in a closed record as No check, beside a rolled one', async () => {
+    const LANDED = { success: true, outcomeId: 'success', value: null, landed: true };
+    const landed = (run) => {
+      const log = run.steps[0].iterative.log;
+      log[0].check = LANDED;
+    };
+    const run = workpieceModel('iterative-history', { mutate: landed });
+    const root = await mount(run);
+    const checks = all(root, '[data-iterative-record] [data-iterative-session-check]');
+    assert.ok(checks.length > 0, 'the record draws its sessions');
+    assert.ok(checks.some((chip) => chip.dataset.iterativeSessionCheck === 'none'));
+    assert.doesNotMatch(query(root, '[data-iterative-sessions]').textContent, /null/);
+    harness.remount();
+    const rolled = await mount(workpieceModel('iterative-history'));
+    assert.ok(Boolean(query(rolled, '[data-iterative-session-check="checked"]')));
+  });
+
   it('keeps a hidden counter from a player and marks it for the GM', async () => {
     const { closed: player, verdict } = ended('iterative-failed', 'hammer');
     const sentinels = [HIDDEN_COUNTER.label, HIDDEN_COUNTER.id, String(HIDDEN_COUNTER.value)];

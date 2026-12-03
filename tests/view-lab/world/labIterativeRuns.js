@@ -9,6 +9,10 @@ import {
   chooseMaterialOptions,
   materialUse,
 } from '../../../src/systems/iterative/attemptMaterials.js';
+import {
+  iterativeCheckOff,
+  landedCheckSummary,
+} from '../../../src/systems/iterative/checkLanding.js';
 import { prepareIterativeStepStart } from '../../../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,
@@ -371,6 +375,9 @@ export function seedWorkpieceJourney(content, actors, iterative, journalCaseStat
       });
     }
   }
+  if (journalCaseState?.startsWith('iterative-check-off')) {
+    system.iterative = { ...system.iterative, check: { ...OFF_CHECK } };
+  }
   if (journalCaseState === 'iterative-cancel') {
     system.features = { ...system.features, refundOnPlayerCancel: false };
   }
@@ -638,6 +645,9 @@ function restAhead(context, id) {
   const steps = [startedRecord(TEMPER, 0, state), stepRecord(TEMPER, 1, 'pending')];
   return workpieceRun(context, id, 'iw-r-temper', steps);
 }
+/** The check switched off, landing on Success, in both the live system and a run's accepted terms. */
+const OFF_CHECK = Object.freeze({ enabled: false, landingOutcomeId: 'success' });
+const LANDED = Object.freeze({ success: true, outcomeId: 'success', value: null, landed: true });
 
 const flags = (active = [], history = []) => ({
   craftingRuns: {
@@ -908,6 +918,26 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     runId: 'iw-run-longsword',
     build: (c) => stokedOnce(c, 'iw-run-longsword'),
   },
+  // Issue 3087: a longsword begun with the check off, untouched or with one landed Hammer logged.
+  ...Object.fromEntries(
+    [
+      ['iterative-check-off', HIT],
+      ['iterative-check-off-landed', LANDED],
+    ].map(([state, check]) => [
+      state,
+      {
+        runId: 'iw-run-longsword',
+        build: (c) => {
+          const run = longsword(c, 'iw-run-longsword', {
+            values: { shape: 20, integrity: 12 },
+            log: [HAMMERED(check, 10)],
+          });
+          run.termsSnapshot.iterative.check = { ...OFF_CHECK };
+          return only(run);
+        },
+      },
+    ])
+  ),
 });
 
 export const isIterativeState = (state) => Object.hasOwn(ITERATIVE_SCENARIOS, state);
@@ -996,6 +1026,13 @@ const stockOf = (actor) => ({
   affords: () => false,
 });
 
+/** The check an attempt carries: the Landing Outcome while the terms' check is off, else the scripted one. */
+function attemptCheck(action, { library, terms, scripted }) {
+  if (action.check !== 'roll') return null;
+  if (!iterativeCheckOff(library.check)) return scripted;
+  return landedCheckSummary(library.check, terms.craftingCheck?.routed);
+}
+
 /**
  * Spends the session a Crafting Session owes from `actor`'s own entry, under the system's policy, or
  * answers the refusal with nothing written; a free action, an unlimited system or no actor spends none.
@@ -1030,7 +1067,7 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
     action: chosen,
     library,
     rollData: {},
-    check: chosen.check === 'roll' ? check : null,
+    check: attemptCheck(chosen, { library, terms, scripted: check }),
     rollDie: scriptedRollDie([], { fill: 1 }).rollDie,
   });
   if (!resolved.ok) return refusal(resolved.reason, resolved.detail);
@@ -1041,7 +1078,9 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   if (unspent) return unspent;
   const entry = { ...resolved.entry, used: materialUse(picked.picks) };
   const next = appendAttemptEntry(resolved.next, entry, attemptId);
-  recordAttemptOnRun(run, stepIndex, next, { checked: resolved.entry.check !== null });
+  recordAttemptOnRun(run, stepIndex, next, {
+    checked: resolved.entry.check !== null && resolved.entry.check.landed !== true,
+  });
   if (resolved.terminal) {
     settleTerminal({ container, run, stepIndex, terminal: resolved.terminal, now });
   } else bump(run);

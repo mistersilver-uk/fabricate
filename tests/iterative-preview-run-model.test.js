@@ -50,18 +50,18 @@ function library() {
   return lib;
 }
 
-const system = (routed = structuredClone(ROUTED_CHECK)) => ({
+const system = (routed = structuredClone(ROUTED_CHECK), check = null) => ({
   id: 'forge',
   name: 'Forge',
   resolutionMode: 'iterative',
   components: COMPONENTS,
   craftingCheck: { routed, consumption: {} },
-  iterative: library(),
+  iterative: { ...library(), ...(check && { check }) },
 });
 
 /** A running dry run of a one-step Forge recipe, and the model of any state of it. */
-function world({ actor = IDRIN, actorName = actor?.name ?? '', routed } = {}) {
-  const sys = system(routed);
+function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } = {}) {
+  const sys = system(routed, check);
   const draft = forgeRecipe({ steps: 1 }).toJSON();
   const terms = dryRunTerms(draft, sys);
   const plan = previewCheckPlan({ terms, system: sys, actor });
@@ -119,6 +119,11 @@ describe('the check controls', () => {
     const unusable = world({ routed: { ...ROUTED_CHECK, rollFormula: '' } });
     assert.equal(unusable.model(unusable.running).checks, null);
   });
+
+  it('are absent while the terms check is off, so Choose mode is not offered', () => {
+    const off = world({ check: { enabled: false } });
+    assert.equal(off.model(off.running).checks, null);
+  });
 });
 
 describe('the latest press', () => {
@@ -149,6 +154,8 @@ describe('the latest press', () => {
         detail: 'Stoke rolls no check, so its effects apply every session.',
         raw: null,
         chosen: '',
+        against: '',
+        checkOff: null,
         ledger: null,
       }
     );
@@ -189,6 +196,52 @@ describe('the latest press', () => {
     assert.deepEqual(
       [last.check, last.tone, last.raw, last.chosen],
       ['rolled', 'success', raw, '']
+    );
+  });
+
+  it('words what a rolled check was measured against beside its raw result', () => {
+    const { running, model } = world();
+    const against = (kind) => {
+      const checkResult = { mode: 'rolled', raw: {}, against: kind };
+      return model(takeDryRunAction(running, 'hammer', HIT, { checkResult })).last.against;
+    };
+    assert.equal(
+      against({ kind: 'over', target: 14, comparison: 'meet' }),
+      'Against DC 14, meet or beat'
+    );
+    assert.equal(against({ kind: 'count', required: 2 }), 'Needed 2 successes');
+    assert.equal(against({ kind: 'count', required: 1 }), 'Needed 1 success');
+    const under = { kind: 'under', target: 14, attr: '@dex', value: 12 };
+    assert.equal(
+      against({ ...under, adjustment: { kind: 'add', value: 2 } }),
+      'Rolled under @dex 12 + 2 = 14'
+    );
+    assert.equal(
+      against({ ...under, target: 10, adjustment: { kind: 'add', value: -2 } }),
+      'Rolled under @dex 12 − 2 = 10'
+    );
+    assert.equal(
+      against({ ...under, target: 24, adjustment: { kind: 'multiply', value: 2 } }),
+      'Rolled under @dex 12 × 2 = 24'
+    );
+  });
+
+  it('states a landed press as a check-off Result with no value and the check-off sentence', () => {
+    const { running, model } = world({ check: { enabled: false } });
+    const landed = { success: true, outcomeId: 'hit', value: null, landed: true };
+    const { last } = model(
+      takeDryRunAction(running, 'hammer', landed, { checkResult: { mode: 'landed' } })
+    );
+    assert.deepEqual(
+      [last.check, last.tone, last.detail, last.checkOff, last.raw, last.against],
+      [
+        'landed',
+        'success',
+        'The crafting check is off, so every session succeeds.',
+        { value: '—', label: 'Check off' },
+        null,
+        '',
+      ]
     );
   });
 

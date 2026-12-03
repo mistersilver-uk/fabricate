@@ -10,6 +10,7 @@ import {
   stateFacts,
 } from '../../../systems/iterative/attemptLibrary.js';
 import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
+import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
 import { evaluateCounterRule, iterativeNumber } from '../../../systems/iterative/counterRule.js';
 import { preflightAttempt, stepOf } from '../../../systems/iterative/preflightAttempt.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
@@ -198,6 +199,10 @@ function materialsNote(materials, context) {
   return needs ?? localize(K.materialsHidden, { actor: read.actor });
 }
 
+/** Whether the action rolls: it asks for a check and the library's, the run's terms', is on. */
+const rollsCheck = (action, library) =>
+  action.check === 'roll' && !iterativeCheckOff(library?.check);
+
 /** The card's note code, its words and their ink, the first of the card's rules that applies. */
 function noteOf({ action, preflight, hazards, materials, context }) {
   const { localize } = context;
@@ -220,7 +225,9 @@ function noteOf({ action, preflight, hazards, materials, context }) {
   if (materials.refusal) return { note: 'setup', text: localize(K.setup), tone: 'muted' };
   const hazard = hazardNote(hazards, context);
   if (hazard) return { note: 'hazard', text: hazard, tone: 'danger' };
-  if (action.check !== 'roll') return { note: 'none', text: localize(K.noCheck), tone: 'muted' };
+  if (!rollsCheck(action, context.library)) {
+    return { note: 'none', text: localize(K.noCheck), tone: 'muted' };
+  }
   const check = localize(K.checkName);
   return { note: 'rolls', text: localize(K.rolls, { check }), tone: 'muted' };
 }
@@ -263,7 +270,7 @@ function cardOf(action, context) {
     name: action.label ?? action.id,
     icon: action.icon ?? '',
     description: action.description ?? '',
-    check: action.check === 'roll',
+    check: rollsCheck(action, context.library),
     enabled: context.takeAction && !refusal,
     reason: refusal?.reason ?? null,
     note: note.note,

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
   listText,
   ruleText,
@@ -1030,5 +1031,77 @@ describe('the supply a run carries (issue 3081)', () => {
   test('an unlimited world still carries its supply, for the chip to read', () => {
     const { supply } = model('iterative-cards').iterative;
     assert.equal(supply.policy.mode, 'none');
+  });
+});
+
+describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => {
+  const hammer = (state, options = {}) => card(model(state, options), 'hammer');
+  const liveOff = (system) => {
+    system.iterative = { ...system.iterative, check: { enabled: false, landingOutcomeId: null } };
+  };
+
+  test('drops the Check tag and its note from a rolling card, and the step fact reads No check', () => {
+    assert.deepEqual(
+      [hammer('iterative-cards').check, hammer('iterative-cards').note],
+      [true, 'rolls']
+    );
+    const off = model('iterative-check-off');
+    assert.deepEqual([card(off, 'hammer').check, card(off, 'hammer').note], [false, 'none']);
+    assert.equal(off.iterative.progress.stages[0].check, 'No check');
+  });
+
+  test('follows the snapshot, never the live switch', () => {
+    assert.equal(hammer('iterative-cards', { edit: liveOff }).check, true, 'live off, run on');
+    assert.equal(hammer('iterative-check-off').check, false, 'live on, run off');
+  });
+
+  test('reads a landed session as No check with no outcome or value, beside a rolled one', () => {
+    const { sessions } = model('iterative-check-off-landed').iterative;
+    assert.deepEqual(
+      [sessions[0].check.text, sessions[0].check.outcome, sessions[0].check.value],
+      ['No check', null, null]
+    );
+    assert.equal(model('iterative-list').iterative.sessions[2].check.text, 'Success · 14');
+  });
+
+  test('reads a rolling action’s unchecked attempt as no check, not a private roll', () => {
+    const { sessions } = model('iterative-check-off-landed').iterative;
+    assert.equal(sessions[0].check.private, false);
+  });
+
+  test('reads a rolling action’s attempt logged with no check as No check in a check-off run', () => {
+    const uncheck = (node) => {
+      if (node === null || typeof node !== 'object') return;
+      if (node.actionId === 'hammer' && Object.hasOwn(node, 'check')) node.check = null;
+      for (const child of Object.values(node)) uncheck(child);
+    };
+    const { sessions } = model('iterative-check-off-landed', { mutate: uncheck }).iterative;
+    assert.deepEqual([sessions[0].check.private, sessions[0].check.text], [false, 'No check']);
+    const live = model('iterative-list', { mutate: uncheck }).iterative.sessions;
+    assert.equal(live[2].check.private, true, 'a check-on run still reads it as a private roll');
+  });
+
+  test('titles a landed result by its action and session, never by an outcome', () => {
+    const row = { action: 'Hammer', sessionNumber: 2, check: { outcome: 'Success', value: null } };
+    const landed = resultNotice({ reason: 'no-check', row, fallback: {}, localize });
+    assert.equal(landed.title, 'Session 2 · Hammer');
+    const rolled = resultNotice({ reason: 'check-passed', row, fallback: {}, localize });
+    assert.match(rolled.title, /Success/);
+  });
+
+  test('names the check formula with no recipe-wide DC on an iterative step', () => {
+    const relative = {
+      type: 'relative',
+      rollFormula: '1d20',
+      dc: 12,
+      thresholdMode: 'meet',
+      tiers: [{ id: 'hard', name: 'Hard', dc: 18 }],
+      relativeOutcomes: [{ id: 'success', name: 'Success', success: true, dc: 0 }],
+    };
+    const edit = (system) => {
+      system.craftingCheck.routed = relative;
+    };
+    const { iterative } = model('iterative-cards', { edit });
+    assert.equal(iterative.progress.stages[0].check, '1d20');
   });
 });

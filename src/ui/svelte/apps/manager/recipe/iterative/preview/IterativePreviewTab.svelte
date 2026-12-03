@@ -19,7 +19,9 @@
 -->
 <script>
   import { tick, untrack } from 'svelte';
+  import { iterativeCheckOff } from '../../../../../../../systems/iterative/checkLanding.js';
   import { materialBasisOf } from '../../../../../../../systems/iterative/iterativeReadiness.js';
+  import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
   import Chip from '../../../../../components/Chip.svelte';
   import { announceAfterFocusMove } from '../../../../../util/announceAfterFocus.js';
   import { localizeOr } from '../../../../../util/localizeOr.js';
@@ -58,6 +60,14 @@
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');
   const terms = $derived(dryRunTerms(recipe, system));
   const plan = $derived(previewCheckPlan({ terms, system, actor }));
+  // The plan an action's own difficulty rolls (`action` names it by `id`): its card and press read this.
+  const planFor = (action) =>
+    previewCheckPlan({
+      terms,
+      system,
+      actor,
+      action: arrayOrEmpty(terms.iterative?.actions).find((entry) => entry?.id === action?.id),
+    });
 
   $effect.pre(() => {
     const inputs = { recipeId: recipe?.id, actorId, actor, terms };
@@ -71,6 +81,7 @@
           draft: recipe,
           system: previewSystem,
           plan,
+          planFor,
           actorName,
           localize: localizeData,
           currencyUnits: () => currencyUnits,
@@ -78,8 +89,9 @@
         })
       : null
   );
+  const checkOff = $derived(iterativeCheckOff(terms.iterative?.check));
   const checkSentence = $derived(
-    previewCheckSentence({ plan, actor, name: actorName, localize: localizeData })
+    previewCheckSentence({ plan, actor, name: actorName, localize: localizeData, off: checkOff })
   );
   const busy = $derived(controller.pending !== null);
   // Without a usable check every press rolls nothing, so the mode reads Roll.
@@ -109,7 +121,13 @@
 
   /** Takes the press; a step-ending one focuses Next or the end, and a card it disables the next card. */
   async function press(actionId) {
-    const reply = await controller.press(actionId, { mode, outcomeId, plan, materialBasis });
+    const pressed = planFor({ id: actionId });
+    const reply = await controller.press(actionId, {
+      mode,
+      outcomeId,
+      plan: pressed,
+      materialBasis,
+    });
     if (reply.dropped) return;
     await tick();
     // Only stranded focus moves: on the body, or on a card the press disabled. A control the GM
@@ -157,6 +175,7 @@
     {actors}
     {actorId}
     {checkSentence}
+    {checkOff}
     resetNotice={controller.resetNotice}
     disabled={busy}
     {text}

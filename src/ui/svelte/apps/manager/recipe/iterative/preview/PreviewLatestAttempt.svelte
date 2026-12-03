@@ -2,7 +2,8 @@
 <!--
   The Preview's "Last session" (`ui-entity-editors` § Iterative Recipe Preview): an idle line
   before the first press, then one polite `Notice` that serves every Result and Refusal after it.
-  A Result's evidence is the rolled check's rows or the chosen outcome, then its ledger.
+  A Result's evidence is what a rolled check was measured against and its rows, the chosen outcome,
+  or `—` and "Check off" for a landed session, then its ledger.
 
   Props:
   | prop | values | default | contract |
@@ -26,6 +27,13 @@
 </script>
 
 {#snippet evidence()}
+  {#if last.against}<p class="iterative-preview-chosen" data-iterative-preview-against>
+      {last.against}
+    </p>{/if}
+  {#if last.checkOff}<p class="iterative-preview-chosen" data-iterative-preview-check-off>
+      <span aria-hidden="true">{last.checkOff.value}</span>
+      {last.checkOff.label}
+    </p>{/if}
   {#if display}<CheckEvidenceRows check={display} />{/if}
   {#if last.chosen}<p class="iterative-preview-chosen">{last.chosen}</p>{/if}
   {#if last.ledger}<AttemptLedger row={last.ledger} />{/if}
@@ -48,6 +56,7 @@
     evidence={last.state === 'result' ? evidence : null}
     data-iterative-preview-last={last.state}
     data-iterative-preview-check={last.check}
+    data-check-landed={last.check === 'landed' ? '' : undefined}
   />
 {/if}
 

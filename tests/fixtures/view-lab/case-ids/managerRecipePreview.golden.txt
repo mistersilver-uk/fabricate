@@ -30,3 +30,6 @@ manager-recipe-edit-iterative-preview-materials-cards
 manager-recipe-edit-iterative-preview-statuses
 manager-recipe-edit-iterative-preview-every-session
 manager-recipe-edit-iterative-preview-used
+manager-recipe-edit-iterative-preview-check-off
+manager-recipe-edit-iterative-preview-check-off-last
+manager-recipe-edit-iterative-preview-against

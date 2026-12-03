@@ -64,6 +64,12 @@ export function withAcceptedCraftingCheck(system, recipe, systems = null, recipe
 /** The difficulty tier a custom Action Difficulty is described as; `randomID` never mints a hyphen. */
 export const ACTION_DIFFICULTY_TIER_ID = 'iterative-action-difficulty';
 
+/** `tiers` with the custom Action Difficulty `custom` joined as one record named `name`. */
+export function tiersWithCustomPick(tiers, custom, name = '') {
+  const tier = { id: ACTION_DIFFICULTY_TIER_ID, name, [custom.field]: custom.value };
+  return [...arrayOrEmpty(tiers), tier];
+}
+
 /**
  * A view of a terms `recipe`, on its prototype, whose check is described at an iterative action's
  * resolved difficulty (`resolveActionDifficulty`): `checkTierId` names the resolved tier, and a
@@ -81,8 +87,7 @@ export function recipeWithDifficulty(recipe, resolved, name = '') {
     : null;
   if (!custom || !isPlainObject(routed)) return view;
   const accepted = cloneJson(recipe[ACCEPTED_CRAFTING_CHECK]);
-  const tier = { id: ACTION_DIFFICULTY_TIER_ID, name, [custom.field]: custom.value };
-  accepted.routed.tiers = [...arrayOrEmpty(routed.tiers), tier];
+  accepted.routed.tiers = tiersWithCustomPick(routed.tiers, custom, name);
   view[ACCEPTED_CRAFTING_CHECK] = accepted;
   view.checkTierId = ACTION_DIFFICULTY_TIER_ID;
   return view;

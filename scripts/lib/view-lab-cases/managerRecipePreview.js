@@ -85,6 +85,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('used')]: [{ action: 'stoke' }, { action: 'stoke' }],
   [id('statuses')]: [{ action: 'stoke' }, { action: 'stoke' }],
   [id('every-session')]: [{ action: 'stoke' }],
+  [id('check-off-last')]: [{ action: 'stoke' }],
+  [id('against')]: [{ action: 'stoke' }],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -129,7 +131,12 @@ function previewCase({
     reaches: 'beyond',
     smokeLabels: [],
     position: { width: 1280, height: 900 },
-    query: { system: 'lab-ironworks', iterative, iterativeRecipes: recipes, ...flags },
+    query: {
+      system: 'lab-ironworks',
+      iterative,
+      ...(recipes && { iterativeRecipes: recipes }),
+      ...flags,
+    },
     steps: [
       'Crafting',
       { selector: `[data-recipe-edit="${recipeId}"]` },
@@ -433,5 +440,32 @@ export const CASES = Object.freeze([
     iterative: 'materials',
     expectSelector: `${PREVIEW}:has([data-iterative-ledger-used]) [data-iterative-preview-used="counted"]`,
     sourceMatches: MATERIAL_SOURCES,
+  }),
+  // Issue 3087: the Preview over the iterative check lab states, on Tempered Blade and Heavy Hinge.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-check-off',
+    label: 'Manager — Recipe edit iterative preview, check off',
+    recipeId: 'iw-r-blade',
+    iterative: 'checkOff',
+    recipes: null,
+    expectSelector: `${PREVIEW} [data-iterative-preview-check-sentence][data-iterative-preview-check="off"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-check-off-last',
+    steps: script('check-off-last'),
+    label: 'Manager — Recipe edit iterative preview, a landed session with the check off',
+    recipeId: 'iw-r-hinge',
+    iterative: 'checkOff',
+    recipes: null,
+    expectSelector: `${PREVIEW} [data-iterative-preview-last][data-check-landed]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-against',
+    steps: script('against'),
+    label: 'Manager — Recipe edit iterative preview, a roll against its difficulty',
+    recipeId: 'iw-r-hinge',
+    iterative: 'checkTiered',
+    recipes: null,
+    expectSelector: `${PREVIEW} [data-iterative-preview-against]`,
   }),
 ]);

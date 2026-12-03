@@ -309,6 +309,53 @@ describe('every material card agrees with the authority (issue 3070)', () => {
   });
 });
 
+describe('a rolling card while the check is off asks for no check (issue 3087)', () => {
+  const offLibrary = () => {
+    const library = oracleLibrary();
+    library.check = { enabled: false, landingOutcomeId: null };
+    return library;
+  };
+
+  test('is drawn with no Check tag and the no-check note, and is never refused check-mismatch', async () => {
+    const library = offLibrary();
+    const { iterative } = drawn(await startedWorld({ library }));
+    const hammer = iterative.cards.find((card) => card.actionId === 'hammer');
+    assert.deepEqual([hammer.check, hammer.note, hammer.enabled], [false, 'none', true]);
+    const world = await startedWorld({ library });
+    const reply = await takeAs(world, 'hammer', 'player');
+    assert.notEqual(reply.reason, 'check-mismatch');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+  });
+
+  test('still shows Check when the live system is turned off after the run started', async () => {
+    const world = await startedWorld({});
+    world.system.iterative.check = { enabled: false, landingOutcomeId: null };
+    const { iterative } = drawn(world);
+    const hammer = iterative.cards.find((card) => card.actionId === 'hammer');
+    assert.deepEqual([hammer.check, hammer.note], [true, 'rolls']);
+  });
+
+  test('takes without describing a check, so no prepare token or roll is asked for', async () => {
+    const world = await startedWorld({ library: offLibrary() });
+    const reply = await world.service.handleRequest(
+      {
+        requestId: 'off-hammer',
+        sessionId: 'oracle',
+        actorUuid: world.actor.uuid,
+        runType: 'crafting',
+        runId: world.runId,
+        expectedRevision: world.revision(),
+        action: 'takeAction',
+        payload: { actionId: 'hammer', attemptId: 'off-hammer' },
+      },
+      'gm'
+    );
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.ok(!Object.hasOwn(reply, 'checkRequired'), 'the take never asks for a check');
+    assert.ok(!Object.hasOwn(reply, 'prepareToken'));
+  });
+});
+
 describe('every card agrees with the authority while the check is off, at each fuel', () => {
   for (const fuel of [6, 3]) {
     test(`fuel ${fuel}`, async () => {
