@@ -17,7 +17,7 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
-import { useShippedLocalization } from '../helpers/manager/managerLocalization.js';
+import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { LAB_MODIFIER_STATES } from '../view-lab/world/labIterativeModifiers.js';
 
@@ -27,6 +27,7 @@ const VIEW = 'src/ui/svelte/apps/manager/iterative/SessionsView.svelte';
 const FIELD = 'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
 const text = (_key, fallback) => fallback;
+const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
 const action = (id, label, extra = {}) => ({
@@ -174,9 +175,9 @@ function host() {
   return target;
 }
 
-async function open(options = {}) {
+async function open({ localize = text, ...options } = {}) {
   ctx = makeContext(options);
-  mounted = mount(View, { target: host(), props: { route: ctx.route, text } });
+  mounted = mount(View, { target: host(), props: { route: ctx.route, text: localize } });
   await settle();
   return ctx;
 }
@@ -241,8 +242,9 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
 
   it('heads the card "Modifiers", never "Action Adjustments", and draws no Save', async () => {
     useShippedLocalization();
-    await open();
+    await open({ localize: shippedText });
     const card = $('[data-iterative-modifiers-card]');
+    assert.equal(card.querySelector('.fab-card-title')?.textContent.trim(), 'Modifiers');
     assert.match(card.textContent, /Modifiers/);
     assert.ok(!/Action Adjustment/i.test(card.textContent), 'the domain term stays in code');
     for (const selector of [
