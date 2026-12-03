@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import { tick } from 'svelte';
 
@@ -16,6 +16,7 @@ import {
   CHECK_EDITOR_COMPILED_MODULES,
   CHECK_EDITOR_RAW_MODULES,
 } from '../helpers/checksHarnessModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -438,6 +439,119 @@ describe('the additional-dice group reads, writes and links what pays for the di
       zone('read').querySelector('small').textContent.trim(),
       'Returns what the character can spend'
     );
+  });
+});
+
+describe('3147 the additional-dice wells follow a renamed macro', () => {
+  const [simple] = EDITORS;
+  const SLOTS = [
+    { slot: 'read', uuid: 'Macro.read', name: 'Read Momentum' },
+    { slot: 'spend', uuid: 'Macro.spend', name: 'Spend Momentum' },
+  ];
+  let hooks;
+  let before3147;
+  const enabled = (overrides = {}) =>
+    simple.value({ ...STORED, enabled: true, source: 'macro', ...overrides });
+  const well = (state, slot) => state.query(`[data-check-additional-dice-${slot}-macro]`);
+  const fire = async (name, doc, changes) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+  const renameTo = (uuid, name) => {
+    MACROS[uuid] = { ...MACROS[uuid], uuid, name };
+    return MACROS[uuid];
+  };
+
+  before(async () => {
+    await simple.harness.setup();
+    installGlobals();
+  });
+  after(() => {
+    restoreGlobals();
+    simple.harness.teardown();
+  });
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    before3147 = structuredClone(MACROS);
+  });
+  afterEach(() => {
+    hooks.restore();
+    simple.harness.remount();
+    for (const key of Object.keys(MACROS)) delete MACROS[key];
+    Object.assign(MACROS, before3147);
+  });
+
+  for (const { slot, uuid, name } of SLOTS) {
+    const other = SLOTS.find((entry) => entry.slot !== slot);
+
+    it(`${slot}: shows the renamed macro, writes nothing, and the other well keeps its name`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const before = state.value;
+      assert.equal(hooks.live(), 4);
+      await fire('updateMacro', renameTo(uuid, `${name} 2`), { name: `${name} 2` });
+      assert.equal(well(state, slot).querySelector('strong').textContent.trim(), `${name} 2`);
+      assert.equal(well(state, other.slot).querySelector('strong').textContent.trim(), other.name);
+      assert.equal(state.value, before, 'no onChange');
+    });
+
+    it(`${slot}: reads a deleted macro as missing, ignoring a late rename`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const gone = MACROS[uuid];
+      delete MACROS[uuid];
+      await fire('deleteMacro', { ...gone, uuid });
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+      await fire('updateMacro', { uuid, name: 'Late' }, { name: 'Late' });
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+      assert.ok(!well(state, slot).textContent.includes(name));
+      assert.ok(!well(state, slot).textContent.includes('Late'));
+    });
+
+    it(`${slot}: drops its subscriptions on unmount`, async () => {
+      const state = await mountControlled(simple.harness, enabled());
+      const before = state.value;
+      assert.equal(hooks.live(), 4);
+      simple.harness.remount();
+      assert.equal(hooks.live(), 0);
+      await fire('updateMacro', renameTo(uuid, 'Gone'), { name: 'Gone' });
+      assert.equal(state.value, before);
+    });
+  }
+
+  it('both wells on one uuid rename together, go missing together, and release all four hooks', async () => {
+    const state = await mountControlled(
+      simple.harness,
+      enabled({ readMacroUuid: 'Macro.read', spendMacroUuid: 'Macro.read' })
+    );
+    assert.equal(hooks.live(), 4);
+    await fire('updateMacro', renameTo('Macro.read', 'Shared 2'), { name: 'Shared 2' });
+    for (const { slot } of SLOTS) {
+      assert.equal(well(state, slot).querySelector('strong').textContent.trim(), 'Shared 2');
+    }
+    const gone = MACROS['Macro.read'];
+    delete MACROS['Macro.read'];
+    await fire('deleteMacro', gone);
+    for (const { slot } of SLOTS) {
+      assert.equal(well(state, slot).getAttribute('data-item-drop-state'), 'missing');
+    }
+    simple.harness.remount();
+    assert.equal(hooks.live(), 0);
+  });
+
+  it('shows the raw uuid in both wells with no fromUuid, and still subscribes', async () => {
+    const resolver = globalThis.fromUuid;
+    delete globalThis.fromUuid;
+    try {
+      const state = await mountControlled(simple.harness, enabled());
+      for (const { slot, uuid } of SLOTS) {
+        assert.equal(
+          well(state, slot).querySelector('[data-item-drop-zone-uuid]').textContent,
+          uuid
+        );
+      }
+      assert.equal(hooks.live(), 4);
+    } finally {
+      globalThis.fromUuid = resolver;
+    }
   });
 });
 
