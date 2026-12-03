@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Crafting Action editor's "How it is taken" card: whether the action uses a session, and the
-  counter rules that must hold before it can be taken, combined as All or Any.
+  The Crafting Action editor's "How it is taken" card: whether the action uses a session, the
+  Character Prerequisites a character must meet, and the counter rules that must hold before it can
+  be taken, combined as All or Any.
 
   Props:
   | prop | values | default | contract |
@@ -9,22 +10,35 @@
   | `draft` | the staged action | — | read for `usesSession` and `availability` |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the rule sources, from the library |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance the library lists, and whether they are on, as `CounterRuleList` reads them |
+  | `prerequisites` | Character Prerequisite entries | `[]` | the live library the picker offers |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `availability` ones |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this card writes |
+  | `onOpenPrerequisites()` | function | no-op | opens World › Character prerequisites |
 
   Invariants:
   - "Uses a session" is a staged `aria-pressed` toggle, because the editor applies on Save, named by a
     snippet so its name is never capped, and described by the session note beside it.
+  - The prerequisite picker gets only the ids the library holds; each other id is a danger notice
+    with Remove, and a picker change keeps those ids. Its Add never disables, because its panel is
+    also where a chosen prerequisite is removed.
 -->
 <script>
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import Kicker from '../../../components/Kicker.svelte';
+  import Button from '../../../components/Button.svelte';
+  import SetPicker from '../../../components/SetPicker.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
   import CounterRuleList from './CounterRuleList.svelte';
   import FaultLine from './FaultLine.svelte';
+  import MissingPrerequisiteNotices from './MissingPrerequisiteNotices.svelte';
+  import {
+    prerequisiteIdsPatch,
+    prerequisiteOptions,
+    splitPrerequisiteIds,
+  } from './prerequisitePicks.js';
 
   let {
     draft,
@@ -33,9 +47,11 @@
     statuses = [],
     circumstances = null,
     circumstancesOn = false,
+    prerequisites = [],
     faults = [],
     text = (_key, fallback) => fallback,
     edit = () => {},
+    onOpenPrerequisites = () => {},
   } = $props();
 
   const uid = $props.id();
@@ -50,6 +66,16 @@
           'Free action: nothing counts down, every-session effects don’t apply and the circumstance stays.'
         )
   );
+
+  const options = $derived(prerequisiteOptions(prerequisites));
+  const chosen = $derived(splitPrerequisiteIds(draft.prerequisiteIds, prerequisites));
+
+  function setPrerequisites(ids) {
+    edit((action) => {
+      delete action.prerequisiteIds;
+      Object.assign(action, prerequisiteIdsPatch(ids));
+    });
+  }
 
   function setRules({ rules, combine }) {
     edit((action) => {
@@ -90,6 +116,59 @@
         data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
       >
     </div>
+    <div class="manager-iterative-prerequisites" data-iterative-action-prerequisites>
+      {#if options.length === 0}
+        <Kicker
+          >{text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}</Kicker
+        >
+        <p class="manager-iterative-note" data-iterative-prerequisites-none>
+          {text(
+            'FABRICATE.Admin.Manager.Iterative.PrerequisitesNone',
+            'No character prerequisites are defined in this world yet.'
+          )}
+        </p>
+        <Button
+          class="manager-iterative-start"
+          data-iterative-prerequisites-manage
+          onclick={() => onOpenPrerequisites()}
+        >
+          <i class="fas fa-user-shield" aria-hidden="true"></i>
+          <span
+            >{text(
+              'FABRICATE.Admin.Manager.Iterative.ManagePrerequisites',
+              'Manage prerequisites'
+            )}</span
+          >
+        </Button>
+      {:else}
+        <SetPicker
+          value={chosen.known}
+          {options}
+          label={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesHeading', 'Character')}
+          searchLabel={text(
+            'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
+            'Search character prerequisites'
+          )}
+          addLabel={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd', 'Prerequisite')}
+          addProps={{ 'data-iterative-prerequisites-add': '' }}
+          onChange={(ids) => setPrerequisites([...ids, ...chosen.missing])}
+        />
+        {#if chosen.known.length === 0}
+          <p class="manager-iterative-note" data-iterative-prerequisites-empty>
+            {text(
+              'FABRICATE.Admin.Manager.Iterative.PrerequisitesEmpty',
+              'Anyone at the workbench can take this action.'
+            )}
+          </p>
+        {/if}
+      {/if}
+      <MissingPrerequisiteNotices
+        ids={chosen.missing}
+        {text}
+        onRemove={(id) =>
+          setPrerequisites(arrayOrEmpty(draft.prerequisiteIds).filter((held) => held !== id))}
+      />
+    </div>
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}</Kicker>
     <CounterRuleList
       rules={arrayOrEmpty(draft.availability?.rules)}
@@ -113,6 +192,12 @@
 </InspectorCard>
 
 <style>
+  .manager-iterative-prerequisites {
+    display: grid;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
   .manager-iterative-toggle-line {
     display: flex;
     flex-wrap: wrap;

@@ -4,6 +4,7 @@
  * action editors read about the recipe's issues and the active runs. Every input is a thunk read
  * at call time.
  */
+import { resolveCharacterPrerequisiteLibrary } from '../../../../../systems/characterLibraries.js';
 import { materialBasisOf } from '../../../../../systems/iterative/iterativeReadiness.js';
 import { iterativeLibraryVersionUnsupported } from '../../../../../systems/normalize/iterativeLibrary.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
@@ -138,9 +139,10 @@ function createSessionLists({ library, unsupported }) {
   };
 }
 
-/** The handlers that open the Checks, Counters and Sessions routes. */
+/** The handlers that open the Checks, Counters, Sessions and World › Character prerequisites routes. */
 const routeOpeners = (setView) => ({
   openChecks: () => setView('checks'),
+  openPrerequisites: () => setView('world-prerequisites'),
   openCounters: () => setView('iterative-counters'),
   openSessions: () => setView('iterative-sessions'),
 });
@@ -227,7 +229,7 @@ function createMaterialReads({ selectedSystem, viewState }) {
  * @param {() => string} seams.currentView The routed view token.
  * @param {() => unknown} seams.viewState Read to re-derive when the store republishes.
  * @param {(view: string, onEnter?: () => void) => void} seams.setView Guarded navigation.
- * @param {() => object} seams.services The manager services, of which this reads `confirmDialog`.
+ * @param {() => object} seams.services The manager services: `confirmDialog` and `getRecipeAttemptRoster`.
  * @param {Function} seams.text `(key, fallback)` localizer.
  */
 export function createIterativeRouteModel({
@@ -278,6 +280,17 @@ export function createIterativeRouteModel({
     currentView,
   });
 
+  // The live Character Prerequisite union the readiness and the start refusal read.
+  const characterPrerequisites = $derived.by(() => {
+    viewState();
+    return resolveCharacterPrerequisiteLibrary(selectedSystem());
+  });
+  /** Each player character's judgment of the staged `recipe`'s requirements, on live roll data. */
+  const attemptRoster = (recipe) => {
+    viewState();
+    return arrayOrEmpty(services()?.getRecipeAttemptRoster?.(selectedSystem(), recipe));
+  };
+
   const libraryReads = { library: () => library, recipes: () => recipes };
   const methods = {
     exitGuards: {
@@ -303,6 +316,7 @@ export function createIterativeRouteModel({
     ...sessions.handlers,
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
     ...recipeReads,
+    attemptRoster,
   };
 
   return Object.defineProperties(
@@ -317,6 +331,7 @@ export function createIterativeRouteModel({
       actions: () => actions,
       ...sessionLists,
       recipes: () => recipes,
+      characterPrerequisites: () => characterPrerequisites,
       ...counterRoute.reads,
       ...sessions.reads,
       actionsBrowse: () => actionsBrowse,
