@@ -483,7 +483,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, circumstance picker',
     recipeId: 'iw-r-longsword',
     recipes: 'previewCircumstances',
-    steps: [{ selector: START }],
+    steps: [{ selector: START }, { selector: CIRCUMSTANCE, scroll: true }],
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-circumstance]`,
     expectCenterHit: [CIRCUMSTANCE],
   }),
