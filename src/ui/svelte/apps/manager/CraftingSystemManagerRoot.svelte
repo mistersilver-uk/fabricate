@@ -408,12 +408,9 @@
     gatheringResolutionMode: () => gathering.gatheringResolutionMode,
     selectedSystemModifiers: () => selectedSystemModifiers,
     currentView: () => currentView,
-    // Readiness needs the raw records overrides live on, outside any check draft (issue 2078):
-    // every component (its persisted `salvage`, not the search-filtered `itemCards` projection)
-    // and every gathering task of the selected system. Both feed the rail's always-visible nav
-    // badge too, not only an open Checks route, so BOTH thunks stay behind `$derived` in
-    // `checksRouteModel.svelte.js`: recomputed only when a tracked dependency changes, never once
-    // per render.
+    // Readiness reads the raw records overrides live on (issue 2078): every component's persisted
+    // `salvage`, not the filtered `itemCards`, and every gathering task. Both feed the rail's nav
+    // badge, so both thunks stay behind `$derived` in `checksRouteModel.svelte.js`.
     components: () => store?.componentsForSystem?.(selectedSystemId) ?? [],
     gatheringTasks: () => $viewState.gatheringConfig?.systems?.[selectedSystemId]?.tasks ?? [],
   });
@@ -424,6 +421,7 @@
     viewState: () => $viewState,
     setView,
     services: () => services,
+    editComponent: (id) => editComponent(id),
     text,
   });
   const craftingSettingsRoute = createCraftingSettingsRoute({
@@ -4584,6 +4582,7 @@
       {#if componentForEdit}
         <ComponentEditView
           {...componentScopeProps}
+          iterative={iterativeRoute}
           component={componentForEdit}
           tagOptions={componentEditTagOptions}
           essenceOptions={componentEditEssenceOptions}

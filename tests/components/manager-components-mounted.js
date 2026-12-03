@@ -11,6 +11,7 @@ import { writable } from 'svelte/store';
 // leaf with no `.svelte` and no Foundry globals in its graph, and this is the test file's own
 // module scope rather than the compiled mount closure.
 import { republishHydratedItemCards } from '../../src/ui/svelte/stores/adminComponentRowProjection.js';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
@@ -640,6 +641,58 @@ export function registerComponentsCases() {
       assert.equal(input.value, '2', 'and it reads the persisted difficulty at either placement');
     });
   }
+
+  // Starting Counter Rules are library data: the card writes the iterative library at once, so the
+  // component draft never turns dirty for it, and it sits before Complications (issue 3088).
+  const ITERATIVE_COMPONENT_SYSTEM = {
+    alchemyResolutionMode: 'iterative',
+    salvageResolutionMode: 'progressive',
+    selectedSystemOverrides: {
+      iterative: {
+        version: ITERATIVE_LIBRARY_VERSION,
+        counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+        actions: [],
+        componentRules: [
+          {
+            componentId: 'c1',
+            rules: [{ id: 'r1', counterId: 'heat', op: 'add', amount: '2', per: 'unit' }],
+          },
+        ],
+      },
+    },
+  };
+
+  it('draws the Starting counters card before Complications in an iterative system', async () => {
+    await openComponentEditor([], ITERATIVE_COMPONENT_SYSTEM);
+    const sections = [...target.querySelectorAll('[data-component-edit-section]')].map(
+      (section) => section.dataset.componentEditSection
+    );
+    const card = sections.indexOf('starting-counters');
+    assert.ok(card >= 0, 'the card is drawn in an iterative system');
+    assert.ok(sections.includes('complications'), 'the fixture draws Complications');
+    assert.ok(card < sections.indexOf('complications'), 'the card comes before Complications');
+  });
+
+  it('writes a Starting counters edit to the library at once, never through the draft’s Save', async () => {
+    const calls = [];
+    await openComponentEditor(calls, ITERATIVE_COMPONENT_SYSTEM);
+    target.querySelector('[data-start-rule="r1"] [data-start-rule-remove]').click();
+    flushSync();
+    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
+    await tick();
+    flushSync();
+    const update = calls.find((call) => call[0] === 'updateSystem');
+    assert.ok(update, 'the edit writes the system at once');
+    assert.equal(update[2].iterative.componentRules?.length ?? 0, 0);
+    assert.ok(!calls.some((call) => call[0] === 'updateComponent'), 'no component save is made');
+    const saveButton = target.querySelector('button[form="manager-component-edit-form"]');
+    assert.equal(saveButton.disabled, true, 'the draft stays clean, so Save stays off');
+  });
+
+  it('draws no Starting counters card outside an iterative system', async () => {
+    await openComponentEditor([], { alchemyResolutionMode: 'progressive' });
+    assert.ok(!target.querySelector('[data-component-edit-section="starting-counters"]'));
+  });
 
   it('titles the difficulty card without stealing the browser badge label', async () => {
     // The card title and the browser badge are DIFFERENT strings that both describe
