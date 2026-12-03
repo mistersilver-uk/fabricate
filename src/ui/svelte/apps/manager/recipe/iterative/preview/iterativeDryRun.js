@@ -1,7 +1,7 @@
 /**
  * The recipe editor Preview's dry run (`ui-entity-editors` § Iterative Recipe Preview): the terms a
  * workpiece of the staged draft would start with, stepped through the shipped step start and
- * Iterative Attempt resolution, each attempt using up its materials' first options (issue 3070).
+ * Iterative Attempt resolution, each attempt using up its materials' first options.
  * Every function returns a new dry run and mutates no input; the one twister a `createDryRun`
  * builds is shared by every dry run derived from it.
  */
@@ -43,7 +43,7 @@ import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 
-import { createPreviewRollDie } from './previewDice.js';
+import { createPreviewRollDie, refusingRollDie } from './previewDice.js';
 
 /** A refusal in the Journal command reply's shape, which the refusal copy reads. */
 export const dryRunRefusal = (reason, detail = {}) => ({ success: false, reason, detail });
@@ -56,11 +56,15 @@ export function dryRunTerms(draft, system) {
   return snapshotRunTerms(Recipe.fromJSON(cloneJson(draft)), system);
 }
 
-/** A dry run before its first step starts; `actor` is `null` for No actor. */
-export function createDryRun({ terms, actor = null, seed, Twister }) {
+/**
+ * A dry run before its first step starts; `actor` is `null` for No actor. `gate` is what the
+ * start gate judges, `{ system, recipe, prerequisites }` with the live prerequisite union, or `null`.
+ */
+export function createDryRun({ terms, actor = null, seed, Twister, gate = null }) {
   return {
     terms,
     actor,
+    gate,
     stepIndex: 0,
     phase: 'ready',
     state: null,
@@ -73,6 +77,25 @@ export function createDryRun({ terms, actor = null, seed, Twister }) {
     rollDie: createPreviewRollDie(seed, Twister),
   };
 }
+
+/** `dryRun` itself while `gate` holds the same system, recipe and union as its own; else `dryRun` holding `gate`. */
+export function withDryRunGate(dryRun, gate) {
+  const held = dryRun.gate ?? null;
+  const same = held
+    ? Boolean(gate) &&
+      held.system === gate.system &&
+      held.recipe === gate.recipe &&
+      held.prerequisites === gate.prerequisites
+    : !gate;
+  return same ? dryRun : { ...dryRun, gate };
+}
+
+/** What the start gate judges: the held gate, its recipe falling back to the terms' own. */
+const gateOf = (dryRun) => ({
+  system: dryRun.gate?.system ?? null,
+  prerequisites: dryRun.gate?.prerequisites ?? null,
+  recipe: dryRun.gate?.recipe ?? dryRun.terms?.recipe,
+});
 
 const withStep = (steps, stepIndex, state) => {
   const next = [...steps];
@@ -98,11 +121,12 @@ export function dryRunConsumed(recipe, stepIndex) {
 
 /**
  * The recipe's Character Prerequisites as `{ id, name, known, met, treated }`, judged on the
- * character's live roll data against `prerequisites`, the live union; an id it lacks is unmet and
+ * character's live roll data against the gate's live union; an id it lacks is unmet and
  * not `known`, named by its id. `treated` holds only for an unmet one the GM treats as met.
- * With no union given (`null`) nothing is judged.
+ * With no union on the gate (`null`) nothing is judged.
  */
-export function dryRunRequirements(dryRun, prerequisites = null) {
+export function dryRunRequirements(dryRun) {
+  const prerequisites = dryRun.gate?.prerequisites ?? null;
   if (prerequisites == null) return [];
   const recipe = dryRun.terms?.recipe;
   const ids = [
@@ -136,9 +160,9 @@ export const dryRunGating = (dryRun) => dryRun.phase === 'ready' && dryRun.stepI
  * `dryRun` with the unmet requirement `id` treated as met when `on`, else not, while the
  * requirements gate the start; else `dryRun`.
  */
-export function treatDryRunRequirement(dryRun, id, on, prerequisites = null) {
+export function treatDryRunRequirement(dryRun, id, on) {
   if (!dryRunGating(dryRun)) return dryRun;
-  const row = dryRunRequirements(dryRun, prerequisites).find((entry) => entry.id === id);
+  const row = dryRunRequirements(dryRun).find((entry) => entry.id === id);
   if (!row || row.met || row.treated === on) return dryRun;
   const others = arrayOrEmpty(dryRun.treatedAsMet).filter((entry) => entry !== id);
   return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
@@ -156,11 +180,13 @@ function judgedSystem(system, prerequisites) {
   return null;
 }
 
-/** The runtime start refusal for the ready step, or `null`; "Treat as met" ids are removed from `prerequisiteIds`. */
-export function dryRunStartRefusal(
-  dryRun,
-  { system = null, recipe = dryRun.terms?.recipe, prerequisites = null } = {}
-) {
+/**
+ * The runtime start refusal the ready step meets under the gate, or `null` when it may start: no gate
+ * system, a Character Prerequisite unmet only on a later step or with no live union, or every unmet
+ * Character Prerequisite treated as met (those ids are removed from `prerequisiteIds`).
+ */
+export function dryRunStartRefusal(dryRun) {
+  const { system, recipe, prerequisites } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
   if (!judged) return null;
   const references = startReferences(prerequisites);
@@ -177,20 +203,24 @@ export function dryRunStartRefusal(
   return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
 }
 
-/** The full readiness issue behind an `iterative-not-ready` start refusal, else `null`. */
-export function dryRunStartBlocker({ system = null, recipe, prerequisites = null }) {
+/**
+ * The first readiness blocker the gate's recipe holds (the one an `iterative-not-ready` start refusal
+ * reports), or `null` when it has none or the gate has no system.
+ */
+export function dryRunStartBlocker(dryRun) {
+  const { system, recipe, prerequisites } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
   return judged ? iterativeStartBlocker(judged, recipe, startReferences(prerequisites)) : null;
 }
 
 /**
  * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it, then
- * the contributions of what this step consumes. The runtime start refusal comes first, judged
- * under `system` against `recipe` (the terms' own by default) and `prerequisites`, the live union.
+ * the contributions of what this step consumes. The runtime start refusal comes first, judged as
+ * the dry run's gate says.
  */
-export function startDryRunStep(dryRun, { system = null, recipe, prerequisites = null } = {}) {
+export function startDryRunStep(dryRun) {
   if (dryRun.phase !== 'ready') return dryRun;
-  const refusal = dryRunStartRefusal(dryRun, { system, recipe, prerequisites });
+  const refusal = dryRunStartRefusal(dryRun);
   if (refusal) return refuseDryRun(dryRun, refusal);
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
@@ -205,6 +235,32 @@ export function startDryRunStep(dryRun, { system = null, recipe, prerequisites =
     state,
     steps: withStep(steps, stepIndex, state),
     last: null,
+  };
+}
+
+/** `terms` with only the plain-start Counter Instances, which a dry start can resolve. */
+function plainStartTerms(terms) {
+  const iterative = terms.recipe?.iterative ?? {};
+  const counters = arrayOrEmpty(iterative.counters).filter((entry) => !entry?.startFormula);
+  return { ...terms, recipe: { ...terms.recipe, iterative: { ...iterative, counters } } };
+}
+
+/**
+ * What a step's goal, rules and table read before it starts: a dry step start drawing no die, over
+ * the plain starts alone on the first step and the carried counters and statuses after it, with its
+ * starting circumstance; empty when it refuses.
+ */
+export function dryRunReadyState({ terms, steps, stepIndex, actor }) {
+  const termsSnapshot = stepIndex === 0 ? plainStartTerms(terms) : terms;
+  const run = { termsSnapshot, steps };
+  const start = { run, stepIndex, actor, rollDie: refusingRollDie, consumed: [] };
+  const prepared = prepareIterativeStepStart(start);
+  return {
+    counters: arrayOrEmpty(prepared?.state?.counters),
+    statuses: arrayOrEmpty(prepared?.state?.statuses),
+    circumstanceId: prepared?.state?.circumstanceId ?? null,
+    sessionCount: 0,
+    log: [],
   };
 }
 

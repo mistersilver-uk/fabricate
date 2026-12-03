@@ -91,16 +91,16 @@ function toggleOf(row, gating, localize) {
 /**
  * The Requirements row: `none` with no recipe requirement, a `fault` for a list that is not a list,
  * else one row per requirement with its verdict and toggle, and the gate hint. Judged as
- * `dryRunRequirements` judges; `null` with no union given, so the card draws no row.
+ * `dryRunRequirements` judges; `null` with no union on the dry run's gate, so the card draws no row.
  */
-export function previewRequirements({ dryRun, prerequisites, localize }) {
-  if (prerequisites == null) return null;
+export function previewRequirements({ dryRun, localize }) {
+  if (dryRun.gate?.prerequisites == null) return null;
   const label = localize(K.requirements);
   if (presentNonArray(dryRun.terms?.recipe?.iterative?.prerequisiteIds)) {
     return { label, hint: '', none: '', fault: localize(K.invalid), rows: [] };
   }
   const gating = dryRunGating(dryRun);
-  const rows = dryRunRequirements(dryRun, prerequisites).map((judged) => {
+  const rows = dryRunRequirements(dryRun).map((judged) => {
     const row = judged.known ? judged : { ...judged, name: localize(K.unknown, { id: judged.id }) };
     const verdict = localize(row.met ? K.met : K.unmet);
     return { ...row, verdict, toggle: toggleOf(row, gating, localize) };

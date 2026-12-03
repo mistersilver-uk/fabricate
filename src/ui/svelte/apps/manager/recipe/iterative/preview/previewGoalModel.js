@@ -1,0 +1,317 @@
+/**
+ * The Preview's goal model (`ui-entity-editors` § Iterative Recipe Preview): the step card's title,
+ * status, step chips, goal, route strip, what it used up, counters and statuses, read over the
+ * named fields of one dry run's `previewReads`.
+ */
+import { authoredStepGroups } from '../../../../../../../models/iterativeStepConfig.js';
+import { effectiveBounds } from '../../../../../../../systems/iterative/attemptLibrary.js';
+import {
+  evaluateCounterRule,
+  iterativeNumber,
+} from '../../../../../../../systems/iterative/counterRule.js';
+import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
+import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
+import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
+import {
+  NEXT_STEP_TIER,
+  NOTHING_TIER,
+  routeLadderTiers,
+  routeViews,
+} from '../../../../../../presenters/iterative/iterativeRoutes.js';
+import {
+  commaText,
+  RULE_SYMBOLS,
+  ruleCounterId,
+  ruleText,
+} from '../../../../../../presenters/iterative/iterativeRuleText.js';
+import { workpieceStatusChips } from '../../../../../../presenters/iterative/workpieceStatuses.js';
+
+const K = Object.freeze({
+  stepTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepTitle',
+  stepChip: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepChip',
+  ready: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StatusReady',
+  session: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StatusSession',
+  succeeded: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StatusSucceeded',
+  failed: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StatusFailed',
+  goal: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Goal',
+  needs: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNeeds',
+  endsAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalEndsAt',
+  holds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalHolds',
+  produces: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Produces',
+  used: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedUp',
+  usedNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedNone',
+  producesEmpty: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ProducesEmpty',
+  bounds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Bounds',
+  noMin: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoMin',
+  noMax: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoMax',
+  shown: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Shown',
+  hidden: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Hidden',
+  countersStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CountersEmptyStep',
+  countersRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CountersEmptyRecipe',
+  unresolved: 'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved',
+  now: 'FABRICATE.App.Journal.Iterative.Route.NowPill',
+  quantity: 'FABRICATE.App.Journal.Quantity',
+  noYield: 'FABRICATE.App.Journal.Yields.None',
+  success: 'FABRICATE.Check.Evidence.Success',
+  failure: 'FABRICATE.Check.Evidence.Failure',
+});
+
+/** Each rule kind's label, join, empty reading and the glyph a holding rule takes. */
+const GOAL_KINDS = Object.freeze({
+  success: {
+    label: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SucceedsWhen',
+    join: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalAnd',
+    none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoSuccessRule',
+    held: 'fas fa-circle-check',
+  },
+  failure: {
+    label: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FailsWhen',
+    join: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalOr',
+    none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoFailureRule',
+    held: 'fas fa-circle-xmark',
+  },
+});
+
+const DASH = '—';
+const UNHELD = 'fa-regular fa-circle';
+
+function titleOf({ terms, stepIndex, stepCount, multi, localize }) {
+  if (!multi) return terms.recipe?.name ?? '';
+  const name = terms.recipe?.steps?.[stepIndex]?.name ?? '';
+  return localize(K.stepTitle, { index: stepIndex + 1, count: stepCount, name });
+}
+
+function statusOf({ dryRun, localize }) {
+  if (dryRun.phase === 'ready') return { label: localize(K.ready), tone: 'accent' };
+  if (dryRun.phase === 'running') {
+    const session = Number(dryRun.state?.sessionCount ?? 0) + 1;
+    return { label: localize(K.session, { session }), tone: 'info' };
+  }
+  return dryRun.ended?.kind === 'success'
+    ? { label: localize(K.succeeded), tone: 'positive' }
+    : { label: localize(K.failed), tone: 'danger' };
+}
+
+function currentTone({ phase, ended }) {
+  if (phase === 'running') return 'info';
+  if (phase === 'ended') return ended?.kind === 'success' ? 'positive' : 'danger';
+  return 'neutral';
+}
+
+/** One chip per step of a multi-step recipe: past steps succeeded, the current one in its state. */
+function stepChipsOf({ dryRun, terms, multi, localize }) {
+  if (!multi) return [];
+  return arrayOrEmpty(terms.recipe?.steps).map((step, index) => {
+    const current = index === dryRun.stepIndex;
+    let tone = 'neutral';
+    if (index < dryRun.stepIndex) tone = 'positive';
+    else if (current) tone = currentTone(dryRun);
+    const label = localize(K.stepChip, { index: index + 1, name: step?.name ?? '' });
+    return { index, label, tone, current };
+  });
+}
+
+/** "{counter} {now} · needs {op} {value}", or a non-counter rule's own words. */
+function ruleReading(rule, kind, ctx) {
+  const { labels, localize, facts } = ctx;
+  const counterId = ruleCounterId(rule);
+  if (!counterId) return ruleText(rule, labels, localize) ?? '';
+  const now = facts.counters.has(counterId) ? facts.counters.get(counterId) : DASH;
+  return localize(kind === 'success' ? K.needs : K.endsAt, {
+    counter: labels.counter(counterId) ?? counterId,
+    now,
+    op: RULE_SYMBOLS[rule.op],
+    value: iterativeNumber(rule.value),
+  });
+}
+
+function ruleFacts(rules, kind, ctx) {
+  const words = GOAL_KINDS[kind];
+  const { localize } = ctx;
+  const list = arrayOrEmpty(rules);
+  if (list.length === 0) {
+    return [
+      { kind, icon: '', label: localize(words.label), value: localize(words.none), holds: false },
+    ];
+  }
+  return list.map((rule, index) => {
+    const holds = evaluateCounterRule(rule, ctx.facts);
+    const reading = ruleReading(rule, kind, ctx);
+    const fact = holds ? localize(K.holds, { fact: reading }) : reading;
+    return {
+      kind,
+      icon: holds ? words.held : UNHELD,
+      label: index === 0 ? localize(words.label) : '',
+      value: index === 0 ? fact : localize(words.join, { fact }),
+      holds,
+    };
+  });
+}
+
+function goalOf(ctx) {
+  return {
+    ariaLabel: ctx.localize(K.goal),
+    facts: [
+      ...ruleFacts(ctx.step.success, 'success', ctx),
+      ...ruleFacts(ctx.step.failure, 'failure', ctx),
+    ],
+  };
+}
+
+/** A route yield on the strip: a component's name and quantity, a reward's amount, a group's members. */
+function ladderYield(item, localize) {
+  const component = item.kind === 'component';
+  return {
+    id: item.id,
+    name: component ? item.name : item.text,
+    art: item.img ?? '',
+    quantity: component ? localize(K.quantity, { n: item.amount }) : item.quantity,
+    ...(item.members && { detail: item.members.map((member) => member.text).join(' · ') }),
+  };
+}
+
+/**
+ * C7's route strip over the shown state, labelled "Produces": a set that produces nothing is not a
+ * tier, and the next step's start is never the one marked Now, as `proto:2631` draws them.
+ */
+function producesOf(ctx) {
+  const { dryRun, stepIndex, finalStep, state, labels, localize, reader } = ctx;
+  const view = (ended) =>
+    routeViews({
+      groups: authoredStepGroups(ctx.terms.recipe, stepIndex),
+      state,
+      nextIndex: finalStep ? null : stepIndex + 1,
+      ended,
+      labels,
+      localize,
+      mapResult: reader.one,
+    });
+  const marked = view(dryRun.phase === 'ended');
+  // Read unmarked, so neither the tier nor its title says the next step's start is Now.
+  const routes = marked.reachedId === NEXT_STEP_TIER ? view(true) : marked;
+  return {
+    label: localize(K.produces),
+    tiers: routeLadderTiers(routes, (item) => ladderYield(item, localize)).filter(
+      (tier) => tier.id !== NOTHING_TIER
+    ),
+    reachedId: routes.reachedId,
+    reachedLabel: localize(K.now),
+    emptyTierText: localize(K.noYield),
+    successLabel: localize(K.success),
+    failureLabel: localize(K.failure),
+    empty: localize(K.producesEmpty),
+  };
+}
+
+const usedKey = ({ type, unit, componentId }) =>
+  type === 'currency' ? `currency:${unit}` : `component:${componentId}`;
+
+/** The step's used-up totals per component or unit, in first-touch order: folded, then logged. */
+function usedTotals(state) {
+  const folded = arrayOrEmpty(state?.compacted?.used).map(({ match, total }) => ({
+    match,
+    quantity: total,
+  }));
+  const logged = arrayOrEmpty(state?.log).flatMap((entry) => arrayOrEmpty(entry?.used));
+  const totals = new Map();
+  for (const { match, quantity } of [...folded, ...logged]) {
+    const key = usedKey(match ?? {});
+    totals.set(key, { match, quantity: (totals.get(key)?.quantity ?? 0) + Number(quantity) });
+  }
+  return [...totals.values()];
+}
+
+/** The Used up strip: the step's totals, or what it counts before anything is used (`proto:2631`). */
+function usedOf({ state, names, localize }) {
+  const totals = usedTotals(state);
+  const labels = totals.map((row) => materialLabel(row, names, localize));
+  const value = totals.length > 0 ? commaText(labels, localize) : localize(K.usedNone);
+  return {
+    ariaLabel: localize(K.used),
+    none: totals.length === 0,
+    facts: [{ icon: 'fas fa-cubes', label: localize(K.used), value }],
+  };
+}
+
+function boundText(value, emptyKey, localize) {
+  return value === null ? localize(emptyKey) : String(value);
+}
+
+/** One row per Counter Instance: its value (unresolved before a formula start), bounds and audience. */
+function countersOf(ctx) {
+  const { library, step, facts, dryRun, multi, localize, labels } = ctx;
+  const hidden = hiddenCounterIds({ instances: library.instances, step, gm: false });
+  const rows = arrayOrEmpty(library.instances).map((instance) => {
+    const { counterId } = instance;
+    const { min, max } = effectiveBounds(counterId, library);
+    const resolved = facts.counters.has(counterId);
+    let value = DASH;
+    if (resolved) value = String(facts.counters.get(counterId));
+    else if (dryRun.phase === 'ready') value = localize(K.unresolved);
+    return {
+      counterId,
+      label: labels.counter(counterId) ?? counterId,
+      value,
+      resolved,
+      bounds: localize(K.bounds, {
+        min: boundText(min, K.noMin, localize),
+        max: boundText(max, K.noMax, localize),
+      }),
+      target: Number.isFinite(instance.target) ? String(instance.target) : DASH,
+      players: localize(hidden.has(counterId) ? K.hidden : K.shown),
+    };
+  });
+  return { rows, empty: localize(multi ? K.countersStep : K.countersRecipe) };
+}
+
+/**
+ * The goal slice of the Preview model: `phase`, `stepIndex`, `stepCount`, `multiStep`, `title`,
+ * `description`, `status`, `steps`, `goal`, `produces`, `used`, `counters` and `statuses`.
+ */
+export function previewGoalModel({
+  dryRun,
+  library,
+  step,
+  stepCount,
+  multi,
+  finalStep,
+  state,
+  facts,
+  labels,
+  reader,
+  names,
+  localize,
+}) {
+  const { terms, stepIndex } = dryRun;
+  const ctx = {
+    dryRun,
+    terms,
+    stepIndex,
+    library,
+    step,
+    stepCount,
+    multi,
+    finalStep,
+    state,
+    facts,
+    labels,
+    reader,
+    names,
+    localize,
+  };
+  return {
+    phase: dryRun.phase,
+    stepIndex,
+    stepCount,
+    multiStep: multi,
+    title: titleOf(ctx),
+    description: multi ? (terms.recipe?.steps?.[stepIndex]?.description ?? '') : '',
+    status: statusOf(ctx),
+    steps: stepChipsOf(ctx),
+    goal: goalOf(ctx),
+    produces: producesOf(ctx),
+    used: usedOf(ctx),
+    counters: countersOf(ctx),
+    statuses: workpieceStatusChips(state, terms.iterative?.statuses, localize),
+  };
+}

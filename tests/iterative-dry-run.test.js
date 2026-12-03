@@ -19,8 +19,12 @@ import {
   dryRunCircumstances,
   nextDryRunStep,
   setDryRunCircumstance,
+  dryRunRequirements,
+  refuseDryRun,
   startDryRunStep,
   takeDryRunAction,
+  treatDryRunRequirement,
+  withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
   createPreviewRollDie,
@@ -1009,5 +1013,71 @@ describe('starting-counter contributions (issue 3088, D-9)', () => {
     const [row] = contributionsOf(started);
     const face = Math.ceil((1 - new (scriptedTwister().Twister)(7).random()) * 6);
     assert.deepEqual([row.rolls, row.delta], [[face], face * 2]);
+  });
+});
+
+describe('the dry run’s gate', () => {
+  const GUILD = { id: 'guild', name: 'Guild crafter', path: 'actor.rank', op: 'gte', value: 1 };
+  const gateOf = () => ({ system: system(), recipe: daggerJson(), prerequisites: [GUILD] });
+
+  it('is null without one, and reads no requirement', () => {
+    const dry = dagger();
+    assert.equal(dry.gate, null);
+    assert.deepEqual(dryRunRequirements(dry), []);
+  });
+
+  it('is held as given by createDryRun', () => {
+    const gate = gateOf();
+    const terms = dryRunTerms(daggerJson(), system());
+    assert.equal(createDryRun({ terms, seed: 7, Twister: null, gate }).gate, gate);
+  });
+
+  it('is set by withDryRunGate, which keeps the dry run for an equal gate', () => {
+    const gate = gateOf();
+    const dry = withDryRunGate(dagger(), gate);
+    assert.equal(dry.gate, gate);
+    assert.ok(withDryRunGate(dry, { ...gate }) === dry, 'the same references keep the dry run');
+    const ungated = dagger();
+    assert.equal(withDryRunGate(ungated, null), ungated, 'a null gate keeps an ungated dry run');
+  });
+
+  it('gives a new dry run when any one field differs, or from a null gate', () => {
+    const gate = gateOf();
+    const dry = withDryRunGate(dagger(), gate);
+    const changed = [
+      { ...gate, system: { ...gate.system } },
+      { ...gate, recipe: { ...gate.recipe } },
+      { ...gate, prerequisites: [...gate.prerequisites] },
+    ];
+    for (const next of changed) {
+      const regated = withDryRunGate(dry, next);
+      assert.ok(regated !== dry);
+      assert.equal(regated.gate, next);
+    }
+    const fresh = dagger();
+    assert.ok(withDryRunGate(fresh, gate) !== fresh, 'a null gate takes the first one');
+  });
+
+  it('survives every function that derives a dry run', () => {
+    const gate = { system: null, recipe: null, prerequisites: null };
+    const dry = withDryRunGate(dagger(), gate);
+    const running = startDryRunStep(dry);
+    assert.equal(running.phase, 'running');
+    assert.equal(running.gate, gate, 'startDryRunStep');
+    assert.equal(takeDryRunAction(running, 'stoke').gate, gate, 'takeDryRunAction');
+    assert.equal(refuseDryRun(dry, { reason: 'x' }).gate, gate, 'refuseDryRun');
+    const ended = runScript(dry).find((entry) => entry.phase === 'ended');
+    assert.equal(nextDryRunStep(ended).stepIndex, 1, 'the premise: it advanced');
+    assert.equal(nextDryRunStep(ended).gate, gate, 'nextDryRunStep');
+    const circumstance = withDryRunGate(circumstanceDagger(), gate);
+    const picked = setDryRunCircumstance(startDryRunStep(circumstance), 'hot');
+    assert.equal(picked.state.circumstanceId, 'hot', 'the premise: the pick applied');
+    assert.equal(picked.gate, gate, 'setDryRunCircumstance');
+    const json = daggerJson();
+    json.iterative.prerequisiteIds = ['guild'];
+    const union = { ...gate, prerequisites: [GUILD] };
+    const treated = treatDryRunRequirement(withDryRunGate(dagger({ json }), union), 'guild', true);
+    assert.deepEqual(treated.treatedAsMet, ['guild']);
+    assert.equal(treated.gate, union, 'treatDryRunRequirement');
   });
 });

@@ -2378,6 +2378,87 @@ describe('the requirements (issue 3088, D-9)', () => {
     assert.equal(controller.dryRun.phase, 'running');
   });
 
+  describe('the controller’s gate', () => {
+    const syncOf = (controller, terms, extra) => () =>
+      controller.sync({
+        recipeId: 'forge-recipe',
+        actorId: GUILD_ACTOR.id,
+        actor: GUILD_ACTOR,
+        terms,
+        ...extra,
+      });
+
+    it('keeps the dry run across syncs that hand it the same references', async () => {
+      const { controller } = countedController();
+      const terms = await requiringTerms(['steady', 'guild']);
+      const sync = syncOf(controller, terms, {
+        prerequisites: PREREQUISITES,
+        system: multi(),
+        draft: terms.recipe,
+      });
+      sync();
+      const first = controller.dryRun;
+      sync();
+      assert.ok(controller.dryRun === first, 'an unchanged sync keeps the dry run');
+    });
+
+    it('keeps the dry run one sync after a reset, too', async () => {
+      const { controller } = countedController();
+      const terms = await requiringTerms(['steady', 'guild']);
+      const extra = { prerequisites: PREREQUISITES, system: multi(), draft: terms.recipe };
+      syncOf(controller, terms, extra)();
+      const reset = controller.sync({
+        recipeId: 'forge-recipe',
+        actorId: 'pc-other',
+        actor: GUILD_ACTOR,
+        terms,
+        ...extra,
+      });
+      assert.equal(reset, 'actor');
+      assert.deepEqual(controller.dryRun.gate.prerequisites, PREREQUISITES, 'a reset carries it');
+      const after = controller.dryRun;
+      controller.sync({
+        recipeId: 'forge-recipe',
+        actorId: 'pc-other',
+        actor: GUILD_ACTOR,
+        terms,
+        ...extra,
+      });
+      assert.ok(controller.dryRun === after, 'the sync after a reset keeps the dry run');
+    });
+
+    it('gives a new dry run carrying the new gate when a reference changes', async () => {
+      const { controller } = countedController();
+      const terms = await requiringTerms(['steady', 'guild']);
+      const extra = { prerequisites: PREREQUISITES, system: multi(), draft: terms.recipe };
+      syncOf(controller, terms, extra)();
+      const first = controller.dryRun;
+      const union = [...PREREQUISITES];
+      syncOf(controller, terms, { ...extra, prerequisites: union })();
+      assert.ok(controller.dryRun !== first, 'a changed union makes a new dry run');
+      assert.deepEqual(controller.dryRun.gate.prerequisites, union);
+    });
+
+    it('judges a union a later sync supplies, for Start and for Treat as met', async () => {
+      const { controller } = countedController();
+      const terms = await requiringTerms(['steady', 'guild']);
+      assert.equal(
+        syncOf(controller, terms, { system: multi(), draft: terms.recipe })(),
+        'created'
+      );
+      const sync = syncOf(controller, terms, {
+        prerequisites: PREREQUISITES,
+        system: multi(),
+        draft: terms.recipe,
+      });
+      assert.equal(sync(), null, 'supplying the union resets nothing');
+      assert.equal(controller.start(), true, 'Start is refused on the union');
+      assert.deepEqual(controller.dryRun.last.refusal.detail, { prerequisiteIds: ['steady'] });
+      controller.treatAsMet('steady', true);
+      assert.deepEqual(controller.dryRun.treatedAsMet, ['steady']);
+    });
+  });
+
   /** The Setup card mounted alone over `requirements`, recording each toggle press. */
   async function mountSetup(requirements, extra = {}) {
     const Setup = await managerComponent(SETUP);
@@ -2405,9 +2486,10 @@ describe('the requirements (issue 3088, D-9)', () => {
     const { createDryRun } = await managerModule(DRY_RUN);
     const { previewRequirements } = await managerModule(SETUP_MODEL);
     const terms = await requiringTerms(['steady', 'guild']);
-    const dryRun = createDryRun({ terms, actor, seed: 1, Twister: null });
+    const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
+    const dryRun = createDryRun({ terms, actor, seed: 1, Twister: null, gate });
     const localize = (key, data) => localizeShipped(key, data);
-    return previewRequirements({ dryRun, prerequisites: PREREQUISITES, localize });
+    return previewRequirements({ dryRun, localize });
   }
 
   const rowOf = (id) => $(`[data-iterative-preview-requirement="${id}"]`);
@@ -2432,13 +2514,16 @@ describe('the requirements (issue 3088, D-9)', () => {
     const { createDryRun } = await managerModule(DRY_RUN);
     const { previewRequirements } = await managerModule(SETUP_MODEL);
     const terms = await requiringTerms([]);
-    const dryRun = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null });
+    const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
+    const gated = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null, gate });
     const localize = (key, data) => localizeShipped(key, data);
-    await mountSetup(previewRequirements({ dryRun, prerequisites: PREREQUISITES, localize }));
+    await mountSetup(previewRequirements({ dryRun: gated, localize }));
     const none = $('[data-iterative-preview-requirements="none"]');
     assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
     unmount(mounted);
     target.remove();
+    const bare = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null });
+    assert.equal(previewRequirements({ dryRun: bare, localize }), null, 'no gate, no row model');
     await mountSetup(null);
     assert.ok(!$('[data-iterative-preview-requirements]'), 'no row without the live union');
   });
@@ -2990,12 +3075,12 @@ describe('the step card’s chooser over a hand-edited model', () => {
         actor: BRENNA,
         action: terms.iterative.actions.find((entry) => entry.id === action?.id),
       });
-    const dryRun = derived.startDryRunStep(
+    const started = derived.startDryRunStep(
       derived.createDryRun({ terms, actor: BRENNA, seed: 1, Twister: null })
     );
+    const dryRun = derived.withDryRunGate(started, { system, recipe: draft, prerequisites: null });
     return derived.iterativePreviewModel({
       dryRun,
-      draft,
       system,
       plan: planFor(null),
       planFor,
@@ -3093,6 +3178,44 @@ describe('the step card’s chooser over a hand-edited model', () => {
     live.set('model', model);
     await settle();
     assert.ok(!chooser(), 'and it does not reopen when the card is enabled again');
+  });
+
+  it('keeps the chooser’s lifetime across open, end, Next and open again', async () => {
+    const model = await hingeModel();
+    const ended = {
+      ...model,
+      phase: 'ended',
+      cards: [],
+      end: {
+        kind: 'success',
+        title: 'Step 1 succeeded',
+        detail: 'Success rule met.',
+        produce: 'It produces nothing.',
+        items: [],
+        macros: [],
+        next: { label: 'Start step 2' },
+        finish: '',
+      },
+    };
+    const live = new SvelteMap([['model', model]]);
+    mountCard(live, []);
+    await settle();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'open on the running face');
+    live.set('model', ended);
+    await settle();
+    assert.ok(!chooser(), 'the ended face holds no chooser');
+    assert.ok(Boolean($('[data-iterative-preview-end]')), 'the end renders');
+    live.set('model', model);
+    await settle();
+    assert.ok(!chooser(), 'it does not reopen on the next running face');
+    await click(openButton('strike'), 'the strike card again');
+    const [first] = tierButtons();
+    assert.ok(document.activeElement === first, 'focus enters the first tier');
+    chooser().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(150);
+    assert.ok(!chooser(), 'Escape closes it');
+    assert.ok(document.activeElement === openButton('strike'), 'focus returns to the card');
   });
 
   it('hints only while an enabled card has two or more tiers', async () => {
