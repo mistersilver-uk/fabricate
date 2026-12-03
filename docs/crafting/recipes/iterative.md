@@ -610,8 +610,8 @@ The Circumstance Roll and a rolled follower's roll can read counters and the ses
   The start circumstance is always allowed on step 1, so a step cannot strand its own start.
 - **The circumstance rule source.** A rule over counters can use the **Circumstance** source.
   It holds while the current circumstance is, or is not, one of the circumstances you pick.
-  It works in an action's availability, an action's effect rules and **Every session** rules, and in a **Produced when** line.
-  The editor offers it only while circumstances are on, and never in a step's **Ends when** rules.
+  It works in an action's availability, an action's effect rules and **Every session** rules.
+  The editor offers it only while circumstances are on, and never in a step's **Ends when** rules or a **Produced when** line.
   A rule that reads it while circumstances are off shows a warning, and a rule that names a circumstance deleted from Sessions is marked.
 - **`@circumstance.<id>`.** An amount, cost, effect or roll formula can read `@circumstance.<id>`, which is 1 while that circumstance is the current one and 0 otherwise.
   A counter's start formula cannot read it.
@@ -717,6 +717,10 @@ Once the step succeeds, its result waits that long in game time.
 Sessions cannot speed it up, and the step's Tools are used at the goal as usual.
 The world clock settles the rest, and the GM's client hands the result over once it is due.
 A rest counts a day as 24 hours.
+The result is not given and the step does not finish until the rest has passed, so the next step cannot start sooner.
+A step that fails never rests.
+A workpiece keeps the rest it started with, even if you edit the recipe later.
+Cancelling a resting workpiece forfeits the held result, and the cancel follows the system's refund setting for the step's inputs.
 
 **Called** and **What happens** are disabled while the rest is zero.
 **Called** is the rest's name, such as "Tempering", and players see it exactly as you write it.

@@ -22,7 +22,8 @@ Fabricate saves all of a system's recipes together in a single write at the end 
 A system export carries every supported GM-authored record type for that system:
 
 - The crafting system itself: metadata, feature flags, components (with categories, tags, difficulty, and source-item references), essences, recipe-item definitions, tools, and item tags.
-  An Iterative system also carries its counters and actions.
+  An Iterative system also carries its iterative library: its counters, actions, crafting check and difficulty settings, session supply, statuses, every-session effects and circumstances.
+  Each action's difficulty and each recipe's action difficulty overrides travel with it.
 - Its recipes: identity, steps, ingredients (including grouped and alternative options), outputs, checks, tools, and outcomes.
 - Its gathering environments: identity, enabled state, selection and composition mode, scene gate, realm membership, biomes, danger, the manual include list and the automatic exclude and force lists, and local adjustments.
   An automatic environment's force list survives an export and import unchanged; a manual one is folded into its include list on the way in, because manual composition is that list and has no force add.
@@ -61,6 +62,7 @@ Fabricate never silently drops these.
 It preserves each reference exactly as authored and, after import, shows a GM-readable report grouped by kind.
 The report separates references that need your attention from those it resolved automatically.
 The macro rows include the macros linked to recipe results, step results, alternative results and component salvage results, which are reported and remapped like recipe and complication macros.
+In an Iterative recipe, each [Result Macro]({% link crafting/recipes/iterative.md %}#result-macros) link is one of these rows, so it is reported and remapped the same way.
 Internal links inside the system (for example, an environment that points at a Gathering Task) are matched up within the imported data.
 A link that resolves to nothing is kept and reported as a data-integrity warning.
 
@@ -87,6 +89,11 @@ See [Iterative Mode]({% link crafting/recipes/iterative.md %}#checking-a-recipe)
 
 An export written by a newer version of Fabricate, whose iterative counters and actions this version cannot read, is refused with a message that says so.
 Update Fabricate to import it.
+
+In an Iterative system, statuses, circumstances and the other library entries keep their ids, in a copy import as well as a keep import, because each is local to its system.
+A recipe's step circumstance lists and rules that name a status or circumstance therefore keep working in the copy.
+A Post-goal Rest travels with the step that carries it.
+The sessions that characters hold are not part of an export, so a character starts in the destination world with the sessions that world gives it.
 
 ### Essences and Tools on import
 
