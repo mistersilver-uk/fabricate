@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { writable } from 'svelte/store';
+import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 // The shipped array transform the store publishes hydrated cards through (issue 1081). The
 // DOM guards below drive the REAL one rather than restating it, so a revert to re-wrapping
 // the same card objects turns them red. Safe to import here: the projection is a deliberate
 // leaf with no `.svelte` and no Foundry globals in its graph, and this is the test file's own
 // module scope rather than the compiled mount closure.
 import { republishHydratedItemCards } from '../../src/ui/svelte/stores/adminComponentRowProjection.js';
-import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createStore } from '../helpers/manager/managerStoreFake.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
@@ -668,7 +668,7 @@ export function registerComponentsCases() {
       (section) => section.dataset.componentEditSection
     );
     const card = sections.indexOf('starting-counters');
-    assert.ok(card >= 0, 'the card is drawn in an iterative system');
+    assert.ok(card !== -1, 'the card is drawn in an iterative system');
     assert.ok(sections.includes('complications'), 'the fixture draws Complications');
     assert.ok(card < sections.indexOf('complications'), 'the card comes before Complications');
   });
@@ -676,7 +676,7 @@ export function registerComponentsCases() {
   it('writes a Starting counters edit to the library at once, never through the draft’s Save', async () => {
     const calls = [];
     await openComponentEditor(calls, ITERATIVE_COMPONENT_SYSTEM);
-    target.querySelector('[data-start-rule="r1"] [data-start-rule-remove]').click();
+    target.querySelector(':scope [data-start-rule="r1"] [data-start-rule-remove]').click();
     flushSync();
     for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
     await tick();
@@ -684,7 +684,10 @@ export function registerComponentsCases() {
     const update = calls.find((call) => call[0] === 'updateSystem');
     assert.ok(update, 'the edit writes the system at once');
     assert.equal(update[2].iterative.componentRules?.length ?? 0, 0);
-    assert.ok(!calls.some((call) => call[0] === 'updateComponent'), 'no component save is made');
+    assert.ok(
+      calls.every((call) => call[0] !== 'updateComponent'),
+      'no component save is made'
+    );
     const saveButton = target.querySelector('button[form="manager-component-edit-form"]');
     assert.equal(saveButton.disabled, true, 'the draft stays clean, so Save stays off');
   });

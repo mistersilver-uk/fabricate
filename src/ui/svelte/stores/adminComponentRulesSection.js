@@ -28,7 +28,7 @@ export function withComponentRules(library, componentId, rules) {
   const next =
     rules.length === 0
       ? list.filter((_, at) => at !== index)
-      : index < 0
+      : index === -1
         ? [...list, entry]
         : list.map((held, at) => (at === index ? entry : held));
   return { library: { ...library, componentRules: next }, value: true };

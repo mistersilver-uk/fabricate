@@ -106,10 +106,10 @@ describe('ChoiceGroup with optionDetail', () => {
       const rows = [...root.querySelectorAll('[data-recipe-option]')];
       const details = [...root.querySelectorAll('[data-detail]')];
       assert.equal(details.length, props.group.options.length);
-      details.forEach((node, index) => {
+      for (const [index, node] of details.entries()) {
         assert.equal(node.dataset.detail, String(index));
         assert.ok(node.previousElementSibling === rows[index], 'the detail follows its own row');
-      });
+      }
       assert.equal(details[0].textContent, 'ore');
     });
   }

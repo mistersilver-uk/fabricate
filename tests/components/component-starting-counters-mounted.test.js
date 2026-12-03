@@ -250,7 +250,7 @@ describe('the component editor’s Starting counters card (issue 3088)', () => {
     const tiles = $$('[data-start-rule-uses] .fab-stat-box');
     assert.equal(tiles.length, 4);
     const value = (id) =>
-      $(`[data-start-rule-use="${id}"]`).textContent.replace(/\s+/g, ' ').trim();
+      $(`[data-start-rule-use="${id}"]`).textContent.replaceAll(/\s+/g, ' ').trim();
     assert.match(value('recipes'), /^2\b/);
     assert.match(value('options'), /^3\b/);
     assert.match(value('component'), /^2\b/);

@@ -51,7 +51,9 @@ async function open(options, { tracked = ['heat', 'quality'], iterative = true }
     counters: COUNTERS,
     recipeValues: [],
     library: { componentRules: [{ componentId: 'ore', rules: ORE_RULES }] },
-    openComponent: (id) => opened.push(id),
+    openComponent: (id) => {
+      opened.push(id);
+    },
   };
   const recipe = {
     ingredientSets: [{ id: 's1', ingredientGroups: [{ id: 'g1', options }] }],
@@ -67,7 +69,9 @@ async function open(options, { tracked = ['heat', 'quality'], iterative = true }
       componentOptions: COMPONENTS,
       itemTags: ['fuel'],
       iterative: iterative ? route : null,
-      onUpdateIngredientSets: (_stepId, sets) => changes.push(sets),
+      onUpdateIngredientSets: (_stepId, sets) => {
+        changes.push(sets);
+      },
     },
   });
   await settle();
