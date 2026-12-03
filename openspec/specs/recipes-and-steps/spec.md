@@ -267,7 +267,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - Every iterative step has an explicit start, even an untimed one.
   Run start starts the first step, and the begin operation starts each later step.
 - Starting an iterative step consumes its inputs once through the shared stage-start commit, arms its gate when it has an honoured time requirement, and writes its Iterative Step State in that commit.
-- Counter Instance start formulas resolve against live actor roll data before anything is consumed, and a formula that cannot resolve refuses the start with nothing spent.
+- Counter Instance start formulas, and every step's starting-counter contributions, resolve against live actor roll data after the stage's consumption is prepared and before anything is consumed, and one that cannot resolve refuses the start with nothing spent; a preparation refusal comes first.
 - A step start writes the circumstance its first Crafting Session is worked in, carried from the previous step when the step allows it (`resolution-modes` § Iterative Circumstances), and the circumstance a session advances to is written in the same run write as the attempt.
 - A new iterative run is refused, with nothing spent, while its recipe has a critical iterative readiness issue, while a critical library issue names a counter or action in the subset its terms snapshot would carry, while its system's iterative library version is unsupported, or while its system's Session Supply policy is kept as authored.
 - A timed step arms its gate in the start commit, and the run and the step stay `waitingTime` until the first Iterative Attempt after maturity sets both to `inProgress`.
@@ -290,6 +290,28 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - After a terminal failure, the step and run end `failed`, the step's inputs stay consumed, only a matching failure group is awarded, and the run never advances.
 - Tools are used and broken once per step, at its end, whether it succeeded or failed.
 - Under `checkDriven`, a `checkBreakage` trigger on any checked Iterative Attempt latches `toolBreakOwed`, which breaks the Tools at the step's end.
+
+### Starting-counter Contributions
+
+1. At every step start, each component option the step's consumption uses adds, per its rules or the recipe's override, to the starting value of each counter the recipe tracks.
+   Step 1 adds to the resolved start, a later step to the carried value.
+2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
+   Tag, essence and currency options contribute nothing.
+3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data and the starting step's `@recipe` values, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
+   `op: 'subtract'` gives the delta its sign.
+4. Each Counter Instance, in authored order, takes its contributions in consumption order and then rule order, and its value is then held to bounds once more.
+   A rule on a counter the recipe has no instance of contributes nothing and draws no die; a locked counter still receives contributions.
+5. Dice roll once, at the start: every start formula's dice in instance order, then each instance's contributions' dice.
+   A replayed start rolls nothing again.
+6. A contribution that does not evaluate refuses the step start `expression-invalid`, and one that evaluates negative refuses it with `expressionReason: 'negative-amount'`; a rule list or rule kept as authored refuses `invalid-entry`.
+   Each refusal comes before anything is consumed.
+7. The Recipe Preview passes no consumption, so its dry run shows no contributions.
+
+### Recipe Requirements
+
+1. A new workpiece of a recipe with Character Prerequisites (`Recipe.iterative.prerequisiteIds`) starts only when the character meets them all, judged against live roll data and the live Character Prerequisite library.
+2. Otherwise the start is refused `recipe-prerequisite-unmet` with `detail.prerequisiteIds` naming each failing id and each id the library does not resolve, after the readiness refusals; no run is created and nothing is spent.
+3. Later steps do not re-check them.
 
 ### Action Materials on Iterative Attempts
 
