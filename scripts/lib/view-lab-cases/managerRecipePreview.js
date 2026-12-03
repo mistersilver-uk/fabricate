@@ -615,6 +615,7 @@ export const CASES = Object.freeze([
     recipes: 'previewRequirements',
     steps: AS_IDRIN,
     expectSelector: `${PREVIEW}:has([data-iterative-preview-requirement][data-met="false"]:not([data-treated])) [data-iterative-preview-start-note="blocked"]`,
+    expectCenterHit: [START, `${PREVIEW} [data-iterative-preview-start-note="blocked"]`, TREAT],
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-requirements-later-step',

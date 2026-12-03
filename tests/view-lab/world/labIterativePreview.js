@@ -6,6 +6,7 @@
  */
 import { LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { LAB_CIRCUMSTANCE_STATES } from './labIterativeCircumstances.js';
+import { LAB_PREREQUISITE_IDS } from './labIterativeRequirements.js';
 import { LAB_MACRO_UUIDS } from './labMacros.js';
 import { describedStatusLibrary } from './labWorkpieceStatuses.js';
 
@@ -202,7 +203,10 @@ function linkEdgeMacro(content, uuid, { on = true, member = uuid } = {}) {
 }
 
 /** The world prerequisites `labIterativeRequirements.js` seeds: Steady hand and Guild crafter. */
-const LONGSWORD_REQUIRES = Object.freeze(['lab-steady-hand', 'lab-guild-crafter']);
+const LONGSWORD_REQUIRES = Object.freeze([
+  LAB_PREREQUISITE_IDS.steadyHand,
+  LAB_PREREQUISITE_IDS.guildCrafter,
+]);
 
 /** A Starting Counter Rule: each Iron bar consumed adds 2 heat (issue 3088). */
 const BAR_HEAT = Object.freeze({

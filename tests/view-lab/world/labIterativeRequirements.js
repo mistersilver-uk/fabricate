@@ -24,6 +24,12 @@ const GUILD_CRAFTER = Object.freeze({
 });
 const RETIRED = 'lab-retired-charter';
 
+/** The world entries' ids, which the recipe Preview's requirement state names. */
+export const LAB_PREREQUISITE_IDS = Object.freeze({
+  steadyHand: STEADY_HAND.id,
+  guildCrafter: GUILD_CRAFTER.id,
+});
+
 /** Strike with `prerequisiteIds`. */
 const strikeNeeds = (library, prerequisiteIds) => ({
   ...library,
