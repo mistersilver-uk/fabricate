@@ -287,12 +287,29 @@ describe('the Actions browser (issue 3009)', () => {
       assert.deepEqual(selectOptionValues(target, CATEGORY), ALL_OPTIONS);
       const fire = target.querySelector('[data-popover-option="Fire"]');
       assert.match(fire.textContent, /3/, 'stoke, ember and both, with both counted once');
+      const none = target.querySelector('[data-popover-option="__none"]');
+      assert.match(
+        none.textContent,
+        /2/,
+        'polish and blank, the blank category counted as uncategorised'
+      );
       chooseSelectOption(target, CATEGORY, 'Fire');
       await settle();
       assert.deepEqual(rowIds(), ['stoke', 'ember', 'both']);
       chooseSelectOption(target, CATEGORY, '__none');
       await settle();
       assert.deepEqual(rowIds(), ['polish', 'blank']);
+    });
+
+    it('offers No category for a blank-only list and lists just the blank action', async () => {
+      mountView({ actions: [FOLDED[5], FOLDED[2]] });
+      assert.ok(
+        selectOptionValues(target, CATEGORY).includes('__none'),
+        'a blank category alone still offers No category'
+      );
+      chooseSelectOption(target, CATEGORY, '__none');
+      await settle();
+      assert.deepEqual(rowIds(), ['blank']);
     });
 
     it('resolves a stored category trimmed and case-folded to the option it names', async () => {
