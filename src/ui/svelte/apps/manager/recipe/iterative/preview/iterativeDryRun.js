@@ -94,8 +94,8 @@ export function dryRunConsumed(recipe, stepIndex) {
 /**
  * The recipe's Character Prerequisites as `{ id, name, known, met, treated }`, judged on the
  * character's live roll data against `prerequisites`, the live union; an id it lacks is unmet and
- * not `known`, named by its id. `treated` holds
- * only for an unmet one the GM treats as met. With no union given (`null`) nothing is judged.
+ * not `known`, named by its id. `treated` holds only for an unmet one the GM treats as met.
+ * With no union given (`null`) nothing is judged.
  */
 export function dryRunRequirements(dryRun, prerequisites = null) {
   if (prerequisites == null) return [];
