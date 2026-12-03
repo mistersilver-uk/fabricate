@@ -842,6 +842,8 @@ From the player's client, a run started with the check on takes `hammerDefault` 
 The `iterative-attempts-statuses` step, in `phase-e-iterative-statuses.mjs`, merges a status patch into the forge library (a one-stack `glowing`, an every-session `cool` taking one Heat, `stoke` applying `glowing` for two sessions and a cost-free session action `tend`) and restores the prior library before it returns.
 On a fresh one-step recipe with a goal it cannot meet, the player takes `stoke`, `tend`, the free `steady` and `tend`, and each take is read on the GM page: `glowing` has two sessions left, then one, `steady` neither counts it down nor logs an every-session row, and the last `tend` ends it with an `ended` row.
 The player's read equals the GM's, the main run begun before the patch carries no status and none of the patch in its terms, and the player's page reloads and still reads the ended status gone; no world time is read.
+Each take is read on the GM page against the walk, then the player's and the GM's reads are compared until they match, and the reloaded player (the same user, with Fabricate's managers initialized) must read the same state with `statuses: []`.
+The restored library is read back on both pages and must equal the prior one.
 
 Phase E also crafts issue 2006's success-counting cards on a dedicated `Smoke Counting Forge`, each rolled publicly and deterministic by construction: `chat-craft-card-count-pass`, `chat-craft-card-count-fail`, `chat-craft-card-count-botch`, `chat-craft-card-count-zero` and the summed `chat-craft-card-over-control`.
 Their assertions bind to the card each craft created and to its count Roll's own die flags, and run in every profile; only the frames wait on `RUN_SCREENSHOT_PHASES`.

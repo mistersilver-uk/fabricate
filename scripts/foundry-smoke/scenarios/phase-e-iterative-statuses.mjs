@@ -89,8 +89,11 @@ export function judgeSameState(what, gm, other) {
   }
 }
 
-/** Merges the status patch into the system's library; answers the prior `iterative` for the restore. */
-export async function applyStatusPatch(page, systemId) {
+/**
+ * Merges the status patch into the system's library; answers the prior `iterative`, and hands it
+ * to `onPrior` before the write, so a failed write is still restored.
+ */
+export async function applyStatusPatch(page, systemId, onPrior = () => {}) {
   const prior = await page.evaluate(
     async (systemId) =>
       foundry.utils.deepClone(
@@ -98,6 +101,7 @@ export async function applyStatusPatch(page, systemId) {
       ),
     systemId
   );
+  onPrior(prior);
   const iterative = mergeStatusPatch(prior);
   await page.evaluate(
     async ({ systemId, iterative }) => {
@@ -197,39 +201,86 @@ export async function readStatusState(page, { crafterId, runId }) {
   );
 }
 
-/** Polls `read` up to `timeoutMs` until it equals `gm`'s state; answers the last read. */
-async function readUntilSame(read, gm, timeoutMs = 10_000) {
-  const deadline = Date.now() + timeoutMs;
-  let seen = await read();
-  while (!same(gm, seen) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    seen = await read();
-  }
-  return seen;
+/** The system's `iterative` library as `page` reads it. */
+export async function readIterative(page, systemId) {
+  return await page.evaluate(
+    async (systemId) =>
+      foundry.utils.deepClone(
+        (await game.fabricate.getCraftingSystemManager().getSystem(systemId))?.iterative ?? null
+      ),
+    systemId
+  );
 }
 
-/** Reloads `page` and waits for its game, and the module, to be ready again. */
-async function reloadClient(page) {
+/**
+ * Polls up to `timeoutMs` until `readSeen()` equals `readExpected()`, rereading both on each pass
+ * so a late write on either side converges; answers the last `{ expected, seen }`.
+ */
+export async function readUntilSame(
+  readSeen,
+  readExpected,
+  { timeoutMs = 10_000, intervalMs = 200 } = {}
+) {
+  const deadline = Date.now() + timeoutMs;
+  let expected = await readExpected();
+  let seen = await readSeen();
+  while (!same(expected, seen) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    expected = await readExpected();
+    seen = await readSeen();
+  }
+  return { expected, seen };
+}
+
+/** Reloads `page` and waits for the same user's game and Fabricate's managers to be ready again. */
+async function reloadClient(page, userId) {
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 120_000 });
   await page.waitForFunction(
-    () => globalThis.game?.ready === true && Boolean(globalThis.game.fabricate),
-    undefined,
+    (id) => {
+      const { game } = globalThis;
+      return (
+        game?.ready === true &&
+        game.user?.id === id &&
+        game.fabricate?.getCraftingSystemManager?.()?.initialized === true &&
+        game.fabricate?.getRecipeManager?.()?.initialized === true
+      );
+    },
+    userId,
     { timeout: 180_000 }
   );
+}
+
+/** Restores the library, then reads it back on the GM page and on the player's until both match `prior`. */
+async function restoreAndVerify(ctx, player, systemId, prior, timing) {
+  await restoreStatusPatch(ctx.page, systemId, prior);
+  for (const [who, page] of [
+    ['the GM', ctx.page],
+    ['the player', player.clientPage],
+  ]) {
+    const { seen } = await readUntilSame(
+      () => readIterative(page, systemId),
+      () => prior,
+      timing
+    );
+    if (!same(seen, prior)) throw new Error(`${who} reads the forge library unrestored`);
+  }
 }
 
 /**
  * The statuses probe. `staged` is the main run, begun before the patch; `takeFrom(page, request)`
  * is the walk's one take.
  */
-export async function proveStatuses(ctx, player, forge, staged, takeFrom) {
+export async function proveStatuses(ctx, player, forge, staged, takeFrom, timing = {}) {
   const started = Date.now();
   const { cleanup } = ctx.shared;
   const { crafterId } = cleanup;
   const { systemId } = forge;
-  const prior = await applyStatusPatch(ctx.page, systemId);
+  let prior = null;
   await withRestore(
     async () => {
+      await applyStatusPatch(ctx.page, systemId, (read) => {
+        prior = read;
+      });
       const seeded = await seedStatusRecipe(ctx.page, { crafterId, systemId });
       cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...seeded.itemIds];
       cleanup.recipeIds = [...(cleanup.recipeIds || []), seeded.recipeId];
@@ -252,14 +303,20 @@ export async function proveStatuses(ctx, player, forge, staged, takeFrom) {
         if (reply.success !== true) throw new Error(`${what} refused: ${reply.reason}`);
         judgeStatusTake(what, await readStatusState(ctx.page, ids), expected);
       }
-      const gm = await readStatusState(ctx.page, ids);
+      const readGm = () => readStatusState(ctx.page, ids);
       const readPlayer = () => readStatusState(player.clientPage, ids);
-      judgeSameState('the player', gm, await readUntilSame(readPlayer, gm));
+      const live = await readUntilSame(readPlayer, readGm, timing);
+      judgeSameState('the player', live.expected, live.seen);
       judgeUnpatchedRun(await readStatusState(ctx.page, { crafterId, runId: staged.runId }));
-      await reloadClient(player.clientPage);
-      judgeSameState('the reloaded player', gm, await readUntilSame(readPlayer, gm));
+      const userId = await player.clientPage.evaluate(() => game.user.id);
+      await reloadClient(player.clientPage, userId);
+      const reloaded = await readUntilSame(readPlayer, readGm, timing);
+      judgeSameState('the reloaded player', reloaded.expected, reloaded.seen);
+      if (!same(reloaded.seen.statuses, [])) fail('the reloaded player statuses', reloaded.seen);
     },
-    () => restoreStatusPatch(ctx.page, systemId, prior)
+    async () => {
+      if (prior !== null) await restoreAndVerify(ctx, player, systemId, prior, timing);
+    }
   );
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative statuses probe: ${wallMs} ms\n`);

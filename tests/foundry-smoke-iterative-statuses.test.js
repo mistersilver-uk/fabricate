@@ -217,9 +217,22 @@ async function probeWith({
   mainRun = (run) => run,
   refuseAt = null,
   reloadReads = null,
+  afterReload = null,
+  dropRestore = false,
+  failApply = false,
 } = {}) {
   const forge = fakeForge();
   const before = clone(forge.system);
+  const writes = forge.csm.updateSystem;
+  forge.csm.updateSystem = async (id, update) => {
+    const merged = update.iterative.statuses !== undefined;
+    if (failApply && merged) {
+      await writes(id, update);
+      throw new Error('the write failed after landing');
+    }
+    if (dropRestore && !merged) return;
+    await writes(id, update);
+  };
   const results = walk();
   let taken = 0;
   let reloaded = false;
@@ -244,6 +257,7 @@ async function probeWith({
     };
   };
   const gameFor = (who) => ({
+    user: { id: 'player' },
     documentTypes: { Item: ['loot'] },
     actors: { get: () => ({ createEmbeddedDocuments: async () => {} }) },
     fabricate: {
@@ -259,8 +273,9 @@ async function probeWith({
       getCraftingRunManager: () => ({
         invalidateCache: () => {},
         getActiveRun: (_crafter, runId) => {
-          const run = clone(runOf(runId));
+          let run = clone(runOf(runId));
           if (runId === 'main') return mainRun(run);
+          if (reloaded && afterReload) run = afterReload(run);
           if (who === 'player' && reloaded && reloadReads) return reloadReads(run);
           return who === 'player' ? playerRun(run) : run;
         },
@@ -297,7 +312,11 @@ async function probeWith({
     taken += 1;
     return { success: true };
   };
-  const run = () => proveStatuses(ctx, player, { systemId: 'forge' }, { runId: 'main' }, takeFrom);
+  const run = () =>
+    proveStatuses(ctx, player, { systemId: 'forge' }, { runId: 'main' }, takeFrom, {
+      timeoutMs: 40,
+      intervalMs: 5,
+    });
   return { forge, before, calls, cleanup, run, wasReloaded: () => reloaded };
 }
 
@@ -366,4 +385,26 @@ test('must fail: the patch leaking into the main run terms', async () => {
   });
   await assert.rejects(probe.run(), /the run begun before the patch/);
   assert.deepEqual(probe.forge.system, probe.before);
+});
+
+test('must fail: a restore whose read-back still shows the patch', async () => {
+  const probe = await probeWith({ dropRestore: true });
+  await assert.rejects(probe.run(), /reads the forge library unrestored/);
+});
+
+test('a write that fails after landing is still restored', async () => {
+  const probe = await probeWith({ failApply: true });
+  await assert.rejects(probe.run(), /the write failed after landing/);
+  assert.deepEqual(probe.forge.system, probe.before);
+  assert.equal(probe.calls.length, 0);
+});
+
+test('must fail: a status still held after the reload even when both clients agree', async () => {
+  const probe = await probeWith({
+    afterReload: (run) => {
+      run.steps[0].iterative.statuses = [{ statusId: 'glowing', remaining: 1, stacks: 1 }];
+      return run;
+    },
+  });
+  await assert.rejects(probe.run(), /the reloaded player statuses read/);
 });
