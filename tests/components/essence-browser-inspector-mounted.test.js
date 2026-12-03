@@ -1,8 +1,9 @@
 /** Issue 1782 — the selected-essence inspector's rail sections, mounted on their own. */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import {
   FOUNDRY_BRIDGE_RAW_MODULES,
   LOCALIZE_OR_RAW_MODULES,
@@ -134,5 +135,80 @@ describe('EssenceBrowserInspector rail sections', () => {
       assert.equal(named(section), null, `${selector} stays unnamed`);
       assert.ok(!section.hasAttribute('aria-labelledby'));
     }
+  });
+});
+
+describe('EssenceBrowserInspector macro card follows a renamed macro', () => {
+  const UUID = 'Macro.binding';
+  const LINKED = { ...ESSENCE, propertyMacroUuid: UUID, hasPropertyMacro: true };
+  let hooks;
+  let docs;
+  let previousFromUuid;
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    await new Promise((done) => setTimeout(done, 0));
+  };
+  const card = (root) => root.querySelector('[data-essence-oncraft-card="macro"]');
+  const mountLinked = () =>
+    harness.mount({ essence: LINKED, showSourceUi: true, showPropertyMacroUi: true });
+  const fire = async (name, doc, changes) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    docs = new Map([[UUID, { uuid: UUID, name: 'Binder', type: 'script' }]]);
+    previousFromUuid = globalThis.fromUuid;
+    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+  });
+  afterEach(() => {
+    hooks.restore();
+    harness.remount();
+    if (previousFromUuid) globalThis.fromUuid = previousFromUuid;
+    else delete globalThis.fromUuid;
+  });
+
+  it('titles the card with the renamed macro', async () => {
+    const root = await mountLinked();
+    await settle();
+    assert.match(card(root).textContent, /Binder/);
+    docs.set(UUID, { uuid: UUID, name: 'Binder 2', type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: 'Binder 2' });
+    assert.match(card(root).textContent, /Binder 2/);
+  });
+
+  it('falls back to the uuid segment for a deleted macro, whatever a late rename says', async () => {
+    const root = await mountLinked();
+    await settle();
+    const gone = docs.get(UUID);
+    docs.delete(UUID);
+    await fire('deleteMacro', gone);
+    assert.ok(card(root).textContent.includes('binding'));
+    assert.ok(!card(root).textContent.includes('Binder'));
+    await fire('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+    assert.ok(card(root).textContent.includes('binding'));
+    assert.ok(!card(root).textContent.includes('Late'));
+  });
+
+  it('drops its subscriptions on unmount', async () => {
+    const root = await mountLinked();
+    await settle();
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    await fire('updateMacro', docs.get(UUID), { name: 'Gone' });
+    assert.ok(!root.textContent.includes('Gone'));
+  });
+
+  it('shows the id label with no fromUuid, and still subscribes', async () => {
+    delete globalThis.fromUuid;
+    const root = await mountLinked();
+    await settle();
+    assert.ok(card(root).textContent.includes('binding'));
+    assert.equal(hooks.live(), 2);
   });
 });

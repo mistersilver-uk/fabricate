@@ -24,7 +24,7 @@
   import { statusChipTone } from '../../../util/statusChipTone.js';
   import { essenceColourName, essenceShortValueName } from '../scoped/essenceScoped.js';
   import { projectEssenceOnCraftCards } from './essenceStudio.js';
-  import { resolveMacroName } from '../../../../model/macroReference.js';
+  import { watchMacroName } from '../../../../model/macroReference.js';
 
   let {
     essence = null,
@@ -97,12 +97,11 @@
     Array.isArray(essence?.componentUsageItems) ? essence.componentUsageItems : []
   );
 
-  // Resolved cancellably through the SAME leaf the editor uses: selecting another essence mid
-  // lookup is ordinary here, so the `cancelled` latch stops the previous macro landing on it.
+  // The SAME leaf the editor uses, followed through renames; picking another essence cancels the read.
   let macroName = $state('');
   $effect(() => {
     const uuid = essence?.propertyMacroUuid || '';
-    return resolveMacroName(uuid, ({ name: resolved }) => {
+    return watchMacroName(uuid, ({ name: resolved }) => {
       macroName = resolved;
     });
   });
