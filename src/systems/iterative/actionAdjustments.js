@@ -5,10 +5,13 @@
  * through unchanged.
  */
 import { arrayOrEmpty } from '../../utils/scalars.js';
-import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
+import {
+  actionAdjustmentEntryFault,
+  fromMatchesAction,
+} from '../normalize/iterativeAdjustments.js';
 
 import { combineHolds } from './attemptLibrary.js';
-import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
+import { evaluateCounterRule } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 
 const OPS = Object.freeze({
@@ -27,9 +30,7 @@ export const effectAdjustmentKind = (op) =>
  */
 export function adjustmentFault(library) {
   const bad = arrayOrEmpty(library?.actionAdjustments).find(
-    (entry) =>
-      actionAdjustmentFault(entry) !== null ||
-      arrayOrEmpty(entry?.when?.rules).some((rule) => counterRuleFault(rule) !== null)
+    (entry) => actionAdjustmentEntryFault(entry) !== null
   );
   return bad === undefined ? null : { entryId: bad?.id ?? null, kind: 'actionAdjustment' };
 }

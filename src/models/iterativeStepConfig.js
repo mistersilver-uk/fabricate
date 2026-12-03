@@ -27,6 +27,14 @@ import {
 } from '../utils/scalars.js';
 
 export const STEP_ACTION_MODES = Object.freeze(['all', 'only']);
+
+const COUNTER_INSTANCE_NUMBER_KEYS = Object.freeze([
+  'start',
+  'startFormula',
+  'min',
+  'max',
+  'target',
+]);
 export const PRODUCED_WHEN_ENDS = Object.freeze(['success', 'failure']);
 export const REST_TIME_UNITS = Object.freeze(['years', 'months', 'days', 'hours', 'minutes']);
 
@@ -57,6 +65,26 @@ function normalizeCounterInstance(raw) {
 export function stepIdListFault(value) {
   if (value == null) return false;
   return !Array.isArray(value) || !value.every(isIterativeId);
+}
+
+/** `null` for a step allow-list that parses, else `'list'`, `'mode'` or `idsKey`. */
+export function stepAllowListFault(list, idsKey) {
+  if (!isPlainObject(list)) return 'list';
+  if (!STEP_ACTION_MODES.includes(list.mode)) return 'mode';
+  return stepIdListFault(list[idsKey]) ? idsKey : null;
+}
+
+/** `null` for a step whose `actions` and counter id lists parse, else `'actions'`, `'hiddenCounterIds'` or `'lockedCounterIds'`. */
+export function stepConfigFault(config) {
+  if (stepAllowListFault(config?.actions, 'actionIds')) return 'actions';
+  return (
+    ['hiddenCounterIds', 'lockedCounterIds'].find((key) => stepIdListFault(config?.[key])) ?? null
+  );
+}
+
+/** `null` for a Counter Instance with no `null` number, else the first such key. */
+export function counterInstanceNumberFault(instance) {
+  return COUNTER_INSTANCE_NUMBER_KEYS.find((key) => instance?.[key] === null) ?? null;
 }
 
 /** A list that does not parse is kept as authored, so it still blocks; an absent one is `[]`. */

@@ -12,6 +12,7 @@ import {
   trimString,
 } from '../../utils/scalars.js';
 import {
+  counterRuleFault,
   isIterativeId,
   iterativeNumber,
   keepKnownKeys,
@@ -62,6 +63,14 @@ export function actionAdjustmentFault(raw) {
   if (!(raw.counterId == null || isIterativeId(raw.counterId))) return 'counterId';
   if (normalizeAmount(raw.amount) === null) return 'amount';
   return fromFault(raw.from) ?? adjustmentWhenFault(raw.when);
+}
+
+/** `actionAdjustmentFault(entry)`, else `'rules'` when a While rule does not parse, else `null`. */
+export function actionAdjustmentEntryFault(entry) {
+  const fault = actionAdjustmentFault(entry);
+  if (fault !== null) return fault;
+  const rules = arrayOrEmpty(entry?.when?.rules);
+  return rules.some((rule) => counterRuleFault(rule) !== null) ? 'rules' : null;
 }
 
 /** Whether an adjustment's `from` matches `action`: every action, its category, or its id. */

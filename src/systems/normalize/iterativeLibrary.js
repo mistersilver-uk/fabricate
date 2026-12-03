@@ -50,6 +50,12 @@ export const ITERATIVE_LIBRARY_VERSION = 4;
 export const ACTION_MATERIAL_LIMIT = 32;
 export const COUNTER_LIMITS = Object.freeze(['none', 'perRecipe', 'global']);
 export const ACTION_CHECKS = Object.freeze(['roll', 'none']);
+
+/** `null` for an action whose `check` and `availability.combine` are in their enums, else the field. */
+export function actionEnumFault(action) {
+  if (!ACTION_CHECKS.includes(action?.check)) return 'check';
+  return RULE_COMBINES.includes(action?.availability?.combine) ? null : 'combine';
+}
 export const EFFECT_OPS = Object.freeze(['add', 'subtract', 'set']);
 
 const COST_KEYS = Object.freeze(['id', 'counterId', 'amount', 'needsEnough']);
@@ -236,6 +242,11 @@ function normalizeEffect(entry, fault) {
           amount: normalizeAmount(entry.amount),
         }),
   };
+}
+
+/** `null` for a counter whose `min` and `max` did not parse to `null`, else the first such field. */
+export function counterNumberFault(counter) {
+  return ['min', 'max'].find((key) => counter?.[key] === null) ?? null;
 }
 
 function normalizeCounter(raw) {

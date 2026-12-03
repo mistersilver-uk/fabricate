@@ -9,10 +9,13 @@ import {
   resolveCharacterLibrariesStore,
   resolveCharacterPrerequisiteLibrary,
 } from '../characterLibraries.js';
-import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
+import {
+  actionAdjustmentEntryFault,
+  fromMatchesAction,
+} from '../normalize/iterativeAdjustments.js';
 
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
-import { counterRuleFault, isIterativeId } from './counterRule.js';
+import { isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 import {
   bareEntries,
@@ -131,10 +134,8 @@ function matchesNothing({ target, counterId, from, when }, context) {
  * While rules raise.
  */
 function adjustmentCodes(adjustment, context) {
-  const rules = arrayOrEmpty(adjustment?.when?.rules);
-  if (actionAdjustmentFault(adjustment) || rules.some((rule) => counterRuleFault(rule))) {
-    return ['iterativeInvalidAdjustment'];
-  }
+  if (actionAdjustmentEntryFault(adjustment)) return ['iterativeInvalidAdjustment'];
+  const rules = arrayOrEmpty(adjustment.when?.rules);
   const profile = adjustment.target === 'cost' ? 'cost' : 'actionAdjustment';
   const analysis = analyzeIterativeExpression(adjustment.amount, profile);
   return [
