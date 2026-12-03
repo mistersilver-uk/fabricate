@@ -582,4 +582,33 @@ describe('the Sessions screen (issue 3081)', () => {
     await press('[data-iterative-supply-table] [data-pagination-size-option="12"]');
     assert.equal(target.querySelectorAll('[data-iterative-supply-row]').length, 9);
   });
+
+  it('clamps the page to the last one when the roster shrinks under it', async () => {
+    const { actors, section } = await open();
+    const shown = () =>
+      [...target.querySelectorAll('[data-iterative-supply-row]')].map((row) =>
+        row.getAttribute('data-iterative-supply-row')
+      );
+    for (let n = 1; n <= 10; n += 1) {
+      actors.set(`extra-${n}`, {
+        name: `Extra ${n}`,
+        playerName: '',
+        entry: { available: 1, accruedThrough: NOW },
+      });
+    }
+    section.refreshSessionRoster();
+    await settle();
+    await press('[data-iterative-supply-table] [data-pagination-next]');
+    await press('[data-iterative-supply-table] [data-pagination-next]');
+    assert.equal($('[data-pagination-page]').textContent.trim(), 'Page 3 of 3');
+    for (let n = 5; n <= 10; n += 1) actors.delete(`extra-${n}`);
+    section.refreshSessionRoster();
+    await settle();
+    assert.equal($('[data-pagination-page]').textContent.trim(), 'Page 2 of 2');
+    assert.deepEqual(shown(), ['extra-4'], 'the last page holds the seventh row');
+    for (let n = 2; n <= 4; n += 1) actors.delete(`extra-${n}`);
+    section.refreshSessionRoster();
+    await settle();
+    assert.deepEqual(shown(), ['brenna', 'idrin', 'wren', 'extra-1'], 'one page shows every row');
+  });
 });
