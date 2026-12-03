@@ -308,3 +308,69 @@ describe('IterativeRecipeBody — the Crafting tab faces (issue 3011)', () => {
     assert.ok(!target.querySelector('[data-crafting-continue]'));
   });
 });
+
+describe('IterativeRecipeBody — unmet recipe requirements (issue 3088, D-10)', () => {
+  before(harness.setup);
+  after(harness.teardown);
+  afterEach(harness.remount);
+
+  const UNMET = Object.freeze({
+    unmet: [{ id: 'trained', name: 'Trained crafter' }],
+    actor: 'Akra',
+    names: 'Trained crafter',
+  });
+  const requiring = (requirements) =>
+    iterative(null, { iterative: { goal: GOAL, workpiece: null, requirements } });
+
+  it('states the unmet requirements above the goal strip and offers no Start', async () => {
+    const started = [];
+    const target = await harness.mount({
+      recipe: requiring(UNMET),
+      craftability: craftability(),
+      onCraft: () => {
+        started.push('start');
+      },
+    });
+    const unmet = target.querySelector('[data-iterative-requirements-unmet]');
+    const notice = unmet?.querySelector('.fab-notice.is-warning');
+    assert.ok(Boolean(notice), 'a warning notice');
+    assert.match(read(notice), /Iterative\.RequirementsUnmet/u);
+    assert.match(read(notice), /"actor":"Akra"/u);
+    assert.match(read(notice), /"names":"Trained crafter"/u);
+    const strip = target.querySelector('[data-iterative-goal-strip]');
+    const order = notice.compareDocumentPosition(strip);
+    assert.ok(order & Node.DOCUMENT_POSITION_FOLLOWING, 'the notice sits above the goal strip');
+    assert.ok(!target.querySelector('[data-crafting-craft]'), 'no Start crafting');
+    assert.equal(primaryButtons(target).length, 0);
+    assert.deepEqual(started, []);
+  });
+
+  it('names no missing materials in the header when only a requirement is unmet', async () => {
+    // Materials held: the live craftability can craft, and the listing baked "available".
+    const target = await harness.mount({ recipe: requiring(UNMET), craftability: craftability() });
+    assert.ok(!target.querySelector('[data-recipe-blocking]'), 'the body states the reason once');
+    const statuses = [...target.querySelectorAll('[data-crafting-status]')].map((chip) =>
+      chip.getAttribute('data-crafting-status')
+    );
+    assert.deepEqual(statuses, ['requirementsUnmet'], 'neither available nor missing materials');
+    assert.ok(!target.querySelector('.crafting-detail-thumb-scrim'), 'the art is not dimmed');
+  });
+
+  it('offers Start and draws no notice when every requirement is met', async () => {
+    const target = await harness.mount({
+      recipe: requiring({ unmet: [], actor: 'Akra', names: '' }),
+      craftability: craftability(),
+    });
+    assert.ok(!target.querySelector('[data-iterative-requirements-unmet]'));
+    assert.ok(Boolean(target.querySelector('[data-crafting-craft]')), 'Start crafting');
+  });
+
+  it('reaches the View Lab case’s selector', async () => {
+    const { VIEW_LAB_CASES } = await import('../../scripts/lib/viewLabCases.js');
+    const { expectSelector } = VIEW_LAB_CASES.find(
+      (entry) => entry.id === 'player-crafting-iterative-requirements-unmet'
+    );
+    const target = await harness.mount({ recipe: requiring(UNMET), craftability: craftability() });
+    assert.ok(Boolean(target.querySelector(expectSelector)));
+  });
+});

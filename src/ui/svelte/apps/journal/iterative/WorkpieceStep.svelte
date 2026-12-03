@@ -48,7 +48,11 @@
   } = $props();
 
   const caption = $derived(
-    [iterative.meta?.startedWith, iterative.meta?.hidden, localize(saving ? K.saving : K.saved)]
+    [
+      iterative.startedLine ? '' : iterative.meta?.startedWith,
+      iterative.meta?.hidden,
+      localize(saving ? K.saving : K.saved),
+    ]
       .filter(Boolean)
       .join(' ')
   );
@@ -64,7 +68,12 @@
 </script>
 
 <div class="workpiece-step">
-  <CounterSection counters={iterative.counters ?? []} {caption} hint={iterative.restHint ?? ''}>
+  <CounterSection
+    counters={iterative.counters ?? []}
+    {caption}
+    hint={iterative.restHint ?? ''}
+    started={iterative.startedLine ?? null}
+  >
     {#if !iterative.redacted && tiers.length > 0}
       <OutcomeLadder
         {tiers}

@@ -631,7 +631,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, a Modifier applied to a session',
     recipeId: 'iw-r-longsword',
     recipes: 'previewModifier',
-    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger]`,
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger-adjusted]`,
     sourceMatches: MATERIAL_SOURCES,
   }),
   // Issue 3088: the Setup card's Requirements row for Idrin, who is no guild crafter.
@@ -675,5 +675,14 @@ export const CASES = Object.freeze([
     recipes: 'previewRequirements',
     steps: [...AS_IDRIN, { selector: TREAT }, ...script('requirements-later-step')],
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"] [data-iterative-preview-requirement]`,
+  }),
+  // Issue 3088: Stoke's card names the prerequisite Idrin fails, with no Treat as met for it.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-prerequisite-card',
+    label: 'Manager — Recipe edit iterative preview, a card needing a prerequisite',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRequirementsCard',
+    steps: [...AS_IDRIN, { selector: START }],
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-action="stoke"][data-iterative-card-note="prerequisite"]`,
   }),
 ]);

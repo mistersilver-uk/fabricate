@@ -72,11 +72,14 @@
   // hooks refresh, so a stale `false` would remove the pane's only way forward, while a live
   // primary costs at worst one click answered by the sentence the header already shows.
   const canCraft = $derived(craftability?.canCraft === true);
+  // An iterative recipe whose requirements the actor fails offers no start: craftability never
+  // consults the iterative start refusal. The header still reads the live craftability.
+  const startable = $derived(canCraft && !(recipe?.iterative?.requirements?.unmet?.length > 0));
   // An iterative recipe holding a workpiece continues it in the Journal rather than starting another.
   const workpiece = $derived(redacted ? null : (recipe?.iterative?.workpiece ?? null));
   const craftLabel = $derived.by(() => {
     if (workpiece) return localize('FABRICATE.App.Crafting.Button.ContinueInJournal');
-    if (redacted || !(canCraft || busy)) return '';
+    if (redacted || !(startable || busy)) return '';
     if (mode === 'iterative') return localize('FABRICATE.App.Crafting.Button.StartCrafting');
     return localize(
       rollResult

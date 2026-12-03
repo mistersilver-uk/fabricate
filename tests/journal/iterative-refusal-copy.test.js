@@ -21,6 +21,8 @@ const UNSPENT = 'Nothing was spent and the session wasn’t counted.';
 const COUNTERS = { heat: 'Heat', fuel: 'Fuel' };
 const CARD = {
   requirements: 'Heat 4 or more',
+  prerequisites: 'Steady hand',
+  actorName: 'Akra',
   costEntries: { burn: 'fuel', hidden: 'qzxHidden' },
   effectIds: ['warm'],
 };
@@ -58,6 +60,12 @@ describe('the interpolated lines', () => {
       `Needs 2 Fuel; the piece has 0. ${UNSPENT}`,
     ],
     ['action-unavailable', { actionId: 'temper' }, `Needs Heat 4 or more. ${UNSPENT}`],
+    // Issue 3088: the prerequisite the pressed card names, never the ids the detail carries.
+    [
+      'prerequisite-unmet',
+      { actionId: 'temper', prerequisiteIds: ['steady'] },
+      `Akra doesn’t meet Steady hand. ${UNSPENT}`,
+    ],
     [
       'roll-unavailable',
       { entryId: 'warm' },
@@ -133,6 +141,33 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
       { card: { requirements: '' } }
     );
     assert.equal(result, mapped('action-unavailable'));
+  });
+
+  test('a prerequisite refusal with no actor named reads "Needs" (#3088)', () => {
+    const detail = { actionId: 'temper', prerequisiteIds: ['steady'] };
+    const result = copy(
+      { success: false, reason: 'prerequisite-unmet', detail },
+      { card: { prerequisites: 'Steady hand', actorName: '' } }
+    );
+    assert.equal(result, `Needs Steady hand. ${UNSPENT}`);
+  });
+
+  test('a prerequisite the card cannot name reads the mapped sentence (#3088)', () => {
+    const detail = { actionId: 'temper', prerequisiteIds: ['gone'] };
+    const result = copy(
+      { success: false, reason: 'prerequisite-unmet', detail },
+      { card: { prerequisites: '' } }
+    );
+    assert.equal(result, mapped('prerequisite-unmet'));
+    assert.ok(!result.includes('gone'), 'never the raw id');
+  });
+
+  test('a recipe requirement refusal reads the start sentence, with no session clause (#3088)', () => {
+    const detail = { prerequisiteIds: ['steady'] };
+    const result = copy({ success: false, reason: 'recipe-prerequisite-unmet', detail });
+    assert.equal(result, mapped('recipe-prerequisite-unmet'));
+    assert.ok(!result.includes(UNSPENT), 'a refused start counts no session');
+    assert.ok(!result.includes('steady'), 'never the raw id');
   });
 
   test('an absent card and empty counters still read the mapped sentence', () => {

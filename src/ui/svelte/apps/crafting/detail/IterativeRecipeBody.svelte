@@ -2,13 +2,15 @@
 <!--
   IterativeRecipeBody renders an iterative recipe's two faces (issue 3011). Before a workpiece
   exists it is the shared recipe body, with the requirement table and a goal strip of what the recipe
-  succeeds on, fails on and produces. While the actor holds a workpiece of it, the body is one strip
+  succeeds on, fails on and produces, beneath a warning naming each recipe requirement the actor
+  fails (issue 3088). While the actor holds a workpiece of it, the body is one strip
   stating its step, its visible counters and its next session: the work itself is the Journal's, so
   the pane shows no material shortfall and no second start.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import InfoStrip from '../../../components/InfoStrip.svelte';
+  import Notice from '../../../components/Notice.svelte';
   import RecipeBodyShell from './RecipeBodyShell.svelte';
   import IoTable from './IoTable.svelte';
 
@@ -22,6 +24,7 @@
     stepNamed: 'FABRICATE.App.Crafting.Iterative.StepNamed',
     stepNumbered: 'FABRICATE.App.Crafting.Iterative.StepNumbered',
     sessionNext: 'FABRICATE.App.Journal.Iterative.Meta.SessionNext',
+    unmet: 'FABRICATE.App.Crafting.Iterative.RequirementsUnmet',
   });
 
   // `rollResult` is not read: an iterative recipe's outcome is the Journal's, in either face.
@@ -37,6 +40,7 @@
 
   const goal = $derived(recipe?.iterative?.goal ?? null);
   const workpiece = $derived(recipe?.iterative?.workpiece ?? null);
+  const requirements = $derived(recipe?.iterative?.requirements ?? null);
 
   const goalFacts = $derived(
     [
@@ -89,6 +93,15 @@
     <RecipeBodyShell {recipe} {selectedSetId} rollResult={null} {onChoose}>
       {#snippet results()}
         <IoTable {craftability} result={null} {onChooseOption} {...rail} />
+        {#if requirements?.unmet?.length > 0}
+          <div data-iterative-requirements-unmet="">
+            <Notice
+              tone="warning"
+              icon="fas fa-user-lock"
+              title={localize(K.unmet, { actor: requirements.actor, names: requirements.names })}
+            />
+          </div>
+        {/if}
         {#if goalFacts.length > 0}
           <InfoStrip ariaLabel={localize(K.goal)} facts={goalFacts} data-iterative-goal-strip="" />
         {/if}

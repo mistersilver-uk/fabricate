@@ -446,10 +446,25 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeVerdict.js',
 ]);
 
+// An Iterative Attempt's preflight and what it judges (issue 3088): Character Prerequisites, Action
+// Adjustments and the expression, every-session and status phases they read.
+export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
+  'src/systems/iterative/preflightAttempt.js',
+  'src/systems/iterative/actionAdjustments.js',
+  'src/systems/iterative/attemptPrerequisites.js',
+  'src/systems/iterative/expression.js',
+  'src/systems/iterative/everySessionPhase.js',
+  'src/systems/iterative/workpieceStatusPhase.js',
+  'src/systems/characterPrerequisites.js',
+  'src/systems/toolCheckBonus.js',
+  'src/systems/expressionReader.js',
+]);
+
 // The Workpiece view an active iterative run's detail draws (issue 3011): its own parts, a closed
 // run's record, the moved crafting yield preview, the primitives they render and their helpers.
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
+  ...ITERATIVE_PREFLIGHT_RAW_MODULES,
   // The route ladder's tiers (issue 3013), and what they read.
   'src/models/iterativeStepConfig.js',
   'src/systems/normalize/iterativeCheck.js',
@@ -480,6 +495,9 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeNotice.js',
   'src/ui/presenters/iterative/iterativeRestNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
+  // A contributing step start's sentence, each counter its own node (issue 3088).
+  'src/ui/presenters/iterative/iterativeStartParts.js',
+  'src/utils/checkAdjustmentFormat.js',
   'src/ui/presenters/additionalDicePrompt.js',
   'src/systems/additionalDiceReach.js',
   'src/systems/countEvaluation.js',
@@ -515,8 +533,12 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/CraftingYieldPreview.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
+  // The run notice's evidence, which draws the ledger (issue 3088).
+  'src/ui/svelte/apps/journal/RunNoticeEvidence.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterCard.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterSection.svelte',
+  // The "Started with" sentence the caption, the started notice and the Preview draw (issue 3088).
+  'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
@@ -643,6 +665,7 @@ export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
 export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/craftingFormulaDisplay.js',
   'src/ui/presenters/iterative/iterativeCraftingFace.js',
+  'src/ui/presenters/craftingBrowseStatus.js',
   'src/ui/presenters/iterative/iterativeCounters.js',
   'src/ui/presenters/iterative/iterativeLabels.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
@@ -652,15 +675,13 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
-  'src/systems/iterative/expression.js',
   'src/systems/iterative/iterativeStepState.js',
-  'src/systems/iterative/everySessionPhase.js',
-  'src/systems/iterative/preflightAttempt.js',
-  'src/systems/iterative/actionAdjustments.js',
-  'src/systems/iterative/attemptPrerequisites.js',
-  'src/systems/characterPrerequisites.js',
-  'src/systems/toolCheckBonus.js',
-  'src/systems/iterative/workpieceStatusPhase.js',
+  ...ITERATIVE_PREFLIGHT_RAW_MODULES,
+  // The requirements a not-started face judges, on live roll data over the read union (issue 3088).
+  'src/systems/characterLibraries.js',
+  'src/systems/checkTarget.js',
+  'src/systems/checkEvaluation.js',
+  'src/utils/localizeWithFallback.js',
   'src/systems/normalize/iterativeLibrary.js',
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeCircumstances.js',

@@ -989,7 +989,8 @@
           "Exhausted": "Out of uses",
           "MissingMaterials": "Missing materials",
           "Discovery": "Undiscovered",
-          "CheckUnrollable": "Check can't roll"
+          "CheckUnrollable": "Check can't roll",
+          "RequirementsUnmet": "Requirements unmet"
         },
         "Blocking": {
           "Locked": "This recipe is locked by your GM.",
@@ -998,6 +999,7 @@
           "Discovery": "Discover this recipe to reveal its details.",
           "MissingMaterials": "You're missing some required materials.",
           "CheckUnrollable": "This recipe's check can't roll for this character, so crafting it will be refused.",
+          "RequirementsUnmet": "This character doesn’t meet this recipe’s requirements, so it can’t be started.",
           "AuthorityRefused": "Starting a craft will be refused until this clears."
         },
         "Browser": {
@@ -1187,6 +1189,7 @@
           "Produces": "Produces",
           "InProgress": "In progress: {step}",
           "InProgressBare": "In progress",
+          "RequirementsUnmet": "{actor} doesn’t meet this recipe’s requirements: {names}.",
           "StepNamed": "Step {index}, {name}",
           "StepNumbered": "Step {index}"
         },
@@ -1318,6 +1321,7 @@
             "Value": "{value} of {scale}"
           },
           "Ledger": {
+            "Adjusted": "{delta} ({modifier})",
             "Changed": "Changed",
             "Check": "Check",
             "CheckBonus": "{outcome} · {raw} + {bonus} {circumstance} = {value}",
@@ -1391,6 +1395,7 @@
             "StaleDetailBought": "Someone took {other} in another window first. Your {action} wasn’t applied. Choose again.",
             "StaleTitle": "This workpiece changed elsewhere and was reloaded",
             "StartedDetail": "Its inputs were taken once, now. Step {index} starts with {counters}.",
+            "StartedCounters": "Step {index} starts with {counters}.",
             "StartedDetailBare": "Its inputs were taken once, now.",
             "StartedTitle": "Step {index} started",
             "UnansweredTitle": "No answer from the GM yet"
@@ -1408,6 +1413,8 @@
             "GmFix": "Fix it in the recipe or the system.",
             "MaterialChoiceInvalid": "The material you picked isn’t held any more.",
             "MaterialShort": "Needs {alternatives}; {actor} carries {holdings}.",
+            "PrerequisiteUnmet": "{actor} doesn’t meet {names}.",
+            "PrerequisiteUnmetNoActor": "Needs {names}.",
             "SessionSupplyEmpty": "No sessions left to spend.",
             "SessionSupplyUnavailable": "Sessions can’t be counted for this system.",
             "UnknownCounter": "This action uses {counter}, which isn’t tracked here. Ask your GM to review it.",
@@ -2020,7 +2027,7 @@
           "IterativeInvalidEntry": "This action’s setup can’t be read. Ask your GM to review it. Nothing was spent and the session wasn’t counted.",
           "IterativeActionNotAllowed": "That action isn’t allowed on this step. Nothing was spent and the session wasn’t counted.",
           "IterativeUnknownCounter": "This action uses a counter that isn’t tracked here. Ask your GM to review it. Nothing was spent and the session wasn’t counted.",
-          "IterativePrerequisiteUnmet": "You don’t meet this action’s prerequisites. Nothing was spent and the session wasn’t counted.",
+          "IterativePrerequisiteUnmet": "You don’t meet this action’s requirements. Nothing was spent and the session wasn’t counted.",
           "IterativeActionUnavailable": "This action’s requirements aren’t met yet. Nothing was spent and the session wasn’t counted.",
           "IterativeCostUnaffordable": "This action costs more than the workpiece has. Nothing was spent and the session wasn’t counted.",
           "IterativeCheckMismatch": "The check didn’t match the action you chose, so it wasn’t used. Choose the action again. The workpiece is unchanged and the session wasn’t counted.",

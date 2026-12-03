@@ -604,6 +604,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'requirements-treated',
     'requirements-start-blocked',
     'requirements-later-step',
+    'prerequisite-card',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
@@ -764,6 +765,11 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewStartRules: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewModifier: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewRequirements: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewRequirementsCard: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: PREVIEW_ACTIONS,
+  },
   previewLongNames: {
     base: 'workpiece',
     recipeIds: PREVIEW_IDS,

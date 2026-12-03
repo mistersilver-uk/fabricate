@@ -14,6 +14,8 @@ const K = Object.freeze({
   expressionInvalid: 'FABRICATE.App.Journal.Iterative.Refusal.ExpressionInvalid',
   costUnaffordable: 'FABRICATE.App.Journal.Iterative.Refusal.CostUnaffordable',
   actionUnavailable: 'FABRICATE.App.Journal.Iterative.Refusal.ActionUnavailable',
+  prerequisiteUnmet: 'FABRICATE.App.Journal.Iterative.Refusal.PrerequisiteUnmet',
+  prerequisiteUnmetNoActor: 'FABRICATE.App.Journal.Iterative.Refusal.PrerequisiteUnmetNoActor',
   effectDice: 'FABRICATE.App.Journal.Iterative.Refusal.EffectDice',
   materialShort: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialShort',
   choiceInvalid: 'FABRICATE.App.Journal.Iterative.Refusal.MaterialChoiceInvalid',
@@ -42,6 +44,16 @@ function materialShortLine({ detail, card, localize }) {
   });
 }
 
+/** "{actor} doesn’t meet {names}.", or "Needs {names}." when the card names no actor. */
+function prerequisiteLine({ card, localize }) {
+  const names = clean(card?.prerequisites);
+  if (!names) return null;
+  const actor = clean(card.actorName);
+  return actor
+    ? localize(K.prerequisiteUnmet, { actor, names })
+    : localize(K.prerequisiteUnmetNoActor, { names });
+}
+
 /** The line each interpolated reason reads, or `null` when its facts are hidden or missing. */
 const LINES = Object.freeze({
   'unknown-counter': ({ detail, counters, localize }) => {
@@ -60,6 +72,7 @@ const LINES = Object.freeze({
   },
   'action-unavailable': ({ card, localize }) =>
     clean(card?.requirements) && localize(K.actionUnavailable, { requirements: card.requirements }),
+  'prerequisite-unmet': prerequisiteLine,
   'session-supply-empty': ({ localize }) => localize(K.supplyEmpty),
   'session-supply-unavailable': ({ localize }) => localize(K.supplyUnavailable),
   'roll-unavailable': ({ detail, localize }) =>
@@ -95,7 +108,7 @@ function inVoice(sentence, audience, localize) {
 
 /**
  * The one sentence a refused `takeAction` reply reads. `card` is the pressed card (its
- * `requirements`, `costEntries`, `effectIds`, named `materials` and `actorName`),
+ * `requirements`, `prerequisites`, `costEntries`, `effectIds`, named `materials` and `actorName`),
  * `counters` the viewer's `{ counterId: label }`, and `generic` the caller's fallback. Bought
  * dice are never refunded, so a refusal after a buy drops the unspent clause and states the spend
  * instead. `audience` is `player` or `gm`.

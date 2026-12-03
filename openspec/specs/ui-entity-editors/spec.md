@@ -562,6 +562,7 @@ Each step start then applies the Starting Counter Rules of what that step consum
 Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
 Modifiers apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Modifier that applied, as the player journal's ledger does.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
+A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
 A card states its costs, whether it rolls the check, and what it changes for each outcome.
 A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.

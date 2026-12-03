@@ -35,6 +35,7 @@ import { component, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
 import { ROLLED_FOLLOWER, workpieceCircumstances } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
+import { LAB_PREREQUISITE_IDS } from './labIterativeRequirements.js';
 import { GLASSWORKS, GLASSWORKS_POLICY, seedSupplyEntries } from './labIterativeSupply.js';
 
 const NOW = 1_209_600;
@@ -382,6 +383,7 @@ export function seedWorkpieceJourney(content, actors, iterative, journalCaseStat
   if (journalCaseState === 'iterative-cancel') {
     system.features = { ...system.features, refundOnPlayerCancel: false };
   }
+  if (journalCaseState === 'iterative-requirements-unmet') requireGuildCrafter(content, system);
 }
 
 // ── runs ────────────────────────────────────────────────────────────────────
@@ -800,6 +802,95 @@ const CIRCUMSTANCE_SCENARIOS = {
   },
 };
 
+/** Guild crafter, a pf2e-shaped rank the lab's dnd5e crafter lacks (issue 3088). */
+const GUILD_CRAFTER = Object.freeze({
+  id: LAB_PREREQUISITE_IDS.guildCrafter,
+  name: 'Guild crafter',
+  path: 'actor.system.skills.crafting.rank',
+  op: 'gte',
+  value: 1,
+});
+
+/** `run` with Planish gated on Guild crafter, whose definition its terms hold. */
+function prerequisiteUnmet(run) {
+  const { iterative } = run.termsSnapshot;
+  iterative.prerequisites = [{ ...GUILD_CRAFTER }];
+  const planish = iterative.actions.find((entry) => entry.id === 'planish');
+  planish.prerequisiteIds = [GUILD_CRAFTER.id];
+  return run;
+}
+
+/** The Spear requiring Guild crafter, which only the system's legacy list defines. */
+function requireGuildCrafter(content, system) {
+  system.characterPrerequisites = [{ ...GUILD_CRAFTER }];
+  const spear = content.recipes.find((entry) => entry.id === PROBE_RECIPE_ID);
+  spear.iterative = { ...spear.iterative, prerequisiteIds: [GUILD_CRAFTER.id] };
+}
+
+/** Each Iron bar a step start consumes adds 4 heat. */
+const BAR_HEAT = Object.freeze({
+  componentId: 'iw-iron-bar',
+  rules: [{ id: 'barHeat', counterId: 'heat', op: 'add', amount: '4', per: 'unit' }],
+});
+
+/** `run` whose begun step's Iron bar added 4 heat, and whose terms hold that rule for the next start. */
+function startRules(run) {
+  run.termsSnapshot.iterative.componentRules = [cloneJson(BAR_HEAT)];
+  const contribution = { componentId: 'iw-iron-bar', ruleId: 'barHeat', source: 'component' };
+  for (const step of run.steps) {
+    const heat = step.iterative?.startedWith?.find((row) => row.counterId === 'heat');
+    if (!heat) continue;
+    heat.value += 4;
+    heat.contributions = [{ ...contribution, units: 1, delta: 4, rolls: [] }];
+  }
+  return run;
+}
+
+/** `run` with Bellows, a Modifier adding 1 to Stoke's heat gain. */
+function adjusted(run) {
+  const bellows = {
+    id: 'bellows',
+    name: 'Bellows',
+    op: 'add',
+    target: 'increase',
+    counterId: 'heat',
+    from: { kind: 'action', actionId: 'stoke' },
+    amount: '1',
+    when: { combine: 'all', rules: [] },
+  };
+  run.termsSnapshot.iterative.actionAdjustments = [bellows];
+  return run;
+}
+
+/** The player's prerequisite, contribution and Modifier states (issue 3088, D-10). */
+const REQUIREMENT_SCENARIOS = {
+  'iterative-prerequisite-card': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(prerequisiteUnmet(longsword(c, 'iw-run-longsword', READY))),
+  },
+  'iterative-refusal-prerequisite-unmet': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(longsword(c, 'iw-run-longsword', READY)),
+  },
+  'iterative-start-rules': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(startRules(longsword(c, 'iw-run-longsword', READY))),
+  },
+  'iterative-step-started-rules': {
+    runId: 'iw-run-boundary',
+    build: (c) => only(startRules(longswordStepTwo(c, 'iw-run-boundary', { started: false }))),
+  },
+  // The Crafting tab's not-started Spear, whose requirement the crafter fails.
+  'iterative-requirements-unmet': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(longsword(c, 'iw-run-longsword', READY)),
+  },
+  'iterative-adjusted': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(adjusted(longsword(c, 'iw-run-longsword', READY))),
+  },
+};
+
 /** Each `iterative-*` Journal state: the run its frame selects, and the persisted world around it. */
 export const ITERATIVE_SCENARIOS = Object.freeze({
   'iterative-list': { runId: 'iw-run-longsword', build: libraryRuns },
@@ -1030,6 +1121,7 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     ])
   ),
   ...CIRCUMSTANCE_SCENARIOS,
+  ...REQUIREMENT_SCENARIOS,
 });
 
 export const isIterativeState = (state) => Object.hasOwn(ITERATIVE_SCENARIOS, state);
@@ -1218,11 +1310,13 @@ function takeAction({ state, command, container, run, now, actor, persist }) {
 /** An iterative `beginStep`: the step state the engine writes at a start, and a bumped revision. */
 function beginStep({ run, actor, persist }) {
   const stepIndex = Number(run.currentStepIndex) || 0;
+  // The one bar `consumed` records, which contributes only where the terms hold a rule for it.
   const prepared = prepareIterativeStepStart({
     run,
     stepIndex,
     actor,
     rollDie: scriptedRollDie([], { fill: 1 }).rollDie,
+    consumed: [{ componentId: 'iw-iron-bar', units: 1, override: null }],
   });
   if (prepared?.refusal) return prepared.refusal;
   const step = run.steps[stepIndex];
@@ -1246,6 +1340,12 @@ const TAKE_ACTION_REPLIES = Object.freeze({
   'iterative-refusal-action-unavailable': () =>
     refusal('action-unavailable', { actionId: 'hammer' }),
   'iterative-refusal-unknown-counter': () => refusal('unknown-counter', { counterId: 'finish' }),
+  // Refused by the authority: the character no longer meets Hammer's prerequisite.
+  'iterative-refusal-prerequisite-unmet': () =>
+    refusal('prerequisite-unmet', {
+      actionId: 'hammer',
+      prerequisiteIds: [LAB_PREREQUISITE_IDS.guildCrafter],
+    }),
   // Refused by the authority: the character's supply holds none, or cannot be counted.
   'iterative-refusal-session-supply-empty': () => refusal('session-supply-empty'),
   'iterative-refusal-session-supply-unavailable': () => refusal('session-supply-unavailable'),

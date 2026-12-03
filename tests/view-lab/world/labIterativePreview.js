@@ -292,6 +292,18 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
     longsword.iterative = { ...longsword.iterative, prerequisiteIds: [...LONGSWORD_REQUIRES] };
   },
+  // Issue 3088: Stoke requires Guild crafter, which Idrin fails, so his card names it; the
+  // `previewRequirements` prefix seeds the world library.
+  previewRequirementsCard: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (!system) return;
+    const actions = system.iterative.actions.map((entry) =>
+      entry.id === 'stoke'
+        ? { ...entry, prerequisiteIds: [LAB_PREREQUISITE_IDS.guildCrafter] }
+        : entry
+    );
+    system.iterative = { ...system.iterative, actions };
+  },
   // Issue 3088: each Iron bar a step start consumes adds 2 heat, so Start names the contribution.
   previewStartRules: (content) => {
     const system = seedPreviewRecipes(content);

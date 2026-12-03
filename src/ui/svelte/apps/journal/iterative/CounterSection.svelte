@@ -6,18 +6,24 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
   import CounterCard from './CounterCard.svelte';
+  import StartedSentence from './StartedSentence.svelte';
 
   const KICKER = 'FABRICATE.App.Journal.Iterative.Workpiece.Kicker';
 
-  /** `hint` prefaces the caption: the rest the goal ends in. */
-  let { counters = [], caption = '', hint = '', children = undefined } = $props();
+  /**
+   * `hint` prefaces the caption: the rest the goal ends in. `started` (`startedSentence`) leads it:
+   * the step's started counters, each its own node, a contributing one marked `data-start-part`.
+   */
+  let { counters = [], caption = '', hint = '', started = null, children = undefined } = $props();
 </script>
 
 <section class="counter-section">
   <div class="counter-section-heading">
     <Kicker as="span">{localize(KICKER)}</Kicker>
     {#if hint}<span class="counter-section-caption" data-iterative-hint-rest>{hint}</span>{/if}
-    {#if caption}<span class="counter-section-caption">{caption}</span>{/if}
+    {#if started || caption}<span class="counter-section-caption"
+        >{#if started}<StartedSentence {started} />{caption ? ' ' : ''}{/if}{caption}</span
+      >{/if}
   </div>
   {@render children?.()}
   <div class="counter-section-grid">

@@ -70,7 +70,7 @@ import {
 } from './craftingBrowseStatus.js';
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
-import { iterativeCraftingFace, workpieceRecipeIds } from './iterative/iterativeCraftingFace.js';
+import * as iterativeFace from './iterative/iterativeCraftingFace.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
 import { createToolReadySetsProbe } from './summaryToolPresence.js';
@@ -237,7 +237,7 @@ export class CraftingListingBuilder {
     // Read once, and only when an iterative row asks: the recipes the actor holds a workpiece of.
     let workpieceIds = null;
     const holdsWorkpiece = (recipeId) => {
-      workpieceIds ??= workpieceRecipeIds(
+      workpieceIds ??= iterativeFace.workpieceRecipeIds(
         craftingActor ? this.craftingRunManager?.getActiveRuns?.(craftingActor) : []
       );
       return workpieceIds.has(recipeId);
@@ -376,8 +376,8 @@ export class CraftingListingBuilder {
     const run = craftingActor
       ? (this.craftingRunManager?.findActiveRunForRecipe?.(craftingActor, recipe.id) ?? null)
       : null;
-    const face = { recipe, system, run, gm: isGM, localize: this.localize };
-    return { ...model, iterative: iterativeCraftingFace(face) };
+    const face = { recipe, system, run, gm: isGM, actor: craftingActor, localize: this.localize };
+    return iterativeFace.withRequirementStatus(model, face, this.localize);
   }
 
   /**
@@ -439,7 +439,7 @@ export class CraftingListingBuilder {
         ? null
         : toolReadySetsOf(this._stepRecipeView(recipe, this._firstStep(recipe))),
       favourite: false,
-      inProgress: !redacted && system?.resolutionMode === 'iterative' && holdsWorkpiece(recipe.id),
+      ...(!redacted && iterativeFace.rowFlags({ recipe, system, craftingActor, holdsWorkpiece })),
       localize: this.localize,
     });
   }

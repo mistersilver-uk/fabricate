@@ -117,6 +117,14 @@ A system-defined condition a workpiece holds for some Crafting Sessions or until
 
 [Notes](terms.md#workpiece-status)
 
+#### Start Rule
+
+A component's rule in `CraftingSystem.iterative.componentRules`, or a recipe ingredient option's override in `startingCounterRules`, that adds or subtracts an amount on one Counter when a step start consumes the component, once or per unit with an optional cap.
+A step's contributions come only from the components that step's start consumes.
+Earlier steps' contributions persist only through the carried counter values and are never re-applied.
+
+[Notes](terms.md#start-rule)
+
 #### Produced When
 
 The `ResultGroup.producedWhen` routing lines that select which result groups an iterative step produces when it ends in success or failure.

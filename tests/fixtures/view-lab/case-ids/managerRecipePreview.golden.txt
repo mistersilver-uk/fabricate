@@ -50,3 +50,4 @@ manager-recipe-edit-iterative-preview-requirements
 manager-recipe-edit-iterative-preview-requirements-treated
 manager-recipe-edit-iterative-preview-requirements-start-blocked
 manager-recipe-edit-iterative-preview-requirements-later-step
+manager-recipe-edit-iterative-preview-prerequisite-card

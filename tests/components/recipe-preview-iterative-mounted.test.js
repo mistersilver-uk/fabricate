@@ -2455,6 +2455,18 @@ describe('the step start’s contributions (issue 3088, D-9)', () => {
     assert.match(ledger.textContent, /Heat \+26/u, 'Stoke’s 25 heat, and 1 from Bellows');
   });
 
+  it('names the Modifier an attempt applied beside the delta it moved, in the last session', async () => {
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewModifier') });
+    await press('stoke');
+    const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
+    const adjusted = ledger.querySelector('[data-iterative-ledger-adjusted]');
+    assert.ok(Boolean(adjusted), 'the adjusted delta carries its hook');
+    assert.equal(adjusted.getAttribute('data-iterative-ledger-adjusted'), 'heat');
+    assert.equal(adjusted.textContent.trim(), 'Heat +26 (Bellows)');
+    const named = ledger.textContent.match(/\(Bellows\)/gu) ?? [];
+    assert.equal(named.length, 1, 'only the delta Bellows moved names it');
+  });
+
   it('names each counter the start’s consumption moved, until the first press', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-longsword');
@@ -2549,6 +2561,33 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     await click($(START), 'Start');
     assert.equal(hook('phase'), 'running');
     assert.ok(Boolean(rowOf('guild')), 'the rows stay while running');
+  });
+
+  it('names the prerequisite a card needs on the running face, with no Treat as met for it', async () => {
+    const world = ironworks();
+    const stoke = world.system.iterative.actions.find((entry) => entry.id === 'stoke');
+    stoke.prerequisiteIds = ['guild'];
+    // The run's terms resolve an action's prerequisites through the seeded world library.
+    const store = {
+      isSeeded: () => true,
+      listCharacterPrerequisites: () => LIBRARY,
+      listModifiers: () => [],
+    };
+    globalThis.game.fabricate = { getCharacterLibrariesStore: () => store };
+    const { controller } = countedController();
+    try {
+      await openPreview('iw-r-longsword', { world, prerequisites: LIBRARY, controller });
+      await click($(START), 'Start');
+    } finally {
+      delete globalThis.game.fabricate;
+    }
+    const card = $('[data-iterative-action="stoke"]');
+    assert.equal(card.getAttribute('data-iterative-card-note'), 'prerequisite');
+    // The journal's own note, not the refusal sentence.
+    assert.match(card.textContent, new RegExp(String.raw`Needs ${GUILD.name}(?!\.)`, 'u'));
+    assert.equal(card.getAttribute('data-iterative-card-state'), 'disabled');
+    assert.ok(!card.querySelector('[data-iterative-preview-treat]'), 'no override on a card');
+    assert.ok(Boolean(target.querySelector(CASE('prerequisite-card'))));
   });
 
   it('locks Treat as met once step 1 starts', async () => {
