@@ -4,8 +4,9 @@
  * phase E's copy of it adding the free `steady`, the one-step recipe block that succeeds at 10
  * heat, phase E's relative difficulty check with its two rolling actions, phase E's status
  * patch (issue 3089): a `glowing` status, a `cool` every-session effect, `stoke` applying the
- * status and a free-of-cost session action `tend`, and the circumstance probe's own library and
- * recipe block (issue 3090).
+ * status and a free-of-cost session action `tend`, the circumstance probe's own library and
+ * recipe block (issue 3090), and the prerequisite probe's library, prerequisite and recipe block
+ * (issue 3088).
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
@@ -201,4 +202,60 @@ export const ITERATIVE_MACRO_SMOKE_RECIPE = Object.freeze({
     { counterId: 'heat', start: 9, visible: true },
     { counterId: 'fuel', start: 6, visible: true },
   ],
+});
+
+/**
+ * The prerequisite probe's world Character Prerequisite (issue 3088): a Strength score of 99, which
+ * no dnd5e character reaches.
+ */
+export const ITERATIVE_SMOKE_E6_PREREQUISITE = Object.freeze({
+  id: 'smokeTitanStrength',
+  name: 'Titan strength',
+  path: 'abilities.str.value',
+  op: 'gte',
+  value: 99,
+});
+
+/**
+ * The prerequisite probe's library (issue 3088), which only phase E sees: `stoke` costs 2 fuel,
+ * which Bellows halves, and `temper` requires `ITERATIVE_SMOKE_E6_PREREQUISITE`. The ingot's +2
+ * heat rule joins it once the ingot exists, as `componentRules`.
+ */
+export const ITERATIVE_SMOKE_E6_LIBRARY = Object.freeze({
+  version: ITERATIVE_LIBRARY_VERSION,
+  counters: [
+    { id: 'heat', label: 'Heat', limit: 'none' },
+    { id: 'fuel', label: 'Fuel', limit: 'global', min: 0, max: 10 },
+  ],
+  actions: [
+    action('stoke', {
+      costs: [{ id: 'burn', counterId: 'fuel', amount: '2', needsEnough: true }],
+      effects: [heatUp('warm', { combine: 'all' })],
+    }),
+    action('temper', {
+      prerequisiteIds: [ITERATIVE_SMOKE_E6_PREREQUISITE.id],
+      effects: [heatUp('set', { combine: 'all' })],
+    }),
+  ],
+  actionAdjustments: [
+    {
+      id: 'bellows',
+      name: 'Bellows',
+      op: 'multiply',
+      target: 'cost',
+      counterId: 'fuel',
+      from: { kind: 'action', actionId: 'stoke' },
+      amount: '0.5',
+      when: { combine: 'all', rules: [] },
+    },
+  ],
+});
+
+/** The prerequisite probe's recipe block: Heat from 0 and Fuel from 6, done only at 100 heat. */
+export const ITERATIVE_SMOKE_E6_RECIPE = Object.freeze({
+  ...ITERATIVE_SMOKE_RECIPE,
+  step: {
+    ...ITERATIVE_SMOKE_RECIPE.step,
+    success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 100 }],
+  },
 });
