@@ -2683,6 +2683,34 @@ export const CASES = Object.freeze([
     expectCenterHit: `${REST(STEP_CARD)} [data-recipe-duration-unit="days"] [data-stepper-increment]`,
     sourceMatches: [...ITERATIVE_RECIPE_SOURCES, ...REST_SOURCES],
   }),
+  // Issue 3090: a step's Circumstances in this step.
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-step-circumstances',
+    label: 'Manager — Recipe edit iterative steps, circumstances in each step',
+    recipeId: 'iw-r-sword',
+    recipes: 'stepCircumstances',
+    steps: [SCROLL_TO(`${STEP_ROW('iw-sword-heat')} [data-iterative-step-circumstances]`)],
+    expectSelector: `${STEP_ROW('iw-sword-heat')} [data-iterative-step-circumstances] input[data-iterative-step-circumstance="normal"]:disabled:checked`,
+    expectCenterHit: `${STEP_ROW('iw-sword-heat')} [data-iterative-step-circumstance="good"]`,
+    sourceMatches: ITERATIVE_STEPS_SOURCES,
+  }),
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-step-circumstances-single',
+    label: 'Manager — Recipe edit iterative step, circumstances on a single step',
+    recipeId: 'iw-r-blade',
+    recipes: 'stepCircumstancesSingle',
+    steps: [SCROLL_TO(`${STEP_CARD} [data-iterative-step-circumstances]`)],
+    expectSelector: `${STEP_CARD} [data-iterative-step-circumstances="single"]`,
+  }),
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-step-no-circumstance',
+    label: 'Manager — Recipe edit iterative steps, a later step allowing no circumstance',
+    recipeId: 'iw-r-sword',
+    recipes: 'stepNoCircumstance',
+    steps: [SCROLL_TO(`${STEP_ROW('iw-sword-etch')} [data-iterative-step-circumstances]`)],
+    expectSelector: `${STEP_ROW('iw-sword-etch')} [data-iterative-step-circumstances] [data-issue-code="iterativeStepNoCircumstance"]`,
+    sourceMatches: ITERATIVE_STEPS_SOURCES,
+  }),
   // Issue 3010: a multi-step recipe's Steps card.
   iterativeRecipeCase({
     id: 'manager-recipe-edit-iterative-multistep',

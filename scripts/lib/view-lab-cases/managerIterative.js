@@ -495,6 +495,14 @@ function circumstancesCases() {
       query: { dialog: 'open' },
       expectSelector: '.application.dialog [data-iterative-delete-uses="circumstance"]',
     }),
+    editorCase({
+      id: 'manager-iterative-action-edit-rule-circumstance',
+      label: 'Manager — Iterative action editor, a Circumstance availability rule',
+      state: 'circumstancesRule',
+      steps: [{ selector: '[data-iterative-availability] [data-counter-rule]', scroll: true }],
+      expectSelector:
+        '[data-iterative-availability] [data-counter-rule] [data-counter-rule-circumstances]',
+    }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count-circumstances',
       label: 'Manager — Iterative rail, the Sessions count with circumstances on',

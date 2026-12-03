@@ -289,6 +289,9 @@ IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
 IDENTITY_SOURCES['data-iterative-circumstance-row'] = new Set(
   iterativeLibraryIds('circumstances.list')
 );
+// Issue 3090: the step card's boxes name the same circumstances.
+IDENTITY_SOURCES['data-iterative-step-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance-row'];
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),
@@ -478,6 +481,10 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-blocked',
   'manager-crafting-settings-iterative-narrow',
   'manager-crafting-settings-iterative-multistep-off',
+  // Issue 3090: a step's circumstances.
+  'manager-recipe-edit-iterative-step-circumstances',
+  'manager-recipe-edit-iterative-step-circumstances-single',
+  'manager-recipe-edit-iterative-step-no-circumstance',
 ]);
 
 /** The rows the smoke's iterative section also photographs, each under its own id (issue 3046). */
@@ -681,6 +688,13 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
     recipeIds: PREVIEW_IDS,
     actionIds: [...PREVIEW_ACTIONS, 'longName'],
   },
+  stepCircumstances: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  stepCircumstancesSingle: {
+    base: 'populated',
+    recipeIds: AUTHORED_IDS,
+    actionIds: AUTHORED_ACTIONS,
+  },
+  stepNoCircumstance: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
 });
 
 test('each iterative recipe state authors the Ironworks recipes once, by id', () => {
