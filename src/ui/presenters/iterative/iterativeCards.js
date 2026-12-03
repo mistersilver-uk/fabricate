@@ -308,7 +308,7 @@ function refusalFacts(action, preflight, context) {
   };
 }
 
-function cardOf(action, context) {
+function cardOf(action, context, options) {
   const preflight = preflightAttempt({
     state: context.state,
     action,
@@ -334,6 +334,8 @@ function cardOf(action, context) {
     noteText: note.text,
     noteTone: note.tone,
     busyNote: busyNote(action, context),
+    ...(options.setupDetail === true &&
+      note.note === 'setup' && { setupDetail: refusal?.detail ?? {} }),
     free: action.usesSession === false,
     ...(note.note === 'waiting' && { availableAt: context.availableAt }),
     ...(note.note === 'resting' && {
@@ -361,8 +363,10 @@ function cardOf(action, context) {
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
  * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether
  * the run is `redacted`; `actorName`, else the materials' `actor`, names the character.
+ * `{ setupDetail: true }` gives a `setup` card the refusal's `setupDetail`, which only the
+ * Preview reads.
  */
-export function cardViews(context) {
+export function cardViews(context, options = {}) {
   if (!context.state) return [];
-  return allowedActions(context.library).map((action) => cardOf(action, context));
+  return allowedActions(context.library).map((action) => cardOf(action, context, options));
 }

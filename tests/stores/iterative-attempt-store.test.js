@@ -12,12 +12,18 @@ import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMateri
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
 import { forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
-import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
+import {
+  WORKPIECE_NOW as NOW,
+  installWorkpieceEnv,
+  workpieceLocalize,
+} from '../helpers/iterativeJournalListing.js';
+import { workpieceSupply } from '../helpers/iterativeSupplyFixture.js';
 
 let compiler;
 let createJournalStore;
 
 before(async () => {
+  installWorkpieceEnv();
   compiler = createSvelteModuleCompiler('fabricate-iterative-attempt-');
   ({ createJournalStore } = await compiler.loadWithClosure(
     'src/ui/svelte/stores/journalStore.svelte.js'
@@ -131,9 +137,20 @@ function counterIds() {
 }
 
 /** The journal store over scripted replies; `state.listing` is what the next load answers. */
-async function setup({ runs = [iterativeRun()], history = [], replies = [], newAttemptId } = {}) {
+async function setup({
+  runs = [iterativeRun()],
+  history = [],
+  replies = [],
+  newAttemptId,
+  worldTime = 0,
+} = {}) {
   const calls = { command: [], list: 0, notify: [], order: [] };
-  const state = { listing: listingOf(runs, history), hold: null, queue: [...replies] };
+  const state = {
+    listing: listingOf(runs, history),
+    hold: null,
+    queue: [...replies],
+    now: worldTime,
+  };
   const services = {
     localize: workpieceLocalize,
     notify: (message) => {
@@ -141,7 +158,7 @@ async function setup({ runs = [iterativeRun()], history = [], replies = [], newA
     },
     craftErrorMessage: () => 'Crafting failed.',
     getSelectedActorId: () => 'actor-1',
-    getWorldTime: () => 0,
+    getWorldTime: () => state.now,
     listJournalForActor: async () => {
       calls.list += 1;
       calls.order.push('list');
@@ -1259,6 +1276,86 @@ describe('beginning a step', () => {
     );
     await world.journal.iterative.beginStep(world.run());
     assert.equal(world.journal.iterative.settled.serial, first.serial + 1);
+  });
+});
+
+describe('a press the Session Supply has emptied', () => {
+  const EMPTY = { available: 0, accruedThrough: NOW };
+  const paid = card('stoke');
+  const free = card('rest', { free: true });
+  const suppliedRun = (supply, cards = [paid, free]) => {
+    const run = iterativeRun({ cards });
+    run.iterative.supply = supply;
+    return run;
+  };
+  const pressed = (supply, options = {}) =>
+    setup({ runs: [suppliedRun(supply)], replies: [commit()], worldTime: NOW, ...options });
+
+  test('sends nothing, claims no busy key and records no press', async () => {
+    const world = await pressed(workpieceSupply('supplyUncapped', EMPTY));
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 0);
+    assert.equal(world.journal.busyRunKey, '');
+    assert.equal(world.journal.iterative.pressed, null);
+  });
+
+  test('sends again once a world-time tick has refilled it', async () => {
+    const world = await pressed(workpieceSupply('supplyUncapped', EMPTY));
+    world.state.now = NOW + 8 * 3600;
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 1);
+  });
+
+  test('sends while a session is left', async () => {
+    const world = await pressed(
+      workpieceSupply('supplyUncapped', { available: 1, accruedThrough: NOW })
+    );
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 1);
+  });
+
+  test('sends a free card on the emptied supply', async () => {
+    const world = await pressed(workpieceSupply('supplyUncapped', EMPTY));
+    await world.press('rest');
+    assert.equal(world.calls.command.length, 1);
+  });
+
+  test('refuses a paid card while the policy cannot be read', async () => {
+    const world = await pressed(workpieceSupply('supplyInvalid'));
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 0);
+  });
+
+  test('aims focus at another ready card, never the emptied one', async () => {
+    const world = await pressed(workpieceSupply('supplyUncapped', EMPTY));
+    const focus = (id) => world.journal.iterative.focusTarget(world.run(), id);
+    assert.deepEqual(focus('stoke'), { kind: 'card', actionId: 'rest' });
+    world.state.now = NOW + 8 * 3600;
+    assert.deepEqual(focus('stoke'), { kind: 'card', actionId: 'stoke' });
+    const only = await setup({
+      runs: [suppliedRun(workpieceSupply('supplyUncapped', EMPTY), [paid])],
+      worldTime: NOW,
+    });
+    assert.deepEqual(only.journal.iterative.focusTarget(only.run(), 'stoke'), { kind: 'detail' });
+  });
+
+  test('after a paid press, a reload onto the emptied listing never aims focus back at the pressed card', async () => {
+    const world = await pressed(
+      workpieceSupply('supplyUncapped', { available: 1, accruedThrough: NOW })
+    );
+    await world.press('stoke');
+    assert.equal(world.calls.command.length, 1, 'the paid press was sent');
+    world.set(suppliedRun(workpieceSupply('supplyUncapped', EMPTY)));
+    await world.journal.load(true);
+    flushSync();
+    const target = world.journal.iterative.focusTarget(world.run(), 'stoke');
+    assert.notDeepEqual(target, { kind: 'card', actionId: 'stoke' });
+    assert.ok(
+      target.kind === 'begin' ||
+        target.kind === 'detail' ||
+        (target.kind === 'card' && target.actionId !== 'stoke'),
+      `focus went to ${JSON.stringify(target)}`
+    );
   });
 });
 

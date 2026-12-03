@@ -9,7 +9,6 @@ import {
   iterativeCheckOff,
   landedCheckSummary,
 } from '../../../../../../../systems/iterative/checkLanding.js';
-import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
   applyingEffects,
   resolveAttempt,
@@ -38,7 +37,6 @@ import { choosablePreviewOutcomes, chosenCheckSummary } from './previewCheck.js'
 import { refusingRollDie } from './previewDice.js';
 
 const K = Object.freeze({
-  short: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardShort',
   take: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Take',
   takeBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeBusy',
   rolling: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolling',
@@ -53,39 +51,21 @@ const K = Object.freeze({
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
 });
 
-/** A card that can be taken reads C7's own note: its hazard, else whether it rolls the check. */
-function workingNote(card) {
-  return { text: card.noteText ?? '', tone: card.note === 'hazard' ? 'danger' : 'muted' };
-}
-
 /**
- * The sub-line: unmet prerequisites or requirements, a short cost, a setup fault in the GM's words,
- * else working.
+ * The sub-line: the card's own note, except a setup fault, which reads in the GM's words.
  */
-function noteOf(card, pressed, ctx) {
-  const { preflight } = pressed;
-  const { labels, localize } = ctx;
-  if (card.note === 'prerequisite' || card.note === 'needs') {
-    return { text: card.noteText, tone: 'muted' };
-  }
-  if (preflight.reason === 'cost-unaffordable') {
-    const { counterId, value, amount } = preflight.detail;
-    const counter = labels.counter(counterId);
-    return { text: localize(K.short, { counter, value, amount }), tone: 'danger' };
-  }
-  if (!preflight.ok) {
-    const result = { success: false, reason: preflight.reason, detail: preflight.detail };
-    const generic = localize(K.generic);
-    const sentence = iterativeRefusalCopy(result, {
-      card,
-      counters: ctx.counterLabels,
-      localize,
-      generic,
-      audience: 'gm',
-    });
-    return { text: withoutUnspent(sentence, localize), tone: 'muted' };
-  }
-  return workingNote(card);
+function noteOf(card, ctx) {
+  const { localize } = ctx;
+  if (card.note !== 'setup') return { text: card.noteText ?? '', tone: card.noteTone };
+  const result = { success: false, reason: card.reason, detail: card.setupDetail };
+  const sentence = iterativeRefusalCopy(result, {
+    card,
+    counters: ctx.counterLabels,
+    localize,
+    generic: localize(K.generic),
+    audience: 'gm',
+  });
+  return { text: withoutUnspent(sentence, localize), tone: 'muted' };
 }
 
 /**
@@ -193,9 +173,8 @@ function usesOf(action, { names, localize }) {
 
 function previewCard(card, ctx, shared) {
   const action = ctx.library.actions.find((entry) => entry?.id === card.actionId);
-  const { state, library, rollData, prerequisiteRollData, localize } = ctx;
-  const preflight = preflightAttempt({ state, action, library, rollData, prerequisiteRollData });
-  const note = noteOf(card, { action, preflight }, ctx);
+  const { localize } = ctx;
+  const note = noteOf(card, ctx);
   const { choices, ...effect } = effectOf(action, ctx, shared.get(action.id));
   const [only] = choices.length === 1 ? choices : [null];
   return {
@@ -274,7 +253,10 @@ export function previewCards(ctx) {
   const rollData = cloneRollData(ctx.actor);
   const context = { ...ctx, rollData, prerequisiteRollData: actorRollData(ctx.actor) };
   const views = ctx.state
-    ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
+    ? cardViews(
+        { ...context, takeAction: true, ended: false, waiting: false, availableAt: null },
+        { setupDetail: true }
+      )
     : [];
   const shared = new Map(
     allowedActions(ctx.library).map((action) => [action.id, { cases: checkCases(ctx, action) }])

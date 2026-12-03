@@ -486,6 +486,19 @@ describe('Start', () => {
   });
 });
 
+/** Each refusal's note and tone as the Preview read them before it stopped judging cards itself. */
+const EXPECTED_REFUSAL_NOTES = {
+  ghost: [
+    'This action uses a counter that isn’t tracked here. Fix it in the recipe or the system.',
+    'muted',
+  ],
+  bodge: ['The Fuel cost doesn’t work out. Fix it in the recipe or the system.', 'muted'],
+  garble: ['This action’s setup can’t be read. Fix it in the recipe or the system.', 'muted'],
+  gated: ['Its requirements aren’t met yet', 'muted'],
+  temper: ['Needs Heat ≥ 2', 'muted'],
+  heave: ['Needs 5 Fuel; the piece has 4', 'danger'],
+};
+
 describe('the cards', () => {
   const running = () => {
     const { dryRun, model } = preview(oneStep());
@@ -515,7 +528,7 @@ describe('the cards', () => {
     const short = model(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],
-      ['Fuel is 4, needs 5', 'danger']
+      ['Needs 5 Fuel; the piece has 4', 'danger']
     );
     assert.equal(card(short, 'heave').card.enabled, false);
     assert.equal(
@@ -654,6 +667,62 @@ ${hit}`,
     const bodge = card(model(startDryRunStep(dryRun)), 'bodge');
     assert.equal(bodge.note, 'The Fuel cost doesn’t work out. Fix it in the recipe or the system.');
     assert.equal(bodge.card.noteTone, 'muted', 'a setup fault is a quiet note, not a hazard');
+  });
+
+  it('reads each preflight refusal the Preview can reach by the card’s own note', () => {
+    const lib = library();
+    const costed = (id, costs) => action(id, { costs });
+    lib.actions.push(
+      costed('ghost', [{ id: 'c1', counterId: 'nowhere', amount: '1', needsEnough: true }]),
+      costed('bodge', [{ id: 'botch', counterId: 'fuel', amount: '1 / 0', needsEnough: true }]),
+      action('gated', { prerequisiteIds: ['steady'] }),
+      action('garble', { check: 'sometimes' })
+    );
+    const { dryRun, model } = preview(oneStep(), {
+      sys: system(lib),
+      prerequisites: [STEADY_HAND],
+    });
+    const read = (ready, id) => [card(ready, id).note, card(ready, id).card.noteTone];
+    const start = model(startDryRunStep(dryRun));
+    const short = model(press(startDryRunStep(dryRun), 'stoke', 'stoke'));
+    assert.deepEqual(
+      {
+        ...Object.fromEntries(
+          ['ghost', 'bodge', 'garble', 'gated', 'temper'].map((id) => [id, read(start, id)])
+        ),
+        heave: read(short, 'heave'),
+      },
+      EXPECTED_REFUSAL_NOTES
+    );
+  });
+
+  it('carries a refusal’s detail only on a setup card, never a cost card’s', () => {
+    const lib = library();
+    lib.actions.push(
+      action('ghost', {
+        costs: [{ id: 'c1', counterId: 'nowhere', amount: '1', needsEnough: true }],
+      })
+    );
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    const short = model(press(startDryRunStep(dryRun), 'stoke', 'stoke'));
+    const withDetail = short.cards.filter((entry) => 'setupDetail' in entry.card);
+    assert.deepEqual(
+      withDetail.map((entry) => entry.actionId),
+      ['ghost']
+    );
+    assert.equal(card(short, 'heave').card.note, 'cost');
+    assert.ok(!('setupDetail' in card(short, 'heave').card));
+  });
+
+  it('reads a short cost on a counter with no label as the hidden-cost note', () => {
+    const lib = library();
+    lib.counters.find((entry) => entry.id === 'fuel').label = '';
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    const short = model(press(startDryRunStep(dryRun), 'stoke', 'stoke'));
+    assert.deepEqual(
+      [card(short, 'heave').note, card(short, 'heave').card.noteTone],
+      ['The workpiece can’t cover this yet', 'danger']
+    );
   });
 
   it('draws no key with no usable check, and names a step that allows no actions', () => {

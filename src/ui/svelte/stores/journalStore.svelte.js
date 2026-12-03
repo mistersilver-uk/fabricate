@@ -1,4 +1,5 @@
 import { journalCommandRefusal, spentDiceNotice } from '../../presenters/additionalDicePrompt.js';
+import { readyStatus } from '../../presenters/iterative/iterativeSupply.js';
 import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
 import {
   isResolvedFailureOutcome,
@@ -58,7 +59,7 @@ export function createJournalStore({ services } = {}) {
     return Number(services?.getWorldTime?.() ?? 0);
   }
 
-  const allActiveRuns = $derived.by(() => [...(listing?.activeRuns ?? [])]);
+  const allActiveRuns = $derived(runsAt(listing?.activeRuns, worldTime(), services));
   const allHistoryRuns = $derived.by(() => [...(listing?.history ?? [])]);
   const kindActiveRuns = $derived.by(() => allActiveRuns.filter(matchesKind(kindFilter)));
   const activeCounts = $derived.by(() => countActiveStatuses(kindActiveRuns));
@@ -588,6 +589,17 @@ function createSettledAwards() {
     },
     has: (runId) => runIds.includes(runId),
   };
+}
+
+/** The active `runs`, an iterative one's ready-or-in-progress status read again at `now`. */
+function runsAt(runs, now, services) {
+  const localize = (key, data) => services?.localize?.(key, data) ?? key;
+  return (runs ?? []).map((run) => {
+    const status = run?.derivedStatus;
+    if (!run?.iterative || (status !== 'ready' && status !== 'inProgress')) return run;
+    const live = readyStatus(run, now, localize);
+    return live === status ? run : { ...run, derivedStatus: live };
+  });
 }
 
 /** The status a run is tabbed by: one owing a pick awaits its player, so it is `ready` (issue

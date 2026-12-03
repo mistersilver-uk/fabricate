@@ -1206,7 +1206,7 @@ describe('the running face', () => {
       'disabled',
       'ready',
     ]);
-    assert.match(cardOf('planish').textContent, /Heat is \d+, needs 50/);
+    assert.match(cardOf('planish').textContent, /Needs 50 Heat; the piece has \d+/);
     assert.match(cardOf('normalise').textContent, /Needs Shape ≥ 40/);
     assert.match(cardOf('stoke').textContent, /Heat \d+ is at or above 30: also Integrity −1/);
     assert.match(cardOf('hammer').textContent, /Rolls the crafting check/);

@@ -34,6 +34,7 @@ import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
 import { outcomeNames, sessionRows } from './iterativeSessions.js';
 import { consumedNames, startedSentence, startPartsText } from './iterativeStartParts.js';
+import { readyStatus } from './iterativeSupply.js';
 import { iterativeVerdict, namedCounters } from './iterativeVerdict.js';
 import { workpieceStatusChips } from './workpieceStatuses.js';
 
@@ -408,6 +409,7 @@ function livePresentation(ctx) {
   const startedWith = startedWithRows(state, { labels, names: ctx.namesOf(focus), localize });
   const goal = redacted ? null : goalOf(views[focus]?.iterative, labels, localize);
   const takeAction = model.actions?.takeAction === true;
+  const supply = supplyOf(ctx);
   const materials = materialReading(ctx);
   const { rest, restHint } = restFields(ctx, { goal, ended });
   const cards = cardViews({
@@ -441,7 +443,7 @@ function livePresentation(ctx) {
     cards,
     rest,
     restHint,
-    supply: supplyOf(ctx),
+    supply,
     statuses:
       ended || !state ? null : workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize),
     circumstance: circumstanceOf(library, state, ended),
@@ -461,7 +463,11 @@ function livePresentation(ctx) {
     }),
     progress,
     goal,
-    derivedStatus: takeAction && cards.some((card) => card.enabled) ? 'ready' : 'inProgress',
+    derivedStatus: readyStatus(
+      { actions: model.actions, iterative: { cards, supply } },
+      ctx.worldTime,
+      localize
+    ),
   };
 }
 
@@ -584,6 +590,7 @@ function contextOf(args) {
     labelsOf: (index) => labelReader(vocabulary, hiding.hiddenOf(index)),
     namesOf: (index) => consumedNames(arrayOrEmpty(run.steps)[index]),
     localize,
+    worldTime: Number(args.worldTime ?? 0),
     checkLabel: iterativeCheckOff(terms.iterative?.check) ? localize(K.noCheck) : checkLabel,
     mapResult,
     materialStock: args.materialStock ?? null,
@@ -602,8 +609,8 @@ function contextOf(args) {
  * active `statuses` chips (`null` when the terms define none, or once the step ends), its
  * `circumstance` banner view (`null` while the terms' circumstances are off), and the actor's
  * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
- * time. `materialStock` and `currencyUnits()` are what the cards' materials are judged against
- * and named by.
+ * time. `worldTime` is the time `derivedStatus`'s supply is read at. `materialStock` and
+ * `currencyUnits()` are what the cards' materials are judged against and named by.
  */
 export function iterativeRunFields(args) {
   const ctx = contextOf(args);
