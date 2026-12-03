@@ -133,10 +133,9 @@
   const opened = $derived(cards.find((entry) => entry.open) ?? null);
   // The chooser stays mounted across a close, so its popover returns focus to the card; only a
   // different card remounts it, so that card's panel takes focus afresh.
-  let lastOpened = null;
-  const chooserKey = $derived.by(() => {
+  let lastOpened = $state(null);
+  $effect.pre(() => {
     if (opened) lastOpened = opened.actionId;
-    return lastOpened;
   });
   const hinted = $derived(mode === 'choose' && cards.some((entry) => entry.choices.length >= 2));
 
@@ -300,7 +299,7 @@
             />
           {/each}
         </div>
-        {#key chooserKey}
+        {#key lastOpened}
           <PreviewTierChooser
             open={opened !== null}
             anchorId={cardId(lastOpened ?? '')}
