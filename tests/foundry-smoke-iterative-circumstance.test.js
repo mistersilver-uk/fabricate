@@ -327,5 +327,6 @@ test('a dotted run write counts once, as a nested one does', async () => {
     unrelated: (index) =>
       [{ 'flags.fabricate.fabricate.craftingRuns.-=old-run': null }].slice(0, index === 0 ? 1 : 0),
   });
-  await probe.go();
+  const { wallMs } = await probe.go();
+  assert.equal(typeof wallMs, 'number');
 });
