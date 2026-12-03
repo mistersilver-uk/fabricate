@@ -124,7 +124,7 @@ const RECIPE_VALUE_COPY = (text) => ({
   ),
   consequence: text(
     'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteConsequence',
-    'An amount that reads it will stop new workpieces until it is changed. Workpieces in progress keep the values they started with.'
+    'Amounts that read it will block new workpieces until they’re changed. Workpieces in progress keep the values they started with.'
   ),
 });
 

@@ -13,6 +13,9 @@
 
   Invariants:
   - A value's id is minted once and never changes, so a rename edits no `@recipe.<id>` read.
+  - Adding a value focuses and selects its name.
+  - A row shows one mark at a time: a name error, else a default that is not a number, else its
+    readiness mark.
   - A name commits on change; an empty one, or one another value holds, is shown as an error and
     not written, and the typed text stays.
   - A delete confirms naming every amount that reads the value and every step that sets it, and
@@ -34,7 +37,7 @@
   import FaultLine from '../FaultLine.svelte';
   import { iterativeIssueSentence } from '../iterativeIssueCopy.js';
   import { libraryNameFault } from '../iterativeLibraryModel.js';
-  import { focusAfterLibraryDelete } from '../libraryRowFocus.js';
+  import { focusAfterLibraryDelete, focusRowName } from '../libraryRowFocus.js';
   import { libraryEntryFaults } from './libraryEntryFaults.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
@@ -42,9 +45,15 @@
   const values = $derived(route.recipeValues);
   const marks = $derived(libraryEntryFaults(route.system, 'recipeValue'));
   const nameOf = (value) => value.label || value.id;
-  const defaults = $derived(
-    stepperLabels(text('FABRICATE.Admin.Manager.Iterative.RecipeValues.Default', 'Default'))
-  );
+  const uid = $props.id();
+  const faultIdOf = (value) => `${uid}-${value.id}-fault`;
+  const defaultLabels = (value) =>
+    stepperLabels(
+      interpolate(
+        text('FABRICATE.Admin.Manager.Iterative.RecipeValues.DefaultLabel', '{name} default'),
+        { name: nameOf(value) }
+      )
+    );
 
   let card = $state(null);
   let announcement = $state('');
@@ -66,6 +75,30 @@
             'Another recipe value already has this name.'
           );
     return [{ message }];
+  }
+
+  /** A default that is not a number, worded on its own once the name holds. */
+  const defaultUnset = (value) => !Number.isFinite(value.defaultValue);
+
+  /** One row's marks: a name error alone, else an unset default in its own words, else readiness's. */
+  function rowFaults(value) {
+    const name = nameFault(value);
+    if (name.length > 0) return name;
+    if (defaultUnset(value)) {
+      const message = text(
+        'FABRICATE.Admin.Manager.Iterative.RecipeValues.DefaultUnset',
+        'Set a number for the default.'
+      );
+      return [{ message }];
+    }
+    return marks.get(value.id) ?? [];
+  }
+
+  async function add() {
+    const id = await route.addRecipeValue();
+    if (!id) return;
+    await tick();
+    focusRowName(card, `[data-iterative-recipe-value-name="${id}"]`);
   }
 
   async function commitName(value, label) {
@@ -103,13 +136,16 @@
     )}{/snippet}
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.RecipeValues.Note',
-      'Numbers each recipe step sets, read as @recipe.<name>.'
+      'Numbers each recipe step sets. Amounts read each value by the token on its row, which never changes.'
     )}{/snippet}
   <div class="manager-iterative-recipe-values" bind:this={card}>
     {#if values.length === 0}
       <EmptyState
         inline
-        hint={text('FABRICATE.Admin.Manager.Iterative.RecipeValues.Empty', 'No recipe values yet.')}
+        hint={text(
+          'FABRICATE.Admin.Manager.Iterative.RecipeValues.Empty',
+          'No recipe values yet. Add one for a number each recipe sets for itself, such as a target quality.'
+        )}
         data-iterative-recipe-values-empty
       />
     {/if}
@@ -125,16 +161,27 @@
       removeData={(value) => ({ 'data-iterative-recipe-value-remove': value.id })}
     >
       {#snippet row(value)}
-        {@const faults = [...nameFault(value), ...(marks.get(value.id) ?? [])]}
+        {@const faults = rowFaults(value)}
+        {@const nameInvalid = nameFault(value).length > 0}
+        {@const defaultInvalid = !nameInvalid && defaultUnset(value)}
+        {@const labels = defaultLabels(value)}
         <div class="manager-iterative-recipe-value">
           <div class="manager-iterative-recipe-value-line">
-            <Field as="label" invalid={nameFault(value).length > 0}>
+            <Field as="label" invalid={nameInvalid}>
               <span>{text('FABRICATE.Admin.Manager.Iterative.RecipeValues.Name', 'Name')}</span>
               <input
                 type="text"
                 data-iterative-recipe-value-name={value.id}
+                aria-label={interpolate(
+                  text(
+                    'FABRICATE.Admin.Manager.Iterative.RecipeValues.NameLabel',
+                    'Name of {label}'
+                  ),
+                  { label: nameOf(value) }
+                )}
                 value={shownName(value)}
-                aria-invalid={nameFault(value).length > 0 ? 'true' : undefined}
+                aria-invalid={nameInvalid ? 'true' : undefined}
+                aria-describedby={nameInvalid ? faultIdOf(value) : undefined}
                 oninput={(event) => (typed = { ...typed, [value.id]: event.currentTarget.value })}
                 onchange={(event) => commitName(value, event.currentTarget.value)}
               />
@@ -146,10 +193,14 @@
               <div>
                 <Stepper
                   value={value.defaultValue ?? null}
-                  ariaLabel={defaults.ariaLabel}
-                  decrementLabel={defaults.decrementLabel}
-                  incrementLabel={defaults.incrementLabel}
-                  inputProps={{ 'data-iterative-recipe-value-default': '' }}
+                  ariaLabel={labels.ariaLabel}
+                  decrementLabel={labels.decrementLabel}
+                  incrementLabel={labels.incrementLabel}
+                  inputProps={{
+                    'data-iterative-recipe-value-default': '',
+                    'aria-invalid': defaultInvalid ? 'true' : undefined,
+                    'aria-describedby': defaultInvalid ? faultIdOf(value) : undefined,
+                  }}
                   onChange={(defaultValue) => route.updateRecipeValue(value.id, { defaultValue })}
                 />
               </div>
@@ -158,6 +209,7 @@
           </div>
           <FaultLine
             {faults}
+            id={faultIdOf(value)}
             sentence={(fault) => iterativeIssueSentence(fault, text) || undefined}
             {text}
           />
@@ -170,7 +222,7 @@
             fullWidth
             icon="fas fa-plus"
             data-iterative-add-recipe-value
-            onclick={route.addRecipeValue}
+            onclick={add}
           >
             {text('FABRICATE.Admin.Manager.Iterative.RecipeValues.Add', 'Add recipe value')}
           </Button>

@@ -282,6 +282,76 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     );
   });
 
+  it('words "all" alike on the controls and in the summary, and counts its rules', async () => {
+    useShippedLocalization();
+    const library = structuredClone(LIBRARY);
+    library.actionAdjustments[1] = adjustment('bonus', 'Bonus', {
+      when: {
+        combine: 'any',
+        rules: [
+          { source: 'counter', counterId: 'heat', op: '>=', value: 1 },
+          { source: 'counter', counterId: 'heat', op: '<=', value: 9 },
+        ],
+      },
+    });
+    await open({ library, localize: shippedText });
+    assert.equal(
+      $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
+      'Adds 1 to the cost of all counters for all actions, while any of its 2 rules holds.'
+    );
+    const from = $(`${MODIFIER('bonus')} [data-iterative-modifier-from]`);
+    assert.match(from.textContent, /all actions/);
+    assert.equal(from.getAttribute('aria-label'), 'Actions it applies to: all actions');
+    assert.match(
+      $(`${MODIFIER('bonus')} [data-iterative-modifier-counter]`).textContent,
+      /all counters/
+    );
+    const all = $(`${MODIFIER('bonus')} [data-counter-rules-combine="all"] input`);
+    all.checked = true;
+    all.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    assert.match(
+      $(`${MODIFIER('bonus')} [data-rule-sentence]`).textContent,
+      /, while all 2 of its rules hold\.$/
+    );
+  });
+
+  it('states no summary for a Modifier that cannot be read', async () => {
+    useShippedLocalization();
+    const library = structuredClone(LIBRARY);
+    library.actionAdjustments.push(
+      adjustment('broken', 'Broken', { op: 'divide' }),
+      adjustment('stray', 'Stray', { from: { kind: 'everything' } })
+    );
+    await open({ library });
+    for (const id of ['broken', 'stray']) {
+      assert.ok(Boolean($(`${MODIFIER(id)} [data-issue-code="iterativeInvalidAdjustment"]`)), id);
+      assert.ok(
+        !$(`${MODIFIER(id)} [data-rule-sentence]`),
+        `${id}: no sentence guesses its change`
+      );
+      assert.ok(!/Adds/.test($(MODIFIER(id)).textContent), id);
+    }
+  });
+
+  it('words no sentence for an op or target outside its enum, rather than guessing one', async () => {
+    const { modifierSentence } = await managerModule(
+      'src/ui/svelte/apps/manager/iterative/sessions/modifierCopy.js'
+    );
+    const lists = { counters: [], actions: [] };
+    assert.equal(modifierSentence(adjustment('a', 'A', { op: 'divide' }), lists), null);
+    assert.equal(modifierSentence(adjustment('b', 'B', { target: 'set' }), lists), null);
+    assert.ok(modifierSentence(adjustment('c', 'C'), lists), 'a readable one is stated');
+  });
+
+  it('notes that increases and decreases apply before multipliers', async () => {
+    await open({ localize: shippedText });
+    assert.match(
+      $('[data-iterative-modifiers-card]').textContent,
+      /Increases and decreases apply before multipliers, whatever the order\./
+    );
+  });
+
   it('writes each Select as it changes, "all counters" as a null counter', async () => {
     await open();
     await choose(`${MODIFIER('halve')} [data-iterative-modifier-op]`, 'subtract');
@@ -364,6 +434,15 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     await press('[data-iterative-add-modifier]');
     assert.deepEqual(rowIds('data-iterative-modifier'), ['bonus', 'actionAdjustment']);
     assert.equal(lastLibrary().actionAdjustments.at(-1).counterId, null);
+    assert.equal(
+      lastLibrary().actionAdjustments.at(-1).amount,
+      '0',
+      'a new Modifier changes nothing'
+    );
+    assert.ok(
+      document.activeElement === $('[data-iterative-modifier-name="actionAdjustment"]'),
+      "focus lands on the new Modifier's name"
+    );
   });
 
   it('writes a name on change', async () => {
@@ -377,6 +456,14 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.ok(Boolean($('[data-iterative-modifiers-empty]')));
     assert.ok(Boolean($('[data-iterative-recipe-values-empty]')));
     assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing to count');
+    unmount(mounted);
+    mounted = null;
+    target.parentNode.removeChild(target);
+    await open({ library: BARE, localize: shippedText });
+    assert.match(
+      $('[data-iterative-recipe-values-empty]').textContent,
+      /No recipe values yet\. Add one for a number each recipe sets for itself, such as a target quality\./
+    );
   });
 
   describe('Recipe values', () => {
@@ -384,6 +471,13 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
       await open();
       await press('[data-iterative-add-recipe-value]');
       assert.deepEqual(rowIds('data-iterative-recipe-value'), ['quality', 'newValue']);
+      const name = $(`${VALUE('newValue')} [data-iterative-recipe-value-name]`);
+      assert.ok(document.activeElement === name, "focus lands on the new value's name");
+      assert.deepEqual(
+        [name.selectionStart, name.selectionEnd],
+        [0, name.value.length],
+        'selected'
+      );
       assert.match(
         $(`${VALUE('newValue')} [data-iterative-recipe-value-token]`).textContent,
         /@recipe\.newValue/
@@ -393,6 +487,49 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
       assert.equal(persisted().recipeValues[1].id, 'newValue', 'a rename keeps the id');
       await press(`${VALUE('newValue')} [data-stepper-increment]`);
       assert.equal(persisted().recipeValues[1].defaultValue, 1);
+    });
+
+    it("names each row's controls by its row, and notes the token amounts read", async () => {
+      await open({ localize: shippedText });
+      assert.equal(
+        $(`${VALUE('quality')} [data-iterative-recipe-value-name]`).getAttribute('aria-label'),
+        'Name of Quality'
+      );
+      assert.equal(
+        $(`${VALUE('quality')} [data-iterative-recipe-value-default]`).getAttribute('aria-label'),
+        'Quality default'
+      );
+      const card = $('[data-iterative-recipe-values-card]').textContent;
+      assert.ok(!card.includes('@recipe.<name>'), 'amounts read the id, never the name');
+      assert.match(card, /token on its row/);
+      assert.match(
+        $(`${VALUE('quality')} [data-iterative-recipe-value-token]`).textContent,
+        /@recipe\.quality/
+      );
+    });
+
+    it('marks an empty name once, and a default that is not a number on its own words', async () => {
+      await open({
+        library: LAB_MODIFIER_STATES.recipeValueInvalid(LIBRARY),
+        localize: shippedText,
+      });
+      const faults = $$(`${VALUE('quality')} .manager-iterative-fault`);
+      assert.deepEqual(
+        faults.map((line) => line.textContent.trim()),
+        ['Give this value a name.'],
+        'the readiness mark does not repeat the name error'
+      );
+      const name = $(`${VALUE('quality')} [data-iterative-recipe-value-name]`);
+      assert.equal(name.getAttribute('aria-describedby'), faults[0].id);
+      const cap = $$(`${VALUE('heatCap')} .manager-iterative-fault`);
+      assert.deepEqual(
+        cap.map((line) => line.textContent.trim()),
+        ['Set a number for the default.']
+      );
+      const stepper = $(`${VALUE('heatCap')} [data-iterative-recipe-value-default]`);
+      assert.equal(stepper.getAttribute('aria-invalid'), 'true');
+      assert.equal(stepper.getAttribute('aria-describedby'), cap[0].id);
+      assert.ok(!$(`${VALUE('quality')} [data-iterative-recipe-value-default][aria-invalid]`));
     });
 
     it('marks a name another value holds and writes nothing', async () => {
@@ -412,6 +549,10 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
       assert.match(dialog.content, /Bonus · modifier/);
       assert.match(dialog.content, /Sword · start formula/);
       assert.match(dialog.content, /is used in 2 places/);
+      assert.match(
+        dialog.content,
+        /Amounts that read it will block new workpieces until they’re changed\. Workpieces in progress keep the values they started with\./
+      );
       assert.deepEqual(rowIds('data-iterative-recipe-value'), []);
     });
 
