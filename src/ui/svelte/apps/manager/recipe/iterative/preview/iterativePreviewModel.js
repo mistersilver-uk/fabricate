@@ -225,7 +225,8 @@ function plainStartTerms(terms) {
 function readyState({ terms, steps, stepIndex, actor }) {
   const termsSnapshot = stepIndex === 0 ? plainStartTerms(terms) : terms;
   const run = { termsSnapshot, steps };
-  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie: refusingRollDie });
+  const start = { run, stepIndex, actor, rollDie: refusingRollDie, consumed: [] };
+  const prepared = prepareIterativeStepStart(start);
   return {
     counters: arrayOrEmpty(prepared?.state?.counters),
     statuses: arrayOrEmpty(prepared?.state?.statuses),
