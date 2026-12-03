@@ -166,7 +166,6 @@
       value={fromId}
       options={fromOptions}
       optionGroups={modifierFromGroups(text)}
-      showSearch
       triggerButton={{ role: 'neutral' }}
       triggerLabel={fromOptions.find((option) => option.id === fromId)?.label ?? ''}
       triggerProps={{ 'data-iterative-modifier-from': '' }}

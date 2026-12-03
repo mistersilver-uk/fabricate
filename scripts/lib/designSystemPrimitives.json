@@ -1064,6 +1064,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/RuleSentence.svelte",
+      "library": "<RuleSentence>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The rule sentence: a translator-owned frame whose clauses are joined by a translator-owned join, every fragment from its own key and none re-cased.",
+        "Two callers, `RuleRow.svelte`, whose sentence this is, and the Sessions screen's Modifier summary, and it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/SetPicker.svelte",
       "library": "<SetPicker>",
       "status": "shipped",
@@ -1356,16 +1367,6 @@
       "why": [
         "The cross-reference list: a read-only list named by its own kicker, each row ListRow's dense row or its selectable dense form, with a caller-formatted detail at the trailing edge.",
         "ONE importer, `src/ui/svelte/apps/inventory/detail/InventoryComponentDetail.svelte`, is below the two-importer membership bar."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/RuleSentence.svelte",
-      "library": "<RuleSentence>",
-      "evidence": "broad",
-      "callers": ["src/ui/svelte/components/RuleRow.svelte"],
-      "why": [
-        "The rule sentence: a translator-owned frame whose clauses are joined by a translator-owned join, every fragment from its own key and none re-cased.",
-        "ONE caller, `src/ui/svelte/components/RuleRow.svelte`, whose sentence this is."
       ]
     },
     {
