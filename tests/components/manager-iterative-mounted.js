@@ -160,6 +160,39 @@ export function registerIterativeCases() {
     );
   });
 
+  it('counts the Modifiers on the Sessions row and never the recipe values (issue 3088)', async () => {
+    const modifier = (id) => ({
+      id,
+      name: id,
+      op: 'add',
+      target: 'cost',
+      counterId: null,
+      from: { kind: 'all' },
+      amount: '1',
+      when: { combine: 'all', rules: [] },
+    });
+    await openCrafting(
+      iterative({
+        ...LIBRARY,
+        actionAdjustments: [modifier('thrift')],
+        recipeValues: [
+          { id: 'quality', label: 'Quality', defaultValue: 2 },
+          { id: 'heatCap', label: 'Heat cap', defaultValue: 10 },
+        ],
+      })
+    );
+    assert.equal(countOf('sessions'), '1', 'one Modifier, and no recipe value');
+    craftingSubitem('Sessions').click();
+    await settle();
+    assert.ok(Boolean(target.querySelector('[data-iterative-modifier="thrift"]')));
+    assert.deepEqual(
+      [...target.querySelectorAll('[data-iterative-recipe-value]')].map((row) =>
+        row.getAttribute('data-iterative-recipe-value')
+      ),
+      ['quality', 'heatCap']
+    );
+  });
+
   it('opens Counters full width with its header, trail and rail highlight', async () => {
     useShippedLocalization();
     await openIterativeRoute('Counters');
