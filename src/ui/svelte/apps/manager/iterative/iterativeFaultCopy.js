@@ -122,9 +122,8 @@ function namedSentence(issue, text) {
   const name = action ? issue.actionName : issue.counterName;
   if (typeof name !== 'string' || name === '') return '';
   const template = text(ITERATIVE_ISSUE_NAMED_KEYS[issue.code], '');
-  return typeof template === 'string'
-    ? template.split(action ? '{action}' : '{counter}').join(name)
-    : '';
+  const placeholder = action ? '{action}' : '{counter}';
+  return typeof template === 'string' ? template.split(placeholder).join(name) : '';
 }
 
 /** The sentence for one expression reason; every key is a literal for `lang-keys-no-orphans`. */
