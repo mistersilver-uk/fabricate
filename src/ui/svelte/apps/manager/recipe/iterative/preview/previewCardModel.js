@@ -58,11 +58,16 @@ function workingNote(card) {
   return { text: card.noteText ?? '', tone: card.note === 'hazard' ? 'danger' : 'muted' };
 }
 
-/** The sub-line: unmet requirements, a short cost, a setup fault in the GM's words, else working. */
+/**
+ * The sub-line: unmet prerequisites or requirements, a short cost, a setup fault in the GM's words,
+ * else working.
+ */
 function noteOf(card, pressed, ctx) {
   const { preflight } = pressed;
   const { labels, localize } = ctx;
-  if (card.note === 'needs') return { text: card.noteText, tone: 'muted' };
+  if (card.note === 'prerequisite' || card.note === 'needs') {
+    return { text: card.noteText, tone: 'muted' };
+  }
   if (preflight.reason === 'cost-unaffordable') {
     const { counterId, value, amount } = preflight.detail;
     const counter = labels.counter(counterId);
