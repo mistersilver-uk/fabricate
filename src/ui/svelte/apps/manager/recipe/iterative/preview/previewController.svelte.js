@@ -11,6 +11,7 @@ import {
   startDryRunStep,
   takeDryRunAction,
   treatDryRunRequirement,
+  withDryRunGate,
 } from './iterativeDryRun.js';
 import { decideDryRunCheck, rollPreviewCheck } from './previewCheck.js';
 import { newPreviewSeed } from './previewDice.js';
@@ -40,11 +41,8 @@ class PreviewController {
   // The inputs the dry run was built from; plain, so `sync` reads no state it writes.
   #key = null;
   #inputs = null;
-  // The live Character Prerequisite union the requirements are judged against.
-  #prerequisites = null;
-  // The system and staged draft the start gate judges, held beside the union.
-  #system = null;
-  #draft = null;
+  // The last gate `sync` was given, plain so a repeat sync compares raw references.
+  #gate = null;
   #seams;
 
   constructor(seams) {
@@ -57,16 +55,16 @@ class PreviewController {
     this.announcement = '';
     this.resetNotice = notice;
     this.mode = 'roll';
-    const { terms, actor } = this.#inputs;
+    const { terms, actor, gate } = this.#inputs;
     const { newSeed, Twister } = this.#seams;
-    this.dryRun = createDryRun({ terms, actor, seed: newSeed(), Twister });
+    this.dryRun = createDryRun({ terms, actor, seed: newSeed(), Twister, gate });
   }
 
   /**
    * Builds the dry run on first call, and again when the recipe, the character or the terms
    * change. Answers `'created'`, `'actor'`, `'terms'` or `null` when nothing reset.
-   * `prerequisites`, the live union, `system` and `draft` are kept for the start gate and never
-   * reset the dry run; without a union no requirement is judged.
+   * `prerequisites`, the live union, `system` and `draft` form the dry run's start gate and never
+   * reset it; without a union no requirement is judged.
    */
   sync({
     recipeId,
@@ -77,12 +75,17 @@ class PreviewController {
     system = null,
     draft = null,
   }) {
-    this.#prerequisites = prerequisites;
-    this.#system = system;
-    this.#draft = draft;
+    const held = this.#gate;
+    const changed =
+      !held ||
+      held.system !== system ||
+      held.recipe !== draft ||
+      held.prerequisites !== prerequisites;
+    const gate = changed ? { system, recipe: draft, prerequisites } : held;
+    this.#gate = gate;
     const next = keyOf({ recipeId, actorId, terms });
     const previous = this.#key;
-    this.#inputs = { terms, actor };
+    this.#inputs = { terms, actor, gate };
     this.#key = next;
     if (!previous || previous.recipeId !== next.recipeId) {
       this.#reset(false);
@@ -92,7 +95,10 @@ class PreviewController {
       this.#reset(false);
       return 'actor';
     }
-    if (previous.fingerprint === next.fingerprint) return null;
+    if (previous.fingerprint === next.fingerprint) {
+      if (changed && this.dryRun) this.dryRun = withDryRunGate(this.dryRun, gate);
+      return null;
+    }
     this.#reset(true);
     return 'terms';
   }
@@ -100,11 +106,7 @@ class PreviewController {
   /** Starts the ready step; answers whether it was refused. */
   start() {
     if (!this.dryRun || this.pending) return false;
-    this.dryRun = startDryRunStep(this.dryRun, {
-      prerequisites: this.#prerequisites,
-      system: this.#system,
-      recipe: this.#draft ?? undefined,
-    });
+    this.dryRun = startDryRunStep(this.dryRun);
     this.resetNotice = false;
     return Boolean(this.dryRun.last?.refusal);
   }
@@ -147,7 +149,7 @@ class PreviewController {
   /** Treats the unmet requirement `id` as met, or no longer; the dry run holds it until a reset. */
   treatAsMet(id, on = true) {
     if (!this.dryRun || this.pending) return;
-    this.dryRun = treatDryRunRequirement(this.dryRun, id, on, this.#prerequisites);
+    this.dryRun = treatDryRunRequirement(this.dryRun, id, on);
   }
 
   /** Sets the next session's circumstance; refused while a roll is pending. */

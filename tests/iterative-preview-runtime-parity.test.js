@@ -16,6 +16,8 @@ import { endingRules, resolveAttempt } from '../src/systems/iterative/resolveAtt
 import { materialJudge } from '../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   createDryRun,
+  dryRunReadyState,
+  dryRunRequirements,
   dryRunStartBlocker,
   dryRunStartRefusal,
   dryRunTerms,
@@ -23,6 +25,7 @@ import {
   startDryRunStep,
   takeDryRunAction,
   treatDryRunRequirement,
+  withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
@@ -42,7 +45,15 @@ const STEADY = Object.freeze({
   op: 'gte',
   value: 4,
 });
+const EASY = Object.freeze({
+  id: 'easy',
+  name: 'Easy going',
+  path: 'abilities.str.mod',
+  op: 'gte',
+  value: 1,
+});
 const UNION = Object.freeze([GUILD, STEADY]);
+const UNION3 = Object.freeze([GUILD, EASY, STEADY]);
 const IDRIN = Object.freeze({
   id: 'idrin',
   name: 'Idrin',
@@ -64,9 +75,9 @@ function draftOf(edit = () => {}) {
   return json;
 }
 
-function dryRunOf(draft, { system = forgeSystem(), actor = IDRIN } = {}) {
+function dryRunOf(draft, { system = forgeSystem(), actor = IDRIN, gate = null } = {}) {
   const terms = dryRunTerms(draft, system);
-  return createDryRun({ terms, actor, seed: 7, Twister: null });
+  return createDryRun({ terms, actor, seed: 7, Twister: null, gate });
 }
 
 const requiring = (ids) => draftOf((json) => (json.iterative.prerequisiteIds = ids));
@@ -84,23 +95,22 @@ describe('the start refusal', () => {
 
   it('deep-equals the runtime refusal for a readiness blocker', () => {
     const draft = unready();
-    const dry = dryRunOf(draft);
-    const refusal = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: UNION });
+    const dry = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } });
+    const refusal = dryRunStartRefusal(dry);
     assert.equal(refusal.reason, 'iterative-not-ready');
     assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
   });
 
   it('deep-equals the runtime refusal for an unmet prerequisite, until each id is treated', () => {
     const draft = requiring(['guild', 'steady']);
-    const dry = dryRunOf(draft);
-    const gate = { system, recipe: draft, prerequisites: UNION };
-    const refusal = dryRunStartRefusal(dry, gate);
+    const dry = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } });
+    const refusal = dryRunStartRefusal(dry);
     assert.equal(refusal.reason, 'recipe-prerequisite-unmet');
     assert.deepEqual(refusal, runtimeRefusal(system, draft, IDRIN, UNION));
-    const partly = treatDryRunRequirement(dry, 'guild', true, UNION);
-    assert.deepEqual(dryRunStartRefusal(partly, gate).detail.prerequisiteIds, ['steady']);
-    const treated = treatDryRunRequirement(partly, 'steady', true, UNION);
-    assert.equal(dryRunStartRefusal(treated, gate), null);
+    const partly = treatDryRunRequirement(dry, 'guild', true);
+    assert.deepEqual(dryRunStartRefusal(partly).detail.prerequisiteIds, ['steady']);
+    const treated = treatDryRunRequirement(partly, 'steady', true);
+    assert.equal(dryRunStartRefusal(treated), null);
   });
 
   it('reads an id only the passed union holds as a blocker without it, none with it', () => {
@@ -109,16 +119,20 @@ describe('the start refusal', () => {
     assert.equal(unknown.code, 'iterativeUnknownPrerequisite');
     assert.equal(iterativeStartBlocker(system, draft, { characterPrerequisites: UNION }), null);
     const dry = dryRunOf(draft);
-    const refusal = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: UNION });
+    const refusal = dryRunStartRefusal(
+      withDryRunGate(dry, { system, recipe: draft, prerequisites: UNION })
+    );
     assert.equal(refusal.reason, 'recipe-prerequisite-unmet', 'the union is read, not the system');
-    const lacking = dryRunStartRefusal(dry, { system, recipe: draft, prerequisites: [STEADY] });
+    const lacking = dryRunStartRefusal(
+      withDryRunGate(dry, { system, recipe: draft, prerequisites: [STEADY] })
+    );
     assert.equal(lacking.reason, 'iterative-not-ready');
   });
 
   it('refuses at startDryRunStep as the gate does, before the step starts (D1)', () => {
     const draft = unready();
-    const dry = dryRunOf(draft);
-    const refused = startDryRunStep(dry, { system, recipe: draft, prerequisites: UNION });
+    const dry = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } });
+    const refused = startDryRunStep(dry);
     assert.equal(refused.phase, 'ready');
     assert.deepEqual(refused.last.refusal, runtimeRefusal(system, draft, IDRIN, UNION));
     assert.deepEqual(Object.keys(refused.last.refusal.detail), ['code', 'message']);
@@ -127,50 +141,124 @@ describe('the start refusal', () => {
   it('judges no prerequisite without a union, but still judges readiness under a system (D4)', () => {
     const unmet = requiring(['guild']);
     const dry = dryRunOf(unmet);
-    assert.equal(dryRunStartRefusal(dry, { system, recipe: unmet }), null);
-    assert.equal(dryRunStartRefusal(dry, {}), null, 'no system judges nothing');
+    assert.equal(dryRunStartRefusal(withDryRunGate(dry, { system, recipe: unmet })), null);
+    assert.equal(dryRunStartRefusal(withDryRunGate(dry, {})), null, 'no system judges nothing');
+    assert.equal(dryRunStartRefusal(dry), null, 'no gate judges nothing');
     const draft = unready();
-    const refusal = dryRunStartRefusal(dryRunOf(draft), { system, recipe: draft });
+    const refusal = dryRunStartRefusal(withDryRunGate(dryRunOf(draft), { system, recipe: draft }));
     assert.equal(refusal.reason, 'iterative-not-ready');
-    const bare = dryRunStartRefusal(dryRunOf(draft), {
-      system,
-      recipe: draft,
-      prerequisites: null,
-    });
+    const bare = dryRunStartRefusal(
+      withDryRunGate(dryRunOf(draft), { system, recipe: draft, prerequisites: null })
+    );
     assert.deepEqual(bare, refusal);
   });
 
   it('judges prerequisites on step 1 only, and readiness on every step (D5)', () => {
     const draft = requiring(['guild']);
-    const later = { ...dryRunOf(draft), stepIndex: 1 };
-    assert.equal(dryRunStartRefusal(later, { system, recipe: draft, prerequisites: UNION }), null);
+    const later = {
+      ...dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION } }),
+      stepIndex: 1,
+    };
+    assert.equal(dryRunStartRefusal(later), null);
     const blocked = unready();
-    const refused = dryRunStartRefusal(
-      { ...dryRunOf(blocked), stepIndex: 1 },
-      { system, recipe: blocked, prerequisites: UNION }
-    );
+    const refused = dryRunStartRefusal({
+      ...dryRunOf(blocked, { gate: { system, recipe: blocked, prerequisites: UNION } }),
+      stepIndex: 1,
+    });
     assert.equal(refused.reason, 'iterative-not-ready');
   });
 
   it('gives the full readiness issue behind a not-ready refusal, and null behind a prerequisite one', () => {
     const blocked = unready();
-    const issue = dryRunStartBlocker({ system, recipe: blocked, prerequisites: UNION });
+    const gate = (recipe) => ({ system, recipe, prerequisites: UNION });
+    const issue = dryRunStartBlocker(dryRunOf(blocked, { gate: gate(blocked) }));
     assert.deepEqual(
       issue,
       iterativeStartBlocker(system, blocked, { characterPrerequisites: UNION })
     );
     assert.equal(issue.severity, 'critical');
     assert.equal(issue.code, 'iterativeNoSuccessRule');
-    assert.equal(
-      dryRunStartBlocker({ system, recipe: requiring(['guild']), prerequisites: UNION }),
-      null
-    );
+    const requiringGuild = requiring(['guild']);
+    const behind = dryRunOf(requiringGuild, { gate: gate(requiringGuild) });
+    assert.equal(dryRunStartBlocker(behind), null);
   });
 
   it('throws for a prerequisite union with no system, never passing silently', () => {
     const dry = dryRunOf(requiring(['guild']));
-    assert.throws(() => dryRunStartRefusal(dry, { prerequisites: UNION }), TypeError);
-    assert.throws(() => dryRunStartBlocker({ prerequisites: UNION }), TypeError);
+    const gated = withDryRunGate(dry, { prerequisites: UNION });
+    assert.doesNotThrow(() => withDryRunGate(dry, { prerequisites: UNION }));
+    assert.throws(() => dryRunStartRefusal(gated), TypeError);
+    assert.throws(() => dryRunStartBlocker(gated), TypeError);
+    assert.throws(() => startDryRunStep(gated), TypeError);
+  });
+
+  it('falls back to the terms’ recipe when the gate holds none, for all three readers', () => {
+    const draft = unready();
+    const held = dryRunOf(draft, { gate: { system, recipe: null, prerequisites: UNION } });
+    assert.equal(dryRunStartRefusal(held).reason, 'iterative-not-ready');
+    assert.equal(dryRunStartBlocker(held).code, 'iterativeNoSuccessRule');
+    assert.equal(startDryRunStep(held).last.refusal.reason, 'iterative-not-ready');
+  });
+});
+
+describe('the Setup card and the start gate (a)', () => {
+  const system = forgeSystem();
+  const draft = requiring(['guild', 'easy', 'steady']);
+  const gated = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION3 } });
+  const unmetRows = (dry) =>
+    dryRunRequirements(dry)
+      .filter((row) => !row.met && !row.treated)
+      .map((row) => row.id);
+
+  it('lists the unmet ids the refusal names, in the same order, on step 1', () => {
+    const ids = dryRunStartRefusal(gated).detail.prerequisiteIds;
+    assert.deepEqual(ids, ['guild', 'steady']);
+    assert.deepEqual(unmetRows(gated), ids);
+    assert.equal(dryRunRequirements(gated).length, 3, 'the met row shows too');
+  });
+
+  it('keeps every row after a treat or on step 2 while the refusal drops them', () => {
+    const treated = treatDryRunRequirement(gated, 'guild', true);
+    assert.deepEqual(unmetRows(treated), dryRunStartRefusal(treated).detail.prerequisiteIds);
+    assert.equal(dryRunRequirements(treated).length, 3);
+    const later = { ...gated, stepIndex: 1 };
+    assert.equal(dryRunStartRefusal(later), null);
+    assert.deepEqual(
+      dryRunRequirements(later).map((row) => row.id),
+      ['guild', 'easy', 'steady']
+    );
+  });
+});
+
+describe('the ready state', () => {
+  const termsOf = () => {
+    const json = forgeRecipe({ steps: 2 }).toJSON();
+    json.iterative.counters = [
+      { counterId: 'heat', start: 0, visible: true },
+      { counterId: 'fuel', startFormula: '1d4', visible: true },
+    ];
+    return dryRunTerms(json, forgeSystem());
+  };
+  const readOf = (dry) => dryRunReadyState(dry).counters.map((row) => [row.counterId, row.value]);
+
+  it('reads only the plain starts on step 1', () => {
+    const dry = createDryRun({ terms: termsOf(), actor: IDRIN, seed: 7, Twister: null });
+    assert.deepEqual(readOf(dry), [['heat', 0]]);
+    assert.equal(dryRunReadyState(dry).sessionCount, 0);
+    assert.deepEqual(dryRunReadyState(dry).log, []);
+  });
+
+  it('carries the counters of the step before on step 2', () => {
+    const dry = createDryRun({ terms: termsOf(), actor: IDRIN, seed: 7, Twister: null });
+    const counters = [
+      { counterId: 'heat', value: 3 },
+      { counterId: 'fuel', value: 7 },
+    ];
+    const later = { ...dry, stepIndex: 1, steps: [{ iterative: { counters } }] };
+    assert.deepEqual(readOf(later), [
+      ['heat', 3],
+      ['fuel', 7],
+    ]);
   });
 });
 

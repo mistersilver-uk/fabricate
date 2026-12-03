@@ -17,6 +17,7 @@ import {
   startDryRunStep,
   takeDryRunAction,
   treatDryRunRequirement,
+  withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
   iterativePreviewModel,
@@ -141,10 +142,10 @@ function preview(draft, { sys = system(), actor = IDRIN, prerequisites = [], unu
     });
     return unusable.includes(pressed?.id) ? { ...own, kind: null } : own;
   };
+  const gate = { system: sys, recipe: draft, prerequisites };
   const model = (dryRun) =>
     iterativePreviewModel({
-      dryRun,
-      draft,
+      dryRun: withDryRunGate(dryRun, gate),
       system: sys,
       plan,
       planFor,
@@ -152,9 +153,8 @@ function preview(draft, { sys = system(), actor = IDRIN, prerequisites = [], unu
       currencyUnits: () => [{ id: 'gp', name: 'Gold' }],
       taughtName: (id) => (id === 'r-lore' ? 'Forge Lore' : null),
       actorName: actor?.name ?? '',
-      prerequisites,
     });
-  return { dryRun: createDryRun({ terms, actor, seed: 7, Twister: null }), model };
+  return { dryRun: createDryRun({ terms, actor, seed: 7, Twister: null }), model, gate };
 }
 
 const press = (dryRun, ...ids) =>
@@ -1478,7 +1478,15 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
   const multi = { ...system(), features: { multiStepRecipes: true } };
 
   it('blocks step 1’s Start while a requirement is unmet, naming the character', () => {
-    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const {
+      dryRun: bare,
+      model,
+      gate,
+    } = preview(twoSteps(requiring), {
+      prerequisites,
+      sys: multi,
+    });
+    const dryRun = withDryRunGate(bare, gate);
     const ready = model(dryRun);
     assert.deepEqual(
       ready.requirements.rows.map(({ id, met }) => [id, met]),
@@ -1488,7 +1496,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
       [ready.start.disabled, ready.start.noteState, ready.start.note],
       [true, 'blocked', `Idrin doesn’t meet this recipe’s requirements. ${TREAT_HINT}`]
     );
-    const treated = model(treatDryRunRequirement(dryRun, 'steady', true, prerequisites));
+    const treated = model(treatDryRunRequirement(dryRun, 'steady', true));
     assert.deepEqual([treated.start.disabled, treated.start.noteState], [false, 'ready']);
   });
 
@@ -1505,9 +1513,9 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
   });
 
   it('keeps the rows on step 2, where they block nothing', () => {
-    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
-    const treated = treatDryRunRequirement(dryRun, 'steady', true, prerequisites);
-    const ended = pressUntil(startDryRunStep(treated, { prerequisites, system: multi }), 'stoke');
+    const { dryRun, model, gate } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const treated = treatDryRunRequirement(withDryRunGate(dryRun, gate), 'steady', true);
+    const ended = pressUntil(startDryRunStep(treated), 'stoke');
     assert.equal(ended.ended?.kind, 'success', 'the premise: step 1 succeeded');
     const second = model({ ...nextDryRunStep(ended), treatedAsMet: [] });
     assert.equal(second.stepIndex, 1);
@@ -1554,8 +1562,8 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
   });
 
   it('reads a refused start by the character, as the blocked note does', () => {
-    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
-    const refused = model(startDryRunStep(dryRun, { prerequisites, system: multi }));
+    const { dryRun, model, gate } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const refused = model(startDryRunStep(withDryRunGate(dryRun, gate)));
     assert.equal(refused.start.refusal.text, 'Idrin doesn’t meet this recipe’s requirements.');
   });
 });

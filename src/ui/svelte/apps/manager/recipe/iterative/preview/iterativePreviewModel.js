@@ -19,7 +19,6 @@ import {
   evaluateCounterRule,
   iterativeNumber,
 } from '../../../../../../../systems/iterative/counterRule.js';
-import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
@@ -51,9 +50,13 @@ import { resultOutputRows } from '../../../../../../presenters/resultOutputRows.
 import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
 import { iterativeIssueTarget } from '../iterativeRecipeReadiness.js';
 
-import { dryRunCircumstances, dryRunStartBlocker, dryRunStartRefusal } from './iterativeDryRun.js';
+import {
+  dryRunCircumstances,
+  dryRunReadyState,
+  dryRunStartBlocker,
+  dryRunStartRefusal,
+} from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
-import { refusingRollDie } from './previewDice.js';
 import { previewMacroLines } from './previewMacroLines.js';
 import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
 import { previewRequirements } from './previewSetupModel.js';
@@ -213,40 +216,13 @@ function rowReader({ system, currencyUnits, taughtName, localize }) {
   return { one, rows };
 }
 
-/** `terms` with only the plain-start Counter Instances, which a dry start can resolve. */
-function plainStartTerms(terms) {
-  const iterative = terms.recipe?.iterative ?? {};
-  const counters = arrayOrEmpty(iterative.counters).filter((entry) => !entry?.startFormula);
-  return { ...terms, recipe: { ...terms.recipe, iterative: { ...iterative, counters } } };
-}
-
-/**
- * What a step's goal, rules and table read before it starts: a dry step start, over the plain
- * starts alone on the first step and the carried counters and statuses after it, with its starting
- * circumstance; empty when it refuses.
- */
-function readyState({ terms, steps, stepIndex, actor }) {
-  const termsSnapshot = stepIndex === 0 ? plainStartTerms(terms) : terms;
-  const run = { termsSnapshot, steps };
-  const start = { run, stepIndex, actor, rollDie: refusingRollDie, consumed: [] };
-  const prepared = prepareIterativeStepStart(start);
-  return {
-    counters: arrayOrEmpty(prepared?.state?.counters),
-    statuses: arrayOrEmpty(prepared?.state?.statuses),
-    circumstanceId: prepared?.state?.circumstanceId ?? null,
-    sessionCount: 0,
-    log: [],
-  };
-}
-
 function contextOf(input) {
   const { dryRun, localize } = input;
-  const prerequisites = input.prerequisites ?? null;
   const planFor = input.planFor ?? (() => input.plan);
   const { terms, stepIndex } = dryRun;
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
-  const state = dryRun.phase === 'ready' ? readyState(dryRun) : dryRun.state;
+  const state = dryRun.phase === 'ready' ? dryRunReadyState(dryRun) : dryRun.state;
   const { counters, actions, statuses, circumstances, everySession, actionAdjustments } =
     terms.iterative ?? {};
   // The Modifiers too, so the shared ledger can name each one an attempt applied.
@@ -265,7 +241,6 @@ function contextOf(input) {
   const reader = rowReader(input);
   return {
     ...input,
-    prerequisites,
     planFor,
     terms,
     stepIndex,
@@ -522,11 +497,11 @@ function startRefusal(ctx) {
  * Readiness judges prerequisite ids against the live union, which the projection cannot show.
  */
 function startBlock(ctx) {
-  const { draft, system, dryRun, prerequisites, localize } = ctx;
-  const refusal = dryRunStartRefusal(dryRun, { system, recipe: draft, prerequisites });
+  const { dryRun, localize } = ctx;
+  const refusal = dryRunStartRefusal(dryRun);
   if (!refusal) return null;
   if (refusal.reason === 'iterative-not-ready') {
-    const blocker = dryRunStartBlocker({ system, recipe: draft, prerequisites });
+    const blocker = dryRunStartBlocker(dryRun);
     return blockedNote(blocker, localize);
   }
   return `${unmetSentence(ctx)} ${localize(K.unmetHint)}`;

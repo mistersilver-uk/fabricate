@@ -15,6 +15,7 @@ import {
   startDryRunStep,
   takeDryRunAction,
   treatDryRunRequirement,
+  withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 import {
@@ -173,13 +174,13 @@ const PF_IDRIN = Object.freeze({
   getRollData: () => ({ abilities: { str: { mod: 3 } }, actor: new GuildActor() }),
 });
 
-/** A two-step forge dry run whose recipe requires `ids`, for `actor`. */
-function required(ids, { actor = PF_IDRIN } = {}) {
+/** A two-step forge dry run whose recipe requires `ids`, for `actor`, holding `gate` (none: `null`). */
+function required(ids, { actor = PF_IDRIN, gate = GATE } = {}) {
   const json = forgeRecipe({ steps: 2 }).toJSON();
   json.iterative.prerequisiteIds = ids;
   for (const step of json.steps) step.iterative.success = [atLeast('heat', 2)];
   const terms = dryRunTerms(json, forgeSystem());
-  return createDryRun({ terms, actor, seed: 7, Twister: null });
+  return createDryRun({ terms, actor, seed: 7, Twister: null, gate });
 }
 /** The Start gate's inputs: the live union, judged under the forge system. */
 const GATE = {
@@ -187,7 +188,7 @@ const GATE = {
   system: { ...forgeSystem(), features: { multiStepRecipes: true } },
 };
 const rowsOf = (dryRun) =>
-  dryRunRequirements(dryRun, DEFINITIONS).map(({ id, met, treated }) => [id, met, treated]);
+  dryRunRequirements(dryRun).map(({ id, met, treated }) => [id, met, treated]);
 const finishStep = (dryRun) => {
   let dry = dryRun;
   for (let n = 0; dry.phase === 'running' && n < 10; n += 1) dry = takeDryRunAction(dry, 'stoke');
@@ -203,7 +204,7 @@ describe('the recipe requirements (issue 3088, D-9)', () => {
   });
 
   it('reads an id the live union lacks as unmet, by its id', () => {
-    const [row] = dryRunRequirements(required(['retired']), DEFINITIONS);
+    const [row] = dryRunRequirements(required(['retired']));
     assert.deepEqual(row, {
       id: 'retired',
       name: 'retired',
@@ -215,45 +216,46 @@ describe('the recipe requirements (issue 3088, D-9)', () => {
 
   it('treats only an unmet requirement as met, and can undo it', () => {
     const dry = required(['steady', 'guild']);
-    const met = treatDryRunRequirement(dry, 'guild', true, DEFINITIONS);
+    const met = treatDryRunRequirement(dry, 'guild', true);
     assert.ok(met === dry, 'a met requirement cannot be treated as met');
-    const treated = treatDryRunRequirement(dry, 'steady', true, DEFINITIONS);
+    const treated = treatDryRunRequirement(dry, 'steady', true);
     assert.deepEqual(rowsOf(treated)[0], ['steady', false, true]);
     assert.deepEqual(treated.treatedAsMet, ['steady']);
-    const undone = treatDryRunRequirement(treated, 'steady', false, DEFINITIONS);
+    const undone = treatDryRunRequirement(treated, 'steady', false);
     assert.deepEqual(undone.treatedAsMet, []);
   });
 
   it('refuses step 1’s start while a requirement is unmet and untreated', () => {
     const dry = required(['steady', 'guild']);
-    assert.deepEqual(dryRunStartRefusal(dry, GATE).detail.prerequisiteIds, ['steady']);
-    const refused = startDryRunStep(dry, GATE);
+    assert.deepEqual(dryRunStartRefusal(dry).detail.prerequisiteIds, ['steady']);
+    const refused = startDryRunStep(dry);
     assert.equal(refused.phase, 'ready');
     assert.deepEqual(refused.last.refusal, {
       success: false,
       reason: 'recipe-prerequisite-unmet',
       detail: { prerequisiteIds: ['steady'] },
     });
-    const treated = treatDryRunRequirement(dry, 'steady', true, DEFINITIONS);
-    assert.equal(dryRunStartRefusal(treated, GATE), null);
-    assert.equal(startDryRunStep(treated, GATE).phase, 'running');
+    const treated = treatDryRunRequirement(dry, 'steady', true);
+    assert.equal(dryRunStartRefusal(treated), null);
+    assert.equal(startDryRunStep(treated).phase, 'running');
   });
 
   it('never blocks a later step’s start, and keeps its rows', () => {
-    const treated = treatDryRunRequirement(required(['steady']), 'steady', true, DEFINITIONS);
-    const ended = finishStep(startDryRunStep(treated, GATE));
+    const treated = treatDryRunRequirement(required(['steady']), 'steady', true);
+    const ended = finishStep(startDryRunStep(treated));
     assert.equal(ended.ended?.kind, 'success', 'the premise: step 1 succeeded');
     const second = { ...nextDryRunStep(ended), treatedAsMet: [] };
     assert.equal(second.stepIndex, 1);
     assert.deepEqual(rowsOf(second), [['steady', false, false]], 'the row still reads on step 2');
-    assert.equal(dryRunStartRefusal(second, GATE), null);
-    assert.equal(startDryRunStep(second, GATE).phase, 'running');
+    assert.equal(dryRunStartRefusal(second), null);
+    assert.equal(startDryRunStep(second).phase, 'running');
   });
 });
 
 describe('the start gate’s prerequisite ids', () => {
-  const idsOf = (dry, options = GATE) => dryRunStartRefusal(dry, options)?.detail.prerequisiteIds;
-  const treat = (dry, id) => treatDryRunRequirement(dry, id, true, DEFINITIONS);
+  const idsOf = (dry, gate = null) =>
+    dryRunStartRefusal(gate ? withDryRunGate(dry, gate) : dry)?.detail.prerequisiteIds;
+  const treat = (dry, id) => treatDryRunRequirement(dry, id, true);
 
   it('drops every copy of a treated id', () => {
     const dry = required([], { actor: IDRIN });
@@ -274,12 +276,12 @@ describe('the start gate’s prerequisite ids', () => {
 
   it('reads an id the union lacks as a readiness blocker, ahead of any prerequisite', () => {
     const dry = required(['ghost', 'guild'], { actor: IDRIN });
-    assert.equal(dryRunStartRefusal(dry, GATE).reason, 'iterative-not-ready');
+    assert.equal(dryRunStartRefusal(dry).reason, 'iterative-not-ready');
   });
 
   it('is null once every unmet id is treated, and ignores a stale treated id', () => {
     const dry = required(['guild', 'steady'], { actor: IDRIN });
-    assert.equal(dryRunStartRefusal(treat(treat(dry, 'guild'), 'steady'), GATE), null);
+    assert.equal(dryRunStartRefusal(treat(treat(dry, 'guild'), 'steady')), null);
     assert.deepEqual(idsOf({ ...dry, treatedAsMet: ['retired'] }), ['guild', 'steady']);
   });
 
@@ -288,7 +290,7 @@ describe('the start gate’s prerequisite ids', () => {
     const draft = forgeRecipe({ steps: 2 }).toJSON();
     for (const step of draft.steps) step.iterative.success = [atLeast('heat', 2)];
     draft.iterative.prerequisiteIds = 'guild';
-    const refusal = dryRunStartRefusal(dry, { ...GATE, recipe: draft });
+    const refusal = dryRunStartRefusal(withDryRunGate(dry, { ...GATE, recipe: draft }));
     assert.equal(refusal.reason, 'iterative-not-ready');
     assert.equal(refusal.detail.prerequisiteIds, undefined);
   });
@@ -298,7 +300,7 @@ describe('the start gate’s prerequisite ids', () => {
     const draft = forgeRecipe({ steps: 2 }).toJSON();
     draft.iterative.prerequisiteIds = [' guild '];
     for (const step of draft.steps) step.iterative.success = [atLeast('heat', 2)];
-    const refusal = dryRunStartRefusal(dry, { ...GATE, recipe: draft });
+    const refusal = dryRunStartRefusal(withDryRunGate(dry, { ...GATE, recipe: draft }));
     assert.equal(refusal.reason, 'iterative-not-ready', 'readiness reads the id as authored');
     assert.deepEqual(rowsOf(dry), [['guild', false, false]], 'the row reads it trimmed');
     assert.deepEqual(idsOf(dry), ['guild'], 'the terms’ own recipe gives the same id');
@@ -306,14 +308,16 @@ describe('the start gate’s prerequisite ids', () => {
 
   it('refuses a prerequisite union judged under no system', () => {
     const dry = required(['guild'], { actor: IDRIN });
-    assert.throws(() => dryRunStartRefusal(dry, { prerequisites: DEFINITIONS }), TypeError);
-    assert.throws(() => startDryRunStep(dry, { prerequisites: DEFINITIONS }), TypeError);
+    const gated = withDryRunGate(dry, { prerequisites: DEFINITIONS });
+    assert.doesNotThrow(() => withDryRunGate(dry, { prerequisites: DEFINITIONS }));
+    assert.throws(() => dryRunStartRefusal(gated), TypeError);
+    assert.throws(() => startDryRunStep(gated), TypeError);
   });
 });
 
 describe('the Requirements row (issue 3088, D-9)', () => {
-  const read = (dryRun) => previewRequirements({ dryRun, prerequisites: DEFINITIONS, localize });
-  const started = (dryRun) => startDryRunStep(dryRun, GATE);
+  const read = (dryRun) => previewRequirements({ dryRun, localize });
+  const started = (dryRun) => startDryRunStep(dryRun);
 
   it('reads None with no requirement, and no gate hint', () => {
     const model = read(required([]));
@@ -321,6 +325,13 @@ describe('the Requirements row (issue 3088, D-9)', () => {
       [model.label, model.none, model.hint, model.fault, model.rows],
       ['Requirements', 'None, so anyone can attempt it.', '', '', []]
     );
+  });
+
+  it('reads None for a union with no requirements, and nothing with no gate', () => {
+    assert.equal(read(required([])).none, 'None, so anyone can attempt it.');
+    assert.equal(read(required([], { gate: null })), null, 'no gate draws no row');
+    const bare = required([], { gate: { system: null, recipe: null, prerequisites: null } });
+    assert.equal(read(bare), null, 'a gate with no union draws no row');
   });
 
   it('reads a requirement list that is not a list as a fault, never None', () => {
@@ -344,7 +355,7 @@ describe('the Requirements row (issue 3088, D-9)', () => {
       ]
     );
     assert.deepEqual([guild.met, guild.verdict, guild.toggle], [true, 'Met', null]);
-    const treated = read(treatDryRunRequirement(dry, 'steady', true, DEFINITIONS)).rows[0];
+    const treated = read(treatDryRunRequirement(dry, 'steady', true)).rows[0];
     assert.deepEqual(
       [treated.verdict, treated.toggle],
       [
@@ -355,7 +366,7 @@ describe('the Requirements row (issue 3088, D-9)', () => {
   });
 
   it('locks a treated row once step 1 starts, and offers no toggle on an untreated one', () => {
-    const treated = treatDryRunRequirement(required(['steady']), 'steady', true, DEFINITIONS);
+    const treated = treatDryRunRequirement(required(['steady']), 'steady', true);
     const running = started(treated);
     assert.equal(running.phase, 'running');
     assert.deepEqual(read(running).rows[0].toggle, {
@@ -365,7 +376,7 @@ describe('the Requirements row (issue 3088, D-9)', () => {
       name: 'Treat Steady hand as met',
     });
     assert.ok(
-      treatDryRunRequirement(running, 'steady', false, DEFINITIONS) === running,
+      treatDryRunRequirement(running, 'steady', false) === running,
       'Treat as met cannot be pressed after step 1 starts'
     );
     const untreated = { ...running, treatedAsMet: [] };
