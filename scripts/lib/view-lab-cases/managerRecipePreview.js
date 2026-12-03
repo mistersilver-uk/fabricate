@@ -104,6 +104,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
+  // Issue 3088: Stoke under the Bellows Modifier.
+  [id('modifier')]: [{ action: 'stoke' }],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -556,5 +558,23 @@ export const CASES = Object.freeze([
       { container: PREVIEW, target: MACRO_LINKED },
       { container: PREVIEW, target: MACRO_MISSING },
     ],
+  }),
+  // Issue 3088: the step start's contributions, then a Modifier applied when its action is taken.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-start-rules',
+    label: 'Manager — Recipe edit iterative preview, the step start’s contributions',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewStartRules',
+    steps: [{ selector: START }],
+    expectSelector: `${PREVIEW} [data-iterative-preview-started] [data-start-part="heat"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-modifier',
+    steps: script('modifier'),
+    label: 'Manager — Recipe edit iterative preview, a Modifier applied to a session',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewModifier',
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger]`,
+    sourceMatches: MATERIAL_SOURCES,
   }),
 ]);

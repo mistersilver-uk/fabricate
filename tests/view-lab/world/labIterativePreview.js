@@ -201,6 +201,24 @@ function linkEdgeMacro(content, uuid, { on = true, member = uuid } = {}) {
     member;
 }
 
+/** A Starting Counter Rule: each Iron bar consumed adds 2 heat (issue 3088). */
+const BAR_HEAT = Object.freeze({
+  componentId: 'iw-iron-bar',
+  rules: [{ id: 'barHeat', counterId: 'heat', op: 'add', amount: '2', per: 'unit' }],
+});
+
+/** A Modifier adding 1 to Stoke's heat gain (issue 3088). */
+const BELLOWS = Object.freeze({
+  id: 'bellows',
+  name: 'Bellows',
+  op: 'add',
+  target: 'increase',
+  counterId: 'heat',
+  from: { kind: 'action', actionId: 'stoke' },
+  amount: '1',
+  when: { combine: 'all', rules: [] },
+});
+
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
 export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   preview: (content) => {
@@ -259,5 +277,17 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     system.iterative.actions.push(long);
     const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
     if (character) character.name = LONG_CHARACTER_NAME;
+  },
+  // Issue 3088: each Iron bar a step start consumes adds 2 heat, so Start names the contribution.
+  previewStartRules: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (system) system.iterative = { ...system.iterative, componentRules: [BAR_HEAT] };
+  },
+  // Issue 3088: Bellows adds 1 to Stoke's heat gain, applied when Stoke is taken.
+  previewModifier: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (!system) return;
+    const actionAdjustments = [...(system.iterative.actionAdjustments ?? []), { ...BELLOWS }];
+    system.iterative = { ...system.iterative, actionAdjustments };
   },
 });

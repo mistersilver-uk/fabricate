@@ -594,6 +594,8 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'macro-off',
     'macro-missing',
     'macro-many',
+    'start-rules',
+    'modifier',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
@@ -751,6 +753,8 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewMacroMissing: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewStatuses: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewCircumstances: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewStartRules: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewModifier: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewLongNames: {
     base: 'workpiece',
     recipeIds: PREVIEW_IDS,
