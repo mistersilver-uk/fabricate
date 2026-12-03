@@ -295,6 +295,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 
 1. At every step start, each component option the step's consumption uses adds, per its rules or the recipe's override, to the starting value of each counter the recipe tracks.
    Step 1 adds to the resolved start, a later step to the carried value.
+   An option that consumed no units contributes nothing, once rules included.
 2. An option's `startingCounterRules`, even an empty list, replaces its component's rules for this recipe (`source: 'recipe'`); otherwise the component's rules in the terms snapshot apply (`source: 'component'`).
    Tag, essence and currency options contribute nothing.
 3. A per-unit rule's amount is evaluated once, under the `start` profile with live roll data and the starting step's `@recipe` values, then multiplied by the units consumed and capped in magnitude; a once rule adds its amount a single time.
