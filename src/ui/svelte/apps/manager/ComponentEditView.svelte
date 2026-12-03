@@ -1182,17 +1182,17 @@
           />
         {/if}
 
-        <!-- The DC card's own placement; see the snippet's declaration. -->
+        <!-- The DC card after salvage, unless a progressive stage list closes with it. -->
         {#if showDifficulty && !(showSalvage && salvageProgressive)}
           {@render difficultyCard()}
         {/if}
 
+        <IterativeStartingCountersCard {iterative} {component} {text} />
         <!-- COMPLICATIONS (issue 1286), last in the body and after Salvage, since it is a
          consequence of how this component's stages resolve. It has no reference counterpart and is
          left unrestyled per `rebuild-spec.md` D10, pending a maintainer ruling. Placed
          UNCONDITIONALLY: the section owns its own gate, and restating that predicate here is how the
          two drift apart. -->
-        <IterativeStartingCountersCard {iterative} {component} {text} />
         <ComponentComplicationsSection
           complications={complicationsDraft}
           activityProgressive={complicationActivityProgressive}

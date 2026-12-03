@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of Select, SegmentedControl, ActionExpressionField, Stepper and IconButton for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of Select, SegmentedControl, ActionExpressionField, Stepper, IconButton and FaultLine for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member -->
 <!--
   The rows of a Starting Counter Rule list: counter, Add or Subtract, the amount, Once or Per unit,
   and under Per unit No limit or Up to a cap in total, then remove. Each edit hands the whole next
@@ -14,12 +14,17 @@
   | `recipeValues` | `{ id, label }[]` | `[]` | offered to the amount as `@recipe.<id>` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange(rules)` | function | no-op | answers `false` when the write is refused |
+  | `focusFallback()` | function | no-op | takes focus when the last rule is removed |
 
   Invariants:
   - The cap control is drawn only under Per unit, and choosing Once drops the cap.
   - An amount shows what was typed until `rules` echoes it back, so a write in flight never rewinds it.
+  - A rule kept as authored, or naming a counter the library lacks, states its fault under its row.
+  - After a Remove, focus moves to the next row's Remove, else the previous one's, else the fallback.
 -->
 <script>
+  import { tick } from 'svelte';
+
   import IconButton from '../../../components/IconButton.svelte';
   import SegmentedControl from '../../../components/SegmentedControl.svelte';
   import Select from '../../../components/Select.svelte';
@@ -27,7 +32,10 @@
   import { interpolate } from '../checks/checksCopy.js';
   import ActionExpressionField from '../iterative/ActionExpressionField.svelte';
   import IterativeWord from '../iterative/IterativeWord.svelte';
+  import { startRuleFault } from '../../../../../systems/normalize/iterativeStartRules.js';
+  import FaultLine from '../iterative/FaultLine.svelte';
   import { expressionFaults } from '../iterative/iterativeFieldFaults.js';
+  import { iterativeIssueSentence } from '../iterative/iterativeIssueCopy.js';
   import { capSeed, patchedStartRule, withoutStartRule } from './startRuleEdits.js';
 
   let {
@@ -37,6 +45,7 @@
     recipeValues = [],
     text = (_key, fallback) => fallback,
     onChange = () => {},
+    focusFallback = () => {},
   } = $props();
 
   const opOptions = $derived([
@@ -84,127 +93,158 @@
 
   const patch = (rule, change) => onChange(patchedStartRule(rules, rule.id, change));
 
+  /** The row's own marks: a rule that cannot be read, else a counter the library lacks. */
+  function rowFaults(rule) {
+    if (startRuleFault(rule) !== null) return [{ code: 'iterativeInvalidStartRule' }];
+    if (counterIds.has(rule.counterId)) return [];
+    return [{ code: 'iterativeUnknownCounter', counterName: String(rule.counterId) }];
+  }
+  const issueSentence = (fault) => iterativeIssueSentence(fault, text) || undefined;
+
+  let list = $state(null);
+
+  async function remove(index) {
+    const ids = rules.map((rule) => rule.id);
+    if ((await onChange(withoutStartRule(rules, ids[index]))) === false) return;
+    await tick();
+    const next = ids[index + 1] ?? ids[index - 1];
+    const control = next
+      ? list?.querySelector(`[data-start-rule="${next}"] [data-start-rule-remove]`)
+      : null;
+    if (control) control.focus();
+    else focusFallback();
+  }
+
   async function writeAmount(rule, amount) {
     typed[rule.id] = amount;
     if ((await patch(rule, { amount })) === false) delete typed[rule.id];
   }
 </script>
 
-<ul class="manager-start-rule-rows">
-  {#each rules as rule (rule.id)}
+<ul class="manager-start-rule-rows" bind:this={list}>
+  {#each rules as rule, index (rule.id)}
     <li class="manager-start-rule-row" data-start-rule={rule.id}>
-      <Select
-        size="inline"
-        ariaLabel={text('FABRICATE.Admin.Manager.Component.StartRules.CounterLabel', 'Counter')}
-        value={rule.counterId ?? null}
-        options={counterOptions(rule)}
-        triggerProps={{ 'data-start-rule-counter': '' }}
-        onChange={(counterId) => patch(rule, { counterId })}
-      />
-      {#if tracked && !tracked.has(rule.counterId)}
-        <IterativeWord
-          ><span data-start-rule-untracked
-            >{text(
-              'FABRICATE.Admin.Manager.Component.StartRules.Untracked',
-              '(not tracked here)'
-            )}</span
-          ></IterativeWord
-        >
-      {/if}
-      <SegmentedControl
-        options={opOptions}
-        value={rule.op}
-        density="inline"
-        ariaLabel={named(
-          'FABRICATE.Admin.Manager.Component.StartRules.OpNamed',
-          '{counter} change',
-          rule
-        )}
-        optionDataAttr="data-start-rule-op"
-        onChange={(op) => patch(rule, { op })}
-      />
-      <ActionExpressionField
-        value={typed[rule.id] ?? String(rule.amount ?? '')}
-        profile="start"
-        {counters}
-        {recipeValues}
-        faults={expressionFaults(typed[rule.id] ?? String(rule.amount ?? ''), 'start', {
-          counterIds,
-        })}
-        kind="start-rule"
-        ariaLabel={named(
-          'FABRICATE.Admin.Manager.Component.StartRules.AmountNamed',
-          '{counter} amount',
-          rule
-        )}
-        {text}
-        onChange={(amount) => writeAmount(rule, amount)}
-      />
-      <SegmentedControl
-        options={perOptions}
-        value={rule.per === 'once' ? 'once' : 'unit'}
-        density="inline"
-        ariaLabel={named(
-          'FABRICATE.Admin.Manager.Component.StartRules.PerNamed',
-          'How often {counter} changes',
-          rule
-        )}
-        optionDataAttr="data-start-rule-per"
-        onChange={(per) => patch(rule, { per })}
-      />
-      {#if rule.per !== 'once'}
-        <SegmentedControl
-          options={limitOptions}
-          value={rule.cap ? 'capped' : 'none'}
-          density="inline"
+      <div class="manager-start-rule-line">
+        <Select
+          size="inline"
           ariaLabel={named(
-            'FABRICATE.Admin.Manager.Component.StartRules.LimitNamed',
-            '{counter} limit',
+            'FABRICATE.Admin.Manager.Component.StartRules.CounterNamed',
+            'Counter: {counter}',
             rule
           )}
-          optionDataAttr="data-start-rule-limit"
-          onChange={(limit) => patch(rule, { cap: limit === 'capped' ? capSeed(rule) : null })}
+          value={rule.counterId ?? null}
+          options={counterOptions(rule)}
+          triggerProps={{ 'data-start-rule-counter': '' }}
+          onChange={(counterId) => patch(rule, { counterId })}
         />
-        {#if rule.cap}
-          <Stepper
-            value={rule.cap}
-            min={1}
-            ariaLabel={named(
-              'FABRICATE.Admin.Manager.Component.StartRules.CapNamed',
-              '{counter} cap in total',
-              rule
-            )}
-            decrementLabel={text(
-              'FABRICATE.Admin.Manager.Component.StartRules.CapDecrement',
-              'Lower the cap'
-            )}
-            incrementLabel={text(
-              'FABRICATE.Admin.Manager.Component.StartRules.CapIncrement',
-              'Raise the cap'
-            )}
-            inputProps={{ 'data-start-rule-cap': '' }}
-            onChange={(cap) => Number.isFinite(cap) && cap >= 1 && patch(rule, { cap })}
-          />
+        {#if tracked && !tracked.has(rule.counterId)}
           <IterativeWord
-            >{text(
-              'FABRICATE.Admin.Manager.Component.StartRules.InTotal',
-              'in total'
-            )}</IterativeWord
+            ><span data-start-rule-untracked
+              >{text(
+                'FABRICATE.Admin.Manager.Component.StartRules.Untracked',
+                '(not tracked here)'
+              )}</span
+            ></IterativeWord
           >
         {/if}
-      {/if}
-      <IconButton
-        role="danger"
-        size="24"
-        icon="fas fa-xmark"
-        data-start-rule-remove={rule.id}
-        ariaLabel={named(
-          'FABRICATE.Admin.Manager.Component.StartRules.RemoveNamed',
-          'Remove the {counter} rule',
-          rule
-        )}
-        onclick={() => onChange(withoutStartRule(rules, rule.id))}
-      />
+        <SegmentedControl
+          options={opOptions}
+          value={rule.op}
+          density="inline"
+          ariaLabel={named(
+            'FABRICATE.Admin.Manager.Component.StartRules.OpNamed',
+            '{counter} change',
+            rule
+          )}
+          optionDataAttr="data-start-rule-op"
+          onChange={(op) => patch(rule, { op })}
+        />
+        <ActionExpressionField
+          value={typed[rule.id] ?? String(rule.amount ?? '')}
+          profile="start"
+          {counters}
+          {recipeValues}
+          faults={expressionFaults(typed[rule.id] ?? String(rule.amount ?? ''), 'start', {
+            counterIds,
+          })}
+          kind="start-rule"
+          ariaLabel={named(
+            'FABRICATE.Admin.Manager.Component.StartRules.AmountNamed',
+            '{counter} amount',
+            rule
+          )}
+          {text}
+          onChange={(amount) => writeAmount(rule, amount)}
+        />
+        <SegmentedControl
+          options={perOptions}
+          value={rule.per === 'once' ? 'once' : 'unit'}
+          density="inline"
+          ariaLabel={named(
+            'FABRICATE.Admin.Manager.Component.StartRules.PerNamed',
+            'How often {counter} changes',
+            rule
+          )}
+          optionDataAttr="data-start-rule-per"
+          onChange={(per) => patch(rule, { per })}
+        />
+        {#if rule.per !== 'once'}
+          <SegmentedControl
+            options={limitOptions}
+            value={rule.cap ? 'capped' : 'none'}
+            density="inline"
+            ariaLabel={named(
+              'FABRICATE.Admin.Manager.Component.StartRules.LimitNamed',
+              '{counter} limit',
+              rule
+            )}
+            optionDataAttr="data-start-rule-limit"
+            onChange={(limit) => patch(rule, { cap: limit === 'capped' ? capSeed(rule) : null })}
+          />
+          {#if rule.cap}
+            <Stepper
+              value={rule.cap}
+              min={1}
+              ariaLabel={named(
+                'FABRICATE.Admin.Manager.Component.StartRules.CapNamed',
+                '{counter} cap in total',
+                rule
+              )}
+              decrementLabel={text(
+                'FABRICATE.Admin.Manager.Component.StartRules.CapDecrement',
+                'Lower the cap'
+              )}
+              incrementLabel={text(
+                'FABRICATE.Admin.Manager.Component.StartRules.CapIncrement',
+                'Raise the cap'
+              )}
+              inputProps={{ 'data-start-rule-cap': '' }}
+              onChange={(cap) => Number.isFinite(cap) && cap >= 1 && patch(rule, { cap })}
+            />
+            <IterativeWord
+              >{text(
+                'FABRICATE.Admin.Manager.Component.StartRules.InTotal',
+                'in total'
+              )}</IterativeWord
+            >
+          {/if}
+        {/if}
+        <IconButton
+          role="danger"
+          size="24"
+          icon="fas fa-xmark"
+          data-start-rule-remove={rule.id}
+          ariaLabel={interpolate(
+            text(
+              'FABRICATE.Admin.Manager.Component.StartRules.RemoveNamed',
+              'Remove rule {n}, {counter}'
+            ),
+            { n: index + 1, counter: labelOf(rule) }
+          )}
+          onclick={() => remove(index)}
+        />
+      </div>
+      <FaultLine faults={rowFaults(rule)} sentence={issueSentence} {text} />
     </li>
   {/each}
 </ul>
@@ -212,13 +252,24 @@
 <style>
   .manager-start-rule-rows {
     display: grid;
-    gap: var(--fab-space-2);
+    gap: var(--fab-space-3);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .manager-start-rule-row {
+    display: grid;
+    gap: var(--fab-space-1);
+    min-width: 0;
+  }
+
+  .manager-start-rule-row + .manager-start-rule-row {
+    padding-top: var(--fab-space-3);
+    border-top: 1px solid var(--fab-border);
+  }
+
+  .manager-start-rule-line {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;

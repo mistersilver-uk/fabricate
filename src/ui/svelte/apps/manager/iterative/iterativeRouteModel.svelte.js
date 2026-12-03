@@ -74,8 +74,6 @@ function modifiersHandlers({ section, services, text, library, recipes }) {
     updateModifier: (id, patch) => section()?.updateModifier(id, patch) ?? false,
     reorderModifiers: (from, to) => section()?.reorderModifiers(from, to) ?? false,
     deleteModifier: (id) => section()?.deleteModifier(id) ?? false,
-    setComponentRules: (componentId, rules) =>
-      section()?.setComponentRules(componentId, rules) ?? false,
     addRecipeValue: () => section()?.addRecipeValue(),
     updateRecipeValue: (id, patch) => section()?.updateRecipeValue(id, patch) ?? false,
     reorderRecipeValues: (from, to) => section()?.reorderRecipeValues(from, to) ?? false,
@@ -91,6 +89,12 @@ function modifiersHandlers({ section, services, text, library, recipes }) {
     },
   };
 }
+
+/** The component editor's Starting counters writes over the library section. */
+const componentRulesHandlers = (section) => ({
+  setComponentRules: (componentId, rules) =>
+    section()?.setComponentRules(componentId, rules) ?? false,
+});
 
 /** The Circumstances card's writes over the library section; a delete confirms with where the circumstance is named. */
 function circumstancesHandlers({ section, services, text, library, recipes }) {
@@ -276,7 +280,6 @@ export function createIterativeRouteModel({
 }) {
   // The browser's search, filters and page outlive the editor round trip and are never persisted.
   const actionsBrowse = $state(createActionsBrowserState());
-
   const section = () => store()?.iterative;
   const counterRoute = createIterativeCounterRoute({ section, setView, services, text });
   const library = $derived(selectedSystem()?.iterative ?? null);
@@ -335,6 +338,7 @@ export function createIterativeRouteModel({
     ...counterRoute.handlers,
     ...sessions.handlers,
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
+    ...componentRulesHandlers(section),
     ...recipeReads,
     attemptRoster: inputs.requirements.attemptRoster,
   };

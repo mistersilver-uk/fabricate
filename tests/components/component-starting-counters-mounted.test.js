@@ -16,13 +16,16 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { shippedString } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
 const CARD = 'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
+const EDITS = 'src/ui/svelte/apps/manager/component/startRuleEdits.js';
 const text = (_key, fallback) => fallback;
+const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
 
 const ORE = Object.freeze({ id: 'ore', name: 'Iron ore' });
 const rule = (id, extra = {}) => ({
@@ -67,6 +70,7 @@ let ctx = null;
 
 function makeContext({ library = LIBRARY, resolutionMode = 'iterative', recipes = RECIPES } = {}) {
   const updates = [];
+  const views = [];
   const live = new SvelteMap([
     [
       'system',
@@ -100,11 +104,13 @@ function makeContext({ library = LIBRARY, resolutionMode = 'iterative', recipes 
     selectedSystem: () => live.get('system'),
     currentView: () => 'component-edit',
     viewState: () => ({}),
-    setView: () => {},
+    setView: (view) => {
+      views.push(view);
+    },
     services: () => services,
     text,
   });
-  return { updates, live, route };
+  return { updates, views, live, route };
 }
 
 const settle = async () => {
@@ -113,12 +119,15 @@ const settle = async () => {
   flushSync();
 };
 
-async function open(options = {}) {
+async function open({ localize = text, ...options } = {}) {
   ctx = makeContext(options);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(Card, { target, props: { iterative: ctx.route, component: ORE, text } });
+  mounted = mount(Card, {
+    target,
+    props: { iterative: ctx.route, component: ORE, text: localize },
+  });
   await settle();
   return ctx;
 }
@@ -261,5 +270,105 @@ describe('the component editor’s Starting counters card (issue 3088)', () => {
     await open({ recipes: [RECIPES[2]] });
     assert.ok(Boolean($('[data-start-rule-uses-none]')));
     assert.ok(!$('[data-start-rule-uses]'));
+  });
+
+  it('marks a rule kept as authored and still writes the others and Add', async () => {
+    const library = {
+      ...LIBRARY,
+      componentRules: [
+        {
+          componentId: 'ore',
+          rules: [rule('heatPerOre'), rule('doubled', { op: 'multiply' })],
+        },
+      ],
+    };
+    await open({ library });
+    assert.ok(
+      Boolean($('[data-start-rule="doubled"] [data-issue-code="iterativeInvalidStartRule"]')),
+      'the unreadable rule carries its own fault line'
+    );
+    assert.ok(!$(`${ROW} [data-issue-code="iterativeInvalidStartRule"]`), 'the good rule has none');
+    await pick(`${ROW} [data-start-rule-op="subtract"]`);
+    assert.equal(persistedRules()[0].op, 'subtract', 'editing the good rule persists');
+    assert.equal(persistedRules()[1].op, 'multiply', 'the kept rule passes through unchanged');
+    await press('[data-start-rule-add]');
+    assert.equal(persistedRules().length, 3, 'Add persists beside the kept rule');
+  });
+
+  it('marks a rule whose counter the library no longer holds', async () => {
+    const library = {
+      ...LIBRARY,
+      componentRules: [{ componentId: 'ore', rules: [rule('lost', { counterId: 'ghost' })] }],
+    };
+    await open({ library, localize: shippedText });
+    const fault = $('[data-start-rule="lost"] [data-issue-code="iterativeUnknownCounter"]');
+    assert.ok(Boolean(fault), 'the rule names its missing counter');
+    assert.ok(fault.textContent.includes('ghost is not a counter this recipe can use.'));
+  });
+
+  it('names the counter control by its value and each Remove by its place', async () => {
+    const library = {
+      ...LIBRARY,
+      componentRules: [
+        { componentId: 'ore', rules: [rule('heatPerOre'), rule('q', { counterId: 'quality' })] },
+      ],
+    };
+    await open({ library });
+    const trigger = $(`${ROW} [data-start-rule-counter]`);
+    const named = trigger.getAttribute('aria-label') ?? '';
+    assert.ok(named.startsWith('Counter: Heat'), `the counter control reads its value: ${named}`);
+    assert.equal(
+      $('[data-start-rule="q"] [data-start-rule-remove]').getAttribute('aria-label'),
+      'Remove rule 2, Quality'
+    );
+  });
+
+  it('hands focus to the next Remove, then the previous one, then Add', async () => {
+    const library = {
+      ...LIBRARY,
+      componentRules: [
+        {
+          componentId: 'ore',
+          rules: [rule('a'), rule('b', { counterId: 'quality' }), rule('c')],
+        },
+      ],
+    };
+    await open({ library });
+    await press('[data-start-rule="a"] [data-start-rule-remove]');
+    assert.ok(document.activeElement === $('[data-start-rule="b"] [data-start-rule-remove]'));
+    await press('[data-start-rule="c"] [data-start-rule-remove]');
+    assert.ok(document.activeElement === $('[data-start-rule="b"] [data-start-rule-remove]'));
+    await press('[data-start-rule="b"] [data-start-rule-remove]');
+    assert.ok(document.activeElement === $('[data-start-rule-add]'), 'the last falls back to Add');
+  });
+
+  it('offers Clear, and nothing else, for a rule list kept as something other than a list', async () => {
+    const library = { ...LIBRARY, componentRules: [{ componentId: 'ore', rules: 'kept' }] };
+    await open({ library });
+    const notice = $('[data-start-rules-unreadable] .fab-notice.is-danger');
+    assert.ok(Boolean(notice), 'a danger notice states the list cannot be read');
+    assert.ok(!$('[data-start-rules-empty]'), 'no empty state');
+    assert.ok(!$('[data-start-rule-add]'), 'no Add');
+    await press('[data-start-rules-unreadable] .fab-notice-button');
+    assert.equal(persistedRules(), undefined, 'Clear writes an empty list, dropping the entry');
+    assert.ok(Boolean($('[data-start-rules-empty]')));
+  });
+
+  it('says the system has no counters yet and opens Counters', async () => {
+    const library = { ...LIBRARY, counters: [], componentRules: [] };
+    const context = await open({ library });
+    const empty = $('[data-start-rules-no-counters]');
+    assert.ok(Boolean(empty), 'the no-counters state is drawn');
+    assert.ok(empty.textContent.includes('This system has no counters yet.'));
+    await press('[data-start-rules-open-counters]');
+    assert.deepEqual(context.views, ['iterative-counters']);
+  });
+
+  it('parenthesises a signed amount in a summary clause and marks a blank one', async () => {
+    const { startRuleClause: clause } = await managerModule(EDITS);
+    const counters = [{ id: 'heat', label: 'Heat' }];
+    assert.equal(clause(rule('a', { amount: '-1' }), counters, text), 'Heat +(-1) each');
+    assert.equal(clause(rule('a', { amount: '' }), counters, text), 'Heat +? each');
+    assert.equal(clause(rule('a', { op: 'subtract' }), counters, text), 'Heat −2 each');
   });
 });

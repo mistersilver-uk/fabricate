@@ -4629,7 +4629,12 @@
             "Untracked": "(not tracked here)",
             "FromComponent": "from the component’s rules",
             "Override": "Override for this recipe",
-            "Open": "Component rules"
+            "Open": "Component rules",
+            "NotUsed": "the component’s rules are not used here",
+            "AddNamed": "Add a counter rule for {component}",
+            "UseComponentNamed": "Use {component}’s own rules",
+            "OverrideNamed": "Override {component}’s starting counters for this recipe",
+            "OpenNamed": "Open {component}’s rules"
           }
         },
         "Component": {
@@ -5154,7 +5159,6 @@
             "UsesOverride": "Set their own",
             "UsesNone": "No recipe in this system uses it yet.",
             "Footer": "An amount is a number, dice, or character data such as @abilities.str.mod. Dice roll once, when the step starts.",
-            "CounterLabel": "Counter",
             "OpAdd": "Add",
             "OpSubtract": "Subtract",
             "Once": "Once",
@@ -5170,11 +5174,17 @@
             "CapNamed": "{counter} cap in total",
             "CapDecrement": "Lower the cap",
             "CapIncrement": "Raise the cap",
-            "RemoveNamed": "Remove the {counter} rule",
+            "RemoveNamed": "Remove rule {n}, {counter}",
             "ClauseOnce": "{counter} {amount}",
             "ClauseEach": "{counter} {amount} each",
             "ClauseEachCapped": "{counter} {amount} each, up to {cap}",
-            "NoChange": "No change"
+            "NoChange": "No change",
+            "CounterNamed": "Counter: {counter}",
+            "Unreadable": "These counter rules can’t be read.",
+            "UnreadableDetail": "They were saved as something other than a list. Clear them, then add rules again.",
+            "Clear": "Clear rules",
+            "NoCounters": "This system has no counters yet.",
+            "OpenCounters": "Open counters"
           }
         },
         "TagsCategories": {

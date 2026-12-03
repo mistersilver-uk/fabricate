@@ -677,10 +677,7 @@ export function registerComponentsCases() {
     const calls = [];
     await openComponentEditor(calls, ITERATIVE_COMPONENT_SYSTEM);
     target.querySelector(':scope [data-start-rule="r1"] [data-start-rule-remove]').click();
-    flushSync();
-    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
-    await tick();
-    flushSync();
+    await settleRouteExit();
     const update = calls.find((call) => call[0] === 'updateSystem');
     assert.ok(update, 'the edit writes the system at once');
     assert.equal(update[2].iterative.componentRules?.length ?? 0, 0);

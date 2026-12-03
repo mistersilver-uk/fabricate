@@ -10,10 +10,14 @@ import { deriveIterativeId } from '../iterative/iterativeLibraryModel.js';
 
 const idsOf = (rules) => rules.map((rule) => rule?.id).filter(Boolean);
 
-/** `rules` with a rule adding 1 per unit to the first counter, or `null` with no counter. */
-export function addedStartRule(rules, counters) {
+/**
+ * `rules` with a rule adding 1 per unit, on the first counter `tracked` holds when given, else the
+ * first counter; `null` with no counter.
+ */
+export function addedStartRule(rules, counters, tracked = null) {
   const list = arrayOrEmpty(rules);
-  const counterId = arrayOrEmpty(counters)[0]?.id;
+  const library = arrayOrEmpty(counters);
+  const counterId = (library.find((entry) => tracked?.has(entry.id)) ?? library[0])?.id;
   if (!counterId) return null;
   const id = deriveIterativeId('', 'startRule', idsOf(list));
   return [...list, { id, counterId, op: 'add', amount: '1', per: 'unit' }];
@@ -38,20 +42,33 @@ export function patchedStartRule(rules, id, patch) {
 export const withoutStartRule = (rules, id) =>
   arrayOrEmpty(rules).filter((rule) => rule?.id !== id);
 
-/** One rule as "Heat +2 each", "Quality −1" or "Heat +2 each, up to 6". */
+/** An amount as a clause writes it: "?" when blank, and in parentheses when it carries a sign. */
+function clauseAmount(amount) {
+  const written = String(amount ?? '').trim();
+  if (written === '') return '?';
+  return /^[+-]/u.test(written) ? `(${written})` : written;
+}
+
+/** The clause's lang key and fallback for the rule's `per` and cap. */
+function clauseTemplate(rule) {
+  if (rule.per === 'once') {
+    return ['FABRICATE.Admin.Manager.Component.StartRules.ClauseOnce', '{counter} {amount}'];
+  }
+  if (rule.cap) {
+    return [
+      'FABRICATE.Admin.Manager.Component.StartRules.ClauseEachCapped',
+      '{counter} {amount} each, up to {cap}',
+    ];
+  }
+  return ['FABRICATE.Admin.Manager.Component.StartRules.ClauseEach', '{counter} {amount} each'];
+}
+
+/** One rule as "Heat +2 each", "Quality −1", "Heat +(-1) each" or "Heat +2 each, up to 6". */
 export function startRuleClause(rule, counters, text) {
   const counter = counters.find((entry) => entry.id === rule.counterId)?.label || rule.counterId;
   const sign = rule.op === 'subtract' ? '−' : '+';
-  const params = { counter, amount: `${sign}${rule.amount}`, cap: rule.cap };
-  const [key, fallback] =
-    rule.per === 'once'
-      ? ['FABRICATE.Admin.Manager.Component.StartRules.ClauseOnce', '{counter} {amount}']
-      : rule.cap
-        ? [
-            'FABRICATE.Admin.Manager.Component.StartRules.ClauseEachCapped',
-            '{counter} {amount} each, up to {cap}',
-          ]
-        : ['FABRICATE.Admin.Manager.Component.StartRules.ClauseEach', '{counter} {amount} each'];
+  const params = { counter, amount: `${sign}${clauseAmount(rule.amount)}`, cap: rule.cap };
+  const [key, fallback] = clauseTemplate(rule);
   return interpolate(text(key, fallback), params);
 }
 
@@ -89,17 +106,21 @@ export const labelled = (list) =>
 
 /**
  * What a recipe's ingredient rows read to draw their Starting counters, or `null` outside an
- * iterative system: the library's counters, component rules and recipe values, the counters the
- * recipe tracks, the system's component ids, and the route's component opener.
+ * iterative system or over a library newer than this build: the library's counters, component
+ * rules and recipe values, the counters the recipe tracks, the system's components by id, and the
+ * route's component and Counters openers.
  */
 export function ingredientStartRulesContext(iterative, recipe, componentOptions) {
-  if (!iterative) return null;
+  if (!iterative || iterative.unsupported) return null;
+  const components = arrayOrEmpty(componentOptions);
   return {
     counters: labelled(iterative.counters),
     componentRules: arrayOrEmpty(iterative.library?.componentRules),
     recipeValues: labelled(iterative.recipeValues),
     tracked: new Set(arrayOrEmpty(recipe?.iterative?.counters).map((entry) => entry?.counterId)),
-    componentIds: new Set(arrayOrEmpty(componentOptions).map((entry) => entry?.id)),
+    componentIds: new Set(components.map((entry) => entry?.id)),
+    names: new Map(components.map((entry) => [entry?.id, entry?.name || entry?.id])),
     openComponent: iterative.openComponent ?? null,
+    openCounters: iterative.openCounters ?? null,
   };
 }
