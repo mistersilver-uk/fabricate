@@ -1593,9 +1593,9 @@ function digestRowMarkup(id, text, wrapping) {
 test('the rail fixtures spell the caption and off-row markup the component still emits', () => {
   // Anchored to a line start, so a comment cannot satisfy them.
   for (const pattern of [
-    /^\s*<span id=\{recordCaptionId\} data-checks-preview-record-caption=""/mu,
-    /^\s*ariaLabelledBy=\{recordCaptionId\}$/mu,
-    /^\s*wrap: true,$/mu,
+    /^[ \t]*<span id=\{recordCaptionId\} data-checks-preview-record-caption=""/mu,
+    /^[ \t]*ariaLabelledBy=\{recordCaptionId\}$/mu,
+    /^[ \t]*wrap: true,$/mu,
   ]) {
     // ratchet-exempt(source-pin): the drift guard
     assert.match(

@@ -3477,6 +3477,7 @@ export function registerChecksCases() {
     alchemyResolutionMode: 'simple',
     craftingCheck: { enabled: false, simple: { rollFormula: '1d20', dc: 12 } },
   };
+  /** @type {Array<[string, object, string, number]>} name, options, activity, expected captions */
   const CAPTION_ROUTES = [
     ['simple', { alchemyResolutionMode: 'simple' }, 'crafting', 1],
     ['routed', routedCraftingOptions('1d20'), 'crafting', 1],
