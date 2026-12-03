@@ -19,6 +19,7 @@ import {
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -1016,6 +1017,131 @@ describe('the Crafting Action editor (issue 3009)', () => {
         !$('[data-iterative-availability] [data-issue-code]'),
         'a known status carries no mark'
       );
+    });
+  });
+
+  describe('the Circumstance rule source and tokens (issue 3090)', () => {
+    const withCircumstances = (state = 'circumstancesOn', rules = []) => {
+      const library = LAB_CIRCUMSTANCE_STATES[state](structuredClone(LIBRARY));
+      library.actions[1].availability.rules = rules;
+      return library;
+    };
+    const AVAILABILITY = '[data-iterative-availability]';
+    const RULE = `${AVAILABILITY} [data-counter-rule="0"]`;
+    const panelOptions = () => [
+      ...document.querySelectorAll('.fabricate-select-popover [data-popover-option]'),
+    ];
+    const offered = (selector) => {
+      openSelectPanel(editor.target, selector);
+      return panelOptions().map((option) => option.getAttribute('data-popover-option'));
+    };
+    const GOOD = { source: 'circumstance', op: 'in', circumstanceIds: ['good'] };
+
+    it('offers Circumstance while on, writing an is rule, then is not, through its picker', async () => {
+      const { route } = await openEditor('quench', { library: withCircumstances() });
+      await press(`${AVAILABILITY} [data-rule-row-preset="rule"]`);
+      assert.ok(offered(`${RULE} [data-counter-rule-source]`).includes('circumstance'));
+      const option = panelOptions().find(
+        (entry) => entry.getAttribute('data-popover-option') === 'circumstance'
+      );
+      assert.equal(option.querySelector('.fabricate-select-hint')?.textContent, 'this session’s');
+      chooseSelectOption(editor.target, `${RULE} [data-counter-rule-source]`, 'circumstance');
+      await settle();
+      assert.deepEqual($state_snapshot(route.actionDraft.availability.rules[0]), {
+        source: 'circumstance',
+        op: 'in',
+        circumstanceIds: [],
+      });
+      assert.ok($(`${RULE} [data-counter-rule-circumstances]`), 'the picker is drawn');
+      assert.deepEqual(offered(`${RULE} [data-counter-rule-polarity]`), ['in', 'notIn']);
+      assert.deepEqual(
+        panelOptions().map((entry) => entry.textContent.trim()),
+        ['is', 'is not']
+      );
+      chooseSelectOption(editor.target, `${RULE} [data-counter-rule-polarity]`, 'notIn');
+      await settle();
+      assert.equal(route.actionDraft.availability.rules[0].op, 'notIn');
+    });
+
+    it('names a chosen circumstance in the rule, with no mark, as readiness agrees', async () => {
+      await openEditor('quench', { library: withCircumstances('circumstancesOn', [GOOD]) });
+      assert.ok($(RULE).textContent.includes('Good'));
+      assert.ok(!$(`${AVAILABILITY} [data-issue-code]`), 'a known circumstance carries no mark');
+      assert.deepEqual(expectedIssues(), []);
+    });
+
+    it('marks a circumstance the list lacks, as readiness does', async () => {
+      const ghost = { ...GOOD, circumstanceIds: ['ghost'] };
+      await openEditor('quench', { library: withCircumstances('circumstancesOn', [ghost]) });
+      assert.ok(
+        $(`${AVAILABILITY} [data-issue-code="iterativeUnknownCircumstance"]`).textContent.includes(
+          'isn’t set up in Sessions'
+        )
+      );
+      assert.deepEqual(
+        expectedIssues().map((issue) => issue.code),
+        ['iterativeUnknownCircumstance']
+      );
+    });
+
+    it('offers no Circumstance source while off', async () => {
+      await openEditor('quench', { library: withCircumstances('circumstancesOff') });
+      await press(`${AVAILABILITY} [data-rule-row-preset="rule"]`);
+      assert.ok(!offered(`${RULE} [data-counter-rule-source]`).includes('circumstance'));
+    });
+
+    it('keeps a rule that reads the source while off named, with a warning', async () => {
+      await openEditor('quench', { library: withCircumstances('circumstancesOff', [GOOD]) });
+      const source = $(`${RULE} [data-counter-rule-source]`);
+      assert.equal(source.textContent.trim(), 'Circumstance');
+      assert.notEqual(source.getAttribute('aria-invalid'), 'true', 'a warning, not an error');
+      const mark = $(`${AVAILABILITY} [data-issue-code="iterativeCircumstanceRuleWhileOff"]`);
+      assert.ok(mark.classList.contains('is-warning'));
+      assert.ok(offered(`${RULE} [data-counter-rule-source]`).includes('circumstance'));
+    });
+
+    const tokensOf = (scope) =>
+      $$(`${scope} .fab-expr-token, ${scope} [role="group"] button`).map((token) =>
+        token.textContent.trim()
+      );
+
+    it('offers @circumstance tokens to costs and effects only while on', async () => {
+      await openEditor('strike', { library: withCircumstances() });
+      const ids = ['@circumstance.normal', '@circumstance.good', '@circumstance.poor'];
+      assert.deepEqual(tokensOf('[data-iterative-cost]').slice(-3), ids);
+      await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
+      assert.deepEqual(tokensOf('[data-iterative-effect="shape"]').slice(-3), ids);
+      await openEditor('strike', { library: withCircumstances('circumstancesOff') });
+      assert.ok(tokensOf('[data-iterative-cost]').every((token) => !token.startsWith('@circ')));
+      await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
+      const effectTokens = tokensOf('[data-iterative-effect="shape"]');
+      assert.ok(effectTokens.length > 0, 'the effect amount offers tokens');
+      assert.ok(effectTokens.every((token) => !token.startsWith('@circ')));
+    });
+
+    const AMOUNT_MARK = (code) =>
+      `[data-iterative-cost] .manager-iterative-amount [data-issue-code="${code}"]`;
+
+    it('marks a cost amount reading a missing circumstance under the amount, as readiness does', async () => {
+      const { route } = await openEditor('strike', { library: withCircumstances() });
+      await type('[data-iterative-amount="cost"]', '@circumstance.ghost');
+      assert.ok(
+        $(AMOUNT_MARK('iterativeUnknownCircumstance')).textContent.includes('Choose another.')
+      );
+      assert.ok(
+        expectedIssues().some((issue) => issue.code === 'iterativeUnknownCircumstance'),
+        'readiness raises it'
+      );
+      assert.equal(route.actionHeading.issueCount, 1, 'the notice it is marked below counts it');
+      assert.ok($('[data-iterative-blocking-notice]'));
+    });
+
+    it('warns under a cost amount that reads a circumstance while they are off', async () => {
+      await openEditor('strike', { library: withCircumstances('circumstancesOff') });
+      await type('[data-iterative-amount="cost"]', '@circumstance.good');
+      const mark = $(AMOUNT_MARK('iterativeCircumstanceRuleWhileOff'));
+      assert.ok(mark.classList.contains('is-warning'), 'a warning');
+      assert.ok(!$(AMOUNT_MARK('iterativeUnknownCircumstance')), 'a known id is not unknown');
     });
   });
 

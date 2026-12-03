@@ -144,7 +144,7 @@ The action editor has one card for each part of an action.
 - **How it is taken** says whether taking the action **Uses a session**, and when it can be taken.
   A free action does not use a session.
   The card notes that nothing counts down, every-session effects don’t apply and the circumstance stays.
-  You can add rules over counters, the session number, or the previous action, and choose whether **All must hold** or **Any one** is enough.
+  You can add rules over counters, the session number, the previous action, or, while circumstances are on, the current circumstance, and choose whether **All must hold** or **Any one** is enough.
   With no rules, the action is allowed in every session.
 - **Costs** are paid every session and before the check, whatever it rolls.
   Each cost takes an amount from a counter.
@@ -168,6 +168,10 @@ The action editor has one card for each part of an action.
 An amount can be a number, a formula with dice, character data, or the value of a counter.
 A cost cannot roll dice.
 The **Insert a value** menu on an amount lists the counters, the session count and, in an effect, the check total.
+While circumstances are on, it also lists an `@circumstance.<id>` token for each circumstance, in cost, effect and **Every session** amounts.
+An amount that reads a circumstance deleted from Sessions is marked.
+An amount that reads one while circumstances are off shows a warning, because it reads no circumstance until they are turned on.
+See [Circumstances](#circumstances) for what the token reads.
 
 {% include screenshot.html case="manager-iterative-actions-narrow" caption="The Actions screen, with each action's costs and effects." %}
 
@@ -521,7 +525,9 @@ The Circumstance Roll and a rolled follower's roll can read counters and the ses
   The start circumstance is always allowed on step 1, so a step cannot strand its own start.
 - **The circumstance rule source.** A rule over counters can use the **Circumstance** source.
   It holds while the current circumstance is, or is not, one of the circumstances you pick.
-  It works wherever rules are used, such as an action's availability, a step's end rules and a **Produced when** line.
+  It works in an action's availability, an action's effect rules and **Every session** rules, and in a **Produced when** line.
+  The editor offers it only while circumstances are on, and never in a step's **Ends when** rules.
+  A rule that reads it while circumstances are off shows a warning, and a rule that names a circumstance deleted from Sessions is marked.
 - **`@circumstance.<id>`.** An amount, cost, effect or roll formula can read `@circumstance.<id>`, which is 1 while that circumstance is the current one and 0 otherwise.
   A counter's start formula cannot read it.
 
@@ -549,10 +555,17 @@ Steps are worked in order.
 Each starts when the one before succeeds, and counters carry on between steps.
 Collapsing a multi-step recipe to one step keeps step 1 and removes the others with their result sets, so Fabricate asks first.
 
-Each step, or the single piece of work, sets up three things.
+Each step, or the single piece of work, sets up these things.
 
 - **Actions** lets players use **All actions**, including actions you add later, or **Only these**.
   A step that allows no actions cannot be worked.
+- **Circumstances in this step** appears while circumstances are on, and a single-step recipe shows it as **Circumstances**.
+  It lists each circumstance as a checkbox with a chip in its colour, and unticking one narrows the step to the circumstances still ticked.
+  Step 1's start circumstance is always ticked and locked, labelled **first session**.
+  Unticking the last circumstance on step 2 or later is marked, because no circumstance can be rolled for that step.
+  A circumstance deleted from Sessions stays as a row you can untick.
+  While circumstances are off, an authored list stays editable under a hint that it does nothing until they are turned on.
+  See [Circumstances](#circumstances) for how the allowed list shapes the roll, and the [Circumstances card](#circumstances-card) for authoring the circumstances themselves.
 - **Counters in this step** can **Hide from players** or **Lock** each counter.
   A locked counter does not change in this step.
 - **Ends when** holds **Success** and **Failure** rules over counters, the session number or the previous action.

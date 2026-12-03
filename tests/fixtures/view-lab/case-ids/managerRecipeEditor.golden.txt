@@ -110,6 +110,9 @@ manager-recipe-edit-iterative-single-locked
 manager-recipe-edit-iterative-rest
 manager-recipe-edit-iterative-rest-unnamed
 manager-recipe-edit-iterative-rest-none
+manager-recipe-edit-iterative-step-circumstances
+manager-recipe-edit-iterative-step-circumstances-single
+manager-recipe-edit-iterative-step-no-circumstance
 manager-recipe-edit-iterative-multistep
 manager-recipe-edit-iterative-step-issues
 manager-recipe-edit-iterative-enter-multistep

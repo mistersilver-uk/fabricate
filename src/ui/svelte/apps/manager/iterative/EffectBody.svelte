@@ -9,6 +9,7 @@
   | `effect` | the staged effect | — | read, and written only through `change` |
   | `rolls` | boolean | `false` | whether the action rolls the check; without it tiers, success and the value compare are hidden and the workpiece rules stay |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters it may change and rules may read, the actions a rule may name, and the statuses it may apply or remove and a rule may name |
+  | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on; the amount offers them as tokens only while on |
   | `tiers` | `{ id, name }[]` | `[]` | the routed check's outcomes, worst first |
   | `faults` | `{ code, reason? }[]` | `[]` | this effect's marks, drawn only while `open` |
   | `open` | boolean | `false` | marks live in the row while the effect is collapsed, so each shows once |
@@ -53,6 +54,8 @@
     counters = [],
     actions = [],
     statuses = [],
+    circumstances = null,
+    circumstancesOn = false,
     tiers = [],
     faults = [],
     open = false,
@@ -306,6 +309,8 @@
       counterSources={counters}
       {actions}
       {statuses}
+      {circumstances}
+      {circumstancesOn}
       {text}
       combineControl={false}
       showFaults={open}
@@ -337,6 +342,7 @@
         amount={String(effect.amount ?? '')}
         profile={isStatus ? 'duration' : 'effect'}
         {counters}
+        circumstances={circumstancesOn ? (circumstances ?? []) : []}
         {text}
         amountFaults={open ? faults.filter(isAmountFault) : []}
         amountHidden={isStatus && effect.op === 'remove'}

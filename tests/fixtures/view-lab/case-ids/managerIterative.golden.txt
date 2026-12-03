@@ -101,5 +101,6 @@ manager-iterative-sessions-circumstances-follower
 manager-iterative-sessions-circumstances-tint
 manager-iterative-sessions-circumstances-invalid
 manager-iterative-sessions-circumstances-delete
+manager-iterative-action-edit-rule-circumstance
 manager-iterative-rail-sessions-count-circumstances
 manager-system-edit-validation-circumstances

@@ -22,12 +22,14 @@ const {
   iterativeStatusPill,
   iterativeStepTally,
 } = await import('../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js');
+const { iterativeRecipeReadiness } =
+  await import('../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js');
 
 /** The lab's authored Ironworks, as the readiness evaluator reads it. */
-function authored() {
+function authored(state = 'authoring') {
   const content = buildLabContent();
   seedIterativeState(content, 'populated');
-  seedIterativeRecipes(content, [], 'authoring');
+  seedIterativeRecipes(content, [], state);
   const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
   const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
   const recipes = content.recipes
@@ -227,5 +229,39 @@ describe('the pill and the readiness input', () => {
     assert.deepEqual(iterativeReadinessInput([], byId('iw-r-blade')).steps, []);
     assert.deepEqual(iterativeReadinessInput([], { id: 'bare' }).counterIds, []);
     assert.deepEqual(iterativeReadinessInput([], null).counterIds, []);
+  });
+});
+
+describe('the step circumstance lab states (issue 3090)', () => {
+  const swordIn = (state) => {
+    const world = authored(state);
+    const sword = world.recipes.find((entry) => entry.id === 'iw-r-sword');
+    return { sword, issues: issuesOf(sword, world.system) };
+  };
+
+  it('adds nothing for a later step that leaves one circumstance out', () => {
+    assert.deepEqual(swordIn('stepCircumstances').issues.map(tag), ORACLE.at(-1)[2]);
+  });
+
+  it('blocks a later step that allows none, and lands View on its circumstance list', () => {
+    const { sword, issues } = swordIn('stepNoCircumstance');
+    assert.ok(issues.map(tag).includes('iterativeStepNoCircumstance@1'));
+    const mapped = iterativeRecipeReadiness(iterativeReadinessInput(issues, sword)).issues.find(
+      (issue) => issue.iterativeCode === 'iterativeStepNoCircumstance'
+    );
+    assert.equal(mapped.focusTarget, 'iterative-step-1-circumstances');
+    assert.equal(mapped.blocks, 'enable');
+  });
+
+  it('lands View on the step for a step list naming a missing circumstance', () => {
+    const world = authored('stepCircumstances');
+    const sword = world.recipes.find((entry) => entry.id === 'iw-r-sword').toJSON();
+    sword.steps[1].iterative.circumstances = { mode: 'only', circumstanceIds: ['ghost'] };
+    const recipe = new Recipe(sword);
+    const issues = issuesOf(recipe, world.system);
+    const mapped = iterativeRecipeReadiness(iterativeReadinessInput(issues, recipe)).issues.find(
+      (issue) => issue.iterativeCode === 'iterativeUnknownCircumstance'
+    );
+    assert.equal(mapped.focusTarget, 'iterative-step-1');
   });
 });

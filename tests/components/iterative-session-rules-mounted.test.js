@@ -16,6 +16,7 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
@@ -349,6 +350,36 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       );
     });
 
+    it('offers the Circumstance source and @circumstance tokens only while on (issue 3090)', async () => {
+      const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
+      const tokens = () =>
+        $$(`${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`).map(
+          (token) => token.textContent.trim()
+        );
+      await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOn(structuredClone(LIBRARY)) });
+      assert.ok(tokens().includes('@circumstance.good'), 'the amount offers the tokens');
+      await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
+      assert.ok(selectOptionValues(target, source).includes('circumstance'));
+      chooseSelectOption(target, source, 'circumstance');
+      await settle();
+      assert.deepEqual(persisted().everySession[0].when.rules, [
+        { source: 'circumstance', op: 'in', circumstanceIds: [] },
+      ]);
+      assert.ok($(`${EFFECT('cool')} [data-counter-rule-circumstances]`));
+    });
+
+    it('offers neither the Circumstance source nor its tokens while off (issue 3090)', async () => {
+      const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
+      await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOff(structuredClone(LIBRARY)) });
+      const tokens = $$(
+        `${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`
+      );
+      assert.ok(tokens.length > 0, 'the amount offers tokens');
+      assert.ok(tokens.every((token) => !token.textContent.includes('@circumstance')));
+      await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
+      assert.ok(!selectOptionValues(target, source).includes('circumstance'));
+    });
+
     it('writes the description', async () => {
       await open();
       await change(
@@ -412,6 +443,20 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       assert.ok(
         Boolean($(`${EFFECT('lost')} [data-issue-code="iterativeUnknownCounter"]`)),
         'the missing counter is named'
+      );
+    });
+
+    it('marks an amount reading a circumstance the list lacks, under the amount (issue 3090)', async () => {
+      const library = LAB_CIRCUMSTANCE_STATES.circumstancesOn(structuredClone(LIBRARY));
+      library.everySession = [effect('cool', { amount: '@circumstance.ghost' })];
+      await open({ library });
+      const mark = $(
+        `${EFFECT('cool')} .manager-iterative-amount [data-issue-code="iterativeUnknownCircumstance"]`
+      );
+      assert.ok(mark.textContent.includes('Choose another.'));
+      assert.equal(
+        $(`${EFFECT('cool')} [data-iterative-amount]`).getAttribute('aria-invalid'),
+        'true'
       );
     });
 

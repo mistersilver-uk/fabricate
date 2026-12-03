@@ -14,6 +14,7 @@
   | `targetLabel` / `targetProps` | string / `{ 'data-x': '' }` | `''` / `{}` | the picker's name and the hooks on its trigger |
   | `targetInvalid` / `targetDescribedBy` | boolean / id | `false` / `''` | the picker's mark and the id of the line that explains it |
   | `amount` / `profile` / `counters` | string / expression profile / `{ id, label }[]` | `''` / `'effect'` / `[]` | the amount as typed, the profile that judges it, and the counters it may read |
+  | `circumstances` | `{ id, label }[]` | `[]` | offered to the amount as `@circumstance` tokens |
   | `amountFaults` / `amountLabel` | marks / string | `[]` / `''` | the amount's marks and its name |
   | `amountHidden` | boolean | `false` | draws neither the joining word nor the amount, as a status Remove has none |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -43,6 +44,7 @@
     amount = '',
     profile = 'effect',
     counters = [],
+    circumstances = [],
     amountFaults = [],
     amountLabel = '',
     amountHidden = false,
@@ -102,6 +104,7 @@
     value={amount}
     {profile}
     {counters}
+    {circumstances}
     {text}
     faults={amountFaults}
     kind="effect"

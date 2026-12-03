@@ -23,7 +23,10 @@ import {
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { interpolate } from '../checks/checksCopy.js';
 
-const WARNING_CODES = new Set(['iterativeCheckFactWithoutCheck']);
+const WARNING_CODES = new Set([
+  'iterativeCheckFactWithoutCheck',
+  'iterativeCircumstanceRuleWhileOff',
+]);
 
 /** Whether `fault` is a warning rather than a blocking mark. */
 export const isWarningFault = (fault) =>
@@ -37,13 +40,28 @@ export const isAmountFault = (fault) =>
 
 const idsRead = ({ roots }) => [...roots.counter, ...roots.min, ...roots.max, ...roots.target];
 
-function analysisFaults(analysis, { counterIds }) {
+/** An amount's `@circumstance` marks; a context with no `circumstanceIds` judges none. */
+function circumstanceReadFaults({ roots }, { circumstanceIds, circumstancesOn }) {
+  const read = arrayOrEmpty(roots?.circumstance);
+  if (!circumstanceIds || read.length === 0) return [];
+  return [
+    ...(read.some((id) => !circumstanceIds.has(id))
+      ? [{ code: 'iterativeUnknownCircumstance', reason: 'expression' }]
+      : []),
+    ...(circumstancesOn
+      ? []
+      : [{ code: 'iterativeCircumstanceRuleWhileOff', reason: 'expression' }]),
+  ];
+}
+
+function analysisFaults(analysis, context) {
   return [
     ...(analysis.ok ? [] : [{ code: 'iterativeInvalidExpression', reason: analysis.reason }]),
     ...(analysis.explodeUnbounded ? [{ code: 'iterativeExplodeUnbounded' }] : []),
-    ...(idsRead(analysis).some((id) => !counterIds.has(id))
+    ...(idsRead(analysis).some((id) => !context.counterIds.has(id))
       ? [{ code: 'iterativeUnknownCounter', reason: 'expression' }]
       : []),
+    ...circumstanceReadFaults(analysis, context),
   ];
 }
 
@@ -122,13 +140,25 @@ export function everySessionFaults(entry, context) {
   ];
 }
 
+/** A circumstance rule's mark: a circumstance the list lacks, else a warning while they are off. */
+function circumstanceRuleFault(rule, { circumstanceIds, circumstancesOn }) {
+  if (!circumstanceIds) return null;
+  if (rule.circumstanceIds.some((id) => !circumstanceIds.has(id))) {
+    return { code: 'iterativeUnknownCircumstance' };
+  }
+  return circumstancesOn ? null : { code: 'iterativeCircumstanceRuleWhileOff' };
+}
+
 /**
- * The mark on one rule: unreadable, naming a counter, or naming an action or status the lists lack.
- * A context with no `statusIds` does not judge a status rule's ids.
+ * The mark on one rule: unreadable, naming a counter, or naming an action, status or circumstance
+ * the lists lack, or reading circumstances while they are off. A context with no `statusIds` or
+ * `circumstanceIds` does not judge that source's rules.
  */
-export function ruleFault(rule, { counterIds, actionIds, statusIds }) {
+export function ruleFault(rule, context) {
+  const { counterIds, actionIds, statusIds } = context;
   const fault = counterRuleFault(rule);
   if (fault) return { code: 'iterativeInvalidRule', reason: fault };
+  if (rule.source === 'circumstance') return circumstanceRuleFault(rule, context);
   if (rule.source === 'counter' && !counterIds.has(rule.counterId)) {
     return { code: 'iterativeUnknownCounter' };
   }
@@ -274,6 +304,21 @@ const CODE_SENTENCES = Object.freeze({
     text(
       'FABRICATE.Admin.Manager.Iterative.FaultUnknownStatus',
       'This status isn’t set up in Sessions. Choose another.'
+    ),
+  iterativeUnknownCircumstance: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultUnknownCircumstance',
+      'This names a circumstance that isn’t set up in Sessions. Choose another.'
+    ),
+  iterativeCircumstanceRuleWhileOff: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultCircumstanceRuleWhileOff',
+      'Circumstances are off, so this reads no circumstance until they are turned on.'
+    ),
+  iterativeStepNoCircumstance: (text) =>
+    text(
+      'FABRICATE.Admin.Manager.Iterative.FaultStepNoCircumstance',
+      'No circumstance is allowed, so players can’t work this step. Tick at least one.'
     ),
   iterativeInvalidRule: (text) =>
     text('FABRICATE.Admin.Manager.Iterative.FaultInvalidRule', 'This rule is incomplete.'),

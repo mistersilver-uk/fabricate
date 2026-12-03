@@ -1,10 +1,16 @@
 /**
  * What a recipe step card reads about one step's iterative configuration: the config itself from
- * `normalizeStepIterative`'s defaults, its allowed actions, and the Counter Instances it can hide or
- * lock. Pure, so the card and its tests share one reading.
+ * `normalizeStepIterative`'s defaults, its allowed actions and circumstances, and the Counter
+ * Instances it can hide or lock. Pure, so the card and its tests share one reading.
  */
-import { normalizeStepIterative } from '../../../../../../models/iterativeStepConfig.js';
-import { arrayOrEmpty, isPlainObject } from '../../../../../../utils/scalars.js';
+import {
+  normalizeStepIterative,
+  STEP_ACTION_MODES,
+  stepIdListFault,
+} from '../../../../../../models/iterativeStepConfig.js';
+import { circumstancesOn } from '../../../../../../systems/iterative/circumstanceAdvance.js';
+import { isIterativeId } from '../../../../../../systems/iterative/counterRule.js';
+import { arrayOrEmpty, isPlainObject, trimString } from '../../../../../../utils/scalars.js';
 import { counterUses } from '../../iterative/iterativeLibraryModel.js';
 
 /** The step's config, or the normalizer's defaults when none is authored. */
@@ -74,4 +80,72 @@ export function withRestTime(config, time) {
 export function withRestText(config, key, value) {
   const rest = restOf(config);
   return rest ? { ...config, rest: { ...rest, [key]: value } } : config;
+}
+
+/**
+ * The step's circumstance allow-list, `{ mode, circumstanceIds }`; an absent or unreadable one reads
+ * `{ mode: 'all', circumstanceIds: [] }`, so the first edit writes a readable list over it.
+ */
+export function stepCircumstancesOf(config) {
+  const list = config?.circumstances;
+  const readable =
+    isPlainObject(list) &&
+    STEP_ACTION_MODES.includes(list.mode) &&
+    !stepIdListFault(list.circumstanceIds);
+  return readable
+    ? { mode: list.mode, circumstanceIds: arrayOrEmpty(list.circumstanceIds) }
+    : { mode: 'all', circumstanceIds: [] };
+}
+
+/**
+ * What a step card's "Circumstances in this step" draws over `library`: `shown` while circumstances
+ * are on and listed, or while the step authors a list (so a list naming a missing circumstance can
+ * still be fixed); one row per listed circumstance, then one per id the list names that the library
+ * lacks; and `none` when a later step allows none while on. `first` is step 1, whose start
+ * circumstance is always allowed.
+ */
+export function stepCircumstanceRows(library, config, first) {
+  const block = library?.circumstances;
+  const on = circumstancesOn(library);
+  const listed = arrayOrEmpty(block?.list).filter((entry) => isIterativeId(entry?.id));
+  const known = new Set(listed.map((entry) => entry.id));
+  const { mode, circumstanceIds } = stepCircumstancesOf(config);
+  const startId = first ? block?.startId : undefined;
+  const rows = [
+    ...listed.map((entry) => ({
+      id: entry.id,
+      label: trimString(entry.label) || entry.id,
+      tint: typeof entry.tint === 'string' ? entry.tint : '',
+      start: entry.id === startId,
+      known: true,
+      checked: mode === 'all' || entry.id === startId || circumstanceIds.includes(entry.id),
+    })),
+    ...circumstanceIds
+      .filter((id) => !known.has(id))
+      .map((id) => ({ id, label: id, tint: '', start: false, known: false, checked: true })),
+  ];
+  return {
+    shown: (on && listed.length > 0) || config?.circumstances != null,
+    on,
+    rows,
+    none: on && !first && mode === 'only' && rows.every((row) => !row.known || !row.checked),
+    unknown: rows.some((row) => !row.known),
+  };
+}
+
+/**
+ * The allow-list after `row` is pressed: the first untick of an `all` list writes every other
+ * listed circumstance, a missing one is dropped from the list as authored, and any other row is
+ * toggled.
+ */
+export function toggledCircumstances(config, rows, row) {
+  const { mode, circumstanceIds } = stepCircumstancesOf(config);
+  if (!row.known) {
+    return { mode, circumstanceIds: circumstanceIds.filter((id) => id !== row.id) };
+  }
+  if (mode === 'all') {
+    const others = rows.filter((entry) => entry.known && entry.id !== row.id);
+    return { mode: 'only', circumstanceIds: others.map((entry) => entry.id) };
+  }
+  return { mode: 'only', circumstanceIds: toggledId(circumstanceIds, row.id) };
 }

@@ -8,7 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | the effects, the counters, actions and statuses they read, and the writes |
+  | `route` | the `iterativeRouteModel` instance | — | the effects, the counters, actions, statuses and circumstances they read, and the writes |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
@@ -30,6 +30,7 @@
   import EverySessionBody from './EverySessionBody.svelte';
   import { everySessionName } from './everySessionName.js';
   import { focusAfterLibraryDelete } from './libraryRowFocus.js';
+  import { ruleCircumstances } from './ruleCircumstances.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 
@@ -38,6 +39,9 @@
   const counters = $derived(labelled(route.counters));
   const actions = $derived(labelled(route.actions));
   const statuses = $derived(labelled(route.statuses));
+  const circumstanceReads = $derived(ruleCircumstances(route.circumstances));
+  const circumstances = $derived(circumstanceReads.list);
+  const circumstancesOn = $derived(circumstanceReads.on);
   const nameOf = (entry) => everySessionName(entry, counters, text);
 
   let card = $state(null);
@@ -105,6 +109,8 @@
           {counters}
           {actions}
           {statuses}
+          {circumstances}
+          {circumstancesOn}
           {text}
           onUpdate={(patch) => route.updateEverySession(entry.id, patch)}
         />

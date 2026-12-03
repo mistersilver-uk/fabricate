@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `usesSession` and `availability` |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the rule sources, from the library |
+  | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance the library lists, and whether they are on, as `CounterRuleList` reads them |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `availability` ones |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this card writes |
@@ -30,6 +31,8 @@
     counters = [],
     actions = [],
     statuses = [],
+    circumstances = null,
+    circumstancesOn = false,
     faults = [],
     text = (_key, fallback) => fallback,
     edit = () => {},
@@ -94,6 +97,8 @@
       counterSources={counters}
       {actions}
       {statuses}
+      {circumstances}
+      {circumstancesOn}
       {text}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
       emptyText={text(

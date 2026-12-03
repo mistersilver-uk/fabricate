@@ -487,6 +487,10 @@ Each step card opens with "Rests after the goal is met": the shipped duration st
 A rest set to zero is not kept, so its name and what happens are dropped with it.
 A rest with no name warns that players see only "Resting", and the warning describes Called.
 Each step states its allowed actions as all, or as only those chosen through a staged picker, and choosing none is shown as an error and blocks enabling the recipe.
+After its actions, while circumstances are on and listed, each step card lists "Circumstances in this step", or "Circumstances" on a single step, as one box per circumstance named in its colour.
+Step 1's starting circumstance stays ticked and cannot be unticked, and the first untick narrows the step to every other circumstance.
+A later step that allows none is a blocking issue whose View lands on its list.
+A step that authors a list keeps it shown while circumstances are off, so a circumstance that no longer exists can be unticked.
 A multi-step recipe's step hides or locks each Counter Instance for that step, and a Counter Instance the player never sees offers no per-step hide.
 A single-step recipe shows its hide and lock lists once one is non-empty, and keeps them shown until the Overview tab is left, so clearing the last one keeps its focus.
 Each step's Ends when holds success rules, which must all hold, and failure rules, any one of which is enough.

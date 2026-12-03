@@ -10,6 +10,7 @@
   | --- | --- | --- | --- |
   | `entry` | the stored every-session effect | — | `{ id, target, op, amount, when?, description? }` |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters it may change and read, and what its rules may name |
+  | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on; the amount offers them as tokens only while on |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes `op`, `target`, `amount`, `when` or `description` |
 
@@ -34,6 +35,8 @@
     counters = [],
     actions = [],
     statuses = [],
+    circumstances = null,
+    circumstancesOn = false,
     text = (_key, fallback) => fallback,
     onUpdate = () => {},
   } = $props();
@@ -52,6 +55,8 @@
       counterIds,
       actionIds: new Set(actions.map((action) => action.id)),
       statusIds: new Set(statuses.map((status) => status.id)),
+      circumstanceIds: circumstances ? new Set(circumstances.map((entry) => entry.id)) : undefined,
+      circumstancesOn,
     })
   );
   const lineFaults = $derived(
@@ -89,6 +94,7 @@
       amount={typed ?? String(entry.amount ?? '')}
       profile="everySession"
       {counters}
+      circumstances={circumstancesOn ? (circumstances ?? []) : []}
       {text}
       amountFaults={faults.filter(isAmountFault)}
       amountLabel={text('FABRICATE.Admin.Manager.Iterative.EffectAmountLabel', 'Effect value')}
@@ -118,6 +124,8 @@
       counterSources={counters}
       {actions}
       {statuses}
+      {circumstances}
+      {circumstancesOn}
       {text}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.OnlyWhen', 'Only when')}
       data-iterative-every-session-rules
