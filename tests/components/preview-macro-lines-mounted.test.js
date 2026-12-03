@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -107,20 +108,11 @@ describe('PreviewMacroLines', () => {
   });
 
   describe('a renamed macro', () => {
-    const realHooks = globalThis.Hooks;
-    let listeners;
+    let hooks;
     beforeEach(() => {
-      listeners = new Map();
-      let next = 1;
-      Reflect.set(globalThis, 'Hooks', {
-        on: (event, fn) => (listeners.set(next, { event, fn }), next++),
-        off: (_event, id) => listeners.delete(id),
-        callAll: (event, ...args) => {
-          for (const row of listeners.values()) if (row.event === event) row.fn(...args);
-        },
-      });
+      hooks = installMacroHooks();
     });
-    afterEach(() => Reflect.set(globalThis, 'Hooks', realHooks));
+    afterEach(() => hooks.restore());
 
     it('shows the current name after the Macro is renamed', async () => {
       const doc = { uuid: 'Macro.a', name: 'Before' };
@@ -156,9 +148,9 @@ describe('PreviewMacroLines', () => {
       Reflect.set(globalThis, 'fromUuid', async () => doc);
       const target = await harness.mount({ lines: [line('Macro.a')] });
       await settle();
-      assert.ok(listeners.size > 0);
+      assert.ok(hooks.live() > 0);
       harness.remount();
-      assert.equal(listeners.size, 0);
+      assert.equal(hooks.live(), 0);
       globalThis.Hooks.callAll('updateMacro', doc, { name: 'After' });
       await settle();
       assert.equal(target.querySelectorAll('[data-iterative-preview-macro-line]').length, 0);

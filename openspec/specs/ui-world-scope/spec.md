@@ -49,6 +49,7 @@ Shipped controls:
 - A config-level block above the unit list with a spend-strategy `<select>` offering the three peer strategies (`actorProperty` / `actorInventory` / `macro`; both dnd5e and pf2e), each with `<small>` hint text reflecting the selected strategy.
   When `actorInventory`, a provider `<select>` populated from the provider registry (or an empty-provider callout steering the GM to the macro strategy when the active Foundry system has none).
   When `macro`, four macro drag-and-drop zones (`canAfford`/`increment`/`decrement`/`balance`) that accept only `type === 'Macro'` drops, resolve the linked macro name/icon, support unlink (button + right-click), and show a missing state for unresolved UUIDs.
+  Each zone shows the linked macro's current name and icon, so renaming the Macro or changing its icon updates it while the link stays by uuid, and a deleted Macro reads missing.
   The `increment` hint names every occasion the macro is actually invoked on — the player-cancel refund (the `refundOnPlayerCancel` policy), a companion's currency credit, and giving back a pooled cost a take could not complete — and says what its absence costs, because a hint that describes a macro as reserved or single-purpose sends a GM past the field that a pooled currency take is refused for want of.
   The `balance` zone is the fourth key (issue 1342) and the only one that ASKS rather than acts: it is what lets a `macro` world answer a pooled holdings read at all, it is OPTIONAL on the `increment` precedent, and its hint states the return contract — a number of the ladder's smallest coin, anything else reading as unknown.
   There is no nested inventory-mode `<select>` — macro is its own peer strategy.
@@ -543,6 +544,7 @@ They are stated here rather than left to `## Scoped entity editor patterns` beca
     It answers "which other systems have rules for this essence", which the system rules rail could not answer at all, and a second copy of it on that screen is what extracting it prevents.
 16. **The System Essence Rules inspector's on-craft section names the system and states the LAYER each resolved rule came from.**
     It is headed `On craft in <system>` and draws one card per world-default section, titled after the value that section resolves to and noting what that value does, ending in `· overridden here` or `· world default`.
+    The macro card's title is the linked macro's current name, so renaming the Macro updates it, and a deleted Macro's card is titled by the last segment of its uuid.
     A system with no membership record resolves nothing, so its cards omit the layer clause rather than attributing a value to a layer.
     It is NOT the behaviour preview: that panel answers what an essence does to a crafted result and is worded the same at every scope, and collapsing the two left the one screen whose subject is inherit-versus-override with no provenance on it.
 17. **The world essence entry editor's behaviour rows say who INHERITS.**

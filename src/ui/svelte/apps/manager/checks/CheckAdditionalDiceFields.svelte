@@ -12,7 +12,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../../model/macroReference.js';
   import Field from '../../../components/Field.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
@@ -135,7 +135,7 @@
 
   let macroStates = $state({ readMacroUuid: null, spendMacroUuid: null });
   const trackMacro = (key) =>
-    resolveMacroName(rule[key], (resolved) => {
+    watchMacroName(rule[key], (resolved) => {
       macroStates[key] = resolved;
     });
   $effect(() => trackMacro('readMacroUuid'));

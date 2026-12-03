@@ -17,12 +17,14 @@
   GM-scoped.
 -->
 <script>
+  import { untrack } from 'svelte';
   import Field from '../../../components/Field.svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import { formatList, localize } from '../../../util/foundryBridge.js';
   import { dragDrop } from '../../../actions/dragDrop.js';
   import { resolveDropData } from '../../../util/dropUtils.js';
+  import { watchMacroDoc } from '../../../../model/macroReference.js';
   import IconPicker from '../../../components/IconPicker.svelte';
   import Button from '../../../components/Button.svelte';
   import IconButton from '../../../components/IconButton.svelte';
@@ -145,50 +147,38 @@
     },
   ];
 
-  // Resolve each configured macro UUID to a { name, img, missing } display, mirroring the
-  // RecipeContextRail/EnvironmentSummaryInspector linked-document pattern.
+  // Each configured macro UUID follows its Macro as a { name, img, missing } display (issue 3147).
+  // The effect keys on the four trimmed uuids, and seeds only a field whose uuid is unchanged.
   let currencyMacroDocs = $state({});
+  const macroKey = $derived(
+    CURRENCY_MACRO_FIELDS.map((field) => String(currencyMacros?.[field.key] || '').trim()).join(
+      '\n'
+    )
+  );
 
-  function setCurrencyMacroDoc(key, doc) {
-    currencyMacroDocs = { ...currencyMacroDocs, [key]: doc };
-  }
-
-  // Kick off async resolution for one macro field; returns the synchronous placeholder. The
-  // async branches each live in their own callback so this helper stays shallow.
-  function resolveMacroFieldDoc(key, uuid, isCancelled) {
-    const placeholder = { uuid, name: '', img: '', missing: false };
-    if (typeof globalThis.fromUuid !== 'function') {
-      return { ...placeholder, missing: true };
-    }
-    Promise.resolve(globalThis.fromUuid(uuid))
-      .then((doc) => {
-        if (isCancelled()) return;
-        setCurrencyMacroDoc(
-          key,
-          doc
-            ? { uuid, name: String(doc.name || ''), img: String(doc.img || ''), missing: false }
-            : { ...placeholder, missing: true }
-        );
-      })
-      .catch(() => {
-        if (!isCancelled()) setCurrencyMacroDoc(key, { ...placeholder, missing: true });
-      });
-    return placeholder;
+  function followCurrencyMacro(key, uuid) {
+    return watchMacroDoc(uuid, (answer) => {
+      // No `fromUuid` reads "unresolved" here, though the helper answers `missing: false`.
+      const missing = answer.missing || typeof globalThis.fromUuid !== 'function';
+      const name = missing || answer.name === uuid ? '' : answer.name;
+      const doc = { uuid, name, img: missing ? '' : answer.img, missing };
+      currencyMacroDocs = { ...untrack(() => currencyMacroDocs), [key]: doc };
+    });
   }
 
   $effect(() => {
-    const macros = currencyMacros || {};
+    const uuids = macroKey.split('\n');
+    const prior = untrack(() => currencyMacroDocs);
     const next = {};
-    let cancelled = false;
-    const isCancelled = () => cancelled;
-    for (const field of CURRENCY_MACRO_FIELDS) {
-      const uuid = String(macros[field.key] || '').trim();
-      if (uuid) next[field.key] = resolveMacroFieldDoc(field.key, uuid, isCancelled);
-    }
+    CURRENCY_MACRO_FIELDS.forEach((field, index) => {
+      const uuid = uuids[index];
+      if (!uuid) return;
+      const empty = { uuid, name: '', img: '', missing: false };
+      next[field.key] = prior[field.key]?.uuid === uuid ? prior[field.key] : empty;
+    });
     currencyMacroDocs = next;
-    return () => {
-      cancelled = true;
-    };
+    const stops = Object.keys(next).map((key) => followCurrencyMacro(key, next[key].uuid));
+    return () => stops.forEach((stop) => stop());
   });
 
   function currencyMacroDisplay(key) {

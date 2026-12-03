@@ -12,6 +12,7 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { recipeResultKinds } from '../../src/ui/svelte/components/resultRows.js';
 import { dispatchDrop } from '../helpers/dropPayloads.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
@@ -126,29 +127,6 @@ function deferredLookup() {
       take(uuid, false).reject(new Error('offline'));
       await settle();
     },
-  };
-}
-
-/** A `Hooks` fake that counts live listeners, so an unmount can be seen to remove its own. */
-function installHooks() {
-  const listeners = new Map();
-  let next = 1;
-  const previous = globalThis.Hooks;
-  Object.assign(globalThis, {
-    Hooks: {
-      on: (event, fn) => {
-        listeners.set(next, { event, fn });
-        return next++;
-      },
-      off: (_event, id) => listeners.delete(id),
-      callAll: (event, ...args) => {
-        for (const row of listeners.values()) if (row.event === event) row.fn(...args);
-      },
-    },
-  });
-  return {
-    live: () => listeners.size,
-    restore: () => Object.assign(globalThis, { Hooks: previous }),
   };
 }
 
@@ -445,7 +423,7 @@ describe('iterative Result macros', () => {
   });
 
   it('shows a linked macro’s renamed name while it stays linked by uuid', async () => {
-    const hooks = installHooks();
+    const hooks = installMacroHooks();
     try {
       const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
       const { writes } = await mountSection([set([linked])]);
@@ -470,7 +448,7 @@ describe('iterative Result macros', () => {
   });
 
   it('ignores a macro update that does not change the name', async () => {
-    const hooks = installHooks();
+    const hooks = installMacroHooks();
     try {
       const asked = [];
       Object.assign(globalThis, {
@@ -492,7 +470,7 @@ describe('iterative Result macros', () => {
   });
 
   it('drops a stale in-flight re-read when a newer rename resolves first', async () => {
-    const hooks = installHooks();
+    const hooks = installMacroHooks();
     try {
       const lookups = deferredLookup();
       const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
@@ -510,7 +488,7 @@ describe('iterative Result macros', () => {
   });
 
   it('removes its macro subscriptions on unmount, so a later rename writes nothing', async () => {
-    const hooks = installHooks();
+    const hooks = installMacroHooks();
     try {
       const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
       const { writes } = await mountSection([set([linked])]);

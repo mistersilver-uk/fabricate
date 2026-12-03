@@ -319,6 +319,7 @@ A check is usable iff its mode carries an authored `rollFormula` or its evaluati
 - Enable checks (the on/off toggle for the optional simple-mode check)
 - Roll formula, DC, and tier controls per mode (`simple` / `routed` / `progressive`)
 - The simple-mode dynamic-DC macro (`craftingCheck.simple.macroUuid`) — the one surviving check-adjacent macro (it only computes the DC)
+  Its drop zone shows the linked macro's current name, so renaming the Macro updates it while the link stays by uuid, and a deleted Macro reads missing.
 - Failure consumption policy — two live-persisting toggles on the **On failure** section of the non-alchemy `checks-crafting` route, editing `craftingCheck.consumption.consumeIngredientsOnFail` (default `true`; whether a recipe's ingredients are consumed on a failed crafting check) and `craftingCheck.consumption.breakToolsOnFail` (default `false`; whether required tools break on a failed check — the 1.7.0 rename of `consumeCatalystsOnFail`).
   The engine applies this policy on every failed crafting check; it is NOT shown in alchemy mode, where consumption is governed by the distinct `alchemy.consumeOnFail` flag.
   A versioned stage spends its materials when it STARTS, so `consumeIngredientsOnFail: false` is honoured there by returning what the stage spent — its ingredients and its settled currency — when the check fails.
@@ -471,6 +472,7 @@ While on, it shows:
 
 "Paid for by" and "Most additional dice per roll" are visible captions naming their control, not only accessible names.
 Switching the source or turning the toggle off rewrites no field, so the path, both macro UUIDs, the resource name and the maximum survive both ways.
+Each macro well shows its linked macro's current name, so renaming the Macro updates it while the link stays by uuid, and a deleted Macro reads missing.
 The inset and the expected-successes reading ignore bought dice.
 
 The Difficulty card of a counting check edits `pool.required` as `Successes needed` (0–20) with its static or dynamic source, and states the `countRequiredExceedsMaxPool` and `countRequiredExceedsBasePool` sentences as callouts, never a predicate of its own; a progressive counting check has no Difficulty card.
@@ -815,6 +817,7 @@ Capabilities:
   That equality is also structural rather than incidental: the grid stretches its cards, and the card carries NO margin, because Foundry core gives every `<li>` a bottom margin and exempts the last child, and a stretched grid sizes an item's margin box to its row — so the last card in the list would otherwise silently take its siblings' margin as extra height.
   Equal height within a row does not cover a name that wraps, because every card in that row grows with it, which is why the name and description are bounded above.
 - An essence's linked active-effect source and linked property macro are presented exactly as the Tool Studio presents a linked Item: ONE card, carrying the linked document's image, its name, an instructional sub-line, and its actions as a grouped icon pair.
+  The property macro card shows the linked macro's current name, so renaming the Macro updates it while the link stays by uuid, and a deleted Macro reads missing.
   The card is itself the drop target, so no second drop prompt renders beneath it — a card and a zone side by side state the same affordance twice.
   A sub-line states what the GM can do with the card; it never restates the card's own title or the raw uuid, which is what a copy-uuid action is for.
   The essence source's UNLINKED state keeps the drop-or-pick control, because an essence source is an in-system managed component and the pick half is the only route to that list.

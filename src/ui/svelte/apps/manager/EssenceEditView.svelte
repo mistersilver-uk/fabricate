@@ -36,7 +36,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../model/macroReference.js';
   import { essenceEditorValidation } from '../../../model/essenceValidation.js';
   import {
@@ -334,12 +334,10 @@
     });
   }
 
-  // The macro's display NAME, resolved cancellably. The `cancelled` latch inside
-  // `resolveMacroName` stops a slow lookup of the OLD uuid landing after a fast lookup of the new
-  // one and naming a macro that is no longer linked.
+  // The macro's current NAME, followed through renames and deletes; a uuid change cancels the read.
   $effect(() => {
     const uuid = propertyMacroUuid;
-    return resolveMacroName(uuid, ({ name: resolved, missing }) => {
+    return watchMacroName(uuid, ({ name: resolved, missing }) => {
       macroName = resolved;
       macroMissing = missing;
     });

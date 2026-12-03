@@ -1,4 +1,4 @@
-import { describe, it, before, after, afterEach } from 'node:test';
+import { describe, it, before, after, afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -19,6 +19,7 @@ import {
   APP_LOCALIZER_RAW_MODULES,
   FOUNDRY_BRIDGE_RAW_MODULES,
 } from '../helpers/foundryBridgeModules.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -44,7 +45,8 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listboxNavigation.js',
     'src/ui/svelte/util/pickerOptionModel.js',
     ...APP_LOCALIZER_RAW_MODULES,
-    'src/ui/svelte/util/overlayHost.js'
+    'src/ui/svelte/util/overlayHost.js',
+    'src/ui/model/macroReference.js'
   ],
   compiledModules: [
     // THE APP'S ONE SELECT AND ITS WHOLE COMPILED CLOSURE (issue 1510), spread rather than copied.
@@ -716,5 +718,179 @@ describe('WorldCurrencyTab validation copy (issue 1493)', () => {
         `no \`<label>\` survives around ${trigger}`
       );
     }
+  });
+});
+
+describe('World > Currency linked macro zones follow a rename (mounted)', () => {
+  const FIELDS = ['canAfford', 'increment', 'decrement', 'balance'];
+  const NO_LINKS = { canAfford: '', increment: '', decrement: '', balance: '' };
+  let hooks;
+  let docs;
+  let asked;
+  let previousFromUuid;
+
+  const doc = (uuid, name, img = `${name}.png`) => ({ uuid, name, img });
+  const links = (extra) => ({ ...NO_LINKS, ...extra });
+  const zone = (root, key) => root.querySelector(`[data-world-currency-macro="${key}"]`);
+  const nameOf = (root, key) => zone(root, key).querySelector('.manager-environment-scene-name');
+  const imgOf = (root, key) => zone(root, key).querySelector('img')?.getAttribute('src') ?? '';
+  const isMissing = (root, key) =>
+    Boolean(zone(root, key).querySelector('[data-world-currency-macro-missing]'));
+
+  async function settle() {
+    for (let index = 0; index < 6; index += 1) await Promise.resolve();
+    await flushRender();
+  }
+
+  async function mountLinked(currencyMacros, extra = {}) {
+    const calls = { set: [], clear: [] };
+    const root = await harness.mount({
+      currencyUnits: UNITS,
+      currencySpendStrategy: 'macro',
+      currencyMacros,
+      onSetCurrencyMacro: async (...args) => {
+        calls.set.push(args);
+      },
+      onClearCurrencyMacro: async (key) => {
+        calls.clear.push(key);
+      },
+      ...extra
+    });
+    await settle();
+    return { root, calls };
+  }
+
+  async function rename(uuid, changes) {
+    docs.set(uuid, { ...docs.get(uuid), ...changes });
+    globalThis.Hooks.callAll('updateMacro', docs.get(uuid), changes);
+    await settle();
+  }
+
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    docs = new Map([
+      ['Macro.a', doc('Macro.a', 'Alpha')],
+      ['Macro.b', doc('Macro.b', 'Beta')],
+      ['Macro.c', doc('Macro.c', 'Gamma')]
+    ]);
+    asked = [];
+    previousFromUuid = globalThis.fromUuid;
+    Object.assign(globalThis, { fromUuid: async (uuid) => {
+      asked.push(uuid);
+      return docs.get(uuid) ?? null;
+    } });
+  });
+
+  afterEach(() => {
+    hooks.restore();
+    if (previousFromUuid) Object.assign(globalThis, { fromUuid: previousFromUuid });
+    else delete globalThis.fromUuid;
+  });
+
+  it('shows the renamed macro, and an img-only update changes the thumbnail', async () => {
+    const { root, calls } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha');
+    await rename('Macro.a', { name: 'Alpha 2' });
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2');
+    assert.equal(imgOf(root, 'canAfford'), 'Alpha.png');
+    await rename('Macro.a', { img: 'new.png' });
+    assert.equal(imgOf(root, 'canAfford'), 'new.png');
+    assert.deepEqual(calls, { set: [], clear: [] }, 'a rename writes and unlinks nothing');
+  });
+
+  it('reads a deleted macro as missing, and a late rename does not revive it', async () => {
+    const { root, calls } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    const gone = docs.get('Macro.a');
+    docs.delete('Macro.a');
+    globalThis.Hooks.callAll('deleteMacro', gone);
+    await settle();
+    assert.ok(isMissing(root, 'canAfford'), 'a deleted macro reads missing');
+    globalThis.Hooks.callAll('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+    await settle();
+    assert.ok(isMissing(root, 'canAfford'), 'still missing after a late rename');
+    assert.ok(!zone(root, 'canAfford').textContent.includes('Alpha'));
+    assert.ok(!zone(root, 'canAfford').textContent.includes('Late'));
+    assert.deepEqual(calls.clear, [], 'a delete never auto-unlinks');
+  });
+
+  it('removes its subscriptions on unmount, so a later rename changes nothing', async () => {
+    const { root } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    globalThis.Hooks.callAll('updateMacro', docs.get('Macro.a'), { name: 'Gone' });
+    await settle();
+    assert.ok(!root.textContent.includes('Gone'));
+  });
+
+  it('re-reads nothing for an unrelated prop edit or an equal-valued links object', async () => {
+    const { root } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    assert.deepEqual(asked, ['Macro.a']);
+    await harness.setProps({ currencyValidationErrors: ['x'] });
+    await settle();
+    await harness.setProps({ currencyMacros: links({ canAfford: 'Macro.a' }) });
+    await settle();
+    assert.deepEqual(asked, ['Macro.a'], 'no second read');
+    assert.equal(hooks.live(), 2);
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha');
+  });
+
+  it('keeps "Macro unresolved" with no fromUuid, holding two subscriptions per linked field', async () => {
+    delete globalThis.fromUuid;
+    const { root } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    assert.ok(isMissing(root, 'canAfford'));
+    assert.match(zone(root, 'canAfford').textContent, /Macro unresolved/);
+    assert.equal(hooks.live(), 2);
+  });
+
+  it('never shows the old macro name or icon under a relinked uuid', async () => {
+    const { root } = await mountLinked(links({ canAfford: 'Macro.a', increment: 'Macro.b' }));
+    let release;
+    Object.assign(globalThis, { fromUuid: (uuid) =>
+      new Promise((done) => {
+        if (uuid === 'Macro.c') release = () => done(docs.get(uuid));
+        else done(docs.get(uuid) ?? null);
+      }) });
+    await harness.setProps({ currencyMacros: links({ canAfford: 'Macro.c', increment: 'Macro.b' }) });
+    await settle();
+    const pending = zone(root, 'canAfford');
+    assert.ok(!pending.textContent.includes('Alpha'), 'the old name is gone while the new read waits');
+    assert.ok(!pending.querySelector('img'), 'and so is the old icon');
+    assert.equal(nameOf(root, 'increment').textContent.trim(), 'Beta', 'the other field keeps its name');
+    release();
+    await settle();
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Gamma');
+    assert.equal(imgOf(root, 'canAfford'), 'Gamma.png');
+    for (const key of ['canAfford', 'increment']) {
+      assert.notEqual(nameOf(root, key).textContent.trim(), docs.get('Macro.c').uuid);
+      assert.ok(!nameOf(root, key).textContent.includes('Macro.'), 'no zone prints a uuid');
+    }
+  });
+
+  it('keeps the new name through an unrelated edit and linking a second field', async () => {
+    const { root } = await mountLinked(links({ canAfford: 'Macro.a' }));
+    await rename('Macro.a', { name: 'Alpha 2' });
+    await harness.setProps({ currencyValidationErrors: ['x'] });
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2');
+    await settle();
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2');
+    const held = [];
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
+      held.push(() => done(docs.get(uuid)));
+    }) });
+    await harness.setProps({ currencyMacros: links({ canAfford: 'Macro.a', increment: 'Macro.b' }) });
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2', 'kept while reads wait');
+    for (const release of held) release();
+    await settle();
+    assert.equal(nameOf(root, 'canAfford').textContent.trim(), 'Alpha 2', 'settled');
+    assert.equal(nameOf(root, 'increment').textContent.trim(), 'Beta');
+  });
+
+  it('holds two subscriptions per linked field, shared uuids included, and drops all on unmount', async () => {
+    await mountLinked(links({ canAfford: 'Macro.a', increment: 'Macro.b', decrement: 'Macro.c', balance: 'Macro.a' }));
+    assert.equal(hooks.live(), FIELDS.length * 2);
+    assert.equal(hooks.live('updateMacro'), 4);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
   });
 });

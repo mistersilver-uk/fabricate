@@ -28,6 +28,7 @@ import {
 } from '../helpers/componentEditViewModules.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { createLangBackedI18n } from '../helpers/langBackedI18n.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 // The trigger clause and the dice-condition comparator are the shared `<Select>` since issue 1510,
 // so their option lists are read off a panel portaled onto the mount target.
 import {
@@ -1209,6 +1210,137 @@ async function mountEditor(props = {}) {
   });
   return { target, dirtyEvents, drafts };
 }
+
+describe('3147 ComponentComplicationsSection follows a renamed macro (mounted)', () => {
+  const UUID = 'Macro.abc';
+  const LISTED = [{ uuid: UUID, name: 'Old Name' }];
+  let hooks;
+  let docs;
+  let asked;
+  let previousFromUuid;
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    await flushRender();
+  };
+  const zoneOf = (target) => target.querySelector('[data-item-drop-zone="complication-macro"]');
+  const bodyOf = (target) => target.querySelector('.fab-complication-row-body').textContent;
+  const fire = async (name, doc, changes = null) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+  async function mountLinked(complications = [complication({ macroUuid: UUID })]) {
+    const mounted = await mountSection({ complications, macroOptions: LISTED });
+    await settle();
+    await openFirstRow(mounted.target);
+    return mounted;
+  }
+
+  before(async () => {
+    await harness.setup();
+  });
+  after(() => harness.teardown());
+  beforeEach(() => {
+    harness.remount();
+    hooks = installMacroHooks();
+    docs = new Map([[UUID, { uuid: UUID, name: 'Old Name', type: 'script' }]]);
+    asked = [];
+    previousFromUuid = globalThis.fromUuid;
+    Object.assign(globalThis, { fromUuid: async (uuid) => {
+      asked.push(uuid);
+      return docs.get(uuid) ?? null;
+    } });
+  });
+  afterEach(() => {
+    hooks.restore();
+    harness.remount();
+    if (previousFromUuid) Object.assign(globalThis, { fromUuid: previousFromUuid });
+    else delete globalThis.fromUuid;
+  });
+
+  it('shows a renamed world macro in the zone and the sentence though the list is stale', async () => {
+    const { target, emitted } = await mountLinked();
+    assert.match(zoneOf(target).textContent, /Old Name/);
+    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
+    assert.match(zoneOf(target).querySelector('strong').textContent, /New Name/);
+    assert.match(bodyOf(target), /runs New Name$/);
+    assert.deepEqual(emitted, [], 'a rename writes nothing');
+  });
+
+  it('reads a deleted but still listed macro as missing by its uuid, not its list name', async () => {
+    const { target, emitted } = await mountLinked();
+    const gone = docs.get(UUID);
+    docs.delete(UUID);
+    await fire('deleteMacro', gone);
+    for (const phase of ['deleted', 'late rename']) {
+      if (phase === 'late rename') await fire('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+      const zone = zoneOf(target);
+      assert.equal(zone.dataset.itemDropState, 'missing', phase);
+      assert.deepEqual(
+        [...zone.querySelectorAll('[data-item-drop-zone-uuid]')].map((line) => line.textContent.trim()),
+        [UUID],
+        'one uuid line'
+      );
+      assert.match(bodyOf(target), /runs Macro\.abc$/, phase);
+      for (const stale of ['Old Name', 'Late']) {
+        assert.ok(!zone.textContent.includes(stale), `${stale} absent from the zone`);
+        assert.ok(!bodyOf(target).includes(stale), `${stale} absent from the sentence`);
+      }
+    }
+    assert.deepEqual(emitted, []);
+  });
+
+  it('drops its subscriptions on unmount, so a later rename emits nothing', async () => {
+    const { emitted } = await mountLinked();
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    await fire('updateMacro', docs.get(UUID), { name: 'Gone' });
+    assert.deepEqual(emitted, []);
+  });
+
+  it('neither re-subscribes nor re-reads when an unrelated field is edited', async () => {
+    await mountLinked();
+    assert.equal(hooks.live(), 2);
+    assert.deepEqual(asked, [UUID]);
+    await harness.setProps({ complications: [complication({ macroUuid: UUID, name: 'Other' })] });
+    await settle();
+    assert.equal(hooks.live(), 2, 'subscriptions unchanged');
+    assert.deepEqual(asked, [UUID], 'no new read');
+  });
+
+  it('keeps a renamed macro name through an unrelated edit and a second linked complication', async () => {
+    const { target } = await mountLinked();
+    docs.set(UUID, { uuid: UUID, name: 'New Name', type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: 'New Name' });
+    const held = [];
+    Object.assign(globalThis, { fromUuid: (uuid) => new Promise((done) => {
+      held.push(() => done(docs.get(uuid)));
+    }) });
+    const second = complication({ id: 'cx-2', macroUuid: 'Macro.def' });
+    await harness.setProps({ complications: [complication({ macroUuid: UUID, name: 'Other' })] });
+    assert.match(bodyOf(target), /runs New Name$/, 'unrelated edit, reads pending');
+    await harness.setProps({
+      complications: [complication({ macroUuid: UUID, name: 'Other' }), second],
+    });
+    assert.match(bodyOf(target), /runs New Name$/, 'second link added, reads pending');
+    for (const release of held) release();
+    await settle();
+    assert.match(bodyOf(target), /runs New Name$/, 'settled');
+  });
+
+  it('holds two subscriptions per distinct linked uuid and none for an unlinked row', async () => {
+    await mountLinked([
+      complication({ id: 'cx-1', macroUuid: UUID }),
+      complication({ id: 'cx-2', macroUuid: UUID }),
+      complication({ id: 'cx-3' }),
+    ]);
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+  });
+});
 
 describe('1286 ComponentEditView — the complications draft survives Save', () => {
   before(async () => {

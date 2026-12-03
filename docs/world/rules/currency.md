@@ -62,6 +62,7 @@ In a world whose game system has no provider, Fabricate shows a note steering yo
 
 The **Macro** strategy has four drop zones.
 You link each macro by dragging it from the Foundry macro directory onto a drop zone, and right-click a linked macro to unlink it.
+Each zone shows the linked macro's current name and icon, so renaming the macro or changing its icon in Foundry shows there without relinking.
 
 - **Can afford macro** runs before the craft to decide whether the actor can pay.
   Return a success result to allow the craft, or a failure result to block it.

@@ -30,6 +30,7 @@ A one-call craft that resolves immediately — a macro or API `craft()`, with no
 A GM can have a Macro calculate the difficulty for each crafting attempt.
 On **Checks › Crafting**, open **The roll** section, find the **Difficulty** card and choose **Dynamic** under **How the number is set**.
 Then drag the Script Macro you want to use into the **DC macro** area below it.
+The **DC macro** area shows the macro's current name, so renaming the macro in Foundry shows there without relinking.
 The macro calculates only the DC.
 It does not roll the check or choose the crafting result.
 If no Macro is linked, the Macro fails, or it cannot provide a usable number, Fabricate falls back to the recipe's chosen difficulty tier when it has one, and to the configured static DC when it does not.
@@ -596,6 +597,7 @@ With a character chosen in **Preview as**, a chip under the path reads the numbe
 Fabricate reads and writes that value directly, so a player can only spend from a character they themselves can edit, and the roll prompt tells them so when they cannot.
 An Active Effect currently changing that value also makes it unavailable to spend from, because spending would not actually lower a value the effect is holding in place.
 - **Read and spend macros** hand the whole question to two Script Macros you write and drop into the **Read macro** and **Spend macro** areas: one that reports how many units the character, or whatever the resource represents, can currently afford, and one that deducts the cost once dice are bought.
+Each area shows its macro's current name, so renaming a macro in Foundry shows there without relinking.
 A macro is not limited to reading and writing the rolling character, so this is also how you offer a resource no single player owns outright, such as a shared pool of points a whole party spends together and you track wherever you choose.
 
 Either way, give the resource a name under **Resource name** so the prompt names what is being spent, for example "Momentum 2 available · Spends 1 Momentum."
