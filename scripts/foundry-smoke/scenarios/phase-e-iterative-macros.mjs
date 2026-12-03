@@ -31,15 +31,13 @@ export const MACRO_FLAGS = Object.freeze({
 const WARNING = /^\[warning\].*not linked by the live world data, so it was skipped/;
 
 /** The linked macro: reads Heat, tries to overwrite it, and returns the three flags. */
-export const LINKED_MACRO_COMMAND = [
-  'const heat = context.iterative.counters.heat;',
-  'context.iterative.counters.heat = 999;',
-  'return {',
-  `  "flags.world.${MACRO_FLAGS.heat}": heat,`,
-  `  "flags.world.${MACRO_FLAGS.end}": context.iterative.terminal.kind,`,
-  `  "flags.world.${MACRO_FLAGS.gm}": game.user.isGM,`,
-  '};',
-].join('\n');
+export const LINKED_MACRO_COMMAND = `const heat = context.iterative.counters.heat;
+context.iterative.counters.heat = 999;
+return {
+  "flags.world.${MACRO_FLAGS.heat}": heat,
+  "flags.world.${MACRO_FLAGS.end}": context.iterative.terminal.kind,
+  "flags.world.${MACRO_FLAGS.gm}": game.user.isGM,
+};`;
 
 /** The foreign macro a forged run record links: it would set one flag if it ever ran. */
 export const FOREIGN_MACRO_COMMAND = `return { "flags.world.${MACRO_FLAGS.forged}": true };`;
@@ -197,9 +195,11 @@ async function readFeature(page, systemId) {
 
 /**
  * Takes the ending action from the player, then reads (on the GM page, until the run is archived
- * and the Bar exists) the new Bar's `world` flags and the archived run's final Heat.
+ * and its awarded Bar exists) that Bar's `world` flags and the archived run. The Bar is the one the
+ * archived run's `createdResults` names, never one matched by name: an award stacks onto a held
+ * Bar of the same component, so each craft starts with none held (see `deleteBar`).
  */
-async function endAndRead(ctx, player, { crafterId, runId, barName, knownBarIds, takeFrom }) {
+async function endAndRead(ctx, player, { crafterId, runId, takeFrom }) {
   const reply = await withinTime(
     takeFrom(player.clientPage, { crafterId, runId, actionId: MACRO.ending }),
     60_000,
@@ -207,14 +207,15 @@ async function endAndRead(ctx, player, { crafterId, runId, barName, knownBarIds,
   );
   if (reply.success !== true) throw new Error(`the ending take refused: ${reply.reason}`);
   return await ctx.page.evaluate(
-    async ({ crafterId, runId, barName, knownBarIds }) => {
+    async ({ crafterId, runId }) => {
       const crafter = game.actors.get(crafterId);
       const read = () => {
         const runs = crafter.getFlag('fabricate', 'fabricate.craftingRuns') ?? {};
         const archived = (runs.history ?? []).find((run) => run?.id === runId) ?? null;
-        const bar = crafter.items.find(
-          (item) => item.name === barName && !knownBarIds.includes(item.id)
-        );
+        const awardedUuid = archived?.steps?.[0]?.createdResults?.[0]?.itemUuid ?? null;
+        const bar = awardedUuid
+          ? (crafter.items.find((item) => item.uuid === awardedUuid) ?? null)
+          : null;
         return { archived, bar };
       };
       const deadline = Date.now() + 20_000;
@@ -233,18 +234,18 @@ async function endAndRead(ctx, player, { crafterId, runId, barName, knownBarIds,
         archived: state.archived,
       });
     },
-    { crafterId, runId, barName, knownBarIds }
+    { crafterId, runId }
   );
 }
 
-async function knownBars(page, crafterId, barName) {
-  return await page.evaluate(
-    ({ crafterId, barName }) =>
-      game.actors
-        .get(crafterId)
-        .items.filter((item) => item.name === barName)
-        .map((item) => item.id),
-    { crafterId, barName }
+/** Deletes the judged Bar, so the next craft's award creates a fresh one instead of stacking. */
+async function deleteBar(page, crafterId, itemId) {
+  if (!itemId) return;
+  await page.evaluate(
+    async ({ crafterId, itemId }) => {
+      await game.actors.get(crafterId)?.items.get(itemId)?.delete();
+    },
+    { crafterId, itemId }
   );
 }
 
@@ -310,7 +311,7 @@ export async function proveResultMacros(ctx, player, forge, takeFrom) {
       const seeded = await seedMacroRecipe(ctx.page, { crafterId, systemId });
       cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...seeded.itemIds];
       cleanup.recipeIds = [...(cleanup.recipeIds || []), seeded.recipeId];
-      const base = { crafterId, barName: seeded.barName, takeFrom };
+      const base = { crafterId, takeFrom };
       await setFeature(ctx.page, systemId, true);
       const linked = await createScriptMacro(ctx.page, MACRO.linkedName, LINKED_MACRO_COMMAND);
       created.macros.push(linked.id);
@@ -323,18 +324,18 @@ export async function proveResultMacros(ctx, player, forge, takeFrom) {
       const read = await endAndRead(ctx, player, {
         ...base,
         runId: linkedRun,
-        knownBarIds: await knownBars(ctx.page, crafterId, seeded.barName),
       });
       judgeLinkedCraft({ ...read, archivedHeat: archivedHeat(read.archived) });
+      await deleteBar(ctx.page, crafterId, read.itemId);
 
       await setFeature(ctx.page, systemId, false);
       const offRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
       const off = await endAndRead(ctx, player, {
         ...base,
         runId: offRun,
-        knownBarIds: await knownBars(ctx.page, crafterId, seeded.barName),
       });
       judgeNoFlags('the feature-off craft', off);
+      await deleteBar(ctx.page, crafterId, off.itemId);
 
       await setFeature(ctx.page, systemId, true);
       const forgedRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
@@ -344,14 +345,15 @@ export async function proveResultMacros(ctx, player, forge, takeFrom) {
       const forged = await endAndRead(ctx, player, {
         ...base,
         runId: forgedRun,
-        knownBarIds: await knownBars(ctx.page, crafterId, seeded.barName),
       });
       judgeNoFlags('the forged craft', forged);
       judgeSkipWarning(ctx.consoleLog.slice(logged));
+      await deleteBar(ctx.page, crafterId, forged.itemId);
     },
     async () => {
       await ctx.page.evaluate(async (ids) => {
-        for (const id of ids) await game.macros.get(id)?.delete();
+        const held = ids.filter((id) => game.macros.has(id));
+        if (held.length > 0) await Macro.deleteDocuments(held);
       }, created.macros);
       if (priorFeature !== null) await setFeature(ctx.page, systemId, priorFeature);
     }
