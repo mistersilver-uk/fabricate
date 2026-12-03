@@ -212,6 +212,15 @@ A card whose prerequisites are unmet says so and keeps its cost chips.
 
 The Actions and Sessions screens do not yet have a place to author prerequisites or Modifiers.
 
+A recipe can name Character Prerequisites of its own.
+A character must meet every one of them to start the recipe.
+Fabricate checks them against the character's current data when the first step starts, before anything is rolled, spent or created.
+A character who does not meet one is refused and told they do not meet the recipe's requirements.
+The notice says nothing was spent, and no workpiece is created.
+Later steps do not check them again.
+A prerequisite that the system no longer defines counts as unmet.
+The recipe editor does not yet have a place to author a recipe's requirements.
+
 ---
 
 ## Materials
@@ -578,6 +587,32 @@ A start can be a number, or a formula whose dice roll once, when the step starts
 **Player sees** hides a counter from players.
 A recipe needs at least one counter, and **Add all {count} counters** adds every counter in the system that the recipe does not use yet.
 
+### Starting Counter Contributions
+
+The materials a step uses up can raise or lower the starting value of the counters the recipe tracks.
+Each component can carry rules for this, and a recipe can replace them for one ingredient option.
+A recipe's own rules for an option replace the component's rules, even when the recipe's list is empty.
+This happens every time a step starts.
+Step 1 adds to its start value, and a later step adds to the value carried over from the step before.
+
+A rule adds or subtracts an amount, which can be a number or a formula with dice.
+A rule counts once per unit used, or only once.
+A per-unit amount is worked out once and multiplied by the units used.
+A rule can also cap how much it contributes, and the cap applies after the multiplication.
+An ingredient option that used no units contributes nothing, whatever its rules say.
+A rule for a counter the recipe does not track does nothing.
+A locked counter still receives contributions, because a lock only stops actions.
+After the contributions the value is held to the counter's **Min** and **Max** again.
+
+A contribution cannot be negative, so use subtract to lower a value.
+A step refuses to start, and spends nothing, when a contribution cannot be worked out or comes to an infinite amount.
+A step also refuses when a rule is not readable.
+A step whose materials are missing is refused before any die is rolled.
+Starting a step that was already started rolls nothing again.
+
+The Actions and Sessions screens do not yet have a place to author these rules.
+The Preview does not apply them yet, so it shows no contributions.
+
 {% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
 
 A recipe is either a single step or several steps, and **Overview** switches between them.
@@ -723,6 +758,7 @@ The button is unavailable while the recipe has a blocking issue.
 Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
 It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
 Warnings do not stop it, and the **Validation** tab lists them.
+The Preview does not yet check a recipe's requirements.
 A start that cannot be worked out reads "Couldn’t start crafting", or "Couldn’t start the step", with the reason, and changes nothing.
 
 ### Taking Actions
