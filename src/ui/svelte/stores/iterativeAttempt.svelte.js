@@ -21,6 +21,7 @@ import {
   unansweredNotice,
   verdictNotice,
 } from '../../presenters/iterative/iterativeNotice.js';
+import { readyCards, supplyViewOf } from '../../presenters/iterative/iterativeSupply.js';
 import { iterativeStepEndVerdict } from '../../presenters/iterative/iterativeVerdict.js';
 
 import { attemptCountOf, createAttemptMemory, rowsOf } from './iterativeAttemptMemory.svelte.js';
@@ -128,7 +129,7 @@ class IterativeAttemptStore {
   /**
    * @param {object} options
    * @param {object} options.services the player services: `executeJournalRunCommand`, `localize`,
-   *   `craftErrorMessage` and `newAttemptId`
+   *   `craftErrorMessage`, `newAttemptId` and `getWorldTime`
    * @param {() => Promise<void>} options.reload loads the Journal again, which calls `reconcile`
    * @param {(run: object) => string} options.runKeyOf
    * @param {(runKey: string, runId: string) => (() => void) | null} options.claimBusy the journal's
@@ -145,6 +146,9 @@ class IterativeAttemptStore {
   }
 
   #localize = (key, data) => this.#o.services?.localize?.(key, data) ?? key;
+  #now = () => Number(this.#o.services?.getWorldTime?.() ?? 0);
+  #readyCards = (run) =>
+    readyCards(run?.iterative, supplyViewOf(run?.iterative?.supply, this.#now()), this.#localize);
   #listed = (key) =>
     [...arrayOrEmpty(this.#listing?.activeRuns), ...arrayOrEmpty(this.#listing?.history)].find(
       (run) => this.#o.runKeyOf(run) === key
@@ -153,7 +157,7 @@ class IterativeAttemptStore {
     arrayOrEmpty(this.#listing?.activeRuns).find((run) => this.#o.runKeyOf(run) === key) ?? null;
 
   verdictFor = (run) => this.#memory.verdictOf(this.#o.runKeyOf(run));
-  focusTarget = (run, actionId) => iterativeFocusTarget(run, actionId);
+  focusTarget = (run, actionId) => iterativeFocusTarget(run, actionId, this.#readyCards(run));
   onSelect = (key) => {
     this.materials.select(key);
     this.#memory.select(key);
@@ -331,7 +335,7 @@ class IterativeAttemptStore {
 
   /** Takes one Iterative Attempt of the card `actionId`, and states its result until the next press. */
   takeAction = async (run, actionId) => {
-    const card = arrayOrEmpty(run?.iterative?.cards).find((entry) => entry.actionId === actionId);
+    const card = this.#readyCards(run).find((entry) => entry.actionId === actionId);
     const offered =
       run?.id && run.lifecycleContract === 'current' && run.actions?.takeAction === true;
     if (!offered || !card?.enabled) return;

@@ -17,7 +17,7 @@
   import {
     supplyCaption,
     supplyViewOf,
-    withSupply,
+    readyCards,
   } from '../../../../presenters/iterative/iterativeSupply.js';
 
   const K = Object.freeze({
@@ -57,7 +57,7 @@
       .join(' ')
   );
   const supply = $derived(supplyViewOf(iterative.supply, now));
-  const cards = $derived((iterative.cards ?? []).map((card) => withSupply(card, supply, localize)));
+  const cards = $derived(readyCards(iterative, supply, localize));
   // A resting or ended step has no next session to spend, so it names no supply.
   const supplied = $derived(
     iterative.nextSession != null && !iterative.rest ? supplyCaption(supply, localize) : null

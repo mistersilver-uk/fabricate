@@ -143,6 +143,19 @@ export function withSupply(card, view, localize) {
   return { ...card, enabled: false, reason, note, noteText: localize(key), noteTone: 'warning' };
 }
 
+/** `iterative.cards`, each as the supply at `view` leaves it (`withSupply`); `[]` for none. */
+export function readyCards(iterative, view, localize) {
+  return arrayOrEmpty(iterative?.cards).map((card) => withSupply(card, view, localize));
+}
+
+/** `ready` while the run can take an attempt and its supply at `now` leaves a card enabled, else `inProgress`. */
+export function readyStatus(run, now, localize) {
+  const cards = readyCards(run?.iterative, supplyViewOf(run?.iterative?.supply, now), localize);
+  return run?.actions?.takeAction === true && cards.some((card) => card.enabled)
+    ? 'ready'
+    : 'inProgress';
+}
+
 /** `{ kind: 'limited' | 'empty', text }` for the actions caption, or `null` to keep the shipped one. */
 export function supplyCaption(view, localize) {
   if (!view?.readable || !view.limited) return null;

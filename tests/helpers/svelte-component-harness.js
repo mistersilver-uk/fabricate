@@ -434,15 +434,17 @@ export const OUTCOME_LADDER_RAW_MODULES = Object.freeze([
 ]);
 
 // The iterative attempt store (issue 3011) and the presenters it words its notices with, which the
-// journal store imports.
+// journal store imports. The supply modules are the store's own closure, not only the view's.
 export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
+  'src/systems/iterative/sessionSupply.js',
   'src/ui/svelte/stores/journalLegacyCommands.js',
   'src/ui/presenters/iterative/iterativeFocusTarget.js',
   'src/ui/presenters/iterative/iterativeMaterials.js',
   'src/ui/presenters/iterative/iterativeNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
+  'src/ui/presenters/iterative/iterativeSupply.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
 ]);
 

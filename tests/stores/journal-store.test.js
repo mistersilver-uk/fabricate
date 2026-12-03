@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createSvelteModuleCompiler } from '../helpers/compile-svelte-module.js';
+import { WORKPIECE_NOW as NOW, installWorkpieceEnv } from '../helpers/iterativeJournalListing.js';
+import { workpieceSupply } from '../helpers/iterativeSupplyFixture.js';
 import { expectedMemberKinds, storeMemberKinds } from '../helpers/storeMemberKinds.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -1249,5 +1251,73 @@ describe('journalStore', () => {
       'the worldTimeTick nudge re-ran the active-runs derived'
     );
     assert.equal(calls.list, 1, 'a tick does not refetch');
+  });
+
+  describe('an iterative run’s status as world time passes', () => {
+    before(installWorkpieceEnv);
+
+    const paidCard = { actionId: 'stoke', enabled: true, free: false, note: 'rolls' };
+    const iterativeRun = (id, { supply, takeAction = true, derivedStatus = 'inProgress' }) =>
+      run({
+        id,
+        derivedStatus,
+        lifecycleContract: 'current',
+        actions: { takeAction },
+        iterative: { cards: [paidCard], supply },
+      });
+
+    async function ticking() {
+      const emptied = workpieceSupply('supplyUncapped', { available: 0, accruedThrough: NOW });
+      const activeRuns = [
+        iterativeRun('supplied', { supply: emptied, derivedStatus: 'ready' }),
+        iterativeRun('stopped', { supply: emptied, takeAction: false }),
+      ];
+      let clock = NOW;
+      const services = makeServices({ listing: baseListing({ activeRuns, history: [] }) });
+      services.services.getWorldTime = () => clock;
+      const store = createJournalStore({ services: services.services });
+      await store.load();
+      flushSync();
+      return {
+        store,
+        calls: services.calls,
+        at: (now) => {
+          clock = now;
+          store.tickWorldTime();
+          flushSync();
+        },
+      };
+    }
+
+    const idsOf = (store, status) => {
+      store.setActiveStatusFilter(status);
+      flushSync();
+      return store.activeRuns.map((entry) => entry.id);
+    };
+
+    it('leaves a run with no takeable card out of Ready until a tick refills the supply', async () => {
+      const { store, calls, at } = await ticking();
+      assert.deepEqual(idsOf(store, 'ready'), []);
+      assert.equal(store.activeCounts.ready, 0);
+      assert.equal(store.activeCounts.inProgress, 2);
+      assert.equal(store.activeRuns.length, 0);
+      store.setActiveStatusFilter('all');
+      flushSync();
+      assert.equal(
+        store.activeRuns.find((entry) => entry.id === 'supplied').derivedStatus,
+        'inProgress'
+      );
+
+      at(NOW + 8 * 3600);
+      assert.deepEqual(idsOf(store, 'ready'), ['supplied']);
+      assert.deepEqual([store.activeCounts.ready, store.activeCounts.inProgress], [1, 1]);
+      assert.equal(calls.list, 1, 'no reload and no re-fetch');
+    });
+
+    it('keeps a run that is In progress for another reason In progress after the tick', async () => {
+      const { store, at } = await ticking();
+      at(NOW + 8 * 3600);
+      assert.deepEqual(idsOf(store, 'inProgress'), ['stopped']);
+    });
   });
 });

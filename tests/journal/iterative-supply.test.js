@@ -9,6 +9,8 @@ import { before, describe, test } from 'node:test';
 import {
   supplyCaption,
   supplyRows,
+  readyCards,
+  readyStatus,
   supplyViewOf,
   withSupply,
 } from '../../src/ui/presenters/iterative/iterativeSupply.js';
@@ -42,7 +44,7 @@ function actorFor(iterative, entry = null) {
 }
 
 /** The Journal's listing of a `state` scenario's runs over the lab's `iterative` supply state. */
-function listingOf(state, iterative, { entry = null } = {}) {
+function listingOf(state, iterative, { entry = null, now = NOW, edit = () => {} } = {}) {
   const actor = actorFor(iterative, entry);
   const { content } = workpieceContent(iterative);
   const containers = seedIterativeWorkpieces(
@@ -55,7 +57,8 @@ function listingOf(state, iterative, { entry = null } = {}) {
     state
   );
   const active = Object.values(containers.craftingRuns.active);
-  return { actor, listing: workpieceListing({ active, iterative, actor }) };
+  edit(active);
+  return { actor, listing: workpieceListing({ active, iterative, actor, now }) };
 }
 
 const runOf = (listing, id) => listing.activeRuns.find((run) => run.id === id);
@@ -235,6 +238,108 @@ describe('a card with no session to spend', () => {
     const view = viewAt(run, NOW);
     for (const card of run.iterative.cards)
       assert.deepEqual(withSupply(card, view, localize), card);
+  });
+});
+
+/** The free `stoke` is the one takeable free card; `fitHilt` is free but refused for its setup. */
+const stokeFree = (active) => {
+  for (const run of active) {
+    for (const entry of run.termsSnapshot.iterative.actions) {
+      entry.usesSession = entry.id !== 'stoke';
+    }
+  }
+};
+
+describe('readyCards', () => {
+  const emptied = () => {
+    const { listing } = listingOf('iterative-cards', 'supplyUncapped', {
+      entry: { available: 0, accruedThrough: NOW },
+      edit: stokeFree,
+    });
+    return runOf(listing, 'iw-run-longsword');
+  };
+
+  test('disables a non-free card on an emptied supply and keeps a free card', () => {
+    const run = emptied();
+    const cards = readyCards(run.iterative, supplyViewOf(run.iterative.supply, NOW), localize);
+    assert.ok(cards.filter((card) => !card.free).every((card) => !card.enabled));
+    assert.ok(
+      cards.some((card) => card.free && card.enabled),
+      'a free card stays enabled'
+    );
+  });
+
+  test('reads [] for an iterative with no cards', () => {
+    assert.deepEqual(readyCards(undefined, null, localize), []);
+    assert.deepEqual(readyCards({}, null, localize), []);
+  });
+
+  test('is withSupply over each card', () => {
+    const run = emptied();
+    const view = supplyViewOf(run.iterative.supply, NOW);
+    assert.deepEqual(
+      readyCards(run.iterative, view, localize),
+      run.iterative.cards.map((card) => withSupply(card, view, localize))
+    );
+  });
+});
+
+/** A run whose every action spends a session, so only the supply can leave a card takeable. */
+const allSpendSessions = (active) => {
+  for (const run of active) {
+    for (const entry of run.termsSnapshot.iterative.actions) entry.usesSession = true;
+  }
+};
+
+describe('a run reads Ready only while the supply leaves a card enabled', () => {
+  const statusOf = (iterative, options) => {
+    const { listing } = listingOf('iterative-cards', iterative, options);
+    return runOf(listing, 'iw-run-longsword');
+  };
+  const EMPTY = { available: 0, accruedThrough: NOW };
+
+  test('an emptied supply with no takeable free card reads In progress', () => {
+    const run = statusOf('supplyUncapped', { entry: EMPTY, edit: allSpendSessions });
+    assert.equal(run.derivedStatus, 'inProgress');
+    assert.equal(readyStatus(run, NOW, localize), 'inProgress');
+  });
+
+  test('an unreadable policy with no takeable free card reads In progress', () => {
+    const run = statusOf('supplyInvalid', { edit: allSpendSessions });
+    assert.equal(run.derivedStatus, 'inProgress');
+  });
+
+  test('a takeable free card keeps an emptied supply Ready', () => {
+    const run = statusOf('supplyUncapped', { entry: EMPTY, edit: stokeFree });
+    assert.equal(run.derivedStatus, 'ready');
+  });
+
+  test('an unlimited supply reads Ready', () => {
+    const run = statusOf('supplyUnlimited', { edit: allSpendSessions });
+    assert.equal(run.derivedStatus, 'ready');
+  });
+
+  test('a run carrying no supply reads Ready', () => {
+    const run = statusOf('supplyUncapped', { entry: EMPTY, edit: allSpendSessions });
+    const bare = { ...run, iterative: { ...run.iterative, supply: undefined } };
+    assert.equal(readyStatus(bare, NOW, localize), 'ready');
+  });
+
+  test('a refill returns it to Ready, in the listing and at a later live read', () => {
+    const run = statusOf('supplyUncapped', { entry: EMPTY, edit: allSpendSessions });
+    assert.equal(readyStatus(run, NOW + 8 * HOUR, localize), 'ready');
+    const later = statusOf('supplyUncapped', {
+      entry: EMPTY,
+      edit: allSpendSessions,
+      now: NOW + 8 * HOUR,
+    });
+    assert.equal(later.derivedStatus, 'ready');
+  });
+
+  test('a run that cannot take an attempt stays In progress after a refill', () => {
+    const run = statusOf('supplyUncapped', { entry: EMPTY, edit: allSpendSessions });
+    const stopped = { ...run, actions: { ...run.actions, takeAction: false } };
+    assert.equal(readyStatus(stopped, NOW + 8 * HOUR, localize), 'inProgress');
   });
 });
 

@@ -1634,7 +1634,7 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
   const SUPPLY = 'FABRICATE.App.Journal.Iterative.Supply.';
 
   /** The Active list of a lab `scenario` over an `iterative` state, the character holding `entry`. */
-  function listedRuns(scenario, iterative, { entry = null } = {}) {
+  function listedRuns(scenario, iterative, { entry = null, edit = () => {} } = {}) {
     installWorkpieceEnv();
     const actor = workpieceActor();
     seedSupplyEntries([actor], iterative);
@@ -1645,7 +1645,9 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
       { actorUuid: WORKPIECE_ACTOR.uuid, userId: WORKPIECE_PLAYER.id, systems: content.systems, recipes: content.recipes },
       scenario
     );
-    return workpieceListing({ active: Object.values(containers.craftingRuns.active), iterative, actor }).activeRuns;
+    const active = Object.values(containers.craftingRuns.active);
+    edit(active);
+    return workpieceListing({ active, iterative, actor }).activeRuns;
   }
 
   /** Mounts the journal over `runs` read at world time `now`; `at(now)` ticks it. */
@@ -1710,6 +1712,52 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
     await at(WORKPIECE_NOW + 6 * HOUR);
     assert.ok(chips(target)[0].textContent.includes('TitleMany:{"n":4}'));
     assert.equal(JSON.stringify(runs), written, 'nothing was written');
+  });
+
+  it('moves a run into Ready, its chip and the tab count together, as a tick refills the supply', async () => {
+    const spendsSessions = (active) => {
+      for (const run of active) {
+        for (const entry of run.termsSnapshot.iterative.actions) entry.usesSession = true;
+      }
+    };
+    const runs = listedRuns('iterative-list', 'supplyUncapped', {
+      entry: { available: 0, accruedThrough: WORKPIECE_NOW },
+      edit: spendsSessions,
+    });
+    const { createJournalStore } = await harness.loadRuneModule(
+      'src/ui/svelte/stores/journalStore.svelte.js'
+    );
+    let clock = WORKPIECE_NOW;
+    const store = createJournalStore({
+      services: {
+        listJournalForActor: async () => ({ selectedActorId: 'Actor.actor-1', activeRuns: runs }),
+        getSelectedActorId: () => 'Actor.actor-1',
+        getWorldTime: () => clock,
+      },
+    });
+    await store.load();
+    const target = await harness.mount({ services: makeServices(store) });
+    await settle();
+    const chipsOf = () =>
+      [...target.querySelectorAll('[data-run-id]')].map((row) => row.dataset.runStatus);
+    const tabReady = () =>
+      Number(
+        target
+          .querySelector('[data-journal-status-filter]')
+          .querySelector(':scope label:has(input[value="ready"]) [data-segment-badge]')?.textContent ?? -1
+      );
+    const readyChips = () => chipsOf().filter((status) => status === 'ready').length;
+
+    assert.equal(readyChips(), 0, 'no card is takeable at none left');
+    assert.equal(store.activeCounts.ready, 0);
+    assert.ok(chipsOf().every((status) => status === 'inProgress'));
+    assert.equal(tabReady(), 0, 'the Ready tab agrees with the chips');
+
+    clock = WORKPIECE_NOW + 8 * HOUR;
+    store.tickWorldTime();
+    await settle();
+    assert.ok(readyChips() > 0, 'a refill returns a run to Ready with no reload');
+    assert.equal(tabReady(), readyChips(), 'the Ready tab still agrees with the chips');
   });
 
   it('draws no chip for a character with no iterative run', async () => {

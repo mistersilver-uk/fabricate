@@ -95,6 +95,18 @@ describe('every card agrees with the authority', () => {
   }
 });
 
+describe('a journal listing card carries no setup detail', () => {
+  test('a setup or cost card names no refusal detail', async () => {
+    const { iterative } = drawn(await startedWorld({ fuel: 3 }));
+    const notes = new Set(iterative.cards.map((card) => card.note));
+    assert.ok(
+      notes.has('setup') && notes.has('cost'),
+      'the run draws both a setup and a cost card'
+    );
+    assert.ok(iterative.cards.every((card) => !('setupDetail' in card)));
+  });
+});
+
 /** Presses each card in a fresh world started with `options`, as its own state stood. */
 async function pressEach(cards, options) {
   for (const card of cards) {

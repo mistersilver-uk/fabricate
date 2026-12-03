@@ -750,12 +750,9 @@ export class RunJournalBuilder {
     });
     const bolt = completesAsTimePasses({ run, recipe, getSystem: this._getSystem, claimability });
     const iterative = iterativeRunFields({
-      run,
+      ...args,
       model,
-      actor,
-      viewer,
       system,
-      recipe,
       localize,
       checkLabel: this._checkLabel({ system, recipe }),
       mapResult: (result) => this._mapResult(result, stringOrNull(run.craftingSystemId)),
