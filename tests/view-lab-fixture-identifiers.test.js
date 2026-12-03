@@ -564,6 +564,9 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'check-off',
     'check-off-last',
     'against',
+    'circumstance',
+    'circumstance-bonus',
+    'circumstance-log',
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
@@ -716,6 +719,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewManyTiers: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewRest: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewStatuses: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewCircumstances: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewLongNames: {
     base: 'workpiece',
     recipeIds: PREVIEW_IDS,
