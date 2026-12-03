@@ -3,10 +3,13 @@
  * it, or carries a reasoned waiver, so a missing row fails here rather than waiting on a hand audit.
  */
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
 
+import { LAB_ITERATIVE_RECIPE_STATES } from './view-lab/world/labIterative.js';
 import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import {
   LAB_CIRCUMSTANCE_RECIPE_STATES,
@@ -111,6 +114,7 @@ const STATE_MAPS = Object.freeze({
   LAB_REQUIREMENT_RECIPE_STATES,
   LAB_MATERIAL_STATES,
   LAB_PREVIEW_RECIPE_STATES,
+  LAB_ITERATIVE_RECIPE_STATES, // the recipe rows, with the recipe maps above spread into it
 });
 
 /** `map -> state -> reason`, each naming the packet it waits for. Empty while every state has a case. */
@@ -130,4 +134,35 @@ test('every Rest, circumstance, status and other lab state is named by a case, o
     }
   }
   assert.deepEqual(missing, []);
+});
+
+/** The `LAB_*_STATES` exports no audit above names, each with why it is not an E3-E8 surface. */
+const EXCLUDED_MAPS = Object.freeze({
+  LAB_ITERATIVE_STATES:
+    'E1/E2 counters, actions and validation fixtures; its E3-E8 members are spread from the maps audited above',
+  LAB_CHECK_PREVIEW_STATES:
+    'the rolled-readout preview of non-iterative checks, not an iterative surface',
+  LAB_HISTORY_DATA_STATES:
+    'run-history data for the journal history views, not an iterative surface',
+});
+
+test('every lab state map is audited above or excluded with a reason', async () => {
+  const worldDir = join(import.meta.dirname, 'view-lab/world');
+  const found = new Set();
+  const files = readdirSync(worldDir).filter((name) => name.endsWith('.js'));
+  for (const file of files) {
+    const exports = await import(join(worldDir, file));
+    for (const name of Object.keys(exports)) if (/^LAB_\w*STATES$/.test(name)) found.add(name);
+  }
+  const audited = new Set(['LAB_CHECK_STATES', ...Object.keys(STATE_MAPS)]);
+  for (const name of found) {
+    assert.ok(
+      audited.has(name) || EXCLUDED_MAPS[name]?.length > 20,
+      `${name}: audit it, or exclude it with a reason`
+    );
+  }
+  for (const name of Object.keys(EXCLUDED_MAPS)) {
+    assert.ok(found.has(name), `${name}: no such map, drop the exclusion`);
+    assert.ok(!audited.has(name), `${name}: audited, drop the exclusion`);
+  }
 });
