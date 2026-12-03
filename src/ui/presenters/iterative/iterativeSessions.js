@@ -3,7 +3,8 @@
  * changed, and what it used up. A delta on a counter this viewer may not see is left out, a check
  * rolled privately reads as such, and a private run names no material. Every-session changes sum
  * per counter on a THEN line, the statuses an attempt changed read as sentences, and each names the
- * Circumstance it was worked in and the one it left for the next session.
+ * Circumstance it was worked in and the one it left for the next session. A paid or changed delta
+ * an Action Adjustment moved names its Modifiers.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -22,6 +23,7 @@ const K = Object.freeze({
   ledgerBonus: 'FABRICATE.App.Journal.Iterative.Ledger.CheckBonus',
   ledgerPenalty: 'FABRICATE.App.Journal.Iterative.Ledger.CheckPenalty',
   ledgerNamed: 'FABRICATE.App.Journal.Iterative.Ledger.CheckCircumstance',
+  adjusted: 'FABRICATE.App.Journal.Iterative.Ledger.Adjusted',
   success: 'FABRICATE.Check.Evidence.Success',
   failure: 'FABRICATE.Check.Evidence.Failure',
 });
@@ -181,12 +183,64 @@ function namedCircumstance(id, labels) {
   return { id, label: labels.circumstance?.(id) || id };
 }
 
+/**
+ * The Action Adjustments an entry applied, one row per kind and counter this viewer may see, each
+ * naming its Modifiers in application order: `{ kind: 'cost' | 'effect', counterId, modifier }`.
+ */
+export function appliedAdjustments(entry, { labels, localize }) {
+  const named = new Map();
+  for (const row of arrayOrEmpty(entry?.adjustments)) {
+    const counterId = labels.entryCounter?.(row?.kind, entry.actionId, row?.entryId);
+    if (!counterId || !labels.counter(counterId)) continue;
+    const key = `${row.kind}:${counterId}`;
+    const held = named.get(key) ?? { kind: row.kind, counterId, names: [] };
+    for (const id of arrayOrEmpty(row.adjustmentIds)) {
+      const name = labels.adjustment?.(id);
+      if (name && !held.names.includes(name)) held.names.push(name);
+    }
+    named.set(key, held);
+  }
+  return [...named.values()]
+    .filter((row) => row.names.length > 0)
+    .map(({ kind, counterId, names }) => ({
+      kind,
+      counterId,
+      modifier: commaText(names, localize),
+    }));
+}
+
+/**
+ * `chips` with the `modifier` an adjustment of `kind` gave each one's counter, and `ledgerLabel`,
+ * which only the ledger reads: "{delta} ({modifier})", else the label.
+ */
+function withModifiers(chips, { adjustments, kind, localize }) {
+  const of = new Map(
+    adjustments.filter((row) => row.kind === kind).map((row) => [row.counterId, row.modifier])
+  );
+  return chips.map((chip) => {
+    const modifier = of.get(chip.counterId) ?? null;
+    const ledgerLabel = modifier
+      ? localize(K.adjusted, { delta: chip.label, modifier })
+      : chip.label;
+    return { ...chip, modifier, ledgerLabel };
+  });
+}
+
 function sessionRow(entry, context) {
   const { labels, localize, actionRolls } = context;
   const worked = entry.circumstance ?? null;
   const circumstance = namedCircumstance(worked?.id, labels);
-  const paid = deltaChips(entry.paid, context);
-  const changed = deltaChips(entry.changed, context);
+  const adjustments = appliedAdjustments(entry, context);
+  const paid = withModifiers(deltaChips(entry.paid, context), {
+    adjustments,
+    kind: 'cost',
+    localize,
+  });
+  const changed = withModifiers(deltaChips(entry.changed, context), {
+    adjustments,
+    kind: 'effect',
+    localize,
+  });
   const after = everySessionChips(entry.everySession, context);
   return {
     attempt: entry.attempt,
@@ -210,6 +264,7 @@ function sessionRow(entry, context) {
           )
         : localize(K.noPaid),
     changed,
+    adjustments,
     changedText: changedWords(changed, after, localize),
     everySessionChips: after,
     statusSentences: statusChangeSentences(entry.statusChanges, labels, localize),

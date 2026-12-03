@@ -546,6 +546,7 @@ function contextOf(args) {
         statuses: terms.iterative?.statuses,
         circumstances: terms.iterative?.circumstances,
         everySession: terms.iterative?.everySession,
+        actionAdjustments: terms.iterative?.actionAdjustments,
       }
     : (read.state?.labels ?? {});
   const mapResult =

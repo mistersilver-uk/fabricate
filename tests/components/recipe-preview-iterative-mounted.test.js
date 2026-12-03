@@ -2455,6 +2455,18 @@ describe('the step start’s contributions (issue 3088, D-9)', () => {
     assert.match(ledger.textContent, /Heat \+26/u, 'Stoke’s 25 heat, and 1 from Bellows');
   });
 
+  it('names the Modifier an attempt applied beside the delta it moved, in the last session', async () => {
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewModifier') });
+    await press('stoke');
+    const ledger = $('[data-iterative-preview-last="result"] [data-iterative-ledger]');
+    const adjusted = ledger.querySelector('[data-iterative-ledger-adjusted]');
+    assert.ok(Boolean(adjusted), 'the adjusted delta carries its hook');
+    assert.equal(adjusted.getAttribute('data-iterative-ledger-adjusted'), 'heat');
+    assert.equal(adjusted.textContent.trim(), 'Heat +26 (Bellows)');
+    const named = ledger.textContent.match(/\(Bellows\)/gu) ?? [];
+    assert.equal(named.length, 1, 'only the delta Bellows moved names it');
+  });
+
   it('names each counter the start’s consumption moved, until the first press', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-longsword');

@@ -631,7 +631,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, a Modifier applied to a session',
     recipeId: 'iw-r-longsword',
     recipes: 'previewModifier',
-    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger]`,
+    expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger-adjusted]`,
     sourceMatches: MATERIAL_SOURCES,
   }),
   // Issue 3088: the Setup card's Requirements row for Idrin, who is no guild crafter.

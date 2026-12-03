@@ -1318,6 +1318,7 @@
             "Value": "{value} of {scale}"
           },
           "Ledger": {
+            "Adjusted": "{delta} ({modifier})",
             "Changed": "Changed",
             "Check": "Check",
             "CheckBonus": "{outcome} · {raw} + {bonus} {circumstance} = {value}",
