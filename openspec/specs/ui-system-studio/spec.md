@@ -1654,10 +1654,14 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
   "All counters" is written as no counter, never a stand-in id.
   The row restates itself as one sentence and holds While rules with All or Any; with no rule it says it always applies, which is not a fault.
-  A Modifier that cannot be read, or that matches no action, is marked on its row as Validation reports it.
-- The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0.
+  The controls and the sentence both say "all counters" and "all actions".
+  A Modifier that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
+  The card notes that increases and decreases apply before multipliers, whatever the order.
+  "Add modifier" appends an unnamed Modifier adding 0 to every cost, which changes nothing until edited, and focuses its name.
+- The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0 and focuses and selects its name.
   A duplicate or empty name is shown as an error and not written, and a rename keeps the id.
-  Deleting a recipe value asks first, naming every amount that reads it, every step that sets it and every start formula that reads it.
+  A row shows one mark at a time: its name error, else "Set a number for the default." for a default that is not a number, else its Validation mark.
+  Deleting a recipe value asks first, naming every amount that reads it, every step that sets it and every start formula that reads it, and says those amounts block new workpieces until changed while workpieces in progress keep the values they started with.
 - An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`, and an amount that reads recipe values offers each as `@recipe.<id>`.
 - Every card writes as it is made, and none of the Circumstances, Every session, Statuses, Modifiers or Recipe values cards draws for a library made by a newer version of Fabricate.
 
