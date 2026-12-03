@@ -271,15 +271,21 @@ describe('RecipeAccessTab (issue 676: rehomed from the deleted context rail)', (
     writes: ['data-recipe-open-access'],
   });
 
+  // The sub-line the Access and Requirements tabs share lives in its own module (issue 3088).
   defineStructureContract(
     'treats the character->player relation as a set, with the whole-table case distinct',
-    ACCESS_TAB,
+    `${MANAGER}/recipe/controllerSubline.js`,
     {
       names: ['controlledBy', 'sharedWithAllPlayers'],
       namesNo: ['playedBy'],
       spells: ['AccessTab.SharedWithAllPlayers'],
     }
   );
+
+  defineStructureContract('draws its sub-line through the shared module', ACCESS_TAB, {
+    names: ['controlledBy', 'controllerSubline', 'sublineCopyOf'],
+    namesNo: ['playedBy'],
+  });
 
   // Issue 796: the access list widened from auto-fill 220px tracks to a fixed three-column grid,
   // in visual parity with the Books & Scrolls grid.

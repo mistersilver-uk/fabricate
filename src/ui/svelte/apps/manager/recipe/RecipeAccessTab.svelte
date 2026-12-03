@@ -19,7 +19,7 @@
   import EmptyState from '../../../components/EmptyState.svelte';
   import Button from '../../../components/Button.svelte';
   import { localize } from '../../../util/foundryBridge.js';
-  import { controllerSubline } from './controllerSubline.js';
+  import { controllerSubline, sublineCopyOf } from './controllerSubline.js';
 
   let {
     // Resolved, never id-only, access rows. An unresolvable id is dropped from display and never
@@ -34,15 +34,7 @@
     return translated && translated !== key ? translated : fallback;
   }
 
-  // The shared sub-line's words; `prefix`, never a singular controller field, which is the lossy
-  // model the sub-line exists to avoid, and the contract test greps for the field name.
-  const sublineCopy = $derived({
-    sharedWithAllPlayers: text(
-      'FABRICATE.Admin.Manager.Recipe.AccessTab.SharedWithAllPlayers',
-      'Shared with all players'
-    ),
-    prefix: text('FABRICATE.Admin.Manager.Recipe.AccessTab.PlayedBy', 'Played by'),
-  });
+  const sublineCopy = $derived(sublineCopyOf(text));
 
   // The full list always goes in `title`, so the "+N" collapse never hides a name.
   function controllerTitle(character) {
