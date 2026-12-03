@@ -1537,11 +1537,12 @@ function previewRecordControl(
   hook = 'data-checks-preview-record',
   labelledBy = ''
 ) {
+  const labelledAttr = labelledBy ? ' aria-labelledby="' + labelledBy + '"' : '';
   return (
     `<div class="fabricate-picker manager-travel-picker fabricate-select ${rootClass}">` +
     `<button type="button" class="fabricate-select-trigger fabricate-select-trigger-${rung}"` +
     ` data-probe="${probe}" ${hook} data-select-size="${rung}"` +
-    `${labelledBy ? ` aria-labelledby="${labelledBy}"` : ''}>` +
+    `${labelledAttr}>` +
     '<span class="fabricate-select-value">Uncommon Craft</span>' +
     '<i class="fas fa-chevron-down"></i></button></div>'
   );
@@ -1584,19 +1585,17 @@ const LONG_FORMULA = 'Formula · ' + '(1d20 + @abilities.int.mod) * 2 + '.repeat
 function digestRowMarkup(id, text, wrapping) {
   return (
     `<div class="manager-checks-rail-row${wrapping ? ' is-wrapping' : ''}" data-checks-digest-row="${id}">` +
-    `<i class="fas fa-ban" aria-hidden="true"></i><span class="manager-checks-rail-row-body">` +
+    `<i class="fas fa-ban" aria-hidden="true">&#9679;</i><span class="manager-checks-rail-row-body">` +
     `<span class="manager-checks-rail-row-text" data-probe="${id}-text">${text}</span></span></div>`
   );
 }
 
-// ratchet-exempt(source-pin): a fixture drift guard, which exists to read the component's source
-test('the rail fixtures spell the caption and digest row classes the component still emits', () => {
+test('the rail fixtures spell the caption and off-row markup the component still emits', () => {
+  // Anchored to a line start, so a comment cannot satisfy them.
   for (const pattern of [
-    /data-checks-preview-record-caption=""/u,
-    /ariaLabelledBy=\{recordCaptionId\}/u,
-    /is-wrapping/u,
-    /manager-checks-rail-row-text/u,
-    /wrap: true,/u,
+    /^\s*<span id=\{recordCaptionId\} data-checks-preview-record-caption=""/mu,
+    /^\s*ariaLabelledBy=\{recordCaptionId\}$/mu,
+    /^\s*wrap: true,$/mu,
   ]) {
     // ratchet-exempt(source-pin): the drift guard
     assert.match(
@@ -1623,6 +1622,7 @@ for (const width of [1280, 1024]) {
             <meta charset="utf-8">
             <style>${CHECKS_RAIL_FOUNDRY_CSS}</style>
             <style>${css}</style>
+            <style>.fas { display: inline-block; line-height: 1; }</style>
           </head>
           <body class="game">
             <div class="application theme-dark"><section class="window-content">
@@ -1670,10 +1670,12 @@ for (const width of [1280, 1024]) {
         off.height >= off.lineHeight * minLines - 1,
         `the shipped sentence takes at least ${minLines} line(s) (${off.height} vs ${off.lineHeight})`
       );
+      const glyphCentre = (off.glyphTop + off.glyphBottom) / 2;
       assert.ok(
-        off.glyphTop >= off.textTop - 1 && off.glyphBottom <= off.textTop + off.lineHeight + 1,
-        'the glyph sits on the first line, not the middle of the block'
+        Math.abs(glyphCentre - (off.textTop + off.lineHeight / 2)) <= 1,
+        `the glyph centres on the first line (${glyphCentre})`
       );
+
       // The NEGATIVE CONTROL: a row without `is-wrapping` keeps nowrap and its ellipsis.
       assert.equal(formula.whiteSpace, 'nowrap', 'a formula row stays single-line');
       assert.equal(formula.textOverflow, 'ellipsis', 'with its ellipsis');

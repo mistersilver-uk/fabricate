@@ -264,19 +264,17 @@ export function assertPreviewRecordCaptions(root, expected) {
   assert.equal(triggers.length, expected, 'the route renders the expected record selectors');
   assert.equal(captions.length, triggers.length, 'one caption per record selector, none without');
   if (expected === 0) return;
-  assert.equal(
-    captions[0].textContent.trim(),
-    'Preview against',
-    'the caption is the localized key'
-  );
-  assert.equal(
-    assertSelectHasResolvedName(root, '[data-checks-preview-record]'),
-    'Preview against',
-    'and the trigger resolves its name through it'
-  );
-  assert.equal(
-    triggers[0].getAttribute('aria-labelledby'),
-    captions[0].id,
-    'by the caption’s own id'
-  );
+  const ids = [...captions].map((caption) => caption.id);
+  assert.equal(new Set(ids).size, ids.length, 'caption ids are unique, so two rails never collide');
+  for (const [index, caption] of [...captions].entries()) {
+    const trigger = triggers[index];
+    assert.ok(caption.id.length > 0, 'every caption carries an id');
+    assert.equal(caption.textContent.trim(), 'Preview against', 'the caption is the localized key');
+    assert.equal(trigger.getAttribute('aria-labelledby'), caption.id, 'and names its own trigger');
+    assert.equal(
+      assertSelectHasResolvedName(trigger.parentElement, '[data-checks-preview-record]'),
+      'Preview against',
+      'so the trigger resolves its name through it'
+    );
+  }
 }
