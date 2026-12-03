@@ -212,6 +212,14 @@ While a step is worked in a system with statuses, the Workpiece shows each activ
 Its statuses follow the counters and precede the actions, in library order, each with its description as its tooltip and in its accessible name; a system without statuses draws no statuses row, and neither does a closed record.
 A session's result names the every-session changes per counter on a THEN line, says which statuses it applied, removed or ended, and the sessions table appends "· then …" to Changed; none is drawn when no visible counter changed.
 A THEN line sums each counter's every-session changes into one chip, leaves out a counter hidden from the viewer, and draws "· then" after "Nothing" when nothing else changed.
+While circumstances are on, the Workpiece view states this session's circumstance in its colour, its description and what follows: "Then {circumstance}", "Then {circumstance} on {roll} {range}", or "Next is rolled" when none follows or the step does not allow the one that would.
+It follows the statuses and precedes the actions; an ended step reads 'The step has ended', and a resting step reads '{rest} until {when}' with 'No sessions are worked while it rests.', then "{rest} is over" once the rest has passed, the rest name shown as authored, so neither title is drawn as a kicker.
+A run whose circumstances are off, or list none, draws no circumstance and the step card it drew before.
+The check ledger states the circumstance bonus, the sessions table names each session's circumstance, and a session's notice names the next one.
+The ledger reads "{outcome} · {raw} + {bonus} {circumstance} = {value}" under a summed check graded over its target, "{outcome} · {raw} − {bonus} {circumstance} = {value}" for a penalty, and "{outcome} · {value} · {circumstance} {±bonus}" under any other evaluation; a check rolled privately, a landed check or a bonus of 0 states none, and the sessions table's Check column keeps "{outcome} · {value}".
+The sessions table reads "{action} · {circumstance}", and a closed record names it from the labels it archived.
+After a Crafting Session that does not end the step, its notice ends "The next session is {circumstance}.", including when the circumstance stays; a free action and a step's last session name none.
+An action needing a circumstance reads 'Needs a session that is {circumstances}', or 'Needs a session that isn’t {circumstances}', and a refusal of it says the same.
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
 With refunds on, the cancel prompt of a step that used any material adds that materials already used up stay spent.
 
