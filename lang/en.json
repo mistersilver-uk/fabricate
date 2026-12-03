@@ -4093,7 +4093,8 @@
               "OutcomeChosen": "Outcome chosen: {outcome}",
               "RefusalTitle": "Couldn’t take that action",
               "SessionsHeading": "Recent sessions",
-              "SessionsEmpty": "No sessions yet."
+              "SessionsEmpty": "No sessions yet.",
+              "Circumstance": "Circumstance"
             }
           },
           "AmountFixed": "Fixed",

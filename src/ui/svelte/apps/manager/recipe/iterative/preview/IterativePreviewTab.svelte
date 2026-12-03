@@ -59,7 +59,9 @@
   const actor = $derived(resolvePreviewActor(actorId));
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');
   const terms = $derived(dryRunTerms(recipe, system));
-  const plan = $derived(previewCheckPlan({ terms, system, actor }));
+  // Every plan is re-derived from the circumstance in force, so a roll carries its bonus.
+  const circumstanceId = $derived(controller.dryRun?.state?.circumstanceId ?? null);
+  const plan = $derived(previewCheckPlan({ terms, system, actor, circumstanceId }));
   // The plan an action's own difficulty rolls (`action` names it by `id`): its card and press read this.
   const planFor = (action) =>
     previewCheckPlan({
@@ -67,6 +69,7 @@
       system,
       actor,
       action: arrayOrEmpty(terms.iterative?.actions).find((entry) => entry?.id === action?.id),
+      circumstanceId,
     });
 
   $effect.pre(() => {
@@ -211,6 +214,7 @@
       onNext={next}
       onMode={(value) => controller.chooseMode(value)}
       onOutcome={(value) => controller.chooseOutcome(value)}
+      onCircumstance={(value) => controller.chooseCircumstance(value)}
     />
     <PreviewProducedCard produced={model.produced} />
   {/if}

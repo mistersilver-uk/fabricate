@@ -2,9 +2,10 @@
  * The iterative smoke fixtures the D0 studio and phase E's forge share, as plain data handed to
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
  * phase E's copy of it adding the free `steady`, the one-step recipe block that succeeds at 10
- * heat, phase E's relative difficulty check with its two rolling actions, and phase E's status
+ * heat, phase E's relative difficulty check with its two rolling actions, phase E's status
  * patch (issue 3089): a `glowing` status, a `cool` every-session effect, `stoke` applying the
- * status and a free-of-cost session action `tend`.
+ * status and a free-of-cost session action `tend`, and the circumstance probe's own library and
+ * recipe block (issue 3090).
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
@@ -139,6 +140,53 @@ export const ITERATIVE_SMOKE_RECIPE = Object.freeze({
     hiddenCounterIds: [],
     lockedCounterIds: [],
     success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 10 }],
+    failure: [],
+  },
+});
+
+const circumstance = (id, label, range, checkBonus) => ({
+  id,
+  label,
+  tint: null,
+  range,
+  next: null,
+  checkBonus,
+});
+
+/**
+ * The circumstance probe's library (issue 3090), which D0 never sees: Steady 1–50 at +3, where
+ * every run starts, and Hot 51–100, under a constant roll of `75`, so each Crafting Session picks
+ * Hot; the checked `strike` spends a session and the free `pause` does not.
+ */
+export const ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY = Object.freeze({
+  version: ITERATIVE_LIBRARY_VERSION,
+  counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
+  actions: [
+    action('strike', {
+      check: 'roll',
+      effects: [heatUp('ring', { combine: 'all' })],
+    }),
+    action('pause', { usesSession: false }),
+  ],
+  circumstances: {
+    enabled: true,
+    startId: 'steady',
+    roll: '75',
+    list: [
+      circumstance('steady', 'Steady', { min: 1, max: 50 }, 3),
+      circumstance('hot', 'Hot', { min: 51, max: 100 }, 0),
+    ],
+  },
+});
+
+/** The circumstance probe's recipe block: Heat from 0, done only at 100, so its takes end nothing. */
+export const ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE = Object.freeze({
+  counters: [{ counterId: 'heat', start: 0, visible: true }],
+  step: {
+    actions: { mode: 'all', actionIds: [] },
+    hiddenCounterIds: [],
+    lockedCounterIds: [],
+    success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 100 }],
     failure: [],
   },
 });

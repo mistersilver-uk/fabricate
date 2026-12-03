@@ -547,6 +547,10 @@ A simulated Iterative Attempt is resolved as a workpiece's is, and a refused sta
 The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid, changed and used up.
 Recent sessions lists the step's Iterative Attempts newest first, five per page.
 In a system with statuses, the active statuses follow the Counters table on every face, as the Workpiece draws them, and the log's Changed appends "· then …"; before a step starts, its rules read the statuses it carries and the circumstance it would start in.
+While circumstances are on, the running step card's head offers a Circumstance picker that sets the circumstance of the next session, each option described as players see it, and the pick changes only the dry run.
+The dry run advances circumstances as a workpiece does, after each Crafting Session, and the action cards draw no die for it.
+A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen tier stands at its band value.
+The session log names the circumstance each session was worked in.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
 A success on a step that rests states the rest that would follow, its duration and its name as authored, and the dry run never waits for it.
 After a success on a non-final step it offers the next step.

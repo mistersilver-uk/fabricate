@@ -3,6 +3,7 @@
  * check is decided, the latest Iterative Attempt as a Result or a Refusal, and the step's sessions,
  * read for the GM, so every counter is named.
  */
+import { activeCheckEvaluation } from '../../../../../../../systems/checkTarget.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import {
@@ -81,6 +82,7 @@ export function previewSessions({ dryRun, library, labels, terms, names, localiz
     localize,
     actionRolls: (id) => rolls.get(id) === 'roll',
     outcomes: outcomeNames(terms.craftingCheck),
+    evaluation: activeCheckEvaluation(terms.craftingCheck?.routed),
     privately: false,
   });
   return { rows, compacted: Number(dryRun.state?.compacted?.attempts ?? 0) };

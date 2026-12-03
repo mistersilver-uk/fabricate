@@ -18,6 +18,10 @@ import {
   materialsOf,
   materialUse,
 } from '../../../../../../../systems/iterative/attemptMaterials.js';
+import {
+  allowedCircumstanceIds,
+  circumstancesOn,
+} from '../../../../../../../systems/iterative/circumstanceAdvance.js';
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
@@ -83,6 +87,27 @@ export function startDryRunStep(dryRun) {
     steps: withStep(steps, stepIndex, state),
     last: null,
   };
+}
+
+/** The circumstances the running step allows, in list order; none while off or before a start. */
+export function dryRunCircumstances(dryRun) {
+  if (dryRun.phase !== 'running') return [];
+  const { terms, stepIndex } = dryRun;
+  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
+  if (!circumstancesOn(library)) return [];
+  const allowed = new Set(allowedCircumstanceIds(library));
+  return arrayOrEmpty(library.circumstances.list).filter((entry) => allowed.has(entry?.id));
+}
+
+/**
+ * The running dry run in the circumstance `id`, as a GM's pick for the next session; `dryRun`
+ * itself off the running face or for an id the step does not allow. Only the dry run changes.
+ */
+export function setDryRunCircumstance(dryRun, id) {
+  const allowed = dryRunCircumstances(dryRun).some((entry) => entry.id === id);
+  if (!allowed || dryRun.state.circumstanceId === id) return dryRun;
+  const state = { ...dryRun.state, circumstanceId: id };
+  return { ...dryRun, state, steps: withStep(dryRun.steps, dryRun.stepIndex, state) };
 }
 
 /**

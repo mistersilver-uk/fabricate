@@ -30,7 +30,10 @@ import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from '../../../../../systems/normalize/checkEvaluation.js';
-import { appendToolBonusTerms } from '../../../../../systems/toolCheckBonus.js';
+import {
+  appendToolBonusTerms,
+  CIRCUMSTANCE_TERM_LABEL,
+} from '../../../../../systems/toolCheckBonus.js';
 
 import { formatSigned, interpolate, MINUS } from './checksCopy.js';
 import { NO_ACTOR_ID } from './previewActorId.js';
@@ -172,6 +175,8 @@ export function previewEvaluation(draft) {
  * @param {object|null} [params.record] The previewed record.
  * @param {Array<{value: number, label: string}>} [params.toolTerms] Tool contributions, which
  *   gathering has no seam for and a preview never populates.
+ * @param {{value: number}|null} [params.circumstanceTerm] An iterative circumstance's check bonus,
+ *   placed after the Tools under the fixed `Circumstance` label, as the runtime places it.
  * @returns {{kind: 'passFail'|'routed'|'progressive'|null, formula: string, dc: number,
  *   dynamicDc: boolean, actor: object|null, evaluation: object, target: ?object, args: object}}
  *   `kind: null` means nothing rolls. */
@@ -184,6 +189,7 @@ export function buildPreviewCheckArgs({
   actor = null,
   record = null,
   toolTerms = [],
+  circumstanceTerm = null,
 }) {
   const kind = RUNNER_KINDS.get(mode) ?? null;
   const evaluation = previewEvaluation(draft);
@@ -194,7 +200,12 @@ export function buildPreviewCheckArgs({
   // This branch is about which activities HAVE the tool-bonus seam, not about the data.
   const tools = activity === 'gathering' ? [] : toolContributions(toolTerms);
   const placed = planModifierPlacement({ evaluation, contributions: tools });
-  const formula = appendToolBonusTerms(authored, placed.appendTerms);
+  const circumstance = circumstanceContributions(circumstanceTerm);
+  const formula = appendToolBonusTerms(
+    appendToolBonusTerms(authored, placed.appendTerms),
+    planModifierPlacement({ evaluation, contributions: circumstance }).appendTerms
+  );
+  const settled = [...tools, ...circumstance];
 
   // A dynamic DC is resolved by RUNNING a macro; the preview refuses and falls back to the
   // static DC, the same value the engine's own try/catch falls back to.
@@ -215,7 +226,7 @@ export function buildPreviewCheckArgs({
     // `rollOptions: null` — see the module header — stated so a reader can check the "posts
     // nothing, prompts nothing" claim against it. Tools a roll-under places on its target ride
     // as the contributions the runner settles, which prompt nothing either.
-    rollOptions: fixedSumOver || tools.length === 0 ? null : { toolContributions: tools },
+    rollOptions: fixedSumOver || settled.length === 0 ? null : { toolContributions: settled },
     craftingModifier,
     ...(!fixedSumOver && { evaluation }),
   };
@@ -285,6 +296,13 @@ function toolContributions(toolTerms) {
       value: Number(term?.value),
     }))
     .filter((term) => Number.isFinite(term.value));
+}
+
+/** The circumstance term as the runtime's one scalar `circumstance` contribution; none for 0. */
+function circumstanceContributions(term) {
+  const value = Number(term?.value);
+  if (!term || !Number.isFinite(value) || value === 0) return [];
+  return [{ source: 'circumstance', label: CIRCUMSTANCE_TERM_LABEL, form: 'scalar', value }];
 }
 
 /** Whether the plan rolls anything: a check kind, and a pool or a non-blank formula. */

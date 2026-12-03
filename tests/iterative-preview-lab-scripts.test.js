@@ -124,6 +124,17 @@ const EXPECTED = Object.freeze({
       'every session moves'
     );
   },
+  // Issue 3090: each session names the circumstance it was worked in, starting Normal.
+  'circumstance-log': (dry) => {
+    assert.equal(dry.phase, 'running');
+    const worked = dry.state.log.map((entry) => entry.circumstance?.id);
+    assert.equal(worked.length, 2);
+    assert.equal(worked[0], 'normal');
+    assert.ok(
+      worked.every((circumstanceId) => ['normal', 'good', 'poor'].includes(circumstanceId)),
+      `${worked} are the library's`
+    );
+  },
   used: (dry) => {
     assert.equal(dry.phase, 'running');
     const used = dry.state.log.flatMap((entry) => entry.used);

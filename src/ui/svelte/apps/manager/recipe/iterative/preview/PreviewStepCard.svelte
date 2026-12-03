@@ -18,6 +18,7 @@
   Callbacks:
   - `onStart()`, `onPress(actionId)` and `onNext()` — the step start, a press and the next step.
   - `onMode(mode)` and `onOutcome(id)` — the check's mode and chosen tier.
+  - `onCircumstance(id)` — the next session's circumstance, picked in the head while running.
 
   Invariants:
   - The Actions heading and the End notice take focus after a Start with no enabled card and after
@@ -53,6 +54,7 @@
     onNext = () => {},
     onMode = () => {},
     onOutcome = () => {},
+    onCircumstance = () => {},
   } = $props();
 
   const uid = $props.id();
@@ -121,6 +123,17 @@
 <InspectorCard data-iterative-preview-step-card="">
   {#snippet title()}{model.title}{/snippet}
   {#snippet trailing()}
+    {#if model.phase === 'running' && model.circumstance}
+      <Select
+        size="inline"
+        label={model.circumstance.label}
+        options={model.circumstance.options}
+        value={model.circumstance.value}
+        onChange={onCircumstance}
+        disabled={busy}
+        triggerProps={{ 'data-iterative-preview-circumstance': '' }}
+      />
+    {/if}
     <Chip tone={model.status.tone} data-iterative-preview-status="">{model.status.label}</Chip>
   {/snippet}
   <div class="iterative-preview-step">
