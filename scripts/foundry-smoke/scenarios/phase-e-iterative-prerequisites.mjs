@@ -40,35 +40,53 @@ export const CHARACTER_LIBRARIES_SETTING = Object.freeze({
 /** What the fresh start's ingot adds to heat, per unit consumed. */
 export const RULE_HEAT = 2;
 
+/** Appends `ids` to the walk's cleanup list `key`, as soon as they exist. */
+export function registerCleanup(cleanup, key, ids) {
+  cleanup[key] = [...(cleanup[key] || []), ...ids];
+}
+
 /**
  * The probe's system with `ITERATIVE_SMOKE_E6_LIBRARY`, the fresh recipe (whose ingot carries the
  * +2 heat rule) and the required one through the shared seed, one ingot each on the crafter.
  */
-export async function seedPrerequisiteForge(page, crafterId) {
+export async function seedPrerequisiteForge(page, cleanup) {
+  const { crafterId } = cleanup;
   const systemId = await page.evaluate(
-    async ({ name, library, routed }) => {
+    async (name) =>
+      (
+        await game.fabricate
+          .getCraftingSystemManager()
+          .createSystem({ name, description: 'Prerequisites.' })
+      ).id,
+    PREREQUISITE_FORGE.name
+  );
+  registerCleanup(cleanup, 'executionSystemIds', [systemId]);
+  await page.evaluate(
+    async ({ systemId, library, routed }) => {
       const csm = game.fabricate.getCraftingSystemManager();
-      const system = await csm.createSystem({ name, description: 'Prerequisites.' });
-      const created = await csm.getSystem(system.id);
-      await csm.updateSystem(system.id, {
+      const created = await csm.getSystem(systemId);
+      await csm.updateSystem(systemId, {
         resolutionMode: 'iterative',
         visibilityMode: 'global',
         features: { ...created.features, chatOutput: true, multiStepRecipes: false },
         craftingCheck: { ...created.craftingCheck, routed },
         iterative: library,
       });
-      return system.id;
     },
-    { name: PREREQUISITE_FORGE.name, library: ITERATIVE_SMOKE_E6_LIBRARY, routed: ROUTED_D20_CHECK }
+    { systemId, library: ITERATIVE_SMOKE_E6_LIBRARY, routed: ROUTED_D20_CHECK }
   );
-  const seed = (names, recipeBlock) =>
-    seedIterativeRecipe(page, {
+  const seed = async (names, recipeBlock) => {
+    const seeded = await seedIterativeRecipe(page, {
       crafterId,
       systemId,
       names,
       description: 'A bar worked under requirements.',
       recipeBlock,
     });
+    registerCleanup(cleanup, 'recipeIds', [seeded.recipeId]);
+    registerCleanup(cleanup, 'executionItemIds', seeded.itemIds);
+    return seeded;
+  };
   const fresh = await seed(PREREQUISITE_FORGE.fresh, ITERATIVE_SMOKE_E6_RECIPE);
   const required = await seed(PREREQUISITE_FORGE.required, {
     ...ITERATIVE_SMOKE_E6_RECIPE,
@@ -300,10 +318,7 @@ export async function provePrerequisites(
   let walkError = null;
   try {
     await ops.seedPrerequisite(ctx.page);
-    const forge = await ops.seedForge(ctx.page, cleanup.crafterId);
-    cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-    cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-    cleanup.recipeIds = [...(cleanup.recipeIds || []), ...forge.recipeIds];
+    const forge = await ops.seedForge(ctx.page, cleanup);
     const from = await ops.worldTime(ctx.page);
     await walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs });
     const moved = (await ops.worldTime(ctx.page)) - from;

@@ -22,6 +22,8 @@ import {
   judgeStartedWith,
   provePrerequisites,
   readPrerequisiteRun,
+  registerCleanup,
+  seedPrerequisiteForge,
   restoreRawPrerequisites,
   startRefused,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-prerequisites.mjs';
@@ -243,14 +245,19 @@ function fakeOps(order, { fail = null, moved = 0 } = {}) {
     };
   let time = 0;
   return {
-    seedForge: step('seedForge', {
-      systemId: 'sys',
-      ingotId: INGOT,
-      freshRecipeId: 'fresh',
-      requiredRecipeId: 'required',
-      recipeIds: ['fresh', 'required'],
-      itemIds: ['i1', 'i2'],
-    }),
+    seedForge: async (page, cleanup) => {
+      registerCleanup(cleanup, 'executionSystemIds', ['sys']);
+      registerCleanup(cleanup, 'recipeIds', ['fresh', 'required']);
+      registerCleanup(cleanup, 'executionItemIds', ['i1', 'i2']);
+      return step('seedForge', {
+        systemId: 'sys',
+        ingotId: INGOT,
+        freshRecipeId: 'fresh',
+        requiredRecipeId: 'required',
+        recipeIds: ['fresh', 'required'],
+        itemIds: ['i1', 'i2'],
+      })(page);
+    },
     captureRaw: step('captureRaw', { value: { raw: true } }),
     seedPrerequisite: step('seedPrerequisite'),
     restoreRaw: async (_page, raw) => {
@@ -369,4 +376,19 @@ test('a restore that throws after a clean walk surfaces', async () => {
     provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, { ops }),
     /restore threw/
   );
+});
+
+test('a seed that throws after creating its system leaves the system in the cleanup', async () => {
+  const csm = {
+    createSystem: async () => ({ id: 'sys-new' }),
+    getSystem: async () => ({ features: {}, craftingCheck: {} }),
+    updateSystem: async () => {
+      throw new Error('update threw');
+    },
+  };
+  const game = { fabricate: { getCraftingSystemManager: () => csm } };
+  const cleanup = { crafterId: 'crafter', executionSystemIds: ['kept'] };
+  await assert.rejects(seedPrerequisiteForge(pageOver(game), cleanup), /update threw/);
+  assert.deepEqual(cleanup.executionSystemIds, ['kept', 'sys-new']);
+  assert.equal(cleanup.recipeIds, undefined, 'no recipe was seeded');
 });
