@@ -2,7 +2,8 @@
 <!--
   The Preview's result-macro lines (issue 3020): after an ended step's items, one standing note per
   distinct macro its produced items run. A line waits for its macro's name, so no raw uuid shows,
-  and a macro that no longer resolves reads its missing form in a warning note. The dry run runs no macro.
+  and a macro that no longer resolves reads its missing form in a warning note. The name follows a rename
+  of the linked Macro (`watchMacroName`), so the line never keeps a stale name. The dry run runs no macro.
 
   Props:
   | prop | values | default | contract |
@@ -10,7 +11,7 @@
   | `lines` | `previewMacroLines` output | `[]` | One entry per distinct macro: `uuid`, `items`, `counters`, `ran(name)` and `missing`. The component reads `uuid`, `ran` and `missing`. |
 -->
 <script>
-  import { resolveMacroName } from '../../../../../../model/macroReference.js';
+  import { watchMacroName } from '../../../../../../model/macroReference.js';
   import Callout from '../../../../../components/Callout.svelte';
 
   let { lines = [] } = $props();
@@ -23,7 +24,7 @@
 
   $effect(() => {
     const cancels = (uuidKey ? uuidKey.split('\n') : []).map((uuid) =>
-      resolveMacroName(uuid, (answer) => {
+      watchMacroName(uuid, (answer) => {
         resolved[uuid] = answer;
       })
     );

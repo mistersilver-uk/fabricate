@@ -765,6 +765,7 @@ Drop a script macro on a zone to link it to that result, or drop another to repl
 A linked zone has **Unlink macro from** the item beside it.
 A currency or recipe-knowledge result has no zone, and a set with no component result says so.
 A chat macro, or one that cannot be found, is refused, and the reason is announced.
+A zone shows the macro's current name, so renaming the macro updates it, and the link is kept.
 A linked macro that no longer resolves is marked, and that item is made unchanged.
 Changing a result to a currency or a recipe removes its macro.
 
@@ -906,7 +907,7 @@ The dry run does not resolve any of them.
 After a success on a step that rests, the Preview adds a line such as "Then it rests 1 day (Tempering) before the result is ready."
 The dry run never waits for the rest.
 When the system's **Property macros** feature is on and the ended step has a component result or a choice-group item that links a script macro, the Preview adds one line under the produced items for each distinct macro.
-The line names the macro, the items it runs on and the final value of every counter, hidden ones included, so you can see what the macro would be handed.
+The line names the macro by its current name, the items it runs on and the final value of every counter, hidden ones included, so you can see what the macro would be handed.
 A macro that several items share gets one line, not one per item.
 The line also says that what the macro changes depends on the macro, because the dry run never runs it.
 If a linked macro no longer resolves, the line turns into a warning that the macro won't run on those items and tells you to relink it under **Result macros**.

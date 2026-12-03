@@ -1063,10 +1063,12 @@ Every award path hands them over: the terminal attempt, a settled **Post-goal Re
 In iterative mode `checkResult` takes three shapes: the evaluated roll plus `resolutionMeta` for an unrested checked terminal, `{ resolutionMeta }` with no roll keys after a rest or an unchecked terminal, and `null` for a choice settled later.
 A macro therefore reads `iterative.check`, never `checkResult.success`, whose missing roll reads `undefined` and looks like failure, and reads `iterative.terminal.kind` for how the step ended, because `resolutionMeta.disposition` reads `success` whenever a group is selected.
 **Authoring.** While Property macros is on, the iterative Results tab gives each result set a "Result macros" block with one script-macro drop zone per component result and component choice-group member, never a choice wrapper or a currency or knowledge reward.
+A zone shows the linked Macro's current name, so a rename updates it while the link stays the uuid.
 A zone links, replaces or unlinks that result's macro, names a macro that no longer resolves, and refuses a non-script or missing drop with its reason in the row's live region; a result retyped away from component drops its uuid.
 While the feature is off the block is absent and links are kept, and in an iterative system the Crafting Settings Property macros sub-line ends ", using the step's final counter values".
 **Preview.** An ended step's dry run draws one note per distinct macro its selected set links, naming the macro, the items it runs on and every labelled counter's final value, hidden ones included, and saying that what it changes depends on the macro; it never runs a macro.
 A macro that no longer resolves draws a warning note that it won't run on those items and to relink it under Result macros.
+The note shows the macro's current name after a rename.
 **Import.** A Result Macro uuid is an external macro reference, collected, reported and remapped on recipe and step result groups, their `alternatives[]` and the flat `results` alias (read only while the owner's `resultGroups` is empty), owned by the recipe, and on a component's salvage results, owned by the component.
 Left uncollected, the uuid would never be remapped and the result would run the wrong macro in the importing world.
 

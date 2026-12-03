@@ -1,7 +1,7 @@
 /** The Preview's macro lines (issue 3020): no line until the name resolves, a miss reads missing. */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
-import { after, afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -88,7 +88,7 @@ describe('PreviewMacroLines', () => {
     assert.equal(target.querySelectorAll('[data-iterative-preview-macro-line]').length, 0);
   });
 
-  it('refetches only when the set of macros changes', async () => {
+  it('refetches a name only when the set of macros changes or a linked Macro is renamed', async () => {
     const asked = [];
     Reflect.set(globalThis, 'fromUuid', async (uuid) => {
       asked.push(uuid);
@@ -104,6 +104,65 @@ describe('PreviewMacroLines', () => {
     assert.deepEqual(asked, ['Macro.a', 'Macro.b']);
     assert.match(lineNodes(target)[0].textContent, /^\s*Macro\.b runs/);
     harness.remount();
+  });
+
+  describe('a renamed macro', () => {
+    const realHooks = globalThis.Hooks;
+    let listeners;
+    beforeEach(() => {
+      listeners = new Map();
+      let next = 1;
+      Reflect.set(globalThis, 'Hooks', {
+        on: (event, fn) => (listeners.set(next, { event, fn }), next++),
+        off: (_event, id) => listeners.delete(id),
+        callAll: (event, ...args) => {
+          for (const row of listeners.values()) if (row.event === event) row.fn(...args);
+        },
+      });
+    });
+    afterEach(() => Reflect.set(globalThis, 'Hooks', realHooks));
+
+    it('shows the current name after the Macro is renamed', async () => {
+      const doc = { uuid: 'Macro.a', name: 'Before' };
+      Reflect.set(globalThis, 'fromUuid', async () => doc);
+      const target = await harness.mount({ lines: [line('Macro.a')] });
+      await settle();
+      assert.match(lineNodes(target)[0].textContent, /^\s*Before runs/);
+      doc.name = 'After';
+      globalThis.Hooks.callAll('updateMacro', doc, { name: 'After' });
+      await settle();
+      assert.match(lineNodes(target)[0].textContent, /^\s*After runs/);
+      harness.remount();
+    });
+
+    it('keeps the missing form when a deleted macro is then renamed', async () => {
+      let doc = { uuid: 'Macro.a', name: 'Before' };
+      Reflect.set(globalThis, 'fromUuid', async () => doc);
+      const target = await harness.mount({ lines: [line('Macro.a')] });
+      await settle();
+      const gone = doc;
+      doc = null;
+      globalThis.Hooks.callAll('deleteMacro', gone);
+      await settle();
+      assert.ok(lineNodes(target)[0].hasAttribute('data-iterative-preview-macro-missing'));
+      globalThis.Hooks.callAll('updateMacro', gone, { name: 'Late' });
+      await settle();
+      assert.ok(lineNodes(target)[0].hasAttribute('data-iterative-preview-macro-missing'));
+      harness.remount();
+    });
+
+    it('removes its subscriptions on unmount, so a later rename draws nothing', async () => {
+      const doc = { uuid: 'Macro.a', name: 'Before' };
+      Reflect.set(globalThis, 'fromUuid', async () => doc);
+      const target = await harness.mount({ lines: [line('Macro.a')] });
+      await settle();
+      assert.ok(listeners.size > 0);
+      harness.remount();
+      assert.equal(listeners.size, 0);
+      globalThis.Hooks.callAll('updateMacro', doc, { name: 'After' });
+      await settle();
+      assert.equal(target.querySelectorAll('[data-iterative-preview-macro-line]').length, 0);
+    });
   });
 
   it('a uuid change mid-resolve drops the old answer', async () => {
