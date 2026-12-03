@@ -155,6 +155,9 @@ The Preview-as panel carries an ACTOR selector and a RECORD selector, and both a
 "Preview as" offers UNFILTERED `game.actors` — the Studio is GM-only and a GM's `Document#isOwner` is true for every actor, so the player-side "assigned character OR owner" union would hide actors a GM can legitimately preview against — plus an explicit "No actor" option, under which every `@` key resolves to `0` and the panel renders the unresolved warning rather than a total, for a summed roll-over against a fixed DC; every other evaluation follows "Roll-under and character-value preview and readiness".
 The RECORD is the same selection the Outcomes section's band strip is drawn against: a check's own default DC first, then every authored recipe tier.
 In PROGRESSIVE mode the record selector is replaced by the progressive preview sandbox's ordered-difficulty field, because a record's whole contribution is a DC and a progressive check has none.
+A visible "Preview against" caption sits above the RECORD selector, wherever that selector renders, and names it as the trigger's accessible name; it is absent where the progressive sandbox replaces the selector and while the check is off.
+The OFF digest row (`[data-checks-digest-row="off"]`) states its sentence in full at the rail's width, wrapping across lines and never truncating, while every other digest row stays single-line with an ellipsis.
+The iterative Checks route has View Lab cases at the 1120px restack and below, for both the tiered and the off states.
 
 #### Outcome-preview simulator
 
