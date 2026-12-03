@@ -8,6 +8,7 @@
   import SegmentedControl from '../../components/SegmentedControl.svelte';
   import StatusToggle from '../../components/StatusToggle.svelte';
   import ComponentRow from './components/ComponentRow.svelte';
+  import { componentRowLabels } from './components/componentRowLabels.js';
   import BulkSelectionToolbar from './BulkSelectionToolbar.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import FilterBar from '../../components/FilterBar.svelte';
@@ -434,16 +435,9 @@
       recipesValue: recipesValueFor(item?.id),
       recipesLabel,
       editLabel: text('FABRICATE.Admin.Manager.Component.EditRules', 'Edit rules'),
-      editNamedLabel: format('FABRICATE.Admin.Manager.Component.EditNamed', 'Edit {name}', {
-        name: item.name,
-      }),
+      ...componentRowLabels(item, format),
       noDescriptionText: text('FABRICATE.Admin.Manager.NoDescription', 'No description'),
       bulkSelected: bulkSelectedIds.has(item.id),
-      selectLabel: format(
-        'FABRICATE.Admin.Manager.BulkEdit.SelectRow',
-        'Select {name} for bulk edit',
-        { name: item.name }
-      ),
       onSelect: onSelectComponent,
       onEdit: onEditComponent,
       onToggleSelect: selection.toggle,

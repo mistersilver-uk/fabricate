@@ -21,6 +21,8 @@
     difficultyBadgeTitle = '',
     // The `Salvage` name-line pill's label, or '' when this component does not salvage here.
     salvageLabel = '',
+    // The Starting counters chip's label, or '' when the component has no counter rules here.
+    startRulesLabel = '',
     // The absent row's own name-line pill.
     notInSystemLabel = '',
     // The member-only `Recipes` stat.
@@ -91,6 +93,11 @@
         <span class="manager-system-name" title={component?.name}>{component?.name}</span>
         {#if member && salvageLabel}
           <Chip tone="info" icon="fas fa-recycle">{salvageLabel}</Chip>
+        {/if}
+        {#if member && startRulesLabel}
+          <Chip tone="info" icon="fas fa-arrows-rotate" data-component-start-rules-summary=""
+            >{startRulesLabel}</Chip
+          >
         {/if}
         {#if !member && notInSystemLabel}
           <Chip tone="subtle" icon="fas fa-circle-minus">{notInSystemLabel}</Chip>

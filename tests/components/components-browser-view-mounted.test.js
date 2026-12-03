@@ -392,6 +392,28 @@ describe('ComponentsBrowserView progressive DC badge re-gate (issue 772)', () =>
   });
 });
 
+// A component's Starting Counter Rules show as a chip beside the salvage pill (issue 3088).
+describe('ComponentsBrowserView Starting counters chip (issue 3088)', () => {
+  it('names the rule count on a member row whose card carries a summary', async () => {
+    const root = await browser.mount({
+      itemCards: [
+        makeComponent({ id: 'r1', name: 'Iron Ore', startRulesSummary: { count: 2 } }),
+        makeComponent({ id: 'r2', name: 'Coal', startRulesSummary: { count: 1 } }),
+        makeComponent({ id: 'r3', name: 'Hemp', startRulesSummary: null }),
+      ],
+    });
+    const chip = (id) =>
+      root.querySelector(`[data-component-id="${id}"] [data-component-start-rules-summary]`);
+    assert.equal(chip('r1').textContent.trim(), '2 counter rules');
+    assert.equal(chip('r2').textContent.trim(), '1 counter rule');
+    assert.ok(!chip('r3'), 'a component with no rules draws no chip');
+    assert.ok(
+      chip('r1').closest('.manager-component-name-line'),
+      'the chip sits on the name line, beside the salvage pill'
+    );
+  });
+});
+
 /** The hydration REQUEST (issue 1081). */
 describe('ComponentsBrowserView hydration is scoped to the rendered page (issue 1081)', () => {
   /** Cards carrying a non-enumerable `hydrate` spy, exactly as the projection defines it. */
