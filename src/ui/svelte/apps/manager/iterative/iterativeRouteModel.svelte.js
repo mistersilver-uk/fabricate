@@ -9,9 +9,14 @@ import { iterativeLibraryVersionUnsupported } from '../../../../../systems/norma
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { createActionsBrowserState } from '../../../../model/managerBrowserViewState.js';
 
+import { circumstanceUses } from './circumstanceUses.js';
 import { createIterativeActionDraft } from './iterativeActionDraft.svelte.js';
 import { createIterativeCounterRoute } from './iterativeCounterRoute.svelte.js';
-import { confirmActionDelete, confirmStatusDelete } from './iterativeDeleteConfirm.js';
+import {
+  confirmActionDelete,
+  confirmCircumstanceDelete,
+  confirmStatusDelete,
+} from './iterativeDeleteConfirm.js';
 import { actionIssueCounts, actionUses } from './iterativeLibraryModel.js';
 import { createIterativeRecipeReads } from './iterativeRecipeReads.svelte.js';
 import { createIterativeSessionsRoute } from './iterativeSessionsRoute.svelte.js';
@@ -36,9 +41,10 @@ async function deleteStagedAction({ staged, section, services, text, uses }) {
   return true;
 }
 
-/** The Sessions screen's writes to statuses and every-session effects, over the library section. */
-function sessionsLibraryHandlers({ section, services, text }) {
+/** The Sessions screen's writes to statuses, every-session effects and circumstances, over the library section. */
+function sessionsLibraryHandlers({ section, services, text, library, recipes }) {
   return {
+    ...circumstancesHandlers({ section, services, text, library, recipes }),
     addStatus: () => section()?.addStatus(),
     updateStatus: (id, patch) => section()?.updateStatus(id, patch) ?? false,
     reorderStatuses: (from, to) => section()?.reorderStatuses(from, to) ?? false,
@@ -59,10 +65,32 @@ function sessionsLibraryHandlers({ section, services, text }) {
   };
 }
 
+/** The Circumstances card's writes over the library section; a delete confirms with where the circumstance is named. */
+function circumstancesHandlers({ section, services, text, library, recipes }) {
+  return {
+    setCircumstancesEnabled: (on) => section()?.setCircumstancesEnabled(on) ?? false,
+    updateCircumstances: (patch) => section()?.updateCircumstances(patch) ?? false,
+    addCircumstance: () => section()?.addCircumstance(),
+    updateCircumstance: (id, patch) => section()?.updateCircumstance(id, patch) ?? false,
+    reorderCircumstances: (from, to) => section()?.reorderCircumstances(from, to) ?? false,
+    /** Confirms with where `circumstance` is named, then deletes it; answers whether it did. */
+    deleteCircumstance: async (circumstance) => {
+      const confirmed = await confirmCircumstanceDelete({
+        confirmDialog: services()?.confirmDialog,
+        text,
+        circumstance,
+        uses: circumstanceUses(library(), recipes(), circumstance.id),
+      });
+      return confirmed && ((await section()?.deleteCircumstance(circumstance.id)) ?? false);
+    },
+  };
+}
+
 /** The Sessions screen's lists, and the rail count over them; a library newer than this build lists nothing and draws no count. */
 function createSessionLists({ library, unsupported }) {
   const statuses = $derived(unsupported() ? [] : arrayOrEmpty(library()?.statuses));
   const everySession = $derived(unsupported() ? [] : arrayOrEmpty(library()?.everySession));
+  const circumstances = $derived(unsupported() ? null : (library()?.circumstances ?? null));
   const navCounts = $derived({
     counterCount: unsupported() ? null : arrayOrEmpty(library()?.counters).length,
     actionCount: unsupported() ? null : arrayOrEmpty(library()?.actions).length,
@@ -72,11 +100,19 @@ function createSessionLists({ library, unsupported }) {
   return {
     statuses: () => statuses,
     everySession: () => everySession,
+    circumstances: () => circumstances,
     navCounts: () => navCounts,
     counterCount: () => navCounts.counterCount,
     actionCount: () => navCounts.actionCount,
   };
 }
+
+/** The handlers that open the Checks, Counters and Sessions routes. */
+const routeOpeners = (setView) => ({
+  openChecks: () => setView('checks'),
+  openCounters: () => setView('iterative-counters'),
+  openSessions: () => setView('iterative-sessions'),
+});
 
 /** The route-exit guard of a dirty staged action, in the shape the shell's confirm-discard chain reads. */
 const actionExitGuard = ({ staged, section, currentView }) => ({
@@ -211,6 +247,7 @@ export function createIterativeRouteModel({
     currentView,
   });
 
+  const libraryReads = { library: () => library, recipes: () => recipes };
   const methods = {
     exitGuards: {
       'iterative-action-edit': actionExitGuard({ staged, section, currentView }),
@@ -230,12 +267,10 @@ export function createIterativeRouteModel({
           uses: (id) => actionUses(library, recipes, id),
         }),
     }),
-    openChecks: () => setView('checks'),
-    openCounters: () => setView('iterative-counters'),
-    openSessions: () => setView('iterative-sessions'),
+    ...routeOpeners(setView),
     ...counterRoute.handlers,
     ...sessions.handlers,
-    ...sessionsLibraryHandlers({ section, services, text }),
+    ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
     ...recipeReads,
   };
 

@@ -73,11 +73,15 @@ const checksCraftingCopy = (text, system) => ({
   ),
 });
 
-/** The Sessions lede's three clauses, which its one localized pattern places. */
+/** The Sessions lede's clauses, which its one localized pattern places in rank order. */
 const sessionsClauses = (text) => ({
   supply: text(
     'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseSupply',
     'where sessions come from'
+  ),
+  circumstances: text(
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseCircumstances',
+    'the circumstance each is worked in'
   ),
   everySession: text(
     'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseEverySession',
@@ -147,7 +151,7 @@ export function iterativeHeaderCopy({
       subtitle: interpolate(
         text(
           'FABRICATE.Admin.Manager.Iterative.Sessions.Subtitle',
-          'What changes between sessions in {system}: {supply}, {everySession}, and {statuses}.'
+          'What changes between sessions in {system}: {supply}, {circumstances}, {everySession}, and {statuses}.'
         ),
         { system, ...sessionsClauses(text) }
       ),

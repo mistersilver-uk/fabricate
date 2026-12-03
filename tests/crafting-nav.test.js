@@ -473,3 +473,12 @@ test('sessionsCount sums the every-session effects and the statuses', () => {
   assert.equal(sessionsCount({ everySession: 'kept as authored', statuses: null }), 0);
   assert.equal(sessionsCount(null), 0);
 });
+
+test('sessionsCount adds the circumstances only while they are on (issue 3090)', () => {
+  const list = [{ id: 'normal' }, { id: 'good' }];
+  const on = { enabled: true, startId: 'normal', roll: '1d100', list };
+  assert.equal(sessionsCount({ circumstances: on }), 2);
+  assert.equal(sessionsCount({ statuses: [{}], circumstances: on }), 3, 'beside the statuses');
+  assert.equal(sessionsCount({ circumstances: { ...on, enabled: false } }), 0, 'off counts none');
+  assert.equal(sessionsCount({ circumstances: { enabled: true, list: 'kept' } }), 0);
+});

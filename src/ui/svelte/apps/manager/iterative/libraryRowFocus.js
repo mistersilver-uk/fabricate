@@ -11,3 +11,10 @@ export function focusAfterLibraryDelete(
   const row = rows[index] ?? rows[index - 1];
   (row?.querySelector(handle) ?? root?.querySelector(adderSelector))?.focus();
 }
+
+/** Focuses and selects the name field `selector` matches under `root`, as a newly added row's. */
+export function focusRowName(root, selector) {
+  const input = root?.querySelector(selector);
+  input?.focus();
+  input?.select?.();
+}

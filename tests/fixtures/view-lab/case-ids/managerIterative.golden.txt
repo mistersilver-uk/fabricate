@@ -93,3 +93,13 @@ manager-iterative-difficulty-fixed
 manager-iterative-difficulty-unusable
 manager-iterative-difficulty-unknown
 manager-iterative-check-off
+manager-iterative-sessions-circumstances
+manager-iterative-sessions-circumstances-off
+manager-iterative-sessions-circumstances-empty
+manager-iterative-sessions-circumstances-start-missing
+manager-iterative-sessions-circumstances-follower
+manager-iterative-sessions-circumstances-tint
+manager-iterative-sessions-circumstances-invalid
+manager-iterative-sessions-circumstances-delete
+manager-iterative-rail-sessions-count-circumstances
+manager-system-edit-validation-circumstances

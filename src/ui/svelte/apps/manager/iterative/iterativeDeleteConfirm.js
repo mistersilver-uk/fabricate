@@ -1,5 +1,5 @@
 /**
- * The confirmation before a Counter, Workpiece Status or Crafting Action is deleted, through the
+ * The confirmation before a Counter, Workpiece Status, Circumstance or Crafting Action is deleted, through the
  * manager's `confirmDialog`. The body is HTML, so every name and use is escaped; an unused entry
  * confirms with no list. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
@@ -78,6 +78,60 @@ const STATUS_COPY = (text) => ({
   ),
 });
 
+const CIRCUMSTANCE_COPY = (text) => ({
+  kind: 'circumstance',
+  confirm: text(
+    'FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteConfirm',
+    'Delete circumstance'
+  ),
+  title: text('FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteTitle', 'Delete {name}?'),
+  unused: text(
+    'FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteUnused',
+    'Nothing names {name} yet.'
+  ),
+  usedOne: text(
+    'FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteUsedOne',
+    '{name} is named in 1 place:'
+  ),
+  used: text(
+    'FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteUsed',
+    '{name} is named in {count} places:'
+  ),
+  consequence: text(
+    'FABRICATE.Admin.Manager.Iterative.Circumstances.DeleteConsequence',
+    'Each of these will need another circumstance. Workpieces in progress keep the circumstances they started with.'
+  ),
+});
+
+/** A circumstance's start, follower and roll uses, worded, so the shared line list draws them as they are. */
+function circumstanceOthers(uses, text) {
+  const words = {
+    circumstanceStart: () =>
+      text('FABRICATE.Admin.Manager.Iterative.Circumstances.UseStart', 'The first session'),
+    circumstanceFollow: (use) =>
+      interpolate(
+        text('FABRICATE.Admin.Manager.Iterative.Circumstances.UseFollow', '{name} · next session'),
+        { name: use.label }
+      ),
+    circumstanceRoll: () =>
+      text('FABRICATE.Admin.Manager.Iterative.Circumstances.UseRoll', 'Circumstance roll'),
+    circumstanceFollowRoll: (use) =>
+      interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Iterative.Circumstances.UseFollowRoll',
+          '{name} · roll for next session'
+        ),
+        { name: use.label }
+      ),
+  };
+  return {
+    ...uses,
+    others: arrayOrEmpty(uses.others).map((use) =>
+      words[use.kind] ? { kind: 'worded', id: use.id, label: words[use.kind](use) } : use
+    ),
+  };
+}
+
 /** "Recipe · difficulty override" for each recipe whose override names the action. */
 const overrideLines = (uses, text) =>
   arrayOrEmpty(uses.overrides).map((use) =>
@@ -135,3 +189,16 @@ export const confirmStatusDelete = ({ status, ...rest }) =>
  */
 export const confirmActionDelete = ({ action, ...rest }) =>
   confirmDelete({ ...rest, entry: action, copyOf: ACTION_COPY });
+
+/**
+ * As {@link confirmCounterDelete}, for a Circumstance and the `circumstanceUses` that name it: the
+ * start, the circumstances it follows, step lists, rules and `@circumstance` expressions.
+ */
+export const confirmCircumstanceDelete = ({ circumstance, uses, text, ...rest }) =>
+  confirmDelete({
+    ...rest,
+    text,
+    uses: circumstanceOthers(uses, text),
+    entry: circumstance,
+    copyOf: CIRCUMSTANCE_COPY,
+  });

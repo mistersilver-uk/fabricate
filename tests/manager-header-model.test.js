@@ -744,6 +744,27 @@ describe('headerModel', () => {
     }
   });
 
+  it('ranks the circumstances clause second in the Sessions lede, on or off (issue 3090)', () => {
+    const lede = (circumstances) =>
+      iterativeHeaderCopy({
+        currentView: 'iterative-sessions',
+        selectedSystem: {
+          name: 'Ironworks',
+          resolutionMode: 'iterative',
+          iterative: { circumstances },
+        },
+        text: (key, fallback) => fallback,
+      }).subtitle;
+    const expected =
+      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses that actions share.';
+    assert.equal(lede({ enabled: true, list: [] }), expected);
+    assert.equal(
+      lede({ enabled: false, list: [] }),
+      expected,
+      'the lede names what the screen holds'
+    );
+  });
+
   it('words the iterative Recipes lede with the system’s name', () => {
     const copy = (resolutionMode) =>
       iterativeHeaderCopy({
