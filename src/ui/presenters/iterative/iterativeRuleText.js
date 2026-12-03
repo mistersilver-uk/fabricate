@@ -1,7 +1,8 @@
 /**
  * The words for an iterative Counter Rule, one helper for every player surface: a counter rule
  * reads "{counter} ≥ {value}", a session-count rule "{threshold} sessions" and a previous-action
- * rule "right after {actions}". A rule that does not parse, or names an unknown label, reads `null`.
+ * rule "right after {actions}" and a status rule "{statuses} is active". A rule that does not parse,
+ * or names an unknown label, reads `null`.
  */
 import { counterRuleFault, iterativeNumber } from '../../../systems/iterative/counterRule.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
@@ -10,6 +11,10 @@ const K = Object.freeze({
   counter: 'FABRICATE.App.Journal.Iterative.Rule.Counter',
   sessions: 'FABRICATE.App.Journal.Iterative.Rule.Sessions',
   previous: 'FABRICATE.App.Journal.Iterative.Rule.Previous',
+  statusIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusIn',
+  statusNotIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusNotIn',
+  statusNeither: 'FABRICATE.App.Journal.Iterative.Rule.StatusNeither',
+  statusNoneOf: 'FABRICATE.App.Journal.Iterative.Rule.StatusNoneOf',
   and: 'FABRICATE.App.Journal.Iterative.List.And',
   or: 'FABRICATE.App.Journal.Iterative.List.Or',
   comma: 'FABRICATE.App.Journal.Iterative.List.Comma',
@@ -47,11 +52,30 @@ export function listText(items, combine, localize) {
 }
 
 /**
- * A rule's words, `labels.counter(id)` and `labels.action(id)` naming what it reads; `null` when
- * the rule does not parse or names a counter or action with no label.
+ * "{a or b} is active" under `in`; under `notIn`, which holds when none is active, "{a} isn’t
+ * active", "Neither {a} nor {b} is active" or "None of {a, b or c} is active". `null` when a status
+ * has no label.
+ */
+function statusRuleText(rule, labels, localize) {
+  const statuses = rule.statusIds.map((id) => labels.status?.(id));
+  if (statuses.some((label) => !label)) return null;
+  if (rule.op !== 'notIn') {
+    return localize(K.statusIn, { statuses: listText(statuses, 'any', localize) });
+  }
+  if (statuses.length === 1) return localize(K.statusNotIn, { statuses: statuses[0] });
+  if (statuses.length === 2) {
+    return localize(K.statusNeither, { first: statuses[0], second: statuses[1] });
+  }
+  return localize(K.statusNoneOf, { statuses: listText(statuses, 'any', localize) });
+}
+
+/**
+ * A rule's words, `labels.counter(id)`, `labels.action(id)` and `labels.status(id)` naming what it
+ * reads; `null` when the rule does not parse or names a counter, action or status with no label.
  */
 export function ruleText(rule, labels, localize) {
   if (counterRuleFault(rule)) return null;
+  if (rule.source === 'status') return statusRuleText(rule, labels, localize);
   if (rule.source === 'previousAction') {
     const actions = rule.actionIds.map((id) => labels.action(id));
     if (actions.some((label) => !label)) return null;

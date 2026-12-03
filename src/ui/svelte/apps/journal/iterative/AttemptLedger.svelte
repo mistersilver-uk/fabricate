@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
-<!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), and last
-     what it used up when it used any (issue 3070), read from its projected session row, so no
-     counter hidden from this viewer is named. A Notice's evidence. -->
+<!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), what its
+     every-session effects then changed when they changed a counter (issue 3089), and last what it
+     used up when it used any (issue 3070), read from its projected session row, so no counter
+     hidden from this viewer is named. A Notice's evidence. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
@@ -12,6 +13,7 @@
     check: 'FABRICATE.App.Journal.Iterative.Ledger.Check',
     paid: 'FABRICATE.App.Journal.Iterative.Ledger.Paid',
     changed: 'FABRICATE.App.Journal.Iterative.Ledger.Changed',
+    after: 'FABRICATE.App.Journal.Iterative.Ledger.Then',
     nothing: 'FABRICATE.App.Journal.Iterative.Ledger.Nothing',
     used: 'FABRICATE.App.Journal.Iterative.Ledger.Used',
   });
@@ -38,6 +40,19 @@
   <JournalFactRow keyed prose icon={null} label={localize(K.changed)}>
     {@render chips(row?.changed, 'positive')}
   </JournalFactRow>
+  {#if row?.everySessionChips?.length > 0}
+    <JournalFactRow keyed prose icon={null} label={localize(K.after)}>
+      <span class="workpiece-ledger-chips" data-iterative-ledger-then="">
+        {#each row.everySessionChips as chip (chip.counterId)}<Chip
+            density="row"
+            tone="info"
+            mono
+            title={chip.title || undefined}
+            ariaLabel={chip.ariaLabel}>{chip.label}</Chip
+          >{/each}
+      </span>
+    </JournalFactRow>
+  {/if}
   {#if row?.used?.length > 0}
     <JournalFactRow keyed prose icon={null} label={localize(K.used)}>
       {@render chips(row.used, '', (chip) => chip.materialId, '')}

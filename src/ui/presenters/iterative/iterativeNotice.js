@@ -158,19 +158,25 @@ const RESULT_LOOKS = Object.freeze({
 
 /**
  * A committed press. `reason` classifies the reply's check, `row` is the reloaded session row it
- * wrote (or `null` when the reload does not hold it yet), `fallback` names the press itself.
+ * wrote (or `null` when the reload does not hold it yet), `fallback` names the press itself. The
+ * detail ends with the row's status sentences, and a notice holding any carries their hook.
  */
 export function resultNotice({ reason, row, fallback, replayed, localize }) {
   let detail = localize(K.resultSaved);
   if (reason === 'check-failed') {
     detail = localize(row?.changed?.length > 0 ? K.resultFailedEffect : K.resultFailed);
   }
+  const sentences = row?.statusSentences ?? [];
   return notice(
     'result',
     reason,
     RESULT_LOOKS[reason],
-    [resultTitle({ reason, row, fallback, localize }), detail],
-    { ledger: row ?? null, replayed: replayed === true }
+    [resultTitle({ reason, row, fallback, localize }), [detail, ...sentences].join(' ')],
+    {
+      ledger: row ?? null,
+      replayed: replayed === true,
+      ...(sentences.length > 0 && { hooks: { 'data-iterative-status-sentences': '' } }),
+    }
   );
 }
 

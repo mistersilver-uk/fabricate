@@ -313,6 +313,23 @@ Choosing a card takes one session, which the GM's client saves before anything c
 When the action used up materials, the notice adds a **Used up** row naming each one, such as "Coal ×1" or "5 gp".
 A **Sessions** table below lists every action taken.
 
+### Statuses on a workpiece
+
+When the run's terms define any [status]({% link crafting/recipes/iterative.md %}#statuses), the current step shows an **Active statuses** row above the cards.
+Each active status is a chip.
+A status that can stack reads "Scorched ×2", and a status that runs out reads "Roaring · 2 sessions left" or "Roaring · 1 session left".
+Hover a chip to read the status's description.
+The row reads "None active" when no status is active.
+It is left out when the run's terms define no status, and on a closed record.
+
+A session's notice ends with a sentence for each status it changed, such as "Roaring is active for the next 2 sessions.", "Roaring is active until it’s removed.", "Sealed was removed." or "Roaring has worn off."
+The notice's result ledger adds a **Then** row when the every-session changes moved a counter.
+It sums those changes per counter you can see, and hovering a chip names the effects behind it.
+In the **Sessions** table, the **Changed** column ends with "· then" and the same changes, such as "Heat +25 · then Heat −5".
+
+A card's **Needs** note and the **Crafting** tab's goal text read a status rule in words.
+They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sealed is active" or "None of Roaring, Sealed or Scorched is active".
+
 A later step has its own **Start step N** button, where N is the step number, which takes that step's inputs.
 An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
 You can still cancel it, and the confirmation says whether the inputs taken so far are returned.

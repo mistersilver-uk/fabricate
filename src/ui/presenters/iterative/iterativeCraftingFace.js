@@ -8,22 +8,11 @@ import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { hiddenCounterIds } from './iterativeCounters.js';
+import { labelReader } from './iterativeLabels.js';
 import { listText, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
 
 const UNKNOWN_COMPONENT_KEY = 'FABRICATE.Labels.UnknownComponent';
-
-/** Reads a counter's or action's label; a counter in `hidden` reads as none, so its rules drop. */
-function labelReader({ counters, actions }, hidden) {
-  const named = (entries) =>
-    new Map(arrayOrEmpty(entries).map((entry) => [entry?.id, entry?.label]));
-  const counterLabels = named(counters);
-  const actionLabels = named(actions);
-  return {
-    counter: (id) => (hidden.has(id) ? null : (counterLabels.get(id) ?? null)),
-    action: (id) => actionLabels.get(id) ?? null,
-  };
-}
 
 const rulesText = (rules, combine, labels, localize) =>
   listText(

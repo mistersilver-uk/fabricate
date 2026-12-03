@@ -5,6 +5,7 @@
  * `iterative: 'workpiece'`.
  */
 import { LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
+import { describedStatusLibrary } from './labWorkpieceStatuses.js';
 
 const INGOT = 'commodities/metal/ingot-worn-iron.webp';
 const counterRule = (counterId, op, value) => ({ source: 'counter', counterId, op, value });
@@ -206,6 +207,11 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
       relativeOutcomes: structuredClone(FIVE_TIERS),
     };
     system.craftingCheck = { ...system.craftingCheck, routed };
+  },
+  // Issue 3089: the statuses and every-session effects of the player's `statuses` library.
+  previewStatuses: (content) => {
+    const system = seedPreviewRecipes(content);
+    if (system) system.iterative = describedStatusLibrary(system.iterative);
   },
   previewRest: (content) => {
     if (!seedPreviewRecipes(content)) return;

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it, before, after, afterEach } from 'node:test';
 
+import { VIEW_LAB_CASES } from '../../scripts/lib/viewLabCases.js';
 import { iterativeFocusTarget } from '../../src/ui/presenters/iterative/iterativeFocusTarget.js';
 import { materialJudge } from '../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
@@ -1191,5 +1192,131 @@ describe('The Workpiece view of a step resting after its goal (issue 3081)', () 
     const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
     assert.ok(Boolean(query(root, '[data-iterative-notice="refusal"]')));
     assert.ok(!query(root, '[data-iterative-verdict="resting"]'));
+  });
+});
+
+describe('The Workpiece statuses and every-session effects (issue 3089)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const statusRun = (state) => workpieceModel(state, { iterative: 'statuses' });
+  const thenNotice = (run) => {
+    const row = run.iterative.sessions[0];
+    return resultNotice({
+      reason: 'no-check',
+      row,
+      fallback: { action: row.action, session: row.sessionNumber },
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+  };
+
+  it('draws the statuses row between the counters and the actions, one info chip per status', async () => {
+    const root = await mount(statusRun('iterative-statuses'));
+    const row = query(root, '[data-iterative-step-card] [data-iterative-statuses]');
+    assert.ok(Boolean(row), 'the row is drawn');
+    assert.equal(row.getAttribute('role'), 'group');
+    assert.equal(row.getAttribute('aria-label'), K('Statuses.Label'));
+    assert.equal(row.getAttribute('data-iterative-statuses-empty'), null);
+    const kicker = row.querySelector(':scope > [aria-hidden="true"]');
+    assert.match(
+      kicker.textContent,
+      new RegExp(K('Statuses.Kicker')),
+      'the kicker is not re-announced'
+    );
+    assert.ok(before_(query(root, '[data-iterative-counter]'), row), 'after the counters');
+    assert.ok(before_(row, card(root, 'hammer')), 'before the actions');
+    const chips = all(row, '[data-iterative-status-chip]');
+    assert.deepEqual(
+      chips.map((chip) => chip.getAttribute('data-iterative-status-chip')),
+      ['roaring', 'veneration', 'sealed']
+    );
+    assert.match(chips[1].textContent, /Veneration ×2 · 3 sessions left/);
+    assert.equal(chips[0].getAttribute('title'), 'The forge roars, and the iron takes heat fast.');
+    assert.equal(chips[2].getAttribute('title'), null, 'no description, no title');
+    for (const chip of chips) {
+      assert.ok(chip.classList.contains('is-info'), 'an info chip');
+      assert.ok(Boolean(query(chip, '.fa-hourglass-half')), 'with the hourglass');
+      assert.doesNotMatch(chip.getAttribute('style') ?? '', /--fab-chip-color/, 'and no tint');
+    }
+  });
+
+  it('reads "None active" with no status active, and draws no row without statuses', async () => {
+    const root = await mount(statusRun('iterative-statuses-none'));
+    const row = query(root, '[data-iterative-statuses][data-iterative-statuses-empty]');
+    assert.ok(Boolean(row), 'the empty row is drawn');
+    assert.equal(all(row, '[data-iterative-status-chip]').length, 0);
+    assert.ok(Boolean(query(row, '.manager-chip.is-subtle.is-bare')), 'a subtle bare chip');
+    assert.match(row.textContent, new RegExp(K('Statuses.None')));
+    harness.remount();
+    const plain = await mount(workpieceModel('iterative-cards'));
+    assert.ok(Boolean(query(plain, '[data-iterative-step-card]')), 'the step card is drawn');
+    assert.ok(!query(plain, '[data-iterative-statuses]'), 'with no statuses row');
+  });
+
+  it('adds THEN after CHANGED in the result ledger, and the status sentences to the notice', async () => {
+    const run = statusRun('iterative-statuses-then');
+    const root = await mount(run, journalFor(run, { notice: thenNotice(run) }));
+    const shown = query(root, '[data-iterative-notice="result"][data-iterative-status-sentences]');
+    assert.ok(Boolean(shown), 'the notice carries the sentences hook');
+    assert.match(shown.textContent, /Roaring is active for the next 2 sessions\./);
+    const facts = all(shown, '[data-iterative-ledger] [data-journal-fact]');
+    assert.equal(facts.length, 4, 'check, paid, changed and then');
+    assert.match(facts[3].textContent, new RegExp(K('Ledger.Then')));
+    const chips = all(facts[3], '[data-iterative-ledger-then] .manager-chip');
+    // A named chip hides its visible label from assistive technology and reads its name instead.
+    const visible = (chip) => (query(chip, '[aria-hidden="true"]') ?? chip).textContent.trim();
+    assert.deepEqual(chips.map(visible), ['Heat −3', 'Integrity −2']);
+    assert.ok(chips.every((chip) => chip.classList.contains('is-info')));
+    assert.equal(
+      chips[0].getAttribute('title'),
+      'The piece cools between sessions. The roaring fire draws heat out of the piece.'
+    );
+    assert.ok(
+      chips[0].textContent.includes(
+        'Heat −3. The piece cools between sessions. The roaring fire draws heat out of the piece.'
+      ),
+      'the chip is named by its label and its title'
+    );
+    harness.remount();
+    const plain = workpieceModel('iterative-result');
+    const quiet = await mount(plain, journalFor(plain, { notice: thenNotice(plain) }));
+    assert.ok(Boolean(query(quiet, '[data-iterative-ledger]')), 'a plain ledger');
+    assert.ok(!query(quiet, '[data-iterative-ledger-then]'), 'draws no THEN row');
+    assert.ok(!query(quiet, '[data-iterative-status-sentences]'), 'and no sentences hook');
+  });
+
+  it('reaches each status View Lab case’s selector in the state the case renders', async () => {
+    const selectorOf = (id) =>
+      VIEW_LAB_CASES.find((entry) => entry.id === `player-journal-iterative-${id}`).expectSelector;
+    const then = statusRun('iterative-statuses-then');
+    const frames = [
+      ['statuses', statusRun('iterative-statuses')],
+      ['statuses-none', statusRun('iterative-statuses-none')],
+      ['statuses-absent', workpieceModel('iterative-cards')],
+      ['then-sessions', then],
+      ['then-ledger', then, thenNotice(then)],
+      ['status-notice', then, thenNotice(then)],
+      ['status-rule-card', statusRun('iterative-statuses-none')],
+    ];
+    for (const [id, run, notice = null] of frames) {
+      const root = await mount(run, journalFor(run, { notice }));
+      assert.ok(Boolean(query(root, selectorOf(id))), `${id} reaches its selector`);
+      harness.remount();
+    }
+  });
+
+  it('marks the session that every session then changed', async () => {
+    const root = await mount(statusRun('iterative-statuses-then'));
+    const marked = all(root, '[data-iterative-sessions] tr[data-iterative-session-then]');
+    assert.equal(marked.length, 1);
+    assert.match(marked[0].textContent, /Heat \+25, Integrity −1 · then Heat −3, Integrity −2/);
+    harness.remount();
+    const plain = await mount(workpieceModel('iterative-resume'));
+    assert.equal(all(plain, '[data-iterative-session-then]').length, 0);
   });
 });

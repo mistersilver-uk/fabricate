@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!-- The live step's body (issue 3011, D-5): the workpiece's counters under its started-with and
-     saved caption, the step's results with the one the rules select now, and one card per Crafting
-     Action. A redacted run draws no results, because they would name the recipe's yields. -->
+     saved caption, the step's results with the one the rules select now, its active statuses when the
+     run's terms define any, and one card per Crafting Action. A redacted run draws no results,
+     because they would name the recipe's yields. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
@@ -9,6 +10,7 @@
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
   import ActionCard from './ActionCard.svelte';
   import CounterSection from './CounterSection.svelte';
+  import WorkpieceStatusRow from './WorkpieceStatusRow.svelte';
   import { routeLadderTiers } from '../../../../presenters/iterative/iterativeRoutes.js';
   import { journalYield } from './workpieceStepCard.js';
   import {
@@ -74,6 +76,7 @@
       />
     {/if}
   </CounterSection>
+  {#if iterative.statuses}<WorkpieceStatusRow statuses={iterative.statuses} />{/if}
   <section class="workpiece-step-section">
     <div class="workpiece-step-heading">
       <Kicker as="span">{localize(K.actions)}</Kicker>

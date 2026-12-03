@@ -659,6 +659,73 @@ describe('rule text', () => {
     );
     assert.equal(listText(['a', 'b', 'c'], 'any', localize), 'a, b or c');
   });
+
+  test('a status rule reads which statuses are or aren’t active (issue 3089)', () => {
+    const names = { roaring: 'Roaring', sealed: 'Sealed', chilled: 'Chilled' };
+    const named = { ...labels, status: (id) => names[id] };
+    const rule = (op, statusIds) => ({ source: 'status', op, statusIds });
+    assert.equal(ruleText(rule('in', ['roaring']), named, localize), 'Roaring is active');
+    assert.equal(
+      ruleText(rule('in', ['roaring', 'sealed']), named, localize),
+      'Roaring or Sealed is active'
+    );
+    assert.equal(ruleText(rule('notIn', ['roaring']), named, localize), 'Roaring isn’t active');
+    assert.equal(
+      ruleText(rule('notIn', ['roaring', 'sealed']), named, localize),
+      'Neither Roaring nor Sealed is active'
+    );
+    assert.equal(
+      ruleText(rule('notIn', ['roaring', 'sealed', 'chilled']), named, localize),
+      'None of Roaring, Sealed or Chilled is active'
+    );
+    assert.equal(ruleText(rule('in', ['ghost']), named, localize), null, 'an unknown status');
+    assert.equal(ruleText(rule('in', ['roaring']), labels, localize), null, 'a reader naming none');
+  });
+});
+
+describe('statuses and every-session effects (issue 3089)', () => {
+  test('the live workpiece carries its active statuses, and a record none', () => {
+    const statuses = model('iterative-statuses', { iterative: 'statuses' }).iterative.statuses;
+    assert.deepEqual(
+      statuses.map((chip) => chip.statusId),
+      ['roaring', 'veneration', 'sealed']
+    );
+    assert.equal(model('iterative-record').iterative.statuses, null);
+  });
+
+  test('a card needing a status that is not active says so', () => {
+    const run = model('iterative-statuses-none', { iterative: 'statuses' });
+    const hammer = card(run, 'hammer');
+    assert.equal(hammer.note, 'needs');
+    assert.equal(hammer.noteText, 'Needs Roaring is active');
+  });
+
+  test('a card needing none of two active statuses says neither may be active', () => {
+    const run = model('iterative-statuses', {
+      iterative: 'statuses',
+      mutate: (target) =>
+        editAction(target, 'hammer', (hammer) => {
+          hammer.availability.rules = [
+            { source: 'status', op: 'notIn', statusIds: ['roaring', 'sealed'] },
+          ];
+        }),
+    });
+    const hammer = card(run, 'hammer');
+    assert.equal(hammer.note, 'needs');
+    assert.equal(hammer.noteText, 'Needs Neither Roaring nor Sealed is active');
+  });
+
+  test('the sessions name every-session effects and status changes by the terms', () => {
+    const [stoked] = model('iterative-statuses-then', { iterative: 'statuses' }).iterative.sessions;
+    assert.deepEqual(
+      stoked.everySessionChips.map((chip) => [chip.counterId, chip.delta]),
+      [
+        ['heat', -3],
+        ['integrity', -2],
+      ]
+    );
+    assert.deepEqual(stoked.statusSentences, ['Roaring is active for the next 2 sessions.']);
+  });
 });
 
 describe('hidden counters (D18) and redaction', () => {

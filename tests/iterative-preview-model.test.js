@@ -1115,3 +1115,97 @@ describe('the dry run’s dice', () => {
     assert.equal(uniform, 0, 'nor any die from Foundry’s own generator');
   });
 });
+
+describe('the active statuses and a step’s pre-start rules (issue 3089)', () => {
+  /** The library with `glowing`, which `glow` applies until it is removed. */
+  function glowLibrary() {
+    const lib = library();
+    lib.statuses = [{ id: 'glowing', label: 'Glowing', description: 'It glows.', maxStacks: 1 }];
+    const glow = { id: 'glow', when: { combine: 'all' }, op: 'apply', amount: '' };
+    lib.actions.push(
+      action('glow', { effects: [{ ...glow, target: { kind: 'status', statusId: 'glowing' } }] })
+    );
+    return lib;
+  }
+  const isGlowing = Object.freeze({ source: 'status', op: 'in', statusIds: ['glowing'] });
+  const listRuleFact = (model) =>
+    model.goal.facts.find((fact) => fact.kind === 'success' && !/Heat/.test(fact.value));
+
+  it('draws no statuses row when the library has no status', () => {
+    const { dryRun, model } = preview(oneStep());
+    assert.equal(model(dryRun).statuses, null);
+    assert.equal(model(startDryRunStep(dryRun)).statuses, null);
+  });
+
+  it('reads the statuses row on every face, none active before a status is applied', () => {
+    const { dryRun, model } = preview(oneStep(), { sys: system(glowLibrary()) });
+    assert.deepEqual(model(dryRun).statuses, []);
+    const glowing = model(press(startDryRunStep(dryRun), 'glow')).statuses;
+    assert.deepEqual(
+      glowing.map(({ statusId, text, title }) => [statusId, text, title]),
+      [['glowing', 'Glowing', 'It glows.']]
+    );
+  });
+
+  it('judges a later step’s pre-start rules against the statuses it carries', () => {
+    const draft = twoSteps((json) => {
+      json.steps[1].iterative.success = [...json.steps[1].iterative.success, isGlowing];
+    });
+    const { dryRun, model } = preview(draft, { sys: system(glowLibrary()) });
+    const ended = pressUntil(press(startDryRunStep(dryRun), 'glow', 'blast'), 'stoke');
+    assert.deepEqual([ended.phase, ended.ended.kind], ['ended', 'success']);
+    const ready = model(nextDryRunStep(ended));
+    assert.equal(ready.phase, 'ready');
+    assert.equal(listRuleFact(ready).holds, true, 'the carried status holds before the start');
+    assert.deepEqual(
+      ready.statuses.map((chip) => chip.statusId),
+      ['glowing']
+    );
+  });
+
+  it('reads a status rule that holds while none of its statuses is active', () => {
+    const lib = glowLibrary();
+    lib.statuses.push({ id: 'chilled', label: 'Chilled', maxStacks: 1 });
+    const neither = { source: 'status', op: 'notIn', statusIds: ['glowing', 'chilled'] };
+    const draft = oneStep((json) => {
+      json.iterative.step.success = [...json.iterative.step.success, neither];
+    });
+    const { dryRun, model } = preview(draft, { sys: system(lib) });
+    const fact = listRuleFact(model(startDryRunStep(dryRun)));
+    assert.equal(fact.holds, true);
+    assert.match(fact.value, /Neither Glowing nor Chilled is active/);
+  });
+
+  it('judges a first step’s pre-start circumstance rule against the circumstance it starts in', () => {
+    const lib = library();
+    lib.circumstances = {
+      enabled: true,
+      startId: 'normal',
+      roll: '1d100',
+      list: [
+        {
+          id: 'normal',
+          label: 'Normal',
+          tint: null,
+          range: { min: 1, max: 60 },
+          next: null,
+          checkBonus: 0,
+        },
+        {
+          id: 'poor',
+          label: 'Poor',
+          tint: null,
+          range: { min: 61, max: null },
+          next: null,
+          checkBonus: 0,
+        },
+      ],
+    };
+    const inNormal = { source: 'circumstance', op: 'in', circumstanceIds: ['normal'] };
+    const draft = oneStep((json) => {
+      json.iterative.step.success = [...json.iterative.step.success, inNormal];
+    });
+    const { dryRun, model } = preview(draft, { sys: system(lib) });
+    assert.equal(listRuleFact(model(dryRun)).holds, true, 'the start circumstance holds');
+  });
+});

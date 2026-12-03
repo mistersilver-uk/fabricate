@@ -2058,3 +2058,44 @@ describe('the cards a step-ending press removes', () => {
     );
   });
 });
+
+describe('the active statuses and every session then (issue 3089)', () => {
+  const statusWorld = () => ironworks('workpiece', 'previewStatuses');
+  const row = () => $('[data-iterative-preview-step-card] [data-iterative-statuses]');
+  const chipIds = () =>
+    [...row().querySelectorAll('[data-iterative-status-chip]')].map((chip) =>
+      chip.getAttribute('data-iterative-status-chip')
+    );
+
+  it('draws no statuses row when the library has none', async () => {
+    await running('iw-r-longsword');
+    assert.ok(Boolean($('[data-iterative-preview-step-card] table')), 'the counters are drawn');
+    assert.ok(!row(), 'with no statuses row');
+  });
+
+  it('draws the row directly under the Counters table, "None active" before the first press', async () => {
+    await openPreview('iw-r-longsword', { world: statusWorld() });
+    const table = $('[data-iterative-preview-step-card] table');
+    assert.ok(Boolean(row()), 'the row is drawn on the ready face');
+    assert.ok(!table.contains(row()), 'outside the table');
+    assert.ok(row().previousElementSibling.contains(table), 'directly under it');
+    assert.equal(row().getAttribute('data-iterative-statuses-empty'), '');
+    assert.match(row().textContent, /None active/);
+  });
+
+  it('reads each status a press applies, and THEN in the ledger and the sessions', async () => {
+    await running('iw-r-longsword', { world: statusWorld() });
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('every-session'))));
+    assert.deepEqual(chipIds(), ['roaring']);
+    assert.match(row().textContent, /Roaring · 2 sessions left/);
+    const after = $('[data-iterative-preview-last="result"] [data-iterative-ledger-then]');
+    assert.ok(Boolean(after), 'the latest press reads THEN');
+    assert.match(after.textContent, /Heat −3/);
+    const marked = [...preview().querySelectorAll('[data-iterative-session-then]')];
+    assert.equal(marked.length, 1);
+    assert.match(marked[0].textContent, /· then Heat −3/);
+    await press('stoke');
+    assert.ok(Boolean(target.querySelector(CASE('statuses'))));
+  });
+});

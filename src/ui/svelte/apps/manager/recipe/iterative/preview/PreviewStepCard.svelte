@@ -1,9 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Preview's step card: the step's title and status, its goal, what it would produce and what
-  it has used up, then per face Start and its note, the step's counters, the latest press with the
-  action cards, or the end with what it produces and Next, and the step's recent sessions on every
-  face. A success that rests says so in the End's sub-line.
+  it has used up, then per face Start and its note, the step's counters and, when the library
+  defines any, its active statuses, the latest press with the action cards, or the end with what it
+  produces and Next, and the step's recent sessions on every face. A success that rests says so in
+  the End's sub-line.
 
   Props:
   | prop | values | default | contract |
@@ -37,6 +38,7 @@
   import Select from '../../../../../components/Select.svelte';
   import ActionCard from '../../../../journal/iterative/ActionCard.svelte';
   import SessionsTable from '../../../../journal/iterative/SessionsTable.svelte';
+  import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewLatestAttempt from './PreviewLatestAttempt.svelte';
 
   let {
@@ -175,6 +177,7 @@
       rowData={(row) => ({ 'data-iterative-preview-counter': row.counterId })}
       empty={{ title: model.counters.empty }}
     />
+    {#if model.statuses}<WorkpieceStatusRow statuses={model.statuses} />{/if}
     {#if model.phase === 'running'}
       <section class="iterative-preview-section">
         <Kicker as="span"

@@ -27,4 +27,6 @@ manager-recipe-edit-iterative-preview-long-names
 manager-recipe-edit-iterative-preview-long-names-actions
 manager-recipe-edit-iterative-preview-narrow
 manager-recipe-edit-iterative-preview-materials-cards
+manager-recipe-edit-iterative-preview-statuses
+manager-recipe-edit-iterative-preview-every-session
 manager-recipe-edit-iterative-preview-used

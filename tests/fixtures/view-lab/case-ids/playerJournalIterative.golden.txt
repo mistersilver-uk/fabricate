@@ -71,3 +71,10 @@ player-journal-iterative-rest-hint
 player-journal-iterative-rest-frozen
 player-journal-iterative-rest-due
 player-journal-iterative-rested
+player-journal-iterative-statuses
+player-journal-iterative-statuses-none
+player-journal-iterative-statuses-absent
+player-journal-iterative-then-ledger
+player-journal-iterative-then-sessions
+player-journal-iterative-status-notice
+player-journal-iterative-status-rule-card
