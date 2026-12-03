@@ -10,6 +10,7 @@
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `effects` and `check` |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters and statuses an effect changes, and the actions a rule may name |
+  | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on |
   | `tiers` | `{ id, name }[]` | `[]` | the routed check's outcomes |
   | `context` | `{ counterIds, tierIds }` | — | what an effect's marks are judged against |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `effects` one |
@@ -42,6 +43,8 @@
     counters = [],
     actions = [],
     statuses = [],
+    circumstances = null,
+    circumstancesOn = false,
     tiers = [],
     context,
     faults = [],
@@ -213,6 +216,8 @@
           {counters}
           {actions}
           {statuses}
+          {circumstances}
+          {circumstancesOn}
           {tiers}
           {text}
           open={openId === effect.id}

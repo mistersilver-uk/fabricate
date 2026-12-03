@@ -12,6 +12,8 @@
   | `counterSources` | `{ id, label }[]` | `[]` | the counter sources, a PROP: a caller narrows it, so it is never read from the store |
   | `actions` | `{ id, label }[]` | `[]` | the actions a Previous action rule may name |
   | `statuses` | `{ id, label }[]` | unset | the statuses an Active status rule may name; the source is offered only when it is non-empty, and a rule that already names one keeps its row; unset judges no status rule's ids, `[]` marks every one unknown |
+  | `circumstances` | `{ id, label }[]` | unset | the circumstances a Circumstance rule may name, listed on or off; unset judges no circumstance rule |
+  | `circumstancesOn` | boolean | `false` | the Circumstance source is offered only while on with `circumstances` non-empty, and a rule that already reads it keeps its row and, while off, its warning |
   | `combineControl` | boolean | `true` | `false` hides the All/Any control, for a caller whose `combine` is set elsewhere |
   | `sourceScope` | `'library'` \| `'step'` | `'library'` | `'step'` words a rule whose counter is not among `counterSources` as "{Counter} isn't tracked in this step." and its source as "{Counter} (not tracked)"; the rule still renders, with its stored id, and keeps its remove control |
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
@@ -24,10 +26,11 @@
 
   Invariants:
   - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, then
-    Previous action, then Active status. A counter or Session number then takes an op and a value;
+    Previous action, then Active status, then Circumstance. A counter or Session number then takes an op and a value;
     Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries only
     `actionIds`; Active status takes an includes / doesn't include `Select` (`op` `in` or `notIn`)
-    and a `SetPicker` of statuses.
+    and a `SetPicker` of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of
+    circumstances.
   - A rule that does not parse, or names a counter, action or status the lists lack, draws its mark,
     which describes its source.
   - Every edit starts from `rules` as passed, so a rule that is not an object is written back as it
@@ -47,7 +50,7 @@
 
   import FaultLine from './FaultLine.svelte';
   import { counterOpOptions } from './iterativeEffectCopy.js';
-  import { ruleFault } from './iterativeFieldFaults.js';
+  import { isWarningFault, ruleFault } from './iterativeFieldFaults.js';
 
   let {
     rules = [],
@@ -57,6 +60,8 @@
     counterNames = [],
     actions = [],
     statuses = null,
+    circumstances = null,
+    circumstancesOn = false,
     combineControl = true,
     showFaults = true,
     joiner = '',
@@ -76,6 +81,7 @@
     sessionCount: 'fas fa-hashtag',
     previousAction: 'fas fa-clock-rotate-left',
     status: 'fas fa-hourglass-half',
+    circumstance: 'fas fa-cloud-sun',
   };
 
   const list = $derived(arrayOrEmpty(rules).map((rule) => (isPlainObject(rule) ? rule : {})));
@@ -83,6 +89,8 @@
     counterIds: new Set(counterSources.map((counter) => counter.id)),
     actionIds: new Set(actions.map((action) => action.id)),
     statusIds: statuses ? new Set(statuses.map((status) => status.id)) : undefined,
+    circumstanceIds: circumstances ? new Set(circumstances.map((entry) => entry.id)) : undefined,
+    circumstancesOn,
   });
   const polarityOptions = $derived([
     {
@@ -108,12 +116,31 @@
     status: {
       ids: 'statusIds',
       choices: statuses ?? [],
-      polarity: true,
+      polarity: polarityOptions,
       label: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesLabel', 'Active status is'),
       search: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesSearch', 'Search statuses'),
       empty: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesEmpty', 'No statuses yet.'),
       add: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesAdd', 'Choose statuses'),
       hook: 'data-counter-rule-statuses',
+    },
+    circumstance: {
+      ids: 'circumstanceIds',
+      choices: circumstances ?? [],
+      polarity: [
+        { value: 'in', label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstanceIn', 'is') },
+        {
+          value: 'notIn',
+          label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstanceNotIn', 'is not'),
+        },
+      ],
+      label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesLabel', 'Circumstance is'),
+      search: text(
+        'FABRICATE.Admin.Manager.Iterative.RuleCircumstancesSearch',
+        'Search circumstances'
+      ),
+      empty: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesEmpty', 'No circumstances.'),
+      add: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesAdd', 'Choose circumstances'),
+      hook: 'data-counter-rule-circumstances',
     },
   });
 
@@ -167,6 +194,8 @@
       });
     }
     const offersStatus = (statuses?.length ?? 0) > 0 || rule.source === 'status';
+    const offersCircumstance =
+      (circumstancesOn && (circumstances?.length ?? 0) > 0) || rule.source === 'circumstance';
     return [
       ...options,
       {
@@ -186,6 +215,18 @@
             },
           ]
         : []),
+      ...(offersCircumstance
+        ? [
+            {
+              value: 'circumstance',
+              label: text('FABRICATE.Admin.Manager.Iterative.SourceCircumstance', 'Circumstance'),
+              hint: text(
+                'FABRICATE.Admin.Manager.Iterative.SourceCircumstanceHint',
+                'this session’s'
+              ),
+            },
+          ]
+        : []),
     ];
   }
 
@@ -197,6 +238,13 @@
     }
     if (key === 'status') {
       return { source: 'status', op: 'in', statusIds: arrayOrEmpty(rule.statusIds) };
+    }
+    if (key === 'circumstance') {
+      return {
+        source: 'circumstance',
+        op: 'in',
+        circumstanceIds: arrayOrEmpty(rule.circumstanceIds),
+      };
     }
     if (key === 'sessionCount') return { source: 'sessionCount', ...comparison(rule) };
     return { source: 'counter', counterId: key.slice('counter:'.length), ...comparison(rule) };
@@ -239,6 +287,8 @@
       return text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action');
     if (rule.source === 'status')
       return text('FABRICATE.Admin.Manager.Iterative.SourceStatus', 'Active status');
+    if (rule.source === 'circumstance')
+      return text('FABRICATE.Admin.Manager.Iterative.SourceCircumstance', 'Circumstance');
     return counterLabel(rule.counterId);
   }
 
@@ -271,6 +321,7 @@
     },
   });
   const faultIdOf = (index) => `${uid}-rule-${index}-fault`;
+  const blocks = (fault) => Boolean(fault) && !isWarningFault(fault);
 </script>
 
 {#snippet sourceStep(rule, change, describedBy = '')}
@@ -279,7 +330,7 @@
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
     value={sourceKey(rule)}
     options={sourceOptions(rule)}
-    invalid={Boolean(ruleFault(rule, context))}
+    invalid={blocks(ruleFault(rule, context))}
     ariaDescribedBy={describedBy}
     triggerProps={{ 'data-counter-rule-source': '' }}
     onChange={(key) => change(ruleFromSource(rule, key))}
@@ -294,7 +345,7 @@
         size="inline"
         ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RulePolarityLabel', 'Membership')}
         value={rule.op === 'notIn' ? 'notIn' : 'in'}
-        options={polarityOptions}
+        options={list.polarity}
         triggerProps={{ 'data-counter-rule-polarity': '' }}
         onChange={(op) => change({ ...rule, op })}
       />

@@ -1,0 +1,132 @@
+<!-- Svelte 5 runes mode -->
+<!--
+  "Circumstances in this step": one box per circumstance the step may be worked in, each named by a
+  chip in the circumstance's colour. Step 1's start circumstance is always allowed, so its box is
+  checked and disabled; the first untick narrows the step to every other circumstance.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `config` | a normalized `StepIterative` | — | from `stepConfigOf` |
+  | `library` | the system's iterative library | `null` | its `circumstances` block |
+  | `stepNumber` | integer | `1` | the 1-based step; step 1 keeps its start circumstance |
+  | `multi` | boolean | `false` | a single step reads "Circumstances" |
+  | `address` | `'single'` or a step index | `'single'` | its `iterative-step-<address>-circumstances` Validation target |
+  | `disabled` | boolean | `false` | every box off |
+  | `text` | the shell's localizer | — | `(key, fallback)` |
+
+  Callbacks:
+  - `onChange(config)` — the whole next config.
+
+  Invariants:
+  - It draws only while circumstances are on and listed, or while the step authors a list, so a
+    list naming a circumstance that no longer exists can still be unticked while they are off.
+-->
+<script>
+  import Chip from '../../../../components/Chip.svelte';
+  import Kicker from '../../../../components/Kicker.svelte';
+  import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
+  import FaultLine from '../../iterative/FaultLine.svelte';
+  import { stepCircumstanceRows, toggledCircumstances } from './iterativeStepConfig.js';
+
+  let {
+    config,
+    library = null,
+    stepNumber = 1,
+    multi = false,
+    address = 'single',
+    disabled = false,
+    text = (_key, fallback) => fallback,
+    onChange = () => {},
+  } = $props();
+
+  const uid = $props.id();
+  const headingId = `${uid}-heading`;
+  const reading = $derived(stepCircumstanceRows(library, config, stepNumber === 1));
+  const faults = $derived([
+    ...(reading.none ? [{ code: 'iterativeStepNoCircumstance' }] : []),
+    ...(reading.unknown ? [{ code: 'iterativeUnknownCircumstance' }] : []),
+  ]);
+  const heading = $derived(
+    multi
+      ? text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstancesHeading',
+          'Circumstances in this step'
+        )
+      : text('FABRICATE.Admin.Manager.Recipe.Iterative.CircumstancesHeadingSingle', 'Circumstances')
+  );
+
+  const press = (row) =>
+    onChange({ ...config, circumstances: toggledCircumstances(config, reading.rows, row) });
+</script>
+
+{#if reading.shown}
+  <div
+    class="manager-iterative-step-circumstances"
+    role="group"
+    aria-labelledby={headingId}
+    tabindex="-1"
+    data-keyboard-focus="true"
+    data-iterative-step-part="circumstances"
+    data-iterative-step-circumstances={multi ? 'steps' : 'single'}
+    data-validation-target={`iterative-step-${address}-circumstances`}
+  >
+    <div>
+      <span id={headingId}><Kicker as="span">{heading}</Kicker></span>
+      <p class="manager-muted">
+        {reading.on
+          ? text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstancesHint',
+              'The circumstances this step’s sessions can be worked in.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstancesOffHint',
+              'Circumstances are off, so this list does nothing until they are turned on in Sessions.'
+            )}
+      </p>
+    </div>
+    <div class="manager-iterative-step-circumstance-list">
+      {#each reading.rows as row (row.id)}
+        <SelectionCheckbox
+          checked={row.checked}
+          disabled={disabled || row.start}
+          data-iterative-step-circumstance={row.id}
+          onChange={() => press(row)}
+        >
+          {#snippet label()}
+            <Chip density="row" tint={row.tint}>{row.label}</Chip>
+            {#if row.start}
+              <span class="manager-iterative-step-circumstance-start"
+                >{text(
+                  'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstanceStart',
+                  'first session'
+                )}</span
+              >
+            {/if}
+          {/snippet}
+        </SelectionCheckbox>
+      {/each}
+    </div>
+    <FaultLine {faults} {text} />
+  </div>
+{/if}
+
+<style>
+  .manager-iterative-step-circumstances {
+    display: grid;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-iterative-step-circumstance-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2) var(--fab-space-4);
+  }
+
+  .manager-iterative-step-circumstance-start {
+    color: var(--fab-text-subtle);
+    font-size: 0.66rem;
+  }
+</style>

@@ -11,6 +11,7 @@
   | `value` | string | `''` | the expression as typed |
   | `profile` | `'cost'` \| `'effect'` \| `'duration'` \| `'circumstanceRoll'` | `'cost'` | the C3 field profile; `@check.value` is offered to `effect` and `duration` |
   | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` |
+  | `circumstances` | `{ id, label }[]` | `[]` | each is offered as `@circumstance.<id>` where the profile reads it; a caller passes them only while circumstances are on |
   | `faults` | `{ code, reason? }[]` | `[]` | this amount's marks |
   | `reading` | `(expression) => string` \| `null` | `null` | the caller's own reading of the whole expression, in place of the constant's; `''` draws none |
   | `ariaLabel` / `kind` | strings | `''` / `'cost'` | the input's name, and the value of its `data-iterative-amount` hook |
@@ -25,7 +26,10 @@
 <script>
   import Field from '../../../components/Field.svelte';
   import RollDataExpressionInput from '../../../components/RollDataExpressionInput.svelte';
-  import { evaluateIterativeExpression } from '../../../../../systems/iterative/expression.js';
+  import {
+    evaluateIterativeExpression,
+    ITERATIVE_EXPRESSION_PROFILES,
+  } from '../../../../../systems/iterative/expression.js';
 
   import FaultLine from './FaultLine.svelte';
   import { isWarningFault } from './iterativeFieldFaults.js';
@@ -34,6 +38,7 @@
     value = '',
     profile = 'cost',
     counters = [],
+    circumstances = [],
     faults = [],
     reading = null,
     ariaLabel = '',
@@ -53,6 +58,9 @@
     ...(profile === 'effect' || profile === 'duration' ? ['@check.value'] : []),
     '@sessionCount',
     ...counters.map((counter) => `@counter.${counter.id}`),
+    ...(ITERATIVE_EXPRESSION_PROFILES[profile]?.roots.includes('circumstance')
+      ? circumstances.map((entry) => `@circumstance.${entry.id}`)
+      : []),
   ]);
   const blocking = $derived(faults.some((fault) => !isWarningFault(fault)));
   const unparsed = $derived(faults.some((fault) => fault.code === 'iterativeInvalidExpression'));

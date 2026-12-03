@@ -123,3 +123,30 @@ export const LAB_CIRCUMSTANCE_STATES = Object.freeze({
     ),
   }),
 });
+
+/** Narrows `recipeId`'s step at `index` of the seeded `content` to `circumstances`. */
+const narrowing = (content, recipeId, index, circumstances) => {
+  const step = content.recipes.find((entry) => entry.id === recipeId).steps[index];
+  step.iterative = { ...step.iterative, circumstances };
+};
+
+/**
+ * The recipe step card's Circumstances states, each over the authored Ironworks `system` with the
+ * three circumstances on.
+ */
+export const LAB_CIRCUMSTANCE_RECIPE_STATES = Object.freeze({
+  // Etched Sword's second step leaves out Poor.
+  stepCircumstances: (content, system) => {
+    system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
+    narrowing(content, 'iw-r-sword', 1, { mode: 'only', circumstanceIds: ['normal', 'good'] });
+  },
+  // Tempered Blade is one step, so its list reads "Circumstances".
+  stepCircumstancesSingle: (_content, system) => {
+    system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
+  },
+  // Etched Sword's second step allows none.
+  stepNoCircumstance: (content, system) => {
+    system.iterative = LAB_CIRCUMSTANCE_STATES.circumstancesOn(system.iterative);
+    narrowing(content, 'iw-r-sword', 1, { mode: 'only', circumstanceIds: [] });
+  },
+});

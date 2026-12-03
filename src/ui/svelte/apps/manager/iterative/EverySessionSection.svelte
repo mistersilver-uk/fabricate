@@ -8,7 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | the effects, the counters, actions and statuses they read, and the writes |
+  | `route` | the `iterativeRouteModel` instance | — | the effects, the counters, actions, statuses and circumstances they read, and the writes |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
@@ -25,6 +25,8 @@
   import EmptyState from '../../../components/EmptyState.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SortableList from '../../../components/SortableList.svelte';
+  import { circumstancesOn as readsOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
+  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import EverySessionBody from './EverySessionBody.svelte';
@@ -38,6 +40,12 @@
   const counters = $derived(labelled(route.counters));
   const actions = $derived(labelled(route.actions));
   const statuses = $derived(labelled(route.statuses));
+  const circumstances = $derived(
+    labelled(
+      arrayOrEmpty(route.circumstances?.list).filter((entry) => typeof entry?.id === 'string')
+    )
+  );
+  const circumstancesOn = $derived(readsOn(route.library));
   const nameOf = (entry) => everySessionName(entry, counters, text);
 
   let card = $state(null);
@@ -105,6 +113,8 @@
           {counters}
           {actions}
           {statuses}
+          {circumstances}
+          {circumstancesOn}
           {text}
           onUpdate={(patch) => route.updateEverySession(entry.id, patch)}
         />

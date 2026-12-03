@@ -14,6 +14,8 @@ const STEP_CODES = new Set([
   'iterativeUnknownCounter',
   'iterativeInvalidRule',
   'iterativeFinalStepProducesNothing',
+  'iterativeUnknownCircumstance',
+  'iterativeCircumstanceRuleWhileOff',
 ]);
 
 /** The recipe-wide codes "Counters are set up" owns; it takes `iterativeUnknownCounter` before a single step. */
@@ -60,8 +62,11 @@ function focusTargetOf({ code, counterId }, owner, counterIds) {
   }
   const address = owner?.startsWith('iterativeStep:') ? owner.slice('iterativeStep:'.length) : '';
   if (!address) return '';
-  if (code === 'iterativeUnknownCounter') return `iterative-step-${address}`;
+  if (code === 'iterativeUnknownCounter' || code === 'iterativeUnknownCircumstance') {
+    return `iterative-step-${address}`;
+  }
   if (code === 'iterativeNoSuccessRule') return `iterative-step-${address}-success`;
+  if (code === 'iterativeStepNoCircumstance') return `iterative-step-${address}-circumstances`;
   return ACTION_CODES.has(code) ? `iterative-step-${address}-actions` : '';
 }
 

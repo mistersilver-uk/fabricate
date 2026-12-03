@@ -2,7 +2,7 @@
 <!-- ratchet-exempt(design-system): a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and CounterRuleList for one recipe step, shared by the single-step Working the recipe card and the multi-step Steps card rather than offered as a vocabulary member -->
 <!--
   One recipe step's iterative configuration: the rest after its goal is met, its allowed actions,
-  the Counters in this step it hides or locks, and Ends when, the success rules that must all hold
+  the circumstances it may be worked in, the Counters in this step it hides or locks, and Ends when, the success rules that must all hold
   and the failure rules any one of which ends it. Rules range over the recipe's Counter Instances
   only, so a rule naming another counter reads as not tracked in this step.
 
@@ -28,6 +28,7 @@
   import Kicker from '../../../../components/Kicker.svelte';
   import CounterRuleList from '../../iterative/CounterRuleList.svelte';
   import IterativeStepActions from './IterativeStepActions.svelte';
+  import IterativeStepCircumstances from './IterativeStepCircumstances.svelte';
   import IterativeStepCounters from './IterativeStepCounters.svelte';
   import IterativeStepRest from './IterativeStepRest.svelte';
   import { actionOptions, instanceSources, stepConfigOf } from './iterativeStepConfig.js';
@@ -104,6 +105,17 @@
   <IterativeStepRest {config} stepNumber={multi ? stepNumber : null} {disabled} {text} {onChange} />
 
   <IterativeStepActions {config} {options} {address} {disabled} {text} {onChange} />
+
+  <IterativeStepCircumstances
+    {config}
+    {library}
+    {stepNumber}
+    {multi}
+    {address}
+    {disabled}
+    {text}
+    {onChange}
+  />
 
   {#if showCounters}
     <IterativeStepCounters {config} {sources} {stepNumber} {disabled} {text} {onChange} />

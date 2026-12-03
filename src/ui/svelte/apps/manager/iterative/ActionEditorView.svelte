@@ -22,7 +22,9 @@
 <script>
   import Callout from '../../../components/Callout.svelte';
   import Notice from '../../../components/Notice.svelte';
+  import { circumstancesOn as readsOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
   import { routedOutcomeTierOptions } from '../../../../../utils/routedOutcomeKeywords.js';
+  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import ActionCheckSection from './ActionCheckSection.svelte';
@@ -39,11 +41,19 @@
   const counters = $derived(route.counters.map(({ id, label }) => ({ id, label: label || id })));
   const actions = $derived(route.actions.map(({ id, label }) => ({ id, label: label || id })));
   const statuses = $derived(route.statuses.map(({ id, label }) => ({ id, label: label || id })));
+  const circumstances = $derived(
+    arrayOrEmpty(route.circumstances?.list)
+      .filter((entry) => typeof entry?.id === 'string')
+      .map(({ id, label }) => ({ id, label: label || id }))
+  );
+  const circumstancesOn = $derived(readsOn(route.library));
   const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
     counterIds: new Set(counters.map((counter) => counter.id)),
     actionIds: new Set(actions.map((action) => action.id)),
     statusIds: new Set(statuses.map((status) => status.id)),
+    circumstanceIds: new Set(circumstances.map((entry) => entry.id)),
+    circumstancesOn,
     tierIds: new Set(tiers.map((tier) => tier.id)),
   });
   const faults = $derived(draft ? actionLevelFaults(draft) : []);
@@ -118,6 +128,8 @@
       {counters}
       {actions}
       {statuses}
+      {circumstances}
+      {circumstancesOn}
       {faults}
       {text}
       edit={route.editAction}
@@ -125,6 +137,7 @@
     <ActionCostsSection
       {draft}
       {counters}
+      circumstances={circumstancesOn ? circumstances : []}
       {context}
       {faults}
       {materials}
@@ -146,6 +159,8 @@
       {counters}
       {actions}
       {statuses}
+      {circumstances}
+      {circumstancesOn}
       {tiers}
       {context}
       {faults}

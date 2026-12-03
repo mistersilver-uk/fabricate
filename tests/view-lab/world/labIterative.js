@@ -7,7 +7,10 @@ import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterat
 
 import { component, ICON_BASE, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { LAB_CHECK_STATES } from './labIterativeCheck.js';
-import { LAB_CIRCUMSTANCE_STATES } from './labIterativeCircumstances.js';
+import {
+  LAB_CIRCUMSTANCE_RECIPE_STATES,
+  LAB_CIRCUMSTANCE_STATES,
+} from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import {
@@ -522,6 +525,16 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
   },
   // Issue 3013: the recipe editor Preview's recipes, over the `workpiece` Ironworks.
   ...LAB_PREVIEW_RECIPE_STATES,
+  // Issue 3090: the step card's Circumstances, over the authored Ironworks (see labIterativeCircumstances.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_CIRCUMSTANCE_RECIPE_STATES).map(([id, state]) => [
+      id,
+      (content) => {
+        const system = authoring(content);
+        if (system) state(content, system);
+      },
+    ])
+  ),
 });
 
 /**

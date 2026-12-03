@@ -9,6 +9,7 @@
   | --- | --- | --- | --- |
   | `draft` | the staged action | — | read for `costs` |
   | `counters` | `{ id, label }[]` | `[]` | the counters a cost can be paid from |
+  | `circumstances` | `{ id, label }[]` | `[]` | offered to an amount as `@circumstance` tokens; passed only while circumstances are on |
   | `context` | `{ counterIds, tierIds }` | — | what a cost's marks are judged against |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `costs` one |
   | `materials` | `{ componentOptions, currencyUnits, currencyEnabled, basis }` | — | `ActionMaterialsSection`'s catalogues and basis |
@@ -43,6 +44,7 @@
   let {
     draft,
     counters = [],
+    circumstances = [],
     context,
     faults = [],
     materials,
@@ -142,6 +144,7 @@
                   value={String(cost.amount ?? '')}
                   profile="cost"
                   {counters}
+                  {circumstances}
                   {text}
                   faults={own.filter(isAmountFault)}
                   kind="cost"
