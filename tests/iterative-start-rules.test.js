@@ -122,6 +122,55 @@ describe('the arithmetic', () => {
     assert.deepEqual(row(state, 'heat').contributions[0].rolls, [3]);
   });
 
+  it('holds a subtraction at the counter’s min, the delta still the rule’s own', () => {
+    const { state } = begin({
+      componentRules: [
+        { componentId: 'ore', rules: [rule('damp', 'fuel', '4', { op: 'subtract' })] },
+      ],
+      consumed: [consumedOf('ore', 2)],
+    });
+    assert.equal(value(state, 'fuel'), 0, '6 − 8 held to the global 0');
+    assert.equal(row(state, 'fuel').clamped, true);
+    assert.equal(row(state, 'fuel').contributions[0].delta, -8);
+  });
+
+  it('refuses an amount that overflows once multiplied by the units', () => {
+    const { result } = begin({
+      componentRules: [{ componentId: 'ore', rules: [rule('glow', 'heat', '2')] }],
+      consumed: [consumedOf('ore', Number.MAX_VALUE)],
+    });
+    assert.equal(result.refusal.reason, 'expression-invalid');
+    assert.deepEqual(result.refusal.detail, { entryId: 'glow', expressionReason: 'non-finite' });
+  });
+
+  it('rolls a once die a single time, whatever the units', () => {
+    const { state, die } = begin({
+      componentRules: [
+        { componentId: 'ore', rules: [rule('glow', 'heat', '1d6', { per: 'once' })] },
+      ],
+      consumed: [consumedOf('ore', 4)],
+      script: [5],
+    });
+    assert.deepEqual(die.requested, [6]);
+    assert.equal(value(state, 'heat'), 5);
+  });
+
+  it('rolls per consumed row, so two options naming one component roll twice', () => {
+    const { state, die } = begin({
+      componentRules: [{ componentId: 'ore', rules: [rule('glow', 'heat', '1d6')] }],
+      consumed: [consumedOf('ore', 1), consumedOf('ore', 2)],
+      script: [3, 4],
+    });
+    assert.deepEqual(die.requested, [6, 6]);
+    assert.deepEqual(
+      row(state, 'heat').contributions.map((entry) => [entry.units, entry.delta, entry.rolls]),
+      [
+        [1, 3, [3]],
+        [2, 8, [4]],
+      ]
+    );
+  });
+
   it('holds the value to bounds once more, setting clamped', () => {
     const { state } = begin({
       componentRules: [{ componentId: 'ore', rules: [rule('feed', 'fuel', '2')] }],
@@ -317,5 +366,39 @@ describe('iterativeStartInputs', () => {
     const plan = [{ item: { id: 't' }, quantity: 3, ingredient: tagged }];
     assert.deepEqual(iterativeStartInputs({ craftSelection: { plan } }), { consumed: [] });
     assert.deepEqual(iterativeStartInputs({}), { consumed: [] });
+  });
+
+  it('keeps two options naming one component as two rows', () => {
+    const again = { quantity: 1, match: { type: 'component', componentId: 'ore' } };
+    const plan = [
+      { item: { id: 'a' }, quantity: 2, ingredient: ore },
+      { item: { id: 'b' }, quantity: 1, ingredient: again },
+    ];
+    assert.deepEqual(iterativeStartInputs({ craftSelection: { plan } }).consumed, [
+      { componentId: 'ore', units: 2, override: null },
+      { componentId: 'ore', units: 1, override: null },
+    ]);
+  });
+
+  it('gives essence, currency and ingredient-less rows, and zero units, no row', () => {
+    const plan = [
+      {
+        item: { id: 'e' },
+        quantity: 1,
+        ingredient: { match: { type: 'essence', essenceId: 'fire' } },
+      },
+      { item: { id: 'g' }, quantity: 5, ingredient: { match: { type: 'currency', unit: 'gp' } } },
+      { item: { id: 'x' }, quantity: 1 },
+      { item: { id: 'z' }, quantity: 0, ingredient: ore },
+    ];
+    assert.deepEqual(iterativeStartInputs({ craftSelection: { plan } }), { consumed: [] });
+  });
+
+  it('rows an alternative by its own component, with no override', () => {
+    const alternative = { quantity: 1, match: { type: 'component', componentId: 'slag' } };
+    const plan = [{ item: { id: 's' }, quantity: 1, ingredient: alternative }];
+    assert.deepEqual(iterativeStartInputs({ craftSelection: { plan } }).consumed, [
+      { componentId: 'slag', units: 1, override: null },
+    ]);
   });
 });

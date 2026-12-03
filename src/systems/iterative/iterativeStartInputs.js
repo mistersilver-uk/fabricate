@@ -1,6 +1,7 @@
 /**
  * What a step start's consumption feeds its starting-counter contributions: one row per component
- * option the consumption plan uses, in first-use order. Tag, essence and currency options feed none.
+ * option the consumption plan uses, in first-use order. Tag, essence and currency options, and an
+ * option that consumed no units, feed none.
  */
 
 /** `[{ componentId, units, override }]` from a consumption plan's `{ quantity, ingredient }` rows. */
@@ -15,7 +16,7 @@ export function consumedStartUnits(plan) {
     };
     rows.set(ingredient, { ...held, units: held.units + (Number(quantity) || 0) });
   }
-  return [...rows.values()];
+  return [...rows.values()].filter((row) => row.units > 0);
 }
 
 /** The step-start inputs a stage preparation supplies: `{ consumed }`. */
