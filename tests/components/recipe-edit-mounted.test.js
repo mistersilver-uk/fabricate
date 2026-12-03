@@ -250,6 +250,7 @@ const RAW_MODULES = [
   'src/systems/currencyAffordance.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/iterativeStepStart.js',
+  'src/systems/iterative/startContributions.js',
   'src/systems/iterative/iterativeStepState.js',
   'src/systems/iterative/everySessionPhase.js',
   'src/systems/iterative/preflightAttempt.js',
