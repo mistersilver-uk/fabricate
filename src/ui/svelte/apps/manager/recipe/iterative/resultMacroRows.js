@@ -8,7 +8,14 @@ import { isChoiceGroup } from '../../../../../../utils/choiceGroupShape.js';
 
 const isComponent = (result) => (result?.kind ?? 'component') === 'component';
 
-/** `[result, path]` for each component result and component choice-group member, in authored order. */
+/**
+ * The results a macro can be linked on: every component result and every component member of a
+ * choice group, in authored order. A choice-group wrapper, a currency result and a knowledge
+ * result are never returned. `macroRows` and `previewMacroLines` both walk this one set.
+ * @param {object} group The result set as drafted.
+ * @returns {Array<[object, number[]]>} `[result, path]` pairs, where `path` is `[index]` for a
+ *   plain result and `[index, memberIndex]` for a choice-group member.
+ */
 export function macroSlots(group) {
   return (group?.results ?? [])
     .flatMap((result, index) =>

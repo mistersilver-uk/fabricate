@@ -256,6 +256,9 @@ Key patterns, verified against V13.351 and still current on the pinned V14.365:
 - **Embedded item source tracking:** Set `flags: { core: { sourceId: worldItem.uuid } }` on embedded copies so the crafting engine can match them to registered components
 - **Admin store initialization:** Pre-set `lastManagedCraftingSystem` setting before opening the Recipe Manager to ensure the correct system is selected
 - **Stale data cleanup:** Always delete crafting systems/recipes (via `csm.getSystems()` and `rm.getRecipesForSystem()`) before actors/items — the manager method is `getSystems()`, not `getAllSystems()`
+- **Property macros receive `context` as `MacroExecutor`'s own parameter:** the executor compiles the macro's command with `context` as a named argument, so it does not arrive through `Macro#execute` and a probe macro reads `context.iterative` directly.
+- **A macro-less award stacks onto an existing Item:** in a smoke probe, an award with no macro adds to a held Item of the same component instead of creating a new one.
+  Read the produced Item from the run's archived created result and delete it once judged, so the next craft starts clean.
 - **Read multi-document create replies by name, never by position:** Foundry does not guarantee that `createDocuments` returns documents in the order they were submitted (#3095, #3127).
   Pick each created document with `pickCreatedByName` (`scripts/foundry-smoke/pageOps/createdByName.mjs`) in Node, or `globalThis.__fabricateSmokePickCreated` inside `page.evaluate()` (installed by `installCreatedPicker`).
 

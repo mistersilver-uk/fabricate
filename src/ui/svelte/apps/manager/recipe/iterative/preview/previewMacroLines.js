@@ -26,6 +26,20 @@ function countersText({ state, labels, localize }) {
   return commaText(rows, localize);
 }
 
+/**
+ * @param {object} ctx The Preview model's context for the ended step.
+ * @param {object} ctx.group The ended step's result set.
+ * @param {object} ctx.system The crafting system, read for `features.propertyMacros`.
+ * @param {{ one: Function }} ctx.reader Names an item through `one(result).name`.
+ * @param {object} [ctx.state] The dry run's final state, read for `counters`.
+ * @param {object} [ctx.labels] Labels a counter id through `counter(id)`.
+ * @param {Function} ctx.localize Localizes a key with its values.
+ * @returns {Array<{ uuid: string, items: string[], counters: string, ran: (macroName: string) => string, missing: string }>}
+ *   One entry per distinct linked uuid in first-seen order, or `[]` while the feature is off or
+ *   nothing links. `items` holds the de-duplicated item names. `counters` is the labelled counter
+ *   list, empty when none has a label. `ran` builds the note once the macro's name is known, and
+ *   `missing` is the warning for a macro that no longer resolves. No macro is run.
+ */
 export function previewMacroLines(ctx) {
   const { group, system, reader, localize } = ctx;
   if (system?.features?.propertyMacros !== true) return [];

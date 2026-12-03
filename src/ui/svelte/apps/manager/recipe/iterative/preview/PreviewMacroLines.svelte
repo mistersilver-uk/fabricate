@@ -7,7 +7,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `lines` | `previewMacroLines` output | `[]` | One entry per distinct macro: `uuid`, `ran(name)` and `missing`. |
+  | `lines` | `previewMacroLines` output | `[]` | One entry per distinct macro: `uuid`, `items`, `counters`, `ran(name)` and `missing`. The component reads `uuid`, `ran` and `missing`. |
 -->
 <script>
   import { resolveMacroName } from '../../../../../../model/macroReference.js';
