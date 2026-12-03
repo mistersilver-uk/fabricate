@@ -469,6 +469,46 @@ describe('iterative Result macros', () => {
     }
   });
 
+  it('ignores a macro update that does not change the name', async () => {
+    const hooks = installHooks();
+    try {
+      const asked = [];
+      Object.assign(globalThis, {
+        fromUuid: (uuid) => {
+          asked.push(uuid);
+          return lookup(uuid);
+        },
+      });
+      const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
+      await mountSection([set([linked])]);
+      assert.deepEqual(asked, [QUALITY]);
+      globalThis.Hooks.callAll('updateMacro', MACROS.get(QUALITY), { flags: { a: 1 } });
+      await settle();
+      assert.deepEqual(asked, [QUALITY], 'no second read');
+      assert.match(zone('r1').textContent, /Quality from counters/);
+    } finally {
+      hooks.restore();
+    }
+  });
+
+  it('drops a stale in-flight re-read when a newer rename resolves first', async () => {
+    const hooks = installHooks();
+    try {
+      const lookups = deferredLookup();
+      const linked = { id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: QUALITY };
+      await mountSection([set([linked])]);
+      await lookups.answer(QUALITY, { uuid: QUALITY, name: 'First', type: 'script' });
+      globalThis.Hooks.callAll('updateMacro', { uuid: QUALITY }, { name: 'Second' });
+      globalThis.Hooks.callAll('updateMacro', { uuid: QUALITY }, { name: 'Third' });
+      await lookups.answer(QUALITY, { uuid: QUALITY, name: 'Third', type: 'script' });
+      await lookups.answer(QUALITY, { uuid: QUALITY, name: 'Second', type: 'script' });
+      assert.match(zone('r1').textContent, /Third/);
+      assert.doesNotMatch(zone('r1').textContent, /Second/);
+    } finally {
+      hooks.restore();
+    }
+  });
+
   it('removes its macro subscriptions on unmount, so a later rename writes nothing', async () => {
     const hooks = installHooks();
     try {
