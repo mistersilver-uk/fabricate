@@ -181,8 +181,9 @@ function judgedSystem(system, prerequisites) {
 }
 
 /**
- * The runtime start refusal for the ready step, judged on the gate; `null` when it holds or the gate
- * has no system. "Treat as met" ids are removed from `prerequisiteIds`.
+ * The runtime start refusal the ready step meets under the gate, or `null` when it may start: no gate
+ * system, a Character Prerequisite unmet only on a later step or with no live union, or every unmet
+ * Character Prerequisite treated as met (those ids are removed from `prerequisiteIds`).
  */
 export function dryRunStartRefusal(dryRun) {
   const { system, recipe, prerequisites } = gateOf(dryRun);
@@ -202,7 +203,10 @@ export function dryRunStartRefusal(dryRun) {
   return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
 }
 
-/** The full readiness issue behind an `iterative-not-ready` start refusal, else `null` (also with no gate system). */
+/**
+ * The first readiness blocker the gate's recipe holds (the one an `iterative-not-ready` start refusal
+ * reports), or `null` when it has none or the gate has no system.
+ */
 export function dryRunStartBlocker(dryRun) {
   const { system, recipe, prerequisites } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
