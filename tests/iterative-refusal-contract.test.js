@@ -19,6 +19,7 @@ import {
 } from '../src/systems/iterative/IterativeAttemptExecutor.js';
 import { iterativeStartRefusal } from '../src/systems/iterative/iterativeCraftGate.js';
 import { withIterativeOperations } from '../src/systems/iterative/iterativeJournalOperation.js';
+import { refuse } from '../src/systems/iterative/iterativeRefusals.js';
 import { createIterativeRestScan } from '../src/systems/iterative/iterativeRestScan.js';
 import { settleRestedStep } from '../src/systems/iterative/iterativeRestSettlement.js';
 import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
@@ -46,7 +47,6 @@ import {
   iterativeCommandWorld,
 } from './helpers/iterativeCommandWorld.js';
 
-const REFUSALS_HOME = '../src/systems/iterative/iterativeRefusals.js';
 const SUPPLY_FLAG_PATH = 'flags.fabricate.fabricate.sessionSupply.forge';
 
 const thrower = (error) => async () => {
@@ -513,9 +513,7 @@ describe('the preflight refusals', () => {
     );
   });
 
-  it('keeps a given detail, an empty one by default, and a null one as null', async () => {
-    const home = await import(REFUSALS_HOME).catch(() => null);
-    const { refuse } = home ?? (await import('../src/systems/iterative/preflightAttempt.js'));
+  it('keeps a given detail, an empty one by default, and a null one as null', () => {
     assert.deepStrictEqual(refuse('x', { a: 1 }), { ok: false, reason: 'x', detail: { a: 1 } });
     assert.deepStrictEqual(refuse('x'), { ok: false, reason: 'x', detail: {} });
     assert.deepStrictEqual(refuse('x', undefined), { ok: false, reason: 'x', detail: {} });
@@ -988,6 +986,72 @@ describe('the craft gate', () => {
       success: false,
       reason: 'recipe-prerequisite-unmet',
       detail: { prerequisiteIds: ['ranked'] },
+    });
+  });
+});
+
+describe('the detail a refusal forwards', () => {
+  it('forwards a start formula that cannot roll, naming its entry', async () => {
+    const world = await worldOf();
+    world.editTerms((terms) => {
+      terms.recipe.iterative.counters[0].startFormula = '1d4';
+    });
+    const reply = prepareIterativeStepStart({
+      run: world.run(),
+      stepIndex: 0,
+      actor: world.actor,
+      rollDie: () => {
+        throw new Error('no die');
+      },
+    });
+    assert.deepStrictEqual(reply, {
+      refusal: { success: false, reason: 'roll-unavailable', detail: { entryId: 'heat' } },
+    });
+  });
+
+  it('forwards a preflight refusal that follows the supply check', async () => {
+    const world = await worldOf();
+    const run = structuredClone(world.run());
+    run.steps[0].iterative.counters.find((row) => row.counterId === 'fuel').value = 2;
+    const reply = await inspectIterativeAttempt(world.engine, {
+      actor: world.actor,
+      componentSourceActors: [world.actor],
+      run,
+      actionId: 'heave',
+    });
+    assert.deepStrictEqual(reply, {
+      refusal: {
+        success: false,
+        reason: 'cost-unaffordable',
+        detail: { entryId: 'lift', counterId: 'fuel', amount: 5, value: 2 },
+      },
+    });
+  });
+
+  it('forwards a currency short the spender reports although the coins read affordable', async () => {
+    const library = forgeLibrary();
+    library.actions.find((entry) => entry.id === 'idle').materials = [
+      {
+        id: 'fee',
+        options: [
+          { id: 'silver', quantity: 1, match: { type: 'currency', unit: 'sp', amount: 2 } },
+        ],
+      },
+    ];
+    const world = await worldOf({ library, currency: true });
+    world.engine.actorPropertyCoinSpender.check = () => ({ valid: false, message: 'Vetoed.' });
+    const reply = await inspectIterativeAttempt(world.engine, {
+      actor: world.actor,
+      componentSourceActors: [world.actor],
+      run: structuredClone(world.run()),
+      actionId: 'idle',
+    });
+    assert.deepStrictEqual(reply, {
+      refusal: {
+        success: false,
+        reason: 'material-short',
+        detail: { materialId: 'fee', held: [{ optionId: 'silver', held: 2 }] },
+      },
     });
   });
 });

@@ -187,7 +187,7 @@ export const COMPONENT_EDIT_VIEW_COMPILED_MODULES = Object.freeze([
   // Rendered by the salvage block.
   'src/ui/svelte/components/ToggleCard.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
-  'src/ui/svelte/components/SearchablePopoverPanel.svelte',
+    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   // THE SHARED ONE-OF-N PICKER (issue 1510). The category card, the outcome-routing rows, the
   // salvage DC presets and the complications section's two clause controls all render it, and a
   // `.svelte` the tree renders but this list omits HANGS the suite (# cancelled) rather than
