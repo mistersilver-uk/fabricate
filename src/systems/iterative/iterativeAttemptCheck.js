@@ -19,27 +19,43 @@ import {
   appliedCircumstanceBonus,
   circumstanceCheckContributions,
 } from './circumstanceCheckBonus.js';
+import {
+  ITERATIVE_ATTEMPT_REFUSALS,
+  ITERATIVE_INSPECTION_REFUSALS,
+  ITERATIVE_RUN_REFUSALS,
+  refusalReply,
+} from './iterativeRefusals.js';
 import { readIterativeStepState } from './iterativeStepState.js';
-import { ITERATIVE_ATTEMPT_REFUSALS, preflightAttempt } from './resolveAttempt.js';
+import { preflightAttempt } from './resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
-
-const failure = (reason, detail = {}) => ({ refusal: { success: false, reason, detail } });
 
 /** The run's current step: its recipe view, state and selected set, or the refusal it starts with. */
 function currentStep(engine, run) {
-  if (!run?.termsSnapshot?.iterative) return failure('unsupported-operation');
+  if (!run?.termsSnapshot?.iterative) {
+    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
+  }
   const recipe = resolveRunRecipe(run, engine.recipeManager);
   const stepIndex = Number(run.currentStepIndex);
   const step = engine._executionSteps(recipe)[stepIndex];
   const record = run.steps?.[stepIndex];
   const read = readIterativeStepState(record?.iterative);
-  if (!step || !read) return failure('step-not-started');
-  if (!read.supported) {
-    return failure(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported, {
-      stateVersion: read.state.version,
-    });
+  if (!step || !read) {
+    return {
+      refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.stepNotStarted, { detail: {} }),
+    };
   }
-  if (!engine._versionedGateReady(run)) return failure('step-time-pending');
+  if (!read.supported) {
+    return {
+      refusal: refusalReply(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported, {
+        detail: { stateVersion: read.state.version },
+      }),
+    };
+  }
+  if (!engine._versionedGateReady(run)) {
+    return {
+      refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.stepTimePending, { detail: {} }),
+    };
+  }
   const selectedId = record.selectionPlan?.selectedIngredientSetId;
   const selectedSet = engine._selectedIngredientSet(step, selectedId);
   return { recipe, stepIndex, step, selectedSet, state: read.state };
@@ -73,7 +89,7 @@ function inspectSupply(engine, { actor, run, recipe, action, now }) {
   };
   const patch = actorSpendPatch(actor, policy, spend);
   if (patch === null) return { spend: null };
-  return patch.ok ? { spend } : failure(patch.reason, patch.detail);
+  return patch.ok ? { spend } : { refusal: refusalReply(patch.reason, { detail: patch.detail }) };
 }
 
 /**
@@ -92,19 +108,28 @@ export async function inspectIterativeAttempt(
   const terms = run.termsSnapshot;
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const action = library.actions.find((entry) => entry?.id === actionId);
-  if (!action) return failure('action-not-found', { actionId });
+  if (!action) {
+    const detail = { actionId };
+    return { refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.actionNotFound, { detail }) };
+  }
   const stage = { run, actor, componentSourceActors, recipe, step, stepIndex, selectedSet };
   const prepared = await engine._reconstructStartedVersionedStage(stage);
-  if (!prepared.valid) return failure('tools-unavailable');
+  if (!prepared.valid) {
+    return {
+      refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.toolsUnavailable, { detail: {} }),
+    };
+  }
   const rollData = actorRollData(actor);
   const preflight = preflightAttempt({ state, action, library, rollData });
   if (!preflight.ok && BEFORE_SUPPLY.has(preflight.reason)) {
-    return failure(preflight.reason, preflight.detail);
+    return { refusal: refusalReply(preflight.reason, { detail: preflight.detail }) };
   }
   const now = engine._craftingRunManager()._nowWorldTime();
   const supply = inspectSupply(engine, { actor, run, recipe, action, now });
   if (supply.refusal) return supply;
-  if (!preflight.ok) return failure(preflight.reason, preflight.detail);
+  if (!preflight.ok) {
+    return { refusal: refusalReply(preflight.reason, { detail: preflight.detail }) };
+  }
   const tools = prepared.toolValidation.tools; // ratchet-exempt(world-scope): not-a-system
   const { spend } = supply;
   const inspected = { ...current, library, action, rollData, prepared, tools, now, spend };
@@ -191,7 +216,10 @@ export async function describeIterativeAttemptCheck(
     requestId,
   });
   const { run, stale } = describableRun(engine, actor, runId, expectedRevision);
-  if (!run) return { required: false, blocked: 'stale-run', detail: { currentRevision: stale } };
+  if (!run) {
+    const detail = { currentRevision: stale };
+    return { required: false, blocked: ITERATIVE_RUN_REFUSALS.staleRun, detail };
+  }
   const inspected = await inspectIterativeAttempt(engine, {
     actor,
     componentSourceActors,
@@ -201,6 +229,7 @@ export async function describeIterativeAttemptCheck(
   });
   if (inspected.refusal) {
     const { reason, detail } = inspected.refusal;
+    // `detail` holds the fields the prepared-check reply spreads, so the refusal's detail nests.
     return { required: false, blocked: reason, detail: { detail } };
   }
   const { action, library, state, step, stepIndex, selectedSet, tools } = inspected;

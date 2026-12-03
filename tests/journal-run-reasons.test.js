@@ -9,8 +9,7 @@ import { join, dirname } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { ITERATIVE_ATTEMPT_REFUSALS } from '../src/systems/iterative/resolveAttempt.js';
-import { ITERATIVE_SUPPLY_REFUSALS } from '../src/systems/iterative/sessionSupply.js';
+import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 import {
@@ -40,6 +39,7 @@ const EDGE_SOURCES = [
   'src/systems/journalPreparedCheck.js',
   'src/ui/SvelteFabricateApp.svelte.js',
   'src/systems/iterative/IterativeAttemptExecutor.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/iterativeJournalOperation.js',
@@ -69,10 +69,39 @@ function authoritySources() {
 // and every code the authority returns is kebab-case with at least one hyphen.
 const REASON_LINE = /\breason\b|unavailable\(|failure\(/;
 const REASON_LITERAL = /'([a-z][a-z0-9]*(?:-[a-z0-9]+)+)'/g;
+// The evaluator keeps its own reasons, and the refusals home holds the codes.
+const HOME_EXEMPT = new Set(['expression.js', 'iterativeRefusals.js']);
 
-// The resolver's refusals are a frozen map of values, not `reason` lines, so they are unioned in.
+// The iterative codes are frozen groups of values, not `reason` lines, so every group is unioned in,
+// bar the expression vocabulary the Manager UI reads through `expressionReason`.
+const EXPRESSION_VOCABULARIES = ['ITERATIVE_CONTRIBUTION_REFUSALS'];
+const iterativeGroups = Object.entries(ITERATIVE_REFUSALS).filter(
+  ([, value]) => value !== null && typeof value === 'object' && Object.isFrozen(value)
+);
+
+// The lines of an iterative module that spell a refusal code; `TRANSIENT_REST_REFUSALS` keeps the
+// authority's own codes.
+function strayCodeLines(name, text) {
+  const stray = [];
+  let authority = false;
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (name === 'iterativeRestScan.js') {
+      if (line.includes('TRANSIENT_REST_REFUSALS = ')) authority = true;
+      else if (authority && line.includes(')')) authority = false;
+    }
+    if (authority || !REASON_LINE.test(line)) continue;
+    const camel = /'(recoveryRequired|executionInProgress)'/.test(line);
+    if (camel || [...line.matchAll(REASON_LITERAL)].length > 0) stray.push(`${name}:${index + 1}`);
+  }
+  return stray;
+}
+
 function authorityReasons() {
-  const found = new Set(Object.values(ITERATIVE_ATTEMPT_REFUSALS));
+  const found = new Set(
+    iterativeGroups
+      .filter(([name]) => !EXPRESSION_VOCABULARIES.includes(name))
+      .flatMap(([, group]) => Object.values(group))
+  );
   for (const source of authoritySources()) {
     for (const line of readFileSync(join(ROOT, source), 'utf8').split(/\r?\n/)) {
       if (!REASON_LINE.test(line)) continue;
@@ -105,6 +134,28 @@ describe('journal run reason vocabulary', () => {
     assert.ok(reasons.has('command-timeout'));
     assert.ok(reasons.has('source-owner-required'));
     assert.ok(reasons.has('authority-unavailable'), 'the edge refusal is derived too');
+  });
+
+  it('unions every frozen group the iterative refusals export, bar the named expression vocabulary', () => {
+    const names = iterativeGroups.map(([name]) => name);
+    assert.ok(names.length >= 8, `expected the refusal groups, got ${names.join(', ')}`);
+    const reasons = authorityReasons();
+    for (const [name, group] of iterativeGroups) {
+      const unioned = Object.values(group).every((code) => reasons.has(code));
+      assert.equal(unioned, !EXPRESSION_VOCABULARIES.includes(name), name);
+    }
+    assert.ok(reasons.has('gm-required') && reasons.has('recoveryRequired'));
+  });
+
+  it('keeps every iterative refusal code in iterativeRefusals.js', () => {
+    const dir = join(ROOT, 'src/systems/iterative');
+    const names = readdirSync(dir).filter((name) => name.endsWith('.js'));
+    assert.ok(names.includes('iterativeRefusals.js') && names.length > 20);
+    const stray = names
+      .filter((name) => !HOME_EXEMPT.has(name))
+      // ratchet-exempt(source-pin): the drift guard for where refusal codes may be written
+      .flatMap((name) => strayCodeLines(name, readFileSync(join(dir, name), 'utf8')));
+    assert.deepEqual(stray, [], 'mint refusal codes in iterativeRefusals.js, not at the site');
   });
 
   it('maps every reason the authority can return', () => {
@@ -142,7 +193,11 @@ describe('journal run reason vocabulary', () => {
       langLeaf('FABRICATE.App.Journal.Actions.LedgerMissing')
     );
     for (const value of [undefined, null, '', '   ', 42, {}, 'not-a-real-reason']) {
-      assert.equal(journalRunReasonMessage(value, localizeFromLang), '', `empty for ${String(value)}`);
+      assert.equal(
+        journalRunReasonMessage(value, localizeFromLang),
+        '',
+        `empty for ${String(value)}`
+      );
     }
     assert.equal(journalRunReasonMessage('ledger-missing', null), '', 'no localize means no guess');
   });
@@ -209,8 +264,16 @@ describe('journal run reason vocabulary', () => {
       langLeaf('FABRICATE.App.Journal.Status.inProgress')
     );
     assert.equal(langLeaf('FABRICATE.App.Journal.Status.inProgress'), 'In progress');
-    assert.equal(langLeaf('FABRICATE.App.Journal.Status.waiting'), undefined, 'the retired badge word is removed');
-    assert.equal(langLeaf('FABRICATE.App.Journal.Filters.Status.Waiting'), undefined, 'and so is the retired tab word');
+    assert.equal(
+      langLeaf('FABRICATE.App.Journal.Status.waiting'),
+      undefined,
+      'the retired badge word is removed'
+    );
+    assert.equal(
+      langLeaf('FABRICATE.App.Journal.Filters.Status.Waiting'),
+      undefined,
+      'and so is the retired tab word'
+    );
   });
 
   it('words every Iterative Attempt refusal without a placeholder, saying nothing was spent', () => {
@@ -233,8 +296,8 @@ describe('journal run reason vocabulary', () => {
       else assert.match(text, /the session wasn’t counted\.$/, reason);
     }
     const refusals = [
-      ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
-      ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_SUPPLY_REFUSALS),
     ];
     for (const reason of refusals) {
       assert.ok(JOURNAL_RUN_REASON_KEYS[reason], `${reason} is mapped`);
@@ -243,7 +306,10 @@ describe('journal run reason vocabulary', () => {
 
   it('never lets a raw slug reach a player', () => {
     assert.equal(journalRunReasonMessage('ledger-missing', localizeFromLang).includes('-'), false);
-    assert.equal(journalRefusalMessage({ success: false, reason: 'nope' }, localizeFromLang, 'Generic.'), 'Generic.');
+    assert.equal(
+      journalRefusalMessage({ success: false, reason: 'nope' }, localizeFromLang, 'Generic.'),
+      'Generic.'
+    );
   });
 });
 
@@ -251,7 +317,11 @@ describe('journalRefusalMessage chain', () => {
   it('prefers the trimmed message, then the reason, then the generic', () => {
     const localize = localizeFromLang;
     assert.equal(
-      journalRefusalMessage({ message: '  Missing materials  ', reason: 'ledger-missing' }, localize, 'Generic.'),
+      journalRefusalMessage(
+        { message: '  Missing materials  ', reason: 'ledger-missing' },
+        localize,
+        'Generic.'
+      ),
       'Missing materials'
     );
     assert.equal(
@@ -281,12 +351,20 @@ describe('redacted reason wording', () => {
   const redacted = { redacted: true };
   const notice = (run) => runStateNotice(run, localizeFromLang);
   const hiddenRun = (disabledReason, extra = {}) => ({
-    redacted: true, actions: { disabledReason, execute: false, beginStep: false }, ...extra,
+    redacted: true,
+    actions: { disabledReason, execute: false, beginStep: false },
+    ...extra,
   });
 
   it('words each overlaid code for a redacted viewer and leaves the shared text alone', () => {
-    assert.deepEqual(Object.keys(REDACTED_REASON_KEYS), ['routeRequired', 'choiceRequired',
-      'awardChoicePending', 'toolRequired', 'selectionRequired', 'essenceRequired']);
+    assert.deepEqual(Object.keys(REDACTED_REASON_KEYS), [
+      'routeRequired',
+      'choiceRequired',
+      'awardChoicePending',
+      'toolRequired',
+      'selectionRequired',
+      'essenceRequired',
+    ]);
     for (const [code, key] of Object.entries(REDACTED_REASON_KEYS)) {
       assert.equal(typeof langLeaf(key), 'string', `${key} is a shipped string`);
       assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted), langLeaf(key), code);
@@ -294,26 +372,51 @@ describe('redacted reason wording', () => {
       assert.equal(journalRunReasonMessage(code, localizeFromLang), shared, `${code} unchanged`);
       assert.notEqual(shared, langLeaf(key), `${code} is reworded`);
     }
-    for (const code of ['currencyRequired', 'routeUnavailable', 'sourcesUnavailable', 'stageNotStarted'])
-      assert.equal(journalRunReasonMessage(code, localizeFromLang, redacted),
-        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} asks for no pick, so it stays shared`);
+    for (const code of [
+      'currencyRequired',
+      'routeUnavailable',
+      'sourcesUnavailable',
+      'stageNotStarted',
+    ])
+      assert.equal(
+        journalRunReasonMessage(code, localizeFromLang, redacted),
+        langLeaf(JOURNAL_RUN_REASON_KEYS[code]),
+        `${code} asks for no pick, so it stays shared`
+      );
   });
 
   it('carries no placeholder through which a route, material or tool could be named', () => {
-    const keys = [...Object.values(REDACTED_REASON_KEYS),
+    const keys = [
+      ...Object.values(REDACTED_REASON_KEYS),
       'FABRICATE.App.Journal.Actions.RedactedBeginStepPrompt',
       'FABRICATE.App.Journal.Notice.RedactedChoiceTitle',
-      'FABRICATE.App.Journal.Notice.RedactedChoiceDetail'];
+      'FABRICATE.App.Journal.Notice.RedactedChoiceDetail',
+    ];
     for (const key of keys) assert.doesNotMatch(langLeaf(key), /[{}]/, key);
   });
 
   it('reports a redacted refusal by its code and never by the engine sentence', () => {
-    const tool = { success: false, message: 'Missing required tool (Qzx-Tool)', blocker: 'toolRequired' };
-    assert.equal(journalRedactedRefusal(tool, localizeFromLang, 'Generic.'),
-      langLeaf(REDACTED_REASON_KEYS.toolRequired));
-    assert.equal(journalRedactedRefusal({ message: 'Qzx', reason: 'ledger-missing' }, localizeFromLang, 'Generic.'),
-      langLeaf(JOURNAL_RUN_REASON_KEYS['ledger-missing']));
-    assert.equal(journalRedactedRefusal({ message: 'Missing Qzx Ore' }, localizeFromLang, ' Generic. '), 'Generic.');
+    const tool = {
+      success: false,
+      message: 'Missing required tool (Qzx-Tool)',
+      blocker: 'toolRequired',
+    };
+    assert.equal(
+      journalRedactedRefusal(tool, localizeFromLang, 'Generic.'),
+      langLeaf(REDACTED_REASON_KEYS.toolRequired)
+    );
+    assert.equal(
+      journalRedactedRefusal(
+        { message: 'Qzx', reason: 'ledger-missing' },
+        localizeFromLang,
+        'Generic.'
+      ),
+      langLeaf(JOURNAL_RUN_REASON_KEYS['ledger-missing'])
+    );
+    assert.equal(
+      journalRedactedRefusal({ message: 'Missing Qzx Ore' }, localizeFromLang, ' Generic. '),
+      'Generic.'
+    );
     assert.equal(journalRedactedRefusal(null, localizeFromLang, undefined), '');
   });
 
@@ -324,16 +427,23 @@ describe('redacted reason wording', () => {
       assert.equal(withheld.blocking, false);
       assert.equal(withheld.title, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceTitle'));
       assert.equal(withheld.detail, langLeaf('FABRICATE.App.Journal.Notice.RedactedChoiceDetail'));
-      assert.deepEqual(withheld.hooks, { 'data-journal-awaiting-choice': 'true',
-        'data-journal-choice-withheld': 'true' });
+      assert.deepEqual(withheld.hooks, {
+        'data-journal-awaiting-choice': 'true',
+        'data-journal-choice-withheld': 'true',
+      });
       const paused = notice(hiddenRun(code, { pauseState: { pausedAt: 1 } }));
       assert.equal(paused.hooks['data-journal-paused'], 'true', 'the paused hook rides along');
     }
     assert.equal(notice(hiddenRun('stageNotStarted')), null, 'an unbegun stage is ordinary play');
-    assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false }), null,
-      'a visible run is asked through its own awaitingChoice notice');
-    assert.equal(notice({ ...hiddenRun('routeRequired'), redacted: false, awaitingChoice: true }).title,
-      langLeaf('FABRICATE.App.Journal.Notice.ChoiceTitle'));
+    assert.equal(
+      notice({ ...hiddenRun('routeRequired'), redacted: false }),
+      null,
+      'a visible run is asked through its own awaitingChoice notice'
+    );
+    assert.equal(
+      notice({ ...hiddenRun('routeRequired'), redacted: false, awaitingChoice: true }).title,
+      langLeaf('FABRICATE.App.Journal.Notice.ChoiceTitle')
+    );
   });
 
   it('titles a redacted shortfall banner in redacted words', () => {
@@ -341,8 +451,11 @@ describe('redacted reason wording', () => {
       const banner = notice(hiddenRun(code));
       assert.equal(banner.hooks['data-journal-action-blocker'], code);
       assert.equal(banner.title, langLeaf(REDACTED_REASON_KEYS[code]), code);
-      assert.equal(notice({ ...hiddenRun(code), redacted: false }).title,
-        langLeaf(JOURNAL_RUN_REASON_KEYS[code]), `${code} visible title unchanged`);
+      assert.equal(
+        notice({ ...hiddenRun(code), redacted: false }).title,
+        langLeaf(JOURNAL_RUN_REASON_KEYS[code]),
+        `${code} visible title unchanged`
+      );
     }
   });
 });

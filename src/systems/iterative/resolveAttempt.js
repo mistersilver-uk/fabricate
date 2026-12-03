@@ -22,23 +22,18 @@ import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.j
 import { evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
 import {
   expressionRefusal,
-  ITERATIVE_ATTEMPT_REFUSALS,
   limitFault,
   nullNumberFault,
   preflightAttempt,
-  refuse,
   stepOf,
 } from './preflightAttempt.js';
 import { selectProducedGroup } from './routing.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
-export {
-  ITERATIVE_ATTEMPT_REFUSALS,
-  ITERATIVE_STEP_STATE_VERSION,
-  preflightAttempt,
-} from './preflightAttempt.js';
+export { ITERATIVE_STEP_STATE_VERSION, preflightAttempt } from './preflightAttempt.js';
 
 /** The frozen evaluation order; every extension phase exists as a no-op until its extension lands. */
 export const ATTEMPT_PHASES = Object.freeze([

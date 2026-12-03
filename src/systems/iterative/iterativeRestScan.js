@@ -7,6 +7,11 @@
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
 import { getRunLifecycleContract } from '../runLifecycleState.js';
 
+import {
+  ITERATIVE_REST_REFUSALS,
+  ITERATIVE_RUN_REFUSALS,
+  refusalReply,
+} from './iterativeRefusals.js';
 import { pendingRestOf } from './iterativeStepState.js';
 
 /**
@@ -16,13 +21,13 @@ import { pendingRestOf } from './iterativeStepState.js';
  */
 export const TRANSIENT_REST_REFUSALS = Object.freeze(
   new Set([
-    'stale-run',
+    ITERATIVE_RUN_REFUSALS.staleRun,
     'claim-held',
     'queue-timeout',
     'active-gm-required',
     'recovery-pending',
     'authority-unavailable',
-    'rest-not-due',
+    ITERATIVE_REST_REFUSALS.notDue,
     'recovery-required',
     'ledger-missing',
     'ledger-ambiguous',
@@ -57,7 +62,9 @@ export function createIterativeRestScan({ requestSettleRest, isActiveGM }) {
     try {
       result = await requestSettleRest({ actor, runId: run.id, expectedRevision: run.runRevision });
     } catch (error) {
-      result = { success: false, reason: 'operation-failed', message: error?.message ?? null };
+      result = refusalReply(ITERATIVE_RUN_REFUSALS.operationFailed, {
+        message: error?.message ?? null,
+      });
     } finally {
       inFlight.delete(run.id);
     }

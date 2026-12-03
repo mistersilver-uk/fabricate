@@ -12,9 +12,11 @@ import {
   affordsCurrencySpends,
   buildCurrencyAffordProbe,
 } from '../../src/systems/currencyAffordance.js';
-import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
-import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
-import { ITERATIVE_SUPPLY_REFUSALS } from '../../src/systems/iterative/sessionSupply.js';
+import {
+  ITERATIVE_ATTEMPT_REFUSALS,
+  ITERATIVE_MATERIAL_REFUSALS,
+  ITERATIVE_SUPPLY_REFUSALS,
+} from '../../src/systems/iterative/iterativeRefusals.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import {

@@ -8,7 +8,12 @@ import { startRuleFault } from '../normalize/iterativeStartRules.js';
 
 import { clampToBounds, effectiveBounds, expressionRoots } from './attemptLibrary.js';
 import { evaluateIterativeExpression } from './expression.js';
-import { expressionRefusal, ITERATIVE_ATTEMPT_REFUSALS, refuse } from './preflightAttempt.js';
+import {
+  ITERATIVE_ATTEMPT_REFUSALS,
+  ITERATIVE_CONTRIBUTION_REFUSALS,
+  refuse,
+} from './iterativeRefusals.js';
+import { expressionRefusal } from './preflightAttempt.js';
 
 const ruleFault = (entryId) =>
   refuse(ITERATIVE_ATTEMPT_REFUSALS.invalidEntry, { entryId, kind: 'startRule' });
@@ -37,9 +42,11 @@ function ruleSources(consumed, componentRules) {
 function contribution(rule, { componentId, units, source }, context) {
   const outcome = evaluateIterativeExpression(rule.amount, { profile: 'start', ...context });
   if (!outcome.ok) return expressionRefusal(rule.id, outcome.reason);
-  if (outcome.value < 0) return expressionRefusal(rule.id, 'negative-amount');
+  if (outcome.value < 0)
+    return expressionRefusal(rule.id, ITERATIVE_CONTRIBUTION_REFUSALS.negativeAmount);
   const raw = rule.per === 'once' ? outcome.value : outcome.value * units;
-  if (!Number.isFinite(raw)) return expressionRefusal(rule.id, 'non-finite');
+  if (!Number.isFinite(raw))
+    return expressionRefusal(rule.id, ITERATIVE_CONTRIBUTION_REFUSALS.nonFinite);
   const magnitude = Number.isFinite(rule.cap) ? Math.min(raw, rule.cap) : raw;
   const delta = rule.op === 'subtract' ? 0 - magnitude : magnitude;
   const rolls = outcome.dice.map((term) => term.value);

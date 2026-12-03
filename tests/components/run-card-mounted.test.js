@@ -60,6 +60,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/worldTimeLabel.js',
     'src/ui/presenters/iterative/iterativeSupply.js',
     'src/systems/iterative/sessionSupply.js',
+    'src/systems/iterative/iterativeRefusals.js',
     'src/config/flags.js',
     'src/systems/normalize/checkEvaluation.js',
     'src/systems/iterative/counterRule.js',
