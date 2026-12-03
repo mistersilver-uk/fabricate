@@ -13,6 +13,7 @@
 
   Invariants:
   - Rows carry no disclosure: every body is open, because the body is the subject.
+  - Adding a Modifier focuses and selects its name.
   - Deleting a Modifier asks nothing, because nothing else names it; it is announced through the
     card's own live region and hands focus to the next row's remove control, the previous one's,
     or the adder.
@@ -27,7 +28,7 @@
   import { interpolate } from '../../checks/checksCopy.js';
 
   import { actionCategoryNames } from '../actionCategories.js';
-  import { focusAfterLibraryDelete } from '../libraryRowFocus.js';
+  import { focusAfterLibraryDelete, focusRowName } from '../libraryRowFocus.js';
   import { ruleCircumstances } from '../ruleCircumstances.js';
   import ModifierRowBody from './ModifierRowBody.svelte';
   import { libraryEntryFaults } from './libraryEntryFaults.js';
@@ -48,6 +49,13 @@
 
   let card = $state(null);
   let announcement = $state('');
+
+  async function add() {
+    const id = await route.addModifier();
+    if (!id) return;
+    await tick();
+    focusRowName(card, `[data-iterative-modifier-name="${id}"]`);
+  }
 
   async function remove(entry) {
     const index = entries.indexOf(entry);
@@ -79,6 +87,10 @@
   {#snippet note()}{text(
       'FABRICATE.Admin.Manager.Iterative.Modifiers.Note',
       'A modifier changes what actions cost, or how much they move a counter, while its rules hold.'
+    )}
+    {text(
+      'FABRICATE.Admin.Manager.Iterative.Modifiers.OrderNote',
+      'Increases and decreases apply before multipliers, whatever the order.'
     )}{/snippet}
   <div class="manager-iterative-modifiers" bind:this={card}>
     {#if entries.length === 0}
@@ -125,7 +137,7 @@
             fullWidth
             icon="fas fa-plus"
             data-iterative-add-modifier
-            onclick={route.addModifier}
+            onclick={add}
           >
             {text('FABRICATE.Admin.Manager.Iterative.Modifiers.Add', 'Add modifier')}
           </Button>

@@ -20,6 +20,7 @@
   Invariants:
   - "All counters" is written as `counterId: null`.
   - An empty While is said once, as the rule list's empty line, and is not a fault.
+  - A Modifier that cannot be read states no summary, so no sentence guesses its change.
   - The name and amount show what was typed until the library echoes it back, so a write in
     flight never rewinds them; a refused write gives them back to the library.
 -->
@@ -30,6 +31,7 @@
   import SearchablePopover from '../../../../components/SearchablePopover.svelte';
   import Select from '../../../../components/Select.svelte';
   import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
+  import { interpolate } from '../../checks/checksCopy.js';
 
   import ActionExpressionField from '../ActionExpressionField.svelte';
   import CounterRuleList from '../CounterRuleList.svelte';
@@ -43,6 +45,7 @@
     fromOptionId,
     modifierCounterOptions,
     modifierFromGroups,
+    modifierFromLabel,
     modifierFromOptions,
     modifierOpOptions,
     modifierSentence,
@@ -99,6 +102,8 @@
     modifierFromOptions({ categories, actions, from: entry.from }, text)
   );
   const fromId = $derived(fromOptionId(entry.from));
+  const fromLabel = $derived(modifierFromLabel(fromOptions, fromId, text));
+  const sentence = $derived(unreadable ? null : modifierSentence(entry, { counters, actions }));
   const when = $derived(entry.when ?? {});
   const rules = $derived(arrayOrEmpty(when.rules));
 
@@ -166,12 +171,15 @@
       value={fromId}
       options={fromOptions}
       optionGroups={modifierFromGroups(text)}
-      triggerButton={{ role: 'neutral' }}
-      triggerLabel={fromOptions.find((option) => option.id === fromId)?.label ?? ''}
+      triggerButton={{ role: 'neutral', size: '28' }}
+      triggerLabel={fromLabel}
       triggerProps={{ 'data-iterative-modifier-from': '' }}
-      ariaLabel={text(
-        'FABRICATE.Admin.Manager.Iterative.Modifiers.FromLabel',
-        'Actions it applies to'
+      ariaLabel={interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Iterative.Modifiers.FromNamed',
+          'Actions it applies to: {value}'
+        ),
+        { value: fromLabel }
       )}
       panelLabel={text(
         'FABRICATE.Admin.Manager.Iterative.Modifiers.FromLabel',
@@ -210,11 +218,9 @@
     sentence={(fault) => iterativeIssueSentence(fault, text) || undefined}
     {text}
   />
-  <RuleSentence
-    class="manager-iterative-modifier-summary"
-    sentence={modifierSentence(entry, { counters, actions })}
-    data-rule-sentence
-  />
+  {#if sentence}
+    <RuleSentence class="manager-iterative-modifier-summary" {sentence} data-rule-sentence />
+  {/if}
 
   <div class="manager-iterative-modifier-when">
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.While', 'While')}</Kicker>

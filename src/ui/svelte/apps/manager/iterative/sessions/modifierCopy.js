@@ -74,6 +74,14 @@ export const modifierFromGroups = (text) => [
   },
 ];
 
+/** What the "from" trigger reads: lowercase "all actions", as the summary says it, else the chosen row's label. */
+export function modifierFromLabel(options, id, text) {
+  if (id === 'all') {
+    return text('FABRICATE.Admin.Manager.Iterative.Modifiers.FromAllActions', 'all actions');
+  }
+  return options.find((option) => option.id === id)?.label ?? '';
+}
+
 /** Every "from" choice, each with its group and a hook, keeping a stored one the library lacks. */
 export function modifierFromOptions({ categories, actions, from }, text) {
   const option = (id, label, group) => ({ id, label, group, dataId: id });
@@ -134,10 +142,13 @@ function whileClause(when) {
 
 /**
  * The Modifier's summary as `RuleSentence`'s `{ frameKey, clauseKeys, joinKey, params }`, such as
- * "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."
+ * "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.", or `null` for an
+ * op or target outside its enum, so no sentence guesses a change the Modifier does not make.
  */
 export function modifierSentence(entry, { counters, actions }) {
-  const opKey = OP_CLAUSES[entry.op] ?? OP_CLAUSES.add;
+  const opKey = OP_CLAUSES[entry.op];
+  const targetKey = TARGET_WORDS[entry.target];
+  if (!opKey || !targetKey) return null;
   const counter = counters.find((item) => item.id === entry.counterId);
   const rules = whileClause(entry.when);
   return {
@@ -147,7 +158,7 @@ export function modifierSentence(entry, { counters, actions }) {
     params: {
       [opKey]: {
         amount: entry.amount,
-        target: { key: TARGET_WORDS[entry.target] ?? TARGET_WORDS.cost },
+        target: { key: targetKey },
         counter:
           entry.counterId == null
             ? { key: 'FABRICATE.Admin.Manager.Iterative.Modifiers.Sentence.AllCounters' }

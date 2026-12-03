@@ -9734,32 +9734,38 @@
               "TargetCost": "cost",
               "TargetIncrease": "increase",
               "TargetReduction": "reduction",
-              "AllCounters": "every counter",
-              "FromAll": "every action",
+              "AllCounters": "all counters",
+              "FromAll": "all actions",
               "FromCategory": "{category} actions",
               "FromAction": "{action}",
               "WhileOne": "while its rule holds",
-              "WhileAll": "while all {count} rules hold",
-              "WhileAny": "while any of {count} rules holds"
-            }
+              "WhileAll": "while all {count} of its rules hold",
+              "WhileAny": "while any of its {count} rules holds"
+            },
+            "OrderNote": "Increases and decreases apply before multipliers, whatever the order.",
+            "FromAllActions": "all actions",
+            "FromNamed": "Actions it applies to: {value}"
           },
           "RecipeValues": {
             "Add": "Add recipe value",
             "Default": "Default",
             "DeleteConfirm": "Delete recipe value",
-            "DeleteConsequence": "An amount that reads it will stop new workpieces until it is changed. Workpieces in progress keep the values they started with.",
+            "DeleteConsequence": "Amounts that read it will block new workpieces until they’re changed. Workpieces in progress keep the values they started with.",
             "DeleteTitle": "Delete {name}?",
             "DeleteUnused": "No amount reads {name} and no step sets it yet.",
             "DeleteUsed": "{name} is used in {count} places:",
             "DeleteUsedOne": "{name} is used in 1 place:",
             "Deleted": "{name} deleted.",
-            "Empty": "No recipe values yet.",
+            "Empty": "No recipe values yet. Add one for a number each recipe sets for itself, such as a target quality.",
             "Name": "Name",
             "NameDuplicate": "Another recipe value already has this name.",
             "NameEmpty": "Give this value a name.",
-            "Note": "Numbers each recipe step sets, read as @recipe.<name>.",
+            "Note": "Numbers each recipe step sets. Amounts read each value by the token on its row, which never changes.",
             "Title": "Recipe values",
-            "NewLabel": "New value"
+            "NewLabel": "New value",
+            "NameLabel": "Name of {label}",
+            "DefaultLabel": "{name} default",
+            "DefaultUnset": "Set a number for the default."
           },
           "UseStartFormula": "{recipe} · start formula"
         },
