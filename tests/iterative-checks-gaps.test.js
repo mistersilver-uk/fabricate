@@ -82,15 +82,30 @@ test('the usage sentence reads each of one and many, in every pairing, as one li
   const used = (...items) => `Used by ${andList(items)}`;
   assert.equal(text(['A'], 0, 0), used('A'));
   assert.equal(text(['A', 'B'], 0, 0), used('A', 'B'));
-  assert.equal(text([], 1, 0), used('1 recipe overrides it'));
+  assert.equal(text([], 1, 0), used('1 recipe override'));
   assert.equal(text([], 0, 2), used('2 recipe Check tiers'));
-  assert.equal(text(['A'], 2, 0), used('A', '2 recipes override it'));
-  assert.equal(text([], 1, 3), used('1 recipe overrides it', '3 recipe Check tiers'));
+  assert.equal(text(['A'], 2, 0), used('A', '2 recipe overrides'));
+  assert.equal(text([], 1, 3), used('1 recipe override', '3 recipe Check tiers'));
   assert.equal(text(['A', 'B'], 0, 1), used('A', 'B', '1 recipe Check tier'));
+  assert.equal(text(['A', 'B'], 1, 2), used('A', 'B', '1 recipe override', '2 recipe Check tiers'));
+});
+
+test('every override fragment is a noun phrase, so each composition reads as English', () => {
+  const text = (actions, overrides, checkTiers) =>
+    tierUsageText({ actions, overrides, checkTiers });
+  assert.equal(text([], 2, 0), 'Used by 2 recipe overrides');
+  assert.equal(text([], 1, 0), 'Used by 1 recipe override');
   assert.equal(
-    text(['A', 'B'], 1, 2),
-    used('A', 'B', '1 recipe overrides it', '2 recipe Check tiers')
+    text(['Stoke the forge'], 1, 0),
+    `Used by ${andList(['Stoke the forge', '1 recipe override'])}`
   );
+  assert.equal(
+    text(['A', 'B'], 2, 1),
+    `Used by ${andList(['A', 'B', '2 recipe overrides', '1 recipe Check tier'])}`
+  );
+  assert.equal(text([], 1, 2), `Used by ${andList(['1 recipe override', '2 recipe Check tiers'])}`);
+  assert.equal(text([], 0, 2), 'Used by 2 recipe Check tiers');
+  assert.equal(text(['A'], 0, 1), `Used by ${andList(['A', '1 recipe Check tier'])}`);
 });
 
 test('the usage list is the language’s own, never a hand join', () => {
@@ -108,7 +123,7 @@ test('the usage list is the language’s own, never a hand join', () => {
   try {
     assert.equal(
       tierUsageText({ actions: ['A', 'B'], overrides: 1, checkTiers: 0 }),
-      'Used by A ~AND~ B ~AND~ 1 recipe overrides it'
+      'Used by A ~AND~ B ~AND~ 1 recipe override'
     );
     assert.deepEqual(asked, [{ style: 'long', type: 'conjunction' }]);
   } finally {

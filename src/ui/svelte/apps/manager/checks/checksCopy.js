@@ -624,7 +624,7 @@ export function checkTargetChip(evaluation, dc, text) {
  * with the activity's own record words, before it reaches `RadioCardGroup`, which takes final text.
  * Icons name what a tier threshold IS: an offset from the record's DC, or a measured segment.
  */
-export function checkTypeOptions(text, { record, records }) {
+export function checkTypeOptions(text, { record, records, iterative = false }) {
   const words = { record, records };
   return [
     {
@@ -644,10 +644,15 @@ export function checkTypeOptions(text, { record, records }) {
       icon: 'fas fa-ruler',
       label: text('FABRICATE.Admin.Manager.Checks.Crafting.TypeFixed', 'Fixed'),
       description: interpolate(
-        text(
-          'FABRICATE.Admin.Manager.Checks.Crafting.TypeFixedDesc',
-          'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; they only route their result sets to these tiers.'
-        ),
+        iterative
+          ? text(
+              'FABRICATE.Admin.Manager.Checks.Iterative.TypeFixedDesc',
+              'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; the outcome decides which of their effects apply.'
+            )
+          : text(
+              'FABRICATE.Admin.Manager.Checks.Crafting.TypeFixedDesc',
+              'Bands are absolute roll values and never move — 13 to 17 is always Good. {records} carry no DC at all; they only route their result sets to these tiers.'
+            ),
         words
       ),
     },

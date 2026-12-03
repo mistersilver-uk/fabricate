@@ -27,8 +27,8 @@ export function difficultyTierUsage(tierId, { actions = [], recipes = [] } = {})
 const counted = (count, [oneKey, one], [otherKey, other]) =>
   count === 1 ? localizeOr(oneKey, one, { count }) : localizeOr(otherKey, other, { count });
 const OVERRIDES = [
-  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOne', '{count} recipe overrides it'],
-  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOther', '{count} recipes override it'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOne', '{count} recipe override'],
+  ['FABRICATE.Admin.Manager.Checks.Iterative.UsageOverrideOther', '{count} recipe overrides'],
 ];
 const CHECK_TIERS = [
   ['FABRICATE.Admin.Manager.Checks.Iterative.UsageCheckTierOne', '{count} recipe Check tier'],
@@ -36,7 +36,7 @@ const CHECK_TIERS = [
 ];
 
 /**
- * "Used by {actions}, {n} recipes override it and {m} recipe Check tiers", or "Not used yet"; the
+ * "Used by {actions}, {n} recipe overrides and {m} recipe Check tiers", or "Not used yet"; the
  * list is joined by the language's own list rule.
  */
 export function tierUsageText({ actions = [], overrides = 0, checkTiers = 0 }) {

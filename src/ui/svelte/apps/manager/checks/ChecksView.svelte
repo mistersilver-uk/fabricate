@@ -653,6 +653,12 @@
   // the Validation route does; the heading is keyed on the SECTION, the activity being named
   // by the rail, the breadcrumb and the route title.
   const outcomesLead = $derived.by(() => {
+    // An iterative check binds no result set to a tier: the outcome picks which effects apply.
+    if (routeIsRouted && iterative)
+      return text(
+        'FABRICATE.Admin.Manager.Checks.Iterative.OutcomesLead',
+        'What each result of the roll means. The outcome decides which of an action’s effects apply.'
+      );
     if (routeIsRouted)
       return text(
         'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadRouted',
