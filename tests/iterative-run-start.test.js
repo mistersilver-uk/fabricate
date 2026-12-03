@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { Recipe } from '../src/models/Recipe.js';
 import { ITERATIVE_CRAFT_REFUSAL } from '../src/systems/iterative/iterativeCraftGate.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 
@@ -276,5 +277,237 @@ describe('the narrowed craft gate', () => {
       rolls: [],
       clamped: false,
     });
+  });
+});
+
+/** The two-step forge recipe, its first ore option `oreQuantity`, `override` on every ore option. */
+function glowRecipe({ oreQuantity = 1, override } = {}) {
+  const json = forgeRecipe().toJSON();
+  json.steps[0].ingredientSets[0].ingredientGroups[0].options[0].quantity = oreQuantity;
+  if (override) {
+    for (const step of json.steps) {
+      step.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = override;
+    }
+  }
+  return new Recipe(json);
+}
+
+/** The forge whose ore adds `amount` heat per unit at every step start. */
+function glowingWorld({ amount = '2', oreQuantity, override, ...options } = {}) {
+  const library = forgeLibrary();
+  library.componentRules = [
+    {
+      componentId: 'ore',
+      rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount, per: 'unit' }],
+    },
+  ];
+  const recipe = glowRecipe({ oreQuantity, override });
+  return iterativeCommandWorld({ library, recipe, ...options });
+}
+
+/** Ends step 0 in success, `edit` applied to its final state, so the run awaits step 1's begin. */
+async function endFirstStep(world, edit = () => {}) {
+  const run = world.run();
+  run.steps[0].iterative = structuredClone(world.stepState(0));
+  edit(run.steps[0].iterative);
+  const saved = await world.manager.updateRun(world.actor, run, {
+    expectedRevision: run.runRevision,
+  });
+  await world.manager.completeStepSuccess(world.actor, saved, 0, {}, {});
+}
+
+/** The begin command for the run's current step under a fixed request id. */
+const beginRequest = (world) => ({
+  requestId: 'begin-once',
+  sessionId: 'session',
+  actorUuid: world.actor.uuid,
+  runType: 'crafting',
+  runId: world.runId,
+  expectedRevision: world.revision(),
+  action: 'beginStep',
+  payload: { sourceActorUuids: [world.actor.uuid] },
+});
+
+/** The start command as the elected GM's authority receives it under a fixed request id. */
+const startRequest = (world) => ({
+  requestId: 'start-once',
+  sessionId: 'session',
+  actorUuid: world.actor.uuid,
+  runType: 'crafting',
+  runId: '',
+  expectedRevision: 0,
+  action: 'start',
+  payload: {
+    recipeId: world.recipe.id,
+    selectionPlan: {
+      selectedIngredientSetId: world.recipe.getExecutionSteps()[0].ingredientSets[0].id,
+    },
+    sourceActorUuids: [world.actor.uuid],
+  },
+});
+
+describe('starting-counter contributions at a step start', () => {
+  it('adds what the prepared consumption used, its units summed across stacks', async () => {
+    const world = glowingWorld({ oreQuantity: 2 });
+    assert.equal((await world.start()).success, true);
+    assert.equal(ores(world), 1);
+    assert.deepEqual(world.stepState(0).startedWith[0], {
+      counterId: 'heat',
+      value: 4,
+      formulaValue: null,
+      rolls: [],
+      clamped: false,
+      contributions: [
+        { componentId: 'ore', ruleId: 'glow', source: 'component', units: 2, delta: 4, rolls: [] },
+      ],
+    });
+    assert.equal(Object.hasOwn(world.stepState(0).startedWith[1], 'contributions'), false);
+  });
+
+  it('adds to the carried value when a later step begins', async () => {
+    const world = glowingWorld();
+    await world.start();
+    await endFirstStep(world, (state) => {
+      state.counters[0].value = 5;
+    });
+    assert.equal((await world.begin()).success, true);
+    assert.equal(world.stepState(1).counters[0].value, 7);
+    assert.equal(world.stepState(1).startedWith[0].contributions[0].delta, 2);
+  });
+
+  it('refuses a start whose contribution evaluates negative, with nothing spent and no run', async () => {
+    const world = glowingWorld({ amount: '1 - 3' });
+    const reply = await world.start();
+    assert.equal(reply.reason, 'expression-invalid', JSON.stringify(reply));
+    assert.equal(reply.detail.expressionReason, 'negative-amount');
+    assert.equal(ores(world), 3);
+    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
+  });
+
+  it('rolls nothing again for a replayed start, committed or interrupted', async () => {
+    const world = glowingWorld({ amount: '1d6', rolls: [4] });
+    const first = await world.service.handleRequest(startRequest(world), 'gm');
+    assert.equal(first.success, true, JSON.stringify(first));
+    world.runId = first.runId;
+    const replay = await world.service.handleRequest(startRequest(world), 'gm');
+    assert.equal(replay.runId, first.runId);
+    assert.deepEqual(world.die.requested, [6]);
+    world.die.assertDrained();
+    assert.equal(world.stepState(0).startedWith[0].contributions[0].rolls[0], 4);
+
+    const interrupted = glowingWorld({ amount: '1d6', rolls: [4] });
+    const markStepStarted = interrupted.manager.markStepStarted.bind(interrupted.manager);
+    interrupted.manager.markStepStarted = (...args) => {
+      interrupted.manager.markStepStarted = markStepStarted;
+      interrupted.beforePersist(() => {
+        throw new Error('the write was lost');
+      });
+      return markStepStarted(...args);
+    };
+    const lost = await interrupted.service.handleRequest(startRequest(interrupted), 'gm');
+    assert.equal(lost.success, false, JSON.stringify(lost));
+    const retry = await interrupted.service.handleRequest(startRequest(interrupted), 'gm');
+    assert.equal(retry.reason, 'claim-held', JSON.stringify(retry));
+    assert.deepEqual(interrupted.die.requested, [6], 'the retry drew no second die');
+    interrupted.die.assertDrained();
+    const runs = interrupted.manager.getActiveRuns(interrupted.actor);
+    assert.ok(
+      runs.every((run) => !run.steps?.[0]?.iterative),
+      'no started step state was written'
+    );
+  });
+
+  it('rolls nothing again for a replayed begin of a later step', async () => {
+    const world = glowingWorld({ amount: '1d6', rolls: [4, 5] });
+    await world.start();
+    await endFirstStep(world);
+    const request = beginRequest(world);
+    const begun = await world.service.handleRequest(request, 'gm');
+    assert.equal(begun.success, true, JSON.stringify(begun));
+    await world.service.handleRequest(request, 'gm');
+    assert.deepEqual(world.die.requested, [6, 6], 'one die per step start');
+    world.die.assertDrained();
+    assert.equal(world.stepState(1).startedWith[0].contributions[0].rolls[0], 5);
+  });
+
+  it('applies a recipe override in place of the component’s rules, on every step', async () => {
+    const override = [{ id: 'feed', counterId: 'fuel', op: 'add', amount: '1', per: 'unit' }];
+    const world = glowingWorld({ override });
+    assert.equal((await world.start()).success, true);
+    const recorded = (index) => world.stepState(index).startedWith;
+    const fed = [
+      { componentId: 'ore', ruleId: 'feed', source: 'recipe', units: 1, delta: 1, rolls: [] },
+    ];
+    assert.equal(Object.hasOwn(recorded(0)[0], 'contributions'), false, 'glow does not apply');
+    assert.deepEqual(recorded(0)[1].contributions, fed);
+    world.recipe = glowRecipe();
+    await endFirstStep(world);
+    assert.equal((await world.begin()).success, true);
+    assert.equal(Object.hasOwn(recorded(1)[0], 'contributions'), false, 'the snapshot holds');
+    assert.deepEqual(recorded(1)[1].contributions, fed);
+  });
+
+  it('refuses a short preparation before any start die is drawn', async () => {
+    const recipe = forgeRecipe();
+    recipe.iterative.counters[0] = {
+      counterId: 'heat',
+      start: 0,
+      startFormula: '1d4',
+      visible: true,
+    };
+    const world = iterativeCommandWorld({ recipe, ore: 0 });
+    const reply = await world.start();
+    assert.equal(reply.success, false, JSON.stringify(reply));
+    assert.deepEqual(world.die.requested, []);
+    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
+  });
+});
+
+describe('the recipe requirement', () => {
+  const RANKED = Object.freeze({
+    id: 'ranked',
+    name: 'Ranked',
+    path: 'skill',
+    op: 'gte',
+    value: 3,
+  });
+
+  function gatedWorld(options = {}) {
+    const json = forgeRecipe().toJSON();
+    json.iterative.prerequisiteIds = ['ranked'];
+    const world = iterativeCommandWorld({ recipe: new Recipe(json), ...options });
+    world.system.characterPrerequisites = [structuredClone(RANKED)];
+    return world;
+  }
+
+  it('starts a character who meets it', async () => {
+    const world = gatedWorld();
+    const reply = await world.start();
+    assert.equal(reply.success, true, JSON.stringify(reply));
+  });
+
+  it('refuses one who does not, creating no run and spending nothing', async () => {
+    const world = gatedWorld();
+    world.actor.getRollData = () => ({ skill: 2 });
+    const reply = await world.start();
+    assert.equal(reply.success, false);
+    assert.equal(reply.reason, 'recipe-prerequisite-unmet');
+    assert.deepEqual(reply.detail, { prerequisiteIds: ['ranked'] });
+    assert.equal(ores(world), 3);
+    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
+  });
+
+  it('does not check it again when a later step begins', async () => {
+    const world = gatedWorld();
+    await world.start();
+    const run = world.run();
+    run.steps[0].iterative = structuredClone(world.stepState(0));
+    const saved = await world.manager.updateRun(world.actor, run, {
+      expectedRevision: run.runRevision,
+    });
+    await world.manager.completeStepSuccess(world.actor, saved, 0, {}, {});
+    world.actor.getRollData = () => ({ skill: 0 });
+    const begun = await world.begin();
+    assert.equal(begun.success, true, JSON.stringify(begun));
   });
 });

@@ -77,7 +77,7 @@ export function startDryRunStep(dryRun) {
   if (dryRun.phase !== 'ready') return dryRun;
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
-  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie });
+  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed: [] });
   if (!prepared) return refuseDryRun(dryRun, dryRunRefusal('iterative-not-ready'));
   if (prepared.refusal) return refuseDryRun(dryRun, prepared.refusal);
   const { state } = prepared;

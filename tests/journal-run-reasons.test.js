@@ -214,12 +214,13 @@ describe('journal run reason vocabulary', () => {
   });
 
   it('words every Iterative Attempt refusal without a placeholder, saying nothing was spent', () => {
+    const START_REFUSALS = new Set(['iterative-not-ready', 'recipe-prerequisite-unmet']);
     const keys = Object.entries(JOURNAL_RUN_REASON_KEYS).filter(([, key]) =>
       key.startsWith('FABRICATE.App.Journal.Reason.Iterative')
     );
     assert.equal(
       keys.length,
-      19,
+      20,
       'positive control: every C4, material and supply sentence was read'
     );
     for (const [reason, key] of keys) {
@@ -227,8 +228,8 @@ describe('journal run reason vocabulary', () => {
       assert.doesNotMatch(text, /\{/, reason);
       if (reason === 'check-mismatch') assert.match(text, /workpiece is unchanged/, reason);
       else assert.match(text, /Nothing was spent/, reason);
-      // Every attempt refusal also says the session was not counted; the start refusal has none.
-      if (reason === 'iterative-not-ready') assert.doesNotMatch(text, /session/, reason);
+      // Every attempt refusal also says the session was not counted; a start refusal has none.
+      if (START_REFUSALS.has(reason)) assert.doesNotMatch(text, /session/, reason);
       else assert.match(text, /the session wasn’t counted\.$/, reason);
     }
     const refusals = [

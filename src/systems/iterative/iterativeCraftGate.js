@@ -4,7 +4,10 @@
  * path refuses before it creates a run, consumes, spends, rolls or awards.
  */
 import { buildRecipeActivationIssue } from '../../utils/recipeActivationMessages.js';
+import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
+import { actorRollData } from '../checkTarget.js';
 
+import { unmetRecipePrerequisites } from './attemptPrerequisites.js';
 import { evaluateIterativeReadiness, iterativeStartBlockers } from './iterativeReadiness.js';
 
 export const ITERATIVE_CRAFT_REFUSAL =
@@ -15,14 +18,24 @@ export function iterativeCraftRefusal(mode, { start = false } = {}) {
   return mode === 'iterative' && !start ? ITERATIVE_CRAFT_REFUSAL : null;
 }
 
-/** A new iterative run's refusal while its first start blocker stands, or `null`. */
-export function iterativeStartRefusal(system, recipe) {
+/**
+ * A new iterative run's refusal while its first start blocker stands, then while `actor` fails a
+ * recipe Character Prerequisite, judged against live roll data and `prerequisites`, else the live
+ * union; `null` when it may start. Only a new run's first step is judged.
+ */
+export function iterativeStartRefusal(system, recipe, actor, { prerequisites } = {}) {
   if (system?.resolutionMode !== 'iterative') return null;
   const issues = evaluateIterativeReadiness(system, [recipe]);
   const [blocker] = iterativeStartBlockers(issues, recipe, system);
-  if (!blocker) return null;
-  const { code, message } = blocker;
-  return { success: false, reason: 'iterative-not-ready', detail: { code, message } };
+  if (blocker) {
+    const { code, message } = blocker;
+    return { success: false, reason: 'iterative-not-ready', detail: { code, message } };
+  }
+  const definitions = prerequisites ?? resolveCharacterPrerequisiteLibrary(system);
+  const rollData = actorRollData(actor);
+  const prerequisiteIds = unmetRecipePrerequisites({ recipe, definitions, rollData });
+  if (prerequisiteIds.length === 0) return null;
+  return { success: false, reason: 'recipe-prerequisite-unmet', detail: { prerequisiteIds } };
 }
 
 /**

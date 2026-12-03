@@ -697,9 +697,10 @@ describe('the C4 oracle', () => {
     return library;
   }
 
-  it('ends each step with the counters, sessions, terminal and log a workpiece reaches', async () => {
+  /** Each step's final state as the dry run and the command world reach them, on one die script. */
+  async function bothEnds(library, json) {
     const faces = [];
-    const base = dagger({ sys: system(crossingLibrary()) });
+    const base = dagger({ sys: system(library), json });
     const recorded = {
       ...base,
       rollDie: (n) => {
@@ -712,11 +713,7 @@ describe('the C4 oracle', () => {
     const ends = [0, 1].map((index) =>
       trail.findLast((dry) => dry.phase === 'ended' && dry.stepIndex === index)
     );
-    const world = iterativeCommandWorld({
-      library: crossingLibrary(),
-      recipe: new Recipe(daggerJson()),
-      rolls: faces,
-    });
+    const world = iterativeCommandWorld({ library, recipe: new Recipe(json), rolls: faces });
     assert.equal((await world.start()).success, true);
     const workpiece = [];
     let carried = null;
@@ -732,6 +729,20 @@ describe('the C4 oracle', () => {
       workpiece.push(step === 0 ? world.stepState(0) : finalState(world));
     }
     world.die.assertDrained();
+    return { workpiece, ends: ends.map((dry) => dry.state), carried };
+  }
+
+  const comparable = ({ counters: rows, startedWith, statuses, sessionCount, terminal, log }) => ({
+    counters: rows,
+    startedWith,
+    statuses,
+    sessionCount,
+    terminal,
+    log: log.map(({ requestId: _requestId, ...entry }) => entry),
+  });
+
+  it('ends each step with the counters, sessions, terminal and log a workpiece reaches', async () => {
+    const { workpiece, ends, carried } = await bothEnds(crossingLibrary(), daggerJson());
     const rows = (key) => workpiece.flatMap((state) => state.log.flatMap((entry) => entry[key]));
     assert.ok(rows('statusChanges').length > 0, 'the premise: a status changed');
     assert.ok(rows('everySession').length > 0, 'the premise: an every-session effect ran');
@@ -741,17 +752,52 @@ describe('the C4 oracle', () => {
       workpiece[0].statuses,
       'step 1 begins with the statuses step 0 ended'
     );
-    const comparable = ({ counters: rows, statuses, sessionCount, terminal, log }) => ({
-      counters: rows,
-      statuses,
-      sessionCount,
-      terminal,
-      log: log.map(({ requestId: _requestId, ...entry }) => entry),
-    });
-    assert.deepEqual(
-      workpiece.map(comparable),
-      ends.map((dry) => comparable(dry.state))
+    assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
+  });
+
+  it('agrees on a start formula, a cost-halving Modifier and a step’s recipe value', async () => {
+    const library = crossingLibrary();
+    library.actionAdjustments = [
+      {
+        id: 'thrift',
+        name: 'Thrift',
+        op: 'multiply',
+        target: 'cost',
+        counterId: 'fuel',
+        from: { kind: 'action', actionId: 'stoke' },
+        amount: '0.5',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    library.recipeValues = [{ id: 'bite', label: 'Bite', defaultValue: 1 }];
+    library.actions
+      .find((entry) => entry.id === 'grind')
+      .effects.push({
+        id: 'bite',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'edge' },
+        op: 'add',
+        amount: '@recipe.bite',
+      });
+    const json = daggerJson();
+    json.iterative.counters[0].startFormula = '1d4';
+    json.steps[0].iterative.values = [{ recipeValueId: 'bite', value: 2 }];
+    const { workpiece, ends } = await bothEnds(library, json);
+    const entries = workpiece.flatMap((state) => state.log);
+    assert.ok(workpiece[0].startedWith[0].rolls.length > 0, 'the premise: the formula rolled');
+    assert.ok(
+      entries.some((entry) => entry.adjustments?.length > 0),
+      'the premise: the Modifier applied'
     );
+    const bites = workpiece[0].log.flatMap((entry) =>
+      entry.actionId === 'grind' ? entry.changed.filter((row) => row.counterId === 'edge') : []
+    );
+    assert.ok(bites.length > 0, 'the premise: grind moved edge');
+    assert.ok(
+      bites.every((row) => row.delta === 2),
+      'the step’s value, not the default'
+    );
+    assert.deepEqual(workpiece.map(comparable), ends.map(comparable));
   });
 });
 

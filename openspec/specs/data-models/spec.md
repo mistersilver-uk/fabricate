@@ -1431,7 +1431,7 @@ RecipeItemDefinition = {
 Define one WORLD-scoped, reusable pass/fail condition (issue 544, moved to world scope by issue 1308) evaluated against the acting actor's prepared roll data.
 The library lives in the `characterLibraries` world setting as `characterPrerequisites[]` (see ## CharacterLibraries); a crafting system carries no copy of it and no participation flag over it.
 The GM authors it on the System Settings page THIS change, which is the one surface in the Manager where a world record is edited on a page framed as settings for the selected crafting system; the interim honesty package (a scope chip on the card header, hints reading "shared by every crafting system", and a delete confirmation naming the cross-system reach) is what makes that state honest, and the follow-up change relocates the editor to its own World route.
-A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool); an iterative Crafting Action references a subset from `prerequisiteIds` to gate taking it (behaviour in `resolution-modes` § Character Prerequisites on Actions).
+A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool); an iterative Crafting Action references a subset from `prerequisiteIds` to gate taking it (behaviour in `resolution-modes` § Character Prerequisites on Actions), and an iterative recipe a subset from `Recipe.iterative.prerequisiteIds` to gate starting it (behaviour in `recipes-and-steps` § Recipe Requirements).
 
 ### Properties
 
@@ -1466,7 +1466,7 @@ CharacterPrerequisite = {
 5. **AN UNRESOLVABLE ID HAS TWO OPPOSITE POLARITIES, one per gate, and neither is a bug.**
    The LEARNING gate fails OPEN: a `caps.learn.characterPrerequisiteIds` entry that resolves to no definition is SKIPPED, so a book with one broken reference still gates on the rest and stays learnable.
    The TOOL gate fails CLOSED: `toolCheckBonus` passes only when `resolved.length > 0 && unresolvedIds.length === 0`, so a single unresolvable id makes the tool fail its gate — and under `gateMode: "usability"` that makes the tool unusable, which blocks every craft, salvage and gathering attempt that requires it.
-   The iterative action gate also fails CLOSED: a prerequisite id an action names that its run's terms snapshot does not resolve refuses the attempt `prerequisite-unmet`, as a failing one does.
+   Both iterative gates also fail CLOSED: a prerequisite id an action names that its run's terms snapshot does not resolve refuses the attempt `prerequisite-unmet`, and one a recipe names that the live library does not resolve refuses the new workpiece `recipe-prerequisite-unmet`, each as a failing one does.
    The asymmetry is deliberate in each direction — knowledge that cannot be checked is granted, a tool whose gate cannot be checked is withheld — but it is what makes an id-losing prune far more destructive on the tool side than on the learning side, and it is the reason ## Tool requirement 6's prune is now conditional on a known-complete Valid Id Basis.
 6. `op` is a deliberate **word-token** vocabulary that parallels the symbolic `CheckBreakageCondition` operators (`==` / `<=` / `>=` / `<` / `>`, defined under **CraftingSystem**).
    The two are the same comparison intent on different surfaces (a stat gate versus a dice-matching trigger) and are intentionally not unified.
@@ -4016,6 +4016,7 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
 3. `startedWith` holds one row per Counter Instance.
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
    `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
+   Contributions apply at every step start, after the start formula or the carried value, so `value` is the held total and `clamped` is `true` when either hold moved it; `delta` is the rule's own signed amount before that hold, and `rolls` its dice, rolled once.
 4. An `AttemptEntry` holds ids and numbers only.
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, a Status Duration's included, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.

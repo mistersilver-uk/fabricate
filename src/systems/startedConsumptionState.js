@@ -5,6 +5,7 @@
 import { cloneJson } from '../utils/scalars.js';
 
 import { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
+import { mapConsumedIngredientRef } from './runHistoryEvidence.js';
 
 export function snapshotVersionedItem(item) {
   const data =
@@ -75,4 +76,16 @@ export function startedConsumptionState(started) {
     essenceSpend: craftingStepHistoryEvidence(started).essenceSpend,
     currencySettlement: { settledSpends: cloneJson(started.currencySpends) ?? [] },
   };
+}
+
+/** The RESTORE-shaped `consumedSummary` of consumed items: each receipt and its component id. */
+export function consumedSummaryRows(consumedItems) {
+  return consumedItems.map((consumed) => ({
+    ...mapConsumedIngredientRef(consumed),
+    componentId:
+      consumed.ingredient?.match?.componentId ??
+      consumed.ingredient?.componentId ??
+      consumed.ingredient?.systemItemId ??
+      null,
+  }));
 }

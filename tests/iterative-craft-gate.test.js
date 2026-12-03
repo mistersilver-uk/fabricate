@@ -194,3 +194,69 @@ describe('the paths that already refuse a non-alchemy or salvage system are unch
     assert.ok(!messageOf(result).includes(ITERATIVE_CRAFT_REFUSAL));
   });
 });
+
+describe('the recipe requirement at a new workpiece’s start', () => {
+  const RANKED = Object.freeze({ id: 'ranked', name: 'Ranked', path: 'rank', op: 'gte', value: 2 });
+  const actorOf = (rank) => ({ id: 'smith', getRollData: () => ({ rank }) });
+
+  async function gateWorld(ids = ['ranked']) {
+    const { iterativeCommandWorld } = await import('./helpers/iterativeCommandWorld.js');
+    const { iterativeStartRefusal } =
+      await import('../src/systems/iterative/iterativeCraftGate.js');
+    const { Recipe } = await import('../src/models/Recipe.js');
+    const gated = iterativeCommandWorld();
+    const json = gated.recipe.toJSON();
+    json.iterative.prerequisiteIds = ids;
+    const recipe = new Recipe(json);
+    gated.system.characterPrerequisites = [RANKED];
+    return { system: gated.system, recipe, iterativeStartRefusal };
+  }
+
+  it('refuses recipe-prerequisite-unmet for a character who fails it, naming the id', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld();
+    assert.equal(iterativeStartRefusal(system, recipe, actorOf(2)), null, 'positive control');
+    assert.deepEqual(iterativeStartRefusal(system, recipe, actorOf(1)), {
+      success: false,
+      reason: 'recipe-prerequisite-unmet',
+      detail: { prerequisiteIds: ['ranked'] },
+    });
+  });
+
+  it('judges the definitions it is given over the live union, failing closed on a missing id', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld();
+    const stricter = [{ ...RANKED, value: 3 }];
+    const refused = iterativeStartRefusal(system, recipe, actorOf(2), { prerequisites: stricter });
+    assert.equal(refused.reason, 'recipe-prerequisite-unmet');
+    const unresolved = iterativeStartRefusal(system, recipe, actorOf(9), { prerequisites: [] });
+    assert.deepEqual(unresolved.detail, { prerequisiteIds: ['ranked'] });
+  });
+
+  it('judges a pf2e actor.-rooted path against the actor’s live roll data', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld(['trained']);
+    const { pf2eCharacter, TRAINED } = await import('./helpers/pf2eRollData.js');
+    const actor = pf2eCharacter(1);
+    assert.equal(iterativeStartRefusal(system, recipe, actor, { prerequisites: [TRAINED] }), null);
+    const stricter = [{ ...TRAINED, value: 2 }];
+    const refused = iterativeStartRefusal(system, recipe, actor, { prerequisites: stricter });
+    assert.deepEqual(refused.detail, { prerequisiteIds: ['trained'] });
+  });
+
+  it('shares unmetRecipePrerequisites, judged against live roll data', async () => {
+    const { unmetRecipePrerequisites } =
+      await import('../src/systems/iterative/attemptPrerequisites.js');
+    const { pf2eCharacter, TRAINED } = await import('./helpers/pf2eRollData.js');
+    const recipe = { iterative: { prerequisiteIds: ['trained', 'gone'] } };
+    const rollData = pf2eCharacter(1).getRollData();
+    const unmet = unmetRecipePrerequisites({ recipe, definitions: [TRAINED], rollData });
+    assert.deepEqual(unmet, ['gone']);
+    assert.deepEqual(
+      unmetRecipePrerequisites({
+        recipe,
+        definitions: [TRAINED],
+        rollData: structuredClone(rollData),
+      }),
+      ['trained', 'gone'],
+      'a clone loses the pf2e path'
+    );
+  });
+});

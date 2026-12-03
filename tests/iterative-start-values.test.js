@@ -19,6 +19,8 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
 const { counter, deepFreeze, instance, library } =
   await import('./helpers/iterativeAttemptFixtures.js');
 const { resolveStartedWith } = await import('../src/systems/iterative/resolveAttempt.js');
+const { prepareIterativeStepStart } =
+  await import('../src/systems/iterative/iterativeStepStart.js');
 const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 
 after(() => assert.deepEqual(reads, [], 'no start-value module reads a Foundry global'));
@@ -193,5 +195,52 @@ describe('resolveStartedWith', () => {
       const { result } = start({ instances, script: [3] });
       assert.deepEqual(Object.keys(result).sort(byCodePoint), ['detail', 'ok', 'reason']);
     });
+  });
+});
+
+describe('start values with starting-counter contributions', () => {
+  /** A one-step recipe's start: heat's formula `2d10`, then ore's `subtract 3` per unit. */
+  function contributed(script) {
+    const held = deepFreeze(library({ instances: heatFormula('2d10') }));
+    const { instances, step, resultGroups: _groups, ...iterative } = held;
+    const damp = { id: 'damp', counterId: 'heat', op: 'subtract', amount: '3', per: 'unit' };
+    const terms = {
+      iterative: { ...iterative, componentRules: [{ componentId: 'ore', rules: [damp] }] },
+      recipe: { iterative: { counters: instances, step } },
+    };
+    const die = scriptedRollDie(script);
+    const consumed = [{ componentId: 'ore', units: 1, override: null }];
+    const run = { termsSnapshot: deepFreeze(terms), steps: [] };
+    return prepareIterativeStepStart({ run, stepIndex: 0, rollDie: die.rollDie, consumed });
+  }
+
+  it('holds the formula, then the contribution, keeping a first clamp', () => {
+    const { state } = contributed([10, 10]);
+    assert.deepEqual(state.startedWith, [
+      {
+        counterId: 'heat',
+        value: 15,
+        formulaValue: 20,
+        rolls: [20],
+        clamped: true,
+        contributions: [
+          {
+            componentId: 'ore',
+            ruleId: 'damp',
+            source: 'component',
+            units: 1,
+            delta: -3,
+            rolls: [],
+          },
+        ],
+      },
+    ]);
+    assert.deepEqual(state.counters, [{ counterId: 'heat', value: 15 }]);
+  });
+
+  it('leaves clamped false when neither hold moves the value', () => {
+    const { state } = contributed([4, 4]);
+    assert.equal(state.startedWith[0].value, 5);
+    assert.equal(state.startedWith[0].clamped, false);
   });
 });

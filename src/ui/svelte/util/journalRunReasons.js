@@ -98,6 +98,7 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'step-time-pending': 'FABRICATE.App.Journal.Reason.IterativeStepTimePending',
   'tools-unavailable': 'FABRICATE.App.Journal.Reason.IterativeToolsUnavailable',
   'iterative-not-ready': 'FABRICATE.App.Journal.Reason.IterativeNotReady',
+  'recipe-prerequisite-unmet': 'FABRICATE.App.Journal.Reason.IterativeRecipePrerequisiteUnmet',
   'material-short': 'FABRICATE.App.Journal.Reason.IterativeMaterialShort',
   'material-choice-invalid': 'FABRICATE.App.Journal.Reason.IterativeMaterialChoiceInvalid',
   'material-unavailable': 'FABRICATE.App.Journal.Reason.IterativeMaterialUnavailable',
