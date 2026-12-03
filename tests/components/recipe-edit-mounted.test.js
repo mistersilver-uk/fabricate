@@ -284,6 +284,7 @@ const RAW_MODULES = [
   'src/ui/presenters/iterative/iterativeRunRead.js',
   'src/ui/presenters/iterative/iterativeSessions.js',
   'src/ui/presenters/iterative/workpieceStatuses.js',
+  'src/ui/presenters/iterative/iterativeLabels.js',
   'src/ui/presenters/iterative/iterativeVerdict.js',
   'src/ui/presenters/runJournalActions.js',
   'src/ui/presenters/resultKindGlyphs.js',

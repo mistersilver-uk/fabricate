@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
+import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
-import { labelReader } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
 import {
   everySessionChips,
   sessionRows,
@@ -26,12 +26,13 @@ before(installWorkpieceEnv);
 
 const STATUSES = [
   { id: 'roaring', label: 'Roaring', description: 'The forge roars.', maxStacks: 1 },
-  { id: 'veneration', label: 'Veneration', maxStacks: 2 },
+  { id: 'veneration', label: 'Veneration', description: 'The smith works with care', maxStacks: 2 },
   { id: 'sealed', label: 'Sealed', maxStacks: 1 },
 ];
 const EVERY_SESSION = [
   { id: 'cool', description: 'The piece cools.' },
-  { id: 'draw', description: 'The fire draws heat.' },
+  // No closing stop, so a THEN title and a name add one.
+  { id: 'draw', description: 'The fire draws heat' },
   { id: 'strain' },
 ];
 const COUNTERS = [
@@ -98,7 +99,12 @@ describe('the statuses row', () => {
       ]
     );
     assert.equal(chips[0].title, 'The forge roars.');
-    assert.equal(chips[0].ariaLabel, 'Roaring · 2 sessions left. The forge roars.');
+    assert.equal(chips[0].ariaLabel, 'Roaring · 2 sessions left. The forge roars.', 'no ".."');
+    assert.equal(
+      chips[1].ariaLabel,
+      'Veneration ×2 · 1 session left. The smith works with care.',
+      'a description without its stop gains one'
+    );
     assert.equal(chips[2].ariaLabel, '', 'no description, so the visible text names it');
   });
 
@@ -115,10 +121,15 @@ describe('THEN, summed per counter', () => {
       context
     );
     assert.deepEqual(
-      chips.map((chip) => [chip.counterId, chip.label, chip.title]),
+      chips.map((chip) => [chip.counterId, chip.label, chip.title, chip.ariaLabel]),
       [
-        ['heat', 'Heat −3', 'The piece cools. The fire draws heat.'],
-        ['integrity', 'Integrity −2', ''],
+        [
+          'heat',
+          'Heat −3',
+          'The piece cools. The fire draws heat.',
+          'Heat −3. The piece cools. The fire draws heat.',
+        ],
+        ['integrity', 'Integrity −2', '', ''],
       ]
     );
   });
@@ -152,6 +163,29 @@ describe('a session row', () => {
     const hidden = rowOf({ everySession: [row('cool', 'secret', -1), row('cool', 'heat', 0)] });
     assert.equal(hidden.changedText, 'Nothing');
     assert.deepEqual(hidden.everySessionChips, []);
+  });
+
+  test('says nothing of a status the library no longer holds, keeping the other sentences', () => {
+    const after = rowOf({
+      statusChanges: [
+        { statusId: 'deleted', change: 'applied', remaining: 2, stacks: 1 },
+        { statusId: 'roaring', change: 'ended', remaining: 1, stacks: 1 },
+      ],
+    });
+    assert.deepEqual(after.statusSentences, ['Roaring has worn off.']);
+  });
+
+  test('says both what one entry applied and what it removed, in the order of its changes', () => {
+    const both = rowOf({
+      statusChanges: [
+        { statusId: 'sealed', change: 'removed', remaining: null, stacks: 1 },
+        { statusId: 'roaring', change: 'applied', remaining: 1, stacks: 1 },
+      ],
+    });
+    assert.deepEqual(both.statusSentences, [
+      'Sealed was removed.',
+      'Roaring is active for the next session.',
+    ]);
   });
 
   test('says what each status change did, in order', () => {

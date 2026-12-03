@@ -20,6 +20,7 @@ import { durationToSeconds } from '../runJournalActions.js';
 
 import { cardViews } from './iterativeCards.js';
 import { counterViews, hiddenCounterIds, recordCounterViews } from './iterativeCounters.js';
+import { labelReader } from './iterativeLabels.js';
 import { cardMaterialJudge, materialNames } from './iterativeMaterialStock.js';
 import { authoredRest, restLabel, restDuration } from './iterativeRest.js';
 import { routeViews } from './iterativeRoutes.js';
@@ -58,26 +59,6 @@ const NONE = new Set();
 const EVERY = Object.freeze({ has: () => true });
 
 const plural = (count, one, many) => (count === 1 ? one : many);
-
-const byId = (entries, key) =>
-  new Map(arrayOrEmpty(entries).map((entry) => [entry?.id, entry?.[key] || null]));
-
-/**
- * A label reader that names no counter in `hidden`, so every rule and delta on one drops out;
- * `status(id)` names a Workpiece Status and `everySession(id)` reads an effect's description.
- */
-export function labelReader({ counters, actions, statuses, everySession }, hidden) {
-  const counterLabels = byId(counters, 'label');
-  const actionLabels = byId(actions, 'label');
-  const statusLabels = byId(statuses, 'label');
-  const descriptions = byId(everySession, 'description');
-  return {
-    counter: (id) => (hidden.has(id) ? null : (counterLabels.get(id) ?? null)),
-    action: (id) => actionLabels.get(id) ?? null,
-    status: (id) => statusLabels.get(id) ?? null,
-    everySession: (id) => descriptions.get(id) ?? null,
-  };
-}
 
 /** What a step's success routes would give: each routed group's results, named for the viewer. */
 function producedYields(groups, mapResult) {

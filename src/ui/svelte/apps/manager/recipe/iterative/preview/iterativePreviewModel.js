@@ -27,6 +27,7 @@ import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
+import { labelReader } from '../../../../../../presenters/iterative/iterativeLabels.js';
 import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
@@ -44,7 +45,6 @@ import {
   ruleCounterId,
   ruleText,
 } from '../../../../../../presenters/iterative/iterativeRuleText.js';
-import { labelReader } from '../../../../../../presenters/iterative/iterativeRunPresentation.js';
 import {
   outcomeLabel,
   outcomeNames,

@@ -17,6 +17,16 @@ const K = Object.freeze({
   ended: 'FABRICATE.App.Journal.Iterative.Statuses.Ended',
 });
 
+/** `text` trimmed and ending in sentence punctuation: a "." is added only when none ends it. */
+export function asSentence(text) {
+  const words = typeof text === 'string' ? text.trim() : '';
+  return !words || /[.!?…]$/u.test(words) ? words : `${words}.`;
+}
+
+/** "{text}. {description}" for a chip's accessible name, or `''` without a description. */
+export const namedChip = (text, description, localize) =>
+  description ? localize(K.named, { text, description: asSentence(description) }) : '';
+
 function chipText(entry, row, localize) {
   const label = entry.label || entry.id;
   const status =
@@ -45,7 +55,7 @@ export function workpieceStatusChips(state, termsStatuses, localize) {
         statusId: entry.id,
         text: words,
         title: description,
-        ariaLabel: description ? localize(K.named, { text: words, description }) : '',
+        ariaLabel: namedChip(words, description, localize),
       };
     });
 }

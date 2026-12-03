@@ -13,6 +13,8 @@ const K = Object.freeze({
   previous: 'FABRICATE.App.Journal.Iterative.Rule.Previous',
   statusIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusIn',
   statusNotIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusNotIn',
+  statusNeither: 'FABRICATE.App.Journal.Iterative.Rule.StatusNeither',
+  statusNoneOf: 'FABRICATE.App.Journal.Iterative.Rule.StatusNoneOf',
   and: 'FABRICATE.App.Journal.Iterative.List.And',
   or: 'FABRICATE.App.Journal.Iterative.List.Or',
   comma: 'FABRICATE.App.Journal.Iterative.List.Comma',
@@ -49,12 +51,22 @@ export function listText(items, combine, localize) {
   return localize(combine === 'any' ? K.or : K.and, { first: head, last: words.at(-1) });
 }
 
-/** "{a or b} is active", or "isn’t active" under `notIn`; `null` when a status has no label. */
+/**
+ * "{a or b} is active" under `in`; under `notIn`, which holds when none is active, "{a} isn’t
+ * active", "Neither {a} nor {b} is active" or "None of {a, b or c} is active". `null` when a status
+ * has no label.
+ */
 function statusRuleText(rule, labels, localize) {
   const statuses = rule.statusIds.map((id) => labels.status?.(id));
   if (statuses.some((label) => !label)) return null;
-  const key = rule.op === 'notIn' ? K.statusNotIn : K.statusIn;
-  return localize(key, { statuses: listText(statuses, 'any', localize) });
+  if (rule.op !== 'notIn') {
+    return localize(K.statusIn, { statuses: listText(statuses, 'any', localize) });
+  }
+  if (statuses.length === 1) return localize(K.statusNotIn, { statuses: statuses[0] });
+  if (statuses.length === 2) {
+    return localize(K.statusNeither, { first: statuses[0], second: statuses[1] });
+  }
+  return localize(K.statusNoneOf, { statuses: listText(statuses, 'any', localize) });
 }
 
 /**

@@ -1163,6 +1163,19 @@ describe('the active statuses and a step’s pre-start rules (issue 3089)', () =
     );
   });
 
+  it('reads a status rule that holds while none of its statuses is active', () => {
+    const lib = glowLibrary();
+    lib.statuses.push({ id: 'chilled', label: 'Chilled', maxStacks: 1 });
+    const neither = { source: 'status', op: 'notIn', statusIds: ['glowing', 'chilled'] };
+    const draft = oneStep((json) => {
+      json.iterative.step.success = [...json.iterative.step.success, neither];
+    });
+    const { dryRun, model } = preview(draft, { sys: system(lib) });
+    const fact = listRuleFact(model(startDryRunStep(dryRun)));
+    assert.equal(fact.holds, true);
+    assert.match(fact.value, /Neither Glowing nor Chilled is active/);
+  });
+
   it('judges a first step’s pre-start circumstance rule against the circumstance it starts in', () => {
     const lib = library();
     lib.circumstances = {

@@ -137,12 +137,12 @@ function countingRunManager(runs) {
   return manager;
 }
 
-function makeBuilder({ recipe, runs = [], mode = 'iterative' }) {
+function makeBuilder({ recipe, runs = [], mode = 'iterative', library = LIBRARY }) {
   const system = {
     id: 'sys-1',
     name: 'Ironworks',
     resolutionMode: mode,
-    ...(mode === 'iterative' && { iterative: LIBRARY }),
+    ...(mode === 'iterative' && { iterative: library }),
     craftingCheck: { simple: {}, routed: {}, progressive: {} },
     recipeVisibility: { knowledge: { learn: { consumeOnLearn: true } } },
     components: [
@@ -222,6 +222,20 @@ describe('CraftingListingBuilder — the iterative face (issue 3011)', () => {
       produces: 'Longsword, Blade blank ×2',
     });
     assert.ok(!JSON.stringify(iterative).includes('Qzx-Hidden-Fit'));
+  });
+
+  it('names a Workpiece Status a step’s rules read in the goal (issue 3089)', () => {
+    const glowing = { source: 'status', op: 'in', statusIds: ['glowing'] };
+    const steps = [
+      {
+        ...STEPS[0],
+        iterative: { ...STEPS[0].iterative, success: [rule('shape', '>=', 60), glowing] },
+      },
+      STEPS[1],
+    ];
+    const library = { ...LIBRARY, statuses: [{ id: 'glowing', label: 'Glowing', maxStacks: 1 }] };
+    const { builder } = makeBuilder({ recipe: recipeOf({ steps }), library });
+    assert.equal(detail(builder).iterative.goal.succeeds, 'Shape ≥ 60 and Glowing is active');
   });
 
   it('shows a GM the hidden counter’s rules in the goal', () => {

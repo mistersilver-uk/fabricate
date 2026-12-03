@@ -9,7 +9,7 @@ import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { deltaText } from './iterativeCards.js';
 import { materialLabel } from './iterativeMaterials.js';
 import { commaText } from './iterativeRuleText.js';
-import { statusChangeSentences } from './workpieceStatuses.js';
+import { asSentence, namedChip, statusChangeSentences } from './workpieceStatuses.js';
 
 const K = Object.freeze({
   check: 'FABRICATE.App.Journal.Iterative.Sessions.Check',
@@ -96,7 +96,8 @@ function usedChips(used, { names, privately, localize }) {
 
 /**
  * The every-session rows summed per counter this viewer may see, in first-row order, a total of 0
- * left out; each chip's `title` joins the descriptions of the effects that moved it.
+ * left out; each chip's `title` joins the descriptions of the effects that moved it as sentences,
+ * and its `ariaLabel` reads its label then that title.
  */
 export function everySessionChips(rows, context) {
   const totals = new Map();
@@ -110,13 +111,13 @@ export function everySessionChips(rows, context) {
     });
   }
   return [...totals].flatMap(([counterId, { delta, ids }]) =>
-    deltaChips([{ counterId, delta }], context).map((chip) => ({
-      ...chip,
-      title: ids
-        .map((id) => context.labels.everySession?.(id))
+    deltaChips([{ counterId, delta }], context).map((chip) => {
+      const title = ids
+        .map((id) => asSentence(context.labels.everySession?.(id)))
         .filter(Boolean)
-        .join(' '),
-    }))
+        .join(' ');
+      return { ...chip, title, ariaLabel: namedChip(chip.label, title, context.localize) };
+    })
   );
 }
 

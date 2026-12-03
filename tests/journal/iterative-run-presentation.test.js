@@ -661,12 +661,22 @@ describe('rule text', () => {
   });
 
   test('a status rule reads which statuses are or aren’t active (issue 3089)', () => {
-    const named = { ...labels, status: (id) => ({ roaring: 'Roaring', sealed: 'Sealed' })[id] };
+    const names = { roaring: 'Roaring', sealed: 'Sealed', chilled: 'Chilled' };
+    const named = { ...labels, status: (id) => names[id] };
     const rule = (op, statusIds) => ({ source: 'status', op, statusIds });
     assert.equal(ruleText(rule('in', ['roaring']), named, localize), 'Roaring is active');
     assert.equal(
+      ruleText(rule('in', ['roaring', 'sealed']), named, localize),
+      'Roaring or Sealed is active'
+    );
+    assert.equal(ruleText(rule('notIn', ['roaring']), named, localize), 'Roaring isn’t active');
+    assert.equal(
       ruleText(rule('notIn', ['roaring', 'sealed']), named, localize),
-      'Roaring or Sealed isn’t active'
+      'Neither Roaring nor Sealed is active'
+    );
+    assert.equal(
+      ruleText(rule('notIn', ['roaring', 'sealed', 'chilled']), named, localize),
+      'None of Roaring, Sealed or Chilled is active'
     );
     assert.equal(ruleText(rule('in', ['ghost']), named, localize), null, 'an unknown status');
     assert.equal(ruleText(rule('in', ['roaring']), labels, localize), null, 'a reader naming none');
@@ -688,6 +698,21 @@ describe('statuses and every-session effects (issue 3089)', () => {
     const hammer = card(run, 'hammer');
     assert.equal(hammer.note, 'needs');
     assert.equal(hammer.noteText, 'Needs Roaring is active');
+  });
+
+  test('a card needing none of two active statuses says neither may be active', () => {
+    const run = model('iterative-statuses', {
+      iterative: 'statuses',
+      mutate: (target) =>
+        editAction(target, 'hammer', (hammer) => {
+          hammer.availability.rules = [
+            { source: 'status', op: 'notIn', statusIds: ['roaring', 'sealed'] },
+          ];
+        }),
+    });
+    const hammer = card(run, 'hammer');
+    assert.equal(hammer.note, 'needs');
+    assert.equal(hammer.noteText, 'Needs Neither Roaring nor Sealed is active');
   });
 
   test('the sessions name every-session effects and status changes by the terms', () => {

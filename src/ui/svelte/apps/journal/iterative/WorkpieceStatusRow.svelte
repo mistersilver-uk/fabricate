@@ -2,7 +2,9 @@
 <!-- ratchet-exempt(design-system): a composition of the Kicker and Chip members, shared by the live workpiece and the recipe Preview rather than offered as a vocabulary member -->
 <!-- The workpiece's active Workpiece Statuses (issue 3089, D-7): one info chip per status in library
      order, reading its stacks and the sessions it has left with its description as its title, or
-     "None active". The chips come from `workpieceStatusChips`; a status carries no authored tint. -->
+     "None active". The chips come from `workpieceStatusChips`; a status carries no authored tint.
+     The group is named by its `aria-label`, so the visible kicker is hidden from assistive
+     technology rather than announced a second time. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
@@ -24,7 +26,7 @@
   data-iterative-statuses=""
   data-iterative-statuses-empty={statuses.length === 0 ? '' : undefined}
 >
-  <Kicker as="span">{localize(K.kicker)}</Kicker>
+  <span aria-hidden="true"><Kicker as="span">{localize(K.kicker)}</Kicker></span>
   <span class="workpiece-statuses-chips">
     {#each statuses as chip (chip.statusId)}<Chip
         density="row"

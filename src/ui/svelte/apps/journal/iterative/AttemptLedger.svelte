@@ -47,7 +47,8 @@
             density="row"
             tone="info"
             mono
-            title={chip.title || undefined}>{chip.label}</Chip
+            title={chip.title || undefined}
+            ariaLabel={chip.ariaLabel}>{chip.label}</Chip
           >{/each}
       </span>
     </JournalFactRow>

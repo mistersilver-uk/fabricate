@@ -1412,6 +1412,8 @@
             "Previous": "right after {actions}",
             "Sessions": "{threshold} sessions",
             "StatusIn": "{statuses} is active",
+            "StatusNeither": "Neither {first} nor {second} is active",
+            "StatusNoneOf": "None of {statuses} is active",
             "StatusNotIn": "{statuses} isn’t active"
           },
           "Sessions": {

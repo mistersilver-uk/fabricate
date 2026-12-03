@@ -1222,6 +1222,12 @@ describe('The Workpiece statuses and every-session effects (issue 3089)', () => 
     assert.equal(row.getAttribute('role'), 'group');
     assert.equal(row.getAttribute('aria-label'), K('Statuses.Label'));
     assert.equal(row.getAttribute('data-iterative-statuses-empty'), null);
+    const kicker = row.querySelector(':scope > [aria-hidden="true"]');
+    assert.match(
+      kicker.textContent,
+      new RegExp(K('Statuses.Kicker')),
+      'the kicker is not re-announced'
+    );
     assert.ok(before_(query(root, '[data-iterative-counter]'), row), 'after the counters');
     assert.ok(before_(row, card(root, 'hammer')), 'before the actions');
     const chips = all(row, '[data-iterative-status-chip]');
@@ -1262,14 +1268,19 @@ describe('The Workpiece statuses and every-session effects (issue 3089)', () => 
     assert.equal(facts.length, 4, 'check, paid, changed and then');
     assert.match(facts[3].textContent, new RegExp(K('Ledger.Then')));
     const chips = all(facts[3], '[data-iterative-ledger-then] .manager-chip');
-    assert.deepEqual(
-      chips.map((chip) => chip.textContent.trim()),
-      ['Heat −3', 'Integrity −2']
-    );
+    // A named chip hides its visible label from assistive technology and reads its name instead.
+    const visible = (chip) => (query(chip, '[aria-hidden="true"]') ?? chip).textContent.trim();
+    assert.deepEqual(chips.map(visible), ['Heat −3', 'Integrity −2']);
     assert.ok(chips.every((chip) => chip.classList.contains('is-info')));
     assert.equal(
       chips[0].getAttribute('title'),
       'The piece cools between sessions. The roaring fire draws heat out of the piece.'
+    );
+    assert.ok(
+      chips[0].textContent.includes(
+        'Heat −3. The piece cools between sessions. The roaring fire draws heat out of the piece.'
+      ),
+      'the chip is named by its label and its title'
     );
     harness.remount();
     const plain = workpieceModel('iterative-result');
