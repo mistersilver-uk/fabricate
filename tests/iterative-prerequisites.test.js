@@ -21,30 +21,7 @@ import { previewCards } from '../src/ui/svelte/apps/manager/recipe/iterative/pre
 
 import { deepFreeze } from './helpers/iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe } from './helpers/iterativeCommandWorld.js';
-
-/** pf2e's `getRollData()` returns `{ actor }`, whose `system` is a prototype getter a clone drops. */
-class Pf2eActor {
-  constructor(rank) {
-    this.rank = rank;
-  }
-
-  get system() {
-    return { skills: { crafting: { rank: this.rank } } };
-  }
-}
-
-const pf2eCharacter = (rank) => {
-  const live = new Pf2eActor(rank);
-  return { id: 'pf', name: 'Pf', getRollData: () => ({ actor: live }) };
-};
-
-const TRAINED = Object.freeze({
-  id: 'trained',
-  name: 'Trained crafter',
-  path: 'actor.system.skills.crafting.rank',
-  op: 'gte',
-  value: 1,
-});
+import { pf2eCharacter, TRAINED } from './helpers/pf2eRollData.js';
 
 /** The forge with `stoke` needing `ids`, and the system's legacy prerequisite copy `definitions`. */
 function forgeTerms({ ids = ['trained'], definitions = [TRAINED] } = {}) {

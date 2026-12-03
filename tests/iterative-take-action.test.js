@@ -16,6 +16,7 @@ import {
   iterativeCommandWorld,
   RELATIVE_ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { pf2eRollData, TRAINED } from './helpers/pf2eRollData.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 async function startedWorld(options = {}) {
@@ -1151,6 +1152,23 @@ describe('an Iterative Attempt gated by Character Prerequisites (#3018)', () => 
     world.system.characterPrerequisites.push({ ...SMITH, id: 'master', value: 1 });
     const reply = await unchangedBy(world, () => world.take('stoke'));
     assert.deepEqual(reply.detail, { actionId: 'stoke', prerequisiteIds: ['master'] });
+  });
+
+  it('judges a pf2e actor.-rooted path against the live roll data, which a clone fails', async () => {
+    const pf2eWorld = async (getRollData) => {
+      const library = forgeLibrary();
+      library.actions[0].prerequisiteIds = ['trained'];
+      const world = iterativeCommandWorld({ library });
+      world.system.characterPrerequisites = [structuredClone(TRAINED)];
+      world.actor.getRollData = getRollData;
+      assert.equal((await world.start()).success, true);
+      return world;
+    };
+    const live = pf2eRollData(2);
+    const reply = await (await pf2eWorld(() => live)).take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    const cloned = await pf2eWorld(() => structuredClone(live));
+    assert.equal((await cloned.take('stoke')).reason, 'prerequisite-unmet', 'positive control');
   });
 
   it('refuses it before an empty Session Supply', async () => {

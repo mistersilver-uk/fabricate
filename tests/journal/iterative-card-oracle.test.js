@@ -25,6 +25,7 @@ import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iter
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
 import { workpieceLocalize } from '../helpers/iterativeJournalListing.js';
+import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 const PREFLIGHT_REASONS = new Set([
   ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
@@ -594,6 +595,22 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     }
   });
 
+  test('the Journal judges a pf2e actor.-rooted prerequisite against the live roll data', async () => {
+    const cardFor = async (getRollData) => {
+      const library = oracleLibrary();
+      library.actions[0].prerequisiteIds = ['trained'];
+      const world = iterativeCommandWorld({ library });
+      world.system.characterPrerequisites = [structuredClone(TRAINED)];
+      world.actor.getRollData = getRollData;
+      assert.equal((await world.start()).success, true);
+      return drawn(world).iterative.cards.find((card) => card.actionId === 'stoke');
+    };
+    const live = pf2eRollData(2);
+    assert.equal((await cardFor(() => live)).enabled, true);
+    const cloned = await cardFor(() => structuredClone(live));
+    assert.equal(cloned.reason, 'prerequisite-unmet', 'positive control: a clone loses the path');
+  });
+
   test("an adjusted card's chip is the amount the authority pays", async () => {
     const world = await gatedWorld();
     const heave = drawn(world).iterative.cards.find((entry) => entry.actionId === 'heave');
@@ -608,7 +625,7 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     ]);
   });
 
-  test('a terms snapshot with no prerequisites leaves a met gated card enabled', async () => {
+  test('a terms snapshot with no prerequisites leaves an action naming no prerequisite enabled', async () => {
     const world = await startedWorld({});
     assert.equal((await world.take('blast')).success, true);
     world.editTerms((terms) =>
