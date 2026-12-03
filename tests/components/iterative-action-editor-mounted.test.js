@@ -1317,7 +1317,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       assert.ok(Boolean($(`${card} [data-set-picker-token="legacy"]`)), 'the picker knows it');
       assert.ok(!$('[data-iterative-prerequisite-missing]'));
       assert.ok(
-        !route.actionIssues.some((issue) => issue.code === 'iterativeUnknownPrerequisite'),
+        route.actionIssues.every((issue) => issue.code !== 'iterativeUnknownPrerequisite'),
         'the staged issues accept it'
       );
       assert.ok(!$('[data-iterative-blocking-notice]'), 'and the blocking alert counts nothing');
