@@ -516,6 +516,14 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
   'manager-recipe-edit-iterative-step-no-circumstance',
+  // Issue 3088: the Requirements tab, its Validation row and a step's recipe values.
+  'manager-recipe-edit-iterative-requirements-none',
+  'manager-recipe-edit-iterative-requirements-library-empty',
+  'manager-recipe-edit-iterative-requirements',
+  'manager-recipe-edit-iterative-requirements-gone',
+  'manager-recipe-edit-iterative-requirements-no-characters',
+  'manager-recipe-edit-iterative-validation-requirement-gone',
+  'manager-recipe-edit-iterative-step-values',
 ]);
 
 /** The rows the smoke's iterative section also photographs, each under its own id (issue 3046). */
@@ -740,6 +748,19 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
     actionIds: AUTHORED_ACTIONS,
   },
   stepNoCircumstance: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  ...Object.fromEntries(
+    [
+      'requirements',
+      'requirementsNone',
+      'requirementsLibraryEmpty',
+      'requirementsGone',
+      'requirementsNoCharacters',
+      'stepValues',
+    ].map((state) => [
+      state,
+      { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+    ])
+  ),
 });
 
 test('each iterative recipe state authors the Ironworks recipes once, by id', () => {

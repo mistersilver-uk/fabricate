@@ -223,6 +223,26 @@ function createMaterialReads({ selectedSystem, viewState }) {
 }
 
 /**
+ * The live Character Prerequisite union the readiness and the start refusal read, re-read when the
+ * store republishes, and each player character's judgment of a staged recipe's requirements.
+ */
+function createRequirementReads({ selectedSystem, viewState, services }) {
+  const characterPrerequisites = $derived.by(() => {
+    viewState();
+    return resolveCharacterPrerequisiteLibrary(selectedSystem());
+  });
+  return {
+    get characterPrerequisites() {
+      return characterPrerequisites;
+    },
+    attemptRoster: (recipe) => {
+      viewState();
+      return arrayOrEmpty(services()?.getRecipeAttemptRoster?.(selectedSystem(), recipe));
+    },
+  };
+}
+
+/**
  * @param {object} seams
  * @param {() => object} seams.store The admin store, whose `iterative` member does every write.
  * @param {() => object|null} seams.selectedSystem The projected system.
@@ -271,7 +291,6 @@ export function createIterativeRouteModel({
     references: () => materials.references,
     section,
   });
-
   const recipeReads = createIterativeRecipeReads({ section, selectedSystem, currentView });
   const sessions = createIterativeSessionsRoute({
     section,
@@ -279,18 +298,7 @@ export function createIterativeRouteModel({
     systemId: () => selectedSystem()?.id ?? '',
     currentView,
   });
-
-  // The live Character Prerequisite union the readiness and the start refusal read.
-  const characterPrerequisites = $derived.by(() => {
-    viewState();
-    return resolveCharacterPrerequisiteLibrary(selectedSystem());
-  });
-  /** Each player character's judgment of the staged `recipe`'s requirements, on live roll data. */
-  const attemptRoster = (recipe) => {
-    viewState();
-    return arrayOrEmpty(services()?.getRecipeAttemptRoster?.(selectedSystem(), recipe));
-  };
-
+  const requirements = createRequirementReads({ selectedSystem, viewState, services });
   const libraryReads = { library: () => library, recipes: () => recipes };
   const methods = {
     exitGuards: {
@@ -316,7 +324,7 @@ export function createIterativeRouteModel({
     ...sessions.handlers,
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
     ...recipeReads,
-    attemptRoster,
+    attemptRoster: requirements.attemptRoster,
   };
 
   return Object.defineProperties(
@@ -331,7 +339,7 @@ export function createIterativeRouteModel({
       actions: () => actions,
       ...sessionLists,
       recipes: () => recipes,
-      characterPrerequisites: () => characterPrerequisites,
+      characterPrerequisites: () => requirements.characterPrerequisites,
       ...counterRoute.reads,
       ...sessions.reads,
       actionsBrowse: () => actionsBrowse,
