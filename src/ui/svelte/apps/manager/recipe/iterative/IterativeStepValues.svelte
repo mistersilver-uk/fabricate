@@ -1,8 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!--
   A recipe step's Recipe values: one stepper per value the system defines, whose blank reads that
-  value's default. Drawn only while the system defines any, and a write names only defined values,
-  so a value the library no longer defines is dropped on the next edit rather than written again.
+  value's default, then each value the step sets that no definition names, with a Remove. Drawn only
+  while either list holds one. A stepper write names only defined values, so an orphan is also
+  dropped by the next edit rather than written again.
 
   Props:
   | prop | values | default | contract |
@@ -16,6 +17,7 @@
   - `onChange(config)` — the whole next config, `values` omitted when none is set.
 -->
 <script>
+  import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
@@ -37,7 +39,31 @@
       arrayOrEmpty(config?.values).map((entry) => [entry?.recipeValueId, entry?.value])
     )
   );
+  const orphans = $derived(
+    arrayOrEmpty(config?.values)
+      .map((entry) => entry?.recipeValueId)
+      .filter((id) => !defined.some((entry) => entry.id === id))
+  );
   const nameOf = (entry) => trimString(entry.label) || entry.id;
+  const defaultOf = (entry) => (Number.isFinite(entry.defaultValue) ? entry.defaultValue : null);
+  const labelOf = (entry) =>
+    defaultOf(entry) === null
+      ? fill(text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueLabel', '{name} in this step'), {
+          name: nameOf(entry),
+        })
+      : fill(
+          text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.ValueLabelDefault',
+            '{name} in this step, default {n}'
+          ),
+          { name: nameOf(entry), n: defaultOf(entry) }
+        );
+
+  function removeOrphan(id) {
+    const values = arrayOrEmpty(config?.values).filter((entry) => entry?.recipeValueId !== id);
+    const { values: _dropped, ...rest } = config;
+    onChange(values.length > 0 ? { ...rest, values } : rest);
+  }
 
   function write(id, value) {
     const next = { ...set, [id]: value };
@@ -49,7 +75,7 @@
   }
 </script>
 
-{#if defined.length > 0}
+{#if defined.length > 0 || orphans.length > 0}
   <div
     class="manager-iterative-step-values"
     data-iterative-step-values
@@ -70,18 +96,19 @@
       <div class="manager-iterative-step-value" data-recipe-value={entry.id}>
         <span class="manager-iterative-step-value-name">{nameOf(entry)}</span>
         <code class="manager-iterative-step-value-token">@recipe.{entry.id}</code>
+        {#if defaultOf(entry) !== null}
+          <span class="manager-iterative-step-value-default" data-iterative-step-value-default
+            >{fill(text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueDefault', 'Default {n}'), {
+              n: defaultOf(entry),
+            })}</span
+          >
+        {/if}
         <Stepper
           value={set[entry.id] ?? null}
           allowUnset
           {disabled}
-          placeholder={fill(
-            text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueDefault', 'Default {n}'),
-            { n: entry.defaultValue ?? 0 }
-          )}
-          ariaLabel={fill(
-            text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueLabel', '{name} in this step'),
-            { name: nameOf(entry) }
-          )}
+          placeholder={defaultOf(entry) === null ? '' : String(defaultOf(entry))}
+          ariaLabel={labelOf(entry)}
           decrementLabel={fill(
             text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueDecrement', 'Lower {name}'),
             { name: nameOf(entry) }
@@ -92,6 +119,32 @@
           )}
           inputProps={{ 'data-iterative-step-value': entry.id }}
           onChange={(value) => write(entry.id, value)}
+        />
+      </div>
+    {/each}
+    {#each orphans as id (id)}
+      <div class="manager-iterative-step-value" data-iterative-step-value-orphan={id}>
+        <code class="manager-iterative-step-value-token">@recipe.{id}</code>
+        <span class="manager-iterative-step-value-default"
+          >{text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.ValueOrphan',
+            'No recipe value has this id any more.'
+          )}</span
+        >
+        <IconButton
+          icon="fas fa-trash"
+          role="ghost-danger"
+          size="24"
+          {disabled}
+          ariaLabel={fill(
+            text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.ValueOrphanRemoveLabel',
+              'Remove @recipe.{id}'
+            ),
+            { id }
+          )}
+          data-iterative-step-value-remove=""
+          onclick={() => removeOrphan(id)}
         />
       </div>
     {/each}
@@ -115,6 +168,11 @@
   .manager-iterative-step-value-name {
     min-width: 8rem;
     font-size: 0.78rem;
+  }
+
+  .manager-iterative-step-value-default {
+    color: var(--fab-text-muted);
+    font-size: 0.66rem;
   }
 
   .manager-iterative-step-value-token {

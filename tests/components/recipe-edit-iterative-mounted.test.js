@@ -1488,7 +1488,15 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
       values: [{ recipeValueId: 'gone', value: 4 }],
     };
     const { calls } = await mountEditor(world, draft);
-    assert.equal(stepValue('quality').placeholder, 'Default 2');
+    assert.equal(stepValue('quality').placeholder, '2', 'the bare default fits the stepper');
+    assert.equal(
+      $('[data-recipe-value="quality"] [data-iterative-step-value-default]').textContent.trim(),
+      'Default 2'
+    );
+    assert.equal(
+      stepValue('quality').getAttribute('aria-label'),
+      'Quality in this step, default 2'
+    );
     assert.equal(stepValue('quality').value, '');
     assert.ok(!stepValue('gone'), 'no stepper for an undefined value');
 
@@ -1505,5 +1513,28 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
     await mountEditor(world, await draftOf(world, 'iw-r-blade'));
     assert.ok(Boolean($('[data-iterative-step-config]')), 'the step card draws');
     assert.ok(!$('[data-iterative-step-values]'));
+  });
+
+  it('leaves the placeholder and the default line out while a default is not a number', async () => {
+    const world = withValues(ironworks(), [{ ...QUALITY, defaultValue: null }]);
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'));
+    assert.equal(stepValue('quality').placeholder, '');
+    assert.ok(!$('[data-iterative-step-value-default]'));
+  });
+
+  it('lists a value no definition names with a Remove, even while none is defined', async () => {
+    const world = withValues(ironworks(), []);
+    const draft = await draftOf(world, 'iw-r-blade');
+    draft.iterative.step = {
+      ...draft.iterative.step,
+      values: [{ recipeValueId: 'gone', value: 4 }],
+    };
+    const { calls } = await mountEditor(world, draft);
+    const orphan = $('[data-iterative-step-values] [data-iterative-step-value-orphan="gone"]');
+    assert.ok(Boolean(orphan), 'the orphan is listed');
+    assert.match(orphan.textContent, /@recipe\.gone/);
+    await press(orphan.querySelector('[data-iterative-step-value-remove]'), 'Remove');
+    assert.ok(!('values' in calls.patches.at(-1).iterative.step), 'Remove clears it');
+    assert.ok(!$('[data-iterative-step-values]'), 'and the block leaves with it');
   });
 });
