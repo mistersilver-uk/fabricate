@@ -1409,6 +1409,7 @@
             "GmFix": "Fix it in the recipe or the system.",
             "MaterialChoiceInvalid": "The material you picked isn’t held any more.",
             "MaterialShort": "Needs {alternatives}; {actor} carries {holdings}.",
+            "PrerequisiteUnmet": "Needs {names}.",
             "SessionSupplyEmpty": "No sessions left to spend.",
             "SessionSupplyUnavailable": "Sessions can’t be counted for this system.",
             "UnknownCounter": "This action uses {counter}, which isn’t tracked here. Ask your GM to review it.",
