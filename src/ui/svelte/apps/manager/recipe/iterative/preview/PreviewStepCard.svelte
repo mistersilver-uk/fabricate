@@ -137,7 +137,9 @@
   $effect.pre(() => {
     if (opened) lastOpened = opened.actionId;
   });
-  const hinted = $derived(mode === 'choose' && cards.some((entry) => entry.choices.length >= 2));
+  const hinted = $derived(
+    mode === 'choose' && cards.some((entry) => entry.card.enabled && entry.choices.length >= 2)
+  );
 
   // A panel that stops being open (Roll, the check off, a restart, a busy card, fewer tiers)
   // forgets its card, so it never reappears when the cause goes.

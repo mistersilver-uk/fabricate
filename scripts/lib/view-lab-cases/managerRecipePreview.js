@@ -51,8 +51,12 @@ const CHOOSER_BODY = '.fabricate-popover-body';
 const FIRST_TIER = `${CHOOSER_BODY} > :first-child`;
 const LAST_TIER = `${CHOOSER_BODY} > :nth-last-child(2)`;
 const CANCEL = `${CHOOSER_BODY} > :last-child`;
-/** Every tier inside the dialog, and the last control inside its body, which so never scrolls. */
+/**
+ * The dialog inside the app window, every tier inside the dialog, and the last tier and Cancel
+ * inside its body, so the body never scrolls (containment is geometric: a clipped control fails).
+ */
 const chooserFits = (tiers) => [
+  { container: '.fabricate-manager', target: '.fabricate-popover' },
   ...tiers.map((tier) => ({ container: '.fabricate-popover', target: TIER(tier) })),
   { container: CHOOSER_BODY, target: LAST_TIER },
   { container: CHOOSER_BODY, target: CANCEL },
@@ -256,7 +260,8 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, action cards',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START }],
-    expectSelector: `${PREVIEW} [data-iterative-action="planish"][data-iterative-card-state="disabled"]`,
+    // The key line stands because Hammer and Planish take the same tiers.
+    expectSelector: `${PREVIEW}:has(.iterative-preview-fx-key) [data-iterative-action="planish"][data-iterative-card-state="disabled"]`,
     expectCenterHit: [CARD('hammer'), CARD('stoke')],
   }),
   previewCase({
@@ -304,7 +309,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, the tier chooser open on Hammer',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
-    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) .fabricate-popover[role="dialog"] ${TIER('success')}`,
+    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('success')}`,
     expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
     expectContained: chooserFits(['failure', 'success', 'greatSuccess']),
   }),
@@ -328,6 +333,17 @@ export const CASES = Object.freeze([
     recipes: 'previewManyTiers',
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
     expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('masterwork')}`,
+    expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
+    expectContained: chooserFits(['botch', 'failure', 'success', 'greatSuccess', 'masterwork']),
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-many-tiers-narrow',
+    label: 'Manager — Recipe edit iterative preview, five tiers in the chooser at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewManyTiers',
+    position: NARROW,
+    steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
+    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('botch')}`,
     expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
     expectContained: chooserFits(['botch', 'failure', 'success', 'greatSuccess', 'masterwork']),
   }),

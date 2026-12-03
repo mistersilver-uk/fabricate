@@ -2700,12 +2700,13 @@ describe('choosing the outcome on each click', () => {
     const controller = await chooseRun();
     await click(openButton('strike'), 'the strike card');
     assert.ok(Boolean(chooser()), 'a dialog opens');
-    assert.equal(chooser().getAttribute('role'), 'dialog');
-    assert.equal(
-      chooser().getAttribute('aria-label') ?? chooser().textContent,
-      chooser().textContent
+    assert.ok(
+      Boolean(document.querySelector(CASE('choose-own-tier'))),
+      'the frame’s selector holds'
     );
-    assert.match(chooser().textContent, /Strike: choose the outcome/);
+    assert.equal(chooser().getAttribute('role'), 'dialog');
+    const heading = chooser().querySelector(`[id="${chooser().getAttribute('aria-labelledby')}"]`);
+    assert.equal(heading.textContent.trim(), 'Strike: choose the outcome');
     assert.deepEqual(idsOf(), TIERS);
     assert.deepEqual(
       tierButtons().map((entry) => entry.textContent.trim().split(':', 1)[0]),
@@ -2782,7 +2783,7 @@ describe('choosing the outcome on each click', () => {
     for (const mode of ['choose', 'roll']) {
       await segment('data-iterative-preview-mode-option', mode);
       assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), `${mode}: no radiogroup`);
-      assert.ok(!$('[data-iterative-preview-outcome-select]'), `${mode}: no Select`);
+      assert.ok(!$('.iterative-preview-controls .fabricate-select'), `${mode}: no Select`);
     }
   });
 
@@ -2821,6 +2822,19 @@ describe('choosing the outcome on each click', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     await segment('data-iterative-preview-mode-option', 'choose');
     assert.ok(!chooser(), 'a stale choice does not reopen it');
+  });
+
+  it('holds the frames’ selectors on the Longsword and five-tier choosers', async () => {
+    await running('iw-r-longsword');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    await click(openButton('hammer'), 'the hammer card');
+    assert.ok(Boolean(document.querySelector(CASE('choose-tiers'))), 'choose-tiers');
+    unmount(mounted);
+    target.remove();
+    await running('iw-r-longsword', { world: ironworks('workpiece', 'previewManyTiers') });
+    await segment('data-iterative-preview-mode-option', 'choose');
+    await click(openButton('hammer'), 'the hammer card');
+    assert.ok(Boolean(document.querySelector(CASE('many-tiers-narrow'))), 'many-tiers-narrow');
   });
 
   it('moves focus to Next when the pick ends the step (h)', async () => {
@@ -2865,9 +2879,14 @@ describe('choosing the outcome on each click', () => {
     assert.ok(Boolean(chooser()), 'a free card opens one');
     tierButton('short').click();
     controller.restart();
+    const fresh = controller.dryRun;
     await settle();
     assert.ok(!chooser(), 'a press a reset dropped leaves no panel');
-    assert.equal(controller.dryRun.requestCount, 0);
+    assert.ok(controller.dryRun === fresh, 'the dropped press took nothing on the new dry run');
+    assert.deepEqual(
+      [fresh.phase, fresh.requestCount, fresh.state?.log?.length ?? 0],
+      ['ready', 0, 0]
+    );
   });
 
   it('shows the hint only in Choose mode, beside an action with two or more tiers (k)', async () => {
@@ -3000,6 +3019,41 @@ describe('the step card’s chooser over a hand-edited model', () => {
     live.set('model', model);
     await settle();
     assert.ok(!chooser(), 'and it does not reopen when the choices return');
+  });
+
+  /** `model` with the named cards' `card.enabled` set to `enabled`. */
+  const withEnabled = (model, actionIds, enabled) => ({
+    ...model,
+    cards: model.cards.map((entry) =>
+      actionIds.includes(entry.actionId) ? { ...entry, card: { ...entry.card, enabled } } : entry
+    ),
+  });
+
+  it('closes the chooser when its card is disabled, and does not reopen it (Q1)', async () => {
+    const model = await hingeModel();
+    const live = new SvelteMap([['model', model]]);
+    mountCard(live, []);
+    await settle();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'open');
+    live.set('model', withEnabled(model, ['strike'], false));
+    await settle();
+    assert.ok(!chooser(), 'a disabled card closes it');
+    live.set('model', model);
+    await settle();
+    assert.ok(!chooser(), 'and it does not reopen when the card is enabled again');
+  });
+
+  it('hints only while an enabled card has two or more tiers', async () => {
+    const hint = () => $('[data-iterative-preview-choose-hint]');
+    const model = await hingeModel();
+    const live = new SvelteMap([['model', model]]);
+    mountCard(live, []);
+    await settle();
+    assert.ok(Boolean(hint()), 'shown with enabled multi-tier cards');
+    live.set('model', withEnabled(model, ['strike', 'stoke'], false));
+    await settle();
+    assert.ok(!hint(), 'hidden when every multi-tier card is disabled');
   });
 
   it('presses a zero-tier rolling card at once, with no tier and no dialog (i)', async () => {

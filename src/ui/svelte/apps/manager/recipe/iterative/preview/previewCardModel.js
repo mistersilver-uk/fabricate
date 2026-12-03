@@ -232,7 +232,10 @@ function checkCases(ctx, action) {
   }));
 }
 
-/** The plan of each rolling action the step allows, as its own difficulty rolls it. */
+/**
+ * The plan of each rolling action the step allows, as its own difficulty rolls it. Choose mode is
+ * offered while any one of them has a choosable tier, so `others` gates that offer.
+ */
 export const rollingPlans = ({ library, planFor }) =>
   allowedActions(library)
     .filter((action) => action.check === 'roll')

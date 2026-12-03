@@ -50,6 +50,11 @@ const RAW_MODULES = [
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/apps/manager/component/startRuleEdits.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
+  // `Popover`'s placement, focus and anchor modules, under the Preview's tier chooser (issue 3144).
+  'src/ui/svelte/actions/followAnchor.js',
+  'src/ui/svelte/actions/popoverFocus.js',
+  'src/ui/svelte/actions/watchFocusable.js',
+  'src/ui/svelte/util/popoverLayout.js',
   // The add-new essence offer projection (issue 1036). The three ingredient components
   // below import it to withhold a DISABLED essence from their add controls.
   'src/ui/model/essenceValidation.js',
@@ -474,6 +479,9 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/IterativePreviewTab.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewSetupCard.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewStepCard.svelte',
+  // The step card's per-click tier chooser and the popover it draws (issue 3144).
+  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewTierChooser.svelte',
+  'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewLatestAttempt.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewMacroLines.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewProducedCard.svelte',

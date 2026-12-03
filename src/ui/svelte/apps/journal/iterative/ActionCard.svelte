@@ -91,12 +91,10 @@
   openProps={{
     'aria-label': ariaLabel || name,
     'data-tooltip-class': effect?.detail ? 'workpiece-action-tooltip' : undefined,
-    ...(popup && {
-      id: popup.id,
-      'aria-haspopup': 'dialog',
-      'aria-expanded': String(popup.expanded),
-      'aria-controls': popup.expanded ? `${popup.id}-popover` : undefined,
-    }),
+    id: popup?.id,
+    'aria-haspopup': popup ? 'dialog' : undefined,
+    'aria-expanded': popup ? String(popup.expanded) : undefined,
+    'aria-controls': popup?.expanded ? `${popup.id}-popover` : undefined,
   }}
   tooltip={effect?.detail ?? ''}
   asideControls={choices.length > 0}
