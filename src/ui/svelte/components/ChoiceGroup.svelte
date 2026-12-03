@@ -73,6 +73,8 @@
     side = 'ingredient',
     offer = { kinds: ['component'], readonlyKinds: [], catalogue: {} },
     reward = false,
+    // A snippet `(option, index)` drawn beneath each ingredient-side row; absent, nothing is drawn.
+    optionDetail = null,
     onChange = () => {},
     onRemove = () => {},
   } = $props();
@@ -373,6 +375,7 @@
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}
           />
+          {@render optionDetail?.(option, index)}
         {/each}
       </div>
       {@render alternativeAdder(kinds, selectKind)}
@@ -393,6 +396,7 @@
             onChange={(value) => updateOption(index, fromValue(option, value))}
             onRemove={() => removeOption(index)}
           />
+          {@render optionDetail?.(option, index)}
         {/each}
       </div>
     {/if}
