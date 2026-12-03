@@ -7,6 +7,7 @@ import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { presentNonArray } from '../normalize/iterativeLibrary.js';
+import { stepCounterRules } from '../normalize/iterativeRuleLists.js';
 import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 
 import { carriedAdjustmentIds } from './adjustmentReadiness.js';
@@ -95,13 +96,7 @@ export function statusLibraryIssues(system, context, libraryIssue, ruleCodes) {
  * and amounts of the Modifiers it carries, or any every-session entry.
  */
 function statusIdsReached(recipe, library) {
-  const steps = iterativeStepsOf(recipe).flatMap((view) => [
-    ...statusIdsOf(view.iterative?.success),
-    ...statusIdsOf(view.iterative?.failure),
-    ...view.resultGroups.flatMap((group) =>
-      arrayOrEmpty(group?.producedWhen).flatMap((line) => statusIdsOf(line?.rules))
-    ),
-  ]);
+  const steps = iterativeStepsOf(recipe).flatMap((view) => statusIdsOf(stepCounterRules(view)));
   const everySession = everySessionStatusIds(library);
   const { actions } = iterativeTermsSubset(recipe, library);
   const carried = carriedAdjustmentIds(library, actions);

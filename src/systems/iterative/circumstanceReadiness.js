@@ -4,9 +4,10 @@
  * on except `iterativeCircumstancesInvalid`, and the codes a step allow-list or a circumstance rule
  * raises on a recipe or an action. Every rule and entry is judged by the normalizers' fault helpers.
  */
-import { STEP_ACTION_MODES, stepIdListFault } from '../../models/iterativeStepConfig.js';
+import { stepAllowListFault } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js';
 import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterativeCircumstances.js';
+import { stepCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
@@ -205,11 +206,7 @@ export function circumstanceRuleCodes(rules, context) {
 function stepListCodes({ stepIndex, iterative }, context) {
   const list = iterative?.circumstances;
   if (list == null) return [];
-  const readable =
-    isPlainObject(list) &&
-    STEP_ACTION_MODES.includes(list.mode) &&
-    !stepIdListFault(list.circumstanceIds);
-  if (!readable) return ['iterativeInvalidEntry'];
+  if (stepAllowListFault(list, 'circumstanceIds')) return ['iterativeInvalidEntry'];
   const ids = arrayOrEmpty(list.circumstanceIds);
   const known = context.libraryCircumstanceIds;
   const leavesNone = list.mode === 'only' && ids.every((id) => !known.has(id));
@@ -221,21 +218,13 @@ function stepListCodes({ stepIndex, iterative }, context) {
   ];
 }
 
-/** Every rule a step reads: its success and failure rules and its result groups' routing lines. */
-const stepRules = ({ iterative, resultGroups }) => [
-  ...arrayOrEmpty(iterative?.success),
-  ...arrayOrEmpty(iterative?.failure),
-  ...resultGroups.flatMap((group) =>
-    arrayOrEmpty(group.producedWhen).flatMap((line) => arrayOrEmpty(line?.rules))
-  ),
-];
-
 /** The recipe's `{ code, stepIndex }` entries, each step's at `addressOf(view)`. */
 export function recipeCircumstanceEntries({ views, addressOf }, context) {
   return views.flatMap((view) =>
-    [...stepListCodes(view, context), ...circumstanceRuleCodes(stepRules(view), context)].map(
-      (code) => ({ code, stepIndex: addressOf(view) })
-    )
+    [
+      ...stepListCodes(view, context),
+      ...circumstanceRuleCodes(stepCounterRules(view), context),
+    ].map((code) => ({ code, stepIndex: addressOf(view) }))
   );
 }
 

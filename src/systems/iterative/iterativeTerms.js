@@ -6,6 +6,7 @@ import { recipeAllowsAction } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actionAdjustmentFault, fromMatchesAction } from '../normalize/iterativeAdjustments.js';
+import { actionCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { circumstanceRollAnalyses } from './circumstanceAdvance.js';
 
@@ -32,15 +33,12 @@ function reachableActions(recipe, actions) {
 
 /** The counters an action's costs, effect targets and counter rules name. */
 function actionCounterIds(action) {
-  const effects = arrayOrEmpty(action?.effects);
-  const rules = [
-    ...arrayOrEmpty(action?.availability?.rules),
-    ...effects.flatMap((entry) => arrayOrEmpty(entry?.when?.rules)),
-  ];
   return [
     ...arrayOrEmpty(action?.costs).map((entry) => entry?.counterId),
-    ...effects.map((entry) => entry?.target?.counterId),
-    ...rules.filter((rule) => rule?.source === 'counter').map((rule) => rule.counterId),
+    ...arrayOrEmpty(action?.effects).map((entry) => entry?.target?.counterId),
+    ...actionCounterRules(action)
+      .filter((rule) => rule?.source === 'counter')
+      .map((rule) => rule.counterId),
   ];
 }
 

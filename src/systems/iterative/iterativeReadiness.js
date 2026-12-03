@@ -8,22 +8,23 @@ import {
   iterativeStepsOf,
   producedWhenLineFault,
   recipeAllowsAction,
-  STEP_ACTION_MODES,
-  stepIdListFault,
+  counterInstanceNumberFault,
+  stepConfigFault,
 } from '../../models/iterativeStepConfig.js';
 import { buildRecipeActivationIssue } from '../../utils/recipeActivationMessages.js';
 import { routedOutcomeTierOptions } from '../../utils/routedOutcomeKeywords.js';
-import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js';
+import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
 import { difficultyFault, normalizeIterativeCheck } from '../normalize/iterativeCheck.js';
 import {
-  ACTION_CHECKS,
+  actionEnumFault,
   actionEntryFaults,
   actionListsHold,
   COUNTER_LIMITS,
+  counterNumberFault,
   iterativeEntryFault,
   iterativeLibraryVersionUnsupported,
-  RULE_COMBINES,
 } from '../normalize/iterativeLibrary.js';
+import { actionCounterRules } from '../normalize/iterativeRuleLists.js';
 import { hasActiveCheck } from '../salvageCheckUsability.js';
 import { resolvedComponentsFor } from '../scopedEntityReads.js';
 
@@ -91,12 +92,11 @@ export function iterativeStepModeIssues(steps, { requireComplete = true } = {}) 
 
 const isNumber = (value) => typeof value === 'number';
 const boundsInverted = (min, max) => isNumber(min) && isNumber(max) && min > max;
-const hasNull = (record, keys) => keys.some((key) => record?.[key] === null);
 
 function counterCodes(counter) {
   return [
     ...(COUNTER_LIMITS.includes(counter.limit) ? [] : ['iterativeInvalidEntry']),
-    ...(hasNull(counter, ['min', 'max']) ? ['iterativeInvalidNumber'] : []),
+    ...(counterNumberFault(counter) ? ['iterativeInvalidNumber'] : []),
     ...(counter.limit !== 'none' && boundsInverted(counter.min, counter.max)
       ? ['iterativeBoundsInverted']
       : []),
@@ -113,20 +113,17 @@ const libraryRuleCodes = (rules, context) =>
 
 function actionCodes(action, context) {
   const { libraryCounterIds, tierIds } = context;
-  const enumsHold =
-    ACTION_CHECKS.includes(action.check) && RULE_COMBINES.includes(action.availability?.combine);
   const effects = arrayOrEmpty(action.effects);
   const targets = [
     ...arrayOrEmpty(action.costs).map((cost) => cost?.counterId),
     ...effects.map((effect) => effect?.target?.counterId),
   ];
   const outcomeIds = effects.flatMap((effect) => arrayOrEmpty(effect?.when?.checkOutcomeIds));
-  const rules = [
-    ...arrayOrEmpty(action.availability?.rules),
-    ...effects.flatMap((effect) => arrayOrEmpty(effect?.when?.rules)),
-  ];
+  const rules = actionCounterRules(action);
   return [
-    ...(enumsHold && actionListsHold(action) && actionEntryFaults(action).length === 0
+    ...(actionEnumFault(action) === null &&
+    actionListsHold(action) &&
+    actionEntryFaults(action).length === 0
       ? []
       : ['iterativeInvalidEntry']),
     ...(targets.some((id) => typeof id === 'string' && !libraryCounterIds.has(id))
@@ -296,9 +293,7 @@ function instanceEntries(instance, context) {
   const max = instance.max ?? counter?.max;
   const codes = [
     ...(counter ? [] : ['iterativeUnknownCounter']),
-    ...(hasNull(instance, ['start', 'startFormula', 'min', 'max', 'target'])
-      ? ['iterativeInvalidNumber']
-      : []),
+    ...(counterInstanceNumberFault(instance) ? ['iterativeInvalidNumber'] : []),
     ...(perRecipe && boundsInverted(min, max) ? ['iterativeBoundsInverted'] : []),
     ...(startOutOfBounds(instance, context) ? ['iterativeStartOutOfBounds'] : []),
   ];
@@ -311,16 +306,6 @@ function allowedActions(config, context) {
   if (mode === 'all') return arrayOrEmpty(context.library.actions);
   const ids = new Set(arrayOrEmpty(config?.actions?.actionIds));
   return arrayOrEmpty(context.library.actions).filter((action) => ids.has(action.id));
-}
-
-/** `true` when the step's `actions` object, its mode and its three id lists all parse. */
-function stepEntriesHold(config) {
-  const lists = [config.actions?.actionIds, config.hiddenCounterIds, config.lockedCounterIds];
-  return (
-    isPlainObject(config.actions) &&
-    STEP_ACTION_MODES.includes(config.actions.mode) &&
-    !lists.some(stepIdListFault)
-  );
 }
 
 /** A step's action-list entries: the first id naming no library action, and an Only list naming none. */
@@ -348,7 +333,7 @@ function stepConfigEntries(config, references, context) {
   return [
     ...bareEntries([
       ...(arrayOrEmpty(config.success).length === 0 ? ['iterativeNoSuccessRule'] : []),
-      ...(stepEntriesHold(config) ? [] : ['iterativeInvalidEntry']),
+      ...(stepConfigFault(config) ? ['iterativeInvalidEntry'] : []),
     ]),
     ...stepActionEntries(config.actions, references),
     ...unknownEntries('iterativeUnknownCounter', 'counterId', named, references.counterIds),

@@ -7,6 +7,7 @@
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { iterativeEntryFault, presentNonArray } from '../normalize/iterativeLibrary.js';
+import { actionCounterRules } from '../normalize/iterativeRuleLists.js';
 import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 
 import { isIterativeId } from './counterRule.js';
@@ -33,8 +34,7 @@ export function actionStatusIds(action) {
   const isStatus = (entry) => entry.target.kind === 'status';
   return [
     ...effects.filter(isStatus).map((entry) => entry.target.statusId),
-    ...statusIdsOf(action?.availability?.rules),
-    ...arrayOrEmpty(action?.effects).flatMap((entry) => statusIdsOf(entry?.when?.rules)),
+    ...statusIdsOf(actionCounterRules(action)),
     ...arrayOrEmpty(action?.costs).flatMap((entry) => statusReads(entry?.amount, 'cost')),
     ...effects.flatMap((entry) =>
       statusReads(entry.amount, isStatus(entry) ? 'duration' : 'effect')

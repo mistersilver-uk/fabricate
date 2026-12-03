@@ -48,6 +48,7 @@ const NORMALIZE_SHARED = Object.freeze([
   'iterativeCheck',
   'iterativeCircumstances',
   'iterativeLibrary',
+  'iterativeRuleLists',
   'iterativeSessionSupply',
   'iterativeStartRules',
   'workpieceStatuses',

@@ -53,6 +53,7 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/iterativeCircumstances.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeRuleLists.js',
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeStartRules.js',
   'src/systems/normalize/workpieceStatuses.js',

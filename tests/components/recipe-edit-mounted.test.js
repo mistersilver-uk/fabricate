@@ -188,6 +188,7 @@ const RAW_MODULES = [
   'src/systems/iterative/expression.js',
   'src/systems/expressionReader.js',
   'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeRuleLists.js',
   'src/systems/normalize/iterativeSessionSupply.js',
   'src/systems/normalize/iterativeCircumstances.js',
   'src/systems/normalize/iterativeAdjustments.js',

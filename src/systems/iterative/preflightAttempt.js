@@ -4,19 +4,20 @@
  * executor can run it before it prepares a check and the resolver can run it again.
  */
 import {
+  counterInstanceNumberFault,
   producedWhenLineFault,
-  STEP_ACTION_MODES,
-  stepIdListFault,
+  stepConfigFault,
 } from '../../models/iterativeStepConfig.js';
-import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
+import { arrayOrEmpty } from '../../utils/scalars.js';
 import {
-  ACTION_CHECKS,
   actionEntryFaults,
+  actionEnumFault,
   actionListsHold,
   COUNTER_LIMITS,
+  counterNumberFault,
   ITERATIVE_LIBRARY_VERSION,
-  RULE_COMBINES,
 } from '../normalize/iterativeLibrary.js';
+import { attemptCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
 import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
@@ -66,26 +67,12 @@ export function expressionRefusal(entryId, reason) {
 /** The step's configuration, or an empty step that allows every action and never ends. */
 export const stepOf = (library) => library?.step ?? EMPTY_STEP;
 
-const ruleLists = (action, step, library) => [
-  ...arrayOrEmpty(action?.availability?.rules),
-  ...arrayOrEmpty(step.success),
-  ...arrayOrEmpty(step.failure),
-  ...arrayOrEmpty(action?.effects).flatMap((entry) => arrayOrEmpty(entry?.when?.rules)),
-  ...arrayOrEmpty(library?.resultGroups).flatMap((group) =>
-    arrayOrEmpty(group?.producedWhen).flatMap((line) => arrayOrEmpty(line?.rules))
-  ),
-];
+const ruleLists = (action, step, library) =>
+  attemptCounterRules(action, { iterative: step, resultGroups: library?.resultGroups });
 
 function enumFault(action, step) {
-  const enumsHold =
-    ACTION_CHECKS.includes(action?.check) && RULE_COMBINES.includes(action?.availability?.combine);
-  if (!enumsHold) return { entryId: action?.id ?? null, kind: 'action' };
-  const { actions } = step;
-  const stepHolds =
-    isPlainObject(actions) &&
-    STEP_ACTION_MODES.includes(actions.mode) &&
-    ![actions.actionIds, step.hiddenCounterIds, step.lockedCounterIds].some(stepIdListFault);
-  return stepHolds ? null : { entryId: null, kind: 'step' };
+  if (actionEnumFault(action) !== null) return { entryId: action?.id ?? null, kind: 'action' };
+  return stepConfigFault(step) === null ? null : { entryId: null, kind: 'step' };
 }
 
 /** An `availability.rules`, `costs`, `effects` or `materials` kept as authored because it is not a list. */
@@ -130,13 +117,11 @@ function ruleFault(action, step, library) {
 
 /** The first Counter Instance, or used counter bound, whose number is `null`: a value that did not parse. */
 export function nullNumberFault(library) {
-  const nullInstance = arrayOrEmpty(library?.instances).find((entry) =>
-    ['start', 'startFormula', 'min', 'max', 'target'].some((key) => entry?.[key] === null)
+  const nullInstance = arrayOrEmpty(library?.instances).find(
+    (entry) => counterInstanceNumberFault(entry) !== null
   );
   if (nullInstance) return { entryId: nullInstance.counterId, kind: 'instance' };
-  const nullCounter = usedCounters(library).find(
-    (entry) => entry?.min === null || entry?.max === null
-  );
+  const nullCounter = usedCounters(library).find((entry) => counterNumberFault(entry) !== null);
   return nullCounter ? { entryId: nullCounter.id, kind: 'counter' } : null;
 }
 
