@@ -45,7 +45,7 @@
       arrayOrEmpty(route.circumstances?.list).filter((entry) => typeof entry?.id === 'string')
     )
   );
-  const circumstancesOn = $derived(readsOn(route.library));
+  const circumstancesOn = $derived(readsOn({ circumstances: route.circumstances }));
   const nameOf = (entry) => everySessionName(entry, counters, text);
 
   let card = $state(null);

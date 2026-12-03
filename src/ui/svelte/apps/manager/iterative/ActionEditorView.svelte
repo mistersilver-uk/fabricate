@@ -46,7 +46,7 @@
       .filter((entry) => typeof entry?.id === 'string')
       .map(({ id, label }) => ({ id, label: label || id }))
   );
-  const circumstancesOn = $derived(readsOn(route.library));
+  const circumstancesOn = $derived(readsOn({ circumstances: route.circumstances }));
   const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
     counterIds: new Set(counters.map((counter) => counter.id)),
