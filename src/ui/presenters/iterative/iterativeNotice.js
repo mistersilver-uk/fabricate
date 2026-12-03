@@ -38,6 +38,7 @@ const K = Object.freeze({
   startedTitle: 'FABRICATE.App.Journal.Iterative.Notice.StartedTitle',
   started: 'FABRICATE.App.Journal.Iterative.Notice.StartedDetail',
   startedBare: 'FABRICATE.App.Journal.Iterative.Notice.StartedDetailBare',
+  startedCounters: 'FABRICATE.App.Journal.Iterative.Notice.StartedCounters',
 });
 
 /** The ranked order of the states one workpiece can show; the first one that applies is shown. */
@@ -207,7 +208,8 @@ export function resumeNotice(iterative, localize) {
 
 /**
  * "Step 2 started", beside the counters its start formulas and contributions gave. A start that
- * contributed draws its sentence as `started`, split so each counter is its own node, for evidence.
+ * contributed keeps the bare detail and draws "Step {index} starts with {counters}." as `started`,
+ * split so each counter is its own node, for evidence.
  */
 export function startedNotice(iterative, localize) {
   const index = (iterative?.focusStepIndex ?? 0) + 1;
@@ -220,8 +222,8 @@ export function startedNotice(iterative, localize) {
   const title = localize(K.startedTitle, { index });
   const looks = ['info', 'fas fa-forward-step'];
   if (rows.some((row) => row.parts)) {
-    const started = startedSentence(rows, { key: K.started, data: { index }, localize });
-    return notice('started', 'success', looks, [title, ''], { started });
+    const started = startedSentence(rows, { key: K.startedCounters, data: { index }, localize });
+    return notice('started', 'success', looks, [title, localize(K.startedBare)], { started });
   }
   const detail = counters ? localize(K.started, { index, counters }) : localize(K.startedBare);
   return notice('started', 'success', looks, [title, detail]);

@@ -6,6 +6,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
   import CounterCard from './CounterCard.svelte';
+  import StartedSentence from './StartedSentence.svelte';
 
   const KICKER = 'FABRICATE.App.Journal.Iterative.Workpiece.Kicker';
 
@@ -21,11 +22,7 @@
     <Kicker as="span">{localize(KICKER)}</Kicker>
     {#if hint}<span class="counter-section-caption" data-iterative-hint-rest>{hint}</span>{/if}
     {#if started || caption}<span class="counter-section-caption"
-        >{#if started}<span data-iterative-started-with=""
-            >{started.before}{#each started.rows as row (row.counterId)}{row.lead}<span
-                data-start-part={row.parts ? row.counterId : undefined}>{row.text}</span
-              >{/each}{started.after}</span
-          >{caption ? ' ' : ''}{/if}{caption}</span
+        >{#if started}<StartedSentence {started} />{caption ? ' ' : ''}{/if}{caption}</span
       >{/if}
   </div>
   {@render children?.()}

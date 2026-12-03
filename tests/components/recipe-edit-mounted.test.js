@@ -485,6 +485,7 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewTierChooser.svelte',
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewLatestAttempt.svelte',
+  'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewMacroLines.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewProducedCard.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',

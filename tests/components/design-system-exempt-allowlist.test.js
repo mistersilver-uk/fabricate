@@ -311,6 +311,11 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte': 1 },
   ],
   [
+    "a run of text, no member and no control, shared by the workpiece caption, the run notice's " +
+      'evidence and the recipe Preview rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte': 1 },
+  ],
+  [
     'a composition of the Kicker and Chip members, shared by the live workpiece and the recipe ' +
       'Preview rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte': 1 },

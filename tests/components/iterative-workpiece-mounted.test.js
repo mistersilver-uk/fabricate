@@ -1655,10 +1655,14 @@ describe('The Workpiece prerequisites, contributions and Modifiers (issue 3088, 
     const shown = query(root, '[data-iterative-notice="started"]');
     const part = query(shown, '[data-start-part="heat"]');
     assert.equal(part.textContent, 'Heat 39 (Iron bar +4)');
-    assert.match(
-      shown.textContent,
-      /Its inputs were taken once, now\. Step 2 starts with Shape 60, Integrity 9 and Heat 39 \(Iron bar \+4\)\./
+    // The prose stays the detail; only the counter clause is evidence.
+    const detail = query(shown, '.fab-notice-detail');
+    assert.equal(detail.textContent.trim(), 'Its inputs were taken once, now.');
+    assert.equal(
+      query(shown, '[data-iterative-started-with]').textContent,
+      'Step 2 starts with Shape 60, Integrity 9 and Heat 39 (Iron bar +4).'
     );
+    assert.ok(!detail.querySelector('[data-iterative-started-with]'), 'not inside the detail');
   });
 
   it('names the Modifier an attempt applied beside the delta it moved, in the ledger', async () => {

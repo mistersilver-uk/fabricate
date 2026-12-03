@@ -21,6 +21,7 @@
   import Notice from '../../../../../components/Notice.svelte';
   import CheckEvidenceRows from '../../../../crafting/detail/CheckEvidenceRows.svelte';
   import AttemptLedger from '../../../../journal/iterative/AttemptLedger.svelte';
+  import StartedSentence from '../../../../journal/iterative/StartedSentence.svelte';
 
   let { last } = $props();
 
@@ -43,9 +44,7 @@
 
 {#if last.state === 'idle'}
   {#if started}<p class="iterative-preview-chosen" data-iterative-preview-started="">
-      {started.before}{#each started.counters as row, index (row.counterId)}{#if index > 0}{started.joiner}{/if}<span
-          data-start-part={row.counterId}>{row.text}</span
-        >{/each}{started.after}
+      <StartedSentence {started} />
     </p>{/if}
   <EmptyState
     inline

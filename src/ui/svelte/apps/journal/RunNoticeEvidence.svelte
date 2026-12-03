@@ -1,10 +1,11 @@
 <!-- Svelte 5 runes mode -->
-<!-- A run notice's evidence: an Iterative Attempt's ledger, a contributing step start's sentence with
-     each started counter as its own node (issue 3088), and the yields a verdict names. -->
+<!-- A run notice's evidence: an Iterative Attempt's ledger, the counters a contributing step start
+     began with, each its own node (issue 3088), and the yields a verdict names. -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import ListRow from '../../components/ListRow.svelte';
   import AttemptLedger from './iterative/AttemptLedger.svelte';
+  import StartedSentence from './iterative/StartedSentence.svelte';
   import { quantityText } from './runDetailPresentation.js';
 
   let { notice } = $props();
@@ -13,11 +14,7 @@
 </script>
 
 {#if notice?.ledger}<AttemptLedger row={notice.ledger} />{/if}
-{#if started}<p class="run-notice-started" data-iterative-started-with="">
-    {started.before}{#each started.rows as row (row.counterId)}{row.lead}<span
-        data-start-part={row.parts ? row.counterId : undefined}>{row.text}</span
-      >{/each}{started.after}
-  </p>{/if}
+{#if started}<p class="run-notice-started"><StartedSentence {started} /></p>{/if}
 {#each notice?.yields ?? [] as item (item.id)}
   <ListRow
     name={item.name ?? ''}

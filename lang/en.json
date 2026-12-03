@@ -1395,6 +1395,7 @@
             "StaleDetailBought": "Someone took {other} in another window first. Your {action} wasn’t applied. Choose again.",
             "StaleTitle": "This workpiece changed elsewhere and was reloaded",
             "StartedDetail": "Its inputs were taken once, now. Step {index} starts with {counters}.",
+            "StartedCounters": "Step {index} starts with {counters}.",
             "StartedDetailBare": "Its inputs were taken once, now.",
             "StartedTitle": "Step {index} started",
             "UnansweredTitle": "No answer from the GM yet"

@@ -537,6 +537,8 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/RunNoticeEvidence.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterCard.svelte',
   'src/ui/svelte/apps/journal/iterative/CounterSection.svelte',
+  // The "Started with" sentence the caption, the started notice and the Preview draw (issue 3088).
+  'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
