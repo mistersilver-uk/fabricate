@@ -1186,6 +1186,177 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   });
 
+  describe('Character prerequisites (issue 3088)', () => {
+    const TRAINED = {
+      id: 'trained',
+      name: 'Trained crafter',
+      path: 'skills.crafting.rank',
+      op: 'gte',
+      value: 1,
+    };
+    const RANKED = { id: 'ranked', name: 'Ranked smith', path: 'rank', op: 'gte', value: 2 };
+    let held;
+    let world = [TRAINED, RANKED];
+    before(() => {
+      held = globalThis.game.fabricate;
+      globalThis.game.fabricate = {
+        getCharacterLibrariesStore: () => ({
+          isSeeded: () => true,
+          listCharacterPrerequisites: () => world,
+        }),
+      };
+    });
+    afterEach(() => {
+      world = [TRAINED, RANKED];
+    });
+    after(() => {
+      globalThis.game.fabricate = held;
+    });
+
+    const gated = (prerequisiteIds) => ({
+      library: {
+        ...LIBRARY,
+        actions: LIBRARY.actions.map((held) =>
+          held.id === 'strike' ? { ...held, prerequisiteIds } : held
+        ),
+      },
+    });
+    const card = '[data-iterative-action-prerequisites]';
+    const popover = (selector) =>
+      document.querySelector(`.fabricate-set-picker-popover ${selector}`);
+    async function pick(id) {
+      await press(`${card} [data-iterative-prerequisites-add]`);
+      popover(`[data-popover-option="${id}"]`).click();
+      await settle();
+      popover('[data-set-picker-apply]').click();
+      await settle();
+    }
+
+    it('offers the world library through a SetPicker, never a Typeahead, staged until Save', async () => {
+      const { route, calls } = await openEditor('strike');
+      assert.ok(Boolean($(`${card} .fabricate-set-picker`)), 'the picker is a SetPicker');
+      assert.ok(!$(`${card} [class*="fabricate-typeahead"]`), 'no Typeahead draws it');
+      assert.equal(
+        $(`${card} [data-iterative-prerequisites-empty]`).textContent.trim(),
+        'Anyone at the workbench can take this action.'
+      );
+      await pick('trained');
+      assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
+      assert.ok(Boolean($(`${card} [data-set-picker-token="trained"]`)));
+      assert.ok(!$(`${card} [data-iterative-prerequisites-empty]`));
+      assert.equal(calls.updates.length, 0, 'the choice is staged');
+      assert.equal(await route.saveAction(), true);
+      const saved = calls.updates[0][1].iterative.actions.find((entry) => entry.id === 'strike');
+      assert.deepEqual(saved.prerequisiteIds, ['trained']);
+    });
+
+    it('keeps the Add enabled when every prerequisite is chosen, since its panel also removes', async () => {
+      const { route } = await openEditor('strike', gated(['trained', 'ranked']));
+      const add = $(`${card} [data-iterative-prerequisites-add]`);
+      assert.equal(add.disabled, false);
+      assert.ok(!add.hasAttribute('aria-disabled'));
+      await press(`${card} [data-iterative-prerequisites-add]`);
+      popover('[data-popover-option="ranked"]').click();
+      await settle();
+      popover('[data-set-picker-apply]').click();
+      await settle();
+      assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained']);
+      await pick('trained');
+      assert.ok(
+        !('prerequisiteIds' in $state_snapshot(route.actionDraft)),
+        'an emptied list drops the key'
+      );
+    });
+
+    it('draws an unknown id as a danger notice with Remove, never a token, and blocks on it', async () => {
+      const { route } = await openEditor('strike', gated(['trained', 'gone']));
+      assert.ok(!$('[data-set-picker-token="gone"]'), 'no raw token');
+      assert.ok(Boolean($(`${card} [data-set-picker-token="trained"]`)));
+      const notice = $(
+        `${card} [data-iterative-prerequisite-missing="gone"] .fab-notice.is-danger`
+      );
+      assert.ok(Boolean(notice), 'the danger notice');
+      assert.match(notice.textContent, /gone[\s\S]*No longer a character prerequisite\./);
+      assert.equal($('[data-iterative-blocking-notice]').dataset.issueCount, '1');
+      assert.ok(
+        route.actionBlockingIssues.some((issue) => issue.code === 'iterativeUnknownPrerequisite')
+      );
+
+      await pick('ranked');
+      assert.deepEqual(
+        $state_snapshot(route.actionDraft).prerequisiteIds,
+        ['trained', 'ranked', 'gone'],
+        'a picker change keeps the unknown id'
+      );
+      await press(`[data-iterative-prerequisite-missing="gone"] .fab-notice-button`);
+      assert.deepEqual($state_snapshot(route.actionDraft).prerequisiteIds, ['trained', 'ranked']);
+      assert.ok(!$('[data-iterative-prerequisite-missing]'));
+      assert.ok(!$('[data-iterative-blocking-notice]'));
+    });
+
+    it('offers Manage prerequisites, opening the world library, when the world defines none', async () => {
+      world = [];
+      const { calls } = await openEditor('strike');
+      assert.ok(!$(`${card} .fabricate-set-picker`));
+      assert.ok(Boolean($(`${card} [data-iterative-prerequisites-none]`)));
+      await press(`${card} [data-iterative-prerequisites-manage]`);
+      assert.equal(calls.views.at(-1), 'world-prerequisites');
+      assert.equal(
+        $(`${card} [data-iterative-prerequisites-none]`).textContent.trim(),
+        'No character prerequisites are defined in this world yet. They are defined under World, Rules and resources.'
+      );
+    });
+
+    it('judges a legacy-only id against the raw union the authority reads, so it never blocks', async () => {
+      world = [];
+      const legacy = { id: 'legacy', name: 'Old guild mark', path: 'rank', op: 'gte', value: 2 };
+      const { route } = await openEditor('strike', {
+        ...gated(['legacy']),
+        prerequisiteLibrary: [legacy],
+      });
+      assert.ok(Boolean($(`${card} [data-set-picker-token="legacy"]`)), 'the picker knows it');
+      assert.ok(!$('[data-iterative-prerequisite-missing]'));
+      assert.ok(
+        route.actionIssues.every((issue) => issue.code !== 'iterativeUnknownPrerequisite'),
+        'the staged issues accept it'
+      );
+      assert.ok(!$('[data-iterative-blocking-notice]'), 'and the blocking alert counts nothing');
+      assert.ok(!(route.actionBlocking.get('strike') > 0), 'nor does the Actions browser chip');
+    });
+
+    it('says anyone can take it only while no prerequisite, known or gone, is named', async () => {
+      await openEditor('strike', gated(['gone']));
+      assert.ok(Boolean($(`${card} [data-iterative-prerequisite-missing="gone"]`)));
+      assert.ok(!$(`${card} [data-iterative-prerequisites-empty]`), 'a gone id still gates it');
+    });
+
+    it('labels the Add "Choose prerequisites" and describes each Remove by its id', async () => {
+      await openEditor('strike', gated(['gone']));
+      assert.equal(
+        $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),
+        'Choose prerequisites'
+      );
+      const remove = $('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
+      const described = document.querySelector(`#${remove.getAttribute('aria-describedby')}`);
+      assert.equal(described.textContent.trim(), 'Removes gone.');
+    });
+
+    it('moves focus to the next gone notice after Remove, then to the Add', async () => {
+      await openEditor('strike', gated(['gone', 'lost']));
+      await press('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
+      assert.ok(
+        document.activeElement ===
+          $('[data-iterative-prerequisite-missing="lost"] .fab-notice-button'),
+        'focus is on the next notice'
+      );
+      await press('[data-iterative-prerequisite-missing="lost"] .fab-notice-button');
+      assert.ok(
+        document.activeElement === $(`${card} [data-iterative-prerequisites-add]`),
+        'focus falls back to the Add'
+      );
+    });
+  });
+
   describe('CounterRuleList, as recipe authoring will mount it (issue 3009)', () => {
     let List;
     let host;

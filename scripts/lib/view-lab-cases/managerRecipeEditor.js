@@ -416,6 +416,88 @@ function difficultyCases() {
   ];
 }
 
+/** The Requirements tab also claims the strip, the shared sub-line and the prerequisite picks. */
+const REQUIREMENTS_SOURCES = Object.freeze([
+  ...ITERATIVE_RECIPE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/recipe\/(RecipeEditorTabs\.svelte|recipeEditTabs\.js|controllerSubline\.js)$/,
+  /^src\/ui\/svelte\/apps\/manager\/iterative\/(MissingPrerequisiteNotices\.svelte|prerequisitePicks\.js)$/,
+]);
+const REQUIREMENTS_TAB = '[data-recipe-tab="requirements"]';
+
+/** The Requirements tab and a step's Recipe values (issue 3088), over `labIterativeRequirements.js`. */
+function requirementsCases() {
+  const tab = ({ suffix, label, recipes, steps = [], ...entry }) =>
+    iterativeRecipeCase({
+      id: `manager-recipe-edit-iterative-${suffix}`,
+      label: `Manager — Recipe edit iterative, ${label}`,
+      recipeId: 'iw-r-blade',
+      recipes,
+      steps: [{ selector: '#recipe-tab-requirements' }, ...steps],
+      sourceMatches: REQUIREMENTS_SOURCES,
+      ...entry,
+    });
+  return [
+    tab({
+      suffix: 'requirements-none',
+      label: 'no requirements',
+      recipes: 'requirementsNone',
+      expectSelector: `${REQUIREMENTS_TAB} [data-iterative-requirements-summary="none"]`,
+      expectCenterHit: `${REQUIREMENTS_TAB} [data-iterative-requirements-manage]`,
+    }),
+    tab({
+      suffix: 'requirements-library-empty',
+      label: 'requirements, no world prerequisites',
+      recipes: 'requirementsLibraryEmpty',
+      expectSelector: `${REQUIREMENTS_TAB} [data-iterative-requirements-library-empty]`,
+    }),
+    tab({
+      suffix: 'requirements',
+      label: 'requirements and who can attempt it',
+      recipes: 'requirements',
+      steps: [SCROLL_TO('[data-iterative-attempt-roster]')],
+      expectSelector: `${REQUIREMENTS_TAB} [data-iterative-attempt-row][data-meets="false"]`,
+    }),
+    tab({
+      suffix: 'requirements-gone',
+      label: 'a requirement no longer in the world',
+      recipes: 'requirementsGone',
+      steps: [SCROLL_TO('[data-iterative-requirement-missing]')],
+      expectSelector: `${REQUIREMENTS_TAB} [data-iterative-requirement-missing] .fab-notice.is-danger`,
+      expectCenterHit: '[data-iterative-requirement-missing] .fab-notice-button',
+    }),
+    tab({
+      suffix: 'requirements-no-characters',
+      label: 'requirements, no player characters',
+      recipes: 'requirementsNoCharacters',
+      steps: [SCROLL_TO('[data-iterative-attempt-empty]')],
+      expectSelector: `${REQUIREMENTS_TAB} [data-iterative-attempt-empty]`,
+    }),
+    iterativeRecipeCase({
+      id: 'manager-recipe-edit-iterative-validation-requirement-gone',
+      label: 'Manager — Recipe edit iterative validation, a requirement no longer in the world',
+      recipeId: 'iw-r-blade',
+      recipes: 'requirementsGone',
+      steps: [
+        { selector: '#recipe-tab-validation' },
+        SCROLL_TO('[data-issue^="iterativeUnknownPrerequisite:"]'),
+      ],
+      expectSelector:
+        '[data-issue^="iterativeUnknownPrerequisite:"] [data-recipe-issue-view="requirements"]',
+      expectCenterHit: '[data-recipe-issue-view="requirements"]',
+      sourceMatches: [...ITERATIVE_VALIDATION_SOURCES, ...REQUIREMENTS_SOURCES],
+    }),
+    iterativeRecipeCase({
+      id: 'manager-recipe-edit-iterative-step-values',
+      label: 'Manager — Recipe edit iterative step, recipe values',
+      recipeId: 'iw-r-blade',
+      query: { system: 'lab-ironworks', iterative: 'recipeValues', iterativeRecipes: 'stepValues' },
+      steps: [SCROLL_TO('[data-iterative-step-values]')],
+      expectSelector: '[data-iterative-step-values] [data-recipe-value="quality"]',
+      expectCenterHit: '[data-iterative-step-value="quality"]',
+    }),
+  ];
+}
+
 export const CASES = Object.freeze([
   managerCase({
     id: 'manager-recipe-edit-normal',
@@ -2950,4 +3032,5 @@ export const CASES = Object.freeze([
     expectSelector: '.manager-editor-notice-position [data-iterative-mid-run="2"]',
   }),
   ...difficultyCases(),
+  ...requirementsCases(),
 ]);

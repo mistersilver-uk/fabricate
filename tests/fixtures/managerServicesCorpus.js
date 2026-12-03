@@ -7,6 +7,14 @@ import assert from 'node:assert/strict';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 
 
+const STRONG = Object.freeze({
+  id: 'strong',
+  name: 'Strong',
+  path: 'abilities.str',
+  op: 'gte',
+  value: 12,
+});
+
 export const MANAGER_SERVICE_KEYS = Object.freeze([
   'adjustCraftingSessions',
   'choiceDialog',
@@ -24,6 +32,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getActorRollData',
   'getActorUuidsInSceneRegion',
   'getCharacterLibrariesStore',
+  'getCharacterPrerequisiteLibrary',
   'getComponentScopeStore',
   'getCraftingSystemManager',
   'getCurrencyConfigStore',
@@ -37,6 +46,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getKnowledgeSnapshot',
   'getModuleVersion',
   'getPlayerCharacterActors',
+  'getRecipeAttemptRoster',
   'getRecipeManager',
   'getSceneOptions',
   'getScriptMacros',
@@ -516,7 +526,11 @@ export function buildManagerWorld(options = {}) {
   const handles = {
     craftingSystemManager: {
       initialized: true,
-      getSystem: (id) => (id === 'sys-1' ? { id, recipeItemDefinitions: definitions } : null),
+      // `characterPrerequisites` is the legacy copy the start refusal unions with the world library.
+      getSystem: (id) =>
+        id === 'sys-1'
+          ? { id, recipeItemDefinitions: definitions, characterPrerequisites: [STRONG] }
+          : null,
       getSystems: () => [{ id: 'sys-import', name: 'Imported' }],
     },
     recipeManager: {

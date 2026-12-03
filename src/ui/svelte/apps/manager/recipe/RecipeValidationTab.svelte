@@ -300,6 +300,9 @@
       // The CONTROL half, forwarded verbatim rather than derived: `recipeReadiness.js` alone
       // knows WHICH requirement or result set a failing check is about.
       focusTarget: issue ? issue.focusTarget || '' : '',
+      ...(issue?.target === 'requirements' && {
+        viewLabel: 'FABRICATE.Admin.Manager.Recipe.Validation.GoToRequirements',
+      }),
     }))
   );
 

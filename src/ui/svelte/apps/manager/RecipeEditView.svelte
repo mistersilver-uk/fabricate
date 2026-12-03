@@ -1,7 +1,6 @@
 <!--
-  Recipe editor shell: a tab strip (Overview / Ingredients / Results / Tools / Access* / Books &
-  Scrolls* / Validation) with the card contents in the relevant tab; the two starred tabs are
-  mode-conditional and `RecipeEditorTabs` owns the gate (issue 676).
+  Recipe editor shell: a tab strip with the card contents in the relevant tab; `RecipeEditorTabs`
+  owns the mode and iterative gates (issue 676).
 
   Invariants:
   - The editor has NO right rail (issue 676): `recipe-edit` is in the two-column override list in
@@ -28,6 +27,7 @@
   import RecipeValidationTab from './recipe/RecipeValidationTab.svelte';
   import IterativeMidRunBanner from './recipe/iterative/IterativeMidRunBanner.svelte';
   import IterativePreviewTab from './recipe/iterative/preview/IterativePreviewTab.svelte';
+  import IterativeRequirementsTab from './recipe/iterative/IterativeRequirementsTab.svelte';
   import { createPreviewController } from './recipe/iterative/preview/previewController.svelte.js';
   import { RECIPE_ISSUE_TABS, recipeTabIds, statesRunCount } from './recipe/recipeEditTabs.js';
   import { resultsProjection, scopeWrites } from './recipe/recipeRoutingEdits.js';
@@ -134,13 +134,10 @@
   } = $props();
   onDestroy(() => previewController.dispose());
 
-  // Current single-step requirement scopes default to empty arrays so an unconfigured recipe still
-  // renders the empty-state sections.
   const ingredientSets = $derived(arrayOrEmpty(recipe?.ingredientSets));
   const toolIds = $derived(Array.isArray(recipe?.toolIds) ? recipe.toolIds : []);
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
 
-  // Identity reads straight from the controlled draft.
   const name = $derived(recipe?.name || '');
   const description = $derived(recipe?.description || '');
   const img = $derived(recipe?.img || '');
@@ -526,6 +523,8 @@
             onDeleteStep={deleteStepFrom('tools')}
             {soleStepLocked}
           />
+        {:else if activeTab === 'requirements'}
+          <IterativeRequirementsTab {recipe} {iterative} {text} {onUpdateRecipe} />
         {:else if activeTab === 'access'}
           <RecipeAccessTab {accessPlayers} {accessCharacters} {onOpenAccess} />
         {:else if activeTab === 'books-scrolls'}

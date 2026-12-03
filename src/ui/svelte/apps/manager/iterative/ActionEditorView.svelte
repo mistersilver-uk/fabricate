@@ -8,7 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | the staged `actionDraft`, `actionBlockingIssues`, the library lists, `routedCheck`, `iterativeCheck`, `editAction` and `openChecks` |
+  | `route` | the `iterativeRouteModel` instance | — | the staged `actionDraft`, `actionBlockingIssues`, the library lists, `characterPrerequisites`, `routedCheck`, `iterativeCheck`, `editAction`, `openChecks` and `openPrerequisites` |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
@@ -126,9 +126,11 @@
       {statuses}
       {circumstances}
       {circumstancesOn}
+      prerequisites={route.characterPrerequisites}
       {faults}
       {text}
       edit={route.editAction}
+      onOpenPrerequisites={route.openPrerequisites}
     />
     <ActionCostsSection
       {draft}

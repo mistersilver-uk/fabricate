@@ -241,6 +241,50 @@ describe('the recipe requirement at a new workpiece’s start', () => {
     assert.deepEqual(refused.detail, { prerequisiteIds: ['trained'] });
   });
 
+  it('agrees with the Requirements tab roster for the same actor, on live roll data', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld(['trained']);
+    const { pf2eRollData, TRAINED } = await import('./helpers/pf2eRollData.js');
+    const { createManagerServices } = await import('../src/ui/managerServices.js');
+    system.characterPrerequisites = [TRAINED];
+    const character = (id, rank) => {
+      const live = pf2eRollData(rank);
+      return {
+        id,
+        name: id,
+        type: 'character',
+        system: {},
+        ownership: {},
+        testUserPermission: () => false,
+        getRollData: () => live,
+      };
+    };
+    const actors = [character('met', 1), character('unmet', 0)];
+    const { game } = globalThis;
+    const held = { actors: game.actors, users: game.users, fabricate: game.fabricate };
+    Object.assign(game, {
+      actors: { contents: actors },
+      users: { players: [] },
+      fabricate: { getCraftingSystemManager: () => ({ getSystem: () => system }) },
+    });
+    try {
+      const roster = createManagerServices({}).getRecipeAttemptRoster(system.id, recipe);
+      assert.deepEqual(
+        roster.map((row) => [row.id, row.unmet.map((entry) => entry.id)]),
+        [
+          ['met', []],
+          ['unmet', ['trained']],
+        ]
+      );
+      for (const actor of actors) {
+        const chip = roster.find((row) => row.id === actor.id).unmet.length === 0;
+        const starts = iterativeStartRefusal(system, recipe, actor) === null;
+        assert.equal(chip, starts, `${actor.id}: the roster chip is the start outcome`);
+      }
+    } finally {
+      Object.assign(game, held);
+    }
+  });
+
   it('shares unmetRecipePrerequisites, judged against live roll data', async () => {
     const { unmetRecipePrerequisites } =
       await import('../src/systems/iterative/attemptPrerequisites.js');

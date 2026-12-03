@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  Tab strip for the recipe editor (Overview / Ingredients / Results / Tools / Access / Books &
-  Scrolls / Preview / Validation), a thin caller of the promoted `EditorTabs` primitive. This file
+  Tab strip for the recipe editor (Overview / Ingredients / Results / Tools / Requirements / Access
+  / Books & Scrolls / Preview / Validation), a thin caller of the promoted `EditorTabs` primitive. This file
   owns the TAB LIST — including the mode gate below — and this site's DOM contract: the
   `data-recipe-tab-button` hook, the `recipe-tab-*` / `recipe-panel-*` id stem whose one panel
   `RecipeEditView.svelte` renders, and the strip's own aria-label. Every class it used to render
@@ -29,7 +29,7 @@
     // The system's craftingEffect matrix row. NOT named `effect`: the compiler would read
     // `$effect(...)` as a store subscription.
     visibilityEffect = { showAccess: false, showBooksScrolls: true },
-    // Whether the iterative Preview tab is offered, before Validation.
+    // Whether the iterative Requirements tab, after Tools, and Preview tab, before Validation, are offered.
     preview = false,
     onSelect = () => {},
   } = $props();
@@ -69,6 +69,16 @@
       labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Tools',
       label: 'Tools',
     },
+    ...(preview
+      ? [
+          {
+            id: 'requirements',
+            icon: 'fas fa-user-shield',
+            labelKey: 'FABRICATE.Admin.Manager.Recipe.Tabs.Requirements',
+            label: 'Requirements',
+          },
+        ]
+      : []),
     ...(visibilityEffect?.showAccess
       ? [
           {

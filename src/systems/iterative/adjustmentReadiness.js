@@ -51,16 +51,20 @@ const holdsIds = (holder) =>
 /**
  * The ids of the live Character Prerequisite union the terms snapshot and the start refusal read,
  * or `null`, so nothing is judged, when no action or recipe names one or no library store
- * resolves. `references.characterLibraries` may seam the store, as the resolver takes it.
+ * resolves. `references.characterLibraries` may seam the store, as the resolver takes it, and
+ * `references.characterPrerequisites` may give the union itself, for a caller holding a projected
+ * system that lacks the legacy copy the resolver would add.
  */
 export function prerequisiteBasis(system, recipes, references = {}) {
   const holders = [
     ...arrayOrEmpty(system?.iterative?.actions),
     ...arrayOrEmpty(recipes).map((recipe) => recipe?.iterative),
   ];
-  const store = holders.some(holdsIds)
-    ? resolveCharacterLibrariesStore(references.characterLibraries)
-    : null;
+  if (!holders.some(holdsIds)) return null;
+  if (Array.isArray(references.characterPrerequisites)) {
+    return new Set(references.characterPrerequisites.map((entry) => entry?.id));
+  }
+  const store = resolveCharacterLibrariesStore(references.characterLibraries);
   if (!store) return null;
   return new Set(resolveCharacterPrerequisiteLibrary(system, store).map((entry) => entry?.id));
 }

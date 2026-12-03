@@ -142,3 +142,10 @@ manager-recipe-edit-iterative-difficulty-inert
 manager-recipe-edit-iterative-difficulty-count
 manager-recipe-edit-iterative-difficulty-under
 manager-recipe-edit-iterative-difficulty-off
+manager-recipe-edit-iterative-requirements-none
+manager-recipe-edit-iterative-requirements-library-empty
+manager-recipe-edit-iterative-requirements
+manager-recipe-edit-iterative-requirements-gone
+manager-recipe-edit-iterative-requirements-no-characters
+manager-recipe-edit-iterative-validation-requirement-gone
+manager-recipe-edit-iterative-step-values

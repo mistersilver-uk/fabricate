@@ -211,7 +211,11 @@ The Preview shows the same cards and the same refusals, judged against the chara
 A card whose prerequisites are unmet says so and keeps its cost chips.
 
 You author Modifiers on the **Modifiers** card of the Sessions screen, described under [Modifiers](#modifiers).
-The Actions screen does not yet have a place to author prerequisites.
+You choose an action's prerequisites in the action editor, under **How it is taken**.
+The **Character** group there lists them, and **Choose prerequisites** opens a picker over the world's Character Prerequisites, where each option shows its rule.
+**Manage prerequisites** opens the world's prerequisite library.
+With none chosen, the editor reads "Anyone at the workbench can take this action."
+A chosen prerequisite that the world no longer has shows a notice with **Remove**.
 
 A recipe can name Character Prerequisites of its own.
 A character must meet every one of them to start the recipe.
@@ -220,7 +224,7 @@ A character who does not meet one is refused and told they do not meet the recip
 The notice says nothing was spent, and no workpiece is created.
 Later steps do not check them again.
 A prerequisite that the system no longer defines counts as unmet.
-The recipe editor does not yet have a place to author a recipe's requirements.
+You author them on the recipe editor's **Requirements** tab, described under [Requirements](#requirements).
 
 ---
 
@@ -445,7 +449,7 @@ The id is made when you add the value and never changes, so renaming a value bre
 - Each row has a name and a **Default** number.
   An empty or repeated name, or a default that is not a number, is shown on the row and not saved.
 - A value's default is what a recipe uses until it sets its own.
-  Setting a value in a recipe step is not available yet.
+  Each step of a recipe can set its own, as [Recipe Values in a Step](#recipe-values-in-a-step) describes.
 - Remove a value with its remove button.
 
 Removing a recipe value asks first.
@@ -690,6 +694,30 @@ Each step, or the single piece of work, sets up these things.
 The recipe's **Tools** and its time requirement apply to each step as in other modes.
 A step that needs a Tool cannot be worked while the character does not hold it, and the Tools are used when the step ends.
 A step with a time requirement cannot be worked until that time has passed.
+
+### Recipe Values in a Step
+
+Each step card has a **Recipe values** block with one number for every recipe value the system defines.
+Leave a number blank and the step uses the value's default, which the field shows as "Default {n}".
+Each value also shows its `@recipe.` token.
+A value that is set on a step but has since been deleted from the Sessions screen is listed with a notice and a **Remove** button.
+
+### Requirements
+
+The **Requirements** tab appears on Iterative recipes only, after **Tools**.
+It sets which [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) a character must meet to start the recipe.
+Tick the prerequisites you want.
+The summary line reads "No requirements, so anyone can attempt it.", "A character must meet this requirement to attempt it.", or "A character must meet all {count} to attempt it."
+On a multi-step recipe the requirements are checked when step 1 starts.
+A requirement the world no longer has shows a notice, and it still blocks everyone until you remove it.
+If the saved list cannot be read, the tab shows a fault and **Clear requirements**, and no one can start the recipe until you clear it and choose again.
+
+**Who can attempt it** lists every player character in the world, with who plays it.
+Each row says "Can attempt it" or "Doesn’t meet {names}".
+It judges each character on their current data, the same way starting the recipe does.
+With no player characters it reads "No player characters in this world."
+
+The Validation tab flags a recipe that names a prerequisite the world no longer has, and its **Go to requirements** link opens the tab.
 
 ### Produced When
 

@@ -16,6 +16,7 @@
     "getActorRollData": "function",
     "getActorUuidsInSceneRegion": "function",
     "getCharacterLibrariesStore": "function",
+    "getCharacterPrerequisiteLibrary": "function",
     "getComponentScopeStore": "function",
     "getCraftingSystemManager": "function",
     "getCurrencyConfigStore": "function",
@@ -29,6 +30,7 @@
     "getKnowledgeSnapshot": "function",
     "getModuleVersion": "function",
     "getPlayerCharacterActors": "function",
+    "getRecipeAttemptRoster": "function",
     "getRecipeManager": "function",
     "getSceneOptions": "function",
     "getScriptMacros": "function",
@@ -147,6 +149,15 @@
     },
     "getActorUuidsInSceneRegion": [
       "Actor.pc-arden"
+    ],
+    "getCharacterPrerequisiteLibrary": [
+      {
+        "id": "strong",
+        "name": "Strong",
+        "op": "gte",
+        "path": "abilities.str",
+        "value": 12
+      }
     ],
     "getCurrentSceneRegions": {
       "regions": [
@@ -331,6 +342,36 @@
         "img": "",
         "name": "Brisa",
         "sharedWithAllPlayers": true
+      }
+    ],
+    "getRecipeAttemptRoster": [
+      {
+        "controlledBy": [
+          {
+            "assigned": false,
+            "avatar": "alice.webp",
+            "id": "alice",
+            "name": "Alice"
+          }
+        ],
+        "id": "pc-arden",
+        "img": "icons/arden.webp",
+        "name": "Arden",
+        "sharedWithAllPlayers": false,
+        "unmet": []
+      },
+      {
+        "controlledBy": [],
+        "id": "pc-brisa",
+        "img": "",
+        "name": "Brisa",
+        "sharedWithAllPlayers": true,
+        "unmet": [
+          {
+            "id": "strong",
+            "name": "Strong"
+          }
+        ]
       }
     ],
     "getSceneOptions": [

@@ -33,8 +33,10 @@ const watchedRoute = (view, iterativeSystem) =>
  * @param {() => object|null} seams.section The store's `iterative` section.
  * @param {() => object|null} seams.selectedSystem The projected system.
  * @param {() => string} seams.currentView The routed view token.
+ * @param {{ references: object }} [seams.inputs] The route's readiness references, of which the
+ *   recipe's issues read only the `characterPrerequisites` union.
  */
-export function createIterativeRecipeReads({ section, selectedSystem, currentView }) {
+export function createIterativeRecipeReads({ section, selectedSystem, currentView, inputs }) {
   const iterativeSystem = $derived(selectedSystem()?.resolutionMode === 'iterative');
   const onRunRoute = $derived(RUN_ROUTES.includes(currentView()));
   const runsMemo = $derived.by(() => {
@@ -52,7 +54,9 @@ export function createIterativeRecipeReads({ section, selectedSystem, currentVie
   function recipeIssues(recipe) {
     const system = selectedSystem();
     if (!recipe || !iterativeSystem) return [];
-    return iterativeRecipeIssues(evaluateIterativeReadiness(system, [recipe]), recipe, system);
+    const characterPrerequisites = inputs?.references?.characterPrerequisites;
+    const issues = evaluateIterativeReadiness(system, [recipe], { characterPrerequisites });
+    return iterativeRecipeIssues(issues, recipe, system);
   }
 
   /** Watches the store's run memo while `view` is a run route; the teardown stops the watch. */

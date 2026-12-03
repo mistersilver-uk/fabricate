@@ -10,6 +10,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
+import { resolveCharacterPrerequisiteLibrary } from '../../src/systems/characterLibraries.js';
 import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { managerComponent, managerModule } from '../components/manager-mounted-shared.js';
@@ -27,7 +28,7 @@ export const settle = async () => {
 /** `runs` are the active runs the services report, watched as the mounted header watches them. */
 function makeRoute(createRoute, defaults, options) {
   const { library, routed, recipes, answer = true, runs = null } = { ...defaults, ...options };
-  const { system = {}, worldCurrency = null } = options;
+  const { system = {}, worldCurrency = null, prerequisiteLibrary = null } = options;
   const calls = { updates: [], views: [], dialogs: [] };
   const projected = { id: 'ironworks', name: 'Ironworks', resolutionMode: 'iterative' };
   const live = new SvelteMap([
@@ -43,6 +44,12 @@ function makeRoute(createRoute, defaults, options) {
       return answer;
     },
     getRecipeManager: () => ({ getRecipes: () => recipes }),
+    // As the shell's: the union the start refusal reads over the held system.
+    // `prerequisiteLibrary` stands for a raw system's union the projection cannot show.
+    getCharacterPrerequisiteLibrary: (id) =>
+      id === live.get('system').id
+        ? (prerequisiteLibrary ?? resolveCharacterPrerequisiteLibrary(live.get('system')))
+        : [],
     ...(runs && { getActiveIterativeRuns: () => runs }),
     getCraftingSystemManager: () => ({
       getSystem: () => live.get('system'),

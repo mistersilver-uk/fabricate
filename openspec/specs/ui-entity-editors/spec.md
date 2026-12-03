@@ -522,6 +522,18 @@ The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the 
 After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow, and is hidden while the check is off or fixed.
 The Check tier is the base for actions without their own difficulty.
 An override of an action that no longer rolls or is no longer allowed stays, with a warning.
+After Tools, an iterative recipe's editor offers a Requirements tab, which no other recipe has.
+It edits the Character Prerequisites a character must meet to start the recipe, as one checkbox row per world library entry, staged with the recipe, and a multi-step recipe's hint says they are checked when step 1 starts.
+An empty world library is stated, and "Manage prerequisites" opens World › Character prerequisites.
+A requirement the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
+"Who can attempt it" lists every player character as a row stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy.
+Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players", and a world with no player characters says so.
+While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
+A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
+Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
+A requirement list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
+Removing a gone requirement moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
+The editor judges a requirement as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
 
 ### Iterative Recipe Preview
 

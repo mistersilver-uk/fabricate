@@ -546,7 +546,8 @@ function readinessContext(system, references, recipes) {
 /**
  * Every structural readiness issue of an `iterative` system, as `SystemValidationIssue`s, and
  * none for any other mode. A library newer than this build reports only that it is unsupported.
- * `references` may hold the `components` and `currencyUnits` materials are judged against.
+ * `references` may hold the `components` and `currencyUnits` materials are judged against, and
+ * the `characterPrerequisites` union a Character Prerequisite id is judged against.
  */
 export function evaluateIterativeReadiness(system, recipes, references = {}) {
   if (system?.resolutionMode !== 'iterative') return [];

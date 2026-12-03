@@ -15,6 +15,10 @@ import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.j
 import { LAB_MODIFIER_STATES } from './labIterativeModifiers.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import {
+  LAB_REQUIREMENT_RECIPE_STATES,
+  LAB_REQUIREMENT_STATES,
+} from './labIterativeRequirements.js';
+import {
   installGlassworks,
   installWorkpieceWorld,
   WORKPIECE_CHECK,
@@ -232,6 +236,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   ...LAB_CIRCUMSTANCE_STATES,
   // Issue 3088: the Sessions screen's Modifiers and Recipe values cards (see labIterativeModifiers.js).
   ...LAB_MODIFIER_STATES,
+  // Issue 3088: the action editor's Character prerequisites (see labIterativeRequirements.js).
+  ...LAB_REQUIREMENT_STATES,
 });
 
 /** The states whose world carries no recipe, whose own readiness the frame is not about. */
@@ -571,6 +577,15 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
       (content) => {
         const system = authoring(content);
         if (system) state(content, system);
+      },
+    ])
+  ),
+  // Issue 3088: the Requirements tab and step values, over the authored Ironworks (see labIterativeRequirements.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_REQUIREMENT_RECIPE_STATES).map(([id, state]) => [
+      id,
+      (content) => {
+        if (authoring(content)) state(content);
       },
     ])
   ),

@@ -598,6 +598,14 @@ async function callDataService(services, key, world) {
     case 'getSessionSupplyRoster': {
       return services.getSessionSupplyRoster('sys-1');
     }
+    case 'getRecipeAttemptRoster': {
+      return services.getRecipeAttemptRoster('sys-1', {
+        iterative: { prerequisiteIds: ['strong'] },
+      });
+    }
+    case 'getCharacterPrerequisiteLibrary': {
+      return services.getCharacterPrerequisiteLibrary('sys-1');
+    }
     case 'adjustCraftingSessions': {
       return await services.adjustCraftingSessions({
         systemId: 'sys-1',

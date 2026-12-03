@@ -1,6 +1,6 @@
 /**
- * The recipe editor's tab ids (issue 3013): every visibility mode crossed with the iterative
- * Preview, in strip order, so a deep link to a tab the strip does not draw falls back to Overview.
+ * The recipe editor's tab ids (issues 3013, 3088): every visibility mode crossed with the iterative
+ * Requirements and Preview tabs, in strip order, so a deep link to a tab the strip does not draw falls back to Overview.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,29 +30,37 @@ describe('recipeTabIds', () => {
           const ids = recipeTabIds({ showAccess, showBooksScrolls }, { preview });
           assert.deepEqual(ids, [
             ...BASE,
+            ...(preview ? ['requirements'] : []),
             ...(showAccess ? ['access'] : []),
             ...(showBooksScrolls ? ['books-scrolls'] : []),
             ...(preview ? ['preview'] : []),
             'validation',
           ]);
           assert.equal(landOn(ids, 'preview'), preview ? 'preview' : 'overview');
+          assert.equal(landOn(ids, 'requirements'), preview ? 'requirements' : 'overview');
         });
       }
     }
   }
 
-  it('offers no Preview without the option, and reads a missing effect as neither mode tab', () => {
+  it('offers no Requirements or Preview without the option, and reads a missing effect as neither mode tab', () => {
     assert.deepEqual(recipeTabIds(null), [...BASE, 'validation']);
     assert.equal(recipeTabIds({ showAccess: true }).indexOf('preview'), -1);
+    assert.equal(recipeTabIds({ showAccess: true }).indexOf('requirements'), -1);
   });
 
   it('states the workpieces in progress on every tab but Preview and Validation', () => {
     const ids = recipeTabIds({ showAccess: true, showBooksScrolls: true }, { preview: true });
-    assert.deepEqual(ids.filter(statesRunCount), [...BASE, 'access', 'books-scrolls']);
+    assert.deepEqual(ids.filter(statesRunCount), [
+      ...BASE,
+      'requirements',
+      'access',
+      'books-scrolls',
+    ]);
   });
 
-  it('routes a validation row only to the four authoring tabs', () => {
-    assert.deepEqual(Object.keys(RECIPE_ISSUE_TABS), BASE);
+  it('routes a validation row only to the four authoring tabs and Requirements', () => {
+    assert.deepEqual(Object.keys(RECIPE_ISSUE_TABS), [...BASE, 'requirements']);
   });
 
   it('labels each route with a shipped key that reads as its tab', () => {

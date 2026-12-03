@@ -4101,7 +4101,31 @@
               "SessionsHeading": "Recent sessions",
               "SessionsEmpty": "No sessions yet.",
               "Circumstance": "Circumstance"
-            }
+            },
+            "RequirementsTitle": "Requirements",
+            "RequirementsHint": "What a character must meet to attempt this recipe.",
+            "RequirementsHintMulti": " Checked when they start step 1.",
+            "RequirementsShared": "Shared by every crafting system.",
+            "RequirementsNone": "No requirements, so anyone can attempt it.",
+            "RequirementsAll": "A character must meet all {count} to attempt it.",
+            "RequirementsOne": "A character must meet this requirement to attempt it.",
+            "RequirementsInvalid": "These requirements can’t be read.",
+            "RequirementsInvalidDetail": "They were saved as something other than a list, so no one can start this recipe. Clear them, then choose again.",
+            "RequirementsClear": "Clear requirements",
+            "AttemptBlocked": "Blocked until the requirements are fixed",
+            "AttemptHeading": "Who can attempt it",
+            "AttemptEmpty": "No player characters in this world.",
+            "AttemptMeets": "Can attempt it",
+            "AttemptUnmet": "Doesn’t meet {names}",
+            "ValuesHeading": "Recipe values",
+            "ValuesHint": "What this step sets each value to. Leave one blank to use its default.",
+            "ValueDefault": "Default {n}",
+            "ValueLabel": "{name} in this step",
+            "ValueLabelDefault": "{name} in this step, default {n}",
+            "ValueOrphan": "No recipe value has this id any more.",
+            "ValueOrphanRemoveLabel": "Remove @recipe.{id}",
+            "ValueDecrement": "Lower {name}",
+            "ValueIncrement": "Raise {name}"
           },
           "AmountFixed": "Fixed",
           "AmountRolled": "Rolled",
@@ -4293,7 +4317,8 @@
             "Access": "Access",
             "BooksScrolls": "Books & Scrolls",
             "Preview": "Preview",
-            "Validation": "Validation"
+            "Validation": "Validation",
+            "Requirements": "Requirements"
           },
           "PerStepTools": "Tools per step",
           "Validation": {
@@ -4350,7 +4375,8 @@
             "IssueChoiceGroupSelection": "A rolled choice of rewards has no selection roll, or one that cannot be rolled.",
             "IssueChoiceGroupRanges": "A rolled choice of rewards needs a range of whole numbers on every alternative, with no two overlapping and none running backwards.",
             "IssueChoiceGroupCount": "An up-to choice of rewards needs one count: a positive whole number, or a roll that can be rolled.",
-            "IssueAlchemyResultSelection": "An alchemy recipe must resolve to exactly one result set before it can be enabled."
+            "IssueAlchemyResultSelection": "An alchemy recipe must resolve to exactly one result set before it can be enabled.",
+            "GoToRequirements": "Go to requirements"
           },
           "PlayerVisibility": "Player visibility",
           "Inspector": "Selected recipe inspector",
@@ -6434,7 +6460,7 @@
         },
         "CharacterPrerequisites": {
           "DeleteTitle": "Delete {name}?",
-          "DeleteContent": "Delete character prerequisite <strong>{name}</strong>? It is removed across every crafting system, and any book, scroll or tool that required it stops gating on it.",
+          "DeleteContent": "Delete character prerequisite <strong>{name}</strong>? It is removed across every crafting system, and any book, scroll or tool that required it stops gating on it. An iterative action or recipe that requires it blocks new workpieces until it is removed there; workpieces in progress keep it.",
           "Title": "Character prerequisites",
           "Hint": "Pass/fail conditions — a property path, comparison and value — attached to a book or scroll to gate who may learn its recipes.",
           "Empty": "No character prerequisites yet.",
@@ -9767,7 +9793,16 @@
             "DefaultLabel": "{name} default",
             "DefaultUnset": "Set a number for the default."
           },
-          "UseStartFormula": "{recipe} · start formula"
+          "UseStartFormula": "{recipe} · start formula",
+          "PrerequisitesHeading": "Character",
+          "PrerequisitesSearch": "Search character prerequisites",
+          "PrerequisitesAdd": "Choose prerequisites",
+          "PrerequisitesEmpty": "Anyone at the workbench can take this action.",
+          "ManagePrerequisites": "Manage prerequisites",
+          "PrerequisiteGone": "No longer a character prerequisite.",
+          "PrerequisiteGoneRemove": "Remove",
+          "PrerequisiteGoneTitle": "{id}",
+          "PrerequisiteGoneRemoveDescription": "Removes {id}."
         },
         "Knowledge": {
           "Actions": "Knowledge actions",

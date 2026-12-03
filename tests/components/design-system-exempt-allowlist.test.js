@@ -207,6 +207,10 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
   ],
   [
+    'a composition of Notice for the Character Prerequisites the world library no longer holds, shared by the action editor and the Requirements tab rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte': 1 },
+  ],
+  [
     'a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Modifier on the Sessions screen rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/iterative/sessions/ModifierRowBody.svelte': 1 },
   ],
