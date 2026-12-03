@@ -1,10 +1,11 @@
 /** `EssenceEditView` mounted, in isolation (issue 1036). */
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { makeEssenceRow } from '../helpers/makeEssenceRow.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import {
@@ -1203,4 +1204,114 @@ describeValidationHostContract({
       order: 'the region sits outside the tab chain',
     },
   ],
+});
+
+describe('3147 EssenceEditView — the property macro card follows a renamed macro', () => {
+  const UUID = 'Macro.binding';
+  let hooks;
+  let docs;
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    flushSync();
+  };
+  const card = (root) =>
+    root.querySelector('[data-essence-section="macro"] [data-manager-item-drop-zone]');
+  const event = (name, doc, changes) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    return settle();
+  };
+
+  async function mountMacro(extra = {}) {
+    const calls = { drafts: [], saves: [], dirty: [] };
+    const root = await harness.mount(
+      props({
+        onDraftChange: (draft) => calls.drafts.push(draft),
+        onSave: (...args) => calls.saves.push(args),
+        onDirtyChange: (value) => calls.dirty.push(value),
+        ...extra,
+      })
+    );
+    openTab(root, 'oncraft');
+    await settle();
+    return { root, calls };
+  }
+
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    docs = new Map([[UUID, { uuid: UUID, name: 'Binding', type: 'script' }]]);
+    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+  });
+
+  afterEach(() => {
+    hooks.restore();
+    harness.remount();
+  });
+
+  it('shows the renamed macro and re-emits the draft with it, writing nothing', async () => {
+    const { root, calls } = await mountMacro();
+    assert.match(card(root).textContent, /Binding/);
+    docs.set(UUID, { uuid: UUID, name: 'Binding 2', type: 'script' });
+    await event('updateMacro', docs.get(UUID), { name: 'Binding 2' });
+    assert.match(card(root).textContent, /Binding 2/);
+    const last = calls.drafts.at(-1);
+    assert.equal(last.macroName, 'Binding 2');
+    assert.equal(last.dirty, false, 'a rename leaves the draft clean');
+    assert.deepEqual(calls.saves, []);
+    assert.ok(!calls.dirty.includes(true));
+  });
+
+  it('reads a deleted macro as missing, then ignores a late rename', async () => {
+    const { root, calls } = await mountMacro();
+    const gone = docs.get(UUID);
+    docs.delete(UUID);
+    await event('deleteMacro', gone);
+    assert.equal(card(root).dataset.itemDropState, 'missing');
+    assert.equal(calls.drafts.at(-1).macroName, '');
+    const { projectEssenceBehaviourFacts } = await harness.loadRawModule(
+      'src/ui/svelte/apps/manager/essences/essenceStudio.js'
+    );
+    const draft = calls.drafts.at(-1);
+    const facts = projectEssenceBehaviourFacts(
+      draft,
+      { propertyMacrosEnabled: true, macroName: draft.macroName },
+      (_key, fallback) => fallback,
+      (_key, fallback, vars) => fallback.replace('{name}', vars?.name ?? '')
+    );
+    assert.match(JSON.stringify(facts), /the linked property macro/, 'the live preview wording');
+    await event('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+    assert.equal(card(root).dataset.itemDropState, 'missing');
+    assert.ok(!card(root).textContent.includes('Late'));
+    assert.ok(!card(root).textContent.includes('Binding'));
+  });
+
+  it('drops its subscriptions on unmount, so a later rename emits nothing', async () => {
+    const { calls } = await mountMacro();
+    assert.equal(hooks.live(), 2);
+    const emitted = calls.drafts.length;
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    await event('updateMacro', docs.get(UUID), { name: 'Gone' });
+    assert.equal(calls.drafts.length, emitted);
+    assert.deepEqual(calls.saves, []);
+  });
+
+  it('ignores the old uuid answer when the link changes mid-read', async () => {
+    const held = new Map();
+    globalThis.fromUuid = (uuid) => new Promise((done) => held.set(uuid, done));
+    const { root } = await mountMacro();
+    globalThis.fromUuid = async (uuid) => ({ uuid, name: `Doc ${uuid}`, type: 'script' });
+    dropMacro(root, { type: 'Macro', uuid: 'Macro.other' });
+    await settle();
+    held.get(UUID)({ uuid: UUID, name: 'Stale', type: 'script' });
+    await settle();
+    assert.ok(!card(root).textContent.includes('Stale'));
+  });
+
+  it('shows the raw uuid and still subscribes when there is no fromUuid', async () => {
+    delete globalThis.fromUuid;
+    const { root } = await mountMacro();
+    assert.match(card(root).textContent, /Macro\.binding/);
+    assert.equal(hooks.live(), 2);
+  });
 });
