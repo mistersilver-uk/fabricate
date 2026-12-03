@@ -1664,6 +1664,9 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
   A free action says that nothing counts down, that every-session effects do not apply and that the circumstance stays.
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
+- Availability, effect and every-session rules may read this session's circumstance, as "is" or "is not" one or more circumstances, offered only while circumstances are on and listed.
+  A rule that already reads it keeps its source while they are off, marked with a warning that it reads no circumstance until they are turned on, and a rule naming a circumstance the Sessions screen lacks is marked as blocking.
+  While circumstances are on, cost, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token.
 - Costs edit an amount expression, the Counter it is paid from, and "Needs enough", and an amount may not roll dice or read the check.
 - Costs also edit Materials, each used up once per Iterative Attempt from the crafting character's component sources and satisfied by any one of its options, a component and quantity or a currency amount.
   A reference to a missing component or currency unit is a blocking issue marked on its material; a currency option while the system's currency is off is marked, blocking only when every option of its material is currency.
