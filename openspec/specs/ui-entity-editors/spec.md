@@ -556,6 +556,10 @@ A success on a step that rests states the rest that would follow, its duration a
 After a success on a non-final step it offers the next step.
 Produced lists, by step, what each ended step's selected result set produces.
 A choice between rewards, a rolled amount, a currency amount and a taught recipe read as authored, and the dry run resolves none of them.
+While Property macros is on, an ended step whose selected result set links a script macro on a component result or a choice-group member draws one standing note under the produced items for each distinct macro, naming the macro, the items that run it and the final value of every counter, hidden ones included, and saying that what it changes depends on the macro.
+A choice wrapper and a currency or knowledge reward carry no macro, so they add no note.
+A note waits until its macro's name resolves, so it never shows a raw uuid, and a macro that no longer resolves draws a warning note saying it won't run on those items and to relink it under Result macros.
+The note is absent while Property macros is off or when no item links a macro, and the dry run never runs a macro.
 
 ## Component Studio
 

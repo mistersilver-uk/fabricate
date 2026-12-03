@@ -109,7 +109,7 @@ const EXPECTED = Object.freeze({
   },
   // Issue 3020: the edge step ends on its fine group, which links a macro in the three macro states.
   ...Object.fromEntries(
-    ['macro', 'macro-off', 'macro-missing'].map((row) => [
+    ['macro', 'macro-off', 'macro-missing', 'macro-many'].map((row) => [
       row,
       (dry) => {
         assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'success']);

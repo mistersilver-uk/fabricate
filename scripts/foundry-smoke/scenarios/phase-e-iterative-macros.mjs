@@ -10,6 +10,7 @@
 
 import { ITERATIVE_MACRO_SMOKE_RECIPE } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
 import { startIterativeCraft, withRestore } from './phase-e-iterative-supply-rest.mjs';
@@ -22,13 +23,17 @@ const MACRO = Object.freeze({
   foreignName: 'Smoke Foreign Result Macro',
   ending: 'stoke',
 });
+/** Heat starts at 9 and the one stoke ends the step at 10. */
+const FINAL_HEAT = 10;
 export const MACRO_FLAGS = Object.freeze({
   heat: 'smokeHeat',
   end: 'smokeEnd',
   gm: 'smokeGm',
   forged: 'smokeForged',
 });
-const WARNING = /^\[warning\].*not linked by the live world data, so it was skipped/;
+/** `reportSkippedMacro`'s console line for a result's macro; the crafting check's skip names no result. */
+const WARNING =
+  /^\[warning\] Fabricate \| Recipe ".*": the macro on result ".*" is not linked by the live world data, so it was skipped/;
 
 /** The linked macro: reads Heat, tries to overwrite it, and returns the three flags. */
 export const LINKED_MACRO_COMMAND = `const heat = context.iterative.counters.heat;
@@ -62,8 +67,7 @@ export function judgeLinkedCraft(read) {
   const flags = read.flags ?? {};
   const ok =
     read.found === true &&
-    Number.isFinite(read.archivedHeat) &&
-    read.archivedHeat !== 999 &&
+    read.archivedHeat === FINAL_HEAT &&
     flags[MACRO_FLAGS.heat] === read.archivedHeat &&
     flags[MACRO_FLAGS.end] === 'success' &&
     flags[MACRO_FLAGS.gm] === true;
@@ -104,53 +108,15 @@ async function createScriptMacro(page, name, command) {
 
 /** The component and recipe: single creates, three ingots on the crafter, none linked yet. */
 async function seedMacroRecipe(page, { crafterId, systemId }) {
-  return await page.evaluate(
-    async ({ crafterId, systemId, names, recipeBlock }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const img = 'icons/commodities/metal/ingot-iron.webp';
-      const create = async (name) => (await Item.createDocuments([{ name, type, img }]))[0];
-      const ingot = await create(names.ingotName);
-      const bar = await create(names.barName);
-      const ingotId = (await csm.addItemFromUuid(systemId, ingot.uuid)).item.id;
-      const barComponentId = (await csm.addItemFromUuid(systemId, bar.uuid)).item.id;
-      const recipe = await game.fabricate.getRecipeManager().createRecipe({
-        name: names.recipeName,
-        description: 'One stoke ends the step.',
-        craftingSystemId: systemId,
-        img,
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Ingot',
-                options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
-              },
-            ],
-          },
-        ],
-        resultGroups: [
-          {
-            name: 'Bar',
-            producedWhen: [{ end: 'success', rules: [] }],
-            results: [{ componentId: barComponentId, quantity: 1 }],
-          },
-        ],
-        iterative: recipeBlock,
-      });
-      // One ingot per craft: linked, feature off, forged.
-      const ingots = [1, 2, 3].map(() => ({
-        name: ingot.name,
-        type,
-        img,
-        flags: { core: { sourceId: ingot.uuid } },
-      }));
-      await game.actors.get(crafterId).createEmbeddedDocuments('Item', ingots);
-      return { recipeId: recipe.id, itemIds: [ingot.id, bar.id], barName: bar.name };
-    },
-    { crafterId, systemId, names: MACRO, recipeBlock: ITERATIVE_MACRO_SMOKE_RECIPE }
-  );
+  // One ingot per craft: linked, feature off, forged.
+  return await seedIterativeRecipe(page, {
+    crafterId,
+    systemId,
+    names: MACRO,
+    description: 'One stoke ends the step.',
+    recipeBlock: ITERATIVE_MACRO_SMOKE_RECIPE,
+    ingotCount: 3,
+  });
 }
 
 /** Writes `resultGroups` onto the live recipe (a GM write). */
@@ -224,7 +190,7 @@ async function endAndRead(ctx, player, { crafterId, runId, takeFrom }) {
         await new Promise((resolve) => setTimeout(resolve, 200));
         state = read();
       }
-      // A skipped macro writes nothing, so settle once more before judging an absence.
+      // The console line for a skipped macro reaches the page's capture a moment after the award.
       await new Promise((resolve) => setTimeout(resolve, 1000));
       state = read();
       return foundry.utils.deepClone({

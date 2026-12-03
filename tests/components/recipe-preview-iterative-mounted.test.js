@@ -1545,6 +1545,49 @@ describe('the ended face', () => {
     assert.ok(!$('[data-iterative-preview-next]'));
   });
 
+  it('draws a result-macro line after the end items, runs no macro, and none while the feature is off', async () => {
+    const executed = [];
+    const previous = globalThis.fromUuid;
+    Reflect.set(globalThis, 'fromUuid', async () => ({
+      name: 'Quality from counters',
+      execute: (...args) => {
+        executed.push(args);
+      },
+    }));
+    try {
+      for (const [state, expected] of [
+        ['previewMacro', 1],
+        ['previewMacroOff', 0],
+      ]) {
+        await running('iw-r-longsword', { world: ironworks('workpiece', state) });
+        await press(...HAMMER_HIT);
+        await press(...HAMMER_HIT);
+        await click($('[data-iterative-preview-next]'), 'Next');
+        await click($('[data-iterative-preview-start]'), 'Start');
+        await press(...HAMMER_HIT);
+        await press(...HAMMER_HIT);
+        await wait(0);
+        const lines = preview().querySelectorAll(
+          ':scope [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line]'
+        );
+        assert.equal(lines.length, expected, state);
+        if (expected) {
+          assert.match(
+            lines[0].textContent.trim(),
+            /^Quality from counters runs on Longsword and Blade blank with Shape 40, .*Qzx-Hidden-Fit 7731\./
+          );
+          assert.equal(lines[0].textContent.includes('Macro.lab'), false, 'no raw uuid');
+        }
+        unmount(mounted);
+        mounted = null;
+        target.remove();
+      }
+      assert.deepEqual(executed, [], 'the dry run executed no macro');
+    } finally {
+      Reflect.set(globalThis, 'fromUuid', previous);
+    }
+  });
+
   it('fails a step, stating the rule and the finish line', async () => {
     await running('iw-r-dagger');
     for (let index = 0; index < 3; index += 1) await press(...HAMMER_MISS);

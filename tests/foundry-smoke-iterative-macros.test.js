@@ -70,6 +70,7 @@ test('the linked judge accepts the archived Heat and fails each wrong read', () 
     judgeLinkedCraft(flagged({ [MACRO_FLAGS.heat]: 999 }, { archivedHeat: 999 }))
   );
   assert.throws(() => judgeLinkedCraft(flagged({ [MACRO_FLAGS.heat]: 9 })));
+  assert.throws(() => judgeLinkedCraft(flagged({ [MACRO_FLAGS.heat]: 9 }, { archivedHeat: 9 })));
   assert.throws(() => judgeLinkedCraft(flagged({ [MACRO_FLAGS.end]: 'failure' })));
   assert.throws(() => judgeLinkedCraft(flagged({ [MACRO_FLAGS.gm]: false })));
   assert.throws(() => judgeLinkedCraft({ ...good(), found: false }));
@@ -88,6 +89,9 @@ test('the warning judge wants a warning-level skipped-macro line', () => {
   const line =
     '[warning] Fabricate | Recipe "x": the macro on result "y" is not linked by the live world data, so it was skipped (Macro.z)';
   judgeSkipWarning(['[log] noise', line]);
+  const checkSkip =
+    '[warning] Fabricate | Recipe "x": the macro on the crafting check is not linked by the live world data, so it was skipped (Macro.z)';
+  assert.throws(() => judgeSkipWarning([checkSkip]), 'the crafting check’s skip is not enough');
   assert.throws(() => judgeSkipWarning(['[log] noise']));
   assert.throws(() => judgeSkipWarning([line.replace('[warning]', '[log]')]));
 });

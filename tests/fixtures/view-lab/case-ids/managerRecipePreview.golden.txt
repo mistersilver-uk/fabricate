@@ -39,3 +39,4 @@ manager-recipe-edit-iterative-preview-circumstance-log
 manager-recipe-edit-iterative-preview-macro
 manager-recipe-edit-iterative-preview-macro-off
 manager-recipe-edit-iterative-preview-macro-missing
+manager-recipe-edit-iterative-preview-macro-many

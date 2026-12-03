@@ -830,7 +830,7 @@ When the system's Property macros feature is on and a result of the ended step l
 The line names the macro, the items it runs on and the final value of every counter, hidden ones included, so you can see what the macro would be handed.
 A macro that several items share gets one line, not one per item.
 The line also says that what the macro changes depends on the macro, because the dry run never runs it.
-If a linked macro no longer resolves, the line says the macro for those items is gone, so they are made unchanged.
+If a linked macro no longer resolves, the line turns into a warning that the macro won't run on those items and tells you to relink it under **Result macros**.
 With the feature off, or when no result links a macro, the Preview shows no line.
 
 ---

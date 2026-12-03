@@ -2,7 +2,7 @@
 <!--
   The Preview's result-macro lines (issue 3020): after an ended step's items, one standing note per
   distinct macro its produced items run. A line waits for its macro's name, so no raw uuid shows,
-  and a macro that no longer resolves reads its missing form. The dry run runs no macro.
+  and a macro that no longer resolves reads its missing form in a warning note. The dry run runs no macro.
 
   Props:
   | prop | values | default | contract |
@@ -15,18 +15,19 @@
 
   let { lines = [] } = $props();
 
+  // One string, so a recompute that keeps the same links does not refetch every name.
+  const uuidKey = $derived([...new Set(lines.map((line) => line.uuid))].join('\n'));
+
   // uuid -> `{ name, missing }`, filled as each lookup resolves.
   let resolved = $state({});
 
   $effect(() => {
-    const cancels = lines.map(({ uuid }) =>
-      resolveMacroName(uuid, (result) => {
-        resolved = { ...resolved, [uuid]: result };
+    const cancels = (uuidKey ? uuidKey.split('\n') : []).map((uuid) =>
+      resolveMacroName(uuid, (answer) => {
+        resolved[uuid] = answer;
       })
     );
-    return () => {
-      for (const cancel of cancels) cancel();
-    };
+    return () => cancels.forEach((cancel) => cancel());
   });
 </script>
 
@@ -34,8 +35,8 @@
   {@const result = resolved[line.uuid]}
   {#if result?.missing}
     <Callout
-      tone="neutral"
-      icon="fas fa-code"
+      tone="warning"
+      class="iterative-preview-macro-line"
       text={line.missing}
       data-iterative-preview-macro-line=""
       data-iterative-preview-macro-missing=""
@@ -44,8 +45,16 @@
     <Callout
       tone="neutral"
       icon="fas fa-code"
+      class="iterative-preview-macro-line"
       text={line.ran(result.name)}
       data-iterative-preview-macro-line=""
     />
   {/if}
 {/each}
+
+<style>
+  /* A long unbroken macro name wraps; the property inherits into the Callout's text. */
+  :global(.iterative-preview-macro-line) {
+    overflow-wrap: anywhere;
+  }
+</style>
