@@ -33,6 +33,7 @@ import { scriptedRollDie } from '../../helpers/scriptedRollDie.js';
 import { stockComponent } from './labActors.js';
 import { component, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
+import { ROLLED_FOLLOWER, workpieceCircumstances } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { GLASSWORKS, GLASSWORKS_POLICY, seedSupplyEntries } from './labIterativeSupply.js';
 
@@ -709,6 +710,92 @@ function stokedOnce(context, id) {
   return container;
 }
 
+/**
+ * `run` with the Circumstances `block` in its terms, every begun step worked in `circumstanceId`,
+ * and each logged entry worked in the circumstance `logged` names, by attempt (issue 3090).
+ */
+function inCircumstance(run, circumstanceId, { block = workpieceCircumstances(), logged = {} } = {}) {
+  run.termsSnapshot.iterative.circumstances = block;
+  for (const step of run.steps) {
+    if (!step.iterative) continue;
+    step.iterative.circumstanceId = circumstanceId;
+    for (const entry of step.iterative.log) entry.circumstance = logged[entry.attempt] ?? null;
+  }
+  return run;
+}
+
+/** A logged session worked in `id`, its check `checkBonus` from it, after which `nextId` came. */
+const workedIn = (id, nextId, checkBonus = 0) => ({ id, checkBonus, rolls: [], nextId });
+
+/** Planish needs a Good or Excellent session. */
+function needsGoodSession(run) {
+  const planish = run.termsSnapshot.iterative.actions.find((entry) => entry.id === 'planish');
+  planish.availability.rules.push({
+    source: 'circumstance',
+    op: 'in',
+    circumstanceIds: ['good', 'excellent'],
+  });
+  return run;
+}
+
+/** A longsword one Hammer in, worked in `circumstanceId` after a Normal session rolled it. */
+const pressable = (c, circumstanceId) =>
+  inCircumstance(
+    longsword(c, 'iw-run-longsword', {
+      values: { shape: 20, integrity: 12 },
+      log: [HAMMERED(HIT, 10)],
+    }),
+    circumstanceId,
+    { logged: { 1: workedIn('normal', circumstanceId) } }
+  );
+
+/** The player's circumstance states (issue 3090, P5), each over the `workpiece` or a rest world. */
+const CIRCUMSTANCE_SCENARIOS = {
+  'iterative-circumstance-working': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'good')),
+  },
+  'iterative-circumstance-follow': {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(
+        inCircumstance(longsword(c, 'iw-run-longsword', READY), 'good', {
+          block: workpieceCircumstances(ROLLED_FOLLOWER),
+        })
+      ),
+  },
+  'iterative-circumstance-rolled': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'normal')),
+  },
+  'iterative-circumstance-ended': {
+    runId: 'iw-run-boundary',
+    build: (c) =>
+      only(inCircumstance(longswordStepTwo(c, 'iw-run-boundary', { started: false }), 'normal')),
+  },
+  'iterative-circumstance-resting': {
+    runId: 'iw-run-temper',
+    build: (c) => only(inCircumstance(resting(c, 'iw-run-temper', 18 * HOUR), 'good')),
+  },
+  'iterative-circumstance-due': {
+    runId: 'iw-run-temper',
+    build: (c) => only(inCircumstance(resting(c, 'iw-run-temper', -HOUR), 'good')),
+  },
+  'iterative-circumstance-ledger': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(pressable(c, 'good')),
+  },
+  'iterative-circumstance-penalty': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(pressable(c, 'poor')),
+  },
+  'iterative-circumstance-needs': {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(needsGoodSession(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'poor'))),
+  },
+};
+
 /** Each `iterative-*` Journal state: the run its frame selects, and the persisted world around it. */
 export const ITERATIVE_SCENARIOS = Object.freeze({
   'iterative-list': { runId: 'iw-run-longsword', build: libraryRuns },
@@ -938,6 +1025,7 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
       },
     ])
   ),
+  ...CIRCUMSTANCE_SCENARIOS,
 });
 
 export const isIterativeState = (state) => Object.hasOwn(ITERATIVE_SCENARIOS, state);
@@ -975,8 +1063,18 @@ const bump = (run) => {
   run.runRevision = Math.max(0, Number(run.runRevision) || 0) + 1;
 };
 
+/**
+ * The checks a press answers in the circumstance reply seams (issue 3090): Success 12 + 2 = 14 in
+ * Good, and 16 − 2 = 14 in Poor, the bonus each prepared check applied.
+ */
+const CIRCUMSTANCE_CHECKS = Object.freeze({
+  'iterative-circumstance-ledger': { ...HIT, circumstanceBonus: 2 },
+  'iterative-circumstance-penalty': { ...HIT, circumstanceBonus: -2 },
+});
+
 /** The scripted check a state answers a roll with; a rolled action reads one outcome per state. */
-const scriptedCheck = (state) => (state === 'iterative-result' ? MISS : HIT);
+const scriptedCheck = (state) =>
+  CIRCUMSTANCE_CHECKS[state] ?? (state === 'iterative-result' ? MISS : HIT);
 
 function groupResults(run, stepIndex, groupId) {
   const authored = run.termsSnapshot.recipe.steps?.[stepIndex] ?? run.termsSnapshot.recipe;

@@ -150,3 +150,29 @@ export const LAB_CIRCUMSTANCE_RECIPE_STATES = Object.freeze({
     narrowing(content, 'iw-r-sword', 1, { mode: 'only', circumstanceIds: [] });
   },
 });
+
+/** Excellent, which the roll never picks: it only ever follows another circumstance. */
+const EXCELLENT = () =>
+  circumstance('excellent', 'Excellent', 'butter', null, {
+    description: 'The iron sings under the hammer.',
+    checkBonus: 4,
+  });
+
+/**
+ * The player's Workpiece circumstances (issue 3090, P5), which a run's terms carry: the three plus
+ * Excellent, each entry of `edits` patching the circumstance it names.
+ */
+export function workpieceCircumstances(edits = {}) {
+  const block = circumstancesOn();
+  return {
+    ...block,
+    list: [...block.list, EXCELLENT()].map((entry) =>
+      edits[entry.id] ? { ...entry, ...edits[entry.id] } : entry
+    ),
+  };
+}
+
+/** Good, followed by Poor only on a 1d100 roll of 31–60. */
+export const ROLLED_FOLLOWER = Object.freeze({
+  good: { next: follows('poor', false, { min: 31, max: 60 }) },
+});

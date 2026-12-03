@@ -472,6 +472,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeVerdict.js',
   // The statuses row's chips and the status sentences (issue 3089).
   'src/ui/presenters/iterative/workpieceStatuses.js',
+  // The circumstance banner's reading (issue 3090).
+  'src/ui/presenters/iterative/iterativeCircumstance.js',
   'src/systems/iterative/sessionSupply.js',
   'src/config/flags.js',
   // The verdict of a resting step joins the workpiece's own notices.
@@ -519,6 +521,9 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
+  // The circumstance banner, one InfoStrip (issue 3090).
+  'src/ui/svelte/components/InfoStrip.svelte',
+  'src/ui/svelte/apps/journal/iterative/CircumstanceBanner.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
 ]);

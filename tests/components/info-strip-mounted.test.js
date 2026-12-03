@@ -6,6 +6,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { fill } from '../../src/utils/fillPlaceholders.js';
 import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   CHECK_CARD_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -13,6 +14,7 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const STRIP = 'src/ui/svelte/components/InfoStrip.svelte';
+const STRIP_BASELINE = resolve(import.meta.dirname, '../fixtures/infoStripBaseline.json');
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -117,6 +119,36 @@ describe('InfoStrip', () => {
     assert.ok(chip.classList.contains('is-info'));
   });
 
+  it('inks its badge in the badge tint, through the chip tint', async () => {
+    const root = await harness.mount({
+      label: 'This session',
+      badge: { label: 'Good', tone: '', tint: 'sage' },
+      facts: FACTS,
+    });
+    const chip = stripIn(root).querySelector(':scope .fabricate-info-strip-head > .manager-chip');
+    assert.ok(chip.classList.contains('has-tint'), 'a tinted chip');
+    assert.match(chip.getAttribute('style') ?? '', /--fab-chip-color:\s*var\(--fab-tag-sage\)/);
+    assert.equal(chip.textContent, 'Good', 'its label drawn as authored');
+  });
+
+  it('draws its note as one muted line between the head and the facts', async () => {
+    const root = await harness.mount({
+      label: 'This session',
+      note: 'A hot spot glows.',
+      facts: FACTS,
+    });
+    const strip = stripIn(root);
+    const note = strip.querySelector(':scope > .fabricate-info-strip-note');
+    assert.equal(note.tagName, 'P');
+    assert.equal(note.textContent, 'A hot spot glows.');
+    assert.ok(note.previousElementSibling.matches('.fabricate-info-strip-head'), 'after the head');
+    assert.ok(note.nextElementSibling.matches('.fabricate-info-strip-facts'), 'before the facts');
+    assert.equal(labelOf(strip).textContent, 'This session', 'the note does not join the name');
+    harness.remount();
+    const bare = stripIn(await harness.mount({ ariaLabel: 'X', note: '', facts: FACTS }));
+    assert.ok(!bare.querySelector('.fabricate-info-strip-note'), 'no line for an empty note');
+  });
+
   it('holds nothing focusable, however full it is', async () => {
     const root = await harness.mount({
       label: 'Check',
@@ -144,6 +176,29 @@ describe('InfoStrip', () => {
     const strip = stripIn(root);
     assert.ok(strip.classList.contains('extra'));
     assert.equal(strip.getAttribute('data-strip-hook'), 'on');
+  });
+});
+
+/** The props each shipped form passes, kept as the markup it drew before `badge.tint` and `note`. */
+const SHIPPED_FORMS = {
+  kicker: { label: 'Crafting check', facts: FACTS },
+  badged: { label: 'Crafting check', badge: { label: 'Required', tone: 'info' }, facts: FACTS },
+  named: { ariaLabel: 'Stamina', facts: FACTS, class: 'extra', 'data-strip-hook': '' },
+  labelled: { ariaLabelledBy: 'outer', badge: { label: 'Optional', tone: 'neutral' }, facts: [] },
+};
+
+describe('InfoStrip without the badge tint or the note', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  it('draws every shipped form as it drew before either existed', async () => {
+    const found = {};
+    for (const [form, props] of Object.entries(SHIPPED_FORMS)) {
+      found[form] = normalizedMarkup(await harness.mount(props));
+      harness.remount();
+    }
+    assertMatchesBaseline(STRIP_BASELINE, found);
   });
 });
 

@@ -1,8 +1,8 @@
 /**
  * The words for an iterative Counter Rule, one helper for every player surface: a counter rule
  * reads "{counter} ≥ {value}", a session-count rule "{threshold} sessions" and a previous-action
- * rule "right after {actions}" and a status rule "{statuses} is active". A rule that does not parse,
- * or names an unknown label, reads `null`.
+ * rule "right after {actions}", a status rule "{statuses} is active" and a circumstance rule "a session
+ * that is {circumstances}". A rule that does not parse, or names an unknown label, reads `null`.
  */
 import { counterRuleFault, iterativeNumber } from '../../../systems/iterative/counterRule.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
@@ -15,6 +15,8 @@ const K = Object.freeze({
   statusNotIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusNotIn',
   statusNeither: 'FABRICATE.App.Journal.Iterative.Rule.StatusNeither',
   statusNoneOf: 'FABRICATE.App.Journal.Iterative.Rule.StatusNoneOf',
+  circumstanceIn: 'FABRICATE.App.Journal.Iterative.Rule.CircumstanceIn',
+  circumstanceNotIn: 'FABRICATE.App.Journal.Iterative.Rule.CircumstanceNotIn',
   and: 'FABRICATE.App.Journal.Iterative.List.And',
   or: 'FABRICATE.App.Journal.Iterative.List.Or',
   comma: 'FABRICATE.App.Journal.Iterative.List.Comma',
@@ -69,13 +71,23 @@ function statusRuleText(rule, labels, localize) {
   return localize(K.statusNoneOf, { statuses: listText(statuses, 'any', localize) });
 }
 
+/** "a session that is {a or b}", or "a session that isn’t {a or b}" under `notIn`; `null` unlabelled. */
+function circumstanceRuleText(rule, labels, localize) {
+  const circumstances = rule.circumstanceIds.map((id) => labels.circumstance?.(id));
+  if (circumstances.some((label) => !label)) return null;
+  const key = rule.op === 'notIn' ? K.circumstanceNotIn : K.circumstanceIn;
+  return localize(key, { circumstances: listText(circumstances, 'any', localize) });
+}
+
 /**
- * A rule's words, `labels.counter(id)`, `labels.action(id)` and `labels.status(id)` naming what it
- * reads; `null` when the rule does not parse or names a counter, action or status with no label.
+ * A rule's words, `labels.counter(id)`, `labels.action(id)`, `labels.status(id)` and
+ * `labels.circumstance(id)` naming what it reads; `null` when the rule does not parse or names one
+ * with no label.
  */
 export function ruleText(rule, labels, localize) {
   if (counterRuleFault(rule)) return null;
   if (rule.source === 'status') return statusRuleText(rule, labels, localize);
+  if (rule.source === 'circumstance') return circumstanceRuleText(rule, labels, localize);
   if (rule.source === 'previousAction') {
     const actions = rule.actionIds.map((id) => labels.action(id));
     if (actions.some((label) => !label)) return null;
@@ -89,7 +101,7 @@ export function ruleText(rule, labels, localize) {
   return counter ? localize(K.counter, { counter, op: RULE_SYMBOLS[rule.op], value }) : null;
 }
 
-/** The counter a rule reads, or `null` for a session-count or previous-action rule. */
+/** The counter a rule reads, or `null` for any rule on another source. */
 export const ruleCounterId = (rule) => (rule?.source === 'counter' ? rule.counterId : null);
 
 /** Whether any of `rules` reads a counter in `ids`. */

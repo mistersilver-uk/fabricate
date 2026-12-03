@@ -2,7 +2,8 @@
  * The described step's Iterative Attempts, newest first, each with what it checked, paid and
  * changed, and what it used up. A delta on a counter this viewer may not see is left out, a check
  * rolled privately reads as such, and a private run names no material. Every-session changes sum
- * per counter on a THEN line, and the statuses an attempt changed read as sentences.
+ * per counter on a THEN line, the statuses an attempt changed read as sentences, and each names the
+ * Circumstance it was worked in and the one it left for the next session.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -18,6 +19,9 @@ const K = Object.freeze({
   noPaid: 'FABRICATE.App.Journal.Iterative.Sessions.NoPaid',
   nothing: 'FABRICATE.App.Journal.Iterative.Sessions.Nothing',
   afterwards: 'FABRICATE.App.Journal.Iterative.Sessions.Then',
+  ledgerBonus: 'FABRICATE.App.Journal.Iterative.Ledger.CheckBonus',
+  ledgerPenalty: 'FABRICATE.App.Journal.Iterative.Ledger.CheckPenalty',
+  ledgerNamed: 'FABRICATE.App.Journal.Iterative.Ledger.CheckCircumstance',
   success: 'FABRICATE.Check.Evidence.Success',
   failure: 'FABRICATE.Check.Evidence.Failure',
 });
@@ -36,33 +40,52 @@ export function outcomeNames(craftingCheck) {
 export const outcomeLabel = (check, outcomes, localize) =>
   outcomes.get(check?.outcomeId) ?? localize(check?.success ? K.success : K.failure);
 
+/** Whether the check adds a bonus to a summed total it must beat, so the ledger states the sum. */
+const sumsOver = (evaluation) =>
+  (evaluation?.product ?? 'sum') === 'sum' && (evaluation?.direction ?? 'over') === 'over';
+
+const signed = (value) => (value > 0 ? `+${value}` : `−${Math.abs(value)}`);
+
+/** The bonus a checked entry's `circumstance` (`{ label, checkBonus }`) states, 0 for none. */
+function statedBonus(circumstance, value) {
+  const bonus = Number(circumstance?.checkBonus ?? 0);
+  return circumstance && Number.isFinite(bonus) && Number.isFinite(value) ? bonus : 0;
+}
+
+/**
+ * The ledger's reading of a checked entry with a non-zero `bonus`: "{outcome} · {raw} + {bonus}
+ * {circumstance} = {value}" under sum/over, else "{outcome} · {value} · {circumstance} {±bonus}".
+ */
+function ledgerText({ outcome, value }, { bonus, label }, evaluation, localize) {
+  const named = { outcome, value, circumstance: label };
+  if (!sumsOver(evaluation)) return localize(K.ledgerNamed, { ...named, bonus: signed(bonus) });
+  const key = bonus > 0 ? K.ledgerBonus : K.ledgerPenalty;
+  return localize(key, { ...named, raw: value - bonus, bonus: Math.abs(bonus) });
+}
+
+const unchecked = (text, isPrivate) => ({
+  text,
+  ledgerText: text,
+  ledgerBonus: 0,
+  tone: null,
+  private: isPrivate,
+  outcome: null,
+  value: null,
+  success: null,
+});
+
 /**
  * What the CHECK reading says: private, none (no check, or one the check being off landed), or
- * "{outcome} · {value}" in its tone, with its parts.
+ * "{outcome} · {value}" in its tone, with its parts. `ledgerText`, which only the ledger reads, adds
+ * the `ledgerBonus` of the entry's `circumstance` (`{ label, checkBonus }`) under the check's
+ * `evaluation`.
  */
-export function checkReading(check, { rolls, privately, outcomes, localize }) {
-  if (privately || (check == null && rolls)) {
-    return {
-      text: localize(K.private),
-      tone: null,
-      private: true,
-      outcome: null,
-      value: null,
-      success: null,
-    };
-  }
-  if (check == null || check.landed === true) {
-    return {
-      text: localize(K.noCheck),
-      tone: null,
-      private: false,
-      outcome: null,
-      value: null,
-      success: null,
-    };
-  }
+export function checkReading(check, context) {
+  const { rolls, privately, outcomes, localize, circumstance = null, evaluation = null } = context;
+  if (privately || (check == null && rolls)) return unchecked(localize(K.private), true);
+  if (check == null || check.landed === true) return unchecked(localize(K.noCheck), false);
   const outcome = outcomeLabel(check, outcomes, localize);
-  return {
+  const reading = {
     text: localize(K.check, { outcome, value: check.value }),
     tone: check.success ? 'positive' : 'warning',
     private: false,
@@ -70,6 +93,12 @@ export function checkReading(check, { rolls, privately, outcomes, localize }) {
     value: check.value,
     success: check.success === true,
   };
+  const bonus = statedBonus(circumstance, check.value);
+  const ledger =
+    bonus === 0
+      ? reading.text
+      : ledgerText(reading, { bonus, label: circumstance.label }, evaluation, localize);
+  return { ...reading, ledgerText: ledger, ledgerBonus: bonus };
 }
 
 /** The deltas on counters this viewer may see, each worded "{counter} +{n}" or "{counter} −{n}". */
@@ -141,8 +170,16 @@ function changedWords(changed, after, localize) {
   return localize(K.afterwards, { changed: words, list });
 }
 
+/** `{ id, label }` of a circumstance the viewer's labels name, else `null`. */
+function namedCircumstance(id, labels) {
+  const label = typeof id === 'string' ? labels.circumstance?.(id) : null;
+  return label ? { id, label } : null;
+}
+
 function sessionRow(entry, context) {
   const { labels, localize, actionRolls } = context;
+  const worked = entry.circumstance ?? null;
+  const circumstance = namedCircumstance(worked?.id, labels);
   const paid = deltaChips(entry.paid, context);
   const changed = deltaChips(entry.changed, context);
   const after = everySessionChips(entry.everySession, context);
@@ -152,7 +189,13 @@ function sessionRow(entry, context) {
     requestId: entry.requestId ?? null,
     actionId: entry.actionId,
     action: labels.action(entry.actionId) ?? entry.actionId,
-    check: checkReading(entry.check, { ...context, rolls: actionRolls(entry.actionId) }),
+    circumstance,
+    nextCircumstance: namedCircumstance(worked?.nextId, labels),
+    check: checkReading(entry.check, {
+      ...context,
+      rolls: actionRolls(entry.actionId),
+      circumstance: circumstance && { label: circumstance.label, checkBonus: worked.checkBonus },
+    }),
     paid,
     paidText:
       paid.length > 0
@@ -171,8 +214,8 @@ function sessionRow(entry, context) {
 
 /**
  * The step's logged attempts, newest first. `context` holds the viewer's `labels`,
- * `actionRolls(actionId)`, the routed `outcomes`, whether every check reads `privately`,
- * `localize`, and the `names` the used-up materials read.
+ * `actionRolls(actionId)`, the routed `outcomes`, the check's `evaluation`, whether every check
+ * reads `privately`, `localize`, and the `names` the used-up materials read.
  */
 export function sessionRows(state, context) {
   return arrayOrEmpty(state?.log)

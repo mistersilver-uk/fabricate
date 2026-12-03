@@ -30,6 +30,7 @@ const K = Object.freeze({
   resultFailedEffect: 'FABRICATE.App.Journal.Iterative.Notice.ResultFailedEffect',
   resultFailed: 'FABRICATE.App.Journal.Iterative.Notice.ResultFailed',
   resultSaved: 'FABRICATE.App.Journal.Iterative.Notice.ResultSaved',
+  nextCircumstance: 'FABRICATE.App.Journal.Iterative.Circumstance.Next',
   resumeTitle: 'FABRICATE.App.Journal.Iterative.Notice.ResumeTitle',
   resume: 'FABRICATE.App.Journal.Iterative.Notice.ResumeDetail',
   resumeFree: 'FABRICATE.App.Journal.Iterative.Notice.ResumeDetailFree',
@@ -156,10 +157,20 @@ const RESULT_LOOKS = Object.freeze({
   'no-check': ['info', 'fas fa-hand-back-fist'],
 });
 
+/** The notice's own hooks: the status sentences' and the next circumstance's, when it states either. */
+function resultHooks(sentences, next) {
+  const hooks = {
+    ...(sentences.length > 0 && { 'data-iterative-status-sentences': '' }),
+    ...(next && { 'data-iterative-next-circumstance': next.id }),
+  };
+  return Object.keys(hooks).length > 0 ? { hooks } : {};
+}
+
 /**
  * A committed press. `reason` classifies the reply's check, `row` is the reloaded session row it
  * wrote (or `null` when the reload does not hold it yet), `fallback` names the press itself. The
- * detail ends with the row's status sentences, and a notice holding any carries their hook.
+ * detail ends with the row's status sentences, then "The next session is {circumstance}." after a
+ * Crafting Session that advanced the circumstance; a notice stating either carries its hook.
  */
 export function resultNotice({ reason, row, fallback, replayed, localize }) {
   let detail = localize(K.resultSaved);
@@ -167,16 +178,14 @@ export function resultNotice({ reason, row, fallback, replayed, localize }) {
     detail = localize(row?.changed?.length > 0 ? K.resultFailedEffect : K.resultFailed);
   }
   const sentences = row?.statusSentences ?? [];
+  const next = row?.nextCircumstance ?? null;
+  const closing = next ? [localize(K.nextCircumstance, { label: next.label })] : [];
   return notice(
     'result',
     reason,
     RESULT_LOOKS[reason],
-    [resultTitle({ reason, row, fallback, localize }), [detail, ...sentences].join(' ')],
-    {
-      ledger: row ?? null,
-      replayed: replayed === true,
-      ...(sentences.length > 0 && { hooks: { 'data-iterative-status-sentences': '' } }),
-    }
+    [resultTitle({ reason, row, fallback, localize }), [detail, ...sentences, ...closing].join(' ')],
+    { ledger: row ?? null, replayed: replayed === true, ...resultHooks(sentences, next) }
   );
 }
 

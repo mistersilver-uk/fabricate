@@ -167,6 +167,16 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-statuses-then': 'iw-run-longsword',
   'iterative-check-off': 'iw-run-longsword',
   'iterative-check-off-landed': 'iw-run-longsword',
+  // Issue 3090: the Workpiece's circumstance banner, ledger bonus, next session and needs.
+  'iterative-circumstance-working': 'iw-run-longsword',
+  'iterative-circumstance-follow': 'iw-run-longsword',
+  'iterative-circumstance-rolled': 'iw-run-longsword',
+  'iterative-circumstance-ended': 'iw-run-boundary',
+  'iterative-circumstance-resting': 'iw-run-temper',
+  'iterative-circumstance-due': 'iw-run-temper',
+  'iterative-circumstance-ledger': 'iw-run-longsword',
+  'iterative-circumstance-penalty': 'iw-run-longsword',
+  'iterative-circumstance-needs': 'iw-run-longsword',
   ...Object.fromEntries(
     [
       'history-checked-choice',
@@ -826,6 +836,14 @@ function journalCaseFactories(context) {
     'iterative-check-off': () => seedIterativeWorkpieces(context, 'iterative-check-off'),
     'iterative-check-off-landed': () =>
       seedIterativeWorkpieces(context, 'iterative-check-off-landed'),
+    ...Object.fromEntries(
+      ['working', 'follow', 'rolled', 'ended', 'resting', 'due', 'ledger', 'penalty', 'needs'].map(
+        (state) => [
+          `iterative-circumstance-${state}`,
+          () => seedIterativeWorkpieces(context, `iterative-circumstance-${state}`),
+        ]
+      )
+    ),
     // Persisted history-data witnesses live in their own module; each state seeds one selected
     // record, plus the earlier record a recovery genuinely reads.
     ...Object.fromEntries(

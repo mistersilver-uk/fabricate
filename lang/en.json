@@ -1289,6 +1289,17 @@
             "Set": "{counter} = {amount}",
             "Subtract": "{counter} −{amount}"
           },
+          "Circumstance": {
+            "EndedNote": "No more sessions are worked on this step.",
+            "Kicker": "This session",
+            "Next": "The next session is {label}.",
+            "Range": "{min}–{max}",
+            "RestingNote": "No sessions are worked while it rests.",
+            "Rolled": "Next is rolled",
+            "Then": "Then {label}",
+            "ThenOn": "Then {label} on {roll}",
+            "ThenOnRange": "Then {label} on {roll} {range}"
+          },
           "Counter": {
             "BreaksAt": "Breaks at {value}",
             "Broken": "Broken",
@@ -1309,6 +1320,9 @@
           "Ledger": {
             "Changed": "Changed",
             "Check": "Check",
+            "CheckBonus": "{outcome} · {raw} + {bonus} {circumstance} = {value}",
+            "CheckCircumstance": "{outcome} · {value} · {circumstance} {bonus}",
+            "CheckPenalty": "{outcome} · {raw} − {bonus} {circumstance} = {value}",
             "CheckPrivate": "Rolled privately by the GM",
             "Nothing": "Nothing",
             "Paid": "Paid",
@@ -1408,6 +1422,8 @@
             "OnSuccessWhen": "On success, when {rule}."
           },
           "Rule": {
+            "CircumstanceIn": "a session that is {circumstances}",
+            "CircumstanceNotIn": "a session that isn’t {circumstances}",
             "Counter": "{counter} {op} {value}",
             "Previous": "right after {actions}",
             "Sessions": "{threshold} sessions",
@@ -1421,6 +1437,7 @@
             "Changed": "Changed",
             "Check": "{outcome} · {value}",
             "CheckColumn": "Check",
+            "Circumstance": "· {circumstance}",
             "EarlierMany": "{n} earlier actions aren’t listed.",
             "EarlierOne": "{n} earlier action isn’t listed.",
             "Empty": "No sessions yet. Choose an action to take the first.",
