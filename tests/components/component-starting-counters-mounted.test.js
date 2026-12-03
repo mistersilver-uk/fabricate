@@ -352,6 +352,7 @@ describe('the component editor’s Starting counters card (issue 3088)', () => {
     await press('[data-start-rules-unreadable] .fab-notice-button');
     assert.equal(persistedRules(), undefined, 'Clear writes an empty list, dropping the entry');
     assert.ok(Boolean($('[data-start-rules-empty]')));
+    assert.ok(document.activeElement === $('[data-start-rule-add]'), 'focus moves to Add');
   });
 
   it('says the system has no counters yet and opens Counters', async () => {

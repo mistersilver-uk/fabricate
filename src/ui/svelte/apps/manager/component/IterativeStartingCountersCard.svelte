@@ -78,6 +78,12 @@
 
   const focusAdd = () => body?.querySelector('[data-start-rule-add]')?.focus();
 
+  async function clear() {
+    if (!(await write([]))) return;
+    await tick();
+    focusAdd();
+  }
+
   async function add() {
     const next = addedStartRule(rules, counters);
     if (!next || !(await write(next))) return;
@@ -117,7 +123,7 @@
             )}
             action={{
               label: text('FABRICATE.Admin.Manager.Component.StartRules.Clear', 'Clear rules'),
-              onClick: () => write([]),
+              onClick: clear,
             }}
           />
         </div>

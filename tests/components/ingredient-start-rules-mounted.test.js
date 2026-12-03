@@ -298,4 +298,13 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
     await press('[data-start-rules-open-counters]');
     assert.deepEqual(opened, ['counters']);
   });
+
+  it('moves focus to Open counters after overriding in a system with no counters', async () => {
+    await open([component('coal')], { counters: [] });
+    await press('[data-start-rules-override]');
+    assert.ok(
+      document.activeElement === $('[data-start-rules-open-counters]'),
+      'focus skips the disabled Add'
+    );
+  });
 });

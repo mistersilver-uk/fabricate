@@ -78,7 +78,11 @@
 
   function overrideHere() {
     setOverride(cloneJson(componentRules));
-    focusFirst('[data-start-rule] [data-iterative-amount]', '[data-start-rule-add]');
+    focusFirst(
+      '[data-start-rule] [data-iterative-amount]',
+      '[data-start-rule-add]:not(:disabled)',
+      '[data-start-rules-open-counters]'
+    );
   }
 
   function useComponentRules() {
@@ -187,7 +191,9 @@
           >
         {:else}
           {#each componentRules as rule, index (rule.id ?? index)}
-            {#if index > 0}<span aria-hidden="true">{SEPARATOR}</span>{/if}
+            {#if index > 0}<span aria-hidden="true">{SEPARATOR}</span><span class="visually-hidden"
+                >,</span
+              >{/if}
             <span>{startRuleClause(rule, context.counters, text)}</span>
             {#if !context.tracked.has(rule.counterId)}
               <span class="manager-muted" data-start-rule-untracked=""
