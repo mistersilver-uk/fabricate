@@ -54,6 +54,7 @@ export const ITERATIVE_CONTRIBUTION_REFUSALS = Object.freeze({
   nonFinite: 'non-finite',
 });
 
+/** The refusals a rest scan and a rest settlement answer. */
 export const ITERATIVE_REST_REFUSALS = Object.freeze({
   notPending: 'rest-not-pending',
   notDue: 'rest-not-due',
