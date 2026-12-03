@@ -70,6 +70,12 @@
   } = $props();
 
   const recordCaptionId = $props.id();
+  const rowClass = (row) => [
+    'manager-checks-rail-row',
+    row.tone === 'set' && 'is-set',
+    row.detail && 'is-detailed',
+    row.wrap && 'is-wrapping',
+  ];
 
   function text(key, fallback) {
     const translated = localize(key);
@@ -279,7 +285,7 @@
   {#if row.target}
     <button
       type="button"
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''} ${row.wrap ? 'is-wrapping' : ''}`}
+      class={rowClass(row)}
       {...{ [hook]: row.id }}
       onclick={() => onOpen(row.target[0], row.target[1])}
     >
@@ -287,10 +293,7 @@
       <i class="fas fa-chevron-right manager-checks-rail-row-chevron" aria-hidden="true"></i>
     </button>
   {:else}
-    <div
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''} ${row.wrap ? 'is-wrapping' : ''}`}
-      {...{ [hook]: row.id }}
-    >
+    <div class={rowClass(row)} {...{ [hook]: row.id }}>
       {@render railRowBody(row)}
     </div>
   {/if}
@@ -391,11 +394,9 @@
     {/if}
 
     {#if !checkOff}
-      <!-- THE ACTOR LIST IS FILTERED to player characters and is SEARCHABLE: the question is who a
-           check is previewed AGAINST, and a crafting check is rolled by a character. Membership is
-           `listPreviewActors`'s shared predicate. The control is `PreviewAsPicker`, shared with the
-           salvage and task overrides; "No actor" is an explicit option, under which every `@` key
-           resolves to 0 and the readout renders its unresolved warning. -->
+      <!-- THE ACTOR LIST IS FILTERED to player characters and SEARCHABLE: the question is who a
+           check is previewed AGAINST. The control is `PreviewAsPicker`, shared with the salvage and
+           task overrides; "No actor" is explicit, so every `@` key resolves to 0 and warns. -->
       <div class="manager-checks-rail-head">
         {@render railHead(
           'fas fa-user',
@@ -412,9 +413,8 @@
           <p class="manager-muted" data-checks-preview-actor-summary>{previewActorSummary}</p>
         {/if}
         {#if previewIsProgressive}
-          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check has
-               no DC, so its histogram needs an ORDERED list of result difficulties. Scratch state
-               for one experiment, read by no engine path and stripped by export. -->
+          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check
+               has no DC, so its histogram needs an ORDERED list of result difficulties. -->
           <Field as="label">
             <span
               >{text(
@@ -441,7 +441,7 @@
             )}
           </p>
         {:else}
-          <!-- The shared picker since issue 1510. Its visible "Preview against" caption names the trigger through `ariaLabelledBy`, as the Outcomes band's record control does; `class` rides the picker root, where the sheet hangs the rail column's width. -->
+          <!-- `class` rides the picker root, where the sheet hangs the rail's width. -->
           <Field as="div">
             <span id={recordCaptionId} data-checks-preview-record-caption=""
               >{text(
