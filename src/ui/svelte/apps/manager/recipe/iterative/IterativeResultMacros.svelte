@@ -14,6 +14,8 @@
   - `onChange(nextGroup)` — the set with one result's `propertyMacroUuid` linked, or `null` once unlinked.
 
   Invariants:
+  - Each row shows the linked Macro's current name (`watchMacroName`), so a rename updates it while the
+    link stays the uuid.
   - A drop links only a script macro (`evaluateMacroDrop`); a refusal writes nothing and states why
     in the row's live region. A drop resolved after its row is gone, or after unmount, writes nothing.
   - Every write spreads the set, so its id, role and Produced when lines survive — pinned by

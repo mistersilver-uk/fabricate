@@ -2,7 +2,8 @@
 <!--
   The Preview's result-macro lines (issue 3020): after an ended step's items, one standing note per
   distinct macro its produced items run. A line waits for its macro's name, so no raw uuid shows,
-  and a macro that no longer resolves reads its missing form in a warning note. The dry run runs no macro.
+  and a macro that no longer resolves reads its missing form in a warning note. The name follows a rename
+  of the linked Macro (`watchMacroName`), so the line never keeps a stale name. The dry run runs no macro.
 
   Props:
   | prop | values | default | contract |
