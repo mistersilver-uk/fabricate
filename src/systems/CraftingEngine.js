@@ -116,6 +116,7 @@ import {
 } from './itemStackQuantity.js';
 import { describeIterativeAttemptCheck } from './iterative/iterativeAttemptCheck.js';
 import { iterativeStartRefusal } from './iterative/iterativeCraftGate.js';
+import { iterativeStartInputs } from './iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
 import { pairPlannedTools } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
@@ -197,6 +198,7 @@ import {
   stageSelectionInputsComplete,
 } from './stageReadiness.js';
 import {
+  consumedSummaryRows,
   rehydrateVersionedConsumedItem,
   rehydrateVersionedItem,
   rehydrateVersionedToolPair,
@@ -870,7 +872,7 @@ export class CraftingEngine {
     if (!validation.valid) {
       return versionedFailure(`Invalid recipe: ${(validation.errors || []).join(', ')}`);
     }
-    return iterativeStartRefusal(this._getRecipeSystem(recipe), recipe);
+    return iterativeStartRefusal(this._getRecipeSystem(recipe), recipe, actor);
   }
 
   /** For the first stage, run start is stage start, so the choice locks and the materials are
@@ -1585,15 +1587,21 @@ export class CraftingEngine {
     requestId,
     iterativeStart = false,
   }) {
-    const iterative = iterativeStart
-      ? prepareIterativeStepStart({ run, stepIndex, actor, rollDie: this.rollDie })
-      : null;
-    if (iterative?.refusal) return iterative.refusal;
     const prepared = await this._prepareFreshVersionedStage(
       { run, actor, componentSourceActors, recipe, step, selectedSet, selectionPlan },
       { iterativeStart }
     );
     if (!prepared.valid) return { ...prepared, success: false };
+    const iterative = iterativeStart
+      ? prepareIterativeStepStart({
+          run,
+          stepIndex,
+          actor,
+          rollDie: this.rollDie,
+          ...iterativeStartInputs(prepared),
+        })
+      : null;
+    if (iterative?.refusal) return iterative.refusal;
     const executor = new CraftingLifecycleExecutor({
       runManager: this._craftingRunManager(),
       consumeExecutionGrant: () => trusted,
@@ -1721,14 +1729,7 @@ export class CraftingEngine {
       currencySpends: state.currencySettlement?.settledSpends ?? [],
       resolvedEssences: state.resolvedEssences,
       essenceEnabled: state.essenceEnabled,
-      consumedSummary: state.consumedItems.map((consumed) => ({
-        ...mapConsumedIngredientRef(consumed),
-        componentId:
-          consumed.ingredient?.match?.componentId ??
-          consumed.ingredient?.componentId ??
-          consumed.ingredient?.systemItemId ??
-          null,
-      })),
+      consumedSummary: consumedSummaryRows(state.consumedItems),
       consumedSnapshots: state.consumedItems.map(snapshotVersionedConsumedItem),
       ...craftingStepHistoryEvidence({ essenceSpend: state.essenceSpend }),
     };
@@ -3144,14 +3145,7 @@ export class CraftingEngine {
       resolvedEssences,
       this._getRecipeSystem(executionRecipe)
     );
-    const consumedSummary = consumedItems.map((consumed) => ({
-      ...mapConsumedIngredientRef(consumed),
-      componentId:
-        consumed.ingredient?.match?.componentId ??
-        consumed.ingredient?.componentId ??
-        consumed.ingredient?.systemItemId ??
-        null,
-    }));
+    const consumedSummary = consumedSummaryRows(consumedItems);
 
     await runManager.markStepPrepared(craftingActor, run, stepIndex, {
       selectedIngredientSetId: ingredientSet.id,
