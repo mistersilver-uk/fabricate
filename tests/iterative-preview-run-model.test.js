@@ -13,6 +13,7 @@ import {
   refuseDryRun,
   startDryRunStep,
   takeDryRunAction,
+  withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
@@ -68,8 +69,7 @@ function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } =
   const plan = previewCheckPlan({ terms, system: sys, actor });
   const model = (dryRun) =>
     iterativePreviewModel({
-      dryRun,
-      draft,
+      dryRun: withDryRunGate(dryRun, { system: sys, recipe: draft, prerequisites: null }),
       system: sys,
       plan,
       actorName,

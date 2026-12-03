@@ -90,7 +90,6 @@
     controller.dryRun
       ? iterativePreviewModel({
           dryRun: controller.dryRun,
-          draft: recipe,
           system: previewSystem,
           plan,
           planFor,
@@ -98,7 +97,6 @@
           localize: localizeData,
           currencyUnits: () => currencyUnits,
           taughtName: (id) => recipeOptions.find((entry) => entry?.id === id)?.name ?? null,
-          prerequisites: arrayOrEmpty(iterative?.characterPrerequisites),
         })
       : null
   );

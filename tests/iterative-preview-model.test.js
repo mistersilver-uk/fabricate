@@ -19,12 +19,10 @@ import {
   treatDryRunRequirement,
   withDryRunGate,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
-import {
-  iterativePreviewModel,
-  TAB_KEYS,
-} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
+import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 import { createPreviewRollDie } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
+import { TAB_KEYS } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';

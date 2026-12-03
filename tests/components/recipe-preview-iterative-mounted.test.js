@@ -3075,12 +3075,12 @@ describe('the step card’s chooser over a hand-edited model', () => {
         actor: BRENNA,
         action: terms.iterative.actions.find((entry) => entry.id === action?.id),
       });
-    const dryRun = derived.startDryRunStep(
+    const started = derived.startDryRunStep(
       derived.createDryRun({ terms, actor: BRENNA, seed: 1, Twister: null })
     );
+    const dryRun = derived.withDryRunGate(started, { system, recipe: draft, prerequisites: null });
     return derived.iterativePreviewModel({
       dryRun,
-      draft,
       system,
       plan: planFor(null),
       planFor,
