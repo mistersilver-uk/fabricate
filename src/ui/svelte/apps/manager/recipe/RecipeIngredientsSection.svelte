@@ -34,6 +34,8 @@
     // which are structurally 1×1, and not alchemy, which forces one. It gates the "Add ingredient
     // set" affordance, the ONLY promotion path to a multi-set recipe.
     canAddSet = false,
+    // Forwarded to every set card: a snippet `(option, onChange)` beneath each ingredient row.
+    optionDetail = null,
     onChange = () => {},
     idPrefix = '',
   } = $props();
@@ -94,6 +96,7 @@
         {tagComponentCounts}
         {currencyUnits}
         {currencyEnabled}
+        {optionDetail}
         onChange={(nextSet) => onChange(withSoleEntry(sets, nextSet))}
       />
     </div>
@@ -127,6 +130,7 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            {optionDetail}
             defaultName={defaultSetName(index)}
             onChange={(nextSet) => updateSet(index, nextSet)}
             onRemove={() => removeSet(index)}

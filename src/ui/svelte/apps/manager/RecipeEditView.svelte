@@ -72,8 +72,7 @@
     minSuccessTierOptions = [],
     // Per-recipe crafting-check modifier selection (issue 770, reshaped by issue 1055).
     craftingModifierOptions = [],
-    // The SYSTEM's combination rule. Not a "default": a recipe cannot override it, and only
-    // `bySubject` gives the recipe anything to author at all.
+    // The SYSTEM's combination rule, never a recipe's; only `bySubject` lets the recipe author.
     craftingModifierPolicy = 'addAll',
     craftingModifierDefaultIds = [],
     // The system's pick cap (issue 1055): `null` is "unlimited", so no numeric default caps one.
@@ -472,6 +471,7 @@
             onUpdateIngredientSets={writes.sets}
             onDeleteStep={deleteStepFrom('ingredients')}
             {soleStepLocked}
+            {iterative}
           />
         {:else if activeTab === 'results'}
           <RecipeResultsTab

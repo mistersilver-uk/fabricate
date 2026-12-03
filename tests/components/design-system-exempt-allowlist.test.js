@@ -211,6 +211,18 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte': 1 },
   ],
   [
+    "a composition of InspectorCard, Chip, EmptyState, Button, Kicker and StatBox for the component editor's Starting counters card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte': 1 },
+  ],
+  [
+    "a composition of Select, SegmentedControl, ActionExpressionField, Stepper and IconButton for a list of Starting Counter Rules, shared by the component card and a recipe ingredient's override rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/component/StartRuleRows.svelte': 1 },
+  ],
+  [
+    "a composition of Kicker, Chip, Button and StartRuleRows for one ingredient row's Starting counters in an iterative recipe rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte': 1 },
+  ],
+  [
     'a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Modifier on the Sessions screen rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/iterative/sessions/ModifierRowBody.svelte': 1 },
   ],

@@ -44,6 +44,9 @@
     // Threaded straight through to every choice group: the note beside its `Any one of` pill, and
     // empty everywhere but the Tool repair set.
     anyOneOfHint = '',
+    // A snippet `(option, onChange)` drawn beneath each ingredient row, `onChange(nextOption)`
+    // replacing that option; `null` draws none.
+    optionDetail = null,
     onChange = () => {},
     onRemove = () => {},
     onDuplicate = () => {},
@@ -164,6 +167,14 @@
          are AND'd. -->
     <div class="manager-recipe-ingredient-set-groups">
       {#each groups as group, index (groupKeys[index])}
+        {#snippet detailOf(option, at)}
+          {@render optionDetail(option, (next) =>
+            updateGroup(index, {
+              ...group,
+              options: group.options.map((held, i) => (i === at ? next : held)),
+            })
+          )}
+        {/snippet}
         <ChoiceGroup
           {group}
           {componentOptions}
@@ -174,6 +185,7 @@
           {currencyEnabled}
           {essenceOptions}
           {anyOneOfHint}
+          optionDetail={optionDetail ? detailOf : null}
           onChange={(nextGroup) => updateGroup(index, nextGroup)}
           onRemove={() => removeGroup(index)}
         />

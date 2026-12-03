@@ -48,6 +48,7 @@ const repoRoot = resolve(__dirname, '../..');
 const RAW_MODULES = [
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
+  'src/ui/svelte/apps/manager/component/startRuleEdits.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
   // The add-new essence offer projection (issue 1036). The three ingredient components
   // below import it to withhold a DISABLED essence from their add controls.
@@ -336,6 +337,11 @@ const RAW_MODULES = [
 
 // The new tab + section components the editor shell composes.
 const RECIPE_COMPILED = [
+  // Issue 3088: an iterative recipe's ingredient Starting counters and their rule rows.
+  'src/ui/svelte/apps/manager/recipe/iterative/IngredientStartRules.svelte',
+  'src/ui/svelte/apps/manager/component/StartRuleRows.svelte',
+  'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte',
+  'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte',
   'src/ui/svelte/apps/manager/iterative/ActionDifficultyPick.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeActionDifficulty.svelte',
   // Issue 3070: the Preview's shared action card draws a material choice through it.
