@@ -138,7 +138,7 @@ function createSessionLists({ library, unsupported }) {
   };
 }
 
-/** The handlers that open the Checks, Counters, Sessions and World › Character prerequisites routes. */
+/** The handlers that open the Checks, Counters, Sessions and Character prerequisites routes. */
 const routeOpeners = (setView) => ({
   openChecks: () => setView('checks'),
   openPrerequisites: () => setView('world-prerequisites'),
@@ -253,7 +253,8 @@ function createRequirementReads({ selectedSystem, viewState, services }) {
  * @param {() => string} seams.currentView The routed view token.
  * @param {() => unknown} seams.viewState Read to re-derive when the store republishes.
  * @param {(view: string, onEnter?: () => void) => void} seams.setView Guarded navigation.
- * @param {() => object} seams.services The manager services: `confirmDialog` and `getRecipeAttemptRoster`.
+ * @param {() => object} seams.services The manager services, of which this reads
+ *   `confirmDialog`, `getCharacterPrerequisiteLibrary` and `getRecipeAttemptRoster`.
  * @param {Function} seams.text `(key, fallback)` localizer.
  */
 export function createIterativeRouteModel({

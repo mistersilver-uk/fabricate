@@ -6,8 +6,8 @@
  */
 
 /**
- * The sub-line's words through `text(key, fallback)`: `prefix`, never a singular controller
- * field, which is the lossy model the sub-line exists to avoid.
+ * The sub-line's words through `text(key, fallback)`: the shared-with-all text and the "Played by"
+ * prefix, which `controllerSubline` takes as its `copy`.
  */
 export const sublineCopyOf = (text) => ({
   sharedWithAllPlayers: text(
