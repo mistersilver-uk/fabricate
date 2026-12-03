@@ -203,6 +203,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/iterative/iterativeCheckSections.js',
   'src/ui/svelte/apps/manager/checks/iterative/difficultyTierUsage.js',
   'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/iterative/iterativeReadinessMessages.js',
   'src/systems/iterative/actionDifficulty.js',
