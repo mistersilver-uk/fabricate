@@ -539,6 +539,8 @@ Beneath each component option of an iterative recipe's ingredients, a Starting c
 A tag, essence or currency option draws no line.
 "Override for this recipe" stages a copy of the component's rules as the option's own, which reads "Set for this recipe" and edits its own rule rows, and an override with no rules reads "No change".
 "Use the component’s rules" deletes the option's override rather than leaving an empty list, which would override with no rules.
+An empty override of a component that has rules says the component's rules are not used here, and a new override rule names a counter the recipe tracks.
+Choosing another component or another kind for the option drops its override.
 A rule on a counter the recipe does not track reads "(not tracked here)", and "Component rules" opens the component's editor.
 
 ### Iterative Recipe Preview
@@ -684,7 +686,8 @@ The GM component surfaces: the component browser and the component editor.
     Neither list changes the stage row it sits under: a stage whose component authors no complication for the activity draws no body, so it renders exactly as it did before this feature.
 17. In an iterative system, the component editor draws a Starting counters card before Complications, and no other system draws it.
     It lists the component's Starting Counter Rules, each a counter, Add or Subtract, an amount, and Once or Per unit, with No limit or Up to a cap in total offered only under Per unit, so choosing Once drops a cap.
-    An amount that does not parse states its fault under it.
+    An amount that does not parse states its fault under it, and a rule kept as authored or naming a counter the library lacks states its fault under its row while the other rules stay editable.
+    A rule list kept as something other than a list is a danger notice whose Clear is its only fix, and a system with no counters says so and opens Counters.
     The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.
     "Where it is used" counts the system's recipes that name the component, their component options, and how many of those use its rules or set their own, or says no recipe uses it yet.
     The component browser's row shows a chip naming the component's rule count in an iterative system.

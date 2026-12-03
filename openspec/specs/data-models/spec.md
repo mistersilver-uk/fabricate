@@ -4016,7 +4016,9 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
 3. `startedWith` holds one row per Counter Instance.
    Start formulas resolve once, when the first step starts, and a fixed or carried start records `formulaValue: null` and `rolls: []`.
    `startedWith[i].contributions`, written only when non-empty, lists each Starting Counter Rule's `{ componentId, ruleId, source, units, delta, rolls }`; an absent list reads as `[]`.
-   Contributions apply at every step start, after the start formula or the carried value, so `value` is the held total and `clamped` is `true` when either hold moved it; `delta` is the rule's own signed amount before that hold, and `rolls` its dice, rolled once.
+   A step's contributions come only from the components that step's start consumes, applied after the start formula or the carried value, so `value` is the held total and `clamped` is `true` when either hold moved it.
+   Contributions from earlier steps persist only through the carried counter values and are never re-applied.
+   `delta` is the rule's own signed amount before that hold, and `rolls` its dice, rolled once.
 4. An `AttemptEntry` holds ids and numbers only.
    `attempt` restarts at 1 on each step, `rolls` holds one total per dice-bearing effect, a Status Duration's included, and `requestId` is the Attempt id, unique within the run.
    `used` lists the material option each material of the action used, with its `match` and its quantity, which for a currency option is its amount, and is `[]` for an action with no materials.
