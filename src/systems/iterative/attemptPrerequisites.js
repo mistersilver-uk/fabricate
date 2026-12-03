@@ -4,8 +4,8 @@
  * in the run's terms. Pure and silent: an unresolved roll-data path warns nothing, so rendering a
  * card logs nothing. An id the definitions do not resolve fails closed.
  */
-import { presentNonArray } from '../normalize/iterativeLibrary.js';
 import { evaluatePrerequisite } from '../characterPrerequisites.js';
+import { presentNonArray } from '../normalize/iterativeLibrary.js';
 import { resolveToolPrerequisites } from '../toolCheckBonus.js';
 
 const SILENT = Object.freeze({ warn: null });

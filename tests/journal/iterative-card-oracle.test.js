@@ -16,11 +16,11 @@ import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attempt
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
 import { ITERATIVE_SUPPLY_REFUSALS } from '../../src/systems/iterative/sessionSupply.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import {
   materialChoices,
   materialViews,
 } from '../../src/ui/presenters/iterative/iterativeMaterials.js';
-import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
@@ -609,9 +609,11 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
   });
 
   test('a terms snapshot with no prerequisites leaves a met gated card enabled', async () => {
-    const world = await startedWorld();
+    const world = await startedWorld({});
     assert.equal((await world.take('blast')).success, true);
-    world.editTerms((terms) => assert.equal(Object.hasOwn(terms.iterative, 'prerequisites'), false));
+    world.editTerms((terms) =>
+      assert.equal(Object.hasOwn(terms.iterative, 'prerequisites'), false)
+    );
     const { iterative } = drawn(world);
     const temper = iterative.cards.find((entry) => entry.actionId === 'temper');
     assert.equal(temper.enabled, true, 'heat 3 meets its rule, and it names no prerequisite');

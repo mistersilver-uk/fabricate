@@ -10,6 +10,7 @@ import {
   iterativeStepsOf,
 } from '../../../../../../../models/iterativeStepConfig.js';
 import { Recipe } from '../../../../../../../models/Recipe.js';
+import { actorRollData } from '../../../../../../../systems/checkTarget.js';
 import {
   buildAttemptLibrary,
   stateFacts,
@@ -31,7 +32,6 @@ import {
   preflightAttempt,
   resolveAttempt,
 } from '../../../../../../../systems/iterative/resolveAttempt.js';
-import { actorRollData } from '../../../../../../../systems/checkTarget.js';
 import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';

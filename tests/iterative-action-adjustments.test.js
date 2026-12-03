@@ -19,12 +19,9 @@ import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 const { adjustAmount } = await import('../src/systems/iterative/actionAdjustments.js');
 const { stateFacts } = await import('../src/systems/iterative/attemptLibrary.js');
-const { appendAttemptEntry } = await import(
-  '../src/systems/iterative/iterativeStepState.js'
-);
-const { preflightAttempt, resolveAttempt } = await import(
-  '../src/systems/iterative/resolveAttempt.js'
-);
+const { appendAttemptEntry } = await import('../src/systems/iterative/iterativeStepState.js');
+const { preflightAttempt, resolveAttempt } =
+  await import('../src/systems/iterative/resolveAttempt.js');
 
 const OPEN = Object.freeze({ success: [atLeast('heat', 99)] });
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 14 });
@@ -239,7 +236,11 @@ describe('what adjustments never touch', () => {
 
   it('draws no die of its own, and refuses an adjustment amount with dice', () => {
     const effects = [effect('warm', 'ember', 'add', '1d4')];
-    const plain = resolved({ effects, adjustments: [modifier('m', 'add', 'increase', '2')], script: [3] });
+    const plain = resolved({
+      effects,
+      adjustments: [modifier('m', 'add', 'increase', '2')],
+      script: [3],
+    });
     assert.deepEqual(plain.die.requested, [4]);
     assert.equal(changedOf(plain, 'ember'), 5);
     const { result, die } = resolve({
@@ -257,7 +258,10 @@ describe('the check (D-3 Amounts)', () => {
   const byCheck = modifier('skill', 'add', 'increase', '@check.value - 10');
 
   it('skips an increase reading @check on an attempt with no check, drawing nothing', () => {
-    const result = resolved({ effects: [effect('warm', 'ember', 'add', '1')], adjustments: [byCheck] });
+    const result = resolved({
+      effects: [effect('warm', 'ember', 'add', '1')],
+      adjustments: [byCheck],
+    });
     assert.equal(changedOf(result, 'ember'), 1);
     assert.equal(result.entry.adjustments, undefined);
   });
@@ -314,7 +318,10 @@ describe('the evidence (D-3 Evidence)', () => {
   it('writes no adjustments key when none applied, and folds it away on compaction', () => {
     const plain = resolved({ costs: [cost('burn', 'fuel', '1')] });
     assert.equal(Object.hasOwn(plain.entry, 'adjustments'), false);
-    assert.equal(Object.hasOwn(appendAttemptEntry(plain.next, plain.entry, 'a').log[0], 'adjustments'), false);
+    assert.equal(
+      Object.hasOwn(appendAttemptEntry(plain.next, plain.entry, 'a').log[0], 'adjustments'),
+      false
+    );
     const adjusted = resolved({
       costs: [cost('burn', 'fuel', '1')],
       adjustments: [modifier('m', 'add', 'cost', '1')],
@@ -389,10 +396,7 @@ describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
     const result = resolved({
       ...withStatuses(),
       costs: [cost('burn', 'fuel', '2')],
-      effects: [
-        applyStatus('melt', 'molten', '2'),
-        effect('warm', 'ember', 'add', '4'),
-      ],
+      effects: [applyStatus('melt', 'molten', '2'), effect('warm', 'ember', 'add', '4')],
       adjustments: [
         halveWhileMolten,
         modifier('hot', 'multiply', 'increase', '0.5', {
@@ -450,11 +454,21 @@ describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
 // Convention 7: E5 merged first, so E6 owns the circumstance × Modifier cross test.
 describe('Modifiers with circumstances (#3017 × #3018)', () => {
   const inStorm = modifier('storm', 'add', 'cost', '1', {
-    when: { combine: 'all', rules: [{ source: 'circumstance', op: 'in', circumstanceIds: ['storm'] }] },
+    when: {
+      combine: 'all',
+      rules: [{ source: 'circumstance', op: 'in', circumstanceIds: ['storm'] }],
+    },
   });
 
   it('applies while its While reads the circumstance in force, and not in another', () => {
-    const row = (id, min, max) => ({ id, label: id, tint: null, range: { min, max }, next: null, checkBonus: 0 });
+    const row = (id, min, max) => ({
+      id,
+      label: id,
+      tint: null,
+      range: { min, max },
+      next: null,
+      checkBonus: 0,
+    });
     const circumstances = {
       enabled: true,
       startId: 'calm',

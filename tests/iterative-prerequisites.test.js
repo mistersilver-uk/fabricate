@@ -59,10 +59,10 @@ function forgeTerms({ ids = ['trained'], definitions = [TRAINED] } = {}) {
   return deepFreeze(dryRunTerms(forgeRecipe({ steps: 1 }).toJSON(), system));
 }
 
-const started = (actor, options) =>
+const started = (actor, options = {}) =>
   startDryRunStep(createDryRun({ terms: forgeTerms(options), actor, seed: 1, Twister: null }));
 
-function stokeAs(actor, options) {
+function stokeAs(actor, options = {}) {
   const dryRun = started(actor, options);
   return { dryRun, after: takeDryRunAction(dryRun, 'stoke') };
 }

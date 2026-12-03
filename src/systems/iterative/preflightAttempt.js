@@ -209,7 +209,11 @@ function priceCosts({ action, library, step, before, rollData }) {
         expressionReason: 'negative-cost',
       });
     }
-    const adjusted = adjustAmount(adjusting, { kind: 'cost', counterId: entry.counterId }, outcome.value);
+    const adjusted = adjustAmount(
+      adjusting,
+      { kind: 'cost', counterId: entry.counterId },
+      outcome.value
+    );
     if (!adjusted.ok) return expressionRefusal(adjusted.entryId, adjusted.reason);
     const amount = adjusted.value;
     recordAdjustments(adjustments, 'cost', entry.id, adjusted.adjustmentIds);

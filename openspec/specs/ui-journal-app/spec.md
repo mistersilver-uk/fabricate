@@ -364,7 +364,7 @@ An AVAILABILITY answer MUST fail CLOSED on a code it cannot word: `available: fa
 Every reason a `takeAction` can return is mapped to a localized sentence.
 Every reason an Iterative Attempt or an iterative start adds states that nothing was spent, except `check-mismatch`, which states that the workpiece is unchanged.
 `version-unsupported` shares the existing unsupported-lifecycle sentence, and `roll-unavailable` keeps its shared sentence.
-`prerequisite-unmet` reads "You don’t meet this action’s prerequisites. Nothing was spent and the session wasn’t counted.", with no placeholder, and names no prerequisite.
+`prerequisite-unmet` is mapped with no placeholder and names no prerequisite: its sentence says the character doesn’t meet the action’s prerequisites, that nothing was spent and that the session wasn’t counted.
 The Session Supply refusals `session-supply-empty` and `session-supply-unavailable` are mapped as Iterative Attempt refusals, and the GM adjustment refusals `session-grants-off`, `session-grant-invalid` and `gm-required` are mapped with GM-facing sentences.
 The Post-goal Rest settlement refusals `rest-not-due` and `rest-not-pending` are mapped, and the recovery panel names a `hold-rest` effect (`holdIterativeRest`) rather than `other`.
 A Session Supply write refreshes the Journal as a run-flag write does, even when it writes no run.

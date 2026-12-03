@@ -18,7 +18,8 @@ const OPS = Object.freeze({
 });
 
 /** The adjustment kind an effect's `op` makes: `add` an increase, `subtract` a reduction, `set` none. */
-export const effectAdjustmentKind = (op) => ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
+export const effectAdjustmentKind = (op) =>
+  ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
 
 /** Phase 1's fault for a library adjustment kept as authored, as `{ entryId, kind }`, else `null`. */
 export function adjustmentFault(library) {
