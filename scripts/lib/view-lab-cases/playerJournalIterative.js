@@ -19,7 +19,7 @@ const workpiece = (state, extra = {}) => ({
 
 /** The Workpiece view's own sources, beyond the Journal's: its components, presenters and store. */
 const WORKPIECE_SOURCES = Object.freeze([
-  /^src\/ui\/svelte\/apps\/journal\/(?:iterative\/|CraftingYieldPreview\.svelte$|runStateNotice\.js$)/,
+  /^src\/ui\/svelte\/apps\/journal\/(?:iterative\/|CraftingYieldPreview\.svelte$|RunNoticeEvidence\.svelte$|runStateNotice\.js$)/,
   /^src\/ui\/presenters\/iterative\//,
   /^src\/ui\/svelte\/stores\/(?:journalStore|iterativeAttempt)/,
 ]);

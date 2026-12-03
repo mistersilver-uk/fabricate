@@ -107,6 +107,12 @@ const MATRIX_STATES = Object.freeze([
   'circumstance-ledger',
   'circumstance-penalty',
   'circumstance-needs',
+  'prerequisite-card',
+  'refusal-prerequisite-unmet',
+  'start-rules',
+  'step-started-rules',
+  'requirements-unmet',
+  'adjusted',
 ]);
 
 const USER = 'user-lab-player';
