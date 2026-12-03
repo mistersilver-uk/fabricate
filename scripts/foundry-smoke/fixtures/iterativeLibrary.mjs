@@ -1,8 +1,8 @@
 /**
  * The iterative smoke fixtures the D0 studio and phase E's forge share, as plain data handed to
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
- * phase E's copy of it adding the free `steady`, and the one-step recipe block that succeeds at 10
- * heat.
+ * phase E's copy of it adding the free `steady`, the one-step recipe block that succeeds at 10
+ * heat, and phase E's relative difficulty check with its two rolling actions.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
@@ -60,6 +60,30 @@ export const ITERATIVE_SMOKE_FORGE_LIBRARY = Object.freeze({
   ...ITERATIVE_SMOKE_LIBRARY,
   actions: [...ITERATIVE_SMOKE_LIBRARY.actions, action('steady', { usesSession: false })],
 });
+
+/**
+ * Phase E's difficulty check (issue 3087), which D0 never sees: a relative 1d20 at base DC 1,
+ * which every roll meets, with an `impossible` tier at DC 100, which every roll misses. `great` is
+ * authored before `hit`, so the least demanding success tier is not the first authored one.
+ */
+export const ITERATIVE_SMOKE_DIFFICULTY_CHECK = Object.freeze({
+  rollFormula: '1d20',
+  type: 'relative',
+  dc: 1,
+  thresholdMode: 'meet',
+  relativeOutcomes: [
+    { id: 'miss', name: 'Miss', success: false, dc: -100 },
+    { id: 'great', name: 'Great', success: true, dc: 10 },
+    { id: 'hit', name: 'Hit', success: true, dc: 0 },
+  ],
+  tiers: [{ id: 'impossible', name: 'Impossible', dc: 100 }],
+});
+
+/** Two rolling actions with no effects: one at the check's default, one at its `impossible` tier. */
+export const ITERATIVE_SMOKE_DIFFICULTY_ACTIONS = Object.freeze([
+  action('hammerDefault', { check: 'roll' }),
+  action('hammerImpossible', { check: 'roll', difficulty: { tierId: 'impossible' } }),
+]);
 
 /** A recipe's `iterative` block: Heat from 0 and Fuel from 6, done at 10 heat. */
 export const ITERATIVE_SMOKE_RECIPE = Object.freeze({

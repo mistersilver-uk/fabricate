@@ -6,9 +6,9 @@
  * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
  * the crafter's one Coal under the player's material choice, and a second is refused
  * `material-short` with nothing written (issue 3070), and the Session Supply and Post-goal Rest
- * probes follow (issue 3081). Asserted in every profile through
- * `page.evaluate` alone; screenshot profiles also capture the player's workpiece in the Journal
- * and in Crafting (issue 3046).
+ * probes follow (issue 3081), then the Action Difficulty and landed-take probe (issue 3087).
+ * Asserted in every profile through `page.evaluate` alone; screenshot profiles also capture the
+ * player's workpiece in the Journal and in Crafting (issue 3046).
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
@@ -27,6 +27,7 @@ import {
 } from '../pageOps/pageLifecycle.mjs';
 import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 
+import { proveActionDifficulty } from './phase-e-iterative-difficulty.mjs';
 import {
   proveRest,
   proveSessionSupply,
@@ -193,16 +194,16 @@ async function joinAs(page, userLabel) {
 }
 
 /**
- * One `takeCraftingAction` from `clientPage`, answering the reply's facts and the chat messages
- * it added: `posted`, and the last message's roll count and whether this client's user wrote it.
+ * One `takeCraftingAction` from `clientPage`, answering the reply's facts, its attempt's `check`,
+ * and the chat messages it added by id: `posted`, and the newest one's roll count and author.
  */
-async function takeFrom(
+export async function takeFrom(
   clientPage,
   { crafterId, runId, actionId, attemptId, expectedRevision, materialChoices }
 ) {
   return await clientPage.evaluate(
     async ({ crafterId, runId, actionId, attemptId, expectedRevision, materialChoices }) => {
-      const before = game.messages.size;
+      const before = new Set(game.messages.contents.map((message) => message.id));
       const reply = await game.fabricate.takeCraftingAction({
         actorId: crafterId,
         runId,
@@ -212,14 +213,17 @@ async function takeFrom(
         materialChoices,
         interactive: false,
       });
-      const last = game.messages.contents.at(-1);
+      const added = game.messages.contents.filter((message) => !before.has(message.id));
+      const last = added.at(-1);
+      const check = reply?.iterative?.attempt?.check ?? null;
       return {
         success: reply?.success ?? null,
         reason: reply?.reason ?? null,
         message: reply?.message ?? null,
         attempt: reply?.iterative?.attempt?.attempt ?? null,
-        checked: (reply?.iterative?.attempt?.check ?? null) !== null,
-        posted: game.messages.size - before,
+        check,
+        checked: check !== null,
+        posted: added.length,
         lastRolls: last?.rolls?.length ?? 0,
         lastByMe: last?.author?.id === game.user.id,
         needsOwner: game.i18n.localize('FABRICATE.App.Journal.Actions.NeedsOwner'),
@@ -580,6 +584,9 @@ async function provePlayerAttempts(ctx, staged, forge) {
       proveSessionSupply(ctx, player, staged, forge)
     );
     await runStep(ctx, 'iterative-attempts-rest', () => proveRest(ctx, player, forge));
+    await runStep(ctx, 'iterative-attempts-difficulty', () =>
+      proveActionDifficulty(ctx, player, forge, takeFrom)
+    );
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
     const wallMs = Date.now() - started;
