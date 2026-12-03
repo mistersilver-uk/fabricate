@@ -8,9 +8,8 @@ import {
   makeRollDataExpressionResolver,
 } from '../../../../../../../systems/checkModifierResolver.js';
 import { resolveCheckFormulaDisplay } from '../../../../../../../systems/checkRoll.js';
-import { displayFormula } from '../../../../../../../utils/craftingCheckExpression.js';
-
 import { presentNonArray } from '../../../../../../../systems/normalize/iterativeLibrary.js';
+import { displayFormula } from '../../../../../../../utils/craftingCheckExpression.js';
 
 import { dryRunGating, dryRunRequirements } from './iterativeDryRun.js';
 import { previewCheckUsable } from './previewCheck.js';

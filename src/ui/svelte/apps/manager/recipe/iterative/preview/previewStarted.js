@@ -14,8 +14,8 @@ const K = Object.freeze({
 });
 
 // Stand-ins a localized template is split at, so each counter can be drawn as its own node.
-const SLOT = '\u0001';
-const NEXT = '\u0002';
+const SLOT = '\u{1}';
+const NEXT = '\u{2}';
 
 /** `{ counterId, text }` for each started row holding a contribution, in instance order. */
 function startedCounters({ dryRun, labels, system, localize }) {
