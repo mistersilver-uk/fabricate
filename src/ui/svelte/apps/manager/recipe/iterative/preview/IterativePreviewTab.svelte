@@ -101,8 +101,6 @@
   const busy = $derived(controller.pending !== null);
   // Without a usable check every press rolls nothing, so the mode reads Roll.
   const mode = $derived(model?.checks ? controller.mode : 'roll');
-  // Each dry run starts with no tier chosen (the controller's reset), so its best tier shows.
-  const outcomeId = $derived(controller.outcomeId ?? model?.checks?.defaultOutcome ?? null);
   const restarted = $derived(
     text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Restarted', 'Simulation restarted.')
   );
@@ -124,8 +122,8 @@
     movePreviewFocus(root, refused ? 'refused' : 'start');
   }
 
-  /** Takes the press; a step-ending one focuses Next or the end, and a card it disables the next card. */
-  async function press(actionId) {
+  /** Takes the press at the tier it chose (Choose mode); a step-ending one focuses Next or the end, and a card it disables the next card. */
+  async function press(actionId, { outcomeId = null } = {}) {
     const pressed = planFor({ id: actionId });
     const reply = await controller.press(actionId, {
       mode,
@@ -210,14 +208,12 @@
       {model}
       pendingActionId={controller.pending?.actionId ?? null}
       {mode}
-      {outcomeId}
       sessionsScope={`${controller.epoch}:${model.stepIndex}`}
       {text}
       onStart={start}
       onPress={press}
       onNext={next}
       onMode={(value) => controller.chooseMode(value)}
-      onOutcome={(value) => controller.chooseOutcome(value)}
       onCircumstance={(value) => controller.chooseCircumstance(value)}
     />
     <PreviewProducedCard produced={model.produced} />

@@ -125,16 +125,18 @@ const oneStep = (edit = () => {}, options = {}) => {
 };
 
 /** A dry run of `draft` and the model of each state it is moved to. */
-function preview(draft, { sys = system(), actor = IDRIN, prerequisites = [] } = {}) {
+function preview(draft, { sys = system(), actor = IDRIN, prerequisites = [], unusable = [] } = {}) {
   const terms = dryRunTerms(draft, sys);
   const plan = previewCheckPlan({ terms, system: sys, actor });
-  const planFor = (pressed) =>
-    previewCheckPlan({
+  const planFor = (pressed) => {
+    const own = previewCheckPlan({
       terms,
       system: sys,
       actor,
       action: terms.iterative.actions.find((entry) => entry.id === pressed?.id),
     });
+    return unusable.includes(pressed?.id) ? { ...own, kind: null } : own;
+  };
   const model = (dryRun) =>
     iterativePreviewModel({
       dryRun,
@@ -1520,5 +1522,121 @@ describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
       { kind: 'cost', entryId: 'lift', adjustmentIds: ['thrift'] },
     ]);
     assert.equal(model(heaved).last.ledger.paid[0].label, 'Fuel −3');
+  });
+});
+
+describe('the cards’ own choices (Choose on each click)', () => {
+  const COUNTED = () => ({
+    ...structuredClone(ROUTED_CHECK),
+    type: 'relative',
+    dc: 10,
+    thresholdMode: 'meet',
+    evaluation: { product: 'count', pool: { die: 10, base: '6', threshold: '8', required: 2 } },
+    relativeOutcomes: [
+      { id: 'great', name: 'Great', success: true, dc: 2 },
+      { id: 'pass', name: 'Pass', success: true, dc: 0 },
+      { id: 'short', name: 'Short', success: false, dc: -2 },
+    ],
+    tiers: [{ id: 'zero', name: 'Zero', dc: null, adjustment: null, successes: 0 }],
+  });
+  const rolling = (id, extra = {}) =>
+    action(id, {
+      check: 'roll',
+      effects: [effect(`${id}fx`, 'heat', '1', { combine: 'all', success: true })],
+      ...extra,
+    });
+  /** The counted check, the forge actions that do not roll and the rolling `actions`. */
+  const counted = (actions, edit = () => {}, unusable = []) => {
+    const lib = forgeLibrary();
+    lib.actions = [...lib.actions.filter((entry) => entry.check !== 'roll'), ...actions];
+    const json = oneStep(edit);
+    return preview(json, { sys: system(lib, COUNTED()), unusable });
+  };
+  const choicesOf = (ready, id) => card(ready, id).choices.map((choice) => choice.id);
+  const ready = ({ dryRun, model }) => model(startDryRunStep(dryRun));
+
+  it('gives each rolling card the tiers its own plan can take', () => {
+    const read = ready(
+      counted([rolling('plain'), rolling('own', { difficulty: { successes: 0 } })])
+    );
+    assert.deepEqual(choicesOf(read, 'plain'), ['great', 'pass', 'short']);
+    assert.deepEqual(choicesOf(read, 'own'), ['great', 'pass']);
+    assert.deepEqual(card(read, 'own').choices[1], {
+      id: 'pass',
+      name: 'Pass',
+      text: 'Heat +1',
+    });
+    assert.deepEqual(card(read, 'stoke').choices, [], 'a card that does not roll has none');
+  });
+
+  it('follows a difficulty-tier pick and a recipe override for that action', () => {
+    const read = ready(
+      counted(
+        [rolling('picked', { difficulty: { tierId: 'zero' } }), rolling('set'), rolling('plain')],
+        (json) => {
+          json.iterative.actionDifficulty = [{ actionId: 'set', difficulty: { tierId: 'zero' } }];
+        }
+      )
+    );
+    assert.deepEqual(choicesOf(read, 'picked'), ['great', 'pass']);
+    assert.deepEqual(choicesOf(read, 'set'), ['great', 'pass']);
+    assert.deepEqual(choicesOf(read, 'plain'), ['great', 'pass', 'short']);
+  });
+
+  it('reads a card’s tiers with no choices while the terms check is off', () => {
+    const lib = { ...library(), check: { enabled: false } };
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    assert.deepEqual(card(ready({ dryRun, model }), 'hammer').choices, []);
+  });
+
+  describe('the key line', () => {
+    const KEY =
+      'Amounts that depend on the roll read Great / Pass / Short. Hover an action for details.';
+
+    it('shows only when every rolling action has the same non-empty tiers', () => {
+      const same = ready(counted([rolling('one'), rolling('two')]));
+      assert.equal(same.fxKey, KEY);
+      assert.equal(card(same, 'one').effect.line, 'Heat +1 / +1 / 0');
+    });
+
+    it('is empty with the check off, with no rolling action and with differing lists', () => {
+      const none = ready(counted([]));
+      assert.equal(none.fxKey, '');
+      const off = ready(
+        preview(oneStep(), { sys: system({ ...library(), check: { enabled: false } }) })
+      );
+      assert.equal(off.fxKey, '');
+      const differ = ready(
+        counted([rolling('plain'), rolling('own', { difficulty: { successes: 0 } })])
+      );
+      assert.equal(differ.fxKey, '');
+    });
+
+    it('is empty for two custom picks whose tiers differ, and for an action with no tier', () => {
+      const lib = forgeLibrary();
+      const hammer = (id, successes) => rolling(id, { difficulty: { successes } });
+      lib.actions = lib.actions.filter((entry) => entry.check !== 'roll');
+      lib.actions.push(hammer('a', 0), hammer('b', 1));
+      const sys = system(lib, COUNTED());
+      const { dryRun, model } = preview(oneStep(), { sys });
+      assert.equal(ready({ dryRun, model }).fxKey, '', 'a shared tier no longer makes a key');
+      const blank = counted([rolling('plain'), rolling('void')], undefined, ['void']);
+      const read = ready(blank);
+      assert.deepEqual(card(read, 'void').choices, []);
+      assert.equal(read.fxKey, '', 'an action with no tier counts as differing');
+    });
+
+    it('collapses a card to its amounts only while the key shows, else names its tiers', () => {
+      const keyed = ready(counted([rolling('plain')]));
+      assert.equal(card(keyed, 'plain').effect.line, 'Heat +1 / +1 / 0');
+      const split = ready(
+        counted([rolling('plain'), rolling('own', { difficulty: { successes: 0 } })])
+      );
+      assert.equal(
+        card(split, 'plain').effect.line,
+        'Great: Heat +1 · Pass: Heat +1 · Short: No change'
+      );
+      assert.equal(card(split, 'own').effect.line, 'Heat +1');
+    });
   });
 });

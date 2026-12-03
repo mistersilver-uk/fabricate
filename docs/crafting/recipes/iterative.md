@@ -891,8 +891,16 @@ A refused press says "Couldn’t take that action", changes nothing and is not l
 When an action rolls the check, **How the check is decided** offers two ways.
 
 - **Roll for** the character, or **Roll the check** with **No actor**, rolls the check with Foundry's dice and posts nothing to chat.
-- **Choose the outcome** lets you pick the **Outcome** to see what it does.
-  It offers only the outcome tiers that every rolling action can take at its own difficulty, so a tier you pick is never refused.
+- **Choose the outcome** asks for the outcome each time you press a checked action.
+  The card opens a small dialog listing that action's own outcome tiers, each saying what it changes.
+  Pick one to take the action at it, or press Cancel or Escape to take nothing.
+  The choice holds for that press only, so the next press asks again.
+  An action with a single possible tier takes it without asking.
+  While at least one action has two or more tiers, a note beside the mode control reads "Press a checked action to choose its outcome."
+  Every tier an action can take at its own difficulty is listed, whether or not another action can take it.
+
+The line under **Actions** that reads "Amounts that depend on the roll read Miss / Hit" appears only when every checked action has the same tiers in the same order.
+Without it, each card names its tiers in its own line, for example "Great: Heat +2 · Pass: Heat +1".
 
 Each action rolls at its own difficulty.
 That is the action's own pick, its custom number, or the recipe's override for it, the same as in a real session.

@@ -12,7 +12,6 @@ import {
   takeDryRunAction,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import {
-  bestPreviewOutcome,
   choosablePreviewOutcomes,
   chosenCheckSummary,
   decideDryRunCheck,
@@ -280,7 +279,7 @@ describe('Choose mode', () => {
     ]);
   });
 
-  it('offers a tier every pressing action’s own plan can take, so a custom successes pick refuses nothing', async () => {
+  it('offers each action’s own plan its own tiers, and refuses a tier only its own plan lacks', async () => {
     const counted = routedWith({
       type: 'relative',
       evaluation: { product: 'count', pool: { die: 10, base: '6', threshold: '8', required: 2 } },
@@ -296,9 +295,8 @@ describe('Choose mode', () => {
     const pressed = previewCheckPlan({ terms, system: {}, action: hammer });
     const ids = (tiers) => tiers.map((tier) => tier.id);
     assert.deepEqual(ids(choosablePreviewOutcomes(plan)), ['great', 'pass', 'short']);
+    assert.deepEqual(ids(choosablePreviewOutcomes(pressed)), ['great', 'pass']);
     assert.equal(chosenCheckSummary(pressed, 'short'), null, 'no band when none are needed');
-    assert.deepEqual(ids(choosablePreviewOutcomes(plan, [pressed])), ['great', 'pass']);
-    assert.equal(bestPreviewOutcome(plan, [pressed]), 'great');
     const dry = started(terms);
     const choose = (decidingPlan) =>
       decideDryRunCheck(dry, 'hammer', { mode: 'choose', outcomeId: 'short', plan: decidingPlan });

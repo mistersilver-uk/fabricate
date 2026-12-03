@@ -4,7 +4,6 @@
  * taken at its band's value. A press is inspected before any runner call.
  */
 import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
-import { routedOutcomeOrder } from '../../../../../../../systems/checkRouting.js';
 import { resolveActionDifficulty } from '../../../../../../../systems/iterative/actionDifficulty.js';
 import {
   iterativeCheckOff,
@@ -130,27 +129,10 @@ export function chosenCheckSummary(plan, outcomeId) {
   };
 }
 
-/**
- * The tiers Choose mode offers: every routed tier that has a band, and a band under each of the
- * `others` (the plans of the actions that press it), so any press of a tier offered can take it.
- */
-export function choosablePreviewOutcomes(plan, others = []) {
+/** The routed tiers `plan` can take: each one that has a band, so a chosen press of it lands. */
+export function choosablePreviewOutcomes(plan) {
   if (!previewCheckUsable(plan)) return [];
-  return routedOutcomeTierOptions(plan.args).filter(
-    (tier) =>
-      chosenCheckSummary(plan, tier.id) &&
-      others.every((other) => chosenCheckSummary(other, tier.id))
-  );
-}
-
-/** The best tier Choose mode offers: last in the check's worst-first ranking; `null` with none. */
-export function bestPreviewOutcome(plan, others = []) {
-  const choosable = new Set(choosablePreviewOutcomes(plan, others).map((tier) => tier.id));
-  const ranked =
-    plan.evaluation?.product === 'count'
-      ? tierBands(plan).map((band) => band.id)
-      : routedOutcomeOrder({ ...plan.args, evaluation: plan.evaluation });
-  return ranked.findLast((id) => choosable.has(id)) ?? null;
+  return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
 }
 
 /**

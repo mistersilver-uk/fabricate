@@ -13,14 +13,13 @@ import {
 } from '../../../../../../presenters/iterative/iterativeSessions.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 
-import { bestPreviewOutcome, choosablePreviewOutcomes } from './previewCheck.js';
+import { choosablePreviewOutcomes } from './previewCheck.js';
 
 const K = Object.freeze({
   modeLabel: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ModeLabel',
   modeRoll: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ModeRoll',
   modeRollNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ModeRollNoActor',
   modeChoose: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ModeChoose',
-  outcome: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.OutcomeLabel',
   idle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.LastIdle',
   resultTitle: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ResultTitle',
   resultTitleFree: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ResultTitleFree',
@@ -42,9 +41,9 @@ const K = Object.freeze({
 });
 
 /**
- * The mode and outcome controls, or `null` with no usable check: Roll or Choose, and every
- * tier choosable under `plan` and each of the `others` (the plans of the actions that roll), the
- * best one the default (`proto:5272`, whose list is worst first).
+ * The mode control, or `null` with no usable check: Roll or Choose. Choose is offered while any of
+ * `[plan, ...others]` (the plans of the actions that roll) has a choosable tier; each press then
+ * chooses among its own action's tiers.
  */
 export function previewCheckControls({
   plan,
@@ -54,8 +53,8 @@ export function previewCheckControls({
   localize,
   off = false,
 }) {
-  const tiers = off ? [] : choosablePreviewOutcomes(plan, others);
-  if (tiers.length === 0) return null;
+  const choosable = [plan, ...others].some((entry) => choosablePreviewOutcomes(entry).length > 0);
+  if (off || !choosable) return null;
   const roll =
     actor && actorName ? localize(K.modeRoll, { name: actorName }) : localize(K.modeRollNoActor);
   return {
@@ -64,9 +63,6 @@ export function previewCheckControls({
       { value: 'roll', label: roll },
       { value: 'choose', label: localize(K.modeChoose) },
     ],
-    outcomeLabel: localize(K.outcome),
-    outcomes: tiers.map((tier) => ({ value: tier.id, label: tier.name })),
-    defaultOutcome: bestPreviewOutcome(plan, others),
   };
 }
 

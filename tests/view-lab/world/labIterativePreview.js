@@ -167,7 +167,7 @@ export function seedPreviewRecipes(content) {
 const LONG_ACTION_NAME = 'Draw the tang out long and true across the horn of the anvil';
 const LONG_CHARACTER_NAME = 'Brenna Karrunsdottir of the Ninefold Anvil, Smith of Ashfall';
 
-/** Five routed tiers on the d20, so Choose mode offers them through a `Select`. */
+/** Five routed tiers on the d20, so Choose mode's chooser lists five tiers. */
 const FIVE_TIERS = Object.freeze([
   tier('masterwork', 'Masterwork', 8, true),
   tier('greatSuccess', 'Great Success', 4, true),

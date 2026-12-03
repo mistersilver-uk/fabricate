@@ -35,9 +35,8 @@ class PreviewController {
   announcement = $state('');
   /** The chosen character id, or `null` before the GM picks one. */
   actorId = $state(null);
-  /** How a checked press decides its check, `roll` or `choose`, and the chosen tier's id. */
+  /** How a checked press decides its check, `roll` or `choose`. */
   mode = $state('roll');
-  outcomeId = $state(null);
   // The inputs the dry run was built from; plain, so `sync` reads no state it writes.
   #key = null;
   #inputs = null;
@@ -55,7 +54,6 @@ class PreviewController {
     this.announcement = '';
     this.resetNotice = notice;
     this.mode = 'roll';
-    this.outcomeId = null;
     const { terms, actor } = this.#inputs;
     const { newSeed, Twister } = this.#seams;
     this.dryRun = createDryRun({ terms, actor, seed: newSeed(), Twister });
@@ -146,10 +144,6 @@ class PreviewController {
 
   chooseMode(mode) {
     this.mode = mode === 'choose' ? 'choose' : 'roll';
-  }
-
-  chooseOutcome(id) {
-    this.outcomeId = id ?? null;
   }
 
   announce(sentence) {

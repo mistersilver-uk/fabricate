@@ -55,6 +55,12 @@ const CHECK_WAIVERS = Object.freeze({
     [ACTION]:
       'the Landing Outcome is chosen on Checks › Crafting only; the card shows the checkOff note',
   },
+  checkPerActionTiers: {
+    [CHECKS]:
+      'a count check sharing the Checks › Crafting surface checkCount covers; its per-action tiers show only in the recipe Preview (-choose-own-tier)',
+    [ACTION]:
+      'its custom successes picks draw the same Custom field checkCount covers here; the per-action tiers show only in the recipe Preview',
+  },
   checkUnknownTier: {
     [CHECKS]:
       'nothing on the route renders it; covered by managerIterative.js iterativeUnknownDifficultyTier (manager-iterative-difficulty-unknown)',

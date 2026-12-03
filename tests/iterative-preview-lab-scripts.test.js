@@ -2,7 +2,7 @@
  * The recipe editor Preview's press scripts (issue 3013): each View Lab press case's script,
  * replayed over the lab's Preview world through the dry run's own functions, reaches the state its
  * frame is named for, under any seed, within 8 presses. A press with an outcome is taken in Choose
- * mode; a Roll-mode press rolls Foundry's dice, so a script holding one is only checked to name
+ * mode, at that tier of its own action's plan; a Roll-mode press rolls Foundry's dice, so a script holding one is only checked to name
  * library actions.
  */
 import assert from 'node:assert/strict';
@@ -51,7 +51,14 @@ function caseWorld(viewCase) {
 
 /** Each press, with Start implied at each step's first press: the dry run after every entry. */
 function replay(script, { system, terms }, seed) {
-  const plan = previewCheckPlan({ terms, system, actor: BRENNA });
+  // Each press is taken at its own action's plan, as the Preview's press builds it.
+  const planOf = (actionId) =>
+    previewCheckPlan({
+      terms,
+      system,
+      actor: BRENNA,
+      action: terms.iterative.actions.find((entry) => entry.id === actionId),
+    });
   let dry = createDryRun({ terms, actor: BRENNA, seed, Twister: LabMersenneTwister });
   let presses = 0;
   for (const entry of script) {
@@ -60,8 +67,8 @@ function replay(script, { system, terms }, seed) {
       continue;
     }
     if (dry.phase === 'ready') dry = startDryRunStep(dry);
-    const check = entry.outcome ? chosenCheckSummary(plan, entry.outcome) : null;
-    if (entry.outcome) assert.ok(check, `${entry.outcome} is a choosable tier`);
+    const check = entry.outcome ? chosenCheckSummary(planOf(entry.action), entry.outcome) : null;
+    if (entry.outcome) assert.ok(check, `${entry.action} can take ${entry.outcome}`);
     dry = takeDryRunAction(dry, entry.action, check, {
       checkResult: entry.outcome ? { mode: 'chosen', outcomeId: entry.outcome } : null,
     });
@@ -206,14 +213,14 @@ describe('the Preview press scripts', () => {
     const START = /\[data-iterative-preview-start\]$/;
     const NEXT = /\[data-iterative-preview-next\]$/;
     const MODE = /\[data-iterative-preview-mode-option="(\w+)"\]$/;
-    const OUTCOME = /\[data-iterative-preview-outcome="(\w+)"\]$/;
+    const TIER = /\.fabricate-popover \[data-iterative-preview-tier="(\w+)"\]$/;
     const CARD = /\[data-iterative-action="(\w+)"\] \.fabricate-list-row-open$/;
     for (const viewCase of pressCases()) {
       const decoded = [];
+      const asks = [];
       let started = false;
       let startClicks = 0;
       let mode = 'roll';
-      let outcome = null;
       for (const { selector = '' } of viewCase.steps) {
         if (START.test(selector)) {
           started = true;
@@ -221,13 +228,19 @@ describe('the Preview press scripts', () => {
         } else if (NEXT.test(selector)) {
           started = false;
           decoded.push('next');
+          asks.push(false);
         } else if (MODE.test(selector)) mode = MODE.exec(selector)[1];
-        else if (OUTCOME.test(selector)) outcome = OUTCOME.exec(selector)[1];
         else if (CARD.test(selector)) {
           assert.ok(started, `${viewCase.id}: a press before its step is started`);
-          const action = CARD.exec(selector)[1];
-          decoded.push(mode === 'choose' ? { action, outcome } : { action });
+          decoded.push({ action: CARD.exec(selector)[1] });
+          asks.push(mode === 'choose');
+        } else if (TIER.test(selector)) {
+          assert.equal(mode, 'choose', `${viewCase.id}: a tier is asked for in Choose mode`);
+          decoded.at(-1).outcome = TIER.exec(selector)[1];
         }
+      }
+      for (const [at, asked] of asks.entries()) {
+        if (asked) assert.ok(decoded[at].outcome, `${viewCase.id}: a Choose press asks for a tier`);
       }
       const script = PREVIEW_PRESS_SCRIPTS[viewCase.id];
       assert.deepEqual(decoded, script, viewCase.id);

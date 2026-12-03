@@ -16,6 +16,7 @@ import {
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
+import { previewCheckControls } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewRunModel.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
@@ -81,7 +82,7 @@ function world({ actor = IDRIN, actorName = actor?.name ?? '', routed, check } =
 }
 
 describe('the check controls', () => {
-  it('offer Roll for the character and Choose, and every choosable tier, the best the default', () => {
+  it('offer Roll for the character and Choose, and no outcome control', () => {
     const { running, model } = world();
     assert.deepEqual(model(running).checks, {
       modeLabel: 'How the check is decided',
@@ -89,25 +90,32 @@ describe('the check controls', () => {
         { value: 'roll', label: 'Roll for Idrin' },
         { value: 'choose', label: 'Choose the outcome' },
       ],
-      outcomeLabel: 'Outcome',
-      outcomes: [
-        { value: 'miss', label: 'Miss' },
-        { value: 'hit', label: 'Hit' },
-      ],
-      defaultOutcome: 'hit',
     });
   });
 
-  it('default to the best tier however the tiers are authored (proto:5272, worst first)', () => {
-    const bestFirst = {
-      ...ROUTED_CHECK,
-      fixedOutcomes: ROUTED_CHECK.fixedOutcomes.toReversed(),
+  it('are offered while any one rolling plan has a choosable tier, and not while the check is off', () => {
+    const { running, model } = world();
+    const read = model(running);
+    assert.deepEqual(Object.keys(read.checks), ['modeLabel', 'modes']);
+    const off = world({ check: { enabled: false } });
+    assert.equal(off.model(off.running).checks, null);
+  });
+
+  it('offer Choose when only one of the plan and the others has a choosable tier', () => {
+    const planOf = (routed) => {
+      const sys = system(routed);
+      const terms = dryRunTerms(forgeRecipe({ steps: 1 }).toJSON(), sys);
+      return previewCheckPlan({ terms, system: sys, actor: IDRIN });
     };
-    const { running, model } = world({ routed: bestFirst });
-    const { outcomes, defaultOutcome } = model(running).checks;
-    assert.deepEqual(
-      [outcomes.map(({ value }) => value), defaultOutcome],
-      [['hit', 'miss'], 'hit']
+    const usable = planOf(structuredClone(ROUTED_CHECK));
+    const unusable = planOf({ ...ROUTED_CHECK, rollFormula: '' });
+    const args = { actor: IDRIN, actorName: 'Idrin', localize };
+    assert.notEqual(previewCheckControls({ plan: unusable, others: [usable], ...args }), null);
+    assert.notEqual(previewCheckControls({ plan: usable, others: [unusable], ...args }), null);
+    assert.equal(previewCheckControls({ plan: unusable, others: [unusable], ...args }), null);
+    assert.equal(
+      previewCheckControls({ plan: usable, others: [usable], ...args, off: true }),
+      null
     );
   });
 
