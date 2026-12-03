@@ -603,8 +603,9 @@ async function callDataService(services, key, world) {
         iterative: { prerequisiteIds: ['strong'] },
       });
     }
-    case 'getCharacterPrerequisiteLibrary':
+    case 'getCharacterPrerequisiteLibrary': {
       return services.getCharacterPrerequisiteLibrary('sys-1');
+    }
     case 'adjustCraftingSessions': {
       return await services.adjustCraftingSessions({
         systemId: 'sys-1',
