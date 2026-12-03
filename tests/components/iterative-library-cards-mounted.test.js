@@ -272,7 +272,7 @@ function over(card) {
       return rowIds().find((id) => !before.includes(id));
     },
     async deleteAll() {
-      for (const id of [...card.ids]) {
+      for (const id of card.ids) {
         await press(`${card.root} [${hooks.remove}="${id}"]`);
       }
     },
@@ -430,7 +430,9 @@ describe('the Sessions library cards (issue 3168)', () => {
         const read = over(card);
         const region = read.region();
         const history = [];
-        const watch = new MutationObserver(() => history.push(region.textContent.trim()));
+        const watch = new MutationObserver(() => {
+          history.push(region.textContent.trim());
+        });
         watch.observe(region, { childList: true, characterData: true, subtree: true });
         await read.remove(card.ids[0]);
         await read.remove(card.ids[1]);

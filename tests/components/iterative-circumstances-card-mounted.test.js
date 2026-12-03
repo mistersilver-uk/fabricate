@@ -154,6 +154,38 @@ async function open(options = {}, { component = View, props = {} } = {}) {
   return ctx;
 }
 
+/** The card's narrow props, read live from the real route and bound to its real handlers. */
+function cardProps(route, extra) {
+  const props = {
+    onEnable: route.setCircumstancesEnabled,
+    onUpdateBlock: route.updateCircumstances,
+    onAdd: route.addCircumstance,
+    onUpdate: route.updateCircumstance,
+    onReorder: route.reorderCircumstances,
+    onDelete: route.deleteCircumstance,
+    text,
+    ...extra,
+  };
+  for (const [name, read] of Object.entries({
+    block: () => route.circumstances,
+    library: () => route.library,
+    counters: () => route.counters,
+  })) {
+    Object.defineProperty(props, name, { get: read, enumerable: true });
+  }
+  return props;
+}
+
+async function openCard(options, extra) {
+  ctx = makeContext(options);
+  target = document.createElement('div');
+  target.className = 'fabricate-manager';
+  document.body.appendChild(target);
+  mounted = mount(Card, { target, props: cardProps(ctx.route, extra) });
+  await settle();
+  return ctx;
+}
+
 const $ = (selector) => target.querySelector(selector);
 const $$ = (selector) => [...target.querySelectorAll(selector)];
 const lastBlock = () => ctx.calls.updates.at(-1)[1].iterative.circumstances;
@@ -468,9 +500,9 @@ describe('the Sessions screen: Circumstances (issue 3090)', () => {
         return u;
       }
     }
-    await open(
+    await openCard(
       { circumstances: { ...CIRCUMSTANCES, roll: '1d50 * 2' } },
-      { component: Card, props: { Twister: CountingTwister } }
+      { Twister: CountingTwister }
     );
     assert.deepEqual(built, [CIRCUMSTANCE_ODDS_SEED], 'built once with the seed');
     assert.equal(draws, ODDS_SAMPLES);
