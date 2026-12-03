@@ -329,7 +329,7 @@ A component **complication**'s `macroUuid` (issue 1286) is an external macro ref
 It is collected by a dedicated walk rather than by the flat one-level-deep collector, for a REPORTING reason as much as a structural one: the flat collector cannot reach a nested list, and a flattened form would take the owner id and name from the complication, so the report would name a record the GM cannot open instead of the component they have to go and fix.
 Left uncollected, the uuid is never remapped and the complication runs the WRONG macro in the importing world.
 
-A `Result.propertyMacroUuid` is an external macro reference and MUST be collected, reported and remapped as one: on recipe-level and step result groups, their `alternatives[]` and the flat `recipe.results` alias, owned by the recipe; on a component's salvage results, owned by the component.
+A `Result.propertyMacroUuid` is an external macro reference and MUST be collected, reported and remapped as one: on recipe-level and step result groups, their `alternatives[]` and the flat `results` alias on a recipe or step (read only while that owner's `resultGroups` is empty, as the model normalizes), owned by the recipe; on a component's salvage results, owned by the component.
 Left uncollected, the uuid is never remapped and the result runs the wrong macro in the importing world.
 
 Import MUST additionally emit five WORLD-SCOPE ENTITY kinds, each carrying the shipped `reported` disposition; the disposition vocabulary is UNCHANGED.

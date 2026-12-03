@@ -25,6 +25,7 @@ function buildPayload() {
           {
             results: [
               result('top'),
+              // Intentionally non-authorable (a choice parent has no uuid of its own); tolerated.
               { id: 'choice', alternatives: [result('top-alt-a'), result('top-alt-b')] },
             ],
           },
@@ -32,8 +33,8 @@ function buildPayload() {
         steps: [
           { resultGroups: [{ results: [result('step', { alternatives: [result('step-alt')] })] }] },
         ],
-        results: [result('flat')],
       },
+      { id: 'rec2', name: 'Legacy', results: [result('flat')] },
     ],
   };
 }
@@ -58,7 +59,7 @@ test('collects group, alternative, step, flat-alias and salvage macros with the 
     ['top-alt-b', 'recipe', 'rec1', 'Blade'],
     ['step', 'recipe', 'rec1', 'Blade'],
     ['step-alt', 'recipe', 'rec1', 'Blade'],
-    ['flat', 'recipe', 'rec1', 'Blade'],
+    ['flat', 'recipe', 'rec2', 'Legacy'],
     ['salvage', 'component', 'c1', 'Ore'],
   ]) {
     const d = byValue.get(uuid(name));
@@ -107,4 +108,87 @@ test('resolver reports an absent result macro and remaps a relocated one', async
     payload.recipes[0].steps[0].resultGroups[0].results[0].alternatives[0].propertyMacroUuid,
     uuid('step-alt')
   );
+});
+
+test('a recipe-level macroUuid beside result macros, and a component with salvage macros, report once each', async () => {
+  const payload = {
+    system: {
+      components: [
+        { id: 'c1', name: 'Ore', salvage: { resultGroups: [{ results: [result('salvage')] }] } },
+      ],
+    },
+    recipes: [
+      {
+        id: 'r1',
+        name: 'Blade',
+        macroUuid: uuid('recipe'),
+        resultGroups: [{ results: [result('res')] }],
+      },
+    ],
+  };
+  const { unresolvedReferences } = await resolveImportReferences(payload, {
+    resolveUuid: async () => null,
+  });
+  const values = unresolvedReferences
+    .filter((r) => r.kind === REFERENCE_KINDS.MACRO)
+    .map((r) => r.referenceValue)
+    .sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(values, [uuid('recipe'), uuid('res'), uuid('salvage')]);
+});
+
+test('malformed shapes are skipped without throwing', () => {
+  const payload = {
+    system: {
+      components: [null, { id: 'nosalvage' }, { id: 's', salvage: { resultGroups: 'x' } }],
+    },
+    recipes: [
+      null,
+      'str',
+      {
+        id: 'a',
+        resultGroups: 'nope',
+        steps: [null, { resultGroups: [null, { results: [null] }] }],
+      },
+      { id: 'b', resultGroups: [{ results: [{ alternatives: 'x' }, { alternatives: [null] }] }] },
+    ],
+  };
+  assert.deepEqual(collect(payload), []);
+});
+
+test('an empty uuid is skipped and a whitespace one is collected, like the sibling walkers', () => {
+  const payload = {
+    recipes: [
+      {
+        id: 'r',
+        resultGroups: [{ results: [{ propertyMacroUuid: '' }, { propertyMacroUuid: ' ' }] }],
+      },
+    ],
+  };
+  assert.deepEqual(
+    collect(payload).map((d) => d.referenceValue),
+    [' ']
+  );
+});
+
+test('the flat results alias is walked only when its owner has no resultGroups', () => {
+  const both = {
+    recipes: [
+      {
+        id: 'r',
+        resultGroups: [{ results: [result('same')] }],
+        results: [result('same')],
+        steps: [{ resultGroups: [{ results: [result('s')] }], results: [result('s')] }],
+      },
+    ],
+  };
+  assert.equal(collect(both).length, 2);
+});
+
+test('a legacy step results alias is collected under the recipe', () => {
+  const [d, ...rest] = collect({
+    recipes: [{ id: 'r', name: 'Blade', steps: [{ results: [result('legacy-step')] }] }],
+  });
+  assert.equal(rest.length, 0);
+  assert.equal(d.referenceValue, uuid('legacy-step'));
+  assert.deepEqual([d.ownerType, d.ownerId], ['recipe', 'r']);
 });

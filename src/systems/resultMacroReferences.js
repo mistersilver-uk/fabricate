@@ -1,8 +1,9 @@
 /**
  * Import walker for `Result.propertyMacroUuid` (`openspec/specs/import-export/spec.md` § Reference
  * handling): an external macro reference, collected so the resolver reports and remaps it.
- * Recipe and step result groups, their `alternatives[]` and the flat `recipe.results` alias are
- * owned by the recipe; a component's salvage results by the component.
+ * Recipe and step result groups, their `alternatives[]` and the flat `results` alias (read only
+ * while that owner's `resultGroups` is empty, as `Recipe` normalizes) are owned by the recipe; a
+ * component's salvage results by the component.
  */
 
 // Equals `REFERENCE_KINDS.MACRO`, which the resolver (importing this module) owns; the test pins it.
@@ -32,23 +33,21 @@ function collectResults(results, owner, ownerType, descriptors) {
   }
 }
 
+/** The results an owner's normalizer reads: its groups, else (only when empty) the flat alias. */
+function ownerResults(owner) {
+  const groups = arrayOf(owner?.resultGroups);
+  return groups.length > 0 ? resultsOf(groups) : arrayOf(owner?.results);
+}
+
 /** Push a descriptor per result macro in `payload` (recipes and component salvage) onto `descriptors`. */
 export function collectResultMacroDescriptors(payload, descriptors) {
   for (const recipe of arrayOf(payload?.recipes)) {
     if (!recipe || typeof recipe !== 'object') continue;
-    const groups = [
-      ...arrayOf(recipe.resultGroups),
-      ...arrayOf(recipe.steps).flatMap((step) => arrayOf(step?.resultGroups)),
-    ];
-    collectResults(
-      [...resultsOf(groups), ...arrayOf(recipe.results)],
-      recipe,
-      'recipe',
-      descriptors
-    );
+    const results = [recipe, ...arrayOf(recipe.steps)].flatMap(ownerResults);
+    collectResults(results, recipe, 'recipe', descriptors);
   }
+  // ratchet-exempt(world-scope): import reads the in-system components array the payload carries
   for (const component of arrayOf(payload?.system?.components)) {
-    // ratchet-exempt(world-scope): import
     collectResults(
       resultsOf(component?.salvage?.resultGroups),
       component,
