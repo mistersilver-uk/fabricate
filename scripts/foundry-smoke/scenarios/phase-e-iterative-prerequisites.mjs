@@ -184,7 +184,9 @@ export async function startRefused(page, { crafterId, recipeId }) {
 }
 
 /** The world time, read only to measure what the probe moved it by. */
-export const readWorldTime = async (page) => await page.evaluate(() => game.time.worldTime);
+export async function readWorldTime(page) {
+  return await page.evaluate(() => game.time.worldTime);
+}
 
 function fail(what, facts) {
   throw new Error(`${what} read ${JSON.stringify(facts)}`);
@@ -281,8 +283,10 @@ async function walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs 
 }
 
 /**
- * The probe: seeds its forge, captures the raw setting, seeds the prerequisite, walks, and always
- * writes the captured setting back. World time is read only relatively: the walk moves it not at all.
+ * The probe: captures the raw setting, seeds the prerequisite (before the forge, so the required
+ * recipe enables against a library that holds it), seeds its forge, walks, and always writes the
+ * captured setting back. World time is read only relatively: the walk never moves it backwards.
+ * A restore that throws never masks the walk's own error.
  */
 export async function provePrerequisites(
   ctx,
@@ -292,20 +296,31 @@ export async function provePrerequisites(
 ) {
   const started = Date.now();
   const { cleanup } = ctx.shared;
-  const forge = await ops.seedForge(ctx.page, cleanup.crafterId);
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), ...forge.recipeIds];
   const raw = await ops.captureRaw(ctx.page);
+  let walkError = null;
   try {
     await ops.seedPrerequisite(ctx.page);
+    const forge = await ops.seedForge(ctx.page, cleanup.crafterId);
+    cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
+    cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
+    cleanup.recipeIds = [...(cleanup.recipeIds || []), ...forge.recipeIds];
     const from = await ops.worldTime(ctx.page);
     await walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs });
     const moved = (await ops.worldTime(ctx.page)) - from;
-    if (moved !== 0) throw new Error(`the walk moved world time by ${moved}`);
-  } finally {
-    await ops.restoreRaw(ctx.page, raw);
+    if (moved < 0) throw new Error(`the walk moved world time back by ${-moved}`);
+  } catch (error) {
+    walkError = error;
   }
+  let restoreError = null;
+  try {
+    await ops.restoreRaw(ctx.page, raw);
+  } catch (error) {
+    restoreError = error;
+  }
+  if (walkError && restoreError) {
+    process.stdout.write(`  Prerequisites restore failed after the walk failed: ${restoreError}\n`);
+  }
+  if (walkError || restoreError) throw walkError || restoreError;
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative prerequisites probe: ${wallMs} ms\n`);
   return { wallMs };

@@ -303,6 +303,10 @@ test('the probe captures the raw setting before seeding, walks, restores it raw,
   await provePrerequisites(ctx, { clientPage: {} }, takeFrom, { ops: fakeOps(order) });
   const names = order.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
   assert.ok(names.indexOf('captureRaw') < names.indexOf('seedPrerequisite'));
+  assert.ok(
+    names.indexOf('seedPrerequisite') < names.indexOf('seedForge'),
+    'the required recipe enables only once the library holds its prerequisite'
+  );
   assert.ok(names.indexOf('seedPrerequisite') < names.indexOf('start'), 'seeded before any start');
   assert.deepEqual(order.at(-1), ['restoreRaw', { raw: true }]);
   assert.deepEqual(ctx.shared.cleanup.recipeIds, ['x', 'fresh', 'required']);
@@ -311,7 +315,7 @@ test('the probe captures the raw setting before seeding, walks, restores it raw,
 });
 
 test('the raw setting is written back when the walk throws', async () => {
-  for (const fail of ['seedPrerequisite', 'start', 'startRefused']) {
+  for (const fail of ['seedPrerequisite', 'seedForge', 'start', 'startRefused']) {
     const order = [];
     await assert.rejects(
       provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, { ops: fakeOps(order, { fail }) }),
@@ -321,13 +325,48 @@ test('the raw setting is written back when the walk throws', async () => {
   }
 });
 
-test('must fail: a walk that moves world time', async () => {
+test('must fail: a walk that moves world time backwards', async () => {
   const order = [];
   await assert.rejects(
     provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, {
-      ops: fakeOps(order, { moved: 60 }),
+      ops: fakeOps(order, { moved: -60 }),
     }),
-    /moved world time by 60/
+    /moved world time back by 60/
   );
   assert.deepEqual(order.at(-1), ['restoreRaw', { raw: true }]);
+});
+
+test('a walk that world time advances past is not a failure', async () => {
+  const order = [];
+  await provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, {
+    ops: fakeOps(order, { moved: 60 }),
+  });
+  assert.deepEqual(order.at(-1), ['restoreRaw', { raw: true }]);
+});
+
+test('a restore that throws never masks the walk error', async () => {
+  const order = [];
+  const ops = {
+    ...fakeOps(order, { fail: 'start' }),
+    restoreRaw: async () => {
+      throw new Error('restore threw');
+    },
+  };
+  await assert.rejects(
+    provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, { ops }),
+    /start threw/
+  );
+});
+
+test('a restore that throws after a clean walk surfaces', async () => {
+  const ops = {
+    ...fakeOps([]),
+    restoreRaw: async () => {
+      throw new Error('restore threw');
+    },
+  };
+  await assert.rejects(
+    provePrerequisites(ctxOf(), { clientPage: {} }, takeFrom, { ops }),
+    /restore threw/
+  );
 });
