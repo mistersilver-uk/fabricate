@@ -80,6 +80,11 @@ export const LAB_MODIFIER_STATES = Object.freeze({
   }),
   // Iron Bar adds 2 Heat per bar, up to 6, and 1 Temper once; Tempered Blade tracks only Heat.
   startRules: (library) => ({ ...library, componentRules: [ironBarRules()] }),
+  // Iron Bar's rules were saved as something other than a list.
+  startRulesUnreadable: (library) => ({
+    ...library,
+    componentRules: [{ componentId: 'iw-iron-bar', rules: 'kept' }],
+  }),
   // Iron Bar's Heat amount does not parse.
   startRulesInvalid: (library) => ({
     ...library,
@@ -120,4 +125,12 @@ export const LAB_START_RULE_RECIPE_STATES = Object.freeze({
   ingredientOverride: (content) =>
     bladeOverride(content, [startRule('blade', 'heat', { amount: '1', per: 'once' })]),
   ingredientOverrideEmpty: (content) => bladeOverride(content, []),
+  // Tempered Blade's Iron Bar may be swapped for any tagged item, which draws no Starting counters.
+  ingredientTagOption: (content) => {
+    const blade = content.recipes.find((entry) => entry.id === 'iw-r-blade');
+    blade.ingredientSets[0].ingredientGroups[0].options.push({
+      quantity: 1,
+      match: { type: 'tags', tags: ['metal'], tagMatch: 'any' },
+    });
+  },
 });

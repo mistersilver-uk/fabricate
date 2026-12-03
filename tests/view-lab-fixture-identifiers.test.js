@@ -533,6 +533,10 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-component-edit-iterative-start-rules-uses',
   'manager-component-edit-iterative-start-rules-uses-none',
   'manager-components-iterative-rules',
+  'manager-component-edit-iterative-start-rules-unreadable',
+  'manager-component-edit-iterative-start-rules-no-counters',
+  'manager-recipe-edit-iterative-ingredient-override-seeded',
+  'manager-recipe-edit-iterative-ingredient-tag-option',
   'manager-recipe-edit-iterative-validation-requirement-gone',
   'manager-recipe-edit-iterative-step-values',
 ]);
@@ -769,6 +773,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
       'stepValues',
       'ingredientOverride',
       'ingredientOverrideEmpty',
+      'ingredientTagOption',
     ].map((state) => [
       state,
       { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },

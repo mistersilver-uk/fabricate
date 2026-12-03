@@ -151,6 +151,8 @@ manager-recipe-edit-iterative-validation-requirement-gone
 manager-recipe-edit-iterative-step-values
 manager-recipe-edit-iterative-ingredient-rules
 manager-recipe-edit-iterative-ingredient-override
+manager-recipe-edit-iterative-ingredient-override-seeded
+manager-recipe-edit-iterative-ingredient-tag-option
 manager-recipe-edit-iterative-ingredient-override-empty
 manager-recipe-edit-iterative-ingredient-no-rules
 manager-recipe-edit-iterative-ingredient-untracked

@@ -544,6 +544,22 @@ function ingredientStartRulesCases() {
       expectSelector: `${START_RULES_LINE('recipe')} [data-start-rule]`,
     }),
     ingredient({
+      suffix: 'ingredient-override-seeded',
+      label: 'starting counters the recipe already sets',
+      iterative: 'startRules',
+      recipes: 'ingredientOverride',
+      line: 'recipe',
+      expectSelector: `${START_RULES_LINE('recipe')} [data-start-rule="blade"]`,
+    }),
+    ingredient({
+      suffix: 'ingredient-tag-option',
+      label: 'a tag alternative, which draws no starting counters',
+      iterative: 'startRules',
+      recipes: 'ingredientTagOption',
+      line: 'component',
+      expectSelector: `${START_RULES_LINE('component')} + [data-recipe-option]:has([data-recipe-option-tags]):last-child`,
+    }),
+    ingredient({
       suffix: 'ingredient-override-empty',
       label: 'an override with no rules',
       iterative: 'startRules',

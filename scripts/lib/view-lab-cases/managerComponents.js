@@ -189,6 +189,20 @@ function startRulesCases() {
       expectSelector: `${START_RULES_CARD} [data-start-rule] .manager-iterative-fault`,
     }),
     startRulesCase({
+      suffix: 'start-rules-unreadable',
+      label: 'a rule list that cannot be read',
+      iterative: 'startRulesUnreadable',
+      expectSelector: '[data-start-rules-unreadable] .fab-notice.is-danger',
+      expectCenterHit: '[data-start-rules-unreadable] .fab-notice-button',
+    }),
+    startRulesCase({
+      suffix: 'start-rules-no-counters',
+      label: 'a system with no counters',
+      iterative: 'empty',
+      expectSelector: `${START_RULES_CARD} [data-start-rules-no-counters]`,
+      expectCenterHit: '[data-start-rules-open-counters]',
+    }),
+    startRulesCase({
       suffix: 'start-rules-uses',
       label: 'where it is used',
       iterative: 'startRules',
