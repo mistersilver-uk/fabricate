@@ -2535,6 +2535,12 @@ describe('the step start’s contributions (issue 3088, D-9)', () => {
       (entry) => entry.id === option.match.componentId
     ).name;
     assert.ok(part.textContent.endsWith(`(${name} +${2 * option.quantity})`), part.textContent);
+    assert.match(started.textContent.trim(), /^Started with Heat \d+ \(.+\)\.$/u);
+    const idle = $('[data-iterative-preview-last="idle"]');
+    assert.ok(
+      started.compareDocumentPosition(idle) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the line comes before the idle line'
+    );
     await press('stoke');
     assert.ok(!$('[data-iterative-preview-started]'), 'gone after the first press');
   });
@@ -2588,7 +2594,10 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     assert.equal($(START).getAttribute('aria-disabled'), 'true');
     const note = $('[data-iterative-preview-start-note]');
     assert.equal(note.getAttribute('data-iterative-preview-start-note'), 'blocked');
-    assert.equal(note.textContent.trim(), 'Brenna doesn’t meet this recipe’s requirements.');
+    assert.equal(
+      note.textContent.trim(),
+      'Brenna doesn’t meet this recipe’s requirements. Turn on Treat as met in Setup to simulate it anyway.'
+    );
     assert.ok(Boolean(target.querySelector(CASE('requirements-start-blocked'))));
     await click($(START), 'the blocked Start');
     assert.equal(hook('phase'), 'ready', 'a blocked Start starts nothing');
@@ -2600,6 +2609,49 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     await click($(START), 'Start');
     assert.equal(hook('phase'), 'running');
     assert.ok(Boolean(rowOf('guild')), 'the rows stay while running');
+  });
+
+  it('locks Treat as met once step 1 starts', async () => {
+    const { controller } = countedController();
+    await open({ controller });
+    await click(treatOf('guild'), 'Treat as met');
+    await click($(START), 'Start');
+    const locked = treatOf('guild');
+    assert.equal(locked.tagName, 'SPAN', 'a reading, not a button');
+    assert.equal(locked.getAttribute('data-iterative-preview-treat'), 'indicator');
+    assert.equal(locked.textContent.trim(), 'Treated as met');
+    controller.treatAsMet('guild', false);
+    await settle();
+    assert.deepEqual(controller.dryRun.treatedAsMet, ['guild'], 'nothing can be pressed');
+  });
+
+  it('reads each row’s verdict to assistive technology, inside a labelled group', async () => {
+    await open();
+    const group = $('[data-iterative-preview-requirements]');
+    assert.equal(group.getAttribute('role'), 'group');
+    const label = document.getElementById(group.getAttribute('aria-labelledby'));
+    assert.equal(label?.textContent.trim(), 'Requirements');
+    const verdict = (id) => rowOf(id).querySelector('[data-requirement-verdict]');
+    assert.equal(verdict('steady').textContent, 'Met');
+    assert.equal(verdict('guild').textContent, 'Not met');
+    assert.ok(verdict('guild').classList.contains('visually-hidden'));
+    await click(treatOf('guild'), 'Treat as met');
+    assert.equal(verdict('guild').textContent, 'Not met', 'a treated row is still not met');
+    const hint = $('[data-iterative-preview-requirements-hint]');
+    assert.equal(hint?.textContent.trim(), 'Checked only when step 1 starts.');
+  });
+
+  it('reads a requirement list that is not a list as a fault, not None', async () => {
+    await openPreview('iw-r-longsword', {
+      edit: (draft) => {
+        draft.iterative = { ...draft.iterative, prerequisiteIds: 'guild' };
+      },
+      prerequisites: LIBRARY,
+      controller: countedController().controller,
+    });
+    const fault = $('[data-iterative-preview-requirements="fault"]');
+    assert.equal(fault?.textContent.trim(), 'These requirements can’t be read.');
+    assert.ok(!$('[data-iterative-preview-requirements="none"]'));
   });
 
   it('drops the override when the character changes', async () => {
@@ -2616,7 +2668,8 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
   });
 
   it('keeps the rows on step 2, whose Start no requirement blocks', async () => {
-    await open();
+    const { controller } = countedController();
+    await open({ controller });
     await click(treatOf('guild'), 'Treat as met');
     await click($(START), 'Start');
     await press(...HAMMER_HIT);
@@ -2624,8 +2677,11 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     await click($('[data-iterative-preview-next]'), 'Next');
     assert.deepEqual([hook('step'), hook('phase')], ['1', 'ready']);
     assert.ok(Boolean(target.querySelector(CASE('requirements-later-step'))));
-    await click(treatOf('guild'), 'Treated as met');
-    assert.equal(treatOf('guild').getAttribute('aria-pressed'), 'false', 'the row is unmet again');
+    assert.equal(treatOf('guild').getAttribute('data-iterative-preview-treat'), 'indicator');
+    controller.dryRun = { ...controller.dryRun, treatedAsMet: [] };
+    await settle();
+    assert.equal(rowOf('guild').getAttribute('data-met'), 'false', 'the row still reads unmet');
+    assert.ok(!treatOf('guild'), 'no toggle on an untreated row outside the gate');
     assert.equal($(START).getAttribute('aria-disabled'), null, 'step 2 is never blocked');
     await click($(START), 'Start');
     assert.equal(hook('phase'), 'running');

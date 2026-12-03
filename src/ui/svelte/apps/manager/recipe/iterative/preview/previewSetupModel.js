@@ -10,7 +10,9 @@ import {
 import { resolveCheckFormulaDisplay } from '../../../../../../../systems/checkRoll.js';
 import { displayFormula } from '../../../../../../../utils/craftingCheckExpression.js';
 
-import { dryRunRequirements } from './iterativeDryRun.js';
+import { presentNonArray } from '../../../../../../../systems/normalize/iterativeLibrary.js';
+
+import { dryRunGating, dryRunRequirements } from './iterativeDryRun.js';
 import { previewCheckUsable } from './previewCheck.js';
 
 const K = Object.freeze({
@@ -25,6 +27,11 @@ const K = Object.freeze({
   treatAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMet',
   treatedAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatedAsMet',
   treatName: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMetName',
+  gateHint: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsGateHint',
+  met: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementMet',
+  unmet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementUnmet',
+  unknown: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementUnknown',
+  invalid: 'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsInvalid',
 });
 
 /** A pool base no actor resolves, read over empty roll data so each character value is 0. */
@@ -69,26 +76,41 @@ export function previewCheckSentence({
 }
 
 /**
- * The Requirements row: `none` with no recipe requirement, else one row per requirement with its
- * glyph and, only while unmet, the "Treat as met" toggle. Judged as `dryRunRequirements` judges;
- * `null` with no union given, so the card draws no row.
+ * A row's toggle: "Treat as met" while step 1's start is gated, a locked "Treated as met" reading
+ * once it is not, and none on a met row or an untreated one outside the gate.
+ */
+function toggleOf(row, gating, localize) {
+  if (row.met || (!gating && !row.treated)) return null;
+  return {
+    as: gating ? 'button' : 'indicator',
+    on: row.treated,
+    label: localize(row.treated ? K.treatedAsMet : K.treatAsMet),
+    name: localize(K.treatName, { name: row.name }),
+  };
+}
+
+/**
+ * The Requirements row: `none` with no recipe requirement, a `fault` for a list that is not a list,
+ * else one row per requirement with its verdict and toggle, and the gate hint. Judged as
+ * `dryRunRequirements` judges; `null` with no union given, so the card draws no row.
  */
 export function previewRequirements({ dryRun, prerequisites, localize }) {
   if (prerequisites == null) return null;
-  const rows = dryRunRequirements(dryRun, prerequisites).map((row) => ({
-    ...row,
-    icon: row.met ? 'fas fa-circle-check' : 'fas fa-circle-xmark',
-    toggle: row.met
-      ? null
-      : {
-          on: row.treated,
-          label: localize(row.treated ? K.treatedAsMet : K.treatAsMet),
-          name: localize(K.treatName, { name: row.name }),
-        },
-  }));
+  const label = localize(K.requirements);
+  if (presentNonArray(dryRun.terms?.recipe?.iterative?.prerequisiteIds)) {
+    return { label, hint: '', none: '', fault: localize(K.invalid), rows: [] };
+  }
+  const gating = dryRunGating(dryRun);
+  const rows = dryRunRequirements(dryRun, prerequisites).map((judged) => {
+    const row = judged.known ? judged : { ...judged, name: localize(K.unknown, { id: judged.id }) };
+    const verdict = localize(row.met ? K.met : K.unmet);
+    return { ...row, verdict, toggle: toggleOf(row, gating, localize) };
+  });
   return {
-    label: localize(K.requirements),
+    label,
+    hint: rows.length > 0 ? localize(K.gateHint) : '',
     none: rows.length === 0 ? localize(K.requirementsNone) : '',
+    fault: '',
     rows,
   };
 }

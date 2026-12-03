@@ -8,10 +8,14 @@ import { commaText } from '../../../../../../presenters/iterative/iterativeRuleT
 import { formatSigned } from '../../../checks/checksCopy.js';
 
 const K = Object.freeze({
-  label: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartedWith',
-  counter: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartedCounter',
-  part: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartedPart',
+  sentence: 'FABRICATE.App.Journal.Iterative.Meta.StartedWith',
+  counter: 'FABRICATE.App.Journal.Iterative.Meta.StartParts',
+  part: 'FABRICATE.App.Journal.Iterative.Meta.StartPart',
 });
+
+// Stand-ins a localized template is split at, so each counter can be drawn as its own node.
+const SLOT = '\u0001';
+const NEXT = '\u0002';
 
 /** `{ counterId, text }` for each started row holding a contribution, in instance order. */
 function startedCounters({ dryRun, labels, system, localize }) {
@@ -35,10 +39,16 @@ function startedCounters({ dryRun, labels, system, localize }) {
     });
 }
 
-/** `last` with `started` while it is idle and the step start contributed, else `last` itself. */
+/**
+ * `last` with `started` while it is idle and the step start contributed, else `last` itself:
+ * the sentence's text `before` and `after` its counters, and the `joiner` between two.
+ */
 export function previewStarted(last, ctx) {
   if (last?.state !== 'idle') return last;
   const counters = startedCounters(ctx);
   if (counters.length === 0) return last;
-  return { ...last, started: { label: ctx.localize(K.label), counters } };
+  const [before, after = ''] = ctx.localize(K.sentence, { counters: SLOT }).split(SLOT);
+  const pair = commaText([SLOT, NEXT], ctx.localize);
+  const joiner = pair.slice(pair.indexOf(SLOT) + 1, pair.indexOf(NEXT));
+  return { ...last, started: { before, joiner, after, counters } };
 }

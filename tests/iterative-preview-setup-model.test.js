@@ -199,7 +199,13 @@ describe('the recipe requirements (issue 3088, D-9)', () => {
 
   it('reads an id the live union lacks as unmet, by its id', () => {
     const [row] = dryRunRequirements(required(['retired']), DEFINITIONS);
-    assert.deepEqual(row, { id: 'retired', name: 'retired', met: false, treated: false });
+    assert.deepEqual(row, {
+      id: 'retired',
+      name: 'retired',
+      known: false,
+      met: false,
+      treated: false,
+    });
   });
 
   it('treats only an unmet requirement as met, and can undo it', () => {
@@ -245,33 +251,71 @@ describe('the recipe requirements (issue 3088, D-9)', () => {
 
 describe('the Requirements row (issue 3088, D-9)', () => {
   const read = (dryRun) => previewRequirements({ dryRun, prerequisites: DEFINITIONS, localize });
+  const started = (dryRun) => startDryRunStep(dryRun, { prerequisites: DEFINITIONS });
 
-  it('reads None with no requirement', () => {
+  it('reads None with no requirement, and no gate hint', () => {
     const model = read(required([]));
-    assert.equal(model.label, 'Requirements');
-    assert.equal(model.none, 'None, so anyone can attempt it.');
-    assert.deepEqual(model.rows, []);
+    assert.deepEqual(
+      [model.label, model.none, model.hint, model.fault, model.rows],
+      ['Requirements', 'None, so anyone can attempt it.', '', '', []]
+    );
   });
 
-  it('offers Treat as met on an unmet requirement only, Treated as met once pressed', () => {
+  it('reads a requirement list that is not a list as a fault, never None', () => {
+    const model = read(required('steady'));
+    assert.equal(model.fault, 'These requirements can’t be read.');
+    assert.deepEqual([model.none, model.rows], ['', []]);
+  });
+
+  it('offers Treat as met on an unmet requirement only while step 1 is ready', () => {
     const dry = required(['steady', 'guild']);
-    const [steady, guild] = read(dry).rows;
+    const model = read(dry);
+    assert.equal(model.hint, 'Checked only when step 1 starts.');
+    const [steady, guild] = model.rows;
     assert.deepEqual(
-      [steady.name, steady.met, steady.icon, steady.toggle],
+      [steady.name, steady.met, steady.verdict, steady.toggle],
       [
         'Steady hand',
         false,
-        'fas fa-circle-xmark',
-        { on: false, label: 'Treat as met', name: 'Treat Steady hand as met' },
+        'Not met',
+        { as: 'button', on: false, label: 'Treat as met', name: 'Treat Steady hand as met' },
       ]
     );
-    assert.deepEqual([guild.met, guild.icon, guild.toggle], [true, 'fas fa-circle-check', null]);
+    assert.deepEqual([guild.met, guild.verdict, guild.toggle], [true, 'Met', null]);
     const treated = read(treatDryRunRequirement(dry, 'steady', true, DEFINITIONS)).rows[0];
-    assert.deepEqual(treated.toggle, {
+    assert.deepEqual(
+      [treated.verdict, treated.toggle],
+      [
+        'Not met',
+        { as: 'button', on: true, label: 'Treated as met', name: 'Treat Steady hand as met' },
+      ]
+    );
+  });
+
+  it('locks a treated row once step 1 starts, and offers no toggle on an untreated one', () => {
+    const treated = treatDryRunRequirement(required(['steady']), 'steady', true, DEFINITIONS);
+    const running = started(treated);
+    assert.equal(running.phase, 'running');
+    assert.deepEqual(read(running).rows[0].toggle, {
+      as: 'indicator',
       on: true,
       label: 'Treated as met',
       name: 'Treat Steady hand as met',
     });
-    assert.equal(read(dry).none, '');
+    assert.ok(
+      treatDryRunRequirement(running, 'steady', false, DEFINITIONS) === running,
+      'Treat as met cannot be pressed after step 1 starts'
+    );
+    const untreated = { ...running, treatedAsMet: [] };
+    assert.equal(read(untreated).rows[0].toggle, null);
+    assert.equal(read(untreated).rows.length, 1, 'the row still shows');
+  });
+
+  it('names a gone prerequisite as an unknown requirement', () => {
+    const [row] = read(required(['retired'])).rows;
+    assert.deepEqual(
+      [row.name, row.toggle.name],
+      ['Unknown requirement (retired)', 'Treat Unknown requirement (retired) as met']
+    );
   });
 });
