@@ -184,7 +184,10 @@ export function resultNotice({ reason, row, fallback, replayed, localize }) {
     'result',
     reason,
     RESULT_LOOKS[reason],
-    [resultTitle({ reason, row, fallback, localize }), [detail, ...sentences, ...closing].join(' ')],
+    [
+      resultTitle({ reason, row, fallback, localize }),
+      [detail, ...sentences, ...closing].join(' '),
+    ],
     { ledger: row ?? null, replayed: replayed === true, ...resultHooks(sentences, next) }
   );
 }

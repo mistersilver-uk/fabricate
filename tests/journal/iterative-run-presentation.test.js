@@ -8,13 +8,13 @@ import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
-import { checkReading } from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   listText,
   ruleText,
   thresholdText,
 } from '../../src/ui/presenters/iterative/iterativeRuleText.js';
 import { iterativeRunFields } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
+import { checkReading } from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   iterativeStepEndVerdict,
   iterativeVerdict,
@@ -1115,7 +1115,14 @@ describe('the circumstance in the ledger, the sessions and the notice (issue 309
   const newest = (run) => run.iterative.sessions[0];
   const outcomes = new Map([['success', 'Success']]);
   const read = (circumstance, evaluation, check = HIT) =>
-    checkReading(check, { rolls: true, privately: false, outcomes, localize, circumstance, evaluation });
+    checkReading(check, {
+      rolls: true,
+      privately: false,
+      outcomes,
+      localize,
+      circumstance,
+      evaluation,
+    });
   const noticeOf = (row) =>
     resultNotice({ reason: 'check-passed', row, fallback: {}, replayed: false, localize });
 

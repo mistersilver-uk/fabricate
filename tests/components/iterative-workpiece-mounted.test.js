@@ -1382,7 +1382,8 @@ describe('The Workpiece circumstance (issue 3090)', () => {
   const WORLDS = { resting: 'resting', due: 'restDue' };
   const circumstanceRun = (state) =>
     workpieceModel(`iterative-circumstance-${state}`, { iterative: WORLDS[state] });
-  const banner = (root) => query(root, '[data-iterative-step-card] [data-iterative-circumstance-state]');
+  const banner = (root) =>
+    query(root, '[data-iterative-step-card] [data-iterative-circumstance-state]');
   const HIT = { success: true, outcomeId: 'success', value: 14 };
   const pressed = (state, circumstanceBonus) =>
     pressedModel(`iterative-circumstance-${state}`, {
@@ -1474,9 +1475,9 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     const named = query(rows[0], '[data-iterative-session-circumstance]');
     assert.equal(named.getAttribute('data-iterative-session-circumstance'), 'good');
     assert.equal(
-      named.parentElement.textContent.trim(),
-      `Hammer ${K('Sessions.Circumstance')}:{"circumstance":"Good"}`,
-      'the action, a space, then the circumstance'
+      named.textContent,
+      `${K('Sessions.Circumstance')}:{"action":"Hammer","circumstance":"Good"}`,
+      'the action and its circumstance, in the hooked span'
     );
     assert.match(rows[0].textContent, /Success · 14/);
     assert.doesNotMatch(rows[0].textContent, /12 \+ 2/, 'the ledger’s sum stays out of the table');

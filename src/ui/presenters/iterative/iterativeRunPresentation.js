@@ -350,7 +350,11 @@ function followOf(current, library) {
  * circumstances are off or none is listed; `current` is `null` when the state names none.
  */
 function circumstanceOf(library, state, ended) {
-  if (!state || !circumstancesOn(library) || arrayOrEmpty(library.circumstances.list).length === 0) {
+  if (
+    !state ||
+    !circumstancesOn(library) ||
+    arrayOrEmpty(library.circumstances.list).length === 0
+  ) {
     return null;
   }
   const entry = currentCircumstance(library, state.circumstanceId);

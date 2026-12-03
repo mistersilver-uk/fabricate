@@ -59,6 +59,11 @@
     return reading?.outcome == null ? 'none' : 'checked';
   }
 
+  /** The row's action, marked when another window took it. */
+  function actionText(row) {
+    return isOtherWindow(row) ? localize(K.other, { action: row.action }) : row.action;
+  }
+
   function turnTo(next) {
     paged = { scope, newest, page: next };
   }
@@ -66,12 +71,13 @@
 
 {#snippet cell(row, column)}
   {#if column.key === 'session'}{row.sessionNumber ?? localize(K.free)}
-  {:else if column.key === 'action'}{isOtherWindow(row)
-      ? localize(K.other, { action: row.action })
-      : row.action}{#if row.circumstance}{' '}<span
+  {:else if column.key === 'action'}{#if row.circumstance}<span
         data-iterative-session-circumstance={row.circumstance.id}
-        >{localize(K.circumstance, { circumstance: row.circumstance.label })}</span
-      >{/if}
+        >{localize(K.circumstance, {
+          action: actionText(row),
+          circumstance: row.circumstance.label,
+        })}</span
+      >{:else}{actionText(row)}{/if}
   {:else if column.key === 'check'}<Chip
       density="row"
       mono

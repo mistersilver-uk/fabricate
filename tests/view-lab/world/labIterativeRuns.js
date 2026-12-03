@@ -714,7 +714,11 @@ function stokedOnce(context, id) {
  * `run` with the Circumstances `block` in its terms, every begun step worked in `circumstanceId`,
  * and each logged entry worked in the circumstance `logged` names, by attempt (issue 3090).
  */
-function inCircumstance(run, circumstanceId, { block = workpieceCircumstances(), logged = {} } = {}) {
+function inCircumstance(
+  run,
+  circumstanceId,
+  { block = workpieceCircumstances(), logged = {} } = {}
+) {
   run.termsSnapshot.iterative.circumstances = block;
   for (const step of run.steps) {
     if (!step.iterative) continue;

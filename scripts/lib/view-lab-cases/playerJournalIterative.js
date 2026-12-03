@@ -366,7 +366,8 @@ const CIRCUMSTANCE_CASES = [
     label: 'result ledger stating the circumstance’s bonus',
     state: 'ledger',
     steps: [press('hammer'), { selector: notice('result', 'check-passed'), scroll: true }],
-    expectSelector: '[data-iterative-notice="result"] [data-iterative-ledger] [data-iterative-ledger-bonus]',
+    expectSelector:
+      '[data-iterative-notice="result"] [data-iterative-ledger] [data-iterative-ledger-bonus]',
   }),
   circumstanceCase({
     id: 'penalty',

@@ -314,7 +314,8 @@ IDENTITY_SOURCES['data-iterative-circumstance'] = new Set([
 ]);
 IDENTITY_SOURCES['data-iterative-session-circumstance'] =
   IDENTITY_SOURCES['data-iterative-circumstance'];
-IDENTITY_SOURCES['data-iterative-next-circumstance'] = IDENTITY_SOURCES['data-iterative-circumstance'];
+IDENTITY_SOURCES['data-iterative-next-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance'];
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),

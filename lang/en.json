@@ -1437,7 +1437,7 @@
             "Changed": "Changed",
             "Check": "{outcome} · {value}",
             "CheckColumn": "Check",
-            "Circumstance": "· {circumstance}",
+            "Circumstance": "{action} · {circumstance}",
             "EarlierMany": "{n} earlier actions aren’t listed.",
             "EarlierOne": "{n} earlier action isn’t listed.",
             "Empty": "No sessions yet. Choose an action to take the first.",

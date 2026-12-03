@@ -8,7 +8,7 @@ import { thresholdText } from './iterativeRuleText.js';
 
 const K = Object.freeze({
   kicker: 'FABRICATE.App.Journal.Iterative.Circumstance.Kicker',
-  then: 'FABRICATE.App.Journal.Iterative.Circumstance.Then',
+  follows: 'FABRICATE.App.Journal.Iterative.Circumstance.Then',
   thenOn: 'FABRICATE.App.Journal.Iterative.Circumstance.ThenOn',
   thenOnRange: 'FABRICATE.App.Journal.Iterative.Circumstance.ThenOnRange',
   range: 'FABRICATE.App.Journal.Iterative.Circumstance.Range',
@@ -34,7 +34,7 @@ function rangeText(range, localize) {
 
 /** "Then Normal", "Then Poor on 1d100 31–60", or "Next is rolled". */
 function followText(follow, localize) {
-  if (follow?.kind === 'always') return localize(K.then, { label: follow.label });
+  if (follow?.kind === 'always') return localize(K.follows, { label: follow.label });
   if (follow?.kind !== 'rolled') return localize(K.rolled);
   const range = rangeText(follow.range, localize);
   const data = { label: follow.label, roll: follow.roll, range };

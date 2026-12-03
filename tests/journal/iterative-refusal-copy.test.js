@@ -379,7 +379,11 @@ describe('a refusal of an action needing a circumstance (issue 3090)', () => {
     installWorkpieceEnv();
     const run = workpieceModel('iterative-circumstance-needs');
     const card = run.iterative.cards.find((entry) => entry.actionId === 'planish');
-    const result = { success: false, reason: 'action-unavailable', detail: { actionId: 'planish' } };
+    const result = {
+      success: false,
+      reason: 'action-unavailable',
+      detail: { actionId: 'planish' },
+    };
     assert.equal(
       iterativeRefusalCopy(result, { card, counters: {}, localize, generic: GENERIC }),
       `Needs a session that is Good or Excellent. ${UNSPENT}`

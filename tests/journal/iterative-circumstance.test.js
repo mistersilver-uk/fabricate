@@ -18,7 +18,7 @@ before(installWorkpieceEnv);
 
 const HOUR = 3600;
 const WORLDS = { resting: 'resting', due: 'restDue' };
-const modelOf = (state, mutate) =>
+const modelOf = (state, mutate = () => {}) =>
   workpieceModel(`iterative-circumstance-${state}`, { iterative: WORLDS[state], mutate });
 const bannerOf = (state, { mutate, now = WORKPIECE_NOW, when = 'Day 4 09:30' } = {}) =>
   circumstanceBanner(modelOf(state, mutate).iterative, now, localize, when);
@@ -40,7 +40,9 @@ describe('the banner of a worked step', () => {
   test('reads a rolled follower with its roll and range, and the roll with none', () => {
     assert.equal(bannerOf('follow').next, 'rolled');
     assert.equal(bannerOf('follow').facts[0].value, 'Then Poor on 1d100 31–60');
-    assert.deepEqual(bannerOf('rolled').facts, [{ icon: 'fas fa-forward', value: 'Next is rolled' }]);
+    assert.deepEqual(bannerOf('rolled').facts, [
+      { icon: 'fas fa-forward', value: 'Next is rolled' },
+    ]);
     assert.equal(bannerOf('rolled').next, 'roll');
   });
 
