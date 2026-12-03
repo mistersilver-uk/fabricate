@@ -14,14 +14,14 @@ const K = Object.freeze({
 });
 
 // Stand-ins a localized template is split at, so each counter can be drawn as its own node.
-const SLOT = '\u0001';
-const NEXT = '\u0002';
+const SLOT = '\u{1}';
+const NEXT = '\u{2}';
 
 /** Each consumed component's name by id, from a run step's `preparedConsumption`. */
 export function consumedNames(runStep) {
   const summary = arrayOrEmpty(runStep?.preparedConsumption?.consumedSummary);
   return new Map(
-    summary.filter((row) => row?.componentId && row?.name).map((row) => [row.componentId, row.name])
+    summary.filter((row) => row?.componentId && row.name).map((row) => [row.componentId, row.name])
   );
 }
 

@@ -327,11 +327,12 @@ describe('IterativeRecipeBody — unmet recipe requirements (issue 3088, D-10)',
     const target = await harness.mount({
       recipe: requiring(UNMET),
       craftability: craftability(),
-      onCraft: () => started.push('start'),
+      onCraft: () => {
+        started.push('start');
+      },
     });
-    const notice = target.querySelector(
-      '[data-iterative-requirements-unmet] .fab-notice.is-warning'
-    );
+    const unmet = target.querySelector('[data-iterative-requirements-unmet]');
+    const notice = unmet?.querySelector('.fab-notice.is-warning');
     assert.ok(Boolean(notice), 'a warning notice');
     assert.match(read(notice), /Iterative\.RequirementsUnmet/u);
     assert.match(read(notice), /"actor":"Akra"/u);

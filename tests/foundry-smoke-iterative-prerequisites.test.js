@@ -162,8 +162,12 @@ test('each judge passes the expected read and fails on each wrong clause', () =>
 /** A fake `game` the page functions run against, whose message log's size may not be read. */
 function fakeGame({ calls, run = null, craft = null }) {
   const store = {
-    load: () => calls.push(['load']),
-    saveCharacterPrerequisites: async () => calls.push(['saveCharacterPrerequisites']),
+    load: () => {
+      calls.push(['load']);
+    },
+    saveCharacterPrerequisites: async () => {
+      calls.push(['saveCharacterPrerequisites']);
+    },
     listCharacterPrerequisites: () => [],
   };
   return {
@@ -175,7 +179,9 @@ function fakeGame({ calls, run = null, craft = null }) {
     },
     settings: {
       get: () => ({ characterPrerequisites: [] }),
-      set: async (...args) => calls.push(['set', ...args]),
+      set: async (...args) => {
+        calls.push(['set', ...args]);
+      },
     },
     actors: { get: () => ({ id: 'crafter' }) },
     time: { worldTime: 100 },
@@ -197,11 +203,11 @@ function pageOver(game) {
   return {
     evaluate: async (fn, arg) => {
       const saved = globalThis.game;
-      globalThis.game = game;
+      Reflect.set(globalThis, 'game', game);
       try {
         return await fn(arg);
       } finally {
-        globalThis.game = saved;
+        Reflect.set(globalThis, 'game', saved);
       }
     },
   };
@@ -228,11 +234,13 @@ test('must fail: a page read counting chat by the message log’s size', async (
 
 /** Fake page operations recording their order; `fail` names the one that throws. */
 function fakeOps(order, { fail = null, moved = 0 } = {}) {
-  const step = (name, value) => async () => {
-    order.push(name);
-    if (fail === name) throw new Error(`${name} threw`);
-    return value;
-  };
+  const step =
+    (name, value = null) =>
+    async () => {
+      order.push(name);
+      if (fail === name) throw new Error(`${name} threw`);
+      return value;
+    };
   let time = 0;
   return {
     seedForge: step('seedForge', {
@@ -245,7 +253,9 @@ function fakeOps(order, { fail = null, moved = 0 } = {}) {
     }),
     captureRaw: step('captureRaw', { value: { raw: true } }),
     seedPrerequisite: step('seedPrerequisite'),
-    restoreRaw: async (_page, raw) => order.push(['restoreRaw', raw.value]),
+    restoreRaw: async (_page, raw) => {
+      order.push(['restoreRaw', raw.value]);
+    },
     start: step('start', { runId: 'run' }),
     readRun: (() => {
       const begun = startedRun();

@@ -2584,7 +2584,7 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     const card = $('[data-iterative-action="stoke"]');
     assert.equal(card.getAttribute('data-iterative-card-note'), 'prerequisite');
     // The journal's own note, not the refusal sentence.
-    assert.match(card.textContent, new RegExp(`Needs ${GUILD.name}(?!\\.)`, 'u'));
+    assert.match(card.textContent, new RegExp(String.raw`Needs ${GUILD.name}(?!\.)`, 'u'));
     assert.equal(card.getAttribute('data-iterative-card-state'), 'disabled');
     assert.ok(!card.querySelector('[data-iterative-preview-treat]'), 'no override on a card');
     assert.ok(Boolean(target.querySelector(CASE('prerequisite-card'))));
