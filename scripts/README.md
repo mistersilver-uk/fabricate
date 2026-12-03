@@ -554,6 +554,11 @@ Salvage has its own separate mode enum and is not covered by that claim — see 
 A `window`-reach case does not carry its own written excuse.
 Near-identical case comments would rot, so the shortfalls are recorded once per **class** in the known-gaps register below, which is where a reviewer can actually find them.
 
+A lab state map key is held to the same honesty by `tests/view-lab-state-coverage.test.js`.
+Each check state must be named by a case `query` on every screen that renders it, and every other audited map's key by some case, unless it carries a reasoned waiver in that test.
+A new `LAB_*STATES` map must be audited there or excluded with a reason.
+Adding a state to a map in `tests/view-lab/world/` therefore means adding its case, or its waiver, in the same change; refresh the matching `tests/view-lab/case-ids/*.golden.txt` when a case id is added.
+
 ## Fidelity gap
 
 A green View Lab render is trustworthy for the window, its cascade, its typography, and its content.
