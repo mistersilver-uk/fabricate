@@ -39,6 +39,7 @@ function contribution(rule, { componentId, units, source }, context) {
   if (!outcome.ok) return expressionRefusal(rule.id, outcome.reason);
   if (outcome.value < 0) return expressionRefusal(rule.id, 'negative-amount');
   const raw = rule.per === 'once' ? outcome.value : outcome.value * units;
+  if (!Number.isFinite(raw)) return expressionRefusal(rule.id, 'non-finite');
   const magnitude = Number.isFinite(rule.cap) ? Math.min(raw, rule.cap) : raw;
   const delta = rule.op === 'subtract' ? 0 - magnitude : magnitude;
   const rolls = outcome.dice.map((term) => term.value);
