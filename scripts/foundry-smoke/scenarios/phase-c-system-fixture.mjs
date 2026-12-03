@@ -1,7 +1,9 @@
 /** Seed the smoke world's systems, components, essences, recipes, tools, environments and interactables — everything phases D0 and E walk. */
 
+import { installCreatedPicker } from '../pageOps/createdByName.mjs';
+
 export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId, travelMemberId }) {
-  return page.evaluate(
+  const seeded = await page.evaluate(
     async ({ gathererUserId, crafterId, travelMemberId }) => {
       const csm = game.fabricate.getCraftingSystemManager();
 
@@ -690,44 +692,6 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
         { allowIncomplete: true }
       );
 
-      // Two recipe items so the recipe-item editor's Validation tab can be captured in both an
-      // all-clear and a mixed pass/block state.
-      const bookType = worldItemByName['Iron Ore']?.type || 'loot';
-      const [tomeItem, scrollItem] = await Item.createDocuments([
-        {
-          name: 'Tome of Brewing',
-          type: bookType,
-          img: 'icons/sundries/books/book-worn-brown.webp',
-          system: {
-            description: {
-              value:
-                '<p>A well-thumbed brewing manual that teaches its reader to brew a healing draught.</p>',
-            },
-          },
-        },
-        {
-          name: 'Torn Recipe Scroll',
-          type: bookType,
-          img: 'icons/sundries/scrolls/scroll-runed-brown.webp',
-          system: {
-            description: {
-              value: '<p>A half-legible scroll whose recipe list has been torn away.</p>',
-            },
-          },
-        },
-      ]);
-
-      // All-clear recipe item: a world item is linked (originItemUuid), a recipe is
-      // linked, and learnsValid holds (learning limit off) → summary reads "All clear".
-      const clearRecipeItem = (await csm.addRecipeItemFromUuid(systemId, tomeItem.uuid)).item;
-      await csm.updateRecipeItemDefinition(systemId, clearRecipeItem.id, {
-        recipeIds: [recipe2.id],
-      });
-
-      // Mixed recipe item: the world item is linked, but no recipe is linked, so `recipeLinked`
-      // blocks while `itemLinked` and `learnsValid` pass.
-      const mixedRecipeItem = (await csm.addRecipeItemFromUuid(systemId, scrollItem.uuid)).item;
-
       const environmentStore = game.fabricate.getGatheringEnvironmentStore();
       // Manual composition (issue 1315): the `enabledTaskIds`/`enabledEventIds` below are the
       // picked lists manual mode actually reads.
@@ -1117,7 +1081,6 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
           routedReadinessRecipe.id,
           wardedRecipe.id,
         ],
-        recipeItemIds: { clear: clearRecipeItem.id, mixed: mixedRecipeItem.id },
         healingPotionRecipeId: recipe2.id,
         sceneIds: [azureGroveScene.id],
         gatheringEnvironmentId: gatheringEnvironment.id,
@@ -1135,5 +1098,62 @@ export async function seedSmokeCraftingSystem(page, { gathererUserId, crafterId,
       };
     },
     { gathererUserId, crafterId, travelMemberId }
+  );
+  const recipeItemIds = await seedRecipeItemBooks(page, {
+    systemId: seeded.systemId,
+    recipeId: seeded.healingPotionRecipeId,
+  });
+  return { ...seeded, recipeItemIds };
+}
+
+/**
+ * Two recipe items so the recipe-item editor's Validation tab can be captured in both an all-clear
+ * and a mixed pass/block state; answers their definition ids as `{ clear, mixed }`.
+ */
+export async function seedRecipeItemBooks(page, { systemId, recipeId }) {
+  await installCreatedPicker(page);
+  return page.evaluate(
+    async ({ systemId, recipeId }) => {
+      const csm = game.fabricate.getCraftingSystemManager();
+      const bookType = game.items.find((item) => item.name === 'Iron Ore')?.type || 'loot';
+      const books = await Item.createDocuments([
+        {
+          name: 'Tome of Brewing',
+          type: bookType,
+          img: 'icons/sundries/books/book-worn-brown.webp',
+          system: {
+            description: {
+              value:
+                '<p>A well-thumbed brewing manual that teaches its reader to brew a healing draught.</p>',
+            },
+          },
+        },
+        {
+          name: 'Torn Recipe Scroll',
+          type: bookType,
+          img: 'icons/sundries/scrolls/scroll-runed-brown.webp',
+          system: {
+            description: {
+              value: '<p>A half-legible scroll whose recipe list has been torn away.</p>',
+            },
+          },
+        },
+      ]);
+      const tomeItem = globalThis.__fabricateSmokePickCreated(books, 'Tome of Brewing');
+      const scrollItem = globalThis.__fabricateSmokePickCreated(books, 'Torn Recipe Scroll');
+
+      // All-clear recipe item: a world item is linked (originItemUuid), a recipe is
+      // linked, and learnsValid holds (learning limit off) → summary reads "All clear".
+      const clearRecipeItem = (await csm.addRecipeItemFromUuid(systemId, tomeItem.uuid)).item;
+      await csm.updateRecipeItemDefinition(systemId, clearRecipeItem.id, {
+        recipeIds: [recipeId],
+      });
+
+      // Mixed recipe item: the world item is linked, but no recipe is linked, so `recipeLinked`
+      // blocks while `itemLinked` and `learnsValid` pass.
+      const mixedRecipeItem = (await csm.addRecipeItemFromUuid(systemId, scrollItem.uuid)).item;
+      return { clear: clearRecipeItem.id, mixed: mixedRecipeItem.id };
+    },
+    { systemId, recipeId }
   );
 }

@@ -4,6 +4,7 @@
  * and collect exactly the messages that craft created.
  */
 
+import { installCreatedPicker } from './createdByName.mjs';
 import { describeClickTarget, ensurePageRendering } from './pageRendering.mjs';
 import { chooseSelectOption } from './selectControl.mjs';
 
@@ -106,6 +107,7 @@ export async function abandonCraft(page, crafted, timeout = 60_000) {
  * and `crafts` tokens on the crafter. Returns `{ systemId, recipeId, recipeName, itemIds }`.
  */
 export async function seedChatCardForge(page, crafterId, forge) {
+  await installCreatedPicker(page);
   return await page.evaluate(
     async ({ crafterId, forge }) => {
       const csm = game.fabricate.getCraftingSystemManager();
@@ -113,7 +115,7 @@ export async function seedChatCardForge(page, crafterId, forge) {
       const crafter = game.actors.get(crafterId);
       const types = [...(game.documentTypes?.Item ?? [])];
       const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const [token, charm] = await Item.createDocuments([
+      const forgeItems = await Item.createDocuments([
         { name: forge.tokenName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
         {
           name: forge.charmName,
@@ -121,6 +123,8 @@ export async function seedChatCardForge(page, crafterId, forge) {
           img: 'icons/equipment/neck/amulet-round-engraved-gold.webp',
         },
       ]);
+      const token = globalThis.__fabricateSmokePickCreated(forgeItems, forge.tokenName);
+      const charm = globalThis.__fabricateSmokePickCreated(forgeItems, forge.charmName);
       const system = await csm.createSystem({ name: forge.name, description: forge.description });
       const tokenId = (await csm.addItemFromUuid(system.id, token.uuid)).item.id;
       const charmId = (await csm.addItemFromUuid(system.id, charm.uuid)).item.id;
