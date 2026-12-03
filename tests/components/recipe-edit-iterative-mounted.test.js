@@ -28,6 +28,10 @@ import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices } from '../helpers/adminStoreServices.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { assertOneCard } from '../helpers/inspectorCardShell.js';
+import {
+  identityLocalize,
+  useShippedLocalization,
+} from '../helpers/manager/managerLocalization.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
@@ -1421,5 +1425,85 @@ describe('the mid-run banner', () => {
     await mountEditor(world, await draftOf(world, 'iw-r-blade'));
     assert.ok(!banner(), 'nothing at zero');
     assert.ok(!$('.manager-editor-notice-position'), 'and no empty inset');
+  });
+});
+
+describe('iterative recipe editor: the Requirements tab route and step values (issue 3088)', () => {
+  const QUALITY = { id: 'quality', label: 'Quality', defaultValue: 2 };
+  const withValues = (world, recipeValues) => {
+    world.system.iterative = { ...world.system.iterative, recipeValues };
+    return world;
+  };
+  const stepValue = (id) => $(`[data-iterative-step-values] [data-iterative-step-value="${id}"]`);
+
+  it('offers Requirements after Tools only in an iterative system', async () => {
+    const world = ironworks();
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'));
+    const tabs = [...target.querySelectorAll('[data-recipe-tab-button]')].map((tab) => tab.id);
+    assert.equal(tabs[tabs.indexOf('recipe-tab-tools') + 1], 'recipe-tab-requirements');
+    await press($('#recipe-tab-requirements'), 'Requirements');
+    assert.ok(Boolean($('#recipe-panel-requirements [data-recipe-tab="requirements"]')));
+    unmount(mounted);
+    target.remove();
+
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'), { iterative: null });
+    assert.ok(!$('#recipe-tab-requirements'), 'a non-iterative editor offers no Requirements tab');
+  });
+
+  it('routes a gone requirement from Validation with "Go to requirements"', async () => {
+    const held = globalThis.game.fabricate;
+    useShippedLocalization();
+    globalThis.game.fabricate = {
+      getCharacterLibrariesStore: () => ({
+        isSeeded: () => true,
+        listCharacterPrerequisites: () => [],
+      }),
+    };
+    try {
+      const world = ironworks();
+      const draft = await draftOf(world, 'iw-r-blade');
+      draft.iterative = { ...draft.iterative, prerequisiteIds: ['gone'] };
+      await mountEditor(world, draft);
+      await press($('#recipe-tab-validation'), 'Validation');
+      const go = $(
+        '[data-issue="iterativeUnknownPrerequisite:recipe"] [data-recipe-issue-view="requirements"]'
+      );
+      assert.ok(Boolean(go), 'the row routes to Requirements');
+      assert.equal(go.textContent.trim(), 'Go to requirements');
+      await press(go, 'Go to requirements');
+      assert.ok(
+        Boolean($('[data-recipe-tab="requirements"] [data-iterative-requirement-missing="gone"]'))
+      );
+    } finally {
+      globalThis.game.fabricate = held;
+      globalThis.game.i18n.localize = identityLocalize;
+    }
+  });
+
+  it('sets a defined value per step, its blank reading the default, and writes no undefined id', async () => {
+    const world = withValues(ironworks(), [QUALITY]);
+    const draft = await draftOf(world, 'iw-r-blade');
+    draft.iterative.step = {
+      ...draft.iterative.step,
+      values: [{ recipeValueId: 'gone', value: 4 }],
+    };
+    const { calls } = await mountEditor(world, draft);
+    assert.equal(stepValue('quality').placeholder, 'Default 2');
+    assert.equal(stepValue('quality').value, '');
+    assert.ok(!stepValue('gone'), 'no stepper for an undefined value');
+
+    await type(stepValue('quality'), '5', 'the Quality stepper');
+    assert.deepEqual(calls.patches.at(-1).iterative.step.values, [
+      { recipeValueId: 'quality', value: 5 },
+    ]);
+    await type(stepValue('quality'), '', 'the Quality stepper');
+    assert.ok(!('values' in calls.patches.at(-1).iterative.step), 'a blank drops the key');
+  });
+
+  it('draws no Recipe values block while the system defines none', async () => {
+    const world = withValues(ironworks(), []);
+    await mountEditor(world, await draftOf(world, 'iw-r-blade'));
+    assert.ok(Boolean($('[data-iterative-step-config]')), 'the step card draws');
+    assert.ok(!$('[data-iterative-step-values]'));
   });
 });
