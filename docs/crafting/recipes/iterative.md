@@ -72,18 +72,22 @@ A failure result set a recipe already has is set up to be produced when a step f
 ### Switching Out of Iterative
 
 The warning is headed **Switch {system} to {mode}?** and says that switching back restores the iterative setup.
+When recipes will be deleted, it says instead that switching back restores the iterative setup, except for the recipes deleted below.
 Its rows report:
 
+- How many recipes are migrated, and any that cannot be and will be deleted, by name.
+  When a recipe will be deleted, this row comes first.
 - The counters and actions that are kept but unused, and that return if you switch back to Iterative.
 - That each step's counters, end rules and routes are kept but unused, while its ingredients, tools, time gates and result sets carry over to the new mode.
+  When a recipe will be deleted, the row adds that the deleted recipes' steps are not kept.
 - How many recipes are marked **Incomplete** for the new mode until they have what that mode needs.
-- How many recipes are migrated, and any that cannot be and will be deleted, by name.
 - How many workpieces are in progress, or that there are none.
 
 A recipe is deleted only when its shape cannot fit the new mode.
 Simple and Progressive keep one ingredient set and one result set with no steps, so a recipe with steps, or with several ingredient sets or success result sets, is deleted when you switch to either.
 Alchemy has no steps, so a recipe with more than one step is deleted when you switch to it.
 When a recipe would be deleted, the Save button turns red and the warning lists each recipe by name.
+A deleted recipe is not restored by switching back to Iterative.
 
 {% include screenshot.html case="manager-crafting-settings-iterative-switch-out-deletes" caption="The warning for a switch out of Iterative mode that deletes a recipe, with a red Save button." %}
 
