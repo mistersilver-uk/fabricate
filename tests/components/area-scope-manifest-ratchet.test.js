@@ -67,6 +67,9 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/ArtPicker.svelte',
   'src/ui/svelte/components/Rail.svelte',
+  // Issue 3088: shared once the Sessions screen's Modifier summary became its second caller; no
+  // stylesheet rule paints `fabricate-rule-sentence`, so it has no area paint to measure.
+  'src/ui/svelte/components/RuleSentence.svelte',
 ]);
 
 /** Below this the list is truncated rather than short; the suite lists 27 primitives. */
