@@ -14,9 +14,13 @@
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Callbacks:
-  - `onChange(config)` — the whole next config, `values` omitted when none is set.
+  - `onChange(config)` — the whole next config, `values` omitted when none is set. After an orphan's
+    Remove, focus moves to the next orphan's Remove, else the previous one's, else the first
+    stepper, else the block's first control, else the step card once the block is gone.
 -->
 <script>
+  import { tick } from 'svelte';
+
   import IconButton from '../../../../components/IconButton.svelte';
   import Kicker from '../../../../components/Kicker.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
@@ -59,10 +63,23 @@
           { name: nameOf(entry), n: defaultOf(entry) }
         );
 
-  function removeOrphan(id) {
+  let host = $state(null);
+
+  async function removeOrphan(id, index) {
+    const card = host?.closest('[data-iterative-step-config]') ?? null;
     const values = arrayOrEmpty(config?.values).filter((entry) => entry?.recipeValueId !== id);
     const { values: _dropped, ...rest } = config;
     onChange(values.length > 0 ? { ...rest, values } : rest);
+    await tick();
+    const block = host?.isConnected ? host : null;
+    const removes = [...(block?.querySelectorAll('[data-iterative-step-value-remove]') ?? [])];
+    const target =
+      removes[index] ??
+      removes[index - 1] ??
+      block?.querySelector('[data-iterative-step-value]') ??
+      block?.querySelector('button, input') ??
+      card;
+    target?.focus();
   }
 
   function write(id, value) {
@@ -77,6 +94,7 @@
 
 {#if defined.length > 0 || orphans.length > 0}
   <div
+    bind:this={host}
     class="manager-iterative-step-values"
     data-iterative-step-values
     data-iterative-step-part="values"
@@ -122,7 +140,7 @@
         />
       </div>
     {/each}
-    {#each orphans as id (id)}
+    {#each orphans as id, index (id)}
       <div class="manager-iterative-step-value" data-iterative-step-value-orphan={id}>
         <code class="manager-iterative-step-value-token">@recipe.{id}</code>
         <span class="manager-iterative-step-value-default"
@@ -144,7 +162,7 @@
             { id }
           )}
           data-iterative-step-value-remove=""
-          onclick={() => removeOrphan(id)}
+          onclick={() => removeOrphan(id, index)}
         />
       </div>
     {/each}

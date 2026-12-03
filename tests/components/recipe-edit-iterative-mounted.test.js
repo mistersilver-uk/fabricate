@@ -1522,6 +1522,44 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
     assert.ok(!$('[data-iterative-step-value-default]'));
   });
 
+  it('moves focus after an orphan Remove to the next orphan, then the first stepper', async () => {
+    const world = withValues(ironworks(), [QUALITY]);
+    const draft = await draftOf(world, 'iw-r-blade');
+    draft.iterative.step = {
+      ...draft.iterative.step,
+      values: [
+        { recipeValueId: 'gone', value: 4 },
+        { recipeValueId: 'lost', value: 5 },
+      ],
+    };
+    await mountEditor(world, draft);
+    const removeOf = (id) =>
+      $(`[data-iterative-step-value-orphan="${id}"] [data-iterative-step-value-remove]`);
+    await press(removeOf('gone'), 'Remove gone');
+    assert.ok(document.activeElement === removeOf('lost'), 'the next orphan takes focus');
+    await press(removeOf('lost'), 'Remove lost');
+    assert.ok(document.activeElement === stepValue('quality'), 'then the first stepper');
+  });
+
+  it('moves focus to the step card once the last orphan leaves an empty block', async () => {
+    const world = withValues(ironworks(), []);
+    const draft = await draftOf(world, 'iw-r-blade');
+    draft.iterative.step = {
+      ...draft.iterative.step,
+      values: [{ recipeValueId: 'gone', value: 4 }],
+    };
+    await mountEditor(world, draft);
+    await press(
+      $('[data-iterative-step-value-orphan="gone"] [data-iterative-step-value-remove]'),
+      'Remove gone'
+    );
+    assert.ok(!$('[data-iterative-step-values]'));
+    assert.ok(
+      document.activeElement === $('[data-iterative-step-config]'),
+      'focus stays in the step card, never the body'
+    );
+  });
+
   it('lists a value no definition names with a Remove, even while none is defined', async () => {
     const world = withValues(ironworks(), []);
     const draft = await draftOf(world, 'iw-r-blade');
