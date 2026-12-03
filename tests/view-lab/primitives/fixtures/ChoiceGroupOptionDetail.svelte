@@ -1,5 +1,7 @@
 <!-- An ingredient group handed `optionDetail`, as an iterative recipe's set card draws each row's line. -->
 <script>
+  import Kicker from '../../../../src/ui/svelte/components/Kicker.svelte';
+
   let { component: Specimen, props = {}, detail = '' } = $props();
 
   function change() {}
@@ -9,6 +11,6 @@
 
 <Specimen {...props} onChange={change} onRemove={remove}>
   {#snippet optionDetail()}
-    <p class="manager-muted">{detail}</p>
+    <Kicker>{detail}</Kicker>
   {/snippet}
 </Specimen>
