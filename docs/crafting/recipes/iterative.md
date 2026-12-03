@@ -723,10 +723,20 @@ While the check is off, **How the check is decided** is not offered.
 Every rolling action lands on the **Landing Outcome** without a roll.
 **Last session** shows "Check off" in place of a roll, and each card shows the outcome it lands on.
 
+While a step runs with circumstances on, its card has a **Circumstance** picker.
+It lists the circumstances the step allows, each with its description, and starts on the one the step is in.
+Pick one to set the circumstance the next session is worked in, as a GM would try each in turn.
+The picker is unavailable while a roll is pending, and it is not offered while circumstances are off.
+A rolled check takes the picked circumstance's bonus, and **Last session** states it as the journal does, such as "12 + 2 Good = 14".
+With **Choose the outcome**, no roll is made, so no bonus is stated.
+After each session that does not end the step, the Preview advances the circumstance with the same logic as play, so a seeded run gives the same sequence.
+See [Circumstances](#circumstances) for how the next circumstance is chosen and what the bonus changes.
+
 The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
 
 **Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
 **Recent sessions** lists the step's sessions, newest first and five to a page.
+Each session in the list shows the circumstance it was worked in.
 
 ### Materials in the Preview
 
