@@ -23,8 +23,8 @@ function startedCounters({ dryRun, labels, system, localize }) {
     .map((row) => {
       const parts = startPartsText(row, { names, localize });
       const counter = labels.counter(row.counterId) ?? row.counterId;
-      const text = localize(K.counter, { counter, value: row.value, parts });
-      return { counterId: row.counterId, text, parts: true };
+      const reading = localize(K.counter, { counter, value: row.value, parts });
+      return { counterId: row.counterId, text: reading, parts: true };
     });
 }
 

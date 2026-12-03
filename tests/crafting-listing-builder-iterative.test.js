@@ -527,9 +527,9 @@ describe('CraftingListingBuilder — the recipe requirements a new workpiece nee
     ];
     return made.builder;
   };
-  const rowFor = (craftingActor, runs) =>
+  const rowFor = (craftingActor, runs = []) =>
     requiredBuilder(runs).buildListing({ craftingActor, viewer: PLAYER }).summaries[0];
-  const detailFor = (craftingActor, runs) =>
+  const detailFor = (craftingActor, runs = []) =>
     requiredBuilder(runs).buildRecipeDetail({
       recipeId: 'recipe-1',
       craftingActor,

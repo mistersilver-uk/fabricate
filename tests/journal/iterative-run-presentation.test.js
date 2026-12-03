@@ -7,19 +7,20 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
   listText,
   ruleText,
   thresholdText,
 } from '../../src/ui/presenters/iterative/iterativeRuleText.js';
-import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { iterativeRunFields } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
 import { checkReading } from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   iterativeStepEndVerdict,
   iterativeVerdict,
 } from '../../src/ui/presenters/iterative/iterativeVerdict.js';
+import { previewStarted } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStarted.js';
 import {
   WORKPIECE_ACTOR,
   WORKPIECE_GM,
@@ -30,7 +31,6 @@ import {
   workpieceModel,
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
-import { previewStarted } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStarted.js';
 import { ITERATIVE_SCENARIOS, WORKPIECE_LIBRARY } from '../view-lab/world/labIterativeRuns.js';
 
 before(installWorkpieceEnv);
