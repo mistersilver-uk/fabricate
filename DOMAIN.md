@@ -1572,7 +1572,7 @@ The two outbound UI-contribution seams by which another module puts navigation a
 
 ### Iterative Mode Terms
 
-Iterative mode terms live in [docs/domain/iterative.md](docs/domain/iterative.md#iterative-mode-terms), from Iterative to Live-Recipe Macro Bound, each linking to its notes in `docs/domain/terms.md`.
+Every iterative-mode term lives in [docs/domain/iterative.md](docs/domain/iterative.md#iterative-mode-terms), each linking to its notes in `docs/domain/terms.md`.
 
 ## Concept Taxonomy
 

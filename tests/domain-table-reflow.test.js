@@ -20,7 +20,7 @@ const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 
 const DOMAIN = readFileSync(path.join(REPOSITORY_ROOT, 'DOMAIN.md'), 'utf8');
 const ITERATIVE = readFileSync(path.join(REPOSITORY_ROOT, 'docs/domain/iterative.md'), 'utf8');
 
-/** The size `DOMAIN.md` must stay under, in bytes: the iterative-mode glossary lives in `docs/domain/iterative.md`, and room is kept for the E6b terms. */
+/** The size `DOMAIN.md` must stay under, in bytes: the iterative-mode glossary lives in `docs/domain/iterative.md`, so DOMAIN.md keeps its remaining headroom for new cross-mode terms. */
 const MAXIMUM_BYTES = 123 * 1024;
 
 /** The size `docs/domain/iterative.md` must stay under, in bytes: the moved glossary was 5.6 KB. */

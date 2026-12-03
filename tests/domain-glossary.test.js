@@ -215,10 +215,16 @@ describe('the gate fails in every direction it claims', () => {
 
 describe('the iterative file is gated like DOMAIN.md', () => {
   const TERMS = 'docs/domain/terms.md';
-  const iterativeDomain = scaffold('').replace(
+  const POINTER = 'Every term lives in [iterative](docs/domain/iterative.md#iterative-mode-terms).';
+  const bareDomain = scaffold('').replace(
     'Kept prose.',
     '#### Delta\n\nThe delta.\n\n[Notes](docs/domain/terms.md#delta)\n\n' +
       '#### Epsilon\n\nThe epsilon.\n\n[Notes](docs/domain/terms.md#epsilon)'
+  );
+  const iterativeDomain = edit(
+    bareDomain,
+    '## Open Questions',
+    `### ${ITERATIVE_SECTION}\n\n${POINTER}\n\n## Open Questions`
   );
   const iterative = [
     '# Iterative',
@@ -237,8 +243,12 @@ describe('the iterative file is gated like DOMAIN.md', () => {
     .map(section)
     .join('\n')}`;
   const files = { [TERMS]: terms, [ITERATIVE_FILE]: iterative };
-  const run = (overrides = {}) =>
-    glossaryProblems({ domain: iterativeDomain, readNote: readerOf({ ...files, ...overrides }) });
+  const run = (overrides = {}, domainText = iterativeDomain) =>
+    glossaryProblems({
+      domain: domainText,
+      readNote: readerOf({ ...files, ...overrides }),
+      pointerHeadings: [ITERATIVE_SECTION],
+    });
 
   it('accepts iterative entries interleaved with the other terms.md notes', () => {
     assert.deepEqual(run(), []);
@@ -263,6 +273,39 @@ describe('the iterative file is gated like DOMAIN.md', () => {
   it('reports an iterative definition ending mid-sentence', () => {
     const open = edit(iterative, 'The gamma.', 'The gamma');
     assertReports(run({ [ITERATIVE_FILE]: open }), 'ending mid-sentence');
+  });
+
+  it('reports a term defined in both DOMAIN.md and the iterative file', () => {
+    const twice = edit(
+      iterative,
+      '#### Gamma',
+      '#### Delta\n\nThe delta again.\n\n[Notes](terms.md#delta)\n\n#### Gamma'
+    );
+    assertReports(run({ [ITERATIVE_FILE]: twice }), 'the entry "Delta" is defined more than once');
+  });
+
+  it('reports a missing iterative file while its terms.md notes exist', () => {
+    assertReports(run({ [ITERATIVE_FILE]: null }), `${ITERATIVE_FILE} does not exist`);
+  });
+
+  it('reports a missing iterative pointer', () => {
+    const missing = edit(iterativeDomain, `${POINTER}\n`, '');
+    assertReports(run({}, missing), '"Iterative Mode Terms" carries 0 pointers, not exactly one');
+  });
+
+  it('reports a duplicated iterative pointer', () => {
+    const doubled = edit(iterativeDomain, `${POINTER}\n`, `${POINTER}\n${POINTER}\n`);
+    assertReports(run({}, doubled), '"Iterative Mode Terms" carries 2 pointers, not exactly one');
+  });
+
+  it('reports an iterative pointer aimed at another notes file', () => {
+    const aimed = edit(iterativeDomain, 'docs/domain/iterative.md#', 'docs/domain/terms.md#delta');
+    assertReports(run({}, aimed), `must target ${ITERATIVE_FILE}`);
+  });
+
+  it('reports an entry in the iterative file outside its glossary section', () => {
+    const stray = edit(iterative, `### ${ITERATIVE_SECTION}`, '#### Stray\n\nA stray.\n\n[Notes](terms.md#delta)\n\n### ' + ITERATIVE_SECTION);
+    assertReports(run({ [ITERATIVE_FILE]: stray }), 'entries outside "Iterative Mode Terms"');
   });
 
   it('reports a notes section no entry claims', () => {

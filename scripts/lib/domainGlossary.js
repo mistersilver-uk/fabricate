@@ -344,11 +344,32 @@ function pointerProblems(domain, required) {
     if (links.some((link) => !link[2])) {
       problems.push(`a pointer under "${heading}" names no anchor`);
     }
+    if (heading === ITERATIVE_SECTION && links.some((link) => link[1] !== ITERATIVE_FILE)) {
+      problems.push(`the pointer under "${heading}" must target ${ITERATIVE_FILE}`);
+    }
   }
   const placed = new Set(found.map(({ index }) => index));
   for (const [index, line] of domain.split('\n').entries()) {
     if (line.includes('](docs/domain/') && !LINK_LINE.test(line) && !placed.has(index)) {
       problems.push(`line ${index + 1} links into docs/domain/ outside any pointer heading`);
+    }
+  }
+  return problems;
+}
+
+/** Why a term is defined twice, or an iterative-file entry sits outside its glossary section. */
+function placementProblems(entries, iterative) {
+  const seen = new Set();
+  const problems = [];
+  for (const { heading } of entries) {
+    if (seen.has(heading)) problems.push(`the entry "${heading}" is defined more than once`);
+    seen.add(heading);
+  }
+  if (iterative !== null) {
+    const own = entries.filter(({ section }) => section === ITERATIVE_SECTION).length;
+    const all = headings(iterative).filter(({ level }) => level === 4).length;
+    if (all !== own) {
+      problems.push(`${ITERATIVE_FILE} has ${all - own} entries outside "${ITERATIVE_SECTION}"`);
     }
   }
   return problems;
@@ -399,6 +420,7 @@ export function glossaryProblems({
   }
   return [
     ...problems,
+    ...placementProblems(entries, iterative),
     ...floorProblems(entries, floors, totalFloor),
     ...linkProblems(domain, readNote, iterative),
     ...pointerProblems(domain, pointerHeadings),
