@@ -17,6 +17,7 @@ import {
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt, resolveStartedWith } from '../src/systems/iterative/resolveAttempt.js';
+import { fromMatchesAction } from '../src/systems/normalize/iterativeAdjustments.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 
@@ -637,6 +638,57 @@ describe('the terms snapshot of the E6 keys', () => {
     assert.deepEqual(
       iterative.componentRules.map((entry) => entry.componentId),
       ['ore', 'slag', 'coal']
+    );
+  });
+
+  it('carries an adjustment whose category differs in case from a reachable action, as authored', () => {
+    const sys = system();
+    sys.iterative.actionAdjustments = [
+      adjustment('fireCase', { kind: 'category', category: 'Fire' }),
+    ];
+    const { iterative } = iterativeTermsEntry(recipe, sys, world().store);
+    assert.deepEqual(
+      iterative.actionAdjustments.map((entry) => [entry.id, entry.from.category]),
+      [['fireCase', 'Fire']]
+    );
+    assert.deepEqual(iterative.actions[0].categories, ['fire']);
+  });
+
+  it('does not carry a Fire adjustment for a snapshot holding only a Fireball action', () => {
+    const sys = system();
+    sys.iterative.actions[0].categories = ['Fireball'];
+    sys.iterative.actionAdjustments = [
+      adjustment('fireCase', { kind: 'category', category: 'Fire' }),
+    ];
+    const { iterative } = iterativeTermsEntry(recipe, sys, world().store);
+    assert.equal(iterative.actionAdjustments, undefined);
+  });
+
+  it('applies a carried adjustment to a differently-cased action in the same snapshot', () => {
+    const sys = system();
+    sys.iterative.actions = [
+      action({ id: 'stoke', categories: ['Fire'] }),
+      action({ id: 'idle', categories: [' fire'] }),
+    ];
+    sys.iterative.actionAdjustments = [
+      adjustment('fireCase', { kind: 'category', category: 'Fire' }),
+    ];
+    const both = {
+      ...recipe,
+      steps: [{ iterative: { actions: { mode: 'only', actionIds: ['stoke', 'idle'] } } }],
+    };
+    const { iterative } = iterativeTermsEntry(both, sys, world().store);
+    assert.deepEqual(
+      iterative.actionAdjustments.map((entry) => entry.id),
+      ['fireCase']
+    );
+    assert.deepEqual(
+      iterative.actions.map((entry) => entry.id),
+      ['stoke', 'idle']
+    );
+    assert.equal(
+      fromMatchesAction(iterative.actionAdjustments[0].from, iterative.actions[1]),
+      true
     );
   });
 

@@ -1616,6 +1616,34 @@ describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
   });
 });
 
+describe('a category Modifier in the Preview', () => {
+  it('halves a cost for an action filed under the category in another case', () => {
+    const lib = library();
+    lib.actions.find((entry) => entry.id === 'heave').categories = ['smithing'];
+    lib.actionAdjustments = [
+      {
+        id: 'half',
+        name: 'Half',
+        op: 'multiply',
+        target: 'cost',
+        counterId: 'fuel',
+        from: { kind: 'category', category: 'Smithing' },
+        amount: '0.5',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    const { dryRun } = preview(oneStep(), { sys: system(lib) });
+    const heaved = press(startDryRunStep(dryRun), 'heave');
+    assert.deepEqual(
+      heaved.last.entry.paid.map(({ counterId, delta }) => [counterId, delta]),
+      [['fuel', -2.5]]
+    );
+    assert.deepEqual(heaved.last.entry.adjustments, [
+      { kind: 'cost', entryId: 'lift', adjustmentIds: ['half'] },
+    ]);
+  });
+});
+
 describe('the cards’ own choices (Choose on each click)', () => {
   const COUNTED = () => ({
     ...structuredClone(ROUTED_CHECK),

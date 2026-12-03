@@ -11,6 +11,7 @@ import {
   stringOnlyIdList,
   trimString,
 } from '../../utils/scalars.js';
+import { actionCategoryKey } from '../iterative/actionCategory.js';
 import {
   counterRuleFault,
   isIterativeId,
@@ -73,9 +74,17 @@ export function actionAdjustmentEntryFault(entry) {
   return rules.some((rule) => counterRuleFault(rule) !== null) ? 'rules' : null;
 }
 
-/** Whether an adjustment's `from` matches `action`: every action, its category, or its id. */
+/**
+ * Whether an adjustment's `from` matches `action`: every action, a category it holds (same name
+ * ignoring case and surrounding space), or its id.
+ */
 export function fromMatchesAction(from, action) {
-  if (from?.kind === 'category') return arrayOrEmpty(action?.categories).includes(from.category);
+  if (from?.kind === 'category') {
+    const key = actionCategoryKey(from.category);
+    return (
+      key !== '' && arrayOrEmpty(action?.categories).some((name) => actionCategoryKey(name) === key)
+    );
+  }
   if (from?.kind === 'action') return action?.id === from.actionId;
   return true;
 }
