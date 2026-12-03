@@ -1164,20 +1164,31 @@ async function running(id, { world, ...extra } = {}) {
   return controller;
 }
 
+const tierButtons = () => [
+  ...document.querySelectorAll('.fabricate-popover [data-iterative-preview-tier]'),
+];
+const tierButton = (id) =>
+  document.querySelector(`.fabricate-popover [data-iterative-preview-tier="${id}"]`);
+const chooser = () => document.querySelector('.fabricate-popover');
+
 /** Checks the radio inside the segment hooked `attr="value"`. */
 async function segment(attr, value) {
   await click($(`[${attr}="${value}"] input`), `the ${value} segment`);
 }
 
-/** Presses `actionId`, in Choose mode at `outcome` when one is given. */
+/**
+ * Presses `actionId`; with an `outcome`, in Choose mode, through the card's tier chooser (a
+ * single-tier card takes its tier with no chooser).
+ */
 async function press(actionId, outcome = null) {
-  if (outcome) {
-    if (hook('mode') !== 'choose') await segment('data-iterative-preview-mode-option', 'choose');
-    await segment('data-iterative-preview-outcome', outcome);
+  if (outcome && hook('mode') !== 'choose') {
+    await segment('data-iterative-preview-mode-option', 'choose');
   }
   const button = openButton(actionId);
   button.focus();
   await click(button, `the ${actionId} card`);
+  if (!outcome || !button.hasAttribute('aria-haspopup')) return;
+  await click(tierButton(outcome), `the ${outcome} tier`);
 }
 
 const HAMMER_HIT = ['hammer', 'success'];
@@ -1219,13 +1230,7 @@ describe('the running face', () => {
       ['Roll for Brenna', 'Choose the outcome']
     );
     assert.equal(hook('mode'), 'roll');
-    const outcomes = [...$('[role="radiogroup"][aria-label="Outcome"]').querySelectorAll('input')];
-    assert.ok(
-      outcomes.every((input) => input.disabled),
-      'the outcome waits for Choose'
-    );
-    const checked = outcomes.find((input) => input.checked);
-    assert.equal(checked.closest('label').textContent.trim(), 'Great Success', 'the best tier');
+    assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), 'no step-wide Outcome control');
     assertLabelsHeld();
   });
 
@@ -1254,13 +1259,15 @@ describe('the running face', () => {
     );
   });
 
-  it('offers more than four tiers through a Select', async () => {
+  it('offers five tiers in the chooser, which fits without a scroll body', async () => {
     await running('iw-r-longsword', { world: ironworks('workpiece', 'previewManyTiers') });
     await segment('data-iterative-preview-mode-option', 'choose');
-    assert.ok(Boolean(target.querySelector(CASE('many-tiers'))));
-    const trigger = $('[data-iterative-preview-outcome-select]');
-    assert.equal(trigger.disabled, false);
-    assert.match(trigger.textContent, /Masterwork/, 'the best tier is the default');
+    await click(openButton('hammer'), 'the hammer card');
+    assert.ok(Boolean(document.querySelector(CASE('many-tiers'))));
+    assert.deepEqual(
+      tierButtons().map((button) => button.getAttribute('data-iterative-preview-tier')),
+      ['masterwork', 'greatSuccess', 'success', 'failure', 'botch']
+    );
   });
 });
 
@@ -1656,65 +1663,7 @@ describe('focus after a press that stays on the running face', () => {
   });
 });
 
-describe('the outcome control, the mode and the busy card', () => {
-  /** `world` with its routed crafting check's relative tiers replaced by `count` tiers. */
-  function withTiers(count) {
-    const world = ironworks();
-    const routed = world.system.craftingCheck.routed;
-    const tiers = [
-      ['masterwork', 'Masterwork', 8, true],
-      ['greatSuccess', 'Great Success', 4, true],
-      ['success', 'Success', 0, true],
-      ['failure', 'Failure', -4, false],
-      ['botch', 'Botch', -8, false],
-    ].slice(0, count);
-    routed.relativeOutcomes = tiers.map(([id, name, dc, success]) => ({
-      id,
-      name,
-      success,
-      breakTools: false,
-      dc,
-    }));
-    return world;
-  }
-
-  it('draws four tiers as segments and five as a Select', async () => {
-    await running('iw-r-longsword', { world: withTiers(4) });
-    const group = $('[role="radiogroup"][aria-label="Outcome"]');
-    assert.equal(group.querySelectorAll('input').length, 4, 'four segments');
-    assert.ok(!$('[data-iterative-preview-outcome-select]'), 'no Select');
-    unmount(mounted);
-    target.remove();
-    await running('iw-r-longsword', { world: withTiers(5) });
-    assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), 'no segments');
-    assert.ok(Boolean($('[data-iterative-preview-outcome-select]')), 'a Select');
-  });
-
-  it('draws two tiers as segments', async () => {
-    await running('iw-r-longsword', { world: withTiers(2) });
-    const group = $('[role="radiogroup"][aria-label="Outcome"]');
-    assert.equal(group.querySelectorAll('input').length, 2);
-  });
-
-  it('takes the tier picked in the Select, which waits for Choose and for a free press', async () => {
-    const controller = await running('iw-r-longsword', {
-      world: ironworks('workpiece', 'previewManyTiers'),
-    });
-    const trigger = $('[data-iterative-preview-outcome-select]');
-    assert.equal(trigger.disabled, true, 'the Select waits for Choose');
-    await segment('data-iterative-preview-mode-option', 'choose');
-    await click(trigger, 'the outcome Select');
-    await click(document.querySelector('[data-popover-option="masterwork"]'), 'Masterwork');
-    assert.match($('[data-iterative-preview-outcome-select]').textContent, /Masterwork/);
-    const button = openButton('hammer');
-    button.focus();
-    await click(button, 'the hammer card');
-    const notice = $('[data-iterative-preview-last="result"]');
-    assert.match(notice.textContent, /Masterwork, counts as success\./);
-    assert.match(notice.textContent, /Outcome chosen: Masterwork/);
-    assert.equal(controller.dryRun.requestCount, 1);
-  });
-
+describe('the mode and the busy card', () => {
   it('keeps the mode at Roll without a usable check, whatever the controller holds', async () => {
     const { controller } = countedController();
     controller.chooseMode('choose');
@@ -1726,28 +1675,17 @@ describe('the outcome control, the mode and the busy card', () => {
     assert.equal(hook('mode'), 'roll');
   });
 
-  it('starts each dry run on Roll at the best tier, so Restart drops a chosen tier', async () => {
+  it('starts each dry run on Roll, so Restart drops Choose', async () => {
     const { controller } = countedController();
     controller.chooseMode('choose');
-    controller.chooseOutcome('gone');
     await openPreview('iw-r-longsword', { controller });
     await click($('[data-iterative-preview-start]'), 'Start');
-    const radios = () => [
-      ...$('[role="radiogroup"][aria-label="Outcome"]').querySelectorAll('input'),
-    ];
-    const best = () =>
-      radios()
-        .find((input) => input.checked)
-        ?.closest('label')
-        .textContent.trim();
-    assert.deepEqual([hook('mode'), best()], ['roll', 'Great Success'], 'a new dry run');
+    assert.equal(hook('mode'), 'roll', 'a new dry run');
     await segment('data-iterative-preview-mode-option', 'choose');
-    await segment('data-iterative-preview-outcome', 'failure');
-    assert.deepEqual([hook('mode'), best()], ['choose', 'Failure']);
+    assert.equal(hook('mode'), 'choose');
     await click($('[data-iterative-preview-restart]'), 'Restart');
     await click($('[data-iterative-preview-start]'), 'Start');
-    assert.deepEqual([hook('mode'), best()], ['roll', 'Great Success'], 'Restart resets both');
-    assert.equal(radios().filter((input) => input.checked).length, 1);
+    assert.equal(hook('mode'), 'roll', 'Restart resets it');
   });
 
   it('refuses a second press of the busy card, and keeps the first', async () => {
@@ -2728,5 +2666,384 @@ describe('the requirements lab world (issue 3088)', () => {
     assert.equal(hook('phase'), 'running');
     await press('stoke');
     assert.ok(Boolean($('[data-iterative-preview-last="result"]')), 'a press resolved');
+  });
+});
+
+describe('choosing the outcome on each click', () => {
+  /** Heavy Hinge over the count check: `strike` takes three tiers, `stoke` two and `pin` one. */
+  const hinge = () => ironworks('checkPerActionTiers', null);
+  const TIERS = ['great', 'pass', 'short'];
+  const idsOf = () => tierButtons().map((entry) => entry.dataset.iterativePreviewTier);
+
+  async function chooseRun({ edit, ...extra } = {}) {
+    const { controller } = countedController(extra);
+    await openPreview('iw-r-hinge', { controller, world: hinge(), edit });
+    await click($('[data-iterative-preview-start]'), 'Start');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    return controller;
+  }
+  const taken = (controller) => [
+    controller.dryRun.state.log.length,
+    controller.dryRun.requestCount,
+  ];
+  const lastText = () => $('[data-iterative-preview-last]').textContent;
+  const escape = (node) =>
+    node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const key = (node, init) =>
+    node.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  /** The step ends once heat reaches 4, so `pin` (heat +1 from 3) ends it. */
+  const endsAtFour = (draft) => {
+    draft.iterative.step.success = [{ source: 'counter', counterId: 'heat', op: '>=', value: 4 }];
+  };
+
+  it('lists the pressed action’s own tiers and takes the one picked (a)', async () => {
+    const controller = await chooseRun();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'a dialog opens');
+    assert.equal(chooser().getAttribute('role'), 'dialog');
+    assert.equal(
+      chooser().getAttribute('aria-label') ?? chooser().textContent,
+      chooser().textContent
+    );
+    assert.match(chooser().textContent, /Strike: choose the outcome/);
+    assert.deepEqual(idsOf(), TIERS);
+    assert.deepEqual(
+      tierButtons().map((entry) => entry.textContent.trim().split(':')[0]),
+      ['Great', 'Pass', 'Short']
+    );
+    await click(tierButton('short'), 'the Short tier');
+    assert.ok(!chooser(), 'the dialog closes');
+    assert.match(lastText(), /Outcome chosen: Short/);
+    assert.equal(controller.dryRun.last.entry.check.outcomeId, 'short');
+  });
+
+  it('asks again on the next press and takes nothing on Escape (b)', async () => {
+    const controller = await chooseRun();
+    await click(openButton('strike'), 'the strike card');
+    await click(tierButton('short'), 'the Short tier');
+    const before = taken(controller);
+    await click(openButton('strike'), 'the strike card again');
+    assert.deepEqual(idsOf(), TIERS, 'the dialog opens again');
+    assert.deepEqual(taken(controller), before, 'nothing is taken until a pick');
+    escape(chooser());
+    await wait(50);
+    assert.ok(!chooser(), 'Escape closes it');
+    assert.deepEqual(taken(controller), before, 'Escape takes nothing');
+    await wait(100);
+    assert.ok(
+      document.activeElement === openButton('strike'),
+      `focus returns to the card, not ${document.activeElement?.tagName}`
+    );
+    await click(openButton('stoke'), 'the stoke card');
+    assert.deepEqual(idsOf(), ['great', 'pass'], 'the custom action lists its own tiers');
+    await click(tierButton('pass'), 'the Pass tier');
+    assert.equal(controller.dryRun.last.entry.check.outcomeId, 'pass');
+  });
+
+  it('takes a single-tier action directly, named for its tier (c)', async () => {
+    const controller = await chooseRun();
+    const button = openButton('pin');
+    assert.equal(button.getAttribute('aria-label'), 'Take Set the pin at Great');
+    assert.ok(!button.hasAttribute('aria-haspopup'));
+    await click(button, 'the pin card');
+    assert.ok(!chooser(), 'no dialog');
+    assert.match(lastText(), /Outcome chosen: Great/);
+    assert.equal(controller.dryRun.last.entry.check.outcomeId, 'great');
+    assert.equal(openButton('strike').getAttribute('aria-haspopup'), 'dialog');
+  });
+
+  it('moves focus into the chooser, wraps Tab and takes a tier from the keyboard (d)', async () => {
+    const controller = await chooseRun();
+    const card = openButton('strike');
+    card.focus();
+    await click(card, 'the strike card');
+    const [first] = tierButtons();
+    assert.ok(document.activeElement === first, 'focus enters the first tier');
+    const buttons = [...chooser().querySelectorAll('button')];
+    const cancel = buttons.at(-1);
+    cancel.focus();
+    key(cancel, { key: 'Tab' });
+    assert.ok(document.activeElement === first, 'Tab wraps to the first tier');
+    key(first, { key: 'Tab', shiftKey: true });
+    assert.ok(document.activeElement === cancel, 'Shift+Tab wraps to Cancel');
+    await click(tierButton('pass'), 'the Pass tier');
+    assert.ok(document.activeElement === openButton('strike'), 'focus is on the pressed card');
+    assert.equal(controller.dryRun.last.entry.check.outcomeId, 'pass');
+    const before = taken(controller);
+    await click(openButton('strike'), 'the strike card');
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    await settle();
+    assert.ok(!chooser(), 'an outside press closes it');
+    assert.deepEqual(taken(controller), before, 'and takes nothing');
+  });
+
+  it('draws no Outcome control in either mode (e)', async () => {
+    await chooseRun();
+    for (const mode of ['choose', 'roll']) {
+      await segment('data-iterative-preview-mode-option', mode);
+      assert.ok(!$('[role="radiogroup"][aria-label="Outcome"]'), `${mode}: no radiogroup`);
+      assert.ok(!$('[data-iterative-preview-outcome-select]'), `${mode}: no Select`);
+    }
+  });
+
+  it('toggles on the open card and moves to another card (f)', async () => {
+    const controller = await chooseRun();
+    const before = taken(controller);
+    const strike = openButton('strike');
+    await click(strike, 'the strike card');
+    assert.equal(strike.getAttribute('aria-expanded'), 'true');
+    assert.equal(strike.getAttribute('aria-controls'), `${strike.id}-popover`);
+    await click(strike, 'the strike card again');
+    assert.ok(!chooser(), 'pressing the open card closes it');
+    assert.equal(strike.getAttribute('aria-expanded'), 'false');
+    assert.ok(!strike.hasAttribute('aria-controls'));
+    assert.deepEqual(taken(controller), before, 'and takes nothing');
+    await click(strike, 'the strike card');
+    await click(openButton('stoke'), 'the stoke card');
+    assert.equal(document.querySelectorAll('.fabricate-popover').length, 1, 'one panel');
+    assert.deepEqual(idsOf(), ['great', 'pass']);
+    assert.ok(document.activeElement === tierButtons()[0], 'focus is on its first tier');
+    assert.equal(strike.getAttribute('aria-expanded'), 'false');
+  });
+
+  it('closes the open panel on Roll and on Restart, and does not bring it back (g)', async () => {
+    await chooseRun();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'the panel is open');
+    await segment('data-iterative-preview-mode-option', 'roll');
+    assert.ok(!chooser(), 'a switch to Roll closes it');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    assert.ok(!chooser(), 'and Choose does not reopen it');
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'the panel is open again');
+    await click($('[data-iterative-preview-restart]'), 'Restart');
+    assert.ok(!chooser(), 'Restart closes it');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    await segment('data-iterative-preview-mode-option', 'choose');
+    assert.ok(!chooser(), 'a stale choice does not reopen it');
+  });
+
+  it('moves focus to Next when the pick ends the step (h)', async () => {
+    const controller = await chooseRun({ edit: endsAtFour });
+    const card = openButton('stoke');
+    assert.ok(Boolean(card), 'stoke is drawn');
+    await click(openButton('strike'), 'the strike card');
+    await click(tierButton('great'), 'the Great tier');
+    assert.equal(hook('phase'), 'running');
+    await click(openButton('stoke'), 'the stoke card');
+    await click(tierButton('pass'), 'the Pass tier');
+    assert.equal(hook('phase'), 'ended', 'the pick ended the step');
+    assert.ok(!openButton('stoke'), 'the card is gone');
+    const stop = document.activeElement;
+    assert.ok(
+      stop === $('[data-iterative-preview-end]') || stop === $('[data-iterative-preview-next]'),
+      'focus is on Next or the end'
+    );
+    assert.equal(controller.dryRun.phase, 'ended');
+  });
+
+  it('opens no panel on a busy or disabled card, and none after a dropped press (j)', async () => {
+    let release;
+    const rollCheck = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const { controller } = countedController({ rollCheck });
+    await openPreview('iw-r-hinge', { controller, world: hinge() });
+    await click($('[data-iterative-preview-start]'), 'Start');
+    openButton('strike').click();
+    await settle();
+    controller.chooseMode('choose');
+    await settle();
+    assert.equal(cardOf('strike').getAttribute('data-iterative-card-state'), 'busy');
+    await click(openButton('strike'), 'the busy card');
+    await click(openButton('stoke'), 'a disabled card');
+    assert.ok(!chooser(), 'no panel while a press is pending');
+    release({ check: { success: true, outcomeId: 'great', value: 3 }, checkResult: null });
+    await settle();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'a free card opens one');
+    tierButton('short').click();
+    controller.restart();
+    await settle();
+    assert.ok(!chooser(), 'a press a reset dropped leaves no panel');
+    assert.equal(controller.dryRun.requestCount, 0);
+  });
+
+  it('shows the hint only in Choose mode, beside an action with two or more tiers (k)', async () => {
+    const hint = () => $('[data-iterative-preview-choose-hint]');
+    await chooseRun();
+    assert.equal(hint().textContent.trim(), 'Press a checked action to choose its outcome.');
+    await segment('data-iterative-preview-mode-option', 'roll');
+    assert.ok(!hint(), 'not in Roll mode');
+    unmount(mounted);
+    target.remove();
+    await chooseRun({
+      edit: (draft) => {
+        draft.iterative.step.actions = { mode: 'only', actionIds: ['pin'] };
+      },
+    });
+    assert.ok(!hint(), 'nor with only single-tier actions');
+  });
+});
+
+describe('the step card’s chooser over a hand-edited model', () => {
+  let StepCard;
+  let derived;
+  before(async () => {
+    StepCard = await managerComponent(
+      'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewStepCard.svelte'
+    );
+    derived = {
+      ...(await managerModule(DRY_RUN)),
+      ...(await managerModule(PREVIEW_CHECK)),
+      ...(await managerModule(
+        'src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js'
+      )),
+      ...(await managerModule('src/ui/svelte/util/localizeOr.js')),
+    };
+  });
+
+  /** The running Heavy Hinge step's real model over the count check. */
+  async function hingeModel() {
+    const world = ironworks('checkPerActionTiers', null);
+    const draft = await draftOf(world, 'iw-r-hinge');
+    const system = {
+      ...(await projectedSystem(world)),
+      components: world.system.components.map(({ id, name, img }) => ({ id, name, img })),
+    };
+    const terms = derived.dryRunTerms(draft, system);
+    const planFor = (action) =>
+      derived.previewCheckPlan({
+        terms,
+        system,
+        actor: BRENNA,
+        action: terms.iterative.actions.find((entry) => entry.id === action?.id),
+      });
+    const dryRun = derived.startDryRunStep(
+      derived.createDryRun({ terms, actor: BRENNA, seed: 1, Twister: null })
+    );
+    return derived.iterativePreviewModel({
+      dryRun,
+      draft,
+      system,
+      plan: planFor(null),
+      planFor,
+      actorName: BRENNA.name,
+      localize: (key, data) => derived.localizeOr(key, undefined, data ?? null),
+      currencyUnits: () => [],
+      taughtName: () => null,
+    });
+  }
+
+  /** Mounts the card on `live`'s model in Choose mode; `presses` records each press. */
+  function mountCard(live, presses) {
+    target = document.createElement('div');
+    target.className = 'fabricate-manager';
+    document.body.appendChild(target);
+    mounted = mount(StepCard, {
+      target,
+      context: new Map([[Symbol.for('fabricate.appTooltips'), foundryTooltips]]),
+      props: {
+        get model() {
+          return live.get('model');
+        },
+        mode: 'choose',
+        text: (key, fallback) => derived.localizeOr(key, fallback, null),
+        onPress: (...args) => presses.push(args),
+      },
+    });
+  }
+  const withChoices = (model, actionId, edit) => ({
+    ...model,
+    cards: model.cards.map((entry) =>
+      entry.actionId === actionId ? { ...entry, choices: edit(entry.choices) } : entry
+    ),
+  });
+
+  it('updates the listed tiers in place and closes below two choices (l)', async () => {
+    const model = await hingeModel();
+    const live = new SvelteMap([['model', model]]);
+    mountCard(live, []);
+    await settle();
+    await click(openButton('strike'), 'the strike card');
+    assert.deepEqual(
+      tierButtons().map((entry) => entry.dataset.iterativePreviewTier),
+      ['great', 'pass', 'short']
+    );
+    live.set(
+      'model',
+      withChoices(model, 'strike', (choices) =>
+        choices.map((entry) => ({ ...entry, text: `${entry.text} again` }))
+      )
+    );
+    await settle();
+    assert.match(tierButtons()[0].textContent, /again/, 'the text updates in place');
+    live.set(
+      'model',
+      withChoices(model, 'strike', (choices) => choices.filter((entry) => entry.id !== 'short'))
+    );
+    await settle();
+    assert.deepEqual(
+      tierButtons().map((entry) => entry.dataset.iterativePreviewTier),
+      ['great', 'pass'],
+      'the list follows the card’s choices'
+    );
+    live.set(
+      'model',
+      withChoices(model, 'strike', (choices) => choices.slice(0, 1))
+    );
+    await settle();
+    assert.ok(!chooser(), 'one choice closes the panel');
+    live.set('model', model);
+    await settle();
+    assert.ok(!chooser(), 'and it does not reopen when the choices return');
+  });
+
+  it('presses a zero-tier rolling card at once, with no tier and no dialog (i)', async () => {
+    const model = await hingeModel();
+    const presses = [];
+    mountCard(new SvelteMap([['model', withChoices(model, 'strike', () => [])]]), presses);
+    await settle();
+    const card = openButton('strike');
+    assert.ok(!card.hasAttribute('aria-haspopup'));
+    await click(card, 'the strike card');
+    assert.ok(!chooser(), 'no dialog');
+    assert.deepEqual(presses, [['strike', { outcomeId: null }]]);
+  });
+});
+
+describe('the card’s popup attributes', () => {
+  let ActionCard;
+  before(async () => {
+    ActionCard = await managerComponent('src/ui/svelte/apps/journal/iterative/ActionCard.svelte');
+  });
+  const CARD = { actionId: 'hammer', name: 'Hammer', icon: 'fas fa-hammer', check: true };
+
+  function drawn(popup) {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    mounted = mount(ActionCard, { target, props: { card: CARD, state: 'ready', popup } });
+    return target.querySelector('.fabricate-list-row-open');
+  }
+
+  it('carries the id, the dialog popup and aria-expanded, and aria-controls only while expanded', () => {
+    const closed = drawn({ id: 'card-hammer', expanded: false });
+    assert.equal(closed.id, 'card-hammer');
+    assert.equal(closed.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(closed.getAttribute('aria-expanded'), 'false');
+    assert.ok(!closed.hasAttribute('aria-controls'));
+    unmount(mounted);
+    target.remove();
+    const open = drawn({ id: 'card-hammer', expanded: true });
+    assert.equal(open.getAttribute('aria-expanded'), 'true');
+    assert.equal(open.getAttribute('aria-controls'), 'card-hammer-popover');
+  });
+
+  it('carries none of them with no popup, so the live workpiece is unchanged', () => {
+    const button = drawn(null);
+    for (const name of ['id', 'aria-haspopup', 'aria-expanded', 'aria-controls']) {
+      assert.ok(!button.hasAttribute(name), name);
+    }
   });
 });

@@ -3,6 +3,7 @@
  * DC 12 and the difficulty tiers Delicate (DC 16) and Rough (DC 8). `stoke` rolls and picks
  * Delicate; Tempered Blade overrides `strike` to Rough, and Heavy Hinge keeps an override for
  * `quench`, which never rolls, and rolls its other actions against its Check tier, Delicate.
+ * `checkPerActionTiers` (issue 3144) is a count check whose actions each take their own tiers.
  */
 import { LAB_SYSTEM_IDS, recipe } from './labContent.js';
 
@@ -50,6 +51,20 @@ const COUNT_CHECK = Object.freeze({
   ],
 });
 
+/**
+ * A count check needing 2 successes, with Great (at the need), Pass (one under) and Short (two
+ * under). A custom pick of 1 success takes Great and Pass, and a pick of 0 only Great.
+ */
+const PER_ACTION_CHECK = Object.freeze({
+  ...COUNT_CHECK,
+  tiers: [],
+  relativeOutcomes: [
+    { id: 'great', name: 'Great', dc: 0, success: true },
+    { id: 'pass', name: 'Pass', dc: -1, success: true },
+    { id: 'short', name: 'Short', dc: -2, success: false },
+  ],
+});
+
 /** A roll-under check: the tiers' DCs are targets to stay under. */
 const UNDER_CHECK = Object.freeze({
   ...RELATIVE_CHECK,
@@ -73,6 +88,56 @@ const unknownTierLibrary = (library) => ({
     action.id === 'stoke' ? { ...action, difficulty: { tierId: 'gone' } } : action
   ),
 });
+
+/** `stoke` picks 1 success (Great, Pass), `strike` rolls at the default (all three), `pin` picks 0 (Great alone). */
+const perActionLibrary = (library) => ({
+  ...library,
+  actions: [
+    ...library.actions.map((action) => {
+      if (action.id === 'stoke') return { ...action, check: 'roll', difficulty: { successes: 1 } };
+      return action;
+    }),
+    {
+      id: 'pin',
+      label: 'Set the pin',
+      icon: 'fas fa-thumbtack',
+      categories: ['Forging'],
+      usesSession: true,
+      availability: { combine: 'all', rules: [] },
+      costs: [],
+      check: 'roll',
+      difficulty: { successes: 0 },
+      effects: [
+        {
+          id: 'seat',
+          when: { combine: 'all' },
+          target: { kind: 'counter', counterId: 'heat' },
+          op: 'add',
+          amount: '1',
+        },
+      ],
+    },
+  ],
+});
+
+/** Heavy Hinge starts at Heat 3 and allows `stoke`, `strike` and `pin`, each its own difficulty. */
+function perActionRecipes(content) {
+  content.recipes.push(
+    recipe('iw-r-hinge', 'Heavy Hinge', LAB_SYSTEM_IDS.IRONWORKS, 'tools/smithing/anvil.webp', {
+      categories: ['Forging'],
+      iterative: {
+        counters: [
+          { counterId: 'heat', start: 3 },
+          { counterId: 'temper', start: 0 },
+        ],
+        step: {
+          actions: { mode: 'only', actionIds: ['stoke', 'strike', 'pin'] },
+          success: [{ source: 'counter', counterId: 'heat', op: '>=', value: 12 }],
+        },
+      },
+    })
+  );
+}
 
 const offLibrary = (landingOutcomeId) => (library) => ({
   ...tieredLibrary(library),
@@ -112,6 +177,11 @@ export const LAB_CHECK_STATES = Object.freeze({
   checkOffNoLanding: { library: offLibrary('shattered'), routed: RELATIVE_CHECK },
   checkAdjust: { library: tieredLibrary, routed: ADJUST_CHECK, recipes: overrideRecipes },
   checkCount: { library: tieredLibrary, routed: COUNT_CHECK, recipes: overrideRecipes },
+  checkPerActionTiers: {
+    library: perActionLibrary,
+    routed: PER_ACTION_CHECK,
+    recipes: perActionRecipes,
+  },
   checkUnder: { library: tieredLibrary, routed: UNDER_CHECK, recipes: overrideRecipes },
   checkUnknownTier: { library: unknownTierLibrary, routed: RELATIVE_CHECK },
 });

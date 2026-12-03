@@ -8,7 +8,10 @@
      with `options: null` the Preview's "Uses" chip, and any other a chip, danger when `short`.
      The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
      note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
-     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause. -->
+     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause.
+     `popup` (`{ id, expanded }`, issue 3144) makes the open button the anchor of a dialog it asks:
+     its `id`, `aria-haspopup`, `aria-expanded` and, while expanded, `aria-controls`. With none,
+     nothing is added. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
@@ -38,6 +41,7 @@
     note: noteOverride = '',
     ariaLabel = '',
     effect = null,
+    popup = null,
     materials = [],
     onChooseMaterial = () => {},
   } = $props();
@@ -87,6 +91,12 @@
   openProps={{
     'aria-label': ariaLabel || name,
     'data-tooltip-class': effect?.detail ? 'workpiece-action-tooltip' : undefined,
+    ...(popup && {
+      id: popup.id,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': String(popup.expanded),
+      'aria-controls': popup.expanded ? `${popup.id}-popover` : undefined,
+    }),
   }}
   tooltip={effect?.detail ?? ''}
   asideControls={choices.length > 0}

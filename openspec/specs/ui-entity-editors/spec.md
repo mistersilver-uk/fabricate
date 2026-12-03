@@ -565,7 +565,15 @@ While a step runs, each allowed Crafting Action is a card that takes one simulat
 A card states its costs, whether it rolls the check, and what it changes for each outcome.
 A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
-A checked action's check is rolled for the character, or takes the outcome the GM chooses.
+A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
+An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
+In Choose mode, pressing a checked action's card asks which of that action's choosable tiers the press takes, each tier stating what it changes.
+Picking a tier takes the action at it, and dismissing the question takes nothing.
+An action with exactly one choosable tier takes it without asking.
+The choice holds for that press alone, and the next press asks again.
+Every outcome tier choosable for an action can be chosen for it, whether or not another action can take it.
+The key to the cards' per-tier amounts names the tiers only when every rolling action on the step has the same tiers in the same order.
+Without it, a card names each tier in its own line.
 A roll states the difficulty it was measured against, resolved as the run resolves it: the recipe's override, else the action's own pick, else the recipe's Check tier, else the check's default.
 While the crafting check is off, the setup and the latest session say that every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
 A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.

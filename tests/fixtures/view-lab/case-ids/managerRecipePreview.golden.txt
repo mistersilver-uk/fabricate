@@ -12,6 +12,8 @@ manager-recipe-edit-iterative-preview-no-check
 manager-recipe-edit-iterative-preview-result
 manager-recipe-edit-iterative-preview-rolled
 manager-recipe-edit-iterative-preview-choose
+manager-recipe-edit-iterative-preview-choose-tiers
+manager-recipe-edit-iterative-preview-choose-own-tier
 manager-recipe-edit-iterative-preview-many-tiers
 manager-recipe-edit-iterative-preview-busy
 manager-recipe-edit-iterative-preview-refusal

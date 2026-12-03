@@ -43,6 +43,8 @@ const K = Object.freeze({
   takeBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeBusy',
   rolling: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolling',
   noChange: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoChange',
+  takeAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAt',
+  takeAtBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAtBusy',
   tier: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectTier',
   single: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.EffectSingle',
   fxKey: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FxKey',
@@ -137,27 +139,36 @@ function singleCounter(readings) {
 
 const signed = (delta) => (delta === 0 ? '0' : formatSigned(delta, { plus: true }));
 
-function effectLine(readings, perTier, { labels, localize }) {
+/** The collapsed line: one text when every tier reads alike, else the amounts while the key shows. */
+function effectLine(readings, perTier, { labels, localize }, keyed) {
   if (new Set(readings.map((reading) => reading.text)).size === 1) return readings[0].text;
-  const counterId = singleCounter(readings);
+  const counterId = keyed ? singleCounter(readings) : null;
   if (!counterId) return perTier.join(' · ');
   const values = readings.map((reading) => signed(reading.changed[0]?.delta ?? 0)).join(' / ');
   return localize(K.single, { counter: labels.counter(counterId), values });
 }
 
-const NO_CHECK_CASES = Object.freeze([{ tier: '', check: null }]);
+const NO_CHECK_CASES = Object.freeze([{ id: '', tier: '', check: null }]);
 
-/** `{ line, detail }`: the collapsed effect line, and every tier's full reading. */
-function effectOf(action, ctx) {
-  const rolled = checkCases(ctx, action);
+/**
+ * `{ line, detail, choices }`: the collapsed effect line, every tier's full reading, and the
+ * tiers the card's press may choose, each `{ id, name, text }` (none while the check is off).
+ */
+function effectOf(action, ctx, { cases: rolled, keyed }) {
   const rolls = rolled.length > 0;
   const cases = rolls ? rolled : NO_CHECK_CASES;
-  const readings = cases.map(({ tier, check }) => ({ tier, ...tierReading(action, check, ctx) }));
+  const readings = cases.map(({ id, tier, check }) => ({
+    id,
+    tier,
+    ...tierReading(action, check, ctx),
+  }));
   const perTier = readings.map((reading) =>
     ctx.localize(K.tier, { tier: reading.tier, changes: reading.text })
   );
   const detail = rolls ? perTier.join('\n') : readings[0].text;
-  return { line: effectLine(readings, perTier, ctx), detail };
+  const choosing = rolls && !iterativeCheckOff(ctx.library?.check);
+  const choices = choosing ? readings.map(({ id, tier, text }) => ({ id, name: tier, text })) : [];
+  return { line: effectLine(readings, perTier, ctx, keyed), detail, choices };
 }
 
 /**
@@ -175,21 +186,31 @@ function usesOf(action, { names, localize }) {
   return [{ id: 'uses', label, options: null }];
 }
 
-function previewCard(card, ctx) {
+function previewCard(card, ctx, shared) {
   const action = ctx.library.actions.find((entry) => entry?.id === card.actionId);
   const { state, library, rollData, prerequisiteRollData, localize } = ctx;
   const preflight = preflightAttempt({ state, action, library, rollData, prerequisiteRollData });
   const note = noteOf(card, { action, preflight }, ctx);
+  const { choices, ...effect } = effectOf(action, ctx, shared.get(action.id));
+  const [only] = choices.length === 1 ? choices : [null];
   return {
     actionId: card.actionId,
     // Only a Roll-mode press waits, on its check, and a dry run saves nothing.
     card: { ...card, noteTone: note.tone, busyNote: localize(K.rolling) },
     note: note.text,
-    effect: effectOf(action, ctx),
+    effect,
+    choices,
     materials: usesOf(action, ctx),
     ariaLabel: {
       ready: localize(K.take, { action: card.name }),
       busy: localize(K.takeBusy, { action: card.name }),
+      // Choose mode takes a lone tier with no question, so its name states that tier.
+      ...(only && {
+        takeAt: {
+          ready: localize(K.takeAt, { action: card.name, tier: only.name }),
+          busy: localize(K.takeAtBusy, { action: card.name, tier: only.name }),
+        },
+      }),
     },
   };
 }
@@ -201,10 +222,11 @@ function checkCases(ctx, action) {
     const routed = ctx.terms?.craftingCheck?.routed ?? null;
     const landed = landedCheckSummary(ctx.library.check, routed);
     const tier = outcomeNames(ctx.terms.craftingCheck).get(landed?.outcomeId) || landed?.outcomeId;
-    return landed ? [{ tier, check: landed }] : [];
+    return landed ? [{ id: landed.outcomeId, tier, check: landed }] : [];
   }
   const plan = ctx.planFor(action);
   return choosablePreviewOutcomes(plan).map((tier) => ({
+    id: tier.id,
     tier: tier.name,
     check: chosenCheckSummary(plan, tier.id),
   }));
@@ -216,31 +238,44 @@ export const rollingPlans = ({ library, planFor }) =>
     .filter((action) => action.check === 'roll')
     .map((action) => planFor(action));
 
-/** The tiers the Choose control offers: those choosable under the check's plan and every rolling action's own. */
-function sharedTiers(ctx) {
+/**
+ * The tier names the key line reads, or `[]` for none: only while the check is on and every
+ * rolling action's choosable tiers are non-empty and identical, compared as ordered `id:name`.
+ */
+function sharedTierNames(ctx, shared) {
   if (iterativeCheckOff(ctx.library?.check)) return [];
-  return choosablePreviewOutcomes(ctx.plan, rollingPlans(ctx));
+  const lists = allowedActions(ctx.library)
+    .filter((action) => action.check === 'roll')
+    .map((action) => shared.get(action.id).cases);
+  const identity = (cases) => cases.map(({ id, tier }) => `${id}:${tier}`).join('|');
+  const [first] = lists;
+  const alike =
+    lists.length > 0 &&
+    lists.every((cases) => cases.length > 0 && identity(cases) === identity(first));
+  return alike ? first.map(({ tier }) => tier) : [];
 }
 
 /**
  * `{ cards, allowed, fxKey }` of the running step `state`: one card per allowed action, how many
- * the step allows, and the key to the tier amounts, `''` with no usable check. `ctx` holds the
- * dry run's `state`, `library`, `actor`, the GM's `labels`, `counterLabels`, `plan`, `planFor(action)` (the plan the action's own difficulty rolls), the
+ * the step allows, and the key to the tier amounts, `''` unless every rolling action takes the
+ * same tiers. `ctx` holds the dry run's `state`, `library`, `actor`, the GM's `labels`,
+ * `counterLabels`, `planFor(action)` (the plan the action's own difficulty rolls), the
  * material `names` and `localize`.
  */
 export function previewCards(ctx) {
-  const tiers = sharedTiers(ctx);
   const rollData = cloneRollData(ctx.actor);
   const context = { ...ctx, rollData, prerequisiteRollData: actorRollData(ctx.actor) };
   const views = ctx.state
     ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
     : [];
-  const fxKey =
-    tiers.length > 0
-      ? ctx.localize(K.fxKey, { tiers: tiers.map((tier) => tier.name).join(' / ') })
-      : '';
+  const shared = new Map(
+    allowedActions(ctx.library).map((action) => [action.id, { cases: checkCases(ctx, action) }])
+  );
+  const tiers = sharedTierNames(ctx, shared);
+  for (const entry of shared.values()) entry.keyed = tiers.length > 0;
+  const fxKey = tiers.length > 0 ? ctx.localize(K.fxKey, { tiers: tiers.join(' / ') }) : '';
   return {
-    cards: views.map((card) => previewCard(card, context)),
+    cards: views.map((card) => previewCard(card, context, shared)),
     allowed: allowedActions(ctx.library).length,
     fxKey,
   };

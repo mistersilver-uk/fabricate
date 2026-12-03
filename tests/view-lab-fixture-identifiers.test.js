@@ -566,6 +566,8 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'result',
     'rolled',
     'choose',
+    'choose-tiers',
+    'choose-own-tier',
     'many-tiers',
     'busy',
     'refusal',

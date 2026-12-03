@@ -11,19 +11,23 @@
   | --- | --- | --- | --- |
   | `model` | `iterativePreviewModel` output | required | The dry run as the step card reads it. |
   | `pendingActionId` | string \| `null` | `null` | The action whose Roll is awaited: its card is busy, and every other control is disabled. |
-  | `mode` / `outcomeId` | `'roll'` \| `'choose'` / tier id | `'roll'` / `null` | How a checked press decides its check, and the chosen tier. |
+  | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own tier. |
   | `sessionsScope` | string | `''` | Names the dry run and step the sessions belong to, so their page resets with them. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Callbacks:
-  - `onStart()`, `onPress(actionId)` and `onNext()` — the step start, a press and the next step.
-  - `onMode(mode)` and `onOutcome(id)` — the check's mode and chosen tier.
+  - `onStart()`, `onPress(actionId, { outcomeId })` and `onNext()` — the step start, a press, at the
+    tier it chose in Choose mode (`null` otherwise), and the next step.
+  - `onMode(mode)` — the check's mode.
   - `onCircumstance(id)` — the next session's circumstance, picked in the head while running.
 
   Invariants:
   - The Actions heading and the End notice take focus after a Start with no enabled card and after
     a step-ending press with no Next, so each sits in a wrapper with `tabindex="-1"` that declares
     `data-keyboard-focus`.
+  - In Choose mode a ready card with two or more tiers opens `PreviewTierChooser` instead of
+    pressing; it is open only while `choosing` names a card that still asks, and `choosing` is
+    cleared the moment it stops doing so.
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
@@ -42,26 +46,27 @@
   import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewLatestAttempt from './PreviewLatestAttempt.svelte';
   import PreviewMacroLines from './PreviewMacroLines.svelte';
+  import PreviewTierChooser from './PreviewTierChooser.svelte';
 
   let {
     model,
     pendingActionId = null,
     mode = 'roll',
-    outcomeId = null,
     sessionsScope = '',
     text,
     onStart = () => {},
     onPress = () => {},
     onNext = () => {},
     onMode = () => {},
-    onOutcome = () => {},
     onCircumstance = () => {},
   } = $props();
 
   const uid = $props.id();
   const noteId = `${uid}-start-note`;
-  /** The most tiers the outcome control draws as segments before it becomes a `Select`. */
-  const MAX_SEGMENTS = 4;
+  const cardId = (actionId) =>
+    `${uid}-iterative-preview-card-${String(actionId).replaceAll(/[^\w-]/g, '_')}`;
+  /** The card whose tier chooser was asked for; it is open only while that card still asks. */
+  let choosing = $state(null);
 
   const busy = $derived(pendingActionId !== null);
   const columns = $derived([
@@ -99,12 +104,6 @@
   const produces = $derived(model.produces);
   const checks = $derived(model.checks);
   const modes = $derived((checks?.modes ?? []).map((option) => ({ ...option, disabled: busy })));
-  const outcomes = $derived(
-    (checks?.outcomes ?? []).map((option) => ({
-      ...option,
-      disabled: busy || mode !== 'choose',
-    }))
-  );
 
   function cardState({ actionId, card }) {
     if (busy) return pendingActionId === actionId ? 'busy' : 'disabled';
@@ -115,10 +114,57 @@
   const cards = $derived(
     model.cards.map((entry) => {
       const state = cardState(entry);
-      const label = state === 'busy' ? entry.ariaLabel.busy : entry.ariaLabel.ready;
-      return { ...entry, state, ariaLabel: label };
+      const choose = mode === 'choose';
+      const names =
+        (choose && entry.choices.length === 1 && entry.ariaLabel.takeAt) || entry.ariaLabel;
+      const popup = choose && entry.choices.length >= 2 ? cardId(entry.actionId) : null;
+      const asks = popup !== null && state === 'ready';
+      const open = asks && choosing === entry.actionId;
+      return {
+        ...entry,
+        state,
+        asks,
+        open,
+        popup: popup && { id: popup, expanded: open },
+        ariaLabel: state === 'busy' ? names.busy : names.ready,
+      };
     })
   );
+  const opened = $derived(cards.find((entry) => entry.open) ?? null);
+  // The chooser stays mounted across a close, so its popover returns focus to the card; only a
+  // different card remounts it, so that card's panel takes focus afresh.
+  let lastOpened = null;
+  const chooserKey = $derived.by(() => {
+    if (opened) lastOpened = opened.actionId;
+    return lastOpened;
+  });
+  const hinted = $derived(mode === 'choose' && cards.some((entry) => entry.choices.length >= 2));
+
+  // A panel that stops being open (Roll, the check off, a restart, a busy card, fewer tiers)
+  // forgets its card, so it never reappears when the cause goes.
+  $effect(() => {
+    if (choosing !== null && !opened) choosing = null;
+  });
+
+  /** A press asks first when its card has a choice to make; else it is taken, at its lone tier. */
+  function press(actionId) {
+    const entry = cards.find((card) => card.actionId === actionId);
+    const toggled = choosing === actionId;
+    choosing = null;
+    if (entry?.asks) {
+      if (!toggled) choosing = actionId;
+      return;
+    }
+    const lone = mode === 'choose' && entry?.choices.length === 1 ? entry.choices[0].id : null;
+    onPress(actionId, { outcomeId: lone });
+  }
+
+  /** Takes `actionId` at `outcomeId`, with focus already on its card, as a card press has it. */
+  function pick(actionId, outcomeId) {
+    choosing = null;
+    document.getElementById(cardId(actionId))?.focus();
+    onPress(actionId, { outcomeId });
+  }
 </script>
 
 <InspectorCard data-iterative-preview-step-card="">
@@ -224,24 +270,13 @@
                 onChange={onMode}
                 optionDataAttr="data-iterative-preview-mode-option"
               />
-              {#if checks.outcomes.length <= MAX_SEGMENTS}
-                <SegmentedControl
-                  ariaLabel={checks.outcomeLabel}
-                  options={outcomes}
-                  value={outcomeId}
-                  onChange={onOutcome}
-                  optionDataAttr="data-iterative-preview-outcome"
-                />
-              {:else}
-                <Select
-                  size="inline"
-                  ariaLabel={checks.outcomeLabel}
-                  options={checks.outcomes}
-                  value={outcomeId}
-                  onChange={onOutcome}
-                  disabled={busy || mode !== 'choose'}
-                  triggerProps={{ 'data-iterative-preview-outcome-select': '' }}
-                />
+              {#if hinted}
+                <span class="iterative-preview-choose-hint" data-iterative-preview-choose-hint=""
+                  >{text(
+                    'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.ChooseHint',
+                    'Press a checked action to choose its outcome.'
+                  )}</span
+                >
               {/if}
             </div>
           {/if}
@@ -260,10 +295,21 @@
               ariaLabel={entry.ariaLabel}
               effect={entry.effect}
               materials={entry.materials}
-              onPress={(actionId) => onPress(actionId)}
+              popup={entry.popup}
+              onPress={press}
             />
           {/each}
         </div>
+        {#key chooserKey}
+          <PreviewTierChooser
+            open={opened !== null}
+            anchorId={cardId(lastOpened ?? '')}
+            actionName={opened?.card.name ?? ''}
+            choices={opened?.choices ?? []}
+            onPick={(outcomeId) => pick(lastOpened, outcomeId)}
+            onCancel={() => (choosing = null)}
+          />
+        {/key}
       </section>
     {/if}
     {#if model.phase === 'ended' && model.end}
@@ -364,6 +410,7 @@
     min-width: 0;
   }
   .iterative-preview-fx-key,
+  .iterative-preview-choose-hint,
   .iterative-preview-finish {
     font-size: 10.5px;
     line-height: 1.5;

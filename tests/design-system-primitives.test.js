@@ -176,7 +176,8 @@ const EXPECTED_OVERRIDE_KEYS = [
   'src/ui/svelte/components/PickerRowNameField.svelte',
   'src/ui/svelte/components/PickerRowRangeCell.svelte',
   'src/ui/svelte/components/PickerRowRewardBody.svelte',
-  // Issue 2861: the anchored popover, on its specimen mounted through the seam.
+  // Issue 2861: the anchored popover, on its specimen mounted through the seam, and on the Preview's
+  // `-choose-tiers`, `-choose-own-tier` and `-many-tiers` frames (issue 3144).
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/RadioCardGroup.svelte',
   // Issue 1782: the inspector rail section, on a frame of each of its three inspectors.

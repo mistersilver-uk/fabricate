@@ -24,6 +24,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/Popover.svelte",
+      "library": "<Popover>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The anchored popover: a non-modal `role=\"dialog\"` named by `ariaLabel` or its `title`, holding a caller's controls in its `body`, placed under or over an anchor the caller names by id.",
+        "Two independent importers: the published seam's adapter `publishedComponents.svelte.js`, for a companion, and the recipe Preview's `PreviewTierChooser.svelte`, so it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/EssencePool.svelte",
       "library": "<EssencePool>",
       "status": "shipped",
@@ -1387,16 +1398,6 @@
       "callers": ["src/ui/publishedComponents.svelte.js"],
       "why": [
         "The library's `<Disclosure>`, the card that opens in place: one heading holding one `aria-expanded` button, its head, over a body kept in the page while closed, rooted at `fabricate-disclosure` in the module sheet.",
-        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/Popover.svelte",
-      "library": "<Popover>",
-      "evidence": "broad",
-      "callers": ["src/ui/publishedComponents.svelte.js"],
-      "why": [
-        "The anchored popover: a non-modal `role=\"dialog\"` named by `ariaLabel` or its `title`, holding a caller's controls in its `body`, placed under or over an anchor the caller names by id.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
       ]
     },
