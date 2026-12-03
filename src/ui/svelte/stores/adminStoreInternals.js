@@ -103,3 +103,9 @@ export const isUnset = (value) => [null, undefined, ''].includes(value);
 
 /** The `id` of every entry of `list`. */
 export const idsOf = (list) => list.map((entry) => entry.id);
+
+/** The list `key` of `library` for a write, or `null` when it is held as authored and is not one. */
+export function listOf(library, key) {
+  if (library[key] == null) return [];
+  return Array.isArray(library[key]) ? library[key] : null;
+}

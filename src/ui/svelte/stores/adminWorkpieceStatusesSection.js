@@ -12,7 +12,7 @@ import {
   uniqueLibraryLabel,
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
-import { idsOf, isUnset, reorderListByIndex } from './adminStoreInternals.js';
+import { idsOf, isUnset, listOf, reorderListByIndex } from './adminStoreInternals.js';
 
 const STATUS_TEXT_KEYS = Object.freeze(['description']);
 const EVERY_SESSION_KEYS = Object.freeze(['description', 'target', 'op', 'amount', 'when']);
@@ -28,12 +28,6 @@ export function withoutEntry(library, key, id) {
   if (!Array.isArray(library[key]) || library[key].every((entry) => entry.id !== id)) return null;
   library[key] = library[key].filter((entry) => entry.id !== id);
   return { library, value: true };
-}
-
-/** The list `key` of `library` for a write, or `null` when it is held as authored and is not one. */
-export function listOf(library, key) {
-  if (library[key] == null) return [];
-  return Array.isArray(library[key]) ? library[key] : null;
 }
 
 /** The library with a status named `base` (uniquely) and one stack added; its `value` is its id. */

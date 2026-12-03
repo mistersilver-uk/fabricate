@@ -17,8 +17,8 @@ import {
   uniqueLibraryLabel,
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
-import { idsOf } from './adminStoreInternals.js';
-import { listOf, reorderedEntries, withoutEntry } from './adminWorkpieceStatusesSection.js';
+import { idsOf, listOf } from './adminStoreInternals.js';
+import { reorderedEntries, withoutEntry } from './adminWorkpieceStatusesSection.js';
 
 const holds = (list, id) => arrayOrEmpty(list).some((entry) => entry?.id === id);
 
@@ -77,7 +77,7 @@ function patchedEntryOf(library, key, id, patch) {
   };
 }
 
-/** The library with an unnamed Modifier adding 1 to every cost; its `value` is its id. */
+/** The library with an unnamed Modifier adding 0 to every cost, so it changes nothing until edited; its `value` is its id. */
 export function addedAdjustment(library) {
   const list = listOf(library, 'actionAdjustments');
   if (!list) return null;
@@ -88,7 +88,7 @@ export function addedAdjustment(library) {
     target: 'cost',
     counterId: null,
     from: { kind: 'all' },
-    amount: '1',
+    amount: '0',
     when: { combine: 'all', rules: [] },
   };
   return { library: { ...library, actionAdjustments: [...list, entry] }, value: entry.id };
@@ -135,7 +135,7 @@ export const updatedRecipeValue = (library, id, patch) =>
 /** The Modifiers and Recipe values writers over the section's `commit`, with `localized(key, fallback)` for a new name. */
 export function modifiersWriters(commit, localized) {
   return {
-    /** Adds an unnamed Modifier; answers its id. */
+    /** Adds an unnamed Modifier that changes nothing; answers its id. */
     addModifier: () => commit(addedAdjustment),
     updateModifier: (id, patch) => commit((library) => updatedAdjustment(library, id, patch ?? {})),
     reorderModifiers: (from, to) =>

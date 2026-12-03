@@ -948,7 +948,7 @@ describe('the iterative library section: Modifiers (#3088)', () => {
   };
   const WITH_MODIFIERS = { ...LIBRARY, actionAdjustments: [halve] };
 
-  it('adds an unnamed Modifier on every cost of every counter, with an id from the kind', async () => {
+  it('adds an unnamed Modifier that changes nothing until edited, with an id from the kind', async () => {
     const { section, calls } = harness();
     assert.equal(await section.addModifier(), 'actionAdjustment');
     assert.equal(await section.addModifier(), 'actionAdjustment2');
@@ -959,7 +959,7 @@ describe('the iterative library section: Modifiers (#3088)', () => {
       target: 'cost',
       counterId: null,
       from: { kind: 'all' },
-      amount: '1',
+      amount: '0',
       when: { combine: 'all', rules: [] },
     });
   });
