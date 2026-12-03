@@ -1,9 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!-- The live step's body (issue 3011, D-5): the workpiece's counters under its started-with and
-     saved caption, the step's results with the one the rules select now, its active statuses when the
-     run's terms define any, this session's circumstance while they are on, and one card per Crafting
-     Action. A redacted run draws no results,
-     because they would name the recipe's yields. -->
+     saved caption, the step's results with the one the rules select now, its active statuses when
+     the run's terms define any, this session's circumstance while they are on, and one card per
+     Crafting Action. A redacted run draws no results, because they would name the recipe's yields. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';

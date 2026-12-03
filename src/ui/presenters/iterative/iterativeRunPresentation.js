@@ -452,6 +452,12 @@ function livePresentation(ctx) {
   };
 }
 
+/** The evaluation of a closed run's own accepted check, or `null` once its terms are archived. */
+const archivedEvaluation = (run) =>
+  run.termsSnapshot?.craftingCheck
+    ? activeCheckEvaluation(run.termsSnapshot.craftingCheck.routed)
+    : null;
+
 /** A closed run's record: final counters and sessions over the archive's own labels. */
 function recordPresentation(ctx) {
   const { localize, focusStepIndex: focus, state } = ctx;
@@ -483,7 +489,7 @@ function recordPresentation(ctx) {
       localize,
       actionRolls: () => false,
       outcomes: outcomeNames(ctx.system?.craftingCheck),
-      evaluation: activeCheckEvaluation(ctx.system?.craftingCheck?.routed),
+      evaluation: archivedEvaluation(ctx.run),
       privately: ctx.redacted,
       names: ctx.names,
     }),

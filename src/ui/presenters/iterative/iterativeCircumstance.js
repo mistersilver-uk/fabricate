@@ -22,6 +22,9 @@ const K = Object.freeze({
 
 const FOLLOW_ICON = 'fas fa-forward';
 
+/** The note under each unworked state's badge; a passed rest's badge says all there is. */
+const NOTES = Object.freeze({ ended: K.endedNote, resting: K.restingNote });
+
 /** "31–60", "31 or more" or "60 or less"; `''` for no range or the whole of 1–100. */
 function rangeText(range, localize) {
   const min = range?.min ?? null;
@@ -88,6 +91,6 @@ export function circumstanceBanner(view, now, localize, when = '') {
     label: '',
     ariaLabel: localize(K.kicker),
     badge,
-    note: localize(state === 'ended' ? K.endedNote : K.restingNote),
+    note: NOTES[state] ? localize(NOTES[state]) : '',
   };
 }

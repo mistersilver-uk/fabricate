@@ -40,9 +40,14 @@ export function outcomeNames(craftingCheck) {
 export const outcomeLabel = (check, outcomes, localize) =>
   outcomes.get(check?.outcomeId) ?? localize(check?.success ? K.success : K.failure);
 
-/** Whether the check adds a bonus to a summed total it must beat, so the ledger states the sum. */
+/**
+ * Whether the check adds a bonus to a summed total it must beat, so the ledger states the sum; an
+ * unknown evaluation (`null`) never does.
+ */
 const sumsOver = (evaluation) =>
-  (evaluation?.product ?? 'sum') === 'sum' && (evaluation?.direction ?? 'over') === 'over';
+  evaluation != null &&
+  (evaluation.product ?? 'sum') === 'sum' &&
+  (evaluation.direction ?? 'over') === 'over';
 
 const signed = (value) => (value > 0 ? `+${value}` : `−${Math.abs(value)}`);
 
@@ -170,10 +175,10 @@ function changedWords(changed, after, localize) {
   return localize(K.afterwards, { changed: words, list });
 }
 
-/** `{ id, label }` of a circumstance the viewer's labels name, else `null`. */
+/** `{ id, label }` of a circumstance, named by its id once the library no longer labels it. */
 function namedCircumstance(id, labels) {
-  const label = typeof id === 'string' ? labels.circumstance?.(id) : null;
-  return label ? { id, label } : null;
+  if (typeof id !== 'string' || id === '') return null;
+  return { id, label: labels.circumstance?.(id) || id };
 }
 
 function sessionRow(entry, context) {
