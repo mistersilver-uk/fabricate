@@ -729,7 +729,7 @@ Pick one to set the circumstance the next session is worked in, as a GM would tr
 The picker is unavailable while a roll is pending, and it is not offered while circumstances are off.
 A rolled check takes the picked circumstance's bonus, and **Last session** states it as the journal does, such as "12 + 2 Good = 14".
 With **Choose the outcome**, no roll is made, so no bonus is stated.
-After each session that does not end the step, the Preview advances the circumstance with the same logic as play, so a seeded run gives the same sequence.
+After each Crafting Session that does not end the step, the Preview advances the circumstance with the same logic as play, so a seeded run gives the same sequence; a free action keeps it.
 See [Circumstances](#circumstances) for how the next circumstance is chosen and what the bonus changes.
 
 The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
