@@ -96,6 +96,7 @@ const K = Object.freeze({
   startAmountNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartRefusedAmountNoActor',
   unmet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirements',
   unmetNoActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsNoActor',
+  unmetHint: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartBlockedRequirementsHint',
   noActionsStep: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsStep',
   noActionsRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoActionsRecipe',
   stepSucceeded: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StepSucceeded',
@@ -249,8 +250,17 @@ function contextOf(input) {
   const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
   const state = dryRun.phase === 'ready' ? readyState(dryRun) : dryRun.state;
-  const { counters, actions, statuses, circumstances, everySession } = terms.iterative ?? {};
-  const vocabulary = { counters, actions, statuses, circumstances, everySession };
+  const { counters, actions, statuses, circumstances, everySession, actionAdjustments } =
+    terms.iterative ?? {};
+  // The Modifiers too, so the shared ledger can name each one an attempt applied.
+  const vocabulary = {
+    counters,
+    actions,
+    statuses,
+    circumstances,
+    everySession,
+    actionAdjustments,
+  };
   const labels = labelReader(vocabulary, NONE);
   const counterLabels = Object.fromEntries(
     arrayOrEmpty(terms.iterative?.counters).map((entry) => [entry?.id, entry?.label])
@@ -510,13 +520,18 @@ function startRefusal(ctx) {
   return { title, text: startRefusalSentence(refusal, ctx) };
 }
 
-/** The blocked note, readiness first, then step 1's unmet requirements; `null` when Start is ready. */
+/**
+ * The blocked note, readiness first, then step 1's unmet requirements; `null` when Start is ready.
+ * Readiness judges prerequisite ids against the live union, which the projection cannot show.
+ */
 function startBlock(ctx) {
   const { draft, system, dryRun, prerequisites, localize } = ctx;
-  const issues = evaluateIterativeReadiness(system, [draft]);
+  const references = Array.isArray(prerequisites) ? { characterPrerequisites: prerequisites } : {};
+  const issues = evaluateIterativeReadiness(system, [draft], references);
   const blocker = iterativeStartBlockers(issues, draft, system)[0] ?? null;
   if (blocker) return blockedNote(blocker, localize);
-  return dryRunStartBlockers(dryRun, prerequisites).length > 0 ? unmetSentence(ctx) : null;
+  if (dryRunStartBlockers(dryRun, prerequisites).length === 0) return null;
+  return `${unmetSentence(ctx)} ${localize(K.unmetHint)}`;
 }
 
 function startOf(ctx) {

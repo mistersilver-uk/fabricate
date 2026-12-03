@@ -1373,6 +1373,7 @@ const STEADY_HAND = Object.freeze({
   op: 'gte',
   value: 4,
 });
+const TREAT_HINT = 'Turn on Treat as met in Setup to simulate it anyway.';
 const requiring = (json) => {
   json.iterative.prerequisiteIds = ['steady'];
   for (const step of json.steps ?? []) step.iterative.success = [atLeast('heat', 2)];
@@ -1391,7 +1392,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
     );
     assert.deepEqual(
       [ready.start.disabled, ready.start.noteState, ready.start.note],
-      [true, 'blocked', 'Idrin doesn’t meet this recipe’s requirements.']
+      [true, 'blocked', `Idrin doesn’t meet this recipe’s requirements. ${TREAT_HINT}`]
     );
     const treated = model(treatDryRunRequirement(dryRun, 'steady', true, prerequisites));
     assert.deepEqual([treated.start.disabled, treated.start.noteState], [false, 'ready']);
@@ -1403,7 +1404,10 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
       actor: null,
       sys: multi,
     });
-    assert.equal(model(dryRun).start.note, 'With no actor, this recipe’s requirements aren’t met.');
+    assert.equal(
+      model(dryRun).start.note,
+      `With no actor, this recipe’s requirements aren’t met. ${TREAT_HINT}`
+    );
   });
 
   it('keeps the rows on step 2, where they block nothing', () => {
@@ -1418,6 +1422,41 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
       [['steady', false, false]]
     );
     assert.deepEqual([second.start.disabled, second.start.noteState], [false, 'ready']);
+  });
+
+  it('lets a legacy-only requirement the character meets start, judged on the live union', () => {
+    const strong = {
+      id: 'strong',
+      name: 'Strong',
+      getRollData: () => ({ abilities: { str: { mod: 5 } } }),
+    };
+    // The projection carries no legacy `characterPrerequisites`, and the world library is empty;
+    // the live union holds the legacy entry.
+    const { dryRun, model } = preview(twoSteps(requiring), {
+      prerequisites,
+      sys: multi,
+      actor: strong,
+    });
+    const previous = globalThis.game;
+    const store = {
+      isSeeded: () => true,
+      listCharacterPrerequisites: () => [],
+      listModifiers: () => [],
+    };
+    Object.assign(globalThis, {
+      game: { ...previous, fabricate: { getCharacterLibrariesStore: () => store } },
+    });
+    let ready;
+    try {
+      ready = model(dryRun);
+    } finally {
+      Object.assign(globalThis, { game: previous });
+    }
+    assert.deepEqual(
+      ready.requirements.rows.map(({ id, met }) => [id, met]),
+      [['steady', true]]
+    );
+    assert.deepEqual([ready.start.disabled, ready.start.noteState], [false, 'ready']);
   });
 
   it('reads a refused start by the character, as the blocked note does', () => {
@@ -1447,7 +1486,9 @@ describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
     const { dryRun, model } = preview(draft, { sys: withOre() });
     const running = startDryRunStep(dryRun);
     assert.deepEqual(model(running).last.started, {
-      label: 'Started with:',
+      before: 'Started with ',
+      joiner: ', ',
+      after: '.',
       counters: [{ counterId: 'edge', text: 'Edge 11 (Iron ore +6)' }],
     });
     assert.equal(model(press(running, 'stoke')).last.started, undefined, 'gone after a press');
