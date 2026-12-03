@@ -253,6 +253,8 @@ const RAW_MODULES = [
   'src/systems/iterative/iterativeStepState.js',
   'src/systems/iterative/everySessionPhase.js',
   'src/systems/iterative/preflightAttempt.js',
+  'src/systems/iterative/actionAdjustments.js',
+  'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/workpieceStatusPhase.js',
   'src/systems/iterative/resolveAttempt.js',
   'src/systems/iterative/routing.js',

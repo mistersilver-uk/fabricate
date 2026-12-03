@@ -5,13 +5,19 @@
  * decides; a card only states what the drawn state predicts.
  */
 import {
+  adjustAmount,
+  effectAdjustmentKind,
+} from '../../../systems/iterative/actionAdjustments.js';
+import {
   combineHolds,
+  expressionRoots,
   namesCheckFact,
   stateFacts,
 } from '../../../systems/iterative/attemptLibrary.js';
 import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
 import { evaluateCounterRule, iterativeNumber } from '../../../systems/iterative/counterRule.js';
+import { evaluateIterativeExpression } from '../../../systems/iterative/expression.js';
 import { preflightAttempt, stepOf } from '../../../systems/iterative/preflightAttempt.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -67,22 +73,27 @@ export function allowedActions(library) {
   return mode === 'only' ? actions.filter((action) => actionIds.includes(action?.id)) : actions;
 }
 
-/** The action as preflight prices it with its requirements met and every cost allowed to drain. */
+/**
+ * The action as preflight prices it with its requirements and prerequisites met and every cost
+ * allowed to drain.
+ */
 const pricingView = (action) => ({
   ...action,
+  prerequisiteIds: [],
   availability: { ...action.availability, rules: [] },
   costs: arrayOrEmpty(action.costs).map((entry) => ({ ...entry, needsEnough: false })),
 });
 
 /** Each cost the attempt pays, priced by preflight, the hidden ones only counted. */
 function costChips({ action, context, setupFault }) {
-  const { state, library, rollData, labels, localize } = context;
+  const { state, library, rollData, prerequisiteRollData, labels, localize } = context;
   if (setupFault) return { chips: [], hiddenCost: false };
   const priced = preflightAttempt({
     state: { ...state, terminal: null },
     action: pricingView(action),
     library,
     rollData,
+    prerequisiteRollData,
   });
   const costs = priced.ok ? priced.costs : [];
   const facts = stateFacts(state);
@@ -110,8 +121,25 @@ function isHazard(entry, { facts, locked }) {
   );
 }
 
+/**
+ * A hazard's amount as the attempt applies it: a die-free amount an Action Adjustment changes reads
+ * its adjusted value, as a cost chip does; any other reads as authored.
+ */
+function hazardAmount(entry, action, { state, library, rollData }) {
+  const kind = effectAdjustmentKind(entry.op);
+  if (!kind) return entry.amount;
+  const before = stateFacts(state);
+  const roots = expressionRoots(library, { ...before, checkValue: null });
+  const outcome = evaluateIterativeExpression(entry.amount, { profile: 'effect', roots, rollData });
+  if (!outcome.ok) return entry.amount;
+  const ctx = { action, library, before, roots, rollData, check: null };
+  const adjusted = adjustAmount(ctx, { kind, counterId: entry.target.counterId }, outcome.value);
+  return adjusted.ok && adjusted.adjustmentIds.length > 0 ? adjusted.value : entry.amount;
+}
+
 /** The effects that apply whatever the check gives, none naming a counter this viewer may not see. */
-function hazardsOf(action, { state, library, labels, localize }) {
+function hazardsOf(action, context) {
+  const { state, library, labels, localize } = context;
   const facts = stateFacts(state);
   const locked = new Set(arrayOrEmpty(stepOf(library).lockedCounterIds));
   const visible = (entry) =>
@@ -122,7 +150,12 @@ function hazardsOf(action, { state, library, labels, localize }) {
     .map((entry) => ({
       effectId: entry.id,
       counterId: entry.target.counterId,
-      label: deltaText(entry.op, labels.counter(entry.target.counterId), entry.amount, localize),
+      label: deltaText(
+        entry.op,
+        labels.counter(entry.target.counterId),
+        hazardAmount(entry, action, context),
+        localize
+      ),
       rule: entry.when.rules.find(
         (rule) => ruleCounterId(rule) && evaluateCounterRule(rule, facts)
       ),
@@ -258,6 +291,7 @@ function cardOf(action, context) {
     action,
     library: context.library,
     rollData: context.rollData,
+    prerequisiteRollData: context.prerequisiteRollData,
   });
   const setupFault = !preflight.ok && SETUP_REASONS.has(preflight.reason);
   const { chips, hiddenCost } = costChips({ action, context, setupFault });
@@ -298,7 +332,8 @@ function cardOf(action, context) {
 }
 
 /**
- * The cards of the described step. `context` holds its `state`, `library`, `rollData`, the
+ * The cards of the described step. `context` holds its `state`, `library`, `rollData` (and
+ * `prerequisiteRollData`, the live roll data, when `rollData` is a copy), the
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
  * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether

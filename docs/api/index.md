@@ -196,6 +196,7 @@ Hooks.once('fabricate.ready', async () => {
   It sends `{ action: 'takeAction', runType: 'crafting', actorUuid, runId, expectedRevision, payload: { actionId, attemptId, presentTools?, materialChoices? } }` through `executeJournalRunCommand`.
   `materialChoices` is optional, at most 32 `{ materialId, optionId }` entries naming each of the action's materials at most once, and picks the option each named material uses up; a material it does not name uses the first option, in authored order, that the component sources or the actor's currency cover.
   A choice naming no material or option of the action, or one the sources cannot cover while another option can, refuses `material-choice-invalid`, and a material no option can cover refuses `material-short`, both before anything is rolled or spent.
+  An action whose Character Prerequisites the actor does not meet, judged against the actor's live roll data and the definitions in the run's accepted terms, refuses `prerequisite-unmet` with `detail: { actionId, prerequisiteIds }` before anything is rolled or spent and before any Session Supply refusal.
   `attemptId` defaults to a new id, and a supplied one must be a non-empty string of at most 64 characters.
   `expectedRevision` defaults to the run's `runRevision` as this client reads it, and only when `attemptId` is also defaulted, so a supplied `attemptId` without a whole-number `expectedRevision` refuses `invalid-command`.
   The answer returns `attemptId`.

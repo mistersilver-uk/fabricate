@@ -16,6 +16,7 @@ import {
   iterativeCommandWorld,
   RELATIVE_ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { pf2eRollData, TRAINED } from './helpers/pf2eRollData.js';
 import { sharedAuthorityWorld } from './helpers/sharedAuthorityWorld.js';
 
 async function startedWorld(options = {}) {
@@ -1107,5 +1108,73 @@ describe('a Crafting Session in a circumstance (issue 3017)', () => {
     const begun = await world.begin();
     assert.equal(begun.success, true, begun.reason);
     assert.equal(world.stepState(1).circumstanceId, 'good');
+  });
+});
+
+describe('an Iterative Attempt gated by Character Prerequisites (#3018)', () => {
+  const SMITH = { id: 'smith', name: 'Smith', path: 'skill', op: 'gte', value: 5 };
+
+  /** The forge with `ids` on stoke and hammer, the smith prerequisite in the system's legacy copy. */
+  async function gatedWorld({ ids = ['smith'], value = 5, supply = null } = {}) {
+    const library = forgeLibrary();
+    for (const action of library.actions.slice(0, 2)) action.prerequisiteIds = ids;
+    if (supply) library.sessionSupply = supply;
+    const world = iterativeCommandWorld({ library });
+    world.system.characterPrerequisites = [{ ...SMITH, value }];
+    assert.equal((await world.start()).success, true);
+    return world;
+  }
+
+  it('refuses prerequisite-unmet with nothing spent or written, and no check prepared', async () => {
+    const world = await gatedWorld();
+    for (const actionId of ['stoke', 'hammer']) {
+      const reply = await unchangedBy(world, () => world.take(actionId));
+      assert.equal(reply.reason, 'prerequisite-unmet', JSON.stringify(reply));
+      assert.deepEqual(reply.detail, { actionId, prerequisiteIds: ['smith'] });
+      assert.equal(Object.hasOwn(reply, 'check'), false);
+      assert.equal(Object.hasOwn(reply, 'rollHandoff'), false);
+    }
+    assert.deepEqual(world.messages, [], 'no roll was posted');
+    assert.ok(
+      world.described.every((descriptor) => descriptor.required === false),
+      'no check was described for the routed roll'
+    );
+  });
+
+  it('takes the action once the live roll data meets it', async () => {
+    const world = await gatedWorld({ value: 3 });
+    const reply = await world.take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+  });
+
+  it('refuses an id the accepted terms do not resolve, even after the world adds it', async () => {
+    const world = await gatedWorld({ ids: ['smith', 'master'], value: 3 });
+    world.system.characterPrerequisites.push({ ...SMITH, id: 'master', value: 1 });
+    const reply = await unchangedBy(world, () => world.take('stoke'));
+    assert.deepEqual(reply.detail, { actionId: 'stoke', prerequisiteIds: ['master'] });
+  });
+
+  it('judges a pf2e actor.-rooted path against the live roll data, which a clone fails', async () => {
+    const pf2eWorld = async (getRollData) => {
+      const library = forgeLibrary();
+      library.actions[0].prerequisiteIds = ['trained'];
+      const world = iterativeCommandWorld({ library });
+      world.system.characterPrerequisites = [structuredClone(TRAINED)];
+      world.actor.getRollData = getRollData;
+      assert.equal((await world.start()).success, true);
+      return world;
+    };
+    const live = pf2eRollData(2);
+    const reply = await (await pf2eWorld(() => live)).take('stoke');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    const cloned = await pf2eWorld(() => structuredClone(live));
+    assert.equal((await cloned.take('stoke')).reason, 'prerequisite-unmet', 'positive control');
+  });
+
+  it('refuses it before an empty Session Supply', async () => {
+    const world = await gatedWorld({ supply: { mode: 'gm', start: 0 } });
+    assert.equal((await world.take('stoke')).reason, 'prerequisite-unmet');
+    const met = await gatedWorld({ value: 3, supply: { mode: 'gm', start: 0 } });
+    assert.equal((await met.take('stoke')).reason, 'session-supply-empty', 'positive control');
   });
 });

@@ -309,7 +309,15 @@ describe('the dry run', () => {
       const input = calls.at(-1);
       assert.deepEqual(
         new Set(Object.keys(input)),
-        new Set(['state', 'action', 'library', 'rollData', 'check', 'rollDie'])
+        new Set([
+          'state',
+          'action',
+          'library',
+          'rollData',
+          'prerequisiteRollData',
+          'check',
+          'rollDie',
+        ])
       );
       assert.equal(input.state, before.state);
       assert.equal(input.action.id, actionId);
@@ -317,6 +325,7 @@ describe('the dry run', () => {
       assert.equal(input.rollDie, before.rollDie);
       assert.deepEqual(input.rollData, IDRIN.rollData);
       assert.notEqual(input.rollData, IDRIN.rollData, 'a copy, never the live roll data');
+      assert.equal(input.prerequisiteRollData, IDRIN.rollData, 'prerequisites read it live');
     }
     assert.equal(calls.length, SCRIPT.length);
   });

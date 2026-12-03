@@ -1166,12 +1166,14 @@ The gate evaluates a candidate as though its activation had already landed, whet
   The terminal check and later phases read the post-clamp draft, whose `sessionCount` already counts this Crafting Session.
 - A `previousAction` rule reads the newest log entry before the attempt in preflight, costs and effects, and the current action from the terminal check on.
   An empty log matches no `previousAction` rule.
-- Preflight refuses, with nothing spent and in this order, an unsupported version, an ended step, an invalid entry, a disallowed action, an unknown counter, an unavailable action, an invalid cost amount and an unaffordable cost.
+- Preflight refuses, with nothing spent and in this order, an unsupported version, an ended step, an invalid entry, a disallowed action, an unknown counter, an unmet character prerequisite, an unavailable action, an invalid cost amount and an unaffordable cost.
   An entry is invalid when `counterRuleFault`, `iterativeEntryFault`, `producedWhenLineFault` or `stepIdListFault` faults it, when an action, the step or a counter it uses holds a value outside its enum or a list kept as authored, or when a bound, target, start or state value is `null` or missing.
+  An action whose `prerequisiteIds` is present and not a list is invalid, and an Action Adjustment the terms keep as authored refuses as an invalid entry with `{ entryId, kind: 'actionAdjustment' }`.
+  An Action Adjustment with a `when` rule `counterRuleFault` faults refuses the same way, whether or not it would match the action, as an Every-session Effect's does.
   A state `statuses` that is not a list is invalid, as is a status row without an id `statusId`, with a `remaining` that is neither `null` nor a positive integer, or with `stacks` that is not a positive integer.
   A status the action's effects, rules or amounts, the step's rules, `producedWhen` lines or a state row names, and that the terms lack or keep as authored, refuses as an invalid entry with `{ entryId, kind: 'status' }`, and a terms `statuses` that is not a list holds no status.
   On a Crafting Session an Every-session Effect kept as authored, a `when` rule of one that does not parse, an `everySession` that is not a list, and a status an Every-session Effect tests or reads that the terms lack also refuse as an invalid entry, before any draw; a free action runs no Every-session Effect, so none of these refuse it.
-- Preflight evaluates every cost amount before any check is prepared, and a negative amount refuses as an invalid expression.
+- Preflight evaluates every cost amount before any check is prepared, and a negative amount refuses as an invalid expression, judged on the authored amount before any Action Adjustment.
   Each `needsEnough` cost refuses on its own when its counter holds less than its amount, so two costs on one counter are each checked alone.
   The refusal names the cost entry, its counter, the amount and the value the counter held, as `{ entryId, counterId, amount, value }`.
   A locked counter ignores every cost and effect aimed at it.
@@ -1187,17 +1189,38 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - Dice are drawn in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each circumstance roll.
   A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 - A refused attempt changes no counter, no attempt count and no session count.
-  Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.
+  Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an unmet character prerequisite, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.
 - An expression failure refuses as an invalid expression naming the entry and the failing reason, and an unavailable die refuses on its own naming the entry.
 - A resolved attempt returns the next state, a log entry and the terminal.
   The next state holds exactly the persisted step-state keys, with its counters, statuses, attempt count, session count and terminal updated and every other key carried unchanged.
-  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, one `statusChanges` row per status change, and the circumstance record (§ Iterative Circumstances).
+  The entry holds the attempt number, the session number (`null` for a free action), the action, the check summary, one total per effect that drew dice (a Status Duration's included), the paid and changed deltas, one `everySession` row per Every-session Effect that ran, one `statusChanges` row per status change, the circumstance record (§ Iterative Circumstances), and, only when an Action Adjustment applied, one `adjustments` row per adjusted cost or effect (§ Action Adjustments).
   Paid deltas are negative, a `set` delta is taken against the draft at that point, and both are recorded before the clamp, per counter in first-touch order with zeros omitted.
 - Start values resolve once, in Counter Instance order, each clamped to its effective bounds.
   Each is recorded with its formula value, one dice total per term and whether it was clamped, and a plain start records no formula value and no dice.
 - The die source is injected, so the recipe editor's Preview resolves its step starts and Iterative Attempts through this resolution with a die drawn from its own seeded Mersenne Twister, mapped as the runtime source is.
   It never reads, replaces or reseeds `CONFIG.Dice.randomUniform` for those dice.
 - The same seed, presses and check outcomes draw the same dice and reach the same states.
+
+### Action Adjustments
+
+- An Action Adjustment (GM label "Modifier") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds, or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
+- A `set` effect, a Status Duration and an Every-session Effect are never adjusted, and a locked counter's costs and effects are skipped before any adjustment.
+- Every matching `add` and `subtract` applies in authored order, then every matching `multiply` in authored order.
+  When at least one adjustment applied the result is floored at 0; an amount no adjustment matches is unchanged, so a negative unadjusted effect amount keeps its sign.
+- A cost is judged `negative-cost` on its authored amount before any adjustment, so a negative authored cost refuses whatever adjustment matches, and a positive cost an adjustment takes below 0 pays 0.
+- A cost adjustment is evaluated under the `cost` profile, reading no dice and no `@check`, because costs are priced before the check.
+  An increase or reduction adjustment is evaluated under the `actionAdjustment` profile with the attempt's check value; on an attempt with no check summary, or a landed one, an adjustment whose amount reads `@check` is skipped and draws nothing.
+  Any other evaluation failure refuses as an invalid expression naming the adjustment.
+- Preflight prices costs with their adjustments, so a card's cost reads what the attempt pays.
+- The entry records `adjustments: [{ kind: 'cost' | 'effect', entryId, adjustmentIds }]`, one row per adjusted cost or effect in pricing order, with the applied ids in application order, and only when one applied; `kind` tells a cost id from an effect id, and compaction folds the rows away.
+
+### Character Prerequisites on Actions
+
+- An Iterative Attempt whose action names a Character Prerequisite the character fails, or one the terms snapshot does not resolve, refuses `prerequisite-unmet` with nothing spent, after `unknown-counter` and before `action-unavailable` and any Session Supply refusal; it is judged against live roll data.
+- The refusal's detail is `{ actionId, prerequisiteIds }`: each failing id, then each id the terms do not resolve.
+- The definitions are the terms snapshot's `prerequisites`, so a world edit or delete after the workpiece began changes nothing, and a snapshot with none fails every named id closed while an action naming none is unaffected.
+- Live roll data is the actor's own `getRollData()` output, never a clone, so a pf2e-shaped `actor.`-rooted path resolves; the recipe editor's Preview passes it beside the copy its expressions read.
+- Judging a prerequisite warns nothing, so drawing a card logs nothing; a gated card keeps its cost chips.
 
 ### Workpiece Statuses and Every-session Effects
 

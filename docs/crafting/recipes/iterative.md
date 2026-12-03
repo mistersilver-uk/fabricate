@@ -182,6 +182,36 @@ Deleting an action asks first and names each recipe step and rule that uses it.
 Workpieces already in progress keep the version of the action they started with.
 An action with a blocking issue still saves, but players cannot take it until you fix it.
 
+### Prerequisites and Modifiers
+
+An action can name [Character Prerequisites]({% link world/rules/character-prerequisites.md %}).
+A character must meet every one of them to take the action.
+Fabricate checks them against the character's current data when the player takes the action, and before anything is rolled, spent or counted.
+A character who does not meet one is refused and told they do not meet the action’s prerequisites.
+The notice says nothing was spent and the session was not counted.
+The same check runs before Fabricate looks at the character's remaining sessions.
+A prerequisite that the system no longer defines counts as unmet.
+
+A Modifier changes the amount an action costs, or the amount an effect adds to a counter or takes from it.
+It can apply to every action or only to chosen ones, and to one counter or to all of them.
+It can have **Applies when** rules over counters, the session number, the previous action and the active statuses, and those rules read the workpiece as the session began.
+Modifiers are applied in the order they were authored, with the ones that add or take away first and then the ones that multiply.
+An amount that a Modifier has changed never falls below zero.
+A Modifier never changes an effect that sets a counter, a status effect or an every-session effect.
+A Modifier whose amount reads the check total is skipped when the action rolls no check or the check is off.
+Each session records which Modifiers changed which cost or effect.
+
+A Modifier or a prerequisite list that cannot be read, including a rule that does not make sense, refuses the action, and the notice says the action’s setup can’t be read and asks the player to ask the GM to review it.
+Nothing is spent and the session is not counted.
+
+On an action card, a cost shows what it will cost after Modifiers.
+A hazard, an effect that applies whatever the check gives, also shows its changed amount, unless the amount rolls dice.
+A hazard that rolls dice shows the amount as you wrote it, because the dice are not rolled until the session.
+The Preview shows the same cards and the same refusals, judged against the character you picked.
+A card whose prerequisites are unmet says so and keeps its cost chips.
+
+The Actions and Sessions screens do not yet have a place to author prerequisites or Modifiers.
+
 ---
 
 ## Materials

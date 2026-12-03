@@ -88,6 +88,7 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'invalid-entry': 'FABRICATE.App.Journal.Reason.IterativeInvalidEntry',
   'action-not-allowed': 'FABRICATE.App.Journal.Reason.IterativeActionNotAllowed',
   'unknown-counter': 'FABRICATE.App.Journal.Reason.IterativeUnknownCounter',
+  'prerequisite-unmet': 'FABRICATE.App.Journal.Reason.IterativePrerequisiteUnmet',
   'action-unavailable': 'FABRICATE.App.Journal.Reason.IterativeActionUnavailable',
   'cost-unaffordable': 'FABRICATE.App.Journal.Reason.IterativeCostUnaffordable',
   'check-mismatch': 'FABRICATE.App.Journal.Reason.IterativeCheckMismatch',

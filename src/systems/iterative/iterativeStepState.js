@@ -155,6 +155,7 @@ export function appendAttemptEntry(state, entry, attemptId) {
     rolls: listOf(entry.rolls),
     paid: listOf(entry.paid),
     changed: listOf(entry.changed),
+    ...(arrayOrEmpty(entry.adjustments).length > 0 && { adjustments: listOf(entry.adjustments) }),
     used: listOf(entry.used),
     everySession: listOf(entry.everySession),
     statusChanges: listOf(entry.statusChanges),

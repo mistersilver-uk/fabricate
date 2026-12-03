@@ -1431,7 +1431,7 @@ RecipeItemDefinition = {
 Define one WORLD-scoped, reusable pass/fail condition (issue 544, moved to world scope by issue 1308) evaluated against the acting actor's prepared roll data.
 The library lives in the `characterLibraries` world setting as `characterPrerequisites[]` (see ## CharacterLibraries); a crafting system carries no copy of it and no participation flag over it.
 The GM authors it on the System Settings page THIS change, which is the one surface in the Manager where a world record is edited on a page framed as settings for the selected crafting system; the interim honesty package (a scope chip on the card header, hints reading "shared by every crafting system", and a delete confirmation naming the cross-system reach) is what makes that state honest, and the follow-up change relocates the editor to its own World route.
-A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool).
+A book/scroll references a subset by id from `RecipeItemDefinition.caps.learn.characterPrerequisiteIds` to gate who may learn its recipes (behaviour in `recipe-visibility`); a Tool references a subset from `Tool.prerequisites.ids` to gate who may wield it (behaviour under ## Tool); an iterative Crafting Action references a subset from `prerequisiteIds` to gate taking it (behaviour in `resolution-modes` § Character Prerequisites on Actions).
 
 ### Properties
 
@@ -1461,10 +1461,12 @@ CharacterPrerequisite = {
    A path that names PREPARED state rather than stored data (`actor.skills.<slug>.rank`) resolves only against a live document, so callers MUST pass `actor.getRollData()` and MUST NOT pass a cloned or serialized projection.
 4. Evaluation is pure and Foundry-free (`evaluatePrerequisite` / `evaluatePrerequisites`).
    An unknown or missing `path` degrades to `0` (numeric operators) or `false` (boolean/existence operators) and logs a single `console.warn`; it never throws.
+   The iterative action gate passes a silent `warn`, so drawing a Journal or Preview card logs nothing.
    `evaluatePrerequisites` applies **AND** semantics and returns `{ passed, failures }`, where each failure carries a `prerequisitePreview` string (`@path op value`, or `@path op` for valueless) for player messaging.
 5. **AN UNRESOLVABLE ID HAS TWO OPPOSITE POLARITIES, one per gate, and neither is a bug.**
    The LEARNING gate fails OPEN: a `caps.learn.characterPrerequisiteIds` entry that resolves to no definition is SKIPPED, so a book with one broken reference still gates on the rest and stays learnable.
    The TOOL gate fails CLOSED: `toolCheckBonus` passes only when `resolved.length > 0 && unresolvedIds.length === 0`, so a single unresolvable id makes the tool fail its gate — and under `gateMode: "usability"` that makes the tool unusable, which blocks every craft, salvage and gathering attempt that requires it.
+   The iterative action gate also fails CLOSED: a prerequisite id an action names that its run's terms snapshot does not resolve refuses the attempt `prerequisite-unmet`, as a failing one does.
    The asymmetry is deliberate in each direction — knowledge that cannot be checked is granted, a tool whose gate cannot be checked is withheld — but it is what makes an id-losing prune far more destructive on the tool side than on the learning side, and it is the reason ## Tool requirement 6's prune is now conditional on a known-complete Valid Id Basis.
 6. `op` is a deliberate **word-token** vocabulary that parallels the symbolic `CheckBreakageCondition` operators (`==` / `<=` / `>=` / `<` / `>`, defined under **CraftingSystem**).
    The two are the same comparison intent on different surfaces (a stat gate versus a dice-matching trigger) and are intentionally not unified.
@@ -3990,6 +3992,7 @@ AttemptEntry = {
   rolls: Array<{ effectId: string, total: number }>,
   paid: Array<{ counterId: string, delta: number }>,
   changed: Array<{ counterId: string, delta: number }>,
+  adjustments?: Array<{ kind: 'cost' | 'effect', entryId: string, adjustmentIds: string[] }>,
   used: Array<{ materialId: string, optionId: string, match: UsedMatch, quantity: number }>,
   everySession: Array<{ everySessionId: string, counterId: string, delta: number, rolled: number | null }>,
   statusChanges: Array<{ statusId: string, change: "applied" | "removed" | "ended",
@@ -4020,13 +4023,14 @@ MaterialTotal = { materialId: string, optionId: string, match: UsedMatch, total:
    `everySession` holds one row per Every-session Effect that ran, a delta of 0 included, with its dice total or `null`, and an Every-session Effect's delta is recorded only there, never in `changed`.
    `statusChanges` holds one row per status change in change order, a re-apply at the stack cap included: an `applied` row carries the `remaining` and `stacks` after it, and a `removed` or `ended` row those the status held before it.
    The state's `statuses` and each entry's `everySession` and `statusChanges` are always written.
+   `adjustments` is written only when an Action Adjustment applied: one row per adjusted cost or effect, `kind` telling a cost id from an effect id, each naming the applied adjustment ids; an entry without it, an older one included, applied none.
    `circumstance` is always written, `null` while circumstances are off or none is in force: `checkBonus` is the bonus the check applied, `rolls` every circumstance-roll total in draw order, and `nextId` is `null` only when no advance ran.
 5. `toolBreakOwed` is set by the first checked Iterative Attempt whose `checkBreakage` trigger fires, and it never moves afterwards; a landed attempt is not checked.
 6. `terminal` is set once, by the terminal Iterative Attempt.
    A success on a step whose configuration has a `rest` also sets `rest.readyAt`, the attempt's world time plus the rest's duration; `rest` is never moved afterwards, and the step completes only when `settleRest` settles it.
 7. While the run is active, `log` holds at most its newest 25 entries, oldest first.
    Each older entry folds into `compacted`: `attempts` counts the folded entries, `sessions` counts those whose `sessionNumber` is not `null`, `paid` and `changed` sum each counter's deltas in first-touch order, and `used` sums each option's quantity the same way, by material and option id, so `log` and `compacted` together equal the unbounded totals.
-   `everySession` folds per counter into `compacted.everySession`; `statusChanges` rows are not folded, because the state's `statuses` holds the current set.
+   `everySession` folds per counter into `compacted.everySession`; `statusChanges` and `adjustments` rows are not folded, because the state's `statuses` holds the current set and the paid and changed totals already carry each adjustment.
 8. When the run is archived, each step state's `log` is trimmed to its newest 10 entries the same way, and `labels` is written once from the terms snapshot.
 9. `compacted`, `labels`, `toolBreakOwed`, `terminal`, `terminal.resultGroupId`, `rest` and `circumstanceId` are written as explicit `null` when empty, so every stored state has the closed key set.
    A present `rest` is rebuilt as `{ readyAt }` alone, a non-finite `readyAt` reads `0`, and one that is not an object reads `null`.

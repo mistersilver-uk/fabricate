@@ -18,7 +18,9 @@ import {
   RULE_COMBINES,
 } from '../normalize/iterativeLibrary.js';
 
+import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
 import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
+import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisites.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
@@ -33,6 +35,7 @@ export const ITERATIVE_ATTEMPT_REFUSALS = Object.freeze({
   invalidEntry: 'invalid-entry',
   actionNotAllowed: 'action-not-allowed',
   unknownCounter: 'unknown-counter',
+  prerequisiteUnmet: 'prerequisite-unmet',
   actionUnavailable: 'action-unavailable',
   costUnaffordable: 'cost-unaffordable',
   expressionInvalid: 'expression-invalid',
@@ -59,9 +62,6 @@ export function expressionRefusal(entryId, reason) {
     ? refuse(REASON.rollUnavailable, { entryId })
     : refuse(REASON.expressionInvalid, { entryId, expressionReason: reason });
 }
-
-/** The Action Adjustment hook: an amount passes through unchanged until Recipe Values define one. */
-export const applyActionAdjustment = (amount) => amount;
 
 /** The step's configuration, or an empty step that allows every action and never ends. */
 export const stepOf = (library) => library?.step ?? EMPTY_STEP;
@@ -160,10 +160,12 @@ function invalidEntry({ state, action, library }) {
   return (
     enumFault(action, step) ??
     listFault(action) ??
+    prerequisiteListFault(action) ??
     entryFault(action) ??
     producedWhenFault(library) ??
     ruleFault(action, step, library) ??
     nullNumberFault(library) ??
+    adjustmentFault(library) ??
     limitFault(library) ??
     stateFault(state, library) ??
     everySessionFault(action, library) ??
@@ -195,17 +197,26 @@ function priceCosts({ action, library, step, before, rollData }) {
     circumstanceId: before.circumstanceId,
   });
   const priced = [];
+  const adjustments = [];
+  const adjusting = { action, library, before, roots, rollData, check: null };
   for (const entry of arrayOrEmpty(action.costs)) {
     if (locked.has(entry.counterId)) continue;
     const outcome = evaluateIterativeExpression(entry.amount, { profile: 'cost', roots, rollData });
     if (!outcome.ok) return expressionRefusal(entry.id, outcome.reason);
-    const amount = applyActionAdjustment(outcome.value);
-    if (amount < 0) {
+    if (outcome.value < 0) {
       return refuse(REASON.expressionInvalid, {
         entryId: entry.id,
         expressionReason: 'negative-cost',
       });
     }
+    const adjusted = adjustAmount(
+      adjusting,
+      { kind: 'cost', counterId: entry.counterId },
+      outcome.value
+    );
+    if (!adjusted.ok) return expressionRefusal(adjusted.entryId, adjusted.reason);
+    const amount = adjusted.value;
+    recordAdjustments(adjustments, 'cost', entry.id, adjusted.adjustmentIds);
     priced.push({
       costId: entry.id,
       counterId: entry.counterId,
@@ -228,6 +239,7 @@ function priceCosts({ action, library, step, before, rollData }) {
   return {
     ok: true,
     costs: priced.map(({ costId, counterId, amount }) => ({ costId, counterId, amount })),
+    ...(adjustments.length > 0 && { adjustments }),
   };
 }
 
@@ -237,12 +249,20 @@ const versionAhead = (state, library) =>
 
 /**
  * Refuses an attempt before anything is spent or any check is prepared, in this order: version,
- * ended step, invalid entry, disallowed action, unknown counter, unavailable action, invalid cost
- * amount, unaffordable cost. A success carries the cost amounts, locked counters left out.
- * @returns {{ ok: true, costs: { costId: string, counterId: string, amount: number }[] }
- *   | { ok: false, reason: string, detail: object }}
+ * ended step, invalid entry, disallowed action, unknown counter, unmet character prerequisite
+ * (judged against `prerequisiteRollData`, the live roll data), unavailable action, invalid cost
+ * amount, unaffordable cost. A success carries the adjusted cost amounts, locked counters left
+ * out, and `adjustments`, the evidence rows, when an Action Adjustment applied.
+ * @returns {{ ok: true, costs: { costId: string, counterId: string, amount: number }[],
+ *   adjustments?: object[] } | { ok: false, reason: string, detail: object }}
  */
-export function preflightAttempt({ state, action, library, rollData = {} }) {
+export function preflightAttempt({
+  state,
+  action,
+  library,
+  rollData = {},
+  prerequisiteRollData = rollData,
+}) {
   if (versionAhead(state, library)) {
     return refuse(REASON.versionUnsupported, {
       stateVersion: state?.version,
@@ -259,6 +279,14 @@ export function preflightAttempt({ state, action, library, rollData = {} }) {
   }
   const unknown = unknownCounterId(action, step, library);
   if (unknown !== null) return refuse(REASON.unknownCounter, { counterId: unknown });
+  const unmet = unmetPrerequisiteIds({
+    holder: action,
+    definitions: library?.prerequisites,
+    rollData: prerequisiteRollData,
+  });
+  if (unmet.length > 0) {
+    return refuse(REASON.prerequisiteUnmet, { actionId: action.id, prerequisiteIds: unmet });
+  }
   const before = stateFacts(state);
   const rules = arrayOrEmpty(action.availability.rules);
   if (

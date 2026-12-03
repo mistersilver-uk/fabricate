@@ -8,6 +8,7 @@
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../normalize/iterativeLibrary.js';
 
+import { adjustAmount, effectAdjustmentKind, recordAdjustments } from './actionAdjustments.js';
 import {
   clampToBounds,
   combineHolds,
@@ -22,7 +23,6 @@ import { evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 import {
-  applyActionAdjustment,
   expressionRefusal,
   ITERATIVE_ATTEMPT_REFUSALS,
   limitFault,
@@ -74,7 +74,8 @@ function createLedger() {
   };
 }
 
-function createContext({ state, action, library, rollData, check, rollDie, advance }) {
+function createContext(input) {
+  const { state, action, library, rollData, check, rollDie, advance } = input;
   const before = stateFacts(state);
   const checkValue = check?.value ?? null;
   return {
@@ -85,6 +86,7 @@ function createContext({ state, action, library, rollData, check, rollDie, advan
     rollDie,
     advance,
     rollData: rollData ?? {},
+    prerequisiteRollData: input.prerequisiteRollData ?? rollData ?? {},
     step: stepOf(library),
     before,
     roots: expressionRoots(library, {
@@ -100,6 +102,7 @@ function createContext({ state, action, library, rollData, check, rollDie, advan
       sessionCount: before.sessionCount,
     },
     costs: [],
+    adjustments: [],
     paid: createLedger(),
     changed: createLedger(),
     rolls: [],
@@ -224,7 +227,13 @@ function counterEffect(ctx, entry) {
     rollDie,
   });
   if (!outcome.ok) return { entryId: entry.id, reason: outcome.reason };
-  applyEffect(ctx, entry, applyActionAdjustment(outcome.value));
+  const kind = effectAdjustmentKind(entry.op);
+  const adjusted = kind
+    ? adjustAmount(ctx, { kind, counterId: entry.target.counterId }, outcome.value)
+    : { ok: true, value: outcome.value, adjustmentIds: [] };
+  if (!adjusted.ok) return { entryId: adjusted.entryId, reason: adjusted.reason };
+  recordAdjustments(ctx.adjustments, 'effect', entry.id, adjusted.adjustmentIds);
+  applyEffect(ctx, entry, adjusted.value);
   if (outcome.dice.length > 0) {
     ctx.rolls.push({ effectId: entry.id, total: sum(outcome.dice.map((term) => term.value)) });
   }
@@ -246,6 +255,7 @@ const PHASE_RUNNERS = {
     const outcome = preflightAttempt(ctx);
     if (!outcome.ok) return outcome;
     ctx.costs = outcome.costs;
+    ctx.adjustments.push(...arrayOrEmpty(outcome.adjustments));
     return null;
   },
   check: checkPhase,
@@ -312,6 +322,7 @@ function buildResult(ctx) {
       rolls: ctx.rolls,
       paid: ctx.paid.rows(),
       changed: ctx.changed.rows(),
+      ...(ctx.adjustments.length > 0 && { adjustments: ctx.adjustments }),
       everySession: ctx.everySession,
       statusChanges: ctx.statusChanges,
       circumstance,

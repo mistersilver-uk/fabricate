@@ -4,6 +4,7 @@
  * choosable check tier, each passing `refusingRollDie`, so building a card draws no die, and the
  * materials it uses up, every one counted as held (issue 3070).
  */
+import { actorRollData } from '../../../../../../../systems/checkTarget.js';
 import {
   iterativeCheckOff,
   landedCheckSummary,
@@ -85,13 +86,14 @@ function noteOf(card, pressed, ctx) {
  * would apply at that tier (every authored effect with no check).
  */
 function tierReading(action, check, ctx) {
-  const { state, library, rollData, labels, localize } = ctx;
+  const { state, library, rollData, prerequisiteRollData, labels, localize } = ctx;
   // A card reads counter deltas only, so it never advances the circumstance and draws no die for it.
   const input = {
     state,
     action,
     library,
     rollData,
+    prerequisiteRollData,
     check,
     rollDie: refusingRollDie,
     advance: false,
@@ -175,8 +177,8 @@ function usesOf(action, { names, localize }) {
 
 function previewCard(card, ctx) {
   const action = ctx.library.actions.find((entry) => entry?.id === card.actionId);
-  const { state, library, rollData, localize } = ctx;
-  const preflight = preflightAttempt({ state, action, library, rollData });
+  const { state, library, rollData, prerequisiteRollData, localize } = ctx;
+  const preflight = preflightAttempt({ state, action, library, rollData, prerequisiteRollData });
   const note = noteOf(card, { action, preflight }, ctx);
   return {
     actionId: card.actionId,
@@ -229,7 +231,7 @@ function sharedTiers(ctx) {
 export function previewCards(ctx) {
   const tiers = sharedTiers(ctx);
   const rollData = cloneRollData(ctx.actor);
-  const context = { ...ctx, rollData };
+  const context = { ...ctx, rollData, prerequisiteRollData: actorRollData(ctx.actor) };
   const views = ctx.state
     ? cardViews({ ...context, takeAction: true, ended: false, waiting: false, availableAt: null })
     : [];
