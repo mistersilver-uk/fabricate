@@ -1,10 +1,20 @@
-/** `DOMAIN.md` glossary entries, their notes under `docs/domain/`, and the gate over both. */
+/**
+ * `DOMAIN.md` glossary entries, the iterative-mode entries in `docs/domain/iterative.md`, their
+ * notes under `docs/domain/`, and the gate over all of them.
+ */
 import { endsSentence } from './markdownWraps.js';
 
-/** Each glossary section of `DOMAIN.md` and the notes file its entries link to. */
+/** The file whose glossary entries are the iterative-mode terms moved out of `DOMAIN.md`. */
+export const ITERATIVE_FILE = 'docs/domain/iterative.md';
+
+/** The glossary section of `ITERATIVE_FILE`; `DOMAIN.md` carries only a pointer to it. */
+export const ITERATIVE_SECTION = 'Iterative Mode Terms';
+
+/** Each glossary section and the notes file its entries link to. */
 const SECTION_FILES = {
   'Aggregates and Records': 'docs/domain/records.md',
   'Acquisition, Knowledge, and Resolution Terms': 'docs/domain/terms.md',
+  [ITERATIVE_SECTION]: 'docs/domain/terms.md',
 };
 
 /**
@@ -21,11 +31,14 @@ export const POINTER_HEADINGS = [
   'Remaining Drift to Track',
   'Research Notes',
   'Current Realm Resolution (Phase 1 shipped)',
+  ITERATIVE_SECTION,
 ];
 
 const MAPPING = 'Canonical mapping:';
 const SPEC = 'Spec reference:';
 const LINK_LINE = /^\[Notes\]\((docs\/domain\/[\w-]+\.md)#([^)\s]+)\)$/u;
+const SIBLING_LINK_LINE = /^\[Notes\]\(([\w-]+\.md)#([^)\s]+)\)$/u;
+const SIBLING_LINK = /\]\(([\w-]+\.md)(?:#([^)\s]*))?\)/gu;
 const DOMAIN_LINK = /\]\((docs\/domain\/[\w-]+\.md)(?:#([^)\s]*))?\)/gu;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/u;
 const ATX = /^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/u;
@@ -140,38 +153,53 @@ function parseNotes(text) {
 }
 
 /** One `####` entry's parts, with a `problem` naming how its shape is wrong, if it is. */
-function parseEntry(lines, heading, section) {
+function parseEntry(lines, heading, section, sibling) {
   const body = lines.slice(heading.index + 1);
   const definition = [];
   let at = 1;
   while (at < body.length && body[at] !== '') definition.push(body[at++]);
-  const link = LINK_LINE.exec(body[at + 1] ?? '');
+  const link = (sibling ? SIBLING_LINK_LINE : LINK_LINE).exec(body[at + 1] ?? '');
+  const linkFile = link && (sibling ? `docs/domain/${link[1]}` : link[1]);
   const shaped = link && body[0] === '' && body.slice(at + 2).every((line) => line === '');
   return {
     section,
     heading: heading.text,
     definition,
-    link: link ? { file: link[1], anchor: link[2] } : null,
+    link: link ? { file: linkFile, anchor: link[2] } : null,
     line: heading.index,
     lastLine: heading.index + at + 2,
     problem: shaped ? null : `the entry "${heading.text}" is not heading, definition, link line`,
   };
 }
 
-/** The `####` entries under each glossary section of `DOMAIN.md`, in document order. */
-function parseEntries(domain) {
-  const lines = domain.split('\n');
-  return Object.keys(SECTION_FILES).flatMap((section) => {
-    const range = sectionRange(domain, section, 3);
-    if (!range) return [];
-    const inside = headings(domain).filter(
-      ({ index, level }) => level === 4 && index >= range.start && index < range.end
-    );
-    return inside.map((heading, at) => {
-      const end = inside[at + 1]?.index ?? range.end;
-      return parseEntry(lines.slice(0, end), heading, section);
+/**
+ * The `####` entries under each glossary section of `domain` and of the iterative file, in
+ * document order. The iterative file's link lines name a sibling (`terms.md#anchor`), which
+ * resolves to the `docs/domain/` path every entry's link carries.
+ */
+function parseEntries(domain, readNote) {
+  const iterative = readNote?.(ITERATIVE_FILE) ?? null;
+  const sources = [{ text: domain, sibling: false }];
+  if (iterative !== null) sources.push({ text: iterative, sibling: true });
+  return sources.flatMap(({ text, sibling }) => {
+    const lines = text.split('\n');
+    return Object.keys(SECTION_FILES).flatMap((section) => {
+      const range = sectionRange(text, section, 3);
+      if (!range) return [];
+      const inside = headings(text).filter(
+        ({ index, level }) => level === 4 && index >= range.start && index < range.end
+      );
+      return inside.map((heading, at) => {
+        const end = inside[at + 1]?.index ?? range.end;
+        return parseEntry(lines.slice(0, end), heading, section, sibling);
+      });
     });
   });
+}
+
+/** Every glossary entry of `domain` and the iterative file, as `{ section, heading, ... }`. */
+export function glossaryEntries(domain, readNote) {
+  return parseEntries(domain, readNote);
 }
 
 /**
@@ -179,7 +207,7 @@ function parseEntries(domain) {
  * `overrides` defaults to the `DEFINITION_ORDER` of the entry's section.
  */
 export function termRowText(term, { domain, readNote, overrides }) {
-  const entry = parseEntries(domain).find((candidate) => candidate.heading === term);
+  const entry = parseEntries(domain, readNote).find((candidate) => candidate.heading === term);
   const notes = entry?.link && readNote(entry.link.file);
   const section = notes && parseNotes(notes).sections.find(({ heading }) => heading === term);
   if (!section) return null;
@@ -211,25 +239,35 @@ function firstMismatch(left, right) {
   return at < Math.max(left.length, right.length) ? at : -1;
 }
 
-/** Why a section's entries and its notes file do not map one to one, if they do not. */
-function pairingProblems(section, entries, readNote) {
-  const file = SECTION_FILES[section];
+/**
+ * Why the entries linking to a notes file and its sections do not map one to one, if they do not.
+ * `groups` are the glossary sections sharing the file, as `{ section, entries }`; each group's
+ * entries must match, in order, the notes sections no other group owns.
+ */
+function pairingProblems(file, groups, readNote) {
   const text = readNote(file);
   if (text === null) return [`${file} is missing`];
   const { preamble, sections } = parseNotes(text);
   const notes = sections.map(({ heading }) => heading);
-  const terms = entries.map(({ heading }) => heading);
-  const anchors = dedupedSlugs([section, ...terms]).slice(1);
+  const owned = groups.map(({ entries }) => entries.map(({ heading }) => heading));
+  const anchors = dedupedSlugs([groups[0].section, ...notes]).slice(1);
   const problems = preamble
-    .filter(({ index, line }) => index !== 0 || line !== `# ${section}`)
+    .filter(({ index, line }) => index !== 0 || line !== `# ${groups[0].section}`)
     .map(({ index }) => `${file} line ${index + 1} sits outside any section`);
-  const at = firstMismatch(notes, terms);
-  if (at !== -1) {
-    problems.push(`${file} section ${at + 1} is "${notes[at]}" where the entry is "${terms[at]}"`);
-  }
-  for (const [index, { heading, link }] of entries.entries()) {
-    if (link && (link.file !== file || link.anchor !== anchors[index])) {
-      problems.push(`the link line of "${heading}" must be ${file}#${anchors[index]}`);
+  for (const [at, { entries }] of groups.entries()) {
+    const others = new Set(owned.filter((_, other) => other !== at).flat());
+    const mine = notes.filter((heading) => !others.has(heading));
+    const mismatch = firstMismatch(mine, owned[at]);
+    if (mismatch !== -1) {
+      problems.push(
+        `${file} section ${mismatch + 1} is "${mine[mismatch]}" where the entry is "${owned[at][mismatch]}"`
+      );
+    }
+    for (const { heading, link } of entries) {
+      const anchor = anchors[notes.indexOf(heading)];
+      if (link && (link.file !== file || link.anchor !== anchor)) {
+        problems.push(`the link line of "${heading}" must be ${file}#${anchor}`);
+      }
     }
   }
   return [...problems, ...shapeProblems(file, sections)];
@@ -262,9 +300,13 @@ function orderProblems(entries, order) {
 }
 
 /** Why a `docs/domain/` link does not resolve to a file and one of its headings, if it does not. */
-function linkProblems(domain, readNote) {
+function linkProblems(domain, readNote, iterative) {
+  const links = [...domain.matchAll(DOMAIN_LINK)].map(([, file, anchor]) => ({ file, anchor }));
+  for (const [, name, anchor] of (iterative ?? '').matchAll(SIBLING_LINK)) {
+    links.push({ file: `docs/domain/${name}`, anchor });
+  }
   const problems = [];
-  for (const [, file, anchor] of domain.matchAll(DOMAIN_LINK)) {
+  for (const { file, anchor } of links) {
     const text = readNote(file);
     if (text === null) problems.push(`${file} does not exist`);
     else if (anchor !== undefined && !headingSlugs(text).includes(anchor)) {
@@ -302,11 +344,32 @@ function pointerProblems(domain, required) {
     if (links.some((link) => !link[2])) {
       problems.push(`a pointer under "${heading}" names no anchor`);
     }
+    if (heading === ITERATIVE_SECTION && links.some((link) => link[1] !== ITERATIVE_FILE)) {
+      problems.push(`the pointer under "${heading}" must target ${ITERATIVE_FILE}`);
+    }
   }
   const placed = new Set(found.map(({ index }) => index));
   for (const [index, line] of domain.split('\n').entries()) {
     if (line.includes('](docs/domain/') && !LINK_LINE.test(line) && !placed.has(index)) {
       problems.push(`line ${index + 1} links into docs/domain/ outside any pointer heading`);
+    }
+  }
+  return problems;
+}
+
+/** Why a term is defined twice, or an iterative-file entry sits outside its glossary section. */
+function placementProblems(entries, iterative) {
+  const seen = new Set();
+  const problems = [];
+  for (const { heading } of entries) {
+    if (seen.has(heading)) problems.push(`the entry "${heading}" is defined more than once`);
+    seen.add(heading);
+  }
+  if (iterative !== null) {
+    const own = entries.filter(({ section }) => section === ITERATIVE_SECTION).length;
+    const all = headings(iterative).filter(({ level }) => level === 4).length;
+    if (all !== own) {
+      problems.push(`${ITERATIVE_FILE} has ${all - own} entries outside "${ITERATIVE_SECTION}"`);
     }
   }
   return problems;
@@ -333,23 +396,33 @@ export function glossaryProblems({
   pointerHeadings = [],
   order = {},
 }) {
-  const entries = parseEntries(domain);
+  const entries = parseEntries(domain, readNote);
+  const iterative = readNote(ITERATIVE_FILE);
   const problems = entries.flatMap((entry) => [
     ...(entry.problem ? [entry.problem] : []),
     ...definitionProblems(entry),
   ]);
-  for (const section of Object.keys(SECTION_FILES)) {
-    const own = entries.filter((entry) => entry.section === section);
-    if (own.length > 0) problems.push(...pairingProblems(section, own, readNote));
+  for (const file of new Set(Object.values(SECTION_FILES))) {
+    const groups = Object.keys(SECTION_FILES)
+      .filter((section) => SECTION_FILES[section] === file)
+      .map((section) => ({
+        section,
+        entries: entries.filter((entry) => entry.section === section),
+      }))
+      .filter(({ entries: own }) => own.length > 0);
+    if (groups.length > 0) problems.push(...pairingProblems(file, groups, readNote));
   }
-  const linkLines = domain.split('\n').filter((line) => LINK_LINE.test(line)).length;
+  const linkLines =
+    domain.split('\n').filter((line) => LINK_LINE.test(line)).length +
+    (iterative ?? '').split('\n').filter((line) => SIBLING_LINK_LINE.test(line)).length;
   if (linkLines !== entries.length) {
     problems.push(`${linkLines} link lines for ${entries.length} entries`);
   }
   return [
     ...problems,
+    ...placementProblems(entries, iterative),
     ...floorProblems(entries, floors, totalFloor),
-    ...linkProblems(domain, readNote),
+    ...linkProblems(domain, readNote, iterative),
     ...pointerProblems(domain, pointerHeadings),
     ...orderProblems(entries, order),
   ];

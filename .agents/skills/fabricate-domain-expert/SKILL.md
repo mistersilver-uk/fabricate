@@ -73,7 +73,8 @@ Check for:
 
 - A `DOMAIN.md` glossary entry is a `####` heading, a definition of one to three sentences, one per line, and one link line into its notes file under `docs/domain/`.
 Everything else about the term — the rest of its prose, its canonical mapping and its spec reference — goes in that notes file, and `tests/domain-glossary.test.js` gates the pairing.
-The `DOMAIN.md` size ceiling is pinned by `tests/domain-table-reflow.test.js`.
+Iterative-mode terms (Counters, Crafting Actions, Iterative Attempts, Workpieces, Session Supply and the other entries of the `### Iterative Mode Terms` section) are the exception: their entries go in `docs/domain/iterative.md`, in the same shape, with a link line of the form `[Notes](terms.md#anchor)` into `docs/domain/terms.md`, and `DOMAIN.md` keeps only a pointer to that file.
+The `DOMAIN.md` size ceiling and the `docs/domain/iterative.md` ceiling are pinned by `tests/domain-table-reflow.test.js`.
 - Show naming proposals as `current -> proposed -> reason`.
 - Prefer concise mermaid diagrams for relationships and lifecycles.
 - Do not implement production features from this skill.

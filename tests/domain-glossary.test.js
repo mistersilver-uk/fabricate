@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 import {
   DEFINITION_ORDER,
+  glossaryEntries,
   glossaryProblems,
   headingSlugs,
+  ITERATIVE_FILE,
+  ITERATIVE_SECTION,
   POINTER_HEADINGS,
   slugify,
   termRowText,
@@ -21,6 +24,9 @@ const SECTION = 'Aggregates and Records';
 /** Minimum entries per notes file, so a gate over an emptied glossary cannot pass. */
 const FLOORS = { [RECORDS]: 50, 'docs/domain/terms.md': 130 };
 const TOTAL_FLOOR = 190;
+
+/** The iterative-mode entries moved into their own file, so an emptied file cannot pass. */
+const ITERATIVE_FLOOR = 21;
 
 const readRepoNote = (file) => {
   const absolute = path.join(ROOT, file);
@@ -108,6 +114,21 @@ describe('the real glossary', () => {
     };
     assert.deepEqual(glossaryProblems({ domain: real, readNote: readRepoNote, ...options }), []);
   });
+
+  it('keeps the iterative-mode entries in their own file, not in DOMAIN.md', () => {
+    const real = readFileSync(path.join(ROOT, 'DOMAIN.md'), 'utf8');
+    const entries = glossaryEntries(real, readRepoNote);
+    const iterative = entries.filter(({ section }) => section === ITERATIVE_SECTION);
+    assert.ok(iterative.length >= ITERATIVE_FLOOR, `${iterative.length} iterative entries`);
+    const headings = iterative.map(({ heading }) => heading);
+    for (const term of ['Iterative', 'Iterative Step State', 'Workpiece', 'Live-Recipe Macro Bound']) {
+      assert.ok(headings.includes(term), `${ITERATIVE_FILE} defines ${term}`);
+      assert.ok(!real.includes(`#### ${term}\n`), `DOMAIN.md no longer defines ${term}`);
+    }
+    for (const entry of iterative) {
+      assert.equal(entry.link.file, 'docs/domain/terms.md', `${entry.heading} links its notes`);
+    }
+  });
 });
 
 describe('heading slugs follow the GitHub algorithm', () => {
@@ -189,6 +210,106 @@ describe('the gate fails in every direction it claims', () => {
     const linked = (anchor) => gate(edit(renamed, '#beta)', `#${anchor})`), files);
     assert.deepEqual(linked('alpha-record-1'), []);
     assertReports(linked('alpha-record'), `must be ${RECORDS}#alpha-record-1`);
+  });
+});
+
+describe('the iterative file is gated like DOMAIN.md', () => {
+  const TERMS = 'docs/domain/terms.md';
+  const POINTER = 'Every term lives in [iterative](docs/domain/iterative.md#iterative-mode-terms).';
+  const bareDomain = scaffold('').replace(
+    'Kept prose.',
+    '#### Delta\n\nThe delta.\n\n[Notes](docs/domain/terms.md#delta)\n\n' +
+      '#### Epsilon\n\nThe epsilon.\n\n[Notes](docs/domain/terms.md#epsilon)'
+  );
+  const iterativeDomain = edit(
+    bareDomain,
+    '## Open Questions',
+    `### ${ITERATIVE_SECTION}\n\n${POINTER}\n\n## Open Questions`
+  );
+  const iterative = [
+    '# Iterative',
+    '',
+    `### ${ITERATIVE_SECTION}`,
+    '',
+    '#### Gamma',
+    '',
+    'The gamma.',
+    '',
+    '[Notes](terms.md#gamma)',
+    '',
+  ].join('\n');
+  const section = (term) => `## ${term}\n\nNotes.\n\nCanonical mapping: m\n\nSpec reference: s\n`;
+  const terms = `# Acquisition, Knowledge, and Resolution Terms\n\n${['Delta', 'Gamma', 'Epsilon']
+    .map(section)
+    .join('\n')}`;
+  const files = { [TERMS]: terms, [ITERATIVE_FILE]: iterative };
+  const run = (overrides = {}, domainText = iterativeDomain) =>
+    glossaryProblems({
+      domain: domainText,
+      readNote: readerOf({ ...files, ...overrides }),
+      pointerHeadings: [ITERATIVE_SECTION],
+    });
+
+  it('accepts iterative entries interleaved with the other terms.md notes', () => {
+    assert.deepEqual(run(), []);
+  });
+
+  it('reports an iterative entry with no notes section', () => {
+    assertReports(run({ [TERMS]: edit(terms, section('Gamma'), '') }), 'where the entry is "Gamma"');
+  });
+
+  it('reports an iterative entry whose link line names no notes anchor', () => {
+    assertReports(
+      run({ [ITERATIVE_FILE]: edit(iterative, 'terms.md#gamma', 'terms.md#gama') }),
+      `link line of "Gamma" must be ${TERMS}#gamma`
+    );
+  });
+
+  it('reports an iterative entry that is not heading, definition, link line', () => {
+    const bare = edit(iterative, '#### Gamma\n\n', '#### Gamma\n');
+    assertReports(run({ [ITERATIVE_FILE]: bare }), 'not heading, definition, link');
+  });
+
+  it('reports an iterative definition ending mid-sentence', () => {
+    const open = edit(iterative, 'The gamma.', 'The gamma');
+    assertReports(run({ [ITERATIVE_FILE]: open }), 'ending mid-sentence');
+  });
+
+  it('reports a term defined in both DOMAIN.md and the iterative file', () => {
+    const twice = edit(
+      iterative,
+      '#### Gamma',
+      '#### Delta\n\nThe delta again.\n\n[Notes](terms.md#delta)\n\n#### Gamma'
+    );
+    assertReports(run({ [ITERATIVE_FILE]: twice }), 'the entry "Delta" is defined more than once');
+  });
+
+  it('reports a missing iterative file while its terms.md notes exist', () => {
+    assertReports(run({ [ITERATIVE_FILE]: null }), `${ITERATIVE_FILE} does not exist`);
+  });
+
+  it('reports a missing iterative pointer', () => {
+    const missing = edit(iterativeDomain, `${POINTER}\n`, '');
+    assertReports(run({}, missing), '"Iterative Mode Terms" carries 0 pointers, not exactly one');
+  });
+
+  it('reports a duplicated iterative pointer', () => {
+    const doubled = edit(iterativeDomain, `${POINTER}\n`, `${POINTER}\n${POINTER}\n`);
+    assertReports(run({}, doubled), '"Iterative Mode Terms" carries 2 pointers, not exactly one');
+  });
+
+  it('reports an iterative pointer aimed at another notes file', () => {
+    const aimed = edit(iterativeDomain, 'docs/domain/iterative.md#', 'docs/domain/terms.md#delta');
+    assertReports(run({}, aimed), `must target ${ITERATIVE_FILE}`);
+  });
+
+  it('reports an entry in the iterative file outside its glossary section', () => {
+    const stray = edit(iterative, `### ${ITERATIVE_SECTION}`, '#### Stray\n\nA stray.\n\n[Notes](terms.md#delta)\n\n### ' + ITERATIVE_SECTION);
+    assertReports(run({ [ITERATIVE_FILE]: stray }), 'entries outside "Iterative Mode Terms"');
+  });
+
+  it('reports a notes section no entry claims', () => {
+    assertReports(run({ [TERMS]: `${terms}\n${section('Zeta')}` }), '"Zeta"');
   });
 });
 
