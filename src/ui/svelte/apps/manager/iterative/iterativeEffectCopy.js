@@ -1,7 +1,7 @@
 /**
- * The words an effect and a counter rule say in the Crafting Action editor: the comparison and
- * operation choices, an effect's one-line summary and the sentence under "Applies when". Every key
- * is a literal, because `lang-keys-no-orphans` cannot see a built one.
+ * The words an effect and a counter rule say in the Crafting Action editor: the comparison, combine
+ * and operation choices, an effect's one-line summary and the sentence under "Applies when". Every
+ * key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { interpolate } from '../checks/checksCopy.js';
@@ -13,6 +13,12 @@ export const counterOpOptions = (text) => [
   { value: '>', label: text('FABRICATE.Admin.Manager.Iterative.OpAbove', 'is above') },
   { value: '<', label: text('FABRICATE.Admin.Manager.Iterative.OpBelow', 'is below') },
   { value: '=', label: text('FABRICATE.Admin.Manager.Iterative.OpExactly', 'is exactly') },
+];
+
+/** The All/Any `SegmentedControl` options over how conditions combine. */
+export const combineOptions = (text) => [
+  { value: 'all', label: text('FABRICATE.Admin.Manager.Iterative.CombineAll', 'All must hold') },
+  { value: 'any', label: text('FABRICATE.Admin.Manager.Iterative.CombineAny', 'Any one') },
 ];
 
 /** The `SegmentedControl` options over `EFFECT_OPS`. */
