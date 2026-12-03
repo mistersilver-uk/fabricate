@@ -6,7 +6,8 @@
  * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
  * the crafter's one Coal under the player's material choice, and a second is refused
  * `material-short` with nothing written (issue 3070), and the Session Supply and Post-goal Rest
- * probes follow (issue 3081), then the Action Difficulty and landed-take probe (issue 3087).
+ * probes follow (issue 3081), then the Action Difficulty and landed-take probe (issue 3087) and
+ * the circumstance probe on its own forge (issue 3090).
  * Asserted in every profile through `page.evaluate` alone; screenshot profiles also capture the
  * player's workpiece in the Journal and in Crafting (issue 3046).
  */
@@ -27,6 +28,7 @@ import {
 } from '../pageOps/pageLifecycle.mjs';
 import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 
+import { proveCircumstances } from './phase-e-iterative-circumstance.mjs';
 import { proveActionDifficulty } from './phase-e-iterative-difficulty.mjs';
 import { proveStatuses } from './phase-e-iterative-statuses.mjs';
 import {
@@ -196,7 +198,8 @@ async function joinAs(page, userLabel) {
 
 /**
  * One `takeCraftingAction` from `clientPage`, answering the reply's facts, its attempt's `check`,
- * and the chat messages it added by id: `posted`, and the newest one's roll count and author;
+ * its `circumstance`, and the chat messages it added by id: `posted`, and the newest one's roll
+ * count, first formula and author;
  * `postedByMe` and `myLastRolls` count only those `clientPage`'s user authored.
  */
 export async function takeFrom(
@@ -228,6 +231,8 @@ export async function takeFrom(
         checked: check !== null,
         posted: added.length,
         lastRolls: last?.rolls?.length ?? 0,
+        formula: last?.rolls?.[0]?.formula ?? null,
+        circumstance: reply?.iterative?.attempt?.circumstance ?? null,
         lastByMe: last?.author?.id === game.user.id,
         postedByMe: mine.length,
         myLastRolls: mine.at(-1)?.rolls?.length ?? 0,
@@ -592,6 +597,10 @@ async function provePlayerAttempts(ctx, staged, forge) {
     await runStep(ctx, 'iterative-attempts-difficulty', () =>
       proveActionDifficulty(ctx, player, forge, takeFrom)
     );
+    await runStep(ctx, 'iterative-attempts-circumstance', () =>
+      proveCircumstances(ctx, player, takeFrom)
+    );
+    // The statuses step reloads the player client, so it runs last.
     await runStep(ctx, 'iterative-attempts-statuses', () =>
       proveStatuses(ctx, player, forge, staged, takeFrom)
     );
