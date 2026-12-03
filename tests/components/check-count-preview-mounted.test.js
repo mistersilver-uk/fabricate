@@ -145,7 +145,10 @@ async function choosePreviewActor(root, actorId) {
   await settle();
 }
 
-async function roll(root, done = '[data-checks-simulator-readout], [data-checks-simulator-note="zero-pool"]') {
+async function roll(
+  root,
+  done = '[data-checks-simulator-readout], [data-checks-simulator-note="zero-pool"]'
+) {
   root.querySelector('[data-checks-simulator-roll]').click();
   for (let attempt = 0; attempt < 12 && !root.querySelector(done); attempt += 1) await settle();
 }
@@ -213,14 +216,24 @@ describe('count odds and the simulator readout', () => {
       ]
     );
     assert.equal(tiles[1].getAttribute('aria-label'), '10, qualified and exploded');
-    assert.equal(tiles[2].getAttribute('aria-label'), '10, qualified, exploded and rolled by an explosion');
-    assert.equal(tiles[1].querySelectorAll('i.fa-check, i.fa-rotate').length, 2, 'a glyph per mark');
+    assert.equal(
+      tiles[2].getAttribute('aria-label'),
+      '10, qualified, exploded and rolled by an explosion'
+    );
+    assert.equal(
+      tiles[1].querySelectorAll('i.fa-check, i.fa-rotate').length,
+      2,
+      'a glyph per mark'
+    );
     assert.deepEqual(
       tiles.map(simulatorTile),
       chatTiles(SMITHING_PROJECTION),
       'the simulator draws the tiles the result card renders for the same projection (N29)'
     );
-    assert.equal(readout.querySelector('[data-checks-simulator-total]').dataset.checksSimulatorTotal, '2');
+    assert.equal(
+      readout.querySelector('[data-checks-simulator-total]').dataset.checksSimulatorTotal,
+      '2'
+    );
     assert.deepEqual(readReadout(root), {
       medallion: ['2', 'net'],
       breakdown: '4 qualified − 2 cancelled = 2 net · Idrin',
@@ -231,14 +244,19 @@ describe('count odds and the simulator readout', () => {
       rows: [['result-group', 'Result set produced', 'Success']],
     });
     // The shared tiles sit under the medallion row (issue 2006).
-    assert.ok(Boolean(readout.querySelector('.manager-checks-simulator-head + .fabricate-dice-tiles')));
+    assert.ok(
+      Boolean(readout.querySelector('.manager-checks-simulator-head + .fabricate-dice-tiles'))
+    );
     // The tile's tone is the face's result: success for a qualifier, danger for a cancel.
     const tone = (tile) => tile.className;
     assert.match(tone(tiles[0]), /fabricate-dice-tiles__tile--success/);
     assert.match(tone(tiles[3]), /fabricate-dice-tiles__tile--danger/);
     assert.doesNotMatch(tone(tiles[5]), /--/, 'a face that did nothing is untoned');
     assert.ok(root.querySelector('[data-checks-simulator-legend]'));
-    assert.equal(root.querySelector('[data-checks-simulator-band]').dataset.checksSimulatorBand, 'success');
+    assert.equal(
+      root.querySelector('[data-checks-simulator-band]').dataset.checksSimulatorBand,
+      'success'
+    );
   });
 
   it('abstains with no actor, and drops a result when the actor is cleared', async () => {
@@ -267,10 +285,18 @@ describe('count odds and the simulator readout', () => {
       'Vosk is missing a value this check reads (@skills.smith.rank), so it cannot resolve for them.'
     );
     assert.equal(rollButton(root).disabled, true);
-    assert.equal(root.querySelector('[data-check-count-actor-line]').dataset.checkCountActorLine, 'unresolved');
-    assert.match(root.querySelector('[data-check-count-actor-line]').textContent, /Vosk has no value at @skills\.smith\.rank/);
+    assert.equal(
+      root.querySelector('[data-check-count-actor-line]').dataset.checkCountActorLine,
+      'unresolved'
+    );
+    assert.match(
+      root.querySelector('[data-check-count-actor-line]').textContent,
+      /Vosk has no value at @skills\.smith\.rank/
+    );
     assert.ok(!root.querySelector('[data-check-count-expected]'), 'no reading, never 0');
-    const notice = root.querySelector('[data-checks-section-notice="countPathUnresolvedForPreview"]');
+    const notice = root.querySelector(
+      '[data-checks-section-notice="countPathUnresolvedForPreview"]'
+    );
     assert.ok(Boolean(notice), 'the roll section opens with a notice explaining the warning');
     assert.equal(notice.dataset.noticeTone, 'warning', 'amber, as frame 19 draws it');
     assert.equal(
@@ -283,11 +309,15 @@ describe('count odds and the simulator readout', () => {
       'the detail is the Validation sentence, naming the actor and the path'
     );
     const panel = root.querySelector('[role="tabpanel"]');
-    assert.ok(panel.firstElementChild.matches('[data-checks-section-notices="roll"]'), 'it opens the pane');
+    assert.ok(
+      panel.firstElementChild.matches('[data-checks-section-notices="roll"]'),
+      'it opens the pane'
+    );
     notice.querySelector('[data-notice-action]').click();
     await settle();
     assert.ok(
-      root.ownerDocument.activeElement === root.querySelector('[data-validation-target="checks-count-base"]'),
+      root.ownerDocument.activeElement ===
+        root.querySelector('[data-validation-target="checks-count-base"]'),
       'Review focuses the base pool the actor cannot read (issue 2006)'
     );
     assert.equal(dots(), before, 'a transient warning puts no dot on a section');
@@ -295,7 +325,11 @@ describe('count odds and the simulator readout', () => {
 
   it('says why a pool above the dice Foundry rolls at once is not charted', async () => {
     script([]);
-    const root = await mountSimple({ ...SMITHING, evaluation: pool({ base: '1000', required: 1 }), tiers: [] });
+    const root = await mountSimple({
+      ...SMITHING,
+      evaluation: pool({ base: '1000', required: 1 }),
+      tiers: [],
+    });
     assert.equal(odds(root).dataset.checksOddsReason, 'pool-too-large');
     assert.equal(
       odds(root).textContent.trim(),
@@ -348,7 +382,9 @@ describe('count odds and the simulator readout', () => {
       'drawn in the band row the histogram draws, not as a chance bar'
     );
     await roll(root);
-    const readout = root.querySelector('[data-checks-simulator-readout][data-checks-simulator-botch]');
+    const readout = root.querySelector(
+      '[data-checks-simulator-readout][data-checks-simulator-botch]'
+    );
     assert.ok(Boolean(readout), 'the readout is marked a botch');
     const total = readout.querySelector('[data-checks-simulator-total]');
     assert.equal(total.dataset.checksSimulatorTotal, '-3');
@@ -427,33 +463,39 @@ describe('the count readout per outcome (issue 2080)', () => {
     script([8, 3, 4, 5, 6, 2]);
     const root = await mountSimple(SMITHING);
     const readout = await rolled(root);
-    assert.deepEqual([readout.medallion, readout.line, readout.card, readout.note], [
-      ['1', 'net'],
-      ['needs 2 · margin −1', 'margin'],
-      ['failure', 'Failure', 'Nothing is produced'],
-      MARGIN_NOTES.count,
-    ]);
+    assert.deepEqual(
+      [readout.medallion, readout.line, readout.card, readout.note],
+      [
+        ['1', 'net'],
+        ['needs 2 · margin −1', 'margin'],
+        ['failure', 'Failure', 'Nothing is produced'],
+        MARGIN_NOTES.count,
+      ]
+    );
     assert.ok(!root.querySelector('[data-checks-simulator-botch]'), 'a net of 1 is no botch');
   });
 
   it('names the routed tier the net lands on', async () => {
     script([8, 9, 9, 3, 4, 5]);
     const readout = await rolled(await mountRouted(ROUTED_COUNT));
-    assert.deepEqual([readout.line, readout.card, readout.rows], [
-      ['needs 2 · margin +1', 'margin'],
-      ['success', 'Fine', 'The recipe’s result set is produced'],
-      [['result-group', 'Result set produced', 'Fine']],
-    ]);
+    assert.deepEqual(
+      [readout.line, readout.card, readout.rows],
+      [
+        ['needs 2 · margin +1', 'margin'],
+        ['success', 'Fine', 'The recipe’s result set is produced'],
+        [['result-group', 'Result set produced', 'Fine']],
+      ]
+    );
   });
 
   it('notes a routed count a trigger forced, in place of the margin note (M17b)', async () => {
     script([8, 9, 9, 3, 4, 5]);
     const check = { ...ROUTED_COUNT, checkBreakage: { triggers: [forceTrigger('failure')] } };
     const readout = await rolled(await mountRouted(check));
-    assert.deepEqual([readout.card[1], readout.note], [
-      'Ruined',
-      ['forced', 'Trigger fired — forced to the worst failing tier.'],
-    ]);
+    assert.deepEqual(
+      [readout.card[1], readout.note],
+      ['Ruined', ['forced', 'Trigger fired — forced to the worst failing tier.']]
+    );
   });
 
   it('reads a routed botch a trigger rescued against the required count (ruling 3)', async () => {
@@ -468,25 +510,33 @@ describe('the count readout per outcome (issue 2080)', () => {
       checkBreakage: { triggers: [forceTrigger('success')] },
     };
     const readout = await rolled(await mountRouted(check), null);
-    assert.deepEqual([readout.total, readout.line, readout.card[1]], [
-      '−3',
-      ['needs 1 · margin −4', 'margin'],
-      'Success',
-    ]);
+    assert.deepEqual(
+      [readout.total, readout.line, readout.card[1]],
+      ['−3', ['needs 1 · margin −4', 'margin'], 'Success']
+    );
   });
 
   it('reads a botch a trigger rescued as a success on the normal margin line (M8, M17b)', async () => {
     script([2, 4, 6]);
     const rescued = { ...SMITHING, evaluation: BOTCHING, tiers: [] };
-    const root = await mountSimple({ ...rescued, checkBreakage: { triggers: [forceTrigger('success')] } });
+    const root = await mountSimple({
+      ...rescued,
+      checkBreakage: { triggers: [forceTrigger('success')] },
+    });
     const readout = await rolled(root, null);
-    assert.ok(root.querySelector('[data-checks-simulator-readout][data-checks-simulator-botch]'), 'still a net below zero');
-    assert.deepEqual([readout.total, readout.line, readout.card, readout.note], [
-      '−3',
-      ['needs 1 · margin −4', 'margin'],
-      ['success', 'Success', 'The recipe’s result set is produced'],
-      ['forced', 'Trigger fired — automatic success.'],
-    ]);
+    assert.ok(
+      root.querySelector('[data-checks-simulator-readout][data-checks-simulator-botch]'),
+      'still a net below zero'
+    );
+    assert.deepEqual(
+      [readout.total, readout.line, readout.card, readout.note],
+      [
+        '−3',
+        ['needs 1 · margin −4', 'margin'],
+        ['success', 'Success', 'The recipe’s result set is produced'],
+        ['forced', 'Trigger fired — automatic success.'],
+      ]
+    );
   });
 
   it('spends a progressive net down the sandbox order (R8)', async () => {
@@ -528,15 +578,26 @@ describe('count readiness on the route', () => {
       tiers: [{ id: 'unset', name: 'Unset Work', dc: 12, successes: null }],
     });
     // Blocking issues first, as Validation orders its rows (issue 2082); all three block since issue 2006.
-    const ids = [...root.querySelectorAll('[data-checks-section-notices="roll"] > [data-checks-section-notice]')].map(
-      (notice) => notice.getAttribute('data-checks-section-notice')
-    );
-    assert.deepEqual(ids, ['countThresholdInvalid', 'countTierWithoutSuccesses', 'countRequiredExceedsMaxPool']);
+    const ids = [
+      ...root.querySelectorAll(
+        '[data-checks-section-notices="roll"] > [data-checks-section-notice]'
+      ),
+    ].map((notice) => notice.getAttribute('data-checks-section-notice'));
+    assert.deepEqual(ids, [
+      'countThresholdInvalid',
+      'countTierWithoutSuccesses',
+      'countRequiredExceedsMaxPool',
+    ]);
     assert.ok(!root.querySelector('[data-checks-section-notice="noRollFormula"]'));
   });
 
   it('hands the ceiling to additional dice in the roll section, and only while on (issue 2008)', async () => {
-    const additionalDice = { enabled: true, source: 'path', path: 'system.resources.momentum.value', max: 1 };
+    const additionalDice = {
+      enabled: true,
+      source: 'path',
+      path: 'system.resources.momentum.value',
+      max: 1,
+    };
     const notices = async (enabled) => {
       script([]);
       const root = await mountSimple({
@@ -549,9 +610,14 @@ describe('count readiness on the route', () => {
       });
       // The harness localizes to the key and its data, so each notice names its tiers as data.
       const named = Object.fromEntries(
-        [...root.querySelectorAll(':scope [data-checks-section-notices="roll"] > [data-checks-section-notice]')].map(
-          (notice) => [notice.dataset.checksSectionNotice, /"names":"([^"]*)"/.exec(notice.textContent)?.[1]]
-        )
+        [
+          ...root.querySelectorAll(
+            ':scope [data-checks-section-notices="roll"] > [data-checks-section-notice]'
+          ),
+        ].map((notice) => [
+          notice.dataset.checksSectionNotice,
+          /"names":"([^"]*)"/.exec(notice.textContent)?.[1],
+        ])
       );
       harness.remount();
       return named;
@@ -575,10 +641,16 @@ describe('count readiness on the route', () => {
       tiers: [{ id: 'unset', name: 'Unset Work', dc: 12, successes: null }],
     });
     await choosePreviewActor(root, 'vosk');
-    const ids = [...root.querySelectorAll('[data-checks-section-notices="roll"] > [data-checks-section-notice]')].map(
-      (notice) => notice.getAttribute('data-checks-section-notice')
-    );
-    assert.deepEqual(ids, ['countExplodeUnbounded', 'countTierWithoutSuccesses', 'countPathUnresolvedForPreview']);
+    const ids = [
+      ...root.querySelectorAll(
+        '[data-checks-section-notices="roll"] > [data-checks-section-notice]'
+      ),
+    ].map((notice) => notice.getAttribute('data-checks-section-notice'));
+    assert.deepEqual(ids, [
+      'countExplodeUnbounded',
+      'countTierWithoutSuccesses',
+      'countPathUnresolvedForPreview',
+    ]);
   });
 });
 

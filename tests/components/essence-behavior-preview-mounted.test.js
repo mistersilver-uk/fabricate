@@ -106,7 +106,8 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       'as does the fake carrying component'
     );
     assert.equal(
-      appears.querySelectorAll('div.fabricate-list-row-open.inventory-card-button.is-static').length,
+      appears.querySelectorAll('div.fabricate-list-row-open.inventory-card-button.is-static')
+        .length,
       2,
       "both are ListRow's inert form (issue 1778)"
     );
@@ -141,7 +142,10 @@ describe('EssenceBehaviorPreview — "How players see it" mounts the real player
       essence: makeEssenceRow({ id: 'fire', name: 'Fire' }),
     });
     const component = root.querySelector('[data-essence-preview-component]');
-    assert.equal(component.querySelector('.inventory-card-name').textContent.trim(), 'Inventory tile');
+    assert.equal(
+      component.querySelector('.inventory-card-name').textContent.trim(),
+      'Inventory tile'
+    );
     assert.match(
       component.querySelector('.inventory-card-art img').getAttribute('src'),
       /pack-engraved-leather-leaf-tan\.webp$/

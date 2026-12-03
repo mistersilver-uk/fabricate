@@ -8,6 +8,7 @@
 
 import { ITERATIVE_SMOKE_RECIPE } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
 
 const SUPPLY_POLICY = Object.freeze({ mode: 'gm', start: 1 });
 const FLAG_PATHS = Object.freeze({
@@ -400,50 +401,13 @@ export async function proveSessionSupply(ctx, player, staged, forge) {
 
 /** The rest recipe, its own ingot and result component, and one ingot on the crafter. */
 async function seedRest(page, { crafterId, systemId }) {
-  return await page.evaluate(
-    async ({ crafterId, systemId, rest, recipeBlock }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const img = 'icons/commodities/metal/ingot-iron.webp';
-      const create = async (name) => (await Item.createDocuments([{ name, type, img }]))[0];
-      const ingot = await create(rest.ingotName);
-      const bar = await create(rest.barName);
-      const ingotId = (await csm.addItemFromUuid(systemId, ingot.uuid)).item.id;
-      const barComponentId = (await csm.addItemFromUuid(systemId, bar.uuid)).item.id;
-      const recipe = await game.fabricate.getRecipeManager().createRecipe({
-        name: rest.recipeName,
-        description: 'One stoke, then an hour cooling.',
-        craftingSystemId: systemId,
-        img,
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Ingot',
-                options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
-              },
-            ],
-          },
-        ],
-        resultGroups: [
-          {
-            name: 'Bar',
-            producedWhen: [{ end: 'success', rules: [] }],
-            results: [{ componentId: barComponentId, quantity: 1 }],
-          },
-        ],
-        iterative: recipeBlock,
-      });
-      await game.actors
-        .get(crafterId)
-        .createEmbeddedDocuments('Item', [
-          { name: ingot.name, type, img, flags: { core: { sourceId: ingot.uuid } } },
-        ]);
-      return { recipeId: recipe.id, itemIds: [ingot.id, bar.id], barComponentId };
-    },
-    { crafterId, systemId, rest: REST, recipeBlock: REST_RECIPE_BLOCK }
-  );
+  return await seedIterativeRecipe(page, {
+    crafterId,
+    systemId,
+    names: REST,
+    description: 'One stoke, then an hour cooling.',
+    recipeBlock: REST_RECIPE_BLOCK,
+  });
 }
 
 /** Once `page` reads the run, one `stoke` meets the goal; answers its rest and the world time. */

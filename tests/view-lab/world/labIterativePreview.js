@@ -189,7 +189,7 @@ const RETIRED_MACRO = 'Macro.lab-retired';
  * Issue 3020: the feature on and Longsword's fine edge linking `uuid` on its component result and
  * its choice member, `blank` in the Preview's end items.
  */
-function linkEdgeMacro(content, uuid, { on = true } = {}) {
+function linkEdgeMacro(content, uuid, { on = true, member = uuid } = {}) {
   const system = seedPreviewRecipes(content);
   if (!system) return;
   system.features = { ...system.features, propertyMacros: on };
@@ -198,7 +198,7 @@ function linkEdgeMacro(content, uuid, { on = true } = {}) {
   const choice = fine.results.find((entry) => Array.isArray(entry.alternatives));
   fine.results[0].propertyMacroUuid = uuid;
   choice.alternatives.find((entry) => entry.componentId === 'iw-blade-blank').propertyMacroUuid =
-    uuid;
+    member;
 }
 
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
@@ -242,6 +242,9 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   previewMacro: (content) => linkEdgeMacro(content, LAB_MACRO_UUIDS.qualityFromCounters),
   previewMacroOff: (content) =>
     linkEdgeMacro(content, LAB_MACRO_UUIDS.qualityFromCounters, { on: false }),
+  // Two macros at once: a long unbroken name on the component, a retired one on the choice member.
+  previewMacroMany: (content) =>
+    linkEdgeMacro(content, LAB_MACRO_UUIDS.previewQualityLong, { member: RETIRED_MACRO }),
   previewMacroMissing: (content) => linkEdgeMacro(content, RETIRED_MACRO),
   previewRest: (content) => {
     if (!seedPreviewRecipes(content)) return;

@@ -100,6 +100,7 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
   [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -536,7 +537,18 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, result macro missing',
     recipeId: 'iw-r-longsword',
     recipes: 'previewMacroMissing',
-    expectSelector:
-      '[data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line][data-iterative-preview-macro-missing]',
+    expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line][data-iterative-preview-macro-missing]`,
+    expectCenterHit: ['[data-iterative-preview-macro-missing]'],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-many',
+    steps: script('macro-many'),
+    label: 'Manager — Recipe edit iterative preview, two result macros at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroMany',
+    position: NARROW,
+    expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing]) ~ [data-iterative-preview-macro-missing]`,
+    expectNoHorizontalOverflow: [`${PREVIEW} [data-iterative-preview-macro-line]`],
+    expectContained: [{ container: PREVIEW, target: '[data-iterative-preview-macro-line]' }],
   }),
 ]);
