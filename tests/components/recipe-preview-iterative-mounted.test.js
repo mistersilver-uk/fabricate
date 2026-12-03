@@ -3180,6 +3180,44 @@ describe('the step card’s chooser over a hand-edited model', () => {
     assert.ok(!chooser(), 'and it does not reopen when the card is enabled again');
   });
 
+  it('keeps the chooser’s lifetime across open, end, Next and open again', async () => {
+    const model = await hingeModel();
+    const ended = {
+      ...model,
+      phase: 'ended',
+      cards: [],
+      end: {
+        kind: 'success',
+        title: 'Step 1 succeeded',
+        detail: 'Success rule met.',
+        produce: 'It produces nothing.',
+        items: [],
+        macros: [],
+        next: { label: 'Start step 2' },
+        finish: '',
+      },
+    };
+    const live = new SvelteMap([['model', model]]);
+    mountCard(live, []);
+    await settle();
+    await click(openButton('strike'), 'the strike card');
+    assert.ok(Boolean(chooser()), 'open on the running face');
+    live.set('model', ended);
+    await settle();
+    assert.ok(!chooser(), 'the ended face holds no chooser');
+    assert.ok(Boolean($('[data-iterative-preview-end]')), 'the end renders');
+    live.set('model', model);
+    await settle();
+    assert.ok(!chooser(), 'it does not reopen on the next running face');
+    await click(openButton('strike'), 'the strike card again');
+    const [first] = tierButtons();
+    assert.ok(document.activeElement === first, 'focus enters the first tier');
+    chooser().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(150);
+    assert.ok(!chooser(), 'Escape closes it');
+    assert.ok(document.activeElement === openButton('strike'), 'focus returns to the card');
+  });
+
   it('hints only while an enabled card has two or more tiers', async () => {
     const hint = () => $('[data-iterative-preview-choose-hint]');
     const model = await hingeModel();

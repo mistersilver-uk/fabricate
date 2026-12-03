@@ -490,6 +490,8 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/checks/PreviewAsPicker.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/IterativePreviewTab.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewSetupCard.svelte',
+  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewActionsSection.svelte',
+  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewEndSection.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewStepCard.svelte',
   // The step card's per-click tier chooser and the popover it draws (issue 3144).
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewTierChooser.svelte',
