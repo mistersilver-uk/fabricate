@@ -8061,7 +8061,6 @@
           "PreviewAs": {
             "Title": "Preview as",
             "Actor": "Preview as actor",
-            "Record": "Preview against record",
             "NoActor": "No actor",
             "NoActorHint": "With no actor selected every roll-data key reads as 0.",
             "NoActorCharacter": "No actor chosen. Values read from a character are not charted.",

@@ -775,6 +775,21 @@
   white-space: nowrap;
 }
 
+/* The OFF row states a whole sentence, so it wraps rather than ellipsising; the glyph centres on the first line. */
+.fabricate-manager .manager-checks-rail-row.is-wrapping {
+  align-items: flex-start;
+}
+
+.fabricate-manager .manager-checks-rail-row.is-wrapping > i:first-child {
+  /* Font Awesome's `line-height: 1` would centre the glyph in a box shorter than the first line. */
+  line-height: inherit;
+}
+
+.fabricate-manager .manager-checks-rail-row.is-wrapping .manager-checks-rail-row-text {
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* A row that carries a second line is the Validation rail's: its first line names the check rather than reporting a fact, so it takes the prototype's heavier row title. */
 .fabricate-manager .manager-checks-rail-row.is-detailed {
   padding: var(--fab-space-2);

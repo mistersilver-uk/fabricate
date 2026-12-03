@@ -249,3 +249,32 @@ export async function chooseSelectOptionByKeyboard(root, triggerSelector, value)
   await pressFocused('Enter');
   assertClosedOnTrigger(trigger, 'Enter');
 }
+
+/**
+ * The rail's "Preview against" caption, asserted against the record triggers it names (issue 3096).
+ * `expected` is the number of record selectors the route renders: 0 where the progressive sandbox
+ * or an off check replaces it, otherwise 1 — and the caption count must equal the trigger count.
+ *
+ * @param {HTMLElement} root The harness mount target.
+ * @param {number} expected The number of record triggers the route renders.
+ */
+export function assertPreviewRecordCaptions(root, expected) {
+  const triggers = root.querySelectorAll('[data-checks-preview-record]');
+  const captions = root.querySelectorAll('[data-checks-preview-record-caption]');
+  assert.equal(triggers.length, expected, 'the route renders the expected record selectors');
+  assert.equal(captions.length, triggers.length, 'one caption per record selector, none without');
+  if (expected === 0) return;
+  const ids = [...captions].map((caption) => caption.id);
+  assert.equal(new Set(ids).size, ids.length, 'caption ids are unique, so two rails never collide');
+  for (const [index, caption] of [...captions].entries()) {
+    const trigger = triggers[index];
+    assert.ok(caption.id.length > 0, 'every caption carries an id');
+    assert.equal(caption.textContent.trim(), 'Preview against', 'the caption is the localized key');
+    assert.equal(trigger.getAttribute('aria-labelledby'), caption.id, 'and names its own trigger');
+    assert.equal(
+      assertSelectHasResolvedName(trigger.parentElement, '[data-checks-preview-record]'),
+      'Preview against',
+      'so the trigger resolves its name through it'
+    );
+  }
+}

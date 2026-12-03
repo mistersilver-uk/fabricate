@@ -69,6 +69,14 @@
     onOpen = () => {},
   } = $props();
 
+  const recordCaptionId = $props.id();
+  const rowClass = (row) => [
+    'manager-checks-rail-row',
+    row.tone === 'set' && 'is-set',
+    row.detail && 'is-detailed',
+    row.wrap && 'is-wrapping',
+  ];
+
   function text(key, fallback) {
     const translated = localize(key);
     return translated && translated !== key ? translated : fallback;
@@ -202,6 +210,7 @@
           ),
           target: null,
           tone: 'absent',
+          wrap: true,
         },
       ];
     }
@@ -276,7 +285,7 @@
   {#if row.target}
     <button
       type="button"
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''}`}
+      class={rowClass(row)}
       {...{ [hook]: row.id }}
       onclick={() => onOpen(row.target[0], row.target[1])}
     >
@@ -284,10 +293,7 @@
       <i class="fas fa-chevron-right manager-checks-rail-row-chevron" aria-hidden="true"></i>
     </button>
   {:else}
-    <div
-      class={`manager-checks-rail-row ${row.tone === 'set' ? 'is-set' : ''} ${row.detail ? 'is-detailed' : ''}`}
-      {...{ [hook]: row.id }}
-    >
+    <div class={rowClass(row)} {...{ [hook]: row.id }}>
       {@render railRowBody(row)}
     </div>
   {/if}
@@ -388,17 +394,9 @@
     {/if}
 
     {#if !checkOff}
-      <!-- THE ACTOR LIST IS FILTERED to player characters and is SEARCHABLE. Authority is not the
-           question a preview picker answers — the question is who a check is previewed AGAINST, and
-           a crafting check is rolled by a character, where a real world's actor directory is mostly
-           bestiary. Membership is `listPreviewActors`'s shared, GM-configurable player-character
-           predicate, so this screen gets no narrower answer of its own.
-
-           The control is `PreviewAsPicker`, shared with the salvage and task check overrides; its
-           default `data-checks-preview-actor` trigger hook is the one suites and cases address.
-
-           "No actor" is an explicit option rather than an absence: under it every `@` key resolves to
-           0 and the readout renders its unresolved warning instead of a plausible wrong total. -->
+      <!-- THE ACTOR LIST IS FILTERED to player characters and SEARCHABLE: the question is who a
+           check is previewed AGAINST. The control is `PreviewAsPicker`, shared with the salvage and
+           task overrides; "No actor" is explicit, so every `@` key resolves to 0 and warns. -->
       <div class="manager-checks-rail-head">
         {@render railHead(
           'fas fa-user',
@@ -415,11 +413,8 @@
           <p class="manager-muted" data-checks-preview-actor-summary>{previewActorSummary}</p>
         {/if}
         {#if previewIsProgressive}
-          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check has
-                         no DC, so a record has nothing to offer it, and its histogram needs an ORDERED list
-                         of result difficulties. Scratch state for one experiment — persisted so it survives
-                         a reload, read by no engine path, validated by no rule and stripped by export — and
-                         a nonsensical order is allowed on purpose. -->
+          <!-- THE SANDBOX ORDER, in the slot the record selector cannot fill: a progressive check
+               has no DC, so its histogram needs an ORDERED list of result difficulties. -->
           <Field as="label">
             <span
               >{text(
@@ -446,19 +441,24 @@
             )}
           </p>
         {:else}
-          <!-- The shared picker since issue 1510. Its screen-reader-only caption is the trigger's own `ariaLabel` now, one naming route rather than a hidden element inside a `<label>`; `class` rides the picker root, where the sheet hangs the rail column's width. -->
-          <Select
-            size="toolbar"
-            class="manager-checks-preview-record-select"
-            value={previewRecordId}
-            options={previewRecordOptions}
-            ariaLabel={text(
-              'FABRICATE.Admin.Manager.Checks.PreviewAs.Record',
-              'Preview against record'
-            )}
-            triggerProps={{ 'data-checks-preview-record': '' }}
-            onChange={onSelectPreviewRecord}
-          />
+          <!-- `class` rides the picker root, where the sheet hangs the rail's width. -->
+          <Field as="div">
+            <span id={recordCaptionId} data-checks-preview-record-caption=""
+              >{text(
+                'FABRICATE.Admin.Manager.Checks.Crafting.PreviewAgainst',
+                'Preview against'
+              )}</span
+            >
+            <Select
+              size="toolbar"
+              class="manager-checks-preview-record-select"
+              value={previewRecordId}
+              options={previewRecordOptions}
+              ariaLabelledBy={recordCaptionId}
+              triggerProps={{ 'data-checks-preview-record': '' }}
+              onChange={onSelectPreviewRecord}
+            />
+          </Field>
         {/if}
       </InspectorCard>
 

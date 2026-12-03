@@ -2931,7 +2931,8 @@ export const CASES = Object.freeze([
     label: 'check off',
     state: 'checkOff',
     expectSelector:
-      '[data-checks-panel="crafting"][data-checks-off][data-iterative-check-off] [data-checks-off-empty]',
+      '.fabricate-manager:has([data-checks-digest-row="off"].is-wrapping)' +
+      ' [data-checks-panel="crafting"][data-checks-off][data-iterative-check-off] [data-checks-off-empty]',
     expectCenterHit: '[data-checks-turn-on]',
   }),
   iterativeChecksCase({
@@ -2954,7 +2955,9 @@ export const CASES = Object.freeze([
     label: 'preview against a difficulty tier',
     state: 'checkTiered',
     steps: [{ selector: '[data-checks-preview-record]' }],
-    expectSelector: '[data-checks-preview-record][aria-expanded="true"]',
+    expectSelector:
+      '[data-checks-preview-as]:has([data-checks-preview-record-caption])' +
+      ' [data-checks-preview-record][aria-expanded="true"]',
     expectCenterHit: '.fabricate-select-popover [data-popover-option="delicate"]',
   }),
   iterativeChecksCase({
@@ -2963,5 +2966,23 @@ export const CASES = Object.freeze([
     state: 'checkTiered',
     steps: [...parityPreview(1), ...ROLL_PREVIEW],
     expectSelector: '[data-checks-simulator-readout] [data-checks-simulator-band]',
+  }),
+  // The rail at the 1024x640 declared floor, stacked under the ≤1120 restack (issue 3096).
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-tiered-narrow',
+    label: 'tiered, narrow, with the Preview against caption',
+    state: 'checkTiered',
+    expectSelector:
+      '[data-checks-preview-as]:has([data-checks-preview-record-caption]) [data-checks-preview-record]',
+    position: { width: 1024, height: 640 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-off-narrow',
+    label: 'check off, narrow, with the digest sentence wrapped',
+    state: 'checkOff',
+    expectSelector: '[data-checks-digest-row="off"].is-wrapping',
+    position: { width: 1024, height: 640 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
   }),
 ]);

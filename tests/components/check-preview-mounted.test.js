@@ -227,8 +227,8 @@ describe('the Preview-as control (issue 1096 shipped it as a SLOT; this fills it
     const root = await mountChecks();
     assert.equal(
       assertSelectHasResolvedName(root, RAIL_RECORD),
-      'Preview against record',
-      'the screen-reader-only caption it had is the trigger’s own name now'
+      'Preview against',
+      'the visible caption above the trigger is its own name now'
     );
     assert.deepEqual(selectOptionLabels(root, RAIL_RECORD), [
       'Default · DC 12',

@@ -69,7 +69,10 @@ A blocking issue never stops you saving, only enabling the system.
 
 The panel to the right of each activity page carries links to this documentation and to the quickstart, the check's on or off switch, and a **This check** summary of its formula, outcome tiers, triggers, and applied modifiers.
 It also carries **Preview as**, **Outcome preview**, and **Chance per outcome**.
-**Preview as** picks a character, and, where the check has one, a difficulty record, to try the check against.
+**Preview as** picks a character to try the check against.
+Under it, a captioned **Preview against** selector picks which record to try it against, starting with the check's own default DC and followed by every Recipe Check Tier you authored.
+A progressive check shows a field for ordering result difficulties there instead.
+While the check is off, the whole **Preview as** panel is hidden.
 **Outcome preview** then rolls a test check against that choice and announces the whole result together, never posting to chat and never costing the character anything.
 A rolled number sits in a medallion, captioned with what it is, such as the die that decided a difficulty check or the total or net successes otherwise.
 Under it, a breakdown line states the dice and modifiers behind that number and the character it was rolled for, and beside the number sits a line stating what it was measured against, such as a difficulty, a target and margin, or how many successes were needed.

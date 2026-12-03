@@ -1534,12 +1534,15 @@ function previewRecordControl(
   probe,
   rootClass,
   rung = 'toolbar',
-  hook = 'data-checks-preview-record'
+  hook = 'data-checks-preview-record',
+  labelledBy = ''
 ) {
+  const labelledAttr = labelledBy ? ' aria-labelledby="' + labelledBy + '"' : '';
   return (
     `<div class="fabricate-picker manager-travel-picker fabricate-select ${rootClass}">` +
     `<button type="button" class="fabricate-select-trigger fabricate-select-trigger-${rung}"` +
-    ` data-probe="${probe}" ${hook} data-select-size="${rung}">` +
+    ` data-probe="${probe}" ${hook} data-select-size="${rung}"` +
+    `${labelledAttr}>` +
     '<span class="fabricate-select-value">Uncommon Craft</span>' +
     '<i class="fas fa-chevron-down"></i></button></div>'
   );
@@ -1569,6 +1572,120 @@ test('previewRecordControl spells classes the primitives still emit, not dead ma
     );
   }
 });
+
+// ratchet-exempt(source-pin): the drift guard below reads this source on purpose
+const CHECKS_RAIL_SOURCE = readFileSync(
+  resolve(__dirname, '../../src/ui/svelte/apps/manager/checks/ChecksRightMenu.svelte'),
+  'utf8'
+);
+const OFF_SENTENCE = en.FABRICATE.Admin.Manager.Checks.Digest.Off;
+const LONG_FORMULA = 'Formula · ' + '(1d20 + @abilities.int.mod) * 2 + '.repeat(30) + '1d6';
+
+/** One digest row as `railRow` emits it for a row with no target: the `div` form. */
+function digestRowMarkup(id, text, wrapping) {
+  return (
+    `<div class="manager-checks-rail-row${wrapping ? ' is-wrapping' : ''}" data-checks-digest-row="${id}">` +
+    `<i class="fas fa-ban" aria-hidden="true">&#9679;</i><span class="manager-checks-rail-row-body">` +
+    `<span class="manager-checks-rail-row-text" data-probe="${id}-text">${text}</span></span></div>`
+  );
+}
+
+test('the rail fixtures spell the caption and off-row markup the component still emits', () => {
+  // Anchored to a line start, so a comment cannot satisfy them.
+  for (const pattern of [
+    /^[ \t]*<span id=\{recordCaptionId\} data-checks-preview-record-caption=""/mu,
+    /^[ \t]*ariaLabelledBy=\{recordCaptionId\}$/mu,
+    /^[ \t]*wrap: true,$/mu,
+  ]) {
+    // ratchet-exempt(source-pin): the drift guard
+    assert.match(
+      CHECKS_RAIL_SOURCE,
+      pattern,
+      `${pattern} (from the rail fixtures) is no longer in ChecksRightMenu.svelte`
+    );
+  }
+  assert.ok(OFF_SENTENCE.length > 40, 'the shipped off sentence is a real sentence to wrap');
+});
+
+for (const width of [1280, 1024]) {
+  test(`the OFF digest row states its sentence in full at ${width}px, and a formula row still truncates`, async () => {
+    const context = await openLayoutContext({
+      viewport: { width, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const page = await context.newPage();
+    try {
+      await page.setContent(`
+        <!doctype html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <style>${CHECKS_RAIL_FOUNDRY_CSS}</style>
+            <style>${css}</style>
+            <style>.fas { display: inline-block; line-height: 1; }</style>
+          </head>
+          <body class="game">
+            <div class="application theme-dark"><section class="window-content">
+              <div class="fabricate fabricate-manager" data-fabricate-theme="dark" data-manager-view="checks">
+                <div class="manager-body"><div class="manager-environment-workspace">
+                  <div class="manager-environment-tab-panel"></div>
+                  <aside class="manager-inspector manager-environment-inspector manager-checks-rail" data-checks-rail="crafting">
+                    <section class="fabricate-card" data-checks-digest><div class="manager-checks-rail-list">
+                      ${digestRowMarkup('off', OFF_SENTENCE, true)}
+                      ${digestRowMarkup('formula', LONG_FORMULA, false)}
+                    </div></section>
+                  </aside>
+                </div></div>
+              </div>
+            </section></div>
+          </body>
+        </html>
+      `);
+      const measured = await page.evaluate(() => {
+        const read = (probe) => {
+          const text = document.querySelector(`[data-probe="${probe}-text"]`);
+          const style = getComputedStyle(text);
+          const row = text.closest('.manager-checks-rail-row');
+          const glyph = row.querySelector('i');
+          return {
+            whiteSpace: style.whiteSpace,
+            textOverflow: style.textOverflow,
+            overflowing: text.scrollWidth > text.clientWidth,
+            height: text.getBoundingClientRect().height,
+            lineHeight: Number.parseFloat(style.lineHeight),
+            textTop: text.getBoundingClientRect().top,
+            glyphTop: glyph.getBoundingClientRect().top,
+            glyphBottom: glyph.getBoundingClientRect().bottom,
+          };
+        };
+        return { off: read('off'), formula: read('formula') };
+      });
+      const { off, formula } = measured;
+      assert.equal(off.whiteSpace, 'normal', 'the off sentence wraps');
+      assert.ok(!off.overflowing, 'and is never clipped by its own box');
+      // At 1280 the rail is the 300px column and the sentence takes two lines; at the 1024 restack
+      // the rail is the full-width stack and the sentence fits on one, so only "never clipped" holds.
+      const minLines = width === 1280 ? 2 : 1;
+      assert.ok(
+        off.height >= off.lineHeight * minLines - 1,
+        `the shipped sentence takes at least ${minLines} line(s) (${off.height} vs ${off.lineHeight})`
+      );
+      const glyphCentre = (off.glyphTop + off.glyphBottom) / 2;
+      assert.ok(
+        Math.abs(glyphCentre - (off.textTop + off.lineHeight / 2)) <= 1,
+        `the glyph centres on the first line (${glyphCentre})`
+      );
+
+      // The NEGATIVE CONTROL: a row without `is-wrapping` keeps nowrap and its ellipsis.
+      assert.equal(formula.whiteSpace, 'nowrap', 'a formula row stays single-line');
+      assert.equal(formula.textOverflow, 'ellipsis', 'with its ellipsis');
+      assert.ok(formula.overflowing, 'and the long formula really overflows, so this proves it');
+      assert.ok(formula.height < formula.lineHeight * 2, 'on one line');
+    } finally {
+      await context.close();
+    }
+  });
+}
 
 test('the Checks rail states its own control type scale instead of inheriting one', async () => {
   const context = await openLayoutContext({
@@ -1603,7 +1720,10 @@ test('the Checks rail states its own control type scale instead of inheriting on
                             <i class="fas fa-user-slash"></i><span class="manager-travel-picker-value">No actor</span>
                           </button>
                         </div>
-                        ${previewRecordControl('preview-record', 'manager-checks-preview-record-select')}
+                        <div class="fabricate-field">
+                          <span id="rail-record-caption" data-checks-preview-record-caption>Preview against</span>
+                          ${previewRecordControl('preview-record', 'manager-checks-preview-record-select', 'toolbar', 'data-checks-preview-record', 'rail-record-caption')}
+                        </div>
                         <label class="fabricate-field">
                           <span>Result difficulties</span>
                           <input type="text" data-probe="preview-difficulties" value="6, 9, 14">

@@ -18,7 +18,11 @@ import {
   compareStrings,
 } from './manager-mounted-shared.js';
 // A converted control's value is read off its trigger rather than off a `.value` (issue 1510).
-import { assertSelectHasResolvedName, selectTriggerText } from '../helpers/select-control.js';
+import {
+  assertPreviewRecordCaptions,
+  assertSelectHasResolvedName,
+  selectTriggerText,
+} from '../helpers/select-control.js';
 
 let Component;
 let ChecksRightMenuComponent;
@@ -3469,6 +3473,69 @@ export function registerChecksCases() {
     }
   });
 
+  const OFF_SIMPLE = {
+    alchemyResolutionMode: 'simple',
+    craftingCheck: { enabled: false, simple: { rollFormula: '1d20', dc: 12 } },
+  };
+  /** @type {Array<[string, object, string, number]>} name, options, activity, expected captions */
+  const CAPTION_ROUTES = [
+    ['simple', { alchemyResolutionMode: 'simple' }, 'crafting', 1],
+    ['routed', routedCraftingOptions('1d20'), 'crafting', 1],
+    ['check off', OFF_SIMPLE, 'crafting', 0],
+    [
+      'progressive sandbox',
+      {
+        salvageResolutionMode: 'progressive',
+        salvageCraftingCheck: {
+          enabled: true,
+          progressive: { awardMode: 'equal', rollFormula: '1d20' },
+        },
+      },
+      'salvage',
+      0,
+    ],
+  ];
+  for (const [routeName, options, activity, expected] of CAPTION_ROUTES) {
+    it(`captions the rail record selector on the ${routeName} route only where it renders (issue 3096)`, async () => {
+      await mountChecks([], options);
+      await openChecksActivity(activity);
+      assert.ok(Boolean(target.querySelector('[data-checks-rail]')), 'the rail renders');
+      assertPreviewRecordCaptions(target, expected);
+    });
+  }
+
+  it('keeps the caption over an empty record trigger when no records are offered (issue 3096)', () => {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    mounted = mount(ChecksRightMenuComponent, {
+      target,
+      props: { activeTab: 'crafting', previewRecords: [] },
+    });
+    flushSync();
+    assertPreviewRecordCaptions(target, 1);
+  });
+
+  it('wraps only the OFF digest row (issue 3096)', async () => {
+    await mountChecks([], OFF_SIMPLE);
+    await openChecksActivity('crafting');
+    assert.ok(
+      target.querySelector('[data-checks-digest-row="off"]').classList.contains('is-wrapping'),
+      'the off row wraps'
+    );
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    target = null;
+    await mountChecks([], routedCraftingOptions('1d20'));
+    await openChecksActivity('crafting');
+    const rows = [...target.querySelectorAll('[data-checks-digest-row]')];
+    assert.ok(rows.length >= 2, 'the on digest states several rows');
+    assert.ok(
+      rows.every((row) => !row.classList.contains('is-wrapping')),
+      'no other digest row wraps'
+    );
+  });
+
   it('opens the section a digest row describes, and offers nothing to press on an absence', async () => {
     // The digest rows grew the prototype's trailing chevron.
     await mountChecks([], routedCraftingOptions('1d20'));
@@ -3890,8 +3957,8 @@ export function registerChecksCases() {
     assert.equal(recordSelect.tagName, 'BUTTON', 'and its hook is on the picker trigger too');
     assert.equal(
       assertSelectHasResolvedName(target, '[data-checks-preview-record]'),
-      'Preview against record',
-      'and the screen-reader-only caption it lost is its own name at route level'
+      'Preview against',
+      'and the visible caption above it is its own name at route level'
     );
     // The actor control is a `SearchablePopover` rather than a `<select>` (the issue 1097
     // follow-up): the list is filtered to player characters and searched, because a world's
