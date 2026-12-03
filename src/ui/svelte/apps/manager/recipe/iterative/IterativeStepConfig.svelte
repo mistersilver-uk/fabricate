@@ -167,13 +167,7 @@
     {/each}
   </div>
 
-  <IterativeStepValues
-    {config}
-    definitions={library?.recipeValues}
-    {disabled}
-    {text}
-    {onChange}
-  />
+  <IterativeStepValues {config} definitions={library?.recipeValues} {disabled} {text} {onChange} />
 </div>
 
 <style>
