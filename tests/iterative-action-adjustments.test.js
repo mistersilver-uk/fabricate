@@ -380,7 +380,7 @@ const withStatuses = (statuses = []) => ({
   stateExtra: { statuses },
 });
 
-// Convention 7: E4 merged first, so E6 owns the status × Modifier cross tests (player.html:895-899).
+// Convention 7 cross tests (#3016 × #3018).
 describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
   const halveWhileMolten = modifier('molten', 'multiply', 'cost', '0.5', {
     when: { combine: 'all', rules: [statusIn('molten')] },
@@ -451,7 +451,7 @@ describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
   });
 });
 
-// Convention 7: E5 merged first, so E6 owns the circumstance × Modifier cross test.
+// Convention 7 cross tests (#3017 × #3018).
 describe('Modifiers with circumstances (#3017 × #3018)', () => {
   const inStorm = modifier('storm', 'add', 'cost', '1', {
     when: {
