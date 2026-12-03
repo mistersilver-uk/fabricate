@@ -1,9 +1,13 @@
 /**
  * The two faces of an iterative recipe on the player Crafting tab (issue 3011): the goal it works
- * toward before a workpiece exists, and the workpiece the actor's first active run of it holds.
- * A viewer who is not a GM sees no hidden counter in either, as on every other iterative surface.
+ * toward before a workpiece exists, with the recipe requirements the actor fails (issue 3088), and
+ * the workpiece the actor's first active run of it holds. A viewer who is not a GM sees no hidden
+ * counter in either, as on every other iterative surface.
  */
 import { iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
+import { resolveCharacterPrerequisiteLibrary } from '../../../systems/characterLibraries.js';
+import { actorRollData } from '../../../systems/checkTarget.js';
+import { unmetRecipePrerequisites } from '../../../systems/iterative/attemptPrerequisites.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -101,6 +105,25 @@ function workpieceOf({ run, gm }) {
   };
 }
 
+/**
+ * `{ unmet: [{ id, name }], actor, names }`: the recipe Character Prerequisites `actor` fails, judged
+ * as the start refusal judges them, on its live roll data against the system's read union, named by
+ * their definitions, or by id once gone. Nothing is judged with no actor.
+ */
+function requirementsOf({ recipe, system, actor, localize }) {
+  if (!actor) return { unmet: [], actor: '', names: '' };
+  const definitions = resolveCharacterPrerequisiteLibrary(system);
+  const ids = unmetRecipePrerequisites({ recipe, definitions, rollData: actorRollData(actor) });
+  const named = new Map(definitions.map((entry) => [String(entry?.id), entry?.name]));
+  const unmet = ids.map((id) => ({ id, name: named.get(id) || id }));
+  const names = listText(
+    unmet.map((entry) => entry.name),
+    'all',
+    localize
+  );
+  return { unmet, actor: actor.name ?? '', names };
+}
+
 /** The recipe ids whose first run in `runs` holds a workpiece, as the detail's face reads one. */
 export function workpieceRecipeIds(runs) {
   const first = new Map();
@@ -114,11 +137,15 @@ export function workpieceRecipeIds(runs) {
 
 /**
  * `{ goal, workpiece }` for an iterative recipe: `workpiece` is `null` until the actor's active
- * run of it exists, and `goal` always reads the recipe.
+ * run of it exists, and `goal` always reads the recipe. Until then it also holds the `requirements`
+ * the crafting `actor` fails; a run holds none, since only a new workpiece is judged.
  */
-export function iterativeCraftingFace({ recipe, system, run, gm = false, localize }) {
+export function iterativeCraftingFace({ recipe, system, run, gm = false, actor = null, localize }) {
+  const goal = goalOf({ recipe, system, gm, localize });
+  if (run) return { goal, workpiece: workpieceOf({ run, gm }) };
   return {
-    goal: goalOf({ recipe, system, gm, localize }),
-    workpiece: run ? workpieceOf({ run, gm }) : null,
+    goal,
+    workpiece: null,
+    requirements: requirementsOf({ recipe, system, actor, localize }),
   };
 }

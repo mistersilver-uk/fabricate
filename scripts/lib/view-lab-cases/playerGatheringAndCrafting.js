@@ -1999,6 +1999,18 @@ export const CASES = Object.freeze([
     expectSelector: `${ITERATIVE_FACE('workpiece')}:has([data-crafting-continue]):has([data-iterative-next-session])`,
     expectCenterHit: '[data-crafting-continue]',
   }),
+  // Issue 3088: the Spear requires Guild crafter, which the crafter is not, so nothing starts it.
+  iterativeCraftingCase({
+    id: 'player-crafting-iterative-requirements-unmet',
+    label: 'Player app — Crafting an iterative recipe whose requirements are unmet',
+    query: {
+      tab: 'crafting',
+      iterative: 'workpiece',
+      journalCaseState: 'iterative-requirements-unmet',
+    },
+    steps: ironRecipe('iw-r-spear', 'Forge a Spear'),
+    expectSelector: `${ITERATIVE_FACE('goal')}:not(:has([data-crafting-craft])) [data-iterative-requirements-unmet] .fab-notice.is-warning`,
+  }),
   ...playerCountResultCases(),
   ...playerAdvantagePromptCases(),
   ...playerAdditionalDicePromptCases(),

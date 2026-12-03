@@ -7,6 +7,7 @@ import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { CraftingListingBuilder } from '../src/ui/presenters/CraftingListingBuilder.js';
 
 import { shippedLocalize } from './helpers/checkEvidenceFixtures.js';
+import { pf2eCharacter, pf2eRollData, TRAINED } from './helpers/pf2eRollData.js';
 
 /** The shipped copy, its `{name}` placeholders filled from `data`. */
 const localize = (key, data = {}) =>
@@ -137,8 +138,9 @@ function countingRunManager(runs) {
   return manager;
 }
 
-function makeBuilder({ recipe, runs = [], mode = 'iterative', library = LIBRARY }) {
+function makeBuilder({ recipe, runs = [], mode = 'iterative', library = LIBRARY, extra = {} }) {
   const system = {
+    ...extra,
     id: 'sys-1',
     name: 'Ironworks',
     resolutionMode: mode,
@@ -465,5 +467,53 @@ describe('CraftingListingBuilder — an iterative row in progress (issue 3011)',
     const plain = { id: 'run-0', recipeId: 'recipe-1', status: 'inProgress', steps: [{}] };
     const { summaries } = listing({ recipes: [recipeOf()], runs: [plain, runOf()] });
     assert.equal(summaries[0].inProgress, false);
+  });
+});
+
+describe('CraftingListingBuilder — the recipe requirements a new workpiece needs (issue 3088)', () => {
+  /** The recipe requiring Trained crafter, held only in the system's legacy list. */
+  const required = () => {
+    const recipe = recipeOf();
+    recipe.iterative = { ...recipe.iterative, prerequisiteIds: ['trained'] };
+    return recipe;
+  };
+  const faceFor = (craftingActor, runs = []) => {
+    const recipe = required();
+    const extra = { characterPrerequisites: [structuredClone(TRAINED)] };
+    const { builder } = makeBuilder({ recipe, runs, extra });
+    return builder.buildRecipeDetail({ recipeId: 'recipe-1', craftingActor, viewer: PLAYER })
+      .iterative;
+  };
+
+  it('names each unmet requirement and the actor, judged on live roll data', () => {
+    const untrained = { ...pf2eCharacter(0), name: 'Akra' };
+    assert.deepEqual(faceFor(untrained).requirements, {
+      unmet: [{ id: 'trained', name: 'Trained crafter' }],
+      actor: 'Akra',
+      names: 'Trained crafter',
+    });
+    assert.deepEqual(faceFor(pf2eCharacter(2)).requirements.unmet, []);
+    const live = pf2eRollData(2);
+    const cloned = { ...pf2eCharacter(2), getRollData: () => structuredClone(live) };
+    assert.equal(faceFor(cloned).requirements.unmet.length, 1, 'positive control: a clone fails');
+  });
+
+  it('judges no requirement while the actor holds a workpiece of the recipe', () => {
+    let reads = 0;
+    const actor = {
+      ...ACTOR,
+      getRollData: () => {
+        reads += 1;
+        return pf2eRollData(0);
+      },
+    };
+    const face = faceFor(actor, [runOf()]);
+    assert.ok(face.workpiece, 'the workpiece face');
+    assert.ok(!('requirements' in face), 'no requirements beside a workpiece');
+    assert.equal(reads, 0, 'the roll data is never read');
+  });
+
+  it('judges nothing with no crafting actor', () => {
+    assert.deepEqual(faceFor(null).requirements, { unmet: [], actor: '', names: '' });
   });
 });

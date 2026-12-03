@@ -376,7 +376,7 @@ export class CraftingListingBuilder {
     const run = craftingActor
       ? (this.craftingRunManager?.findActiveRunForRecipe?.(craftingActor, recipe.id) ?? null)
       : null;
-    const face = { recipe, system, run, gm: isGM, localize: this.localize };
+    const face = { recipe, system, run, gm: isGM, actor: craftingActor, localize: this.localize };
     return { ...model, iterative: iterativeCraftingFace(face) };
   }
 

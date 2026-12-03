@@ -1187,6 +1187,7 @@
           "Produces": "Produces",
           "InProgress": "In progress: {step}",
           "InProgressBare": "In progress",
+          "RequirementsUnmet": "{actor} doesn’t meet this recipe’s requirements: {names}.",
           "StepNamed": "Step {index}, {name}",
           "StepNumbered": "Step {index}"
         },

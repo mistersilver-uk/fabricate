@@ -4682,8 +4682,8 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
   // draft, and passed clean.
   assert.equal(
     examined.length,
-    150,
-    `expected the 150 crafting-path cases to be examined, saw ${examined.length}`
+    151,
+    `expected the 151 crafting-path cases to be examined, saw ${examined.length}`
   );
   assert.ok(
     examined.filter((id) =>

@@ -383,6 +383,7 @@ export function seedWorkpieceJourney(content, actors, iterative, journalCaseStat
   if (journalCaseState === 'iterative-cancel') {
     system.features = { ...system.features, refundOnPlayerCancel: false };
   }
+  if (journalCaseState === 'iterative-requirements-unmet') requireGuildCrafter(content, system);
 }
 
 // ── runs ────────────────────────────────────────────────────────────────────
@@ -819,6 +820,13 @@ function prerequisiteUnmet(run) {
   return run;
 }
 
+/** The Spear requiring Guild crafter, which only the system's legacy list defines. */
+function requireGuildCrafter(content, system) {
+  system.characterPrerequisites = [{ ...GUILD_CRAFTER }];
+  const spear = content.recipes.find((entry) => entry.id === PROBE_RECIPE_ID);
+  spear.iterative = { ...spear.iterative, prerequisiteIds: [GUILD_CRAFTER.id] };
+}
+
 /** Each Iron bar a step start consumes adds 4 heat. */
 const BAR_HEAT = Object.freeze({
   componentId: 'iw-iron-bar',
@@ -871,6 +879,11 @@ const REQUIREMENT_SCENARIOS = {
   'iterative-step-started-rules': {
     runId: 'iw-run-boundary',
     build: (c) => only(startRules(longswordStepTwo(c, 'iw-run-boundary', { started: false }))),
+  },
+  // The Crafting tab's not-started Spear, whose requirement the crafter fails.
+  'iterative-requirements-unmet': {
+    runId: 'iw-run-longsword',
+    build: (c) => only(longsword(c, 'iw-run-longsword', READY)),
   },
   'iterative-adjusted': {
     runId: 'iw-run-longsword',
