@@ -6,7 +6,10 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { flushSync, mount, tick, unmount } from 'svelte';
+import { flushSync, tick } from 'svelte';
+import { createClassComponent } from 'svelte/legacy';
+
+import { fromValue, toValue } from '../../src/ui/svelte/components/pickerRowKinds.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -43,26 +46,37 @@ const settle = async () => {
   flushSync();
 };
 
-/** Mounts one set holding one requirement of `options`, in a recipe tracking `tracked`. */
-async function open(options, { tracked = ['heat', 'quality'], iterative = true } = {}) {
+/**
+ * Mounts one set holding one requirement of `options`, in a recipe tracking `tracked`; each change
+ * is handed back as the recipe, as the editor's draft does.
+ */
+async function open(
+  options,
+  { tracked = ['heat', 'quality'], iterative = true, counters = COUNTERS, ...extra } = {}
+) {
   changes = [];
   opened = [];
   const route = {
-    counters: COUNTERS,
+    counters,
     recipeValues: [],
     library: { componentRules: [{ componentId: 'ore', rules: ORE_RULES }] },
     openComponent: (id) => {
       opened.push(id);
     },
+    openCounters: () => {
+      opened.push('counters');
+    },
+    ...extra,
   };
-  const recipe = {
+  let recipe = {
     ingredientSets: [{ id: 's1', ingredientGroups: [{ id: 'g1', options }] }],
     iterative: { counters: tracked.map((counterId) => ({ counterId })) },
   };
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(Tab, {
+  mounted = createClassComponent({
+    component: Tab,
     target,
     props: {
       recipe,
@@ -71,6 +85,8 @@ async function open(options, { tracked = ['heat', 'quality'], iterative = true }
       iterative: iterative ? route : null,
       onUpdateIngredientSets: (_stepId, sets) => {
         changes.push(sets);
+        recipe = { ...recipe, ingredientSets: sets };
+        mounted.$set({ recipe });
       },
     },
   });
@@ -94,7 +110,7 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
   });
 
   afterEach(async () => {
-    if (mounted) unmount(mounted);
+    mounted?.$destroy();
     mounted = null;
     target?.remove();
     target = null;
@@ -121,6 +137,11 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
   it('draws nothing outside an iterative recipe', async () => {
     await open([component('ore')], { iterative: false });
     assert.ok(!$('[data-iterative-start-rules]'));
+  });
+
+  it('draws nothing over a library newer than this build', async () => {
+    await open([component('ore')], { unsupported: true });
+    assert.ok(!$('[data-iterative-start-rules]'), 'the line hides as the card does');
   });
 
   it('reads the component’s rules, or says it has none', async () => {
@@ -161,7 +182,7 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
     await open([component('ore', { startingCounterRules: [] })]);
     const empty = $('[data-iterative-start-rules="recipe"] [data-iterative-start-rules-empty]');
     assert.ok(Boolean(empty));
-    assert.equal(empty.textContent.trim(), 'No change');
+    assert.ok(empty.textContent.trim().startsWith('No change'));
     await press('[data-start-rule-add]');
     assert.equal(lastOptions()[0].startingCounterRules.length, 1, 'Add appends to the override');
   });
@@ -178,5 +199,103 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
     await open([component('ore')]);
     await press('[data-start-rules-open]');
     assert.deepEqual(opened, ['ore']);
+  });
+
+  it('drops the override when the option names another component, and on a retype to tag', () => {
+    const held = component('ore', { startingCounterRules: [ORE_RULES[0]] });
+    const swapped = fromValue(held, { ...toValue(held), id: 'coal' });
+    assert.equal(swapped.match.componentId, 'coal');
+    assert.ok(!Object.hasOwn(swapped, 'startingCounterRules'), 'override kept after a swap');
+    const retyped = fromValue(held, { ...toValue(held), kind: 'tags' });
+    assert.ok(!Object.hasOwn(retyped, 'startingCounterRules'), 'key kept after retype to tag');
+    const requantified = fromValue(held, { ...toValue(held), quantity: 3 });
+    assert.deepEqual(requantified.startingCounterRules, [ORE_RULES[0]], 'a quantity edit keeps it');
+  });
+
+  it('names each control for its component, keeping the visible words', async () => {
+    await open([component('ore')]);
+    const name = (selector) => $(selector).getAttribute('aria-label');
+    assert.equal(
+      name('[data-start-rules-override]'),
+      'Override Iron ore’s starting counters for this recipe'
+    );
+    assert.equal(name('[data-start-rules-open]'), 'Open Iron ore’s rules');
+    assert.equal($('[data-start-rules-override]').textContent.trim(), 'Override for this recipe');
+    await press('[data-start-rules-override]');
+    assert.equal(name('[data-start-rules-inherit]'), 'Use Iron ore’s own rules');
+    assert.equal(name('[data-start-rule-add]'), 'Add a counter rule for Iron ore');
+  });
+
+  it('moves focus to the first rule’s amount after Override', async () => {
+    await open([component('ore')]);
+    await press('[data-start-rules-override]');
+    assert.ok(
+      document.activeElement === $('[data-start-rule="heatPerOre"] [data-iterative-amount]'),
+      'focus is on the first rule’s amount'
+    );
+  });
+
+  it('moves focus to Add after overriding a component with no rules', async () => {
+    await open([component('coal')]);
+    await press('[data-start-rules-override]');
+    assert.ok(document.activeElement === $('[data-start-rule-add]'), 'focus is on Add');
+  });
+
+  it('moves focus to Override after "Use the component’s rules"', async () => {
+    await open([component('ore', { startingCounterRules: [] })]);
+    await press('[data-start-rules-inherit]');
+    assert.ok(document.activeElement === $('[data-start-rules-override]'), 'focus is on Override');
+  });
+
+  it('moves focus to a new rule’s amount after Add, seeded on a tracked counter', async () => {
+    await open([component('ore', { startingCounterRules: [] })], { tracked: ['quality'] });
+    await press('[data-start-rule-add]');
+    const added = lastOptions()[0].startingCounterRules[0];
+    assert.equal(added.counterId, 'quality', 'the new rule names a counter the recipe tracks');
+    assert.ok(
+      document.activeElement === $(`[data-start-rule="${added.id}"] [data-iterative-amount]`),
+      'focus is on the new rule’s amount'
+    );
+  });
+
+  it('moves focus to Add after removing the only override rule', async () => {
+    await open([component('ore', { startingCounterRules: [ORE_RULES[0]] })]);
+    await press('[data-start-rule="heatPerOre"] [data-start-rule-remove]');
+    assert.ok(document.activeElement === $('[data-start-rule-add]'), 'focus falls back to Add');
+  });
+
+  it('says an empty override does not use the component’s rules', async () => {
+    await open([
+      component('ore', { startingCounterRules: [] }),
+      component('coal', { startingCounterRules: [] }),
+    ]);
+    const [ore, coal] = $$('[data-iterative-start-rules="recipe"]');
+    assert.ok(ore.textContent.includes('the component’s rules are not used here'));
+    assert.ok(!coal.textContent.includes('not used here'), 'no rules to set aside, no line');
+  });
+
+  it('separates "No change" from the no-rules words for every reader', async () => {
+    await open([component('coal')]);
+    const line = $('[data-iterative-start-rules="none"]');
+    assert.equal(line.querySelector('[aria-hidden="true"]')?.textContent, ' · ');
+    assert.equal(line.querySelector('.visually-hidden')?.textContent, ',');
+  });
+
+  it('states an override held as something other than a list', async () => {
+    await open([component('ore', { startingCounterRules: 'kept' })]);
+    const line = $('[data-iterative-start-rules="recipe"]');
+    assert.ok(
+      Boolean(line?.querySelector('[data-issue-code="iterativeInvalidStartRule"]')),
+      'the override carries its fault line'
+    );
+  });
+
+  it('offers Open counters when the system has none', async () => {
+    await open([component('ore', { startingCounterRules: [] })], { counters: [] });
+    const empty = $('[data-iterative-start-rules="recipe"] [data-start-rules-no-counters]');
+    assert.ok(Boolean(empty), 'the no-counters state is drawn');
+    assert.ok(empty.textContent.includes('This system has no counters yet.'));
+    await press('[data-start-rules-open-counters]');
+    assert.deepEqual(opened, ['counters']);
   });
 });

@@ -233,7 +233,11 @@ export function toValue(entry) {
   };
 }
 
-function retyped(entry, kind) {
+/** `entry` without its Starting Counter Rules override, which belongs to the component it named. */
+const withoutOverride = ({ startingCounterRules: _dropped, ...entry } = {}) => entry;
+
+function retyped(held, kind) {
+  const entry = withoutOverride(held);
   if (AMOUNT_ON_MATCH.has(kind)) {
     return { ...entry, quantity: 1, match: { type: kind, [SUBJECT_KEY[kind]]: '', amount: 1 } };
   }
@@ -262,7 +266,7 @@ function ingredientFrom(entry, before, value) {
     const match = AMOUNT_ON_MATCH.has(kind)
       ? { type: kind, [SUBJECT_KEY[kind]]: value.id, amount: shownAmount(before.quantity) }
       : { type: 'component', componentId: value.id || null };
-    next = { ...next, match };
+    next = { ...withoutOverride(next), match };
   }
   if (value.quantity === before.quantity) return next;
   const amount = writtenAmount(value.quantity);
