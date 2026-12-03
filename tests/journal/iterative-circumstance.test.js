@@ -100,7 +100,9 @@ describe('the banner of a step that is not worked', () => {
     const later = bannerOf('resting', { now: WORKPIECE_NOW + 18 * HOUR });
     assert.equal(later.state, 'due');
     assert.equal(later.badge.label, 'Tempering is over');
+    assert.equal(later.note, '', 'a passed rest draws no note');
     assert.equal(bannerOf('due').state, 'due');
+    assert.equal(bannerOf('due').note, '');
   });
 
   test('shows an authored rest name exactly as authored', () => {
@@ -113,6 +115,14 @@ describe('the banner of a step that is not worked', () => {
 });
 
 describe('the banner is drawn only while circumstances are on with one listed', () => {
+  test('switched off with its list still authored, the run draws no banner', () => {
+    const off = (run) => {
+      run.termsSnapshot.iterative.circumstances.enabled = false;
+    };
+    const run = modelOf('working', off);
+    assert.equal(run.iterative.circumstance, null, 'no banner view while off');
+  });
+
   test('off, empty or absent draws none', () => {
     const edits = {
       off: (run) => {

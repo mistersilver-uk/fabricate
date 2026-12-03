@@ -150,30 +150,36 @@ export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
 
 /**
  * The model of a state's selected run after one press of `actionId` answered with `check`, resolved
- * as the lab's controller resolves it, after `mutate(run)`; `archive` then closes the run as failed
- * and archives it.
+ * as the lab's controller resolves it: `mutate(run)` before the press and `afterPress(run)` after
+ * it; `archive` then closes the run as failed and archives it before `afterArchive(run)`, and
+ * `edit(system)` changes Ironworks.
  */
-export function pressedModel(
-  state,
-  { actionId, check = null, iterative = 'workpiece', archive = false, mutate = () => {} }
-) {
+export function pressedModel(state, options) {
+  const { actionId, check = null, iterative = 'workpiece', archive = false } = options;
+  const { mutate = () => {}, afterPress = () => {}, afterArchive = () => {} } = options;
   const { content } = workpieceContent(iterative);
   const runs = workpieceRuns(state, content.systems);
   const runId = ITERATIVE_SCENARIOS[state].runId;
   const run = runs.active[runId];
-  const attemptId = `${state}-pressed`;
   mutate(run);
-  applyAttempt({ container: runs, run, actionId, attemptId, check, now: WORKPIECE_NOW });
+  applyAttempt({
+    container: runs,
+    run,
+    actionId,
+    attemptId: `${state}-pressed`,
+    check,
+    now: WORKPIECE_NOW,
+  });
+  afterPress(run);
   if (archive && runs.active[runId]) {
     delete runs.active[runId];
     Object.assign(run, { status: 'failed', finishedAt: WORKPIECE_NOW });
     archiveRunTerms(run);
+    afterArchive(run);
     runs.history.unshift(run);
   }
-  const listing = workpieceListing({
-    active: Object.values(runs.active),
-    history: runs.history,
-    iterative,
-  });
+  const { edit = () => {} } = options;
+  const active = Object.values(runs.active);
+  const listing = workpieceListing({ active, history: runs.history, iterative, edit });
   return [...listing.activeRuns, ...listing.history].find((entry) => entry.id === runId);
 }

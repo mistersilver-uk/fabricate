@@ -1150,7 +1150,7 @@ describe('the circumstance in the ledger, the sessions and the notice (issue 309
     assert.equal(read(good, under).ledgerText, 'Success · 14 · Good +2');
     assert.equal(read(poor, under).ledgerText, 'Success · 14 · Poor −2');
     assert.equal(read(good, count).ledgerText, 'Success · 14 · Good +2');
-    assert.equal(read(good, null).ledgerText, 'Success · 12 + 2 Good = 14', 'absent is sum/over');
+    assert.equal(read(good, null).ledgerText, 'Success · 14 · Good +2', 'an unknown one too');
   });
 
   test('no bonus, a private roll or a landed check states none', () => {
@@ -1203,5 +1203,32 @@ describe('the circumstance in the ledger, the sessions and the notice (issue 309
     const record = press('ledger', { check: { ...HIT, circumstanceBonus: 2 }, archive: true });
     assert.equal(record.status, 'failed');
     assert.deepEqual(newest(record).circumstance, { id: 'good', label: 'Good' });
+  });
+
+  test('a record grades its ledger by its own accepted check, never the system’s current one', () => {
+    const under = (system) => {
+      system.craftingCheck.routed.evaluation = { product: 'sum', direction: 'under' };
+    };
+    const bonus = { check: { ...HIT, circumstanceBonus: 2 }, archive: true, edit: under };
+    const archived = newest(press('ledger', bonus));
+    assert.equal(archived.check.ledgerText, 'Success · 14 · Good +2', 'archived terms: unknown');
+    const kept = (run) => {
+      run.termsSnapshot = { craftingCheck: { enabled: true, routed: { evaluation: {} } } };
+    };
+    const graded = newest(press('ledger', { ...bonus, afterArchive: kept }));
+    assert.equal(graded.check.ledgerText, 'Success · 12 + 2 Good = 14', 'its own sum/over check');
+  });
+
+  test('a circumstance deleted from the run’s terms is named by its id, its bonus still stated', () => {
+    const drop = (run) => {
+      run.termsSnapshot.iterative.circumstances.list = [];
+    };
+    const row = newest(
+      press('ledger', { check: { ...HIT, circumstanceBonus: 2 }, afterPress: drop })
+    );
+    assert.deepEqual(row.circumstance, { id: 'good', label: 'good' });
+    assert.equal(row.check.ledgerBonus, 2);
+    assert.equal(row.check.ledgerText, 'Success · 12 + 2 good = 14');
+    assert.match(noticeOf(row).detail, /The next session is normal\.$/);
   });
 });

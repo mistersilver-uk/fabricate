@@ -37,6 +37,10 @@ import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const ACTION_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/actionCardBaseline.json');
+const OFF_WORKPIECE_BASELINE = resolve(
+  import.meta.dirname,
+  '../fixtures/circumstancesOffWorkpieceBaseline.json'
+);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -1445,6 +1449,34 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     await setNow(WORKPIECE_NOW + 18 * 3600);
     assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'due');
     assert.match(banner(root).textContent, /Status\.restOver:\{"label":"Tempering"\}/);
+  });
+
+  it('draws an off system’s Workpiece, its ledger and its sessions as before circumstances', async () => {
+    const off = (run) => {
+      run.termsSnapshot.iterative.circumstances = {
+        enabled: false,
+        startId: 'normal',
+        roll: '1d100',
+        list: [{ id: 'normal', label: 'Normal', tint: 'mist', range: null, next: null, checkBonus: 2 }],
+      };
+    };
+    const found = {};
+    for (const [name, mutate] of [['absent', () => {}], ['off', off]]) {
+      const run = workpieceModel('iterative-result', { mutate });
+      const row = run.iterative.sessions[0];
+      const notice = resultNotice({
+        reason: 'check-passed',
+        row,
+        fallback: { action: row.action, session: row.sessionNumber },
+        replayed: false,
+        localize: workpieceLocalize,
+      });
+      const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+      found[name] = normalizedMarkup(query(root, '[data-workpiece]'));
+      harness.remount();
+    }
+    assert.ok(found.absent.includes('data-iterative-ledger'), 'the ledger is drawn');
+    assertMatchesBaseline(OFF_WORKPIECE_BASELINE, found);
   });
 
   it('draws no banner while circumstances are off, and the step card as before', async () => {
