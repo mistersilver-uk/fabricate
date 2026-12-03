@@ -304,16 +304,24 @@ function incompleteRow(count, mode, text) {
 }
 
 function outRows(summary, mode, runCount, text) {
+  const deletes = summary.deleted.length > 0;
+  // A deleting switch leads with the deletion, and its steps are not among those kept.
   const rows = [
+    ...(deletes ? [migrateRow(summary, mode, text)] : []),
     libraryRow(summary.inertLibrary, text),
     row(
       'stepFields',
       'info',
       'fa-box-archive',
-      text(
-        'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.StepFieldsHead',
-        'Each step’s counters, end rules and routes kept, unused.'
-      ),
+      deletes
+        ? text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.StepFieldsHeadDeletes',
+            'Each step’s counters, end rules and routes kept, unused, except for the deleted recipes’ steps.'
+          )
+        : text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.StepFieldsHead',
+            'Each step’s counters, end rules and routes kept, unused.'
+          ),
       fill(
         text(
           'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.StepFieldsText',
@@ -325,7 +333,7 @@ function outRows(summary, mode, runCount, text) {
   ];
   if (summary.incompleteAfter > 0) rows.push(incompleteRow(summary.incompleteAfter, mode, text));
   rows.push(
-    ...migrationRows(summary, mode, text, { withMigrate: true }),
+    ...migrationRows(summary, mode, text, { withMigrate: !deletes }),
     outRunsRow(runCount, text)
   );
   return rows;
@@ -360,10 +368,16 @@ export function modeChangeWarning({ summary, fromMode, toMode, systemName, runCo
       'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.IntoBody',
       'Fabricate doesn’t guess an iterative setup. Recipes keep everything Iterative can use and are flagged until you finish them.'
     ),
-    out: text(
-      'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.OutBody',
-      'Switching back restores the iterative setup.'
-    ),
+    out:
+      summary.deleted.length > 0
+        ? text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.OutBodyDeletes',
+            'Switching back restores the iterative setup, except for the recipes deleted below.'
+          )
+        : text(
+            'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.OutBody',
+            'Switching back restores the iterative setup.'
+          ),
     other: '',
   };
   const rowsBy = {
