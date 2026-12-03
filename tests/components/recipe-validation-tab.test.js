@@ -49,6 +49,8 @@ const harness = createMountedComponentHarness({
     // The iterative rows' mapper, their words and their step numbers (issue 3010).
     'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js',
     'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+    'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
+    'src/ui/svelte/apps/manager/checks/checksCopy.js',
     'src/utils/fillPlaceholders.js'
   ],
   compiledModules: [

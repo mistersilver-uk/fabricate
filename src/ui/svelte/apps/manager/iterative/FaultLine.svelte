@@ -15,7 +15,8 @@
   | `text` | the shell's localizer | — | `(key, fallback)` |
 -->
 <script>
-  import { faultSentence, isWarningFault } from './iterativeFieldFaults.js';
+  import { faultSentence } from './iterativeFaultCopy.js';
+  import { isWarningFault } from './iterativeFieldFaults.js';
 
   let {
     faults = [],

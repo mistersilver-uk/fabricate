@@ -29,20 +29,26 @@
   import Select from '../../../components/Select.svelte';
   import SortableList from '../../../components/SortableList.svelte';
   import StatusToggle from '../../../components/StatusToggle.svelte';
-  import {
-    CIRCUMSTANCE_READINESS_MESSAGES,
-    CIRCUMSTANCE_WARNING_CODES,
-    circumstanceLibraryRows,
-  } from '../../../../../systems/iterative/circumstanceReadiness.js';
-  import { circumstancesFault } from '../../../../../systems/normalize/iterativeCircumstances.js';
-  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+  import { CIRCUMSTANCE_READINESS_MESSAGES } from '../../../../../systems/iterative/circumstanceReadiness.js';
 
   import ActionExpressionField from './ActionExpressionField.svelte';
   import CircumstanceRowBody from './CircumstanceRowBody.svelte';
   import CircumstanceRowLine from './CircumstanceRowLine.svelte';
   import { createOddsReader, rangeOddsText, rollReadingText } from './circumstanceOdds.js';
+  import {
+    ROLL_CODES,
+    START_CODES,
+    blockFaults,
+    circumstanceBlock,
+    circumstanceFaults,
+    firstFaultedId,
+    openCircumstanceId,
+    rangeFaulted,
+    rowFaults,
+    startOptions,
+  } from './circumstancesCardModel.js';
   import FaultLine from './FaultLine.svelte';
-  import { iterativeIssueSentence } from './iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from './iterativeFaultCopy.js';
   import IterativeWord from './IterativeWord.svelte';
   import { focusAfterLibraryDelete, focusRowName } from './libraryRowFocus.js';
   import { interpolate } from '../checks/checksCopy.js';
@@ -52,18 +58,6 @@
   const readOdds = $derived(createOddsReader(Twister));
   const INVALID = 'iterativeCircumstancesInvalid';
   const EMPTY = 'iterativeCircumstancesEmpty';
-  // Block-level rows drawn under the start, the roll or the list; every other one is a row's.
-  const START_CODES = new Set(['iterativeCircumstanceStartMissing']);
-  const ROLL_CODES = new Set([
-    'iterativeCircumstanceRollInvalid',
-    'iterativeCircumstanceRollGaps',
-    'iterativeCircumstanceNeverChanges',
-  ]);
-  // A row's range faults, which mark its range ends and lead its fault lines.
-  const RANGE_CODES = new Set([
-    'iterativeCircumstanceRangesOverlap',
-    'iterativeCircumstanceRangeInverted',
-  ]);
 
   let card = $state(null);
   // `null` until the GM opens or closes a row, so a faulted row stands open only on arrival.
@@ -71,37 +65,14 @@
   let announcement = $state('');
 
   const block = $derived(route.circumstances);
-  const kept = $derived(block != null && circumstancesFault(block) !== null);
-  const on = $derived(!kept && block?.enabled === true);
-  const list = $derived(on ? arrayOrEmpty(block.list) : []);
-  const faults = $derived(
-    circumstanceLibraryRows(route.library).map((row) => ({
-      code: row.code,
-      recordId: row.record?.id ?? null,
-      message: CIRCUMSTANCE_READINESS_MESSAGES[row.code],
-      severity:
-        row.severity ?? (CIRCUMSTANCE_WARNING_CODES.includes(row.code) ? 'warning' : 'critical'),
-    }))
-  );
-  const blockFaults = (codes) => faults.filter((f) => f.recordId === null && codes.has(f.code));
-  const rowFaults = (id) => {
-    const own = faults.filter((fault) => fault.recordId === id);
-    return [
-      ...own.filter((f) => RANGE_CODES.has(f.code)),
-      ...own.filter((f) => !RANGE_CODES.has(f.code)),
-    ];
-  };
+  const shape = $derived(circumstanceBlock(block));
+  const kept = $derived(shape.kept);
+  const on = $derived(shape.on);
+  const list = $derived(shape.list);
+  const faults = $derived(circumstanceFaults(route.library));
   const faultsIdOf = (id) => `iterative-circumstance-faults-${id}`;
-  const rangeFaultId = (id) =>
-    faults.some((f) => f.recordId === id && RANGE_CODES.has(f.code)) ? faultsIdOf(id) : '';
-  const firstFaulted = $derived(
-    list.find((entry) => faults.some((f) => f.recordId === entry.id && f.severity === 'critical'))
-      ?.id ?? ''
-  );
-  const openId = $derived.by(() => {
-    if (expandedId === null) return firstFaulted;
-    return list.some((entry) => entry.id === expandedId) ? expandedId : '';
-  });
+  const rangeFaultId = (id) => (rangeFaulted(faults, id) ? faultsIdOf(id) : '');
+  const openId = $derived(openCircumstanceId(expandedId, list, firstFaultedId(list, faults)));
   const nameOf = (entry) => entry.label || entry.id;
   const mainOdds = $derived(on ? readOdds(block.roll) : null);
   const followOdds = (roll, range) => rangeOddsText(readOdds(roll ?? ''), range, text);
@@ -111,7 +82,7 @@
       'FABRICATE.Admin.Manager.Iterative.Circumstances.EmptyList',
       'No circumstances yet. Add at least one, or turn circumstances off.'
     );
-  const START_OPTIONS = $derived(list.map((entry) => ({ value: entry.id, label: nameOf(entry) })));
+  const START_OPTIONS = $derived(startOptions(list));
 
   async function add() {
     const id = await route.addCircumstance();
@@ -216,7 +187,7 @@
               triggerProps={{ 'data-iterative-circumstance-start': '' }}
               onChange={(startId) => route.updateCircumstances({ startId })}
             />
-            <FaultLine faults={blockFaults(START_CODES)} {sentence} {text} />
+            <FaultLine faults={blockFaults(faults, START_CODES)} {sentence} {text} />
           </div>
         </div>
         <div class="manager-iterative-circumstances-field">
@@ -231,7 +202,7 @@
             profile="circumstanceRoll"
             kind="circumstanceRoll"
             counters={route.counters}
-            faults={blockFaults(ROLL_CODES)}
+            faults={blockFaults(faults, ROLL_CODES)}
             reading={(roll) => rollReadingText(roll, text)}
             ariaLabel={text(
               'FABRICATE.Admin.Manager.Iterative.Circumstances.Roll',
@@ -280,7 +251,7 @@
             {list}
             counters={route.counters}
             odds={followOdds}
-            faults={rowFaults(entry.id)}
+            faults={rowFaults(faults, entry.id)}
             faultsId={faultsIdOf(entry.id)}
             {sentence}
             {text}

@@ -47,10 +47,24 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import { interpolate } from '../checks/checksCopy.js';
-  import { arrayOrEmpty, isPlainObject } from '../../../../../utils/scalars.js';
+  import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
+  import {
+    RULE_GLYPHS,
+    freshRule,
+    listSources,
+    ruleContext,
+    ruleCounterLabel,
+    ruleFromSource,
+    ruleJoinerWord,
+    ruleList,
+    ruleSourceKey,
+    ruleSourceName,
+    ruleSourceOptions,
+  } from './counterRuleSources.js';
   import FaultLine from './FaultLine.svelte';
-  import { counterOpOptions } from './iterativeEffectCopy.js';
+  import { untrackedCounterSentence } from './iterativeFaultCopy.js';
+  import { combineOptions, counterOpOptions } from './iterativeEffectCopy.js';
   import { isWarningFault, ruleFault } from './iterativeFieldFaults.js';
 
   let {
@@ -77,196 +91,35 @@
   const uid = $props.id();
   let root = $state(null);
 
-  const GLYPHS = {
-    counter: 'fas fa-gauge-simple-high',
-    sessionCount: 'fas fa-hashtag',
-    previousAction: 'fas fa-clock-rotate-left',
-    status: 'fas fa-hourglass-half',
-    circumstance: 'fas fa-cloud-sun',
-  };
-
-  const list = $derived(arrayOrEmpty(rules).map((rule) => (isPlainObject(rule) ? rule : {})));
-  const context = $derived({
-    counterIds: new Set(counterSources.map((counter) => counter.id)),
-    actionIds: new Set(actions.map((action) => action.id)),
-    statusIds: statuses ? new Set(statuses.map((status) => status.id)) : undefined,
-    circumstanceIds: circumstances ? new Set(circumstances.map((entry) => entry.id)) : undefined,
-    circumstancesOn,
-  });
-  const polarityOptions = $derived([
-    {
-      value: 'in',
-      label: text('FABRICATE.Admin.Manager.Iterative.RulePolarityIn', 'includes'),
-    },
-    {
-      value: 'notIn',
-      label: text('FABRICATE.Admin.Manager.Iterative.RulePolarityNotIn', 'doesn’t include'),
-    },
-  ]);
-  /** The list-membership sources: each names its id list, its choices and its `SetPicker` copy. */
-  const listSources = $derived({
-    previousAction: {
-      ids: 'actionIds',
-      choices: actions,
-      label: text('FABRICATE.Admin.Manager.Iterative.RuleActionsLabel', 'Previous action is'),
-      search: text('FABRICATE.Admin.Manager.Iterative.RuleActionsSearch', 'Search actions'),
-      empty: text('FABRICATE.Admin.Manager.Iterative.RuleActionsEmpty', 'No actions yet.'),
-      add: text('FABRICATE.Admin.Manager.Iterative.RuleActionsAdd', 'Choose actions'),
-      hook: 'data-counter-rule-actions',
-    },
-    status: {
-      ids: 'statusIds',
-      choices: statuses ?? [],
-      polarity: polarityOptions,
-      label: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesLabel', 'Active status is'),
-      search: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesSearch', 'Search statuses'),
-      empty: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesEmpty', 'No statuses yet.'),
-      add: text('FABRICATE.Admin.Manager.Iterative.RuleStatusesAdd', 'Choose statuses'),
-      hook: 'data-counter-rule-statuses',
-    },
-    circumstance: {
-      ids: 'circumstanceIds',
-      choices: circumstances ?? [],
-      polarity: [
-        { value: 'in', label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstanceIn', 'is') },
-        {
-          value: 'notIn',
-          label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstanceNotIn', 'is not'),
-        },
-      ],
-      label: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesLabel', 'Circumstance is'),
-      search: text(
-        'FABRICATE.Admin.Manager.Iterative.RuleCircumstancesSearch',
-        'Search circumstances'
-      ),
-      empty: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesEmpty', 'No circumstances.'),
-      add: text('FABRICATE.Admin.Manager.Iterative.RuleCircumstancesAdd', 'Choose circumstances'),
-      hook: 'data-counter-rule-circumstances',
-    },
-  });
-
-  const joinerWord = $derived(
-    combineControl
-      ? ''
-      : joiner === 'and'
-        ? text('FABRICATE.Admin.Manager.Iterative.JoinerAnd', 'and')
-        : joiner === 'or'
-          ? text('FABRICATE.Admin.Manager.Iterative.JoinerOr', 'or')
-          : ''
+  const list = $derived(ruleList(rules));
+  const context = $derived(
+    ruleContext({ counterSources, actions, statuses, circumstances, circumstancesOn })
   );
+  const sources = $derived(listSources({ actions, statuses, circumstances }, text));
+  const joinerWord = $derived(ruleJoinerWord({ combineControl, joiner }, text));
   const opOptions = $derived(counterOpOptions(text));
-  const combineOptions = $derived([
-    { value: 'all', label: text('FABRICATE.Admin.Manager.Iterative.CombineAll', 'All must hold') },
-    { value: 'any', label: text('FABRICATE.Admin.Manager.Iterative.CombineAny', 'Any one') },
-  ]);
-
-  /** A counter's name from the sources, then `counterNames`, else its stored id. */
-  const counterLabel = (id) =>
-    (
-      counterSources.find((counter) => counter.id === id) ??
-      counterNames.find((counter) => counter.id === id)
-    )?.label ?? String(id ?? '');
-
-  const sourceKey = (rule) =>
-    rule.source === 'counter' ? `counter:${rule.counterId}` : (rule.source ?? '');
-
-  function sourceOptions(rule) {
-    const counterWord = text('FABRICATE.Admin.Manager.Iterative.SourceCounterHint', 'counter');
-    const options = counterSources.map((counter) => ({
-      value: `counter:${counter.id}`,
-      label: counter.label,
-      hint: counterWord,
-    }));
-    const missing = rule.source === 'counter' && !context.counterIds.has(rule.counterId);
-    if (missing) {
-      options.push({
-        value: sourceKey(rule),
-        label:
-          sourceScope === 'step'
-            ? interpolate(
-                text(
-                  'FABRICATE.Admin.Manager.Iterative.RuleCounterUntrackedOption',
-                  '{counter} (not tracked)'
-                ),
-                { counter: counterLabel(rule.counterId) }
-              )
-            : counterLabel(rule.counterId),
-        hint: counterWord,
-      });
-    }
-    const offersStatus = (statuses?.length ?? 0) > 0 || rule.source === 'status';
-    const offersCircumstance =
-      (circumstancesOn && (circumstances?.length ?? 0) > 0) || rule.source === 'circumstance';
-    return [
-      ...options,
+  const combineChoices = $derived(combineOptions(text));
+  const counterLabel = (id) => ruleCounterLabel(id, counterSources, counterNames);
+  const sourceOptions = (rule) =>
+    ruleSourceOptions(
+      rule,
       {
-        value: 'sessionCount',
-        label: text('FABRICATE.Admin.Manager.Iterative.SourceSession', 'Session number'),
+        counterSources,
+        counterNames,
+        statuses,
+        circumstances,
+        circumstancesOn,
+        sourceScope,
+        context,
       },
-      {
-        value: 'previousAction',
-        label: text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action'),
-      },
-      ...(offersStatus
-        ? [
-            {
-              value: 'status',
-              label: text('FABRICATE.Admin.Manager.Iterative.SourceStatus', 'Active status'),
-              hint: text('FABRICATE.Admin.Manager.Iterative.SourceStatusHint', 'from Sessions'),
-            },
-          ]
-        : []),
-      ...(offersCircumstance
-        ? [
-            {
-              value: 'circumstance',
-              label: text('FABRICATE.Admin.Manager.Iterative.SourceCircumstance', 'Circumstance'),
-              hint: text(
-                'FABRICATE.Admin.Manager.Iterative.SourceCircumstanceHint',
-                'this session’s'
-              ),
-            },
-          ]
-        : []),
-    ];
-  }
-
-  const comparison = (rule) => ({ op: rule.op ?? '>=', value: Number(rule.value ?? 0) });
-
-  function ruleFromSource(rule, key) {
-    if (key === 'previousAction') {
-      return { source: 'previousAction', actionIds: arrayOrEmpty(rule.actionIds) };
-    }
-    if (key === 'status') {
-      return { source: 'status', op: 'in', statusIds: arrayOrEmpty(rule.statusIds) };
-    }
-    if (key === 'circumstance') {
-      return {
-        source: 'circumstance',
-        op: 'in',
-        circumstanceIds: arrayOrEmpty(rule.circumstanceIds),
-      };
-    }
-    if (key === 'sessionCount') return { source: 'sessionCount', ...comparison(rule) };
-    return { source: 'counter', counterId: key.slice('counter:'.length), ...comparison(rule) };
-  }
+      text
+    );
 
   /** The step-scope sentence for a rule whose counter is not a source, else `undefined`. */
   const untrackedSentence = (rule, fault) =>
     sourceScope === 'step' && fault.code === 'iterativeUnknownCounter'
-      ? interpolate(
-          text(
-            'FABRICATE.Admin.Manager.Iterative.RuleCounterUntracked',
-            "{counter} isn't tracked in this step."
-          ),
-          { counter: counterLabel(rule.counterId) }
-        )
+      ? untrackedCounterSentence(counterLabel(rule.counterId), text)
       : undefined;
-
-  const freshRule = () =>
-    counterSources.length > 0
-      ? { source: 'counter', counterId: counterSources[0].id, op: '>=', value: 0 }
-      : { source: 'sessionCount', op: '>=', value: 1 };
 
   const emit = (nextRules, nextCombine = combine) =>
     onChange({ rules: nextRules, combine: nextCombine });
@@ -281,29 +134,17 @@
     root?.querySelector('[data-counter-rules-add] [data-rule-row-preset]')?.focus();
   }
 
-  function sourceName(rule) {
-    if (rule.source === 'sessionCount')
-      return text('FABRICATE.Admin.Manager.Iterative.SourceSession', 'Session number');
-    if (rule.source === 'previousAction')
-      return text('FABRICATE.Admin.Manager.Iterative.SourcePreviousAction', 'Previous action');
-    if (rule.source === 'status')
-      return text('FABRICATE.Admin.Manager.Iterative.SourceStatus', 'Active status');
-    if (rule.source === 'circumstance')
-      return text('FABRICATE.Admin.Manager.Iterative.SourceCircumstance', 'Circumstance');
-    return counterLabel(rule.counterId);
-  }
-
   const presets = $derived([
     {
       id: 'rule',
       label: adderLabel || text('FABRICATE.Admin.Manager.Iterative.AddRule', 'Rule'),
       icon: 'fas fa-plus',
-      value: freshRule,
+      value: () => freshRule(counterSources),
     },
   ]);
 
   const head = (rule) => ({
-    glyph: GLYPHS[rule.source] ?? 'fas fa-sliders',
+    glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
     title: text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When'),
     connective: true,
   });
@@ -317,7 +158,7 @@
     labels: {
       remove: interpolate(
         text('FABRICATE.Admin.Manager.Iterative.RemoveRule', 'Remove {source} rule'),
-        { source: sourceName(rule) }
+        { source: ruleSourceName(rule, { counterSources, counterNames }, text) }
       ),
     },
   });
@@ -329,7 +170,7 @@
   <Select
     size="inline"
     ariaLabel={text('FABRICATE.Admin.Manager.Iterative.RuleSourceLabel', 'Rule source')}
-    value={sourceKey(rule)}
+    value={ruleSourceKey(rule)}
     options={sourceOptions(rule)}
     invalid={blocks(ruleFault(rule, context))}
     ariaDescribedBy={describedBy}
@@ -339,8 +180,8 @@
 {/snippet}
 
 {#snippet predicateStep(rule, change)}
-  {#if listSources[rule.source]}
-    {@const list = listSources[rule.source]}
+  {#if sources[rule.source]}
+    {@const list = sources[rule.source]}
     {#if list.polarity}
       <Select
         size="inline"
@@ -387,7 +228,7 @@
 <div class="manager-iterative-rules" bind:this={root} data-counter-rules {...rest}>
   {#if combineControl && list.length > 1}
     <SegmentedControl
-      options={combineOptions}
+      options={combineChoices}
       value={combine}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CombineLabel', 'Rules combine')}
       optionDataAttr="data-counter-rules-combine"

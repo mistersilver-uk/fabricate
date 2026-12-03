@@ -34,19 +34,16 @@
   import { interpolate } from '../checks/checksCopy.js';
   import LibraryShelf from '../library/LibraryShelf.svelte';
 
-  import { actionCategoryNames, sameCategory } from './actionCategories.js';
   import ActionRow from './ActionRow.svelte';
+  import {
+    ACTIONS_RESET_AXES,
+    actionCategoryOptions,
+    actionFilterToggles,
+    actionFiltersActive,
+    actionMatches,
+    resolvedCategory,
+  } from './actionsBrowserModel.js';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
-
-  const NO_CATEGORY = '__none';
-  const RESET_AXES = {
-    searchTerm: '',
-    rollsCheck: false,
-    noCheck: false,
-    hasIssues: false,
-    category: '',
-    pageIndex: 0,
-  };
 
   let {
     actions = [],
@@ -65,7 +62,7 @@
 
   let ownBrowserState = $state(createActionsBrowserState());
   const ui = $derived(browserState ?? ownBrowserState);
-  const browse = createBrowserListState({ state: () => ui, resetAxes: RESET_AXES });
+  const browse = createBrowserListState({ state: () => ui, resetAxes: ACTIONS_RESET_AXES });
   $effect(() => {
     browse.syncSystem(selectedSystemId);
   });
@@ -73,81 +70,41 @@
   const hasCounters = $derived(counters.length > 0);
   const counterLabels = $derived(new Map(counters.map((counter) => [counter.id, counter.label])));
   const componentNames = $derived(new Map(componentOptions.map((item) => [item.id, item.name])));
-  const categories = $derived(actionCategoryNames(actions));
-  const isUncategorised = (action) => !actionCategoryNames([action]).length;
-  const usesCategory = (action, name) =>
-    (action.categories ?? []).some((own) => sameCategory(own, name));
-  const hasUncategorised = $derived(actions.some(isUncategorised));
-  // A category no action uses any more reads as "All categories".
-  const category = $derived(
-    ui.category === NO_CATEGORY && hasUncategorised
-      ? NO_CATEGORY
-      : (categories.find((name) => sameCategory(name, ui.category)) ?? '')
-  );
+  const category = $derived(resolvedCategory(actions, ui.category));
   const needle = $derived(
     String(ui.searchTerm ?? '')
       .trim()
       .toLowerCase()
   );
 
-  function matches(action) {
-    const issueCount = issues.get(action.id) ?? 0;
-    const haystack = `${action.label} ${action.description ?? ''}`.toLowerCase();
-    if (needle && !haystack.includes(needle)) return false;
-    if (ui.rollsCheck && action.check !== 'roll') return false;
-    if (ui.noCheck && action.check === 'roll') return false;
-    if (ui.hasIssues && issueCount === 0) return false;
-    if (category === NO_CATEGORY) return isUncategorised(action);
-    return !category || usesCategory(action, category);
-  }
-
-  const filtered = $derived(actions.filter(matches));
+  const filtered = $derived(
+    actions.filter((action) =>
+      actionMatches(action, {
+        needle,
+        rollsCheck: ui.rollsCheck,
+        noCheck: ui.noCheck,
+        hasIssues: ui.hasIssues,
+        category,
+        issues,
+      })
+    )
+  );
   const filtersActive = $derived(
-    Boolean(needle || ui.rollsCheck || ui.noCheck || ui.hasIssues || category)
+    actionFiltersActive({
+      needle,
+      rollsCheck: ui.rollsCheck,
+      noCheck: ui.noCheck,
+      hasIssues: ui.hasIssues,
+      category,
+    })
   );
   const pager = createBrowserPageWindow({ state: () => ui, rows: () => filtered });
   $effect(() => {
     pager.clampPage();
   });
 
-  const categoryOptions = $derived([
-    {
-      value: '',
-      label: text('FABRICATE.Admin.Manager.Iterative.CategoryAll', 'All categories'),
-      hint: String(actions.length),
-    },
-    ...categories.map((name) => ({
-      value: name,
-      label: name,
-      hint: String(actions.filter((action) => usesCategory(action, name)).length),
-    })),
-    ...(hasUncategorised
-      ? [
-          {
-            value: NO_CATEGORY,
-            label: text('FABRICATE.Admin.Manager.Iterative.CategoryNone', 'No category'),
-            hint: String(actions.filter(isUncategorised).length),
-          },
-        ]
-      : []),
-  ]);
-  const filters = $derived([
-    {
-      key: 'rollsCheck',
-      icon: 'fas fa-dice-d20',
-      label: text('FABRICATE.Admin.Manager.Iterative.RollsCheck', 'Rolls check'),
-    },
-    {
-      key: 'noCheck',
-      icon: 'fas fa-ban',
-      label: text('FABRICATE.Admin.Manager.Iterative.NoCheck', 'No check'),
-    },
-    {
-      key: 'hasIssues',
-      icon: 'fas fa-circle-exclamation',
-      label: text('FABRICATE.Admin.Manager.Iterative.FilterHasIssues', 'Has issues'),
-    },
-  ]);
+  const categoryOptions = $derived(actionCategoryOptions(actions, text));
+  const filters = $derived(actionFilterToggles(text));
 
   const countText = $derived(
     interpolate(text('FABRICATE.Admin.Manager.Iterative.ActionsCount', '{shown} of {total}'), {
@@ -176,7 +133,7 @@
   }
 
   function clearFilters() {
-    Object.assign(ui, RESET_AXES);
+    Object.assign(ui, ACTIONS_RESET_AXES);
   }
 </script>
 

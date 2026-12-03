@@ -8,12 +8,16 @@ import {
   ITERATIVE_READINESS_CODES,
   ITERATIVE_READINESS_MESSAGES,
 } from '../src/systems/iterative/iterativeReadiness.js';
+import * as faultCopy from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
+import { faultSentence as fieldFaultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
 import {
   ITERATIVE_ISSUE_KEYS,
   ITERATIVE_ISSUE_NAMED_KEYS,
   iterativeIssueSentence,
   overviewIssueGroup,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js';
+
+import { FIELD_GOLDEN, NAME_GOLDEN } from './helpers/faultCopyGolden.js';
 
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 
@@ -245,4 +249,68 @@ test('overviewIssueGroup reads only its own table, so an inherited name is a pla
   for (const entityKind of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
     assert.equal(overviewIssueGroup({ kind: 'system', entityKind }), 'system', entityKind);
   }
+});
+
+const UNREADABLE = 'This setting cannot be read. Choose it again.';
+const read = (fault) => faultCopy.faultSentence(fault, (_key, fallback) => fallback);
+
+test('the facades export the very functions of the fault copy module', () => {
+  assert.equal(ITERATIVE_ISSUE_KEYS, faultCopy.ITERATIVE_ISSUE_KEYS);
+  assert.equal(ITERATIVE_ISSUE_NAMED_KEYS, faultCopy.ITERATIVE_ISSUE_NAMED_KEYS);
+  assert.equal(iterativeIssueSentence, faultCopy.iterativeIssueSentence);
+  assert.equal(fieldFaultSentence, faultCopy.faultSentence);
+});
+
+const UNREADABLE_CODES = new Set(['iterativeInvalidEntry', 'iterativeNoCounters', 'nonsense']);
+
+test('every field code words its own golden sentence, never the unreadable fallback', () => {
+  for (const { fault, output } of FIELD_GOLDEN) {
+    assert.equal(read(fault), output, JSON.stringify(fault));
+    const unreadable = UNREADABLE_CODES.has(fault.code) && fault.material === undefined;
+    assert.equal(output === UNREADABLE, unreadable, JSON.stringify(fault));
+  }
+});
+
+test('every issue code words a non-empty sentence in the issue register', () => {
+  for (const code of Object.keys(ITERATIVE_ISSUE_KEYS)) {
+    const sentence = iterativeIssueSentence({ code, message: `headless ${code}` }, english);
+    assert.notEqual(sentence, '', code);
+  }
+});
+
+test('an issue-only code reads as unreadable in the field register, a code outside the issue table as empty in the issue register', () => {
+  assert.equal(read({ code: 'iterativeNoCounters' }), UNREADABLE);
+  const fieldOnly = FIELD_GOLDEN.map(({ fault }) => fault.code).filter(
+    (code) => !Object.hasOwn(ITERATIVE_ISSUE_KEYS, code)
+  );
+  assert.deepEqual(fieldOnly, ['nonsense'], 'every real field code is also an issue code');
+  for (const code of fieldOnly) assert.equal(iterativeIssueSentence({ code }, english), '', code);
+});
+
+test('the two registers keep their own wording for one code', () => {
+  const issue = iterativeIssueSentence({ code: 'iterativeUnknownCounter' }, english);
+  assert.notEqual(issue, read({ code: 'iterativeUnknownCounter' }));
+});
+
+test('each library-name fault words its golden sentence, and none words nothing', () => {
+  const names = { systemName: 'Ironworks', label: 'Heat' };
+  for (const { kind, fault, key, fallback, output } of NAME_GOLDEN) {
+    let asked = null;
+    const sentence = faultCopy.libraryNameFaultSentence(kind, fault, names, (askedKey, askedFb) => {
+      asked = { key: askedKey, fallback: askedFb };
+      return askedFb;
+    });
+    assert.deepEqual(asked, { key, fallback }, `${kind} ${fault}`);
+    assert.equal(typeof lookup(key), 'string', `${key} is missing from lang/en.json`);
+    assert.equal(sentence, output, `${kind} ${fault}`);
+  }
+  assert.equal(faultCopy.libraryNameFaultSentence('counter', null, names, english), '');
+  assert.equal(faultCopy.libraryNameFaultSentence('mystery', 'empty', names, english), '');
+});
+
+test('the step-scope sentence names the counter', () => {
+  assert.equal(
+    faultCopy.untrackedCounterSentence('Heat', english),
+    "Heat isn't tracked in this step."
+  );
 });

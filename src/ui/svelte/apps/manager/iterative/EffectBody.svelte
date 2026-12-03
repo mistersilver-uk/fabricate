@@ -41,12 +41,24 @@
   import FaultLine from './FaultLine.svelte';
   import IterativeWord from './IterativeWord.svelte';
   import {
+    combineOptions,
     counterOpOptions,
     effectOpOptions,
     statusOpOptions,
     whenFootnote,
   } from './iterativeEffectCopy.js';
   import { isAmountFault } from './iterativeFieldFaults.js';
+  import {
+    effectTarget,
+    effectTargetOptions,
+    retargetEffect,
+    setEffectAmount,
+    setEffectDescription,
+    setEffectOp,
+    setEffectWhen,
+    successWhen,
+    toggledTiers,
+  } from './effectDraftEdits.js';
 
   let {
     effect,
@@ -73,103 +85,23 @@
     typeof when.success === 'boolean' ? (when.success ? 'yes' : 'no') : 'any'
   );
   const compare = $derived(when.value ?? null);
-  const counterIds = $derived(new Set(counters.map((counter) => counter.id)));
   const lineFaults = $derived(
     open ? faults.filter((fault) => !isAmountFault(fault) && fault.field !== 'rule') : []
   );
-  const statusIds = $derived(new Set(statuses.map((status) => status.id)));
-  const isStatus = $derived(effect.target?.kind === 'status');
-  const targetMissing = $derived(
-    isStatus
-      ? !statusIds.has(effect.target.statusId)
-      : typeof effect.target?.counterId === 'string' && !counterIds.has(effect.target.counterId)
-  );
-  const targetValue = $derived(
-    isStatus ? `status:${effect.target.statusId}` : `counter:${effect.target?.counterId ?? ''}`
-  );
-
-  const combineOptions = $derived([
-    { value: 'all', label: text('FABRICATE.Admin.Manager.Iterative.CombineAll', 'All must hold') },
-    { value: 'any', label: text('FABRICATE.Admin.Manager.Iterative.CombineAny', 'Any one') },
-  ]);
+  const target = $derived(effectTarget(effect, { counters, statuses }));
+  const isStatus = $derived(target.isStatus);
+  const combineChoices = $derived(combineOptions(text));
   const successOptions = $derived([
     { value: 'any', label: text('FABRICATE.Admin.Manager.Iterative.SuccessEither', 'Either') },
     { value: 'yes', label: text('FABRICATE.Admin.Manager.Iterative.SuccessYes', 'Succeeded') },
     { value: 'no', label: text('FABRICATE.Admin.Manager.Iterative.SuccessNo', 'Failed') },
   ]);
-  const targetOptions = $derived.by(() => {
-    const hinted = (kind, hint, list) =>
-      list.map((entry) => ({ value: `${kind}:${entry.id}`, label: entry.label, hint }));
-    const options = [
-      ...hinted(
-        'counter',
-        text('FABRICATE.Admin.Manager.Iterative.TargetCounterHint', 'counter'),
-        counters
-      ),
-      ...hinted(
-        'status',
-        text('FABRICATE.Admin.Manager.Iterative.TargetStatusHint', 'status'),
-        statuses
-      ),
-    ];
-    return options.some((option) => option.value === targetValue) ||
-      targetValue === 'counter:' ||
-      targetValue === 'status:'
-      ? options
-      : [
-          ...options,
-          { value: targetValue, label: targetValue.slice(targetValue.indexOf(':') + 1) },
-        ];
-  });
-  const statusLabel = $derived(
-    statuses.find((status) => status.id === effect.target?.statusId)?.label ??
-      effect.target?.statusId ??
-      ''
+  const targetOptions = $derived(
+    effectTargetOptions({ counters, statuses, value: target.value }, text)
   );
-
-  /** Switching kind restarts op and amount at the prototype's defaults for it (`gm:4507`). */
-  function setTarget(value) {
-    const at = value.indexOf(':');
-    const id = value.slice(at + 1);
-    change((entry) => {
-      if (value.startsWith('status:')) {
-        if (entry.target?.kind !== 'status') Object.assign(entry, { op: 'apply', amount: '3' });
-        entry.target = { kind: 'status', statusId: id };
-      } else {
-        if (entry.target?.kind === 'status') Object.assign(entry, { op: 'add', amount: '1' });
-        entry.target = { kind: 'counter', counterId: id };
-      }
-    });
-  }
-
-  function setOp(next) {
-    change((entry) => {
-      entry.op = next;
-      if (entry.target?.kind === 'status' && next === 'remove') entry.amount = '';
-    });
-  }
-
-  /** Writes `key` of `when`, creating it, and drops the key when `value` is empty. */
-  function setWhen(key, value) {
-    change((entry) => {
-      entry.when = { combine: 'all', ...entry.when };
-      if (value === undefined || (Array.isArray(value) && value.length === 0))
-        delete entry.when[key];
-      else entry.when[key] = value;
-    });
-  }
-
-  const toggleTier = (id, on) =>
-    setWhen('checkOutcomeIds', on ? [...ticked, id] : ticked.filter((held) => held !== id));
-
-  const setSuccess = (next) => setWhen('success', next === 'any' ? undefined : next === 'yes');
-
-  function setDescription(value) {
-    change((entry) => {
-      if (value.trim() === '') delete entry.description;
-      else entry.description = value;
-    });
-  }
+  const setWhen = (key, value) => change(setEffectWhen(key, value));
+  const toggleTier = (id, on) => setWhen('checkOutcomeIds', toggledTiers(ticked, id, on));
+  const setSuccess = (next) => setWhen('success', successWhen(next));
 </script>
 
 <div class="manager-iterative-effect-body" data-iterative-effect-body={effect.id}>
@@ -187,14 +119,14 @@
       rows="2"
       data-iterative-effect-description
       value={effect.description ?? ''}
-      oninput={(event) => setDescription(event.currentTarget.value)}></textarea>
+      oninput={(event) => change(setEffectDescription(event.currentTarget.value))}></textarea>
   </Field>
 
   <div class="manager-iterative-when" data-iterative-effect-when>
     <Kicker>{text('FABRICATE.Admin.Manager.Iterative.AppliesWhen', 'Applies when')}</Kicker>
     <SegmentedControl
       class="manager-iterative-start"
-      options={combineOptions}
+      options={combineChoices}
       value={combine}
       ariaLabel={text('FABRICATE.Admin.Manager.Iterative.AppliesWhen', 'Applies when')}
       optionDataAttr="data-iterative-effect-combine"
@@ -328,7 +260,7 @@
         opOptions={isStatus ? statusOpOptions(text) : effectOpOptions(text)}
         opLabel={text('FABRICATE.Admin.Manager.Iterative.EffectOpLabel', 'Operation')}
         scope={isStatus ? 'status' : 'effect'}
-        target={targetValue}
+        target={target.value}
         {targetOptions}
         targetLabel={text(
           'FABRICATE.Admin.Manager.Iterative.EffectTargetLabel',
@@ -337,8 +269,8 @@
         targetProps={isStatus
           ? { 'data-iterative-effect-status': '' }
           : { 'data-iterative-effect-counter': '' }}
-        targetInvalid={targetMissing}
-        targetDescribedBy={targetMissing && lineFaults.length > 0 ? lineFaultId : ''}
+        targetInvalid={target.missing}
+        targetDescribedBy={target.missing && lineFaults.length > 0 ? lineFaultId : ''}
         amount={String(effect.amount ?? '')}
         profile={isStatus ? 'duration' : 'effect'}
         {counters}
@@ -352,15 +284,12 @@
                 'FABRICATE.Admin.Manager.Iterative.EffectDurationLabel',
                 'Sessions {status} lasts. Leave empty to last until removed.'
               ),
-              { status: statusLabel }
+              { status: target.statusLabel }
             )
           : text('FABRICATE.Admin.Manager.Iterative.EffectAmountLabel', 'Effect value')}
-        onOp={setOp}
-        onTarget={setTarget}
-        onAmount={(next) =>
-          change((entry) => {
-            entry.amount = isStatus && next.trim() === '' ? '' : next;
-          })}
+        onOp={(next) => change(setEffectOp(next))}
+        onTarget={(value) => change(retargetEffect(value))}
+        onAmount={(next) => change(setEffectAmount(next, isStatus))}
       />
     </div>
     <FaultLine faults={lineFaults} id={lineFaultId} {text} />
