@@ -788,6 +788,11 @@ An override row's Default forces the check's base difficulty, while the action's
 The card is hidden while the check is off or fixed, and an override of an action that no longer rolls or is no longer allowed stays with a warning.
 The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
 The recipe Preview resolves each roll's difficulty as the run does and states what the roll was measured against, and the Journal's iterative Check fact names the check's formula and no recipe-wide DC, because each action resolves its own.
+**Choosable.** An outcome tier is choosable for a Crafting Action when the action can take it at its Action Difficulty, the difficulty the run would resolve for it.
+Tiers are therefore choosable per action, not per step: a custom pick that needs fewer successes can make a tier unreachable for that action while another action still takes it.
+**Choose note.** In the recipe Preview's Choose mode the outcome is chosen on each press, from the pressed action's own choosable tiers.
+An action with one choosable tier takes it without asking, and one with none is refused.
+The choice holds for that press only, and Roll mode and the check-off Landing Outcome are unchanged.
 A `fixed`-type routed check reads no difficulty.
 Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.
 
