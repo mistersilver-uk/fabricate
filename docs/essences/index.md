@@ -273,6 +273,7 @@ A disabled essence never transfers effects, even when the recipe and both featur
 ## The essence property macro
 
 Turn on **Property macros** in the crafting system's feature toggles, then drop a macro onto an essence's **On craft** tab to give that essence the ability to rewrite a crafted result's data before it is created.
+The **On craft** card and the essence inspector card show the macro's current name, so renaming the macro in Foundry shows there without relinking.
 
 The macro receives the recipe, the crafting system, the crafting character, every ingredient and tool involved, every essence the craft resolved and how much of each was used, which essence is invoking it and how much of that one was used, the check result, the step, and which of the recipe's results is being created.
 Knowing which essence is invoking it, and how much of it was used, lets one shared macro answer differently for different essences, such as adding damage per unit of Fire.
