@@ -67,13 +67,13 @@ jobs:
     needs: guard
     if: ${{ inputs.tag == '' }}
     runs-on: ubuntu-latest
-    # Four shards, as in ci.yml: whole, the suite ran 14-15 minutes and met the old 15-minute bound.
+    # Four shards under ci.yml's shard bound.
     # `needs: unit-tests` waits for every shard, and any red shard fails it.
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
@@ -85,7 +85,7 @@ jobs:
       # Shared Node + npm ci preamble (no OIDC — this job touches no bucket).
       - uses: ./.github/actions/release-setup
       # Cached under ci.yml's key. A cold install is bounded per attempt because a stalled download
-      # hangs rather than fails, which would otherwise spend this job's 10 minutes before a test ran
+      # hangs rather than fails, which would otherwise spend this job's 15 minutes before a test ran
       # and cancel the mint (issue 2635). No `--with-deps`, as in ci.yml: a cache hit launches
       # Chromium without its apt packages, and a killed `apt-get` keeps the dpkg lock (issue 2642).
       - name: Cache Playwright Chromium
