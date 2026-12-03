@@ -2,7 +2,9 @@
  * The iterative smoke fixtures the D0 studio and phase E's forge share, as plain data handed to
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
  * phase E's copy of it adding the free `steady`, the one-step recipe block that succeeds at 10
- * heat, and phase E's relative difficulty check with its two rolling actions.
+ * heat, phase E's relative difficulty check with its two rolling actions, and phase E's status
+ * patch (issue 3089): a `glowing` status, a `cool` every-session effect, `stoke` applying the
+ * status and a free-of-cost session action `tend`.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
@@ -84,6 +86,47 @@ export const ITERATIVE_SMOKE_DIFFICULTY_ACTIONS = Object.freeze([
   action('hammerDefault', { check: 'roll' }),
   action('hammerImpossible', { check: 'roll', difficulty: { tierId: 'impossible' } }),
 ]);
+
+/**
+ * Phase E's workpiece status patch (issue 3089), merged into the forge library by
+ * `mergeStatusPatch` for one step and never seen by D0: `glowing` (one stack), `cool` (Heat down
+ * one after every session) and `tend`, an unchecked session action costing nothing. `stokeEffect`
+ * is appended to the existing `stoke` action and applies `glowing` for two sessions.
+ */
+export const ITERATIVE_SMOKE_STATUS_PATCH = Object.freeze({
+  statuses: [{ id: 'glowing', label: 'Glowing', maxStacks: 1 }],
+  everySession: [
+    {
+      id: 'cool',
+      when: { combine: 'all', rules: [] },
+      target: { kind: 'counter', counterId: 'heat' },
+      op: 'subtract',
+      amount: '1',
+    },
+  ],
+  stokeEffect: {
+    id: 'glow',
+    when: { combine: 'all' },
+    target: { kind: 'status', statusId: 'glowing' },
+    op: 'apply',
+    amount: '2',
+  },
+  actions: [action('tend', {})],
+});
+
+/** `library` with `patch` merged in: its statuses and every-session effects, `stoke`'s effect, its actions. */
+export function mergeStatusPatch(library, patch = ITERATIVE_SMOKE_STATUS_PATCH) {
+  const merged = structuredClone(library);
+  merged.statuses = [...(merged.statuses ?? []), ...structuredClone(patch.statuses)];
+  merged.everySession = [...(merged.everySession ?? []), ...structuredClone(patch.everySession)];
+  merged.actions = merged.actions.map((entry) =>
+    entry.id === 'stoke'
+      ? { ...entry, effects: [...entry.effects, structuredClone(patch.stokeEffect)] }
+      : entry
+  );
+  merged.actions.push(...structuredClone(patch.actions));
+  return merged;
+}
 
 /** A recipe's `iterative` block: Heat from 0 and Fuel from 6, done at 10 heat. */
 export const ITERATIVE_SMOKE_RECIPE = Object.freeze({
