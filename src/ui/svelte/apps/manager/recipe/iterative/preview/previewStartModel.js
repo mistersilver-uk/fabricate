@@ -156,6 +156,7 @@ export function previewStartModel({
     localize,
   });
   const ctx = { dryRun, multi, stepIndex: dryRun.stepIndex, counterLabels, actorName, localize };
+  const noActionsKey = multi ? K.noActionsStep : K.noActionsRecipe;
   return {
     start: startOf(ctx),
     requirements: previewRequirements({ dryRun, localize }),
@@ -168,7 +169,7 @@ export function previewStartModel({
       off: iterativeCheckOff(dryRun.terms.iterative?.check),
     }),
     cards: actions.cards,
-    noActions: actions.allowed === 0 ? localize(multi ? K.noActionsStep : K.noActionsRecipe) : '',
+    noActions: actions.allowed === 0 ? localize(noActionsKey) : '',
     fxKey: actions.fxKey,
     circumstance: circumstancePicker({ dryRun, localize }),
   };
