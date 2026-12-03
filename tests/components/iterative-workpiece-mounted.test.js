@@ -1457,11 +1457,16 @@ describe('The Workpiece circumstance (issue 3090)', () => {
         enabled: false,
         startId: 'normal',
         roll: '1d100',
-        list: [{ id: 'normal', label: 'Normal', tint: 'mist', range: null, next: null, checkBonus: 2 }],
+        list: [
+          { id: 'normal', label: 'Normal', tint: 'mist', range: null, next: null, checkBonus: 2 },
+        ],
       };
     };
     const found = {};
-    for (const [name, mutate] of [['absent', () => {}], ['off', off]]) {
+    for (const [name, mutate] of [
+      ['absent', () => {}],
+      ['off', off],
+    ]) {
       const run = workpieceModel('iterative-result', { mutate });
       const row = run.iterative.sessions[0];
       const notice = resultNotice({
