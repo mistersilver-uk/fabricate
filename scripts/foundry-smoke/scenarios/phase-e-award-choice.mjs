@@ -9,6 +9,7 @@
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { installCreatedPicker } from '../pageOps/createdByName.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
   attachConsoleCapture,
@@ -50,7 +51,8 @@ async function runStep(ctx, step, body) {
  * A gp ladder on `system.currency.gp`, a knowledge-visibility forge whose recipe holds the two
  * groups, and one token on the crafter; answers what it changed, so the walk can restore it.
  */
-async function seedAwardForge(page, crafterId, forge) {
+export async function seedAwardForge(page, crafterId, forge) {
+  await installCreatedPicker(page);
   return await page.evaluate(
     async ({ crafterId, forge, gpPath, credit, pickId }) => {
       const crafter = game.actors.get(crafterId);
@@ -77,7 +79,7 @@ async function seedAwardForge(page, crafterId, forge) {
       const rm = game.fabricate.getRecipeManager();
       const types = [...(game.documentTypes?.Item ?? [])];
       const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const [token, charm] = await Item.createDocuments([
+      const forgeItems = await Item.createDocuments([
         { name: forge.tokenName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
         {
           name: forge.charmName,
@@ -85,6 +87,8 @@ async function seedAwardForge(page, crafterId, forge) {
           img: 'icons/equipment/neck/amulet-round-engraved-gold.webp',
         },
       ]);
+      const token = globalThis.__fabricateSmokePickCreated(forgeItems, forge.tokenName);
+      const charm = globalThis.__fabricateSmokePickCreated(forgeItems, forge.charmName);
       const system = await csm.createSystem({
         name: forge.name,
         description: 'Issue 1773: a reward the player picks.',

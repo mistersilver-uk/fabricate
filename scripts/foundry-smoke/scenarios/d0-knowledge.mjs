@@ -1,14 +1,16 @@
 /** Phase D0's GM Knowledge surface section and its fixture, including the companion contract's runtime proof on a throwaway actor of its own. */
 
 import { runFixturedScreenshotSection } from '../../lib/smokeSectionFixture.js';
+import { installCreatedPicker } from '../pageOps/createdByName.mjs';
 import { assertManagerLayoutStable, openManagerCraftingSection } from '../pageOps/managerViews.mjs';
 import { assertNoScreenshotOverlays, setManagerWindowSize } from '../pageOps/pageLifecycle.mjs';
 
 /** Seed the GM Knowledge surface's runtime fixture (issue 785). */
-async function setupKnowledgeFixture(
+export async function setupKnowledgeFixture(
   page,
   { systemId, recipeId, chipStatesActorId, partyPoolActorId }
 ) {
+  await installCreatedPicker(page);
   return page.evaluate(
     async ({ systemId, recipeId, chipStatesActorId, partyPoolActorId }) => {
       const clone = (value) => foundry.utils.deepClone(value);
@@ -94,8 +96,9 @@ async function setupKnowledgeFixture(
       const createdItems = new Map();
       // PASS 1 — register the definitions and grant the owned copies while every definition's
       // `recipeIds` is still empty.
-      for (const [index, entry] of plan.entries()) {
-        const { item: definition } = await csm.addRecipeItemFromUuid(systemId, sources[index].uuid);
+      for (const entry of plan) {
+        const source = globalThis.__fabricateSmokePickCreated(sources, entry.name);
+        const { item: definition } = await csm.addRecipeItemFromUuid(systemId, source.uuid);
         await csm.updateRecipeItemDefinition(systemId, definition.id, { caps: entry.caps });
         definitionIds.push(definition.id);
         // The owned copy claims its definition through the durable per-system roles map
