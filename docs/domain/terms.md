@@ -1093,7 +1093,7 @@ The Live-Recipe Macro Bound is the exception, for macros, to a begun run keeping
 A Result Macro read from a run's `termsSnapshot` or a member snapshot runs only when the live recipe, looked up by the recipe's own `id`, links that same uuid on one of its results, so a deleted recipe links none.
 A dynamic-DC or additional-dice macro in the accepted crafting check is dropped unless the live system's crafting check links the same uuid under the same field.
 The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` gate, essence property macros and check apply.
-The bound is a provenance mark set where a run record is read, so every award built from one inherits it and fails closed; a skipped or dropped macro is never run, logs a console warning and notifies a GM once per operation in text naming only live data.
+The bound is a provenance mark set where a run record is read, so every award built from one inherits it and fails closed; a skipped or dropped macro is never run, logs a console warning and notifies a GM in text naming only live data: once per skipped result macro, and once per run's accepted check for a dropped check macro, which is nulled in place.
 A GM who relinks or removes a result's macro while a run of the recipe is active therefore makes that run skip the old macro.
 Salvage results read their uuids from live world data and are not affected.
 
