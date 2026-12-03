@@ -1,7 +1,7 @@
 /**
  * The Validation tab's grouping of the iterative readiness codes. Its only local import is
- * `iterativeFaultCopy.js`, so the tab's hand-listed test closure stays one path short; that module
- * holds the words, and its `ITERATIVE_ISSUE_KEYS`, `ITERATIVE_ISSUE_NAMED_KEYS` and
+ * `iterativeFaultCopy.js` (which imports only `checksCopy.js`), so a hand-listed closure adds those
+ * two paths; that module holds the words, and its `ITERATIVE_ISSUE_KEYS`, `ITERATIVE_ISSUE_NAMED_KEYS` and
  * `iterativeIssueSentence` are re-exported here. `overviewIssueGroup(issue)` names the group an
  * issue is listed under.
  */
