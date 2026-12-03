@@ -82,6 +82,46 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "badge tinted — a state that is a colour, drawn in its authored tint",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "This session",
+      "badge": {
+        "label": "Good",
+        "tone": "",
+        "tint": "sage"
+      },
+      "facts": [
+        {
+          "icon": "fas fa-forward",
+          "value": "Then Normal"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "with note — one muted line between the head and the facts",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "This session",
+      "badge": {
+        "label": "Good",
+        "tone": "info"
+      },
+      "note": "A hot spot glows.",
+      "facts": [
+        {
+          "icon": "fas fa-forward",
+          "value": "Then Normal"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "empty — says what the emptiness means",
     "draws": ".k-empty",
     "path": "src/ui/svelte/components/EmptyState.svelte",

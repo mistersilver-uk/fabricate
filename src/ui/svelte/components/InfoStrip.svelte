@@ -6,7 +6,8 @@
   | --- | --- | --- | --- |
   | `label` | string | `''` | The kicker, already localized; when drawn it names the group. |
   | `facts` | `{ icon, label?, value, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, and attributes (hooks, `title`) spread on the fact. |
-  | `badge` | `{ label, tone }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`. |
+  | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
+  | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
 
   Naming: a caller passes one of `label`, `ariaLabelledBy` or `ariaLabel`; with none the group renders
@@ -22,6 +23,7 @@
     label = '',
     facts = [],
     badge = null,
+    note = '',
     ariaLabelledBy = '',
     ariaLabel = '',
     class: extraClass = '',
@@ -43,9 +45,10 @@
   {#if label || badge}
     <div class="fabricate-info-strip-head">
       {#if label}<span id={kickerId}><Kicker as="span">{label}</Kicker></span>{/if}
-      {#if badge}<Chip tone={badge.tone}>{badge.label}</Chip>{/if}
+      {#if badge}<Chip tone={badge.tone} tint={badge.tint}>{badge.label}</Chip>{/if}
     </div>
   {/if}
+  {#if note}<p class="fabricate-info-strip-note">{note}</p>{/if}
   {#if facts.length > 0}
     <div class="fabricate-info-strip-facts">
       {#each facts as fact, index (index)}
@@ -77,6 +80,15 @@
     justify-content: space-between;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  .fabricate-info-strip-note {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--fab-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
   }
 
   .fabricate-info-strip-facts {

@@ -10,7 +10,11 @@ import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attempt
 import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
 import { iterativeRefusalCopy } from '../../src/ui/presenters/iterative/iterativeRefusalCopy.js';
 import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/svelte/util/journalRunReasons.js';
-import { workpieceLocalize as localize } from '../helpers/iterativeJournalListing.js';
+import {
+  installWorkpieceEnv,
+  workpieceLocalize as localize,
+  workpieceModel,
+} from '../helpers/iterativeJournalListing.js';
 
 const GENERIC = 'Crafting failed.';
 const UNSPENT = 'Nothing was spent and the session wasn’t counted.';
@@ -366,6 +370,23 @@ describe('the material lines (issue 3070)', () => {
         'Ask your GM to review it.',
         'Fix it in the recipe or the system.'
       )
+    );
+  });
+});
+
+describe('a refusal of an action needing a circumstance (issue 3090)', () => {
+  test('names the sessions it needs, from the pressed card', () => {
+    installWorkpieceEnv();
+    const run = workpieceModel('iterative-circumstance-needs');
+    const card = run.iterative.cards.find((entry) => entry.actionId === 'planish');
+    const result = {
+      success: false,
+      reason: 'action-unavailable',
+      detail: { actionId: 'planish' },
+    };
+    assert.equal(
+      iterativeRefusalCopy(result, { card, counters: {}, localize, generic: GENERIC }),
+      `Needs a session that is Good or Excellent. ${UNSPENT}`
     );
   });
 });

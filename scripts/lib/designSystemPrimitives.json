@@ -1114,8 +1114,8 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The strip of current values: an optional kicker naming the group, an optional read-only badge drawn through `Chip`, and glyph-led facts whose values arrive caller-formatted in mono, with nothing focusable inside it.",
-        "The crafting check card, the gathering detail's stamina pool and the Crafting Action editor's Check card are among its importers, so it is shared."
+        "The strip of current values: an optional kicker naming the group, an optional read-only badge drawn through `Chip` in its tone or an authored `tint`, an optional muted `note` line, and glyph-led facts whose values arrive caller-formatted in mono, with nothing focusable inside it.",
+        "The crafting check card, the gathering detail's stamina pool, the Crafting Action editor's Check card and the player Workpiece's circumstance banner are among its importers, so it is shared."
       ]
     },
     {

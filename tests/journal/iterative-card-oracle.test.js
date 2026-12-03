@@ -505,3 +505,43 @@ describe('a card needing a Workpiece Status agrees with the authority (issue 308
     assert.equal((await world.take('shape')).success, true);
   });
 });
+
+describe('a card needing a circumstance agrees with the authority (issue 3090)', () => {
+  const entry = (id, label, min, max) => ({
+    id,
+    label,
+    tint: null,
+    range: { min, max },
+    next: null,
+    checkBonus: 0,
+  });
+  /** Circumstances on, starting Calm; Temper needs a Storm session and Bank any but Calm. */
+  function circumstanceLibrary() {
+    const library = oracleLibrary();
+    library.circumstances = {
+      enabled: true,
+      startId: 'calm',
+      roll: '1d100',
+      list: [entry('calm', 'Calm', 1, 50), entry('storm', 'Storm', 51, 100)],
+    };
+    const gate = (actionId, rule) => {
+      const action = library.actions.find((item) => item.id === actionId);
+      action.availability = { combine: 'all', rules: [rule] };
+    };
+    gate('temper', { source: 'circumstance', op: 'in', circumstanceIds: ['storm'] });
+    library.actions.push({ ...structuredClone(library.actions[0]), id: 'bank', label: 'Bank' });
+    gate('bank', { source: 'circumstance', op: 'notIn', circumstanceIds: ['calm'] });
+    return library;
+  }
+
+  test('each reads "Needs a session that is …", and the authority refuses it unavailable', async () => {
+    const library = circumstanceLibrary();
+    const { iterative } = drawn(await startedWorld({ library }));
+    const card = (id) => iterative.cards.find((item) => item.actionId === id);
+    assert.equal(card('temper').note, 'needs');
+    assert.equal(card('temper').noteText, 'Needs a session that is Storm');
+    assert.equal(card('bank').noteText, 'Needs a session that isn’t Calm');
+    assert.equal(card('temper').requirements, 'a session that is Storm');
+    await pressEach(iterative.cards, { library });
+  });
+});

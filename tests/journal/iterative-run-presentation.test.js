@@ -14,6 +14,7 @@ import {
   thresholdText,
 } from '../../src/ui/presenters/iterative/iterativeRuleText.js';
 import { iterativeRunFields } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
+import { checkReading } from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   iterativeStepEndVerdict,
   iterativeVerdict,
@@ -22,6 +23,7 @@ import {
   WORKPIECE_ACTOR,
   WORKPIECE_GM,
   installWorkpieceEnv,
+  pressedModel,
   workpieceListing,
   workpieceLocalize as localize,
   workpieceModel,
@@ -1103,5 +1105,130 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
     };
     const { iterative } = model('iterative-cards', { edit });
     assert.equal(iterative.progress.stages[0].check, '1d20');
+  });
+});
+
+describe('the circumstance in the ledger, the sessions and the notice (issue 3090)', () => {
+  const HIT = { success: true, outcomeId: 'success', value: 14 };
+  const press = (state, extra = {}) =>
+    pressedModel(`iterative-circumstance-${state}`, { actionId: 'hammer', ...extra });
+  const newest = (run) => run.iterative.sessions[0];
+  const outcomes = new Map([['success', 'Success']]);
+  const read = (circumstance, evaluation, check = HIT) =>
+    checkReading(check, {
+      rolls: true,
+      privately: false,
+      outcomes,
+      localize,
+      circumstance,
+      evaluation,
+    });
+  const noticeOf = (row) =>
+    resultNotice({ reason: 'check-passed', row, fallback: {}, replayed: false, localize });
+
+  test('the ledger states a bonus as the sum under sum/over, and a penalty with a minus', () => {
+    const good = newest(press('ledger', { check: { ...HIT, circumstanceBonus: 2 } }));
+    assert.equal(good.check.ledgerText, 'Success · 12 + 2 Good = 14');
+    assert.equal(good.check.ledgerBonus, 2);
+    const poor = newest(press('penalty', { check: { ...HIT, circumstanceBonus: -2 } }));
+    assert.equal(poor.check.ledgerText, 'Success · 16 − 2 Poor = 14');
+    assert.doesNotMatch(poor.check.ledgerText, /\+ −|\+ -/, 'never "+ −2"');
+  });
+
+  test('the sessions table keeps the plain check, and names the circumstance worked in', () => {
+    const row = newest(press('ledger', { check: { ...HIT, circumstanceBonus: 2 } }));
+    assert.equal(row.check.text, 'Success · 14', 'the bonus arithmetic stays in the ledger');
+    assert.deepEqual(row.circumstance, { id: 'good', label: 'Good' });
+    assert.deepEqual(row.nextCircumstance, { id: 'normal', label: 'Normal' });
+  });
+
+  test('any evaluation but sum/over names the circumstance and its signed bonus', () => {
+    const good = { label: 'Good', checkBonus: 2 };
+    const poor = { label: 'Poor', checkBonus: -2 };
+    const under = { product: 'sum', direction: 'under' };
+    const count = { product: 'count', direction: 'over' };
+    assert.equal(read(good, under).ledgerText, 'Success · 14 · Good +2');
+    assert.equal(read(poor, under).ledgerText, 'Success · 14 · Poor −2');
+    assert.equal(read(good, count).ledgerText, 'Success · 14 · Good +2');
+    assert.equal(read(good, null).ledgerText, 'Success · 14 · Good +2', 'an unknown one too');
+  });
+
+  test('no bonus, a private roll or a landed check states none', () => {
+    const zero = read({ label: 'Normal', checkBonus: 0 }, null);
+    assert.deepEqual([zero.ledgerText, zero.ledgerBonus], ['Success · 14', 0]);
+    const secret = read({ label: 'Good', checkBonus: 2 }, null, null);
+    assert.equal(secret.private, true);
+    assert.equal(secret.ledgerBonus, 0, 'a secret check (check nulled) states no bonus');
+    assert.equal(secret.ledgerText, secret.text);
+    const landed = read({ label: 'Good', checkBonus: 2 }, null, { ...HIT, landed: true });
+    assert.equal(landed.ledgerBonus, 0);
+  });
+
+  test('the notice names the next session after a Crafting Session, a kept one included', () => {
+    const advanced = noticeOf(newest(press('ledger', { check: HIT })));
+    assert.match(advanced.detail, / The next session is Normal\.$/);
+    assert.equal(advanced.hooks['data-iterative-next-circumstance'], 'normal');
+    // Normal has no follower and the lab's die rolls 1, so the roll keeps Normal.
+    const kept = noticeOf(newest(press('rolled', { check: HIT })));
+    assert.match(kept.detail, /The next session is Normal\./);
+  });
+
+  test('a free action or a terminal session names no next session', () => {
+    const freeStoke = (run) => {
+      run.termsSnapshot.iterative.actions.find((entry) => entry.id === 'stoke').usesSession = false;
+    };
+    const free = newest(
+      pressedModel('iterative-circumstance-ledger', { actionId: 'stoke', mutate: freeStoke })
+    );
+    assert.equal(free.sessionNumber, null, 'a free action');
+    assert.deepEqual(free.circumstance, { id: 'good', label: 'Good' });
+    assert.equal(free.nextCircumstance, null);
+    const quiet = noticeOf(free);
+    assert.doesNotMatch(quiet.detail, /next session/);
+    assert.ok(!quiet.hooks, 'and carries no hook');
+    const nearDone = (run) => {
+      const state = run.steps[0].iterative;
+      state.counters = state.counters.map((row) =>
+        row.counterId === 'shape' ? { ...row, value: 55 } : row
+      );
+    };
+    const terminal = press('ledger', { check: HIT, mutate: nearDone });
+    const last = terminal.iterative.sessions[0];
+    assert.equal(terminal.iterative.boundary?.stepIndex, 0, 'the Hammer ended the step');
+    assert.equal(last.nextCircumstance, null);
+    assert.doesNotMatch(noticeOf(last).detail, /next session/);
+  });
+
+  test('a closed record keeps each session’s circumstance from its archived labels', () => {
+    const record = press('ledger', { check: { ...HIT, circumstanceBonus: 2 }, archive: true });
+    assert.equal(record.status, 'failed');
+    assert.deepEqual(newest(record).circumstance, { id: 'good', label: 'Good' });
+  });
+
+  test('a record grades its ledger by its own accepted check, never the system’s current one', () => {
+    const under = (system) => {
+      system.craftingCheck.routed.evaluation = { product: 'sum', direction: 'under' };
+    };
+    const bonus = { check: { ...HIT, circumstanceBonus: 2 }, archive: true, edit: under };
+    const archived = newest(press('ledger', bonus));
+    assert.equal(archived.check.ledgerText, 'Success · 14 · Good +2', 'archived terms: unknown');
+    const kept = (run) => {
+      run.termsSnapshot = { craftingCheck: { enabled: true, routed: { evaluation: {} } } };
+    };
+    const graded = newest(press('ledger', { ...bonus, afterArchive: kept }));
+    assert.equal(graded.check.ledgerText, 'Success · 12 + 2 Good = 14', 'its own sum/over check');
+  });
+
+  test('a circumstance deleted from the run’s terms is named by its id, its bonus still stated', () => {
+    const drop = (run) => {
+      run.termsSnapshot.iterative.circumstances.list = [];
+    };
+    const row = newest(
+      press('ledger', { check: { ...HIT, circumstanceBonus: 2 }, afterPress: drop })
+    );
+    assert.deepEqual(row.circumstance, { id: 'good', label: 'good' });
+    assert.equal(row.check.ledgerBonus, 2);
+    assert.equal(row.check.ledgerText, 'Success · 12 + 2 good = 14');
+    assert.match(noticeOf(row).detail, /The next session is normal\.$/);
   });
 });

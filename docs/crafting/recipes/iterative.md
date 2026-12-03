@@ -782,6 +782,7 @@ The **Journal** opens the workpiece.
   Costs are paid even if the check fails.
   An action with materials also shows what it uses up and what the character holds, and a player can pick which option to use.
 - Active [statuses](#statuses), when the system defines any.
+- The session's [circumstance](#circumstances) in a banner that says what comes next, and its check bonus in each attempt's ledger.
 - **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
 
 When the system limits sessions, a chip in the Journal shows how many a player has left, and a player with none cannot take any action except a free one.

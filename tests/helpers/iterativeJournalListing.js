@@ -4,11 +4,12 @@
  * `lang/en.json`, so a test can read a state's run exactly as the Journal does.
  */
 import { Recipe } from '../../src/models/Recipe.js';
+import { archiveRunTerms } from '../../src/systems/iterative/iterativeStepState.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { LAB_SYSTEM_IDS, buildLabContent } from '../view-lab/world/labContent.js';
 import { seedIterativeState } from '../view-lab/world/labIterative.js';
-import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
+import { applyAttempt, ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
 
 import { installFoundryUtilsEnv } from './foundryEnv.js';
 import { createLangBackedI18n } from './langBackedI18n.js';
@@ -144,5 +145,41 @@ export function workpieceModel(state, { mutate = () => {}, ...options } = {}) {
   const run = active[runId] ?? history.find((entry) => entry.id === runId);
   mutate(run);
   const listing = workpieceListing({ active: Object.values(active), history, ...options });
+  return [...listing.activeRuns, ...listing.history].find((entry) => entry.id === runId);
+}
+
+/**
+ * The model of a state's selected run after one press of `actionId` answered with `check`, resolved
+ * as the lab's controller resolves it: `mutate(run)` before the press and `afterPress(run)` after
+ * it; `archive` then closes the run as failed and archives it before `afterArchive(run)`, and
+ * `edit(system)` changes Ironworks.
+ */
+export function pressedModel(state, options) {
+  const { actionId, check = null, iterative = 'workpiece', archive = false } = options;
+  const { mutate = () => {}, afterPress = () => {}, afterArchive = () => {} } = options;
+  const { content } = workpieceContent(iterative);
+  const runs = workpieceRuns(state, content.systems);
+  const runId = ITERATIVE_SCENARIOS[state].runId;
+  const run = runs.active[runId];
+  mutate(run);
+  applyAttempt({
+    container: runs,
+    run,
+    actionId,
+    attemptId: `${state}-pressed`,
+    check,
+    now: WORKPIECE_NOW,
+  });
+  afterPress(run);
+  if (archive && runs.active[runId]) {
+    delete runs.active[runId];
+    Object.assign(run, { status: 'failed', finishedAt: WORKPIECE_NOW });
+    archiveRunTerms(run);
+    afterArchive(run);
+    runs.history.unshift(run);
+  }
+  const { edit = () => {} } = options;
+  const active = Object.values(runs.active);
+  const listing = workpieceListing({ active, history: runs.history, iterative, edit });
   return [...listing.activeRuns, ...listing.history].find((entry) => entry.id === runId);
 }

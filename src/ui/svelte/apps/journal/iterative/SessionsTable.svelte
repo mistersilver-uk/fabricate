@@ -1,9 +1,9 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the DataTable and Chip members, shared by the live workpiece and its closed record rather than offered as a vocabulary member -->
 <!-- The live step's Iterative Attempts (issue 3011, D-11), newest first, five a page: each one's
-     session, action, check, what it paid and what it changed, then what every session changed. The
-     page returns to the first on a new session and on a change of run or step; a compacted log says
-     how many are not listed. -->
+     session, action and the circumstance it was worked in, check, what it paid and what it changed,
+     then what every session changed. The page returns to the first on a new session and on a change
+     of run or step; a compacted log says how many are not listed. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
@@ -21,6 +21,7 @@
     empty: 'FABRICATE.App.Journal.Iterative.Sessions.Empty',
     earlierOne: 'FABRICATE.App.Journal.Iterative.Sessions.EarlierOne',
     earlierMany: 'FABRICATE.App.Journal.Iterative.Sessions.EarlierMany',
+    circumstance: 'FABRICATE.App.Journal.Iterative.Sessions.Circumstance',
   });
   const PAGE_SIZES = [5, 10, 15];
 
@@ -57,6 +58,11 @@
     return reading?.outcome == null ? 'none' : 'checked';
   }
 
+  /** The row's action, marked when another window took it. */
+  function actionText(row) {
+    return isOtherWindow(row) ? localize(K.other, { action: row.action }) : row.action;
+  }
+
   function turnTo(next) {
     paged = { scope, newest, page: next };
   }
@@ -64,9 +70,13 @@
 
 {#snippet cell(row, column)}
   {#if column.key === 'session'}{row.sessionNumber ?? localize(K.free)}
-  {:else if column.key === 'action'}{isOtherWindow(row)
-      ? localize(K.other, { action: row.action })
-      : row.action}
+  {:else if column.key === 'action'}{#if row.circumstance}<span
+        data-iterative-session-circumstance={row.circumstance.id}
+        >{localize(K.circumstance, {
+          action: actionText(row),
+          circumstance: row.circumstance.label,
+        })}</span
+      >{:else}{actionText(row)}{/if}
   {:else if column.key === 'check'}<Chip
       density="row"
       mono

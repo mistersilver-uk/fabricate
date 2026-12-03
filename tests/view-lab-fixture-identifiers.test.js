@@ -44,6 +44,7 @@ import {
   seedIterativeState,
 } from './view-lab/world/labIterative.js';
 import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
+import { workpieceCircumstances } from './view-lab/world/labIterativeCircumstances.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
@@ -306,6 +307,15 @@ IDENTITY_SOURCES['data-iterative-circumstance-row'] = new Set(
 // Issue 3090: the step card's boxes name the same circumstances.
 IDENTITY_SOURCES['data-iterative-step-circumstance'] =
   IDENTITY_SOURCES['data-iterative-circumstance-row'];
+// Issue 3090: the player's banner, sessions and notice name the library's and the runs' circumstances.
+IDENTITY_SOURCES['data-iterative-circumstance'] = new Set([
+  ...IDENTITY_SOURCES['data-iterative-circumstance-row'],
+  ...workpieceCircumstances().list.map((entry) => entry.id),
+]);
+IDENTITY_SOURCES['data-iterative-session-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance'];
+IDENTITY_SOURCES['data-iterative-next-circumstance'] =
+  IDENTITY_SOURCES['data-iterative-circumstance'];
 // Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),

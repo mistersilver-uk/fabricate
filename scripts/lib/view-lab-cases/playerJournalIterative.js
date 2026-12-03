@@ -302,6 +302,103 @@ const STATUS_CASES = [
   }),
 ];
 
+/**
+ * The circumstance banner, ledger bonus, next session and needs (issue 3090), each a
+ * `circumstance-*` run state over the `workpiece` world, or the rest world `iterative` names.
+ */
+const BANNER = '[data-iterative-circumstance-state]';
+const toBanner = { selector: BANNER, scroll: true };
+const circumstanceCase = ({ id, label, state, iterative = 'workpiece', ...rest }) =>
+  supplyCase({
+    id: id ? `circumstance-${id}` : 'circumstance',
+    label,
+    scenario: `circumstance-${state}`,
+    iterative,
+    ...rest,
+  });
+const CIRCUMSTANCE_CASES = [
+  circumstanceCase({
+    label: 'this session’s circumstance, then always another',
+    state: 'working',
+    steps: [toBanner],
+    expectSelector:
+      '.fabricate-info-strip[data-iterative-circumstance="good"][data-iterative-circumstance-next="always"] .manager-chip.has-tint',
+  }),
+  circumstanceCase({
+    id: 'follow',
+    label: 'this session’s circumstance, then another on a roll',
+    state: 'follow',
+    steps: [toBanner],
+    expectSelector: '[data-iterative-circumstance-next="rolled"]',
+  }),
+  circumstanceCase({
+    id: 'rolled',
+    label: 'this session’s circumstance, the next one rolled',
+    state: 'rolled',
+    steps: [toBanner],
+    expectSelector: '[data-iterative-circumstance-next="roll"]',
+  }),
+  circumstanceCase({
+    id: 'ended',
+    label: 'circumstance of a step that has ended',
+    state: 'ended',
+    steps: [toBanner],
+    expectSelector: '[data-iterative-circumstance-state="ended"]',
+  }),
+  circumstanceCase({
+    id: 'resting',
+    label: 'circumstance of a resting step',
+    state: 'resting',
+    iterative: 'resting',
+    steps: [toBanner],
+    expectSelector: '[data-iterative-circumstance-state="resting"]',
+  }),
+  circumstanceCase({
+    id: 'due',
+    label: 'circumstance once the rest is over',
+    state: 'due',
+    iterative: 'restDue',
+    steps: [toBanner],
+    expectSelector: '[data-iterative-circumstance-state="due"]',
+  }),
+  circumstanceCase({
+    id: 'ledger',
+    label: 'result ledger stating the circumstance’s bonus',
+    state: 'ledger',
+    steps: [press('hammer'), { selector: notice('result', 'check-passed'), scroll: true }],
+    expectSelector:
+      '[data-iterative-notice="result"] [data-iterative-ledger] [data-iterative-ledger-bonus]',
+  }),
+  circumstanceCase({
+    id: 'penalty',
+    label: 'result ledger stating the circumstance’s penalty',
+    state: 'penalty',
+    steps: [press('hammer'), { selector: notice('result', 'check-passed'), scroll: true }],
+    expectSelector: '[data-iterative-ledger] [data-iterative-ledger-bonus="-2"]',
+  }),
+  circumstanceCase({
+    id: 'next-notice',
+    label: 'result naming the next session’s circumstance',
+    state: 'ledger',
+    steps: [press('hammer'), { selector: notice('result', 'check-passed'), scroll: true }],
+    expectSelector: '[data-iterative-notice="result"][data-iterative-next-circumstance="normal"]',
+  }),
+  circumstanceCase({
+    id: 'table',
+    label: 'sessions naming each one’s circumstance',
+    state: 'ledger',
+    steps: [press('hammer'), { selector: SESSIONS, scroll: true }],
+    expectSelector: `${SESSIONS} [data-iterative-session-circumstance="good"]`,
+  }),
+  circumstanceCase({
+    id: 'needs',
+    label: 'card needing a circumstance',
+    state: 'needs',
+    steps: [{ selector: '[data-iterative-action="planish"]', scroll: true }],
+    expectSelector: card('planish', 'needs'),
+  }),
+];
+
 export const CASES = Object.freeze([
   workpieceCase({
     id: 'player-journal-iterative-list',
@@ -695,6 +792,7 @@ export const CASES = Object.freeze([
   ...SUPPLY_CASES,
   ...REST_CASES,
   ...STATUS_CASES,
+  ...CIRCUMSTANCE_CASES,
   // Issue 3087: a workpiece begun with the check off reads no check on its card, notice and sessions.
   workpieceCase({
     id: 'player-journal-iterative-check-off-card',

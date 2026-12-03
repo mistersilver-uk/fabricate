@@ -335,6 +335,24 @@ In the **Sessions** table, the **Changed** column ends with "· then" and the sa
 A card's **Needs** note and the **Crafting** tab's goal text read a status rule in words.
 They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sealed is active" or "None of Roaring, Sealed or Scorched is active".
 
+### Circumstances on a workpiece
+
+When the system uses [circumstances]({% link crafting/recipes/iterative.md %}#circumstances), a banner sits below the statuses row and the counters.
+It names the session's circumstance in its colour and gives its description.
+One line says what comes next: "Then {name}", "Then {name} on {roll} {min}–{max}" when the next circumstance is reached by a roll, or "Next is rolled" when the roll decides it.
+When the step has ended or is resting, the banner says that instead, and a rest that has finished reads "{rest} is over".
+
+An attempt's ledger states the circumstance's check bonus.
+Under a sum or over check it reads "12 + 2 Good = 14", and a penalty reads "16 − 2 Poor = 14".
+Under any other check it reads "Success · 14 · Good +2".
+A secret check states no bonus.
+
+A session's notice ends with "The next session is {name}." when the session used a circumstance.
+It is left out after a free action and after the last session.
+In the **Sessions** table, the action reads "{action} · {circumstance}".
+
+A card's **Needs** note reads a circumstance rule in words, such as "Needs a session that is Good or Excellent" or "Needs a session that isn’t Poor".
+
 A later step has its own **Start step N** button, where N is the step number, which takes that step's inputs.
 An iterative run has no pause and no completion button, because a step ends by the rules the GM set.
 You can still cancel it, and the confirmation says whether the inputs taken so far are returned.

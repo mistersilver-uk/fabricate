@@ -8,15 +8,20 @@ import {
   iterativeStepsOf,
   normalizeStepIterative,
 } from '../../../models/iterativeStepConfig.js';
-import { actorRollData } from '../../../systems/checkTarget.js';
+import { activeCheckEvaluation, actorRollData } from '../../../systems/checkTarget.js';
 import { buildAttemptLibrary, stateFacts } from '../../../systems/iterative/attemptLibrary.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
+import {
+  allowedCircumstanceIds,
+  circumstancesOn,
+  currentCircumstance,
+} from '../../../systems/iterative/circumstanceAdvance.js';
 import {
   pendingRestOf,
   readIterativeStepState,
 } from '../../../systems/iterative/iterativeStepState.js';
 import { actorSupplyRead, readSupplyPolicy } from '../../../systems/iterative/sessionSupply.js';
-import { arrayOrEmpty } from '../../../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../../../utils/scalars.js';
 import { durationToSeconds } from '../runJournalActions.js';
 
 import { cardViews } from './iterativeCards.js';
@@ -329,6 +334,39 @@ function restFields(ctx, { goal, ended }) {
   return { rest, restHint };
 }
 
+/** What follows `current` on this step: always or on a roll, or the roll when the step skips it. */
+function followOf(current, library) {
+  const next = current.next;
+  if (!isPlainObject(next) || !allowedCircumstanceIds(library).includes(next.circumstanceId)) {
+    return { kind: 'roll' };
+  }
+  const label = currentCircumstance(library, next.circumstanceId)?.label || next.circumstanceId;
+  if (next.always !== false) return { kind: 'always', label };
+  return { kind: 'rolled', label, roll: next.roll, range: next.range };
+}
+
+/**
+ * The banner's view of the focus step, `{ ended, current, follow }`, or `null` while the run's
+ * circumstances are off or none is listed; `current` is `null` when the state names none.
+ */
+function circumstanceOf(library, state, ended) {
+  if (
+    !state ||
+    !circumstancesOn(library) ||
+    arrayOrEmpty(library.circumstances.list).length === 0
+  ) {
+    return null;
+  }
+  const entry = currentCircumstance(library, state.circumstanceId);
+  const current = entry && {
+    id: entry.id,
+    label: entry.label || entry.id,
+    tint: entry.tint ?? null,
+    description: typeof entry.description === 'string' ? entry.description : '',
+  };
+  return { ended, current, follow: entry && !ended ? followOf(entry, library) : null };
+}
+
 /** The live workpiece: counters, cards, routes and sessions of the focus step. */
 function livePresentation(ctx) {
   const { localize, focusStepIndex: focus, views, redacted, model } = ctx;
@@ -393,6 +431,7 @@ function livePresentation(ctx) {
     supply: supplyOf(ctx),
     statuses:
       ended || !state ? null : workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize),
+    circumstance: circumstanceOf(library, state, ended),
     materialJudge: materials?.judge ?? null,
     usedMaterials: usedAny(state),
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
@@ -403,6 +442,7 @@ function livePresentation(ctx) {
       localize,
       actionRolls: (id) => rolls.get(id) === true,
       outcomes: outcomeNames(ctx.terms.craftingCheck),
+      evaluation: activeCheckEvaluation(ctx.terms.craftingCheck?.routed),
       privately: redacted,
       names: ctx.names,
     }),
@@ -411,6 +451,12 @@ function livePresentation(ctx) {
     derivedStatus: takeAction && cards.some((card) => card.enabled) ? 'ready' : 'inProgress',
   };
 }
+
+/** The evaluation of a closed run's own accepted check, or `null` once its terms are archived. */
+const archivedEvaluation = (run) =>
+  run.termsSnapshot?.craftingCheck
+    ? activeCheckEvaluation(run.termsSnapshot.craftingCheck.routed)
+    : null;
 
 /** A closed run's record: final counters and sessions over the archive's own labels. */
 function recordPresentation(ctx) {
@@ -432,6 +478,7 @@ function recordPresentation(ctx) {
     restHint: '',
     supply: null,
     statuses: null,
+    circumstance: null,
     materialJudge: null,
     usedMaterials: usedAny(state),
     nextSession: null,
@@ -442,6 +489,7 @@ function recordPresentation(ctx) {
       localize,
       actionRolls: () => false,
       outcomes: outcomeNames(ctx.system?.craftingCheck),
+      evaluation: archivedEvaluation(ctx.run),
       privately: ctx.redacted,
       names: ctx.names,
     }),
@@ -496,6 +544,7 @@ function contextOf(args) {
         counters: terms.iterative?.counters,
         actions: terms.iterative?.actions,
         statuses: terms.iterative?.statuses,
+        circumstances: terms.iterative?.circumstances,
         everySession: terms.iterative?.everySession,
       }
     : (read.state?.labels ?? {});
@@ -531,7 +580,8 @@ function contextOf(args) {
  * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
  * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
  * `description`, `duration`, `set`) with the `restHint` a worked step carries, the worked step's
- * active `statuses` chips (`null` when the terms define none, or once the step ends), and the actor's
+ * active `statuses` chips (`null` when the terms define none, or once the step ends), its
+ * `circumstance` banner view (`null` while the terms' circumstances are off), and the actor's
  * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
  * time. `materialStock` and `currencyUnits()` are what the cards' materials are judged against
  * and named by.

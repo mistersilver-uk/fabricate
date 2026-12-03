@@ -97,6 +97,16 @@ const MATRIX_STATES = Object.freeze([
   // Issue 3087: a workpiece whose crafting check is off, before and after a landed session.
   'check-off',
   'check-off-landed',
+  // Issue 3090: the circumstance banner's states, the ledger bonus and penalty, and a needs card.
+  'circumstance-working',
+  'circumstance-follow',
+  'circumstance-rolled',
+  'circumstance-ended',
+  'circumstance-resting',
+  'circumstance-due',
+  'circumstance-ledger',
+  'circumstance-penalty',
+  'circumstance-needs',
 ]);
 
 const USER = 'user-lab-player';
@@ -665,4 +675,23 @@ test('the workpiece check routes every face of its d20 to one tier, as the Check
     ['failure', 'failure', 'success', 'success', 'greatSuccess']
   );
   assert.equal(faces.filter((id) => id === null).length, 0, 'no face routes to no tier');
+});
+
+test('the circumstance reply seams answer a Hammer at 14 with the bonus Good and Poor applied', async () => {
+  for (const [state, worked, bonus] of [
+    ['iterative-circumstance-ledger', 'good', 2],
+    ['iterative-circumstance-penalty', 'poor', -2],
+  ]) {
+    const world = boot(state);
+    const reply = await world.press('hammer', `${state}-press`);
+    assert.equal(reply.success, true, state);
+    assert.equal(reply.iterative.attempt.check.value, 14);
+    assert.deepEqual(
+      { id: reply.iterative.attempt.circumstance.id, bonus },
+      { id: worked, bonus: reply.iterative.attempt.circumstance.checkBonus },
+      `${state} records the bonus its check applied`
+    );
+    assert.equal(reply.iterative.attempt.circumstance.nextId, 'normal', 'and advances to Normal');
+    assert.equal(stepStateOf(world.run()).circumstanceId, 'normal');
+  }
 });

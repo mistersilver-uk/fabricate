@@ -3,7 +3,8 @@
 <!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), what its
      every-session effects then changed when they changed a counter (issue 3089), and last what it
      used up when it used any (issue 3070), read from its projected session row, so no counter
-     hidden from this viewer is named. A Notice's evidence. -->
+     hidden from this viewer is named. Its check states the circumstance's bonus (issue 3090). A
+     Notice's evidence. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
@@ -32,7 +33,13 @@
 
 <div class="workpiece-ledger" data-iterative-ledger>
   <JournalFactRow keyed prose icon={null} label={localize(K.check)}>
-    <Chip density="row" tone="info" mono>{row?.check?.text ?? ''}</Chip>
+    <Chip
+      density="row"
+      tone="info"
+      mono
+      data-iterative-ledger-bonus={row?.check?.ledgerBonus ? row.check.ledgerBonus : undefined}
+      >{row?.check?.ledgerText ?? row?.check?.text ?? ''}</Chip
+    >
   </JournalFactRow>
   <JournalFactRow keyed prose icon={null} label={localize(K.paid)}>
     {@render chips(row?.paid, 'danger')}
