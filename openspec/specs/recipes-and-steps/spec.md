@@ -244,6 +244,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
    Resolution for such a run MUST fall back to resolving the live recipe by id, exactly as it did before this requirement, so a run already active when this feature ships is unaffected.
 4. The snapshot MUST be removed from the run record when the run completes, before the record is archived to history, so a completed run's history entry never carries `termsSnapshot` and the accepted-terms exception applies only to a run that is still active.
 5. An Iterative Attempt resolves its actions, Counter Instances and step configuration from the terms snapshot, and reads actor roll data live.
+   An action's and recipe's prerequisite ids, and the resolved definitions of the actions' prerequisites, are part of the terms, as are the Action Adjustments that can match a reachable action.
 6. A macro uuid is an exception to requirement 1, because the terms live on actor flags the owning player can write and their awards run on the elected GM's client.
    A result macro read from the accepted terms, or from a pending award choice's member snapshot, MUST run only when the live recipe (looked up by the recipe's own `id`) links that same uuid on one of its results; a deleted recipe links none.
    A dynamic-DC or additional-dice macro uuid in the accepted crafting check MUST be dropped unless the live system's crafting check links that same uuid.
@@ -273,7 +274,7 @@ Roll data — ability scores, proficiency and any other actor-derived value the 
 - Iterative Attempts are refused until a timed step's gate matures, and world-time processing never executes an iterative step.
 - An Iterative Attempt is the `takeAction` journal command, executed by the active-GM command authority, and the public `Fabricate#takeCraftingAction` uses the same authority.
 - The authority answers a replayed Attempt id from the run's attempt log, active or archived, once none of the run's execution journals is uncommitted.
-  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
+  It then refuses a stale revision before any roll, re-reads the run under its claim, asserts the revision, checks Tool presence, whether the step has ended, the action's Character Prerequisites against the character's live roll data, the character's Session Supply, the rest of preflight and the action's materials, prepares and rolls the routed check only for an action with `check: 'roll'`, resolves the Iterative Attempt, and persists.
 - A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
 - The check described for a `takeAction` is pinned to the command's expected revision: the describe re-reads the live run and refuses `stale-run` before any roll when it has moved past that revision, so the circumstance and its check bonus come from the revision the attempt executes under.
 - A landed attempt, taken while the check in the run's accepted terms is off, prepares and posts no roll; an unresolvable landing refuses `roll-unavailable` with nothing spent.

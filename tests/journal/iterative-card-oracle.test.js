@@ -20,6 +20,7 @@ import {
   materialChoices,
   materialViews,
 } from '../../src/ui/presenters/iterative/iterativeMaterials.js';
+import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import { supplyViewOf, withSupply } from '../../src/ui/presenters/iterative/iterativeSupply.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
 import { COOLING, forgeLibrary, iterativeCommandWorld } from '../helpers/iterativeCommandWorld.js';
@@ -543,5 +544,77 @@ describe('a card needing a circumstance agrees with the authority (issue 3090)',
     assert.equal(card('bank').noteText, 'Needs a session that isn’t Calm');
     assert.equal(card('temper').requirements, 'a session that is Storm');
     await pressEach(iterative.cards, { library });
+  });
+});
+
+describe('every prerequisite and Modifier card agrees with the authority (#3018)', () => {
+  const prerequisite = (id, value) => ({ id, name: id, path: 'skill', op: 'gte', value });
+
+  /**
+   * The oracle forge with `stoke` gated on a met prerequisite, `hammer` on an unmet one, `idle`
+   * on an id no store resolves, and a Modifier taking 2 off `heave`'s 5 fuel; the actor's skill is 3.
+   */
+  async function gatedWorld() {
+    const library = oracleLibrary();
+    const byId = (id) => library.actions.find((action) => action.id === id);
+    byId('stoke').prerequisiteIds = ['met'];
+    byId('hammer').prerequisiteIds = ['unmet'];
+    byId('idle').prerequisiteIds = ['gone'];
+    library.actionAdjustments = [
+      {
+        id: 'lighter',
+        name: 'Lighter',
+        op: 'subtract',
+        target: 'cost',
+        counterId: 'fuel',
+        from: { kind: 'action', actionId: 'heave' },
+        amount: '2',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    const world = iterativeCommandWorld({ library });
+    world.system.characterPrerequisites = [prerequisite('met', 3), prerequisite('unmet', 5)];
+    const started = await world.start();
+    assert.equal(started.success, true, JSON.stringify(started));
+    return world;
+  }
+
+  test('a met gated card is enabled and taken; unmet and unresolved ones are refused as drawn', async () => {
+    const { iterative } = drawn(await gatedWorld());
+    const card = (id) => iterative.cards.find((entry) => entry.actionId === id);
+    assert.equal(card('stoke').enabled, true);
+    assert.equal(card('hammer').reason, 'prerequisite-unmet');
+    assert.equal(card('idle').reason, 'prerequisite-unmet');
+    assert.equal(card('heave').enabled, true);
+    for (const id of ['stoke', 'hammer', 'idle', 'heave']) {
+      const world = await gatedWorld();
+      const reply = await world.take(id);
+      if (card(id).enabled) assert.equal(reply.success, true, `${id}: ${JSON.stringify(reply)}`);
+      else assert.equal(reply.reason, card(id).reason, id);
+    }
+  });
+
+  test("an adjusted card's chip is the amount the authority pays", async () => {
+    const world = await gatedWorld();
+    const heave = drawn(world).iterative.cards.find((entry) => entry.actionId === 'heave');
+    assert.deepEqual(
+      heave.costs.map((chip) => chip.label),
+      [deltaText('subtract', 'Fuel', 3, workpieceLocalize)]
+    );
+    const { attempt } = (await world.take('heave')).iterative;
+    assert.deepEqual(attempt.paid, [{ counterId: 'fuel', delta: -3 }]);
+    assert.deepEqual(attempt.adjustments, [
+      { kind: 'cost', entryId: 'lift', adjustmentIds: ['lighter'] },
+    ]);
+  });
+
+  test('a terms snapshot with no prerequisites leaves a met gated card enabled', async () => {
+    const world = await startedWorld();
+    assert.equal((await world.take('blast')).success, true);
+    world.editTerms((terms) => assert.equal(Object.hasOwn(terms.iterative, 'prerequisites'), false));
+    const { iterative } = drawn(world);
+    const temper = iterative.cards.find((entry) => entry.actionId === 'temper');
+    assert.equal(temper.enabled, true, 'heat 3 meets its rule, and it names no prerequisite');
+    assert.equal((await world.take('temper')).success, true);
   });
 });

@@ -41,6 +41,7 @@ const EDGE_SOURCES = [
   'src/ui/SvelteFabricateApp.svelte.js',
   'src/systems/iterative/IterativeAttemptExecutor.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
+  'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/iterativeJournalOperation.js',
   'src/systems/iterative/iterativeCraftGate.js',
   'src/systems/iterative/iterativeStepStart.js',
@@ -218,7 +219,7 @@ describe('journal run reason vocabulary', () => {
     );
     assert.equal(
       keys.length,
-      18,
+      19,
       'positive control: every C4, material and supply sentence was read'
     );
     for (const [reason, key] of keys) {
