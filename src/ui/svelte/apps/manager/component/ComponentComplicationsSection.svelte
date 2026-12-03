@@ -16,6 +16,7 @@
   and it keeps only which row is open and what a rejected drop says.
 -->
 <script>
+  import { untrack } from 'svelte';
   import Chip from '../../../components/Chip.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
@@ -32,7 +33,7 @@
   import {
     MACRO_DROP_REJECTED_NOT_SCRIPT,
     evaluateMacroDrop,
-    resolveMacroName,
+    watchMacroName,
   } from '../../../../model/macroReference.js';
   import {
     COMPLICATION_ACTIVITIES,
@@ -307,36 +308,35 @@
     return [...named, { value: authored, label }];
   }
 
-  // Resolve the NAME of every linked macro the picker's own list does not carry — a compendium
-  // macro, or a deleted one. The list is consulted first, being synchronous and covering every
-  // world script macro; `missing` is what paints the broken-link treatment on the drop zone.
+  // Every distinct linked macro is watched once, keyed on a stable string so an unrelated edit
+  // re-reads nothing, and seeded from the shown names so a link added or removed never flickers.
+  const macroKey = $derived(
+    [...new Set(complications.map((entry) => entry?.macroUuid).filter(Boolean))].sort().join('\n')
+  );
   $effect(() => {
-    const linked = [
-      ...new Set(
-        complications
-          .map((entry) => entry?.macroUuid)
-          .filter((uuid) => uuid && !macroOptions.some((macro) => macro?.uuid === uuid))
-      ),
-    ];
-    const resolved = {};
-    const cancels = linked.map((uuid) =>
-      resolveMacroName(uuid, (state) => {
+    const linked = macroKey ? macroKey.split('\n') : [];
+    const shown = untrack(() => macroNames);
+    const resolved = Object.fromEntries(
+      linked.filter((uuid) => shown[uuid]).map((uuid) => [uuid, shown[uuid]])
+    );
+    macroNames = { ...resolved };
+    const stops = linked.map((uuid) =>
+      watchMacroName(uuid, (state) => {
         resolved[uuid] = state;
-        // Assigned, never read: reading `macroNames` here would make this effect depend on
-        // what it writes.
         macroNames = { ...resolved };
       })
     );
-    return () => {
-      for (const cancel of cancels) cancel();
-    };
+    return () => stops.forEach((stop) => stop());
   });
 
+  // Missing wins, then a watched name (not the no-resolver uuid echo), then the list, then the uuid.
   function macroDisplay(uuid) {
     if (!uuid) return { uuid: '', name: '', missing: false };
-    const known = (macroOptions || []).find((macro) => macro?.uuid === uuid);
-    const resolved = known ?? macroNames[uuid] ?? {};
-    return { uuid, name: resolved.name || uuid, missing: resolved.missing === true };
+    const watched = macroNames[uuid];
+    if (watched?.missing) return { uuid, name: uuid, missing: true };
+    const listed = (macroOptions || []).find((macro) => macro?.uuid === uuid)?.name;
+    const name = watched?.name && watched.name !== uuid ? watched.name : listed;
+    return { uuid, name: name || uuid, missing: false };
   }
 
   function summaryFor(complication) {
