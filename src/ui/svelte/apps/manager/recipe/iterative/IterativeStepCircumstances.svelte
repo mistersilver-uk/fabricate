@@ -115,15 +115,17 @@
                   'first session'
                 )}</span
               >
-              <span class="visually-hidden" id={startNoteId}
-                >{text(
-                  'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstanceStartNote',
-                  'The first session always starts in this circumstance.'
-                )}</span
-              >
             {/if}
           {/snippet}
         </SelectionCheckbox>
+        {#if row.start}
+          <span class="visually-hidden" id={startNoteId}
+            >{text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstanceStartNote',
+              'The first session always starts in this circumstance.'
+            )}</span
+          >
+        {/if}
       {/each}
     </div>
     <FaultLine {faults} id={faultId} sentence={stepSentence} {text} />
