@@ -14,8 +14,8 @@
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { resolveDropData } from '../../../util/dropUtils.js';
-  // The shared macro-name resolver, which owns the `fromUuid` indirection and the latch.
-  import { resolveMacroName } from '../../../../model/macroReference.js';
+  // The shared macro-name watcher: owns `fromUuid`, the latch and the re-read on a rename or delete.
+  import { watchMacroName } from '../../../../model/macroReference.js';
   import ItemDropZone from '../../../components/ItemDropZone.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
 
@@ -31,7 +31,7 @@
   $effect(() => {
     resolvedMacroName = '';
     resolvedMacroMissing = false;
-    return resolveMacroName(macroUuid, ({ name, missing }) => {
+    return watchMacroName(macroUuid, ({ name, missing }) => {
       resolvedMacroName = name;
       resolvedMacroMissing = missing;
     });

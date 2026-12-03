@@ -3,10 +3,11 @@
  * (issue 1036, criterion 14).
  */
 
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
+import { installMacroHooks } from '../helpers/macroHooksFake.js';
 import { CHECKS_TREE_RAW_MODULES } from '../helpers/checksHarnessModules.js';
 import {
   createMountedComponentHarness,
@@ -304,5 +305,92 @@ describe('1036/14 SimpleCraftingCheckEditor macro drop — characterization', ()
       'the empty state is a drop prompt, not an unlink affordance'
     );
     harness.remount();
+  });
+});
+
+describe('3147 SimpleCraftingCheckEditor DC macro zone follows a renamed macro', () => {
+  const UUID = 'Macro.world-dc';
+  let hooks;
+  let docs;
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    await new Promise((done) => setTimeout(done, 0));
+  };
+  const zoneOf = (target) => target.querySelector('[data-check-macro-dropzone]');
+  const fire = async (name, doc, changes) => {
+    globalThis.Hooks.callAll(name, doc, changes);
+    await settle();
+  };
+  async function mountLinked(macroUuid = UUID) {
+    const emitted = [];
+    const target = await harness.mount({
+      value: dynamicValue({ macroUuid }),
+      onChange: (next) => emitted.push(next),
+    });
+    await settle();
+    return { target, emitted };
+  }
+
+  before(async () => {
+    await harness.setup();
+  });
+  after(() => {
+    harness.teardown();
+    delete globalThis.fromUuid;
+  });
+  beforeEach(() => {
+    hooks = installMacroHooks();
+    docs = new Map([[UUID, { uuid: UUID, name: 'Scaling DC', type: 'script' }]]);
+    globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
+  });
+  afterEach(() => {
+    hooks.restore();
+    harness.remount();
+  });
+
+  it('shows the renamed macro and writes nothing', async () => {
+    const { target, emitted } = await mountLinked();
+    assert.match(zoneOf(target).textContent, /Scaling DC/);
+    docs.set(UUID, { uuid: UUID, name: 'Scaling DC 2', type: 'script' });
+    await fire('updateMacro', docs.get(UUID), { name: 'Scaling DC 2' });
+    assert.match(zoneOf(target).textContent, /Scaling DC 2/);
+    assert.deepEqual(emitted, []);
+  });
+
+  it('reads a deleted macro as not found, and a late rename does not revive it', async () => {
+    const { target, emitted } = await mountLinked();
+    const gone = docs.get(UUID);
+    docs.delete(UUID);
+    await fire('deleteMacro', gone);
+    assert.match(zoneOf(target).textContent, /Linked macro not found/);
+    await fire('updateMacro', { ...gone, name: 'Late' }, { name: 'Late' });
+    const text = zoneOf(target).textContent;
+    assert.match(text, /Linked macro not found/);
+    assert.ok(!text.includes('Late') && !text.includes('Scaling DC'));
+    assert.deepEqual(emitted, []);
+  });
+
+  it('drops its subscriptions on unmount, so a later rename changes nothing', async () => {
+    const { target, emitted } = await mountLinked();
+    assert.equal(hooks.live(), 2);
+    harness.remount();
+    assert.equal(hooks.live(), 0);
+    await fire('updateMacro', docs.get(UUID), { name: 'Gone' });
+    assert.ok(!target.textContent.includes('Gone'));
+    assert.deepEqual(emitted, []);
+  });
+
+  it('ignores the old uuid answer when the link changes mid-read', async () => {
+    const held = new Map();
+    globalThis.fromUuid = (uuid) => new Promise((done) => held.set(uuid, done));
+    const { target } = await mountLinked();
+    await harness.setProps({ value: dynamicValue({ macroUuid: 'Macro.other' }) });
+    held.get('Macro.other')({ uuid: 'Macro.other', name: 'Fresh', type: 'script' });
+    await settle();
+    held.get(UUID)({ uuid: UUID, name: 'Stale', type: 'script' });
+    await settle();
+    assert.match(zoneOf(target).textContent, /Fresh/);
+    assert.ok(!zoneOf(target).textContent.includes('Stale'));
   });
 });
