@@ -398,6 +398,18 @@ describe('CraftingSettingsView (mounted)', () => {
       );
     });
 
+    it('qualifies the restore line and leads with the deletion when a switch out deletes recipes', async () => {
+      const { root } = await mountSettings({
+        system: { resolutionMode: 'iterative' },
+        summary: { ...SUMMARY, deleted: ['Etched Sword'] },
+      });
+      await press(root, 'simple');
+      assert.ok(panel(root).textContent.includes('except for the recipes deleted below.'));
+      const rows = [...root.querySelectorAll('[data-crafting-mode-change-row]')];
+      assert.equal(rows[0].getAttribute('data-crafting-mode-change-row'), 'migrate');
+      assert.ok(apply(root).classList.contains('is-danger'));
+    });
+
     it('draws every authored name as text', async () => {
       const name = 'A & <b>B</b>';
       const { root } = await mountSettings({

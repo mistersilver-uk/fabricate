@@ -164,6 +164,29 @@ describe('a switch out of Iterative', () => {
     );
   });
 
+  it('qualifies the restore claim and the kept row when the switch deletes recipes', () => {
+    const warning = warn('iterative', 'simple', { migrated: 5, deleted: ['Etched Sword'] });
+    assert.equal(
+      warning.body,
+      'Switching back restores the iterative setup, except for the recipes deleted below.'
+    );
+    assert.equal(
+      rowOf(warning, 'stepFields').head,
+      'Each step’s counters, end rules and routes kept, unused, except for the deleted recipes’ steps.'
+    );
+    assert.equal(rowIds(warning)[0], 'migrate');
+  });
+
+  it('leaves the restore claim and the kept row unchanged when nothing is deleted', () => {
+    const warning = warn('iterative', 'simple', { migrated: 5 });
+    assert.equal(warning.body, 'Switching back restores the iterative setup.');
+    assert.equal(
+      rowOf(warning, 'stepFields').head,
+      'Each step’s counters, end rules and routes kept, unused.'
+    );
+    assert.equal(rowIds(warning)[0], 'library');
+  });
+
   it('states the deletions in danger and the dropped sets, then the runs, and blocks', () => {
     const warning = warn(
       'iterative',
@@ -172,9 +195,9 @@ describe('a switch out of Iterative', () => {
       2
     );
     assert.deepEqual(rowIds(warning), [
+      'migrate',
       'library',
       'stepFields',
-      'migrate',
       'droppedFailureSets',
       'runs',
     ]);
