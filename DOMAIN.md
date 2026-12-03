@@ -826,14 +826,12 @@ A system-defined counter change applied after each Crafting Session that does no
 #### Session Supply
 
 The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, GM grants or both, as the system's live policy sets.
-A player sees it as a pool chip per system in the journal, and an empty pool reads "No sessions" and disables every action except a free one.
 
 [Notes](docs/domain/terms.md#session-supply)
 
 #### Post-goal Rest
 
 A step's game-time wait between meeting its success goal and the award of its result group; its Tools are used at the goal, and sessions cannot shorten it.
-A player sees a resting verdict, badge and card named as the GM authored them, and cannot cancel the workpiece until the rest has passed.
 
 [Notes](docs/domain/terms.md#post-goal-rest)
 
@@ -856,6 +854,25 @@ The `ResultGroup.producedWhen` routing lines that select which result groups an 
 Its lines are OR'd, each line's Counter Rules are AND'd, and a line with no rules always matches.
 
 [Notes](docs/domain/terms.md#produced-when)
+
+#### Result Macro
+
+A component Result's `propertyMacroUuid`, a script Macro that rewrites the item the result makes, run only while `features.propertyMacros` is on.
+In an iterative award it and each essence property macro receive the **Iterative Macro Facts**.
+
+[Notes](docs/domain/terms.md#result-macro)
+
+#### Iterative Macro Facts
+
+`context.iterative`, a per-call copy of an awarded iterative step's final counter values, how it ended (`terminal`) and its terminal attempt's logged check.
+
+[Notes](docs/domain/terms.md#iterative-macro-facts)
+
+#### Live-Recipe Macro Bound
+
+A macro uuid read from a run record runs only when live world data links it: a Result Macro when the live recipe links that uuid, a check macro when the live system's check does.
+
+[Notes](docs/domain/terms.md#live-recipe-macro-bound)
 
 #### Legacy Resolution Mode (`mapped` / `tiered`)
 

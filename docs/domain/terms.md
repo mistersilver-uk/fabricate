@@ -768,10 +768,12 @@ An id naming no success tier, or a check with no success tier, resolves no Landi
 A landed action is not rolled: it records `success: true` with no value, and an action with no check is unchanged.
 The check in the run's accepted terms decides whether a take lands, so switching the check afterwards does not change a started run.
 On Checks › Crafting the Landing Outcome is chosen under "When off, every session lands on", and the choice is staged and saved with the switch.
+**Check-off reading.** While the check is off, the recipe Preview's setup and latest session say every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
+While the check in the run's accepted terms is off, the Journal draws no Check tag on any card, a landed session reads "No check" in its notice and in Sessions, and the step's Check fact reads "No check"; each reading follows the accepted terms, never the live switch.
 
-Canonical mapping: `iterative.check.landingOutcomeId`; `iterativeLandingUnknown` (`src/systems/iterative/checkLanding.js`); `CheckLandingField` (`src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte`)
+Canonical mapping: `iterative.check.landingOutcomeId`; `iterativeLandingUnknown` and `iterativeCheckOff` (`src/systems/iterative/checkLanding.js`); `CheckLandingField` (`src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte`); the `no-check` reply class (`src/ui/svelte/stores/iterativeAttempt.svelte.js`)
 
-Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-journal-app/spec.md
 
 ## Action Difficulty
 
@@ -785,12 +787,13 @@ A recipe overrides it per action from an Action difficulty card on the recipe, o
 An override row's Default forces the check's base difficulty, while the action's own Default falls back to the recipe's Check tier first.
 The card is hidden while the check is off or fixed, and an override of an action that no longer rolls or is no longer allowed stays with a warning.
 The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
+The recipe Preview resolves each roll's difficulty as the run does and states what the roll was measured against, and the Journal's iterative Check fact names the check's formula and no recipe-wide DC, because each action resolves its own.
 A `fixed`-type routed check reads no difficulty.
 Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.
 
-Canonical mapping: `craftingCheck.routed.tiers`; the action's `difficulty`; `Recipe.iterative.actionDifficulty[]`; `src/systems/iterative/actionDifficulty.js`; the described tier `iterative-action-difficulty`
+Canonical mapping: `craftingCheck.routed.tiers`; the action's `difficulty`; `Recipe.iterative.actionDifficulty[]`; `src/systems/iterative/actionDifficulty.js`; the described tier `iterative-action-difficulty`; `tiersWithCustomPick` (`src/systems/runTerms.js`); `journalCheckAnchor` (`src/ui/presenters/journalCheckText.js`)
 
-Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-journal-app/spec.md
 
 ## Action Material
 
@@ -1003,6 +1006,9 @@ Player copy uses it, for instance in the unaffordable-cost refusal, and a mismat
 GM copy uses it in the Counters subtitle, in the delete confirmations, which say workpieces in progress are not affected, in the recipe and Crafting Action editors' in-progress notices, in Crafting Settings' run block and its out-of-Iterative warning, and in the multi-step disable dialog.
 Those notices count the system's active iterative runs, read from a store-owned memo (`activeIterativeRuns`), and say each workpiece keeps the terms it started with, so an edit applies only to workpieces started after the save.
 It is distinct from the alchemy **Workbench**, which holds submitted components rather than a run.
+**What the player sees.** The Journal's Active list row reads "Ready" only while an attempt can be taken, counts the focus step's completed sessions, and reads "No sessions" on an empty supply or the rest's name and ready moment while resting.
+The Workpiece view is the run detail: the header with "Step N of M" and the next session, one notice, per-step progress, the step browser, the viewed step's card with its counters, results and one card per allowed Crafting Action, Sessions, This run and guidance.
+A card commits on press, so the view offers no primary or pause while a step is worked, and its one notice is ranked recovery, unsupported version, other blockers, the Iterative Attempt notice, then the shipped reward, choice and paused notices.
 
 Canonical mapping: no persisted name; the `IterativeCostUnaffordable`, `IterativeCheckMismatch`, `IterativeActionNotFound` and `IterativeNotReady` sentences (`FABRICATE.App.Journal.Reason.*` in `lang/en.json`), the `MidRunTitle` and `ActionInProgress` sentences (`FABRICATE.Admin.Manager.*`), `activeIterativeRuns` and `createActiveRunsMemo`
 
@@ -1044,6 +1050,56 @@ The recipe editor's Results tab lists each scope's result sets in checked order,
 Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeProducedWhen`, `producedWhenLineFault` and `iterativeStepsOf` (`src/models/iterativeStepConfig.js`), `CounterRule` and `counterRuleFault` (`src/systems/iterative/counterRule.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
+
+## Result Macro
+
+A Result Macro is a result's own property macro, the GM-authored script Macro a component result links through `propertyMacroUuid` to rewrite the item it makes before creation.
+"Property macro" stays the umbrella for it and the essence property macro (`EssenceDefinition.propertyMacroUuid`), and the GM-facing copy names the iterative block "Result macros".
+It is meaningful only on a `component` result, runs only while the system's `features.propertyMacros` is on, and while the feature is off the stored uuid is kept, inert and not validated.
+It runs only when its uuid resolves to a `script` Macro with a string command; otherwise it is logged and skipped silently, as an essence property macro is, and only a body that throws raises the `Property macro failed` notification, the item being created either way.
+There is one per result and no step-level macro field, by the maintainer's "Reuse per-Result macro" and "One per result" rulings.
+**Iterative mode.** An iterative award is a GM-authority execution, so its Result Macros and essence property macros run on the active GM's client, and each receives the step's **Iterative Macro Facts**.
+Every award path hands them over: the terminal attempt, a settled **Post-goal Rest** and an award choice picked later.
+In iterative mode `checkResult` takes three shapes: the evaluated roll plus `resolutionMeta` for an unrested checked terminal, `{ resolutionMeta }` with no roll keys after a rest or an unchecked terminal, and `null` for a choice settled later.
+A macro therefore reads `iterative.check`, never `checkResult.success`, whose missing roll reads `undefined` and looks like failure, and reads `iterative.terminal.kind` for how the step ended, because `resolutionMeta.disposition` reads `success` whenever a group is selected.
+**Authoring.** While Property macros is on, the iterative Results tab gives each result set a "Result macros" block with one script-macro drop zone per component result and component choice-group member, never a choice wrapper or a currency or knowledge reward.
+A zone links, replaces or unlinks that result's macro, names a macro that no longer resolves, and refuses a non-script or missing drop with its reason in the row's live region; a result retyped away from component drops its uuid.
+While the feature is off the block is absent and links are kept, and in an iterative system the Crafting Settings Property macros sub-line ends ", using the step's final counter values".
+**Preview.** An ended step's dry run draws one note per distinct macro its selected set links, naming the macro, the items it runs on and every labelled counter's final value, hidden ones included, and saying that what it changes depends on the macro; it never runs a macro.
+A macro that no longer resolves draws a warning note that it won't run on those items and to relink it under Result macros.
+**Import.** A Result Macro uuid is an external macro reference, collected, reported and remapped on recipe and step result groups, their `alternatives[]` and the flat `results` alias (read only while the owner's `resultGroups` is empty), owned by the recipe, and on a component's salvage results, owned by the component.
+Left uncollected, the uuid would never be remapped and the result would run the wrong macro in the importing world.
+
+Canonical mapping: `Result.propertyMacroUuid`; `resultMacroRuns` (`src/systems/resultMacroTrust.js`); `runResultPropertyMacro` (`src/systems/resultPropertyMacro.js`); `buildPropertyMacroContext` and `iterativeMember` (`src/systems/propertyMacroContext.js`); `collectResultMacroDescriptors` (`src/systems/resultMacroReferences.js`); `macroSlots` and `macroRows` (`src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js`); `IterativeResultMacros.svelte`; `previewMacroLines` (`src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-entity-editors/spec.md, openspec/specs/ui-system-studio/spec.md
+
+## Iterative Macro Facts
+
+The Iterative Macro Facts are `context.iterative` of the Property Macro Contract, present only when an iterative step's result group is awarded: `{ counters: { [counterId]: number }, terminal: { kind, attempt, resultGroupId }, check }`.
+`counters` holds the step's final counter values, `terminal` is how the step ended, and `check` is the terminal attempt's logged check, cloned whole, `null` when that action rolls no check and carrying a `null` value on a landed check.
+They carry no Workpiece Status, Circumstance, recipe value or Action Adjustment; recipe values reach a macro through `context.recipe`.
+Each Result Macro and essence property macro call receives its own copy, so a macro cannot change the run or another macro's view, and facts that cannot be copied skip that one macro with a console warning while the award goes on.
+The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a finite `terminal.attempt`, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
+They remain player input, so a macro looks a counter up by an id it knows and never builds a returned path from a counter id.
+
+Canonical mapping: `iterativeMacroFacts` (`src/systems/iterative/iterativeMacroContext.js`), read by `iterativeTerminalOperation.js`, `iterativeRestSettlement.js` and `awardChoiceSettle.js`; `iterativeMember` (`src/systems/propertyMacroContext.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
+
+## Live-Recipe Macro Bound
+
+The Live-Recipe Macro Bound is the exception, for macros, to a begun run keeping its accepted terms: the terms and a pending award choice's member snapshot live on actor flags the owning player can write, while their awards run on the elected GM's client.
+A Result Macro read from a run's `termsSnapshot` or a member snapshot runs only when the live recipe, looked up by the recipe's own `id`, links that same uuid on one of its results, so a deleted recipe links none.
+A dynamic-DC or additional-dice macro in the accepted crafting check is dropped unless the live system's crafting check links the same uuid under the same field.
+The live recipe's `craftingSystemId`, not the terms' own, selects the system whose `propertyMacros` gate, essence property macros and check apply.
+The bound is a provenance mark set where a run record is read, so every award built from one inherits it and fails closed; a skipped or dropped macro is never run, logs a console warning and notifies a GM once per operation in text naming only live data.
+A GM who relinks or removes a result's macro while a run of the recipe is active therefore makes that run skip the old macro.
+Salvage results read their uuids from live world data and are not affected.
+
+Canonical mapping: `markRunRecord`, `isRunRecord`, `linkedResultMacros`, `resultMacroLinked`, `trustedSystem`, `dropUnlinkedCheckMacros` and `reportSkippedMacro` (`src/systems/resultMacroTrust.js`); the mark is set in `src/systems/runTerms.js` and `awardChoiceSettle.js`
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md
 
 ## Legacy Resolution Mode (`mapped` / `tiered`)
 
