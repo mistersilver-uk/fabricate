@@ -417,6 +417,9 @@
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
+  .iterative-preview-choose-hint {
+    align-self: center;
+  }
   .iterative-preview-controls {
     display: flex;
     flex-wrap: wrap;
