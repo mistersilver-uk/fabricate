@@ -201,6 +201,9 @@ function linkEdgeMacro(content, uuid, { on = true, member = uuid } = {}) {
     member;
 }
 
+/** The world prerequisites `labIterativeRequirements.js` seeds: Steady hand and Guild crafter. */
+const LONGSWORD_REQUIRES = Object.freeze(['lab-steady-hand', 'lab-guild-crafter']);
+
 /** A Starting Counter Rule: each Iron bar consumed adds 2 heat (issue 3088). */
 const BAR_HEAT = Object.freeze({
   componentId: 'iw-iron-bar',
@@ -277,6 +280,13 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     system.iterative.actions.push(long);
     const character = actors.find((entry) => (entry.type ?? 'character') === 'character');
     if (character) character.name = LONG_CHARACTER_NAME;
+  },
+  // Issue 3088: Longsword requires both world prerequisites, which Idrin's guild rank fails; the
+  // `previewRequirements` prefix seeds them (`labIterativeRequirements.js`).
+  previewRequirements: (content) => {
+    if (!seedPreviewRecipes(content)) return;
+    const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
+    longsword.iterative = { ...longsword.iterative, prerequisiteIds: [...LONGSWORD_REQUIRES] };
   },
   // Issue 3088: each Iron bar a step start consumes adds 2 heat, so Start names the contribution.
   previewStartRules: (content) => {

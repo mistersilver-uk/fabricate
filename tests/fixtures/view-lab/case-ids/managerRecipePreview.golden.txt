@@ -42,3 +42,8 @@ manager-recipe-edit-iterative-preview-macro-missing
 manager-recipe-edit-iterative-preview-macro-many
 manager-recipe-edit-iterative-preview-start-rules
 manager-recipe-edit-iterative-preview-modifier
+manager-recipe-edit-iterative-preview-requirements-none
+manager-recipe-edit-iterative-preview-requirements
+manager-recipe-edit-iterative-preview-requirements-treated
+manager-recipe-edit-iterative-preview-requirements-start-blocked
+manager-recipe-edit-iterative-preview-requirements-later-step

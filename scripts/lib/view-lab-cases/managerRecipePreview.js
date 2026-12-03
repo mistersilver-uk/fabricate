@@ -106,6 +106,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
   // Issue 3088: Stoke under the Bellows Modifier.
   [id('modifier')]: [{ action: 'stoke' }],
+  // Issue 3088: step 1 treated as met, then two Hammer successes and Next.
+  [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -171,6 +173,10 @@ function previewCase({
 
 /** A press case's steps: its press script, then any `after` steps. */
 const script = (row, after = []) => [...scriptSteps(PREVIEW_PRESS_SCRIPTS[id(row)]), ...after];
+
+/** Idrin, the lab character who is no guild crafter, and the unmet row's Treat as met (issue 3088). */
+const AS_IDRIN = previewAsActor('lab-actor-idrin', CHARACTER);
+const TREAT = `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat]`;
 
 export const CASES = Object.freeze([
   previewCase({
@@ -576,5 +582,46 @@ export const CASES = Object.freeze([
     recipes: 'previewModifier',
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger]`,
     sourceMatches: MATERIAL_SOURCES,
+  }),
+  // Issue 3088: the Setup card's Requirements row for Idrin, who is no guild crafter.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-requirements-none',
+    label: 'Manager — Recipe edit iterative preview, no requirements',
+    recipeId: 'iw-r-longsword',
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirements="none"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-requirements',
+    label: 'Manager — Recipe edit iterative preview, an unmet requirement',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRequirements',
+    steps: AS_IDRIN,
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-met="false"] [data-iterative-preview-treat][aria-pressed="false"]`,
+    expectCenterHit: [TREAT],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-requirements-treated',
+    label: 'Manager — Recipe edit iterative preview, a requirement treated as met',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRequirements',
+    steps: [...AS_IDRIN, { selector: TREAT }],
+    expectSelector: `${PREVIEW} [data-iterative-preview-requirement][data-treated] [data-iterative-preview-treat][aria-pressed="true"]`,
+    expectCenterHit: [TREAT],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-requirements-start-blocked',
+    label: 'Manager — Recipe edit iterative preview, Start blocked by a requirement',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRequirements',
+    steps: AS_IDRIN,
+    expectSelector: `${PREVIEW}:has([data-iterative-preview-requirement][data-met="false"]:not([data-treated])) [data-iterative-preview-start-note="blocked"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-requirements-later-step',
+    label: 'Manager — Recipe edit iterative preview, requirements on step 2',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewRequirements',
+    steps: [...AS_IDRIN, { selector: TREAT }, ...script('requirements-later-step')],
+    expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"] [data-iterative-preview-requirement]`,
   }),
 ]);

@@ -76,7 +76,8 @@ const WORLDS = Object.freeze({
 
 const isRequirementState = (state) =>
   Object.hasOwn(LAB_REQUIREMENT_STATES, state) ||
-  Object.hasOwn(LAB_REQUIREMENT_RECIPE_STATES, state);
+  Object.hasOwn(LAB_REQUIREMENT_RECIPE_STATES, state) ||
+  String(state ?? '').startsWith('previewRequirements');
 
 /**
  * Brenna is a guild crafter, Vosk's hand is not steady, and every player character's roll data
