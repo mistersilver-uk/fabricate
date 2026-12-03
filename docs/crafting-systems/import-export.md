@@ -60,6 +60,7 @@ Some references point at world documents that may not exist in the target world:
 Fabricate never silently drops these.
 It preserves each reference exactly as authored and, after import, shows a GM-readable report grouped by kind.
 The report separates references that need your attention from those it resolved automatically.
+The macro rows include the macros linked to recipe results, step results, alternative results and component salvage results, which are reported and remapped like recipe and complication macros.
 Internal links inside the system (for example, an environment that points at a Gathering Task) are matched up within the imported data.
 A link that resolves to nothing is kept and reported as a data-integrity warning.
 
