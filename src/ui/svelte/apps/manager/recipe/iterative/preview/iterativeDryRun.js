@@ -19,12 +19,14 @@ import {
   materialsOf,
   materialUse,
 } from '../../../../../../../systems/iterative/attemptMaterials.js';
+import { unmetRecipePrerequisites } from '../../../../../../../systems/iterative/attemptPrerequisites.js';
 import {
   allowedCircumstanceIds,
   circumstancesOn,
 } from '../../../../../../../systems/iterative/circumstanceAdvance.js';
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
+import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
@@ -62,6 +64,7 @@ export function createDryRun({ terms, actor = null, seed, Twister }) {
     last: null,
     ended: null,
     requestCount: 0,
+    treatedAsMet: [],
     rollDie: createPreviewRollDie(seed, Twister),
   };
 }
@@ -72,12 +75,76 @@ const withStep = (steps, stepIndex, state) => {
   return next;
 };
 
-/** Starts the ready step as a workpiece does: live starts on step 1, carried counters after it. */
-export function startDryRunStep(dryRun) {
+/**
+ * What step `stepIndex` of `recipe` consumes as `iterativeStartInputs` rows: each ingredient's first
+ * component option at its quantity, since every ingredient counts as available. A tag option feeds none.
+ */
+export function dryRunConsumed(recipe, stepIndex) {
+  const steps = arrayOrEmpty(recipe?.steps);
+  const sets = arrayOrEmpty(
+    steps.length > 0 ? steps[stepIndex]?.ingredientSets : recipe?.ingredientSets
+  );
+  const plan = arrayOrEmpty(sets[0]?.ingredientGroups).flatMap((group) => {
+    const option = arrayOrEmpty(group?.options).find((entry) => entry?.match?.type === 'component');
+    return option ? [{ quantity: option.quantity ?? 1, ingredient: option }] : [];
+  });
+  return consumedStartUnits(plan);
+}
+
+/**
+ * The recipe's Character Prerequisites as `{ id, name, met, treated }`, judged on the character's
+ * live roll data against `prerequisites`, the live union; an id it lacks is unmet. `treated` holds
+ * only for an unmet one the GM treats as met. With no union given (`null`) nothing is judged.
+ */
+export function dryRunRequirements(dryRun, prerequisites = null) {
+  if (prerequisites == null) return [];
+  const recipe = dryRun.terms?.recipe;
+  const ids = [...new Set(arrayOrEmpty(recipe?.iterative?.prerequisiteIds).map(String))];
+  if (ids.length === 0) return [];
+  const rollData = actorRollData(dryRun.actor);
+  const unmet = new Set(unmetRecipePrerequisites({ recipe, definitions: prerequisites, rollData }));
+  const names = new Map(
+    arrayOrEmpty(prerequisites).map((entry) => [String(entry?.id), entry?.name])
+  );
+  const treated = new Set(arrayOrEmpty(dryRun.treatedAsMet));
+  return ids.map((id) => ({
+    id,
+    name: names.get(id) || id,
+    met: !unmet.has(id),
+    treated: unmet.has(id) && treated.has(id),
+  }));
+}
+
+/** `dryRun` with the unmet requirement `id` treated as met when `on`, else not; else `dryRun`. */
+export function treatDryRunRequirement(dryRun, id, on, prerequisites = null) {
+  const row = dryRunRequirements(dryRun, prerequisites).find((entry) => entry.id === id);
+  if (!row || row.met || row.treated === on) return dryRun;
+  const others = arrayOrEmpty(dryRun.treatedAsMet).filter((entry) => entry !== id);
+  return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
+}
+
+/** The requirements that refuse the ready step's start: on step 1 each unmet, untreated one; later none. */
+export function dryRunStartBlockers(dryRun, prerequisites = null) {
+  if (dryRun.stepIndex !== 0) return [];
+  return dryRunRequirements(dryRun, prerequisites).filter((row) => !row.met && !row.treated);
+}
+
+/**
+ * Starts the ready step as a workpiece does: live starts on step 1, carried counters after it, then
+ * the contributions of what this step consumes. Step 1 first refuses an unmet requirement of
+ * `prerequisites`, the live union, that the GM has not treated as met.
+ */
+export function startDryRunStep(dryRun, { prerequisites = null } = {}) {
   if (dryRun.phase !== 'ready') return dryRun;
+  const blockers = dryRunStartBlockers(dryRun, prerequisites);
+  if (blockers.length > 0) {
+    const prerequisiteIds = blockers.map((row) => row.id);
+    return refuseDryRun(dryRun, dryRunRefusal('recipe-prerequisite-unmet', { prerequisiteIds }));
+  }
   const { terms, steps, stepIndex, actor, rollDie } = dryRun;
   const run = { termsSnapshot: terms, steps };
-  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed: [] });
+  const consumed = dryRunConsumed(terms.recipe, stepIndex);
+  const prepared = prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed });
   if (!prepared) return refuseDryRun(dryRun, dryRunRefusal('iterative-not-ready'));
   if (prepared.refusal) return refuseDryRun(dryRun, prepared.refusal);
   const { state } = prepared;

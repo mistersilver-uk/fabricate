@@ -10,6 +10,7 @@ import {
   setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
+  treatDryRunRequirement,
 } from './iterativeDryRun.js';
 import { decideDryRunCheck, rollPreviewCheck } from './previewCheck.js';
 import { newPreviewSeed } from './previewDice.js';
@@ -40,6 +41,8 @@ class PreviewController {
   // The inputs the dry run was built from; plain, so `sync` reads no state it writes.
   #key = null;
   #inputs = null;
+  // The live Character Prerequisite union the requirements are judged against.
+  #prerequisites = null;
   #seams;
 
   constructor(seams) {
@@ -61,8 +64,11 @@ class PreviewController {
   /**
    * Builds the dry run on first call, and again when the recipe, the character or the terms
    * change. Answers `'created'`, `'actor'`, `'terms'` or `null` when nothing reset.
+   * `prerequisites`, the live union, is kept for the requirements and never resets the dry run;
+   * without it no requirement is judged.
    */
-  sync({ recipeId, actorId, actor = null, terms }) {
+  sync({ recipeId, actorId, actor = null, terms, prerequisites = null }) {
+    this.#prerequisites = prerequisites;
     const next = keyOf({ recipeId, actorId, terms });
     const previous = this.#key;
     this.#inputs = { terms, actor };
@@ -83,7 +89,7 @@ class PreviewController {
   /** Starts the ready step; answers whether it was refused. */
   start() {
     if (!this.dryRun || this.pending) return false;
-    this.dryRun = startDryRunStep(this.dryRun);
+    this.dryRun = startDryRunStep(this.dryRun, { prerequisites: this.#prerequisites });
     this.resetNotice = false;
     return Boolean(this.dryRun.last?.refusal);
   }
@@ -121,6 +127,12 @@ class PreviewController {
 
   restart() {
     if (this.#inputs) this.#reset(false);
+  }
+
+  /** Treats the unmet requirement `id` as met, or no longer; the dry run holds it until a reset. */
+  treatAsMet(id, on = true) {
+    if (!this.dryRun || this.pending) return;
+    this.dryRun = treatDryRunRequirement(this.dryRun, id, on, this.#prerequisites);
   }
 
   /** Sets the next session's circumstance; refused while a roll is pending. */

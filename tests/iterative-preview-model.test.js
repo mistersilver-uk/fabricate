@@ -15,6 +15,7 @@ import {
   setDryRunCircumstance,
   startDryRunStep,
   takeDryRunAction,
+  treatDryRunRequirement,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
@@ -124,7 +125,7 @@ const oneStep = (edit = () => {}, options = {}) => {
 };
 
 /** A dry run of `draft` and the model of each state it is moved to. */
-function preview(draft, { sys = system(), actor = IDRIN } = {}) {
+function preview(draft, { sys = system(), actor = IDRIN, prerequisites = [] } = {}) {
   const terms = dryRunTerms(draft, sys);
   const plan = previewCheckPlan({ terms, system: sys, actor });
   const planFor = (pressed) =>
@@ -144,6 +145,8 @@ function preview(draft, { sys = system(), actor = IDRIN } = {}) {
       localize,
       currencyUnits: () => [{ id: 'gp', name: 'Gold' }],
       taughtName: (id) => (id === 'r-lore' ? 'Forge Lore' : null),
+      actorName: actor?.name ?? '',
+      prerequisites,
     });
   return { dryRun: createDryRun({ terms, actor, seed: 7, Twister: null }), model };
 }
@@ -1360,5 +1363,121 @@ describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)
         ['Poor', 'Normal'],
       ]
     );
+  });
+});
+
+const STEADY_HAND = Object.freeze({
+  id: 'steady',
+  name: 'Steady hand',
+  path: 'abilities.str.mod',
+  op: 'gte',
+  value: 4,
+});
+const requiring = (json) => {
+  json.iterative.prerequisiteIds = ['steady'];
+  for (const step of json.steps ?? []) step.iterative.success = [atLeast('heat', 2)];
+};
+
+describe('the requirements and Start (issue 3088, D-9)', () => {
+  const prerequisites = [STEADY_HAND];
+  const multi = { ...system(), features: { multiStepRecipes: true } };
+
+  it('blocks step 1’s Start while a requirement is unmet, naming the character', () => {
+    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const ready = model(dryRun);
+    assert.deepEqual(
+      ready.requirements.rows.map(({ id, met }) => [id, met]),
+      [['steady', false]]
+    );
+    assert.deepEqual(
+      [ready.start.disabled, ready.start.noteState, ready.start.note],
+      [true, 'blocked', 'Idrin doesn’t meet this recipe’s requirements.']
+    );
+    const treated = model(treatDryRunRequirement(dryRun, 'steady', true, prerequisites));
+    assert.deepEqual([treated.start.disabled, treated.start.noteState], [false, 'ready']);
+  });
+
+  it('states No actor’s unmet requirements without a name', () => {
+    const { dryRun, model } = preview(twoSteps(requiring), {
+      prerequisites,
+      actor: null,
+      sys: multi,
+    });
+    assert.equal(model(dryRun).start.note, 'With no actor, this recipe’s requirements aren’t met.');
+  });
+
+  it('keeps the rows on step 2, where they block nothing', () => {
+    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const treated = treatDryRunRequirement(dryRun, 'steady', true, prerequisites);
+    const ended = pressUntil(startDryRunStep(treated, { prerequisites }), 'stoke');
+    assert.equal(ended.ended?.kind, 'success', 'the premise: step 1 succeeded');
+    const second = model({ ...nextDryRunStep(ended), treatedAsMet: [] });
+    assert.equal(second.stepIndex, 1);
+    assert.deepEqual(
+      second.requirements.rows.map(({ id, met, treated: on }) => [id, met, on]),
+      [['steady', false, false]]
+    );
+    assert.deepEqual([second.start.disabled, second.start.noteState], [false, 'ready']);
+  });
+
+  it('reads a refused start by the character, as the blocked note does', () => {
+    const { dryRun, model } = preview(twoSteps(requiring), { prerequisites, sys: multi });
+    const refused = model(startDryRunStep(dryRun, { prerequisites }));
+    assert.equal(refused.start.refusal.text, 'Idrin doesn’t meet this recipe’s requirements.');
+  });
+});
+
+describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
+  const ORE = [{ id: 'ore', name: 'Iron ore' }];
+  const withOre = (lib = library()) => {
+    lib.componentRules = [
+      {
+        componentId: 'ore',
+        rules: [{ id: 'oreEdge', counterId: 'edge', op: 'add', amount: '2', per: 'unit' }],
+      },
+    ];
+    return { ...system(lib), components: [...COMPONENTS, ...ORE] };
+  };
+
+  it('names each counter a step start’s consumption moved, before the first press', () => {
+    const draft = oneStep((json) => {
+      addEdge('5')(json);
+      json.ingredientSets[0].ingredientGroups[0].options[0].quantity = 3;
+    });
+    const { dryRun, model } = preview(draft, { sys: withOre() });
+    const running = startDryRunStep(dryRun);
+    assert.deepEqual(model(running).last.started, {
+      label: 'Started with:',
+      counters: [{ counterId: 'edge', text: 'Edge 11 (Iron ore +6)' }],
+    });
+    assert.equal(model(press(running, 'stoke')).last.started, undefined, 'gone after a press');
+    const plain = preview(oneStep(addEdge('5')));
+    assert.equal(plain.model(startDryRunStep(plain.dryRun)).last.started, undefined);
+  });
+
+  it('applies a Modifier at attempt time, recording it on the entry', () => {
+    const lib = library();
+    lib.actionAdjustments = [
+      {
+        id: 'thrift',
+        name: 'Thrift',
+        op: 'subtract',
+        target: 'cost',
+        counterId: 'fuel',
+        from: { kind: 'action', actionId: 'heave' },
+        amount: '2',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    const { dryRun, model } = preview(oneStep(), { sys: system(lib) });
+    const heaved = press(startDryRunStep(dryRun), 'heave');
+    assert.deepEqual(
+      heaved.last.entry.paid.map(({ counterId, delta }) => [counterId, delta]),
+      [['fuel', -3]]
+    );
+    assert.deepEqual(heaved.last.entry.adjustments, [
+      { kind: 'cost', entryId: 'lift', adjustmentIds: ['thrift'] },
+    ]);
+    assert.equal(model(heaved).last.ledger.paid[0].label, 'Fuel −3');
   });
 });

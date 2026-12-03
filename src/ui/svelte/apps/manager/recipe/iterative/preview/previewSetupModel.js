@@ -1,7 +1,7 @@
 /**
- * The Preview Setup card's "Check" sentence: what the dry run's crafting check rolls for the
- * chosen character, its pool and threshold for a count check, or that none is set up. With No
- * actor every character value reads as 0, which the sentence says.
+ * The Preview Setup card's reads: the "Check" sentence, what the dry run's crafting check rolls for
+ * the chosen character, its pool and threshold for a count check, or that none is set up (with No
+ * actor every character value reads as 0, which the sentence says); and the Requirements row.
  */
 import {
   evaluateNumericExpression,
@@ -10,6 +10,7 @@ import {
 import { resolveCheckFormulaDisplay } from '../../../../../../../systems/checkRoll.js';
 import { displayFormula } from '../../../../../../../utils/craftingCheckExpression.js';
 
+import { dryRunRequirements } from './iterativeDryRun.js';
 import { previewCheckUsable } from './previewCheck.js';
 
 const K = Object.freeze({
@@ -19,6 +20,11 @@ const K = Object.freeze({
   poolUnder: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckPoolUnder',
   noActor: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckNoActor',
   none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CheckNone',
+  requirements: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Requirements',
+  requirementsNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.RequirementsNone',
+  treatAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMet',
+  treatedAsMet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatedAsMet',
+  treatName: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TreatAsMetName',
 });
 
 /** A pool base no actor resolves, read over empty roll data so each character value is 0. */
@@ -60,4 +66,29 @@ export function previewCheckSentence({
   const modifier = plan.args?.craftingModifier ?? null;
   const shown = resolveCheckFormulaDisplay(plan.formula, actor, modifier, Roll, plan.evaluation);
   return localize(K.rolls, { name, formula: displayFormula(shown?.display ?? plan.formula) });
+}
+
+/**
+ * The Requirements row: `none` with no recipe requirement, else one row per requirement with its
+ * glyph and, only while unmet, the "Treat as met" toggle. Judged as `dryRunRequirements` judges;
+ * `null` with no union given, so the card draws no row.
+ */
+export function previewRequirements({ dryRun, prerequisites, localize }) {
+  if (prerequisites == null) return null;
+  const rows = dryRunRequirements(dryRun, prerequisites).map((row) => ({
+    ...row,
+    icon: row.met ? 'fas fa-circle-check' : 'fas fa-circle-xmark',
+    toggle: row.met
+      ? null
+      : {
+          on: row.treated,
+          label: localize(row.treated ? K.treatedAsMet : K.treatAsMet),
+          name: localize(K.treatName, { name: row.name }),
+        },
+  }));
+  return {
+    label: localize(K.requirements),
+    none: rows.length === 0 ? localize(K.requirementsNone) : '',
+    rows,
+  };
 }
