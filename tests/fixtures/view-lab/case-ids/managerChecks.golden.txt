@@ -156,5 +156,8 @@ manager-checks-iterative-landing-open
 manager-checks-iterative-landing-unknown
 manager-checks-iterative-preview-against
 manager-checks-iterative-test-roll
+manager-checks-iterative-adjust
+manager-checks-iterative-count
+manager-checks-iterative-under
 manager-checks-iterative-tiered-narrow
 manager-checks-iterative-off-narrow

@@ -2967,6 +2967,29 @@ export const CASES = Object.freeze([
     steps: [...parityPreview(1), ...ROLL_PREVIEW],
     expectSelector: '[data-checks-simulator-readout] [data-checks-simulator-band]',
   }),
+  // Issue 3096: the evaluation states of the iterative check, each with a surface only it draws.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-adjust',
+    label: 'a character-value Difficulty Adjustment per tier',
+    state: 'checkAdjust',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers] [data-tier-row="delicate"] input[data-tier-adjustment]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-count',
+    label: 'successes needed per tier, one unset',
+    state: 'checkCount',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector:
+      '[data-routed-tiers] [data-tier-row="open"] [data-tier-successes-missing]' +
+      ' ~ .manager-checks-tier-stepper input[data-tier-successes]',
+  }),
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-under',
+    label: 'a roll-under evaluation',
+    state: 'checkUnder',
+    expectSelector: '[data-checks-evaluation-direction="under"] [data-routed-tiers] [data-tier-dc]',
+  }),
   // The rail at the 1024x640 declared floor, stacked under the ≤1120 restack (issue 3096).
   iterativeChecksCase({
     id: 'manager-checks-iterative-tiered-narrow',
