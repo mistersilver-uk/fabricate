@@ -554,12 +554,13 @@ The character is one of the world's player characters, or No actor, which has no
 Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
 A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
 The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
-Each unmet requirement offers "Treat as met", and only an unmet one does; the choice is dropped at Restart, a character change and a terms change.
-While a requirement is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements; a later step is never blocked by a requirement.
+Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a requirement list that is not a list reads as a fault, never as none.
+While step 1 is ready, each unmet requirement offers "Treat as met", and only an unmet one does; once step 1 starts a treated row reads "Treated as met" and can no longer be changed, and the choice is dropped at Restart, a character change and a terms change.
+While a requirement is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements and how to simulate it anyway; a later step is never blocked by a requirement.
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
 Each step start then applies the Starting Counter Rules of what that step consumes, counting each ingredient's first component option at its quantity as available; a tag option contributes nothing, and an earlier step's contributions persist only through the counters it carried.
 Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
-Modifiers apply to a simulated Iterative Attempt as they do to a workpiece's.
+Modifiers apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Modifier that applied, as the player journal's ledger does.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
 A card states its costs, whether it rolls the check, and what it changes for each outcome.
 A card states the materials its action uses up.
