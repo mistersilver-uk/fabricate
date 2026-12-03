@@ -280,8 +280,20 @@ describe('the narrowed craft gate', () => {
   });
 });
 
+/** The two-step forge recipe, its first ore option `oreQuantity`, `override` on every ore option. */
+function glowRecipe({ oreQuantity = 1, override } = {}) {
+  const json = forgeRecipe().toJSON();
+  json.steps[0].ingredientSets[0].ingredientGroups[0].options[0].quantity = oreQuantity;
+  if (override) {
+    for (const step of json.steps) {
+      step.ingredientSets[0].ingredientGroups[0].options[0].startingCounterRules = override;
+    }
+  }
+  return new Recipe(json);
+}
+
 /** The forge whose ore adds `amount` heat per unit at every step start. */
-function glowingWorld({ amount = '2', oreQuantity = 1, ...options } = {}) {
+function glowingWorld({ amount = '2', oreQuantity, override, ...options } = {}) {
   const library = forgeLibrary();
   library.componentRules = [
     {
@@ -289,10 +301,32 @@ function glowingWorld({ amount = '2', oreQuantity = 1, ...options } = {}) {
       rules: [{ id: 'glow', counterId: 'heat', op: 'add', amount, per: 'unit' }],
     },
   ];
-  const json = forgeRecipe().toJSON();
-  json.steps[0].ingredientSets[0].ingredientGroups[0].options[0].quantity = oreQuantity;
-  return iterativeCommandWorld({ library, recipe: new Recipe(json), ...options });
+  const recipe = glowRecipe({ oreQuantity, override });
+  return iterativeCommandWorld({ library, recipe, ...options });
 }
+
+/** Ends step 0 in success, `edit` applied to its final state, so the run awaits step 1's begin. */
+async function endFirstStep(world, edit = () => {}) {
+  const run = world.run();
+  run.steps[0].iterative = structuredClone(world.stepState(0));
+  edit(run.steps[0].iterative);
+  const saved = await world.manager.updateRun(world.actor, run, {
+    expectedRevision: run.runRevision,
+  });
+  await world.manager.completeStepSuccess(world.actor, saved, 0, {}, {});
+}
+
+/** The begin command for the run's current step under a fixed request id. */
+const beginRequest = (world) => ({
+  requestId: 'begin-once',
+  sessionId: 'session',
+  actorUuid: world.actor.uuid,
+  runType: 'crafting',
+  runId: world.runId,
+  expectedRevision: world.revision(),
+  action: 'beginStep',
+  payload: { sourceActorUuids: [world.actor.uuid] },
+});
 
 /** The start command as the elected GM's authority receives it under a fixed request id. */
 const startRequest = (world) => ({
@@ -333,13 +367,9 @@ describe('starting-counter contributions at a step start', () => {
   it('adds to the carried value when a later step begins', async () => {
     const world = glowingWorld();
     await world.start();
-    const run = world.run();
-    run.steps[0].iterative = structuredClone(world.stepState(0));
-    run.steps[0].iterative.counters[0].value = 5;
-    const saved = await world.manager.updateRun(world.actor, run, {
-      expectedRevision: run.runRevision,
+    await endFirstStep(world, (state) => {
+      state.counters[0].value = 5;
     });
-    await world.manager.completeStepSuccess(world.actor, saved, 0, {}, {});
     assert.equal((await world.begin()).success, true);
     assert.equal(world.stepState(1).counters[0].value, 7);
     assert.equal(world.stepState(1).startedWith[0].contributions[0].delta, 2);
@@ -376,9 +406,60 @@ describe('starting-counter contributions at a step start', () => {
     };
     const lost = await interrupted.service.handleRequest(startRequest(interrupted), 'gm');
     assert.equal(lost.success, false, JSON.stringify(lost));
-    await interrupted.service.handleRequest(startRequest(interrupted), 'gm');
+    const retry = await interrupted.service.handleRequest(startRequest(interrupted), 'gm');
+    assert.equal(retry.reason, 'claim-held', JSON.stringify(retry));
     assert.deepEqual(interrupted.die.requested, [6], 'the retry drew no second die');
     interrupted.die.assertDrained();
+    const runs = interrupted.manager.getActiveRuns(interrupted.actor);
+    assert.ok(
+      runs.every((run) => !run.steps?.[0]?.iterative),
+      'no started step state was written'
+    );
+  });
+
+  it('rolls nothing again for a replayed begin of a later step', async () => {
+    const world = glowingWorld({ amount: '1d6', rolls: [4, 5] });
+    await world.start();
+    await endFirstStep(world);
+    const request = beginRequest(world);
+    const begun = await world.service.handleRequest(request, 'gm');
+    assert.equal(begun.success, true, JSON.stringify(begun));
+    await world.service.handleRequest(request, 'gm');
+    assert.deepEqual(world.die.requested, [6, 6], 'one die per step start');
+    world.die.assertDrained();
+    assert.equal(world.stepState(1).startedWith[0].contributions[0].rolls[0], 5);
+  });
+
+  it('applies a recipe override in place of the component’s rules, on every step', async () => {
+    const override = [{ id: 'feed', counterId: 'fuel', op: 'add', amount: '1', per: 'unit' }];
+    const world = glowingWorld({ override });
+    assert.equal((await world.start()).success, true);
+    const recorded = (index) => world.stepState(index).startedWith;
+    const fed = [
+      { componentId: 'ore', ruleId: 'feed', source: 'recipe', units: 1, delta: 1, rolls: [] },
+    ];
+    assert.equal(Object.hasOwn(recorded(0)[0], 'contributions'), false, 'glow does not apply');
+    assert.deepEqual(recorded(0)[1].contributions, fed);
+    world.recipe = glowRecipe();
+    await endFirstStep(world);
+    assert.equal((await world.begin()).success, true);
+    assert.equal(Object.hasOwn(recorded(1)[0], 'contributions'), false, 'the snapshot holds');
+    assert.deepEqual(recorded(1)[1].contributions, fed);
+  });
+
+  it('refuses a short preparation before any start die is drawn', async () => {
+    const recipe = forgeRecipe();
+    recipe.iterative.counters[0] = {
+      counterId: 'heat',
+      start: 0,
+      startFormula: '1d4',
+      visible: true,
+    };
+    const world = iterativeCommandWorld({ recipe, ore: 0 });
+    const reply = await world.start();
+    assert.equal(reply.success, false, JSON.stringify(reply));
+    assert.deepEqual(world.die.requested, []);
+    assert.deepEqual(world.manager.getActiveRuns(world.actor), []);
   });
 });
 
