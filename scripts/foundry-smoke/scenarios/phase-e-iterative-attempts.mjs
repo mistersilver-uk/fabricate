@@ -601,12 +601,12 @@ async function provePlayerAttempts(ctx, staged, forge) {
     await runStep(ctx, 'iterative-attempts-circumstance', () =>
       proveCircumstances(ctx, player, takeFrom)
     );
+    await runStep(ctx, 'iterative-attempts-macros', () =>
+      proveResultMacros(ctx, player, forge, takeFrom)
+    );
     // The statuses step reloads the player client, so it runs last.
     await runStep(ctx, 'iterative-attempts-statuses', () =>
       proveStatuses(ctx, player, forge, staged, takeFrom)
-    );
-    await runStep(ctx, 'iterative-attempts-macros', () =>
-      proveResultMacros(ctx, player, forge, takeFrom)
     );
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
