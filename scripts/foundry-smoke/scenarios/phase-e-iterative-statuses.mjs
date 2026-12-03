@@ -12,6 +12,7 @@ import { isDeepStrictEqual as same } from 'node:util';
 
 import { ITERATIVE_SMOKE_RECIPE, mergeStatusPatch } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
 import { startIterativeCraft, withRestore } from './phase-e-iterative-supply-rest.mjs';
@@ -124,50 +125,13 @@ export async function restoreStatusPatch(page, systemId, prior) {
 
 /** The goal-less recipe, its own ingot and bar, and one ingot held; single creates only. */
 export async function seedStatusRecipe(page, { crafterId, systemId }) {
-  return await page.evaluate(
-    async ({ crafterId, systemId, glow, recipeBlock }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const img = 'icons/commodities/metal/ingot-iron.webp';
-      const create = async (name) => (await Item.createDocuments([{ name, type, img }]))[0];
-      const ingot = await create(glow.ingotName);
-      const bar = await create(glow.barName);
-      const ingotId = (await csm.addItemFromUuid(systemId, ingot.uuid)).item.id;
-      const barComponentId = (await csm.addItemFromUuid(systemId, bar.uuid)).item.id;
-      const recipe = await game.fabricate.getRecipeManager().createRecipe({
-        name: glow.recipeName,
-        description: 'A goal the forge cannot meet.',
-        craftingSystemId: systemId,
-        img,
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Ingot',
-                options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
-              },
-            ],
-          },
-        ],
-        resultGroups: [
-          {
-            name: 'Bar',
-            producedWhen: [{ end: 'success', rules: [] }],
-            results: [{ componentId: barComponentId, quantity: 1 }],
-          },
-        ],
-        iterative: recipeBlock,
-      });
-      await game.actors
-        .get(crafterId)
-        .createEmbeddedDocuments('Item', [
-          { name: ingot.name, type, img, flags: { core: { sourceId: ingot.uuid } } },
-        ]);
-      return { recipeId: recipe.id, itemIds: [ingot.id, bar.id] };
-    },
-    { crafterId, systemId, glow: GLOW, recipeBlock: ITERATIVE_SMOKE_RECIPE }
-  );
+  return await seedIterativeRecipe(page, {
+    crafterId,
+    systemId,
+    names: GLOW,
+    description: 'A goal the forge cannot meet.',
+    recipeBlock: ITERATIVE_SMOKE_RECIPE,
+  });
 }
 
 /**

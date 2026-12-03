@@ -9,6 +9,24 @@ import { isChoiceGroup } from '../../../../../../utils/choiceGroupShape.js';
 const isComponent = (result) => (result?.kind ?? 'component') === 'component';
 
 /**
+ * The results a macro can be linked on: every component result and every component member of a
+ * choice group, in authored order. A choice-group wrapper, a currency result and a knowledge
+ * result are never returned. `macroRows` and `previewMacroLines` both walk this one set.
+ * @param {object} group The result set as drafted.
+ * @returns {Array<[object, number[]]>} `[result, path]` pairs, where `path` is `[index]` for a
+ *   plain result and `[index, memberIndex]` for a choice-group member.
+ */
+export function macroSlots(group) {
+  return (group?.results ?? [])
+    .flatMap((result, index) =>
+      isChoiceGroup(result)
+        ? result.alternatives.map((member, at) => [member, [index, at]])
+        : [[result, [index]]]
+    )
+    .filter(([result]) => isComponent(result));
+}
+
+/**
  * @param {object} group The result set as drafted.
  * @param {{ id: string, name: string }[]} componentOptions The system's components.
  * @returns {{ key, id, path, name, missingComponent, number, repeat, uuid }[]} `path` is `[result]`
@@ -17,25 +35,18 @@ const isComponent = (result) => (result?.kind ?? 'component') === 'component';
  */
 export function macroRows(group, componentOptions = []) {
   const names = new Map((componentOptions ?? []).map((option) => [option.id, option.name]));
-  const rows = (group?.results ?? [])
-    .flatMap((result, index) =>
-      isChoiceGroup(result)
-        ? result.alternatives.map((member, at) => [member, [index, at]])
-        : [[result, [index]]]
-    )
-    .filter(([result]) => isComponent(result))
-    .map(([result, path], index) => {
-      const name = names.get(result.componentId) ?? '';
-      return {
-        key: `${result.id ?? ''}@${path.join('.')}`,
-        id: result.id ?? '',
-        path,
-        name,
-        missingComponent: name === '' && Boolean(result.componentId),
-        number: index + 1,
-        uuid: typeof result.propertyMacroUuid === 'string' ? result.propertyMacroUuid : '',
-      };
-    });
+  const rows = macroSlots(group).map(([result, path], index) => {
+    const name = names.get(result.componentId) ?? '';
+    return {
+      key: `${result.id ?? ''}@${path.join('.')}`,
+      id: result.id ?? '',
+      path,
+      name,
+      missingComponent: name === '' && Boolean(result.componentId),
+      number: index + 1,
+      uuid: typeof result.propertyMacroUuid === 'string' ? result.propertyMacroUuid : '',
+    };
+  });
   const label = (row) => row.name || (row.missingComponent ? '\0missing' : '\0unnamed');
   const counts = new Map();
   for (const row of rows) counts.set(label(row), (counts.get(label(row)) ?? 0) + 1);

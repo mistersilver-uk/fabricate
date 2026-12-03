@@ -34,6 +34,9 @@ const PREVIEW_TAB_SOURCES = Object.freeze([
 ]);
 
 const PREVIEW = '[data-iterative-preview]';
+/** The Preview's linked and missing result-macro lines, each one element (issue 3020). */
+const MACRO_LINKED = `${PREVIEW} [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing])`;
+const MACRO_MISSING = `${PREVIEW} [data-iterative-preview-macro-missing]`;
 const START = `${PREVIEW} [data-iterative-preview-start]`;
 const RESTART = `${PREVIEW} [data-iterative-preview-restart]`;
 const CHARACTER = '[data-iterative-preview-character]';
@@ -96,6 +99,11 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('against')]: [{ action: 'stoke' }],
   [id('circumstance-bonus')]: [{ action: 'hammer' }],
   [id('circumstance-log')]: [{ action: 'stoke' }, { action: 'stoke' }],
+  // Issue 3020: two Hammer successes end each step, the second on Longsword's fine edge.
+  [id('macro')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-off')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-missing')]: [HIT, HIT, 'next', HIT, HIT],
+  [id('macro-many')]: [HIT, HIT, 'next', HIT, HIT],
 });
 
 /** One press's clicks: its mode when that changes, its outcome, then its card. */
@@ -506,6 +514,47 @@ export const CASES = Object.freeze([
     sourceMatches: [
       ...PREVIEW_SOURCES,
       /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+    ],
+  }),
+  // Issue 3020: the ended step's result-macro line over Longsword's fine edge.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro',
+    steps: script('macro'),
+    label: 'Manager — Recipe edit iterative preview, a result macro line',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacro',
+    expectSelector: `${PREVIEW}:has([data-iterative-preview-end-items]) [data-iterative-preview-macro-line]`,
+    expectCenterHit: ['[data-iterative-preview-macro-line]'],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-off',
+    steps: script('macro-off'),
+    label: 'Manager — Recipe edit iterative preview, result macros off',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroOff',
+    expectSelector: `${PREVIEW}:has([data-iterative-preview-end-items]):not(:has([data-iterative-preview-macro-line]))`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-missing',
+    steps: script('macro-missing'),
+    label: 'Manager — Recipe edit iterative preview, result macro missing',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroMissing',
+    expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line][data-iterative-preview-macro-missing]`,
+    expectCenterHit: [MACRO_MISSING],
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-macro-many',
+    steps: script('macro-many'),
+    label: 'Manager — Recipe edit iterative preview, two result macros at 880',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMacroMany',
+    position: NARROW,
+    expectSelector: `${PREVIEW} [data-iterative-preview-end-items] ~ [data-iterative-preview-macro-line]:not([data-iterative-preview-macro-missing]) ~ [data-iterative-preview-macro-missing]`,
+    expectNoHorizontalOverflow: [MACRO_LINKED, MACRO_MISSING],
+    expectContained: [
+      { container: PREVIEW, target: MACRO_LINKED },
+      { container: PREVIEW, target: MACRO_MISSING },
     ],
   }),
 ]);

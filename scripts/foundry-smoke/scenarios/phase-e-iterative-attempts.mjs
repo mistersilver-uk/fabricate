@@ -30,6 +30,7 @@ import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 
 import { proveCircumstances } from './phase-e-iterative-circumstance.mjs';
 import { proveActionDifficulty } from './phase-e-iterative-difficulty.mjs';
+import { proveResultMacros } from './phase-e-iterative-macros.mjs';
 import { proveStatuses } from './phase-e-iterative-statuses.mjs';
 import {
   proveRest,
@@ -599,6 +600,9 @@ async function provePlayerAttempts(ctx, staged, forge) {
     );
     await runStep(ctx, 'iterative-attempts-circumstance', () =>
       proveCircumstances(ctx, player, takeFrom)
+    );
+    await runStep(ctx, 'iterative-attempts-macros', () =>
+      proveResultMacros(ctx, player, forge, takeFrom)
     );
     // The statuses step reloads the player client, so it runs last.
     await runStep(ctx, 'iterative-attempts-statuses', () =>

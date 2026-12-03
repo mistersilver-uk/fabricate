@@ -58,6 +58,7 @@ import { iterativeIssueTab } from '../iterativeRecipeReadiness.js';
 import { dryRunCircumstances } from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
 import { refusingRollDie } from './previewDice.js';
+import { previewMacroLines } from './previewMacroLines.js';
 import { previewCheckControls, previewLast, previewSessions } from './previewRunModel.js';
 
 const K = Object.freeze({
@@ -576,6 +577,7 @@ function endOf(ctx) {
     items: group ? reader.rows([group]) : [],
     next: next ? { label: localize(K.startStep, { index: stepIndex + 2 }) } : null,
     finish: finishLine(ctx),
+    macros: previewMacroLines({ ...ctx, group }),
   };
 }
 

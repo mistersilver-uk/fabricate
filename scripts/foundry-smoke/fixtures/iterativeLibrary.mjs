@@ -190,3 +190,15 @@ export const ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE = Object.freeze({
     failure: [],
   },
 });
+
+/**
+ * Phase E's result-macro recipe block (issue 3020): Heat starts at 9, so the one `stoke` meets the
+ * goal and ends the step at 10. `iterative.check` is `null` there, because `stoke` rolls nothing.
+ */
+export const ITERATIVE_MACRO_SMOKE_RECIPE = Object.freeze({
+  ...ITERATIVE_SMOKE_RECIPE,
+  counters: [
+    { counterId: 'heat', start: 9, visible: true },
+    { counterId: 'fuel', start: 6, visible: true },
+  ],
+});

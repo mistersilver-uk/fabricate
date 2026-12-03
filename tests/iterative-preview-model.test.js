@@ -811,7 +811,24 @@ describe('the end', () => {
       ],
       next: { label: 'Start step 2' },
       finish: '',
+      macros: [],
     });
+  });
+
+  it('carries the ended group’s result-macro lines when Property macros is on, and none when off', () => {
+    const link = (json) => {
+      json.steps[0].resultGroups[1].results[0].propertyMacroUuid = 'Macro.quality';
+    };
+    const ended = (features) => {
+      const sys = { ...system(), features };
+      const { dryRun, model } = preview(twoSteps(link), { sys });
+      return model(pressUntil(startDryRunStep(dryRun), 'stoke')).end;
+    };
+    const [line, ...rest] = ended({ propertyMacros: true }).macros;
+    assert.equal(rest.length, 0);
+    assert.deepEqual([line.uuid, line.items], ['Macro.quality', ['Blade']]);
+    assert.match(line.counters, /^Heat \d+, Fuel \d+/);
+    assert.deepEqual(ended({ propertyMacros: false }).macros, []);
   });
 
   it('reads an action that ended it with its check, and a final success', () => {
