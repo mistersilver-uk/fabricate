@@ -9628,7 +9628,7 @@
             "Subtitle": "What changes between sessions in {system}: {supply}, {circumstances}, {everySession}, and {statuses}.",
             "ClauseSupply": "where sessions come from",
             "ClauseEverySession": "effects after every session",
-            "ClauseStatuses": "statuses that actions share",
+            "ClauseStatusesModifiers": "statuses and modifiers that actions share",
             "DiscardDirtyContent": "Some characters’ sessions have unsaved changes. Save them and continue, or discard them?",
             "StartDown": "Start with one fewer session",
             "StartUp": "Start with one more session",
