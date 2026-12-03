@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   iterativeIssueTarget,
   iterativeRecipeReadiness,
+  RESULTS_CODES,
 } from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
@@ -1218,7 +1219,7 @@ describe('iterativeIssueTarget', () => {
   const recipeIssue = (code, extra = {}) => ({ code, entityKind: 'recipe', ...extra });
 
   it('sends a results code to Results', () => {
-    for (const code of ['iterativeSuccessLineOnFailureGroup', 'iterativeFinalStepProducesNothing']) {
+    for (const code of RESULTS_CODES) {
       assert.equal(iterativeIssueTarget(recipeIssue(code)), 'results', code);
     }
   });

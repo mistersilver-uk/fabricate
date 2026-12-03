@@ -316,13 +316,13 @@ describe('the default material pick', () => {
     const action = {
       materials: [
         { id: 'gone', options: GONE },
-        { id: 'fuel', options: [component('c', 'coal')] },
+        { id: 'fuel', options: [component('a', 'iw-gone'), component('c', 'coal')] },
       ],
     };
     assert.equal(chooseMaterialOptions(action, [], judge()).ok, false, 'the runtime refuses');
     assert.deepEqual(idsOf(firstOptionPicks(action, BASIS)), [
       ['gone', 'a', 0],
-      ['fuel', 'c', 0],
+      ['fuel', 'c', 1],
     ]);
     assert.deepEqual(
       idsOf(firstOptionPicks({ materials: [action.materials[1]] }, BASIS)),

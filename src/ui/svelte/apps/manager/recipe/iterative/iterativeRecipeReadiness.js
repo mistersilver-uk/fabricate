@@ -27,7 +27,7 @@ const COUNTER_CODES = new Set([
   'iterativeStartOutOfBounds',
 ]);
 
-const RESULTS_CODES = new Set([
+export const RESULTS_CODES = new Set([
   'iterativeSuccessLineOnFailureGroup',
   'iterativeFinalStepProducesNothing',
 ]);

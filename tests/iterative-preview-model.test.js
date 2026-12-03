@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { iterativeIssueTarget } from '../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
 import {
   createDryRun,
   dryRunRefusal,
@@ -17,7 +18,10 @@ import {
   takeDryRunAction,
   treatDryRunRequirement,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
-import { iterativePreviewModel } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
+import {
+  iterativePreviewModel,
+  TAB_KEYS,
+} from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativePreviewModel.js';
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 import { createPreviewRollDie } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
 
@@ -414,6 +418,15 @@ describe('Start', () => {
       note,
       /^This recipe has a blocking issue: .* Fix it on the Requirements tab first\.$/
     );
+  });
+
+  it('keys every issue target to a tab the blocked note can name', () => {
+    const targets = [
+      iterativeIssueTarget({ code: 'iterativeNoSuccessRule', entityKind: 'recipe' }),
+      iterativeIssueTarget({ code: 'iterativeSuccessLineOnFailureGroup', entityKind: 'recipe' }),
+      iterativeIssueTarget({ code: 'iterativeUnknownPrerequisite', entityKind: 'recipe' }),
+    ];
+    assert.deepEqual(new Set(targets), new Set(Object.keys(TAB_KEYS)));
   });
 
   it('carries a refused start in the GM voice, naming the counter whose start fails', () => {

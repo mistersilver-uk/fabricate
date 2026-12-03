@@ -147,7 +147,7 @@ const GOAL_KINDS = Object.freeze({
 });
 
 /** The recipe editor tab labels a blocked Start names. */
-const TAB_KEYS = Object.freeze({
+export const TAB_KEYS = Object.freeze({
   overview: 'FABRICATE.Admin.Manager.Recipe.Tabs.Overview',
   results: 'FABRICATE.Admin.Manager.Recipe.Tabs.Results',
   requirements: 'FABRICATE.Admin.Manager.Recipe.Tabs.Requirements',
