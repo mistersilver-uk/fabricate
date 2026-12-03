@@ -31,7 +31,7 @@ export function withoutEntry(library, key, id) {
 }
 
 /** The list `key` of `library` for a write, or `null` when it is held as authored and is not one. */
-function listOf(library, key) {
+export function listOf(library, key) {
   if (library[key] == null) return [];
   return Array.isArray(library[key]) ? library[key] : null;
 }
