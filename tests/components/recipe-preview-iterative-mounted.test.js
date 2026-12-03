@@ -25,8 +25,10 @@ import {
 } from '../helpers/manager/managerLocalization.js';
 import { recordedRollDouble } from '../helpers/recordedRollParse.js';
 import { createLabRoll } from '../view-lab/foundry/labRoll.js';
+import { buildLabActors } from '../view-lab/world/labActors.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
+import { seedIterativeRequirements } from '../view-lab/world/labIterativeRequirements.js';
 
 import {
   disposeManagerSuite,
@@ -2629,7 +2631,7 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     await open();
     const group = $('[data-iterative-preview-requirements]');
     assert.equal(group.getAttribute('role'), 'group');
-    const label = document.getElementById(group.getAttribute('aria-labelledby'));
+    const label = document.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
     assert.equal(label?.textContent.trim(), 'Requirements');
     const verdict = (id) => rowOf(id).querySelector('[data-requirement-verdict]');
     assert.equal(verdict('steady').textContent, 'Met');
@@ -2685,5 +2687,46 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     assert.equal($(START).getAttribute('aria-disabled'), null, 'step 2 is never blocked');
     await click($(START), 'Start');
     assert.equal(hook('phase'), 'running');
+  });
+});
+
+describe('the requirements lab world (issue 3088)', () => {
+  /**
+   * The `previewRequirements` frame's world as the View Lab seeds it: the lab's own characters,
+   * whose items point back at them, shaped and given the world library through the store.
+   */
+  async function requirementsWorld() {
+    const world = ironworks('workpiece', 'previewRequirements');
+    const actorList = buildLabActors(buildLabContent());
+    let library = [];
+    const store = {
+      saveCharacterPrerequisites: async (list) => {
+        library = list;
+      },
+    };
+    const lab = { actorList, fabricate: { characterLibrariesStore: store } };
+    await seedIterativeRequirements(lab, { iterativeRecipes: 'previewRequirements' });
+    const characters = actorList.filter((actor) => actor.type === 'character');
+    globalThis.game.actors = {
+      contents: characters,
+      get: (id) => characters.find((actor) => actor.id === id) ?? null,
+    };
+    return { world, library };
+  }
+
+  it('mounts the Preview over the lab characters and judges Idrin unmet, through a press', async () => {
+    const { world, library } = await requirementsWorld();
+    const { controller } = countedController();
+    await openPreview('iw-r-longsword', { world, prerequisites: library, controller });
+    assert.ok(Boolean($('[data-iterative-preview-character]')), 'the Setup card drew');
+    await chooseCharacter('lab-actor-idrin');
+    const guild = $('[data-iterative-preview-requirement="lab-guild-crafter"]');
+    assert.equal(guild?.getAttribute('data-met'), 'false', 'Idrin is no guild crafter');
+    assert.ok(Boolean(target.querySelector(CASE('requirements'))));
+    await click(guild.querySelector('[data-iterative-preview-treat]'), 'Treat as met');
+    await click($('[data-iterative-preview-start]'), 'Start');
+    assert.equal(hook('phase'), 'running');
+    await press('stoke');
+    assert.ok(Boolean($('[data-iterative-preview-last="result"]')), 'a press resolved');
   });
 });
