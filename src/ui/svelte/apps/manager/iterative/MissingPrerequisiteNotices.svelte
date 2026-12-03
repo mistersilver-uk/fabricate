@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of Notice for the Character Prerequisites the world library no longer holds, shared by the action editor and the Requirements tab rather than offered as a vocabulary member -->
 <!--
   One danger notice per Character Prerequisite id the world library no longer holds, each with a
   Remove, shared by the action editor and the recipe editor's Requirements tab. A missing id is

@@ -136,7 +136,7 @@
         )}
       </p>
     {:else}
-      <Field as="fieldset" class="manager-tool-prerequisite-list" data-iterative-requirements-list>
+      <Field as="fieldset" class="manager-tool-prerequisite-list" data-iterative-requirements-list="">
         <legend class="visually-hidden"
           >{text(
             'FABRICATE.Admin.Manager.Tools.Editor.CharacterPrerequisites',
