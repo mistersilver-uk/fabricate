@@ -199,14 +199,14 @@ describe('the recipe requirement at a new workpiece’s start', () => {
   const RANKED = Object.freeze({ id: 'ranked', name: 'Ranked', path: 'rank', op: 'gte', value: 2 });
   const actorOf = (rank) => ({ id: 'smith', getRollData: () => ({ rank }) });
 
-  async function gateWorld() {
+  async function gateWorld(ids = ['ranked']) {
     const { iterativeCommandWorld } = await import('./helpers/iterativeCommandWorld.js');
     const { iterativeStartRefusal } =
       await import('../src/systems/iterative/iterativeCraftGate.js');
     const { Recipe } = await import('../src/models/Recipe.js');
     const gated = iterativeCommandWorld();
     const json = gated.recipe.toJSON();
-    json.iterative.prerequisiteIds = ['ranked'];
+    json.iterative.prerequisiteIds = ids;
     const recipe = new Recipe(json);
     gated.system.characterPrerequisites = [RANKED];
     return { system: gated.system, recipe, iterativeStartRefusal };
@@ -229,6 +229,16 @@ describe('the recipe requirement at a new workpiece’s start', () => {
     assert.equal(refused.reason, 'recipe-prerequisite-unmet');
     const unresolved = iterativeStartRefusal(system, recipe, actorOf(9), { prerequisites: [] });
     assert.deepEqual(unresolved.detail, { prerequisiteIds: ['ranked'] });
+  });
+
+  it('judges a pf2e actor.-rooted path against the actor’s live roll data', async () => {
+    const { system, recipe, iterativeStartRefusal } = await gateWorld(['trained']);
+    const { pf2eCharacter, TRAINED } = await import('./helpers/pf2eRollData.js');
+    const actor = pf2eCharacter(1);
+    assert.equal(iterativeStartRefusal(system, recipe, actor, { prerequisites: [TRAINED] }), null);
+    const stricter = [{ ...TRAINED, value: 2 }];
+    const refused = iterativeStartRefusal(system, recipe, actor, { prerequisites: stricter });
+    assert.deepEqual(refused.detail, { prerequisiteIds: ['trained'] });
   });
 
   it('shares unmetRecipePrerequisites, judged against live roll data', async () => {
