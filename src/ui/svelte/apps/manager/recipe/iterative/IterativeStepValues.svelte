@@ -82,6 +82,14 @@
             text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueLabel', '{name} in this step'),
             { name: nameOf(entry) }
           )}
+          decrementLabel={fill(
+            text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueDecrement', 'Lower {name}'),
+            { name: nameOf(entry) }
+          )}
+          incrementLabel={fill(
+            text('FABRICATE.Admin.Manager.Recipe.Iterative.ValueIncrement', 'Raise {name}'),
+            { name: nameOf(entry) }
+          )}
           inputProps={{ 'data-iterative-step-value': entry.id }}
           onChange={(value) => write(entry.id, value)}
         />

@@ -4115,7 +4115,9 @@
             "ValuesHeading": "Recipe values",
             "ValuesHint": "What this step sets each value to. Leave one blank to use its default.",
             "ValueDefault": "Default {n}",
-            "ValueLabel": "{name} in this step"
+            "ValueLabel": "{name} in this step",
+            "ValueDecrement": "Lower {name}",
+            "ValueIncrement": "Raise {name}"
           },
           "AmountFixed": "Fixed",
           "AmountRolled": "Rolled",
