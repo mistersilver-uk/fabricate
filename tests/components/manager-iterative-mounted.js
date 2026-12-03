@@ -186,8 +186,8 @@ export function registerIterativeCases() {
     await settle();
     assert.ok(Boolean(target.querySelector('[data-iterative-modifier="thrift"]')));
     assert.deepEqual(
-      [...target.querySelectorAll('[data-iterative-recipe-value]')].map((row) =>
-        row.getAttribute('data-iterative-recipe-value')
+      [...target.querySelectorAll('[data-iterative-recipe-value]')].map(
+        (row) => row.dataset.iterativeRecipeValue
       ),
       ['quality', 'heatCap']
     );
