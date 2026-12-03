@@ -18,9 +18,13 @@ import {
 
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOMAIN = readFileSync(path.join(REPOSITORY_ROOT, 'DOMAIN.md'), 'utf8');
+const ITERATIVE = readFileSync(path.join(REPOSITORY_ROOT, 'docs/domain/iterative.md'), 'utf8');
 
-/** The size `DOMAIN.md` must stay under, in bytes: room for the iterative extension glossary (E4–E8). */
+/** The size `DOMAIN.md` must stay under, in bytes: the iterative-mode glossary lives in `docs/domain/iterative.md`, and room is kept for the E6b terms. */
 const MAXIMUM_BYTES = 123 * 1024;
+
+/** The size `docs/domain/iterative.md` must stay under, in bytes: the moved glossary was 5.6 KB. */
+const ITERATIVE_MAXIMUM_BYTES = 16 * 1024;
 
 /** The file's real size on disk. `String#length` counts UTF-16 units, and 77 lines here are
  * not ASCII — em dashes, arrows, ellipses — so the two disagree by a few hundred bytes. */
@@ -65,6 +69,22 @@ test('DOMAIN.md stays under its size ceiling', () => {
     `DOMAIN.md is ${Math.round(DOMAIN_BYTES / 1024)} KB, over the ${MAXIMUM_BYTES / 1024} KB ` +
       'ceiling. If the document has genuinely grown, raise the ceiling deliberately; if a table ' +
       'was re-padded, the assertion above will say so too.'
+  );
+});
+
+test('docs/domain/iterative.md carries no table padding and stays under its size ceiling', () => {
+  assert.deepEqual(
+    paddedRows(ITERATIVE).map(({ number }) => number),
+    [],
+    'run `npm run format:tables -- docs/domain/iterative.md` to re-emit the padded rows'
+  );
+  assert.equal(reflowTables(ITERATIVE), ITERATIVE);
+  const bytes = Buffer.byteLength(ITERATIVE, 'utf8');
+  assert.ok(bytes > 3000, 'the iterative glossary file is far smaller than the entries it holds');
+  assert.ok(
+    bytes <= ITERATIVE_MAXIMUM_BYTES,
+    `docs/domain/iterative.md is ${bytes} bytes, over the ${ITERATIVE_MAXIMUM_BYTES / 1024} KB ` +
+      'ceiling. Raise the ceiling deliberately if the glossary has genuinely grown.'
   );
 });
 
