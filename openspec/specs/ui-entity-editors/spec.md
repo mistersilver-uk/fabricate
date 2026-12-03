@@ -508,7 +508,7 @@ Each set states its Produced when lines, each a Success or Failure end with rule
 A set with no line says it is never produced, and a scope with no set says it produces nothing.
 While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro and names a macro that no longer resolves.
 A non-script or missing drop is refused with its reason, announced in that row's live region.
-An item name two rows share, or two unnamed rows, carries each row's position among the set's component results.
+An item name two rows share, two unnamed rows, or two rows whose component is missing carry each row's position among the set's component results.
 A set with no component result says so.
 While Property macros is off the block is absent and links are kept.
 The Validation tab groups the recipe's counter and step checks under Steps, first, with one row per step, which passes when the step has no issue.
