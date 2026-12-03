@@ -128,7 +128,7 @@ export function stepCircumstanceRows(library, config, first) {
     shown: (on && listed.length > 0) || config?.circumstances != null,
     on,
     rows,
-    none: on && !first && !rows.some((row) => row.known && row.checked),
+    none: on && !first && rows.every((row) => !row.known || !row.checked),
     unknown: rows.some((row) => !row.known),
   };
 }

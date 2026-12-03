@@ -14,12 +14,12 @@ import {
   ITERATIVE_READINESS_CODES,
 } from '../../src/systems/iterative/iterativeReadiness.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
-import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 import {
   createActionEditorHarness,
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -1112,7 +1112,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
       assert.deepEqual(tokensOf('[data-iterative-effect="shape"]').slice(-3), ids);
       await openEditor('strike', { library: withCircumstances('circumstancesOff') });
-      assert.ok(!tokensOf('[data-iterative-cost]').some((token) => token.startsWith('@circ')));
+      assert.ok(tokensOf('[data-iterative-cost]').every((token) => !token.startsWith('@circ')));
     });
   });
 

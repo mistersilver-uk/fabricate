@@ -375,7 +375,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
         `${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`
       );
       assert.ok(tokens.length > 0, 'the amount offers tokens');
-      assert.ok(!tokens.some((token) => token.textContent.includes('@circumstance')));
+      assert.ok(tokens.every((token) => !token.textContent.includes('@circumstance')));
       await press(`${EFFECT('cool')} [data-counter-rules-add] [data-rule-row-preset]`);
       assert.ok(!selectOptionValues(target, source).includes('circumstance'));
     });
