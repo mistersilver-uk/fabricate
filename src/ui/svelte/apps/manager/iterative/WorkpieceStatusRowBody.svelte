@@ -21,10 +21,8 @@
   import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
-  import { interpolate } from '../checks/checksCopy.js';
 
-  import FaultLine from './FaultLine.svelte';
-  import { libraryNameFault } from './iterativeLibraryModel.js';
+  import LibraryNameField from './LibraryNameField.svelte';
 
   let {
     status,
@@ -34,52 +32,24 @@
     onUpdate = () => {},
   } = $props();
 
-  let typed = $state(null);
-
-  const shownName = $derived(typed ?? status.label ?? '');
-  const fault = $derived(libraryNameFault(statuses, status.id, shownName));
   const nameId = $derived(`iterative-status-name-note-${status.id}`);
   const stacks = $derived(
     stepperLabels(text('FABRICATE.Admin.Manager.Iterative.StatusStacks', 'Max stacks'))
   );
-  const faultText = $derived(
-    fault === 'empty'
-      ? text('FABRICATE.Admin.Manager.Iterative.StatusNameEmpty', 'Give this status a name.')
-      : interpolate(
-          text(
-            'FABRICATE.Admin.Manager.Iterative.StatusNameDuplicate',
-            'Another status in {system} is already called {label}. Names must be unique so GMs can tell them apart in pickers.'
-          ),
-          { system: systemName, label: shownName.trim() }
-        )
-  );
-
-  function commitName(event) {
-    const value = event.currentTarget.value;
-    if (libraryNameFault(statuses, status.id, value)) return;
-    typed = null;
-    if (value.trim() !== status.label) onUpdate({ label: value });
-  }
 </script>
 
 <div class="manager-iterative-status-body" data-iterative-status-body={status.id}>
-  <Field as="label" invalid={Boolean(fault)}>
-    <span>{text('FABRICATE.Admin.Manager.Iterative.NameField', 'Name')}</span>
-    <input
-      type="text"
-      data-iterative-status-name={status.id}
-      value={shownName}
-      aria-invalid={fault ? 'true' : undefined}
-      aria-describedby={fault ? nameId : undefined}
-      oninput={(event) => (typed = event.currentTarget.value)}
-      onchange={commitName}
-    />
-  </Field>
-  {#if fault}
-    <div data-iterative-name-error={fault}>
-      <FaultLine faults={[{ message: faultText }]} id={nameId} {text} />
-    </div>
-  {/if}
+  <LibraryNameField
+    entry={status}
+    entries={statuses}
+    kind="status"
+    {systemName}
+    hook="data-iterative-status-name"
+    label={text('FABRICATE.Admin.Manager.Iterative.NameField', 'Name')}
+    faultId={nameId}
+    {text}
+    onCommit={(label) => onUpdate({ label })}
+  />
 
   <Field as="label">
     <span>{text('FABRICATE.Admin.Manager.Iterative.StatusDescription', 'Shown to players')}</span>

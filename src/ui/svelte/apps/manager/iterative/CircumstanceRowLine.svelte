@@ -19,15 +19,15 @@
   - A blanked range end writes `null`, never `0`; both blank is no range.
 -->
 <script>
-  import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import TintPickerButton from '../../../components/TintPickerButton.svelte';
   import { interpolate } from '../checks/checksCopy.js';
 
   import FaultLine from './FaultLine.svelte';
+  import { libraryNameFaultSentence } from './iterativeFaultCopy.js';
   import IterativeWord from './IterativeWord.svelte';
-  import { libraryNameFault } from './iterativeLibraryModel.js';
+  import LibraryNameField from './LibraryNameField.svelte';
 
   let {
     circumstance,
@@ -38,11 +38,9 @@
     onUpdate = () => {},
   } = $props();
 
-  let typed = $state(null);
+  let fault = $state(null);
 
   const label = $derived(circumstance.label || circumstance.id);
-  const shownName = $derived(typed ?? circumstance.label ?? '');
-  const fault = $derived(libraryNameFault(list, circumstance.id, shownName));
   const nameNoteId = $derived(`iterative-circumstance-name-note-${circumstance.id}`);
   const named = (key, fallback) => interpolate(text(key, fallback), { label });
   const low = $derived(
@@ -66,17 +64,7 @@
       named('FABRICATE.Admin.Manager.Iterative.Circumstances.BonusLabel', '{label} check bonus')
     )
   );
-  const faultText = $derived(
-    fault === 'empty'
-      ? text(
-          'FABRICATE.Admin.Manager.Iterative.Circumstances.NameEmpty',
-          'Give this circumstance a name.'
-        )
-      : text(
-          'FABRICATE.Admin.Manager.Iterative.Circumstances.NameDuplicate',
-          'Another circumstance already has this name.'
-        )
-  );
+  const faultText = $derived(libraryNameFaultSentence('circumstance', fault, {}, text));
 
   const range = $derived(circumstance.range ?? { min: null, max: null });
   const oddsId = $derived(`iterative-circumstance-odds-${circumstance.id}`);
@@ -86,32 +74,26 @@
     'aria-invalid': rangeFaultId ? 'true' : undefined,
   });
   const writeRange = (patch) => onUpdate({ range: { ...range, ...patch } });
-
-  function commitName(event) {
-    const value = event.currentTarget.value;
-    if (libraryNameFault(list, circumstance.id, value)) return;
-    typed = null;
-    if (value.trim() !== circumstance.label) onUpdate({ label: value });
-  }
 </script>
 
 <span class="manager-iterative-circumstance-line">
   <span class="manager-iterative-circumstance-name">
-    <Field as="div" size={30} invalid={Boolean(fault)}>
-      <input
-        type="text"
-        data-iterative-circumstance-name={circumstance.id}
-        aria-label={named(
-          'FABRICATE.Admin.Manager.Iterative.Circumstances.NameLabel',
-          'Name of {label}'
-        )}
-        value={shownName}
-        aria-invalid={fault ? 'true' : undefined}
-        aria-describedby={fault ? nameNoteId : undefined}
-        oninput={(event) => (typed = event.currentTarget.value)}
-        onchange={commitName}
-      />
-    </Field>
+    <LibraryNameField
+      entry={circumstance}
+      entries={list}
+      kind="circumstance"
+      hook="data-iterative-circumstance-name"
+      ariaLabel={named(
+        'FABRICATE.Admin.Manager.Iterative.Circumstances.NameLabel',
+        'Name of {label}'
+      )}
+      size={30}
+      faultId={nameNoteId}
+      inlineFault={false}
+      bind:fault
+      {text}
+      onCommit={(next) => onUpdate({ label: next })}
+    />
   </span>
   <TintPickerButton
     colorToken={circumstance.tint ?? 'sage'}

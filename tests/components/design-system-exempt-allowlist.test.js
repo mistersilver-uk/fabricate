@@ -207,6 +207,14 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
   ],
   [
+    'a composition of Field and FaultLine for the name of a library entry, shared by the Counters, Statuses, Circumstances and Recipe values rows rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/LibraryNameField.svelte': 1 },
+  ],
+  [
+    'a composition of LibraryNameField, Field, Stepper, Chip and FaultLine for one Recipe value row on the Sessions screen rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValueRowBody.svelte': 1 },
+  ],
+  [
     'a composition of Notice for the Character Prerequisites the world library no longer holds, shared by the action editor and the Requirements tab rather than offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte': 1 },
   ],

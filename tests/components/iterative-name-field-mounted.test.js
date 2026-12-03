@@ -74,20 +74,16 @@ const HOSTS = [
   },
   {
     kind: 'recipeValue',
-    path: `${DIR}/sessions/RecipeValuesSection.svelte`,
+    path: `${DIR}/sessions/RecipeValueRowBody.svelte`,
     input: (id) => `[data-iterative-recipe-value-name="${id}"]`,
     props: (store, write) => ({
-      route: {
-        get recipeValues() {
-          return store.get('entries').map((value) => ({ ...value, defaultValue: 1 }));
-        },
-        system: {},
-        componentOptions: [],
-        addRecipeValue: async () => '',
-        updateRecipeValue: async (_id, patch) => write(patch),
-        reorderRecipeValues: () => {},
-        deleteRecipeValue: async () => false,
+      get value() {
+        return { ...store.get('entries')[0], defaultValue: 1 };
       },
+      get values() {
+        return store.get('entries');
+      },
+      onUpdate: write,
     }),
     caption: 'Name',
     ariaLabel: 'Name of Heat',
@@ -151,7 +147,7 @@ describe('the library-name field in its four hosts (issue 3168)', () => {
   for (const host of HOSTS) {
     describe(host.kind, () => {
       for (const [fault, value] of [
-        ['empty', '   '],
+        ['empty', ' '.repeat(3)],
         ['duplicate', 'ember'],
       ]) {
         it(`refuses ${fault} name, keeps the typed text and writes nothing`, async () => {
