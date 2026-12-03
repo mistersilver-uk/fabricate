@@ -55,6 +55,8 @@ The status badge tells you where a run stands:
 - **Ready** means the time gate has passed.
   Check the action's availability too, because missing materials, a required decision, or unavailable GM authority can still prevent execution.
 - **In progress** means the run is underway and not paused.
+  A workpiece whose only takeable cards would spend a session also reads **In progress** while no sessions are left or the session settings cannot be read.
+  It returns to **Ready** as game time refills the sessions, and a free action that can be taken keeps it **Ready**.
   It covers both a run counting the game clock down and one sitting between its stages with no wait running.
 - **Paused** means the run's remaining wait is frozen until you resume it.
 

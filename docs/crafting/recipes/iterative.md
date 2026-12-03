@@ -216,6 +216,7 @@ A hazard, an effect that applies whatever the check gives, also shows its change
 A hazard that rolls dice shows the amount as you wrote it, because the dice are not rolled until the session.
 The Preview shows the same cards and the same refusals, judged against the character you picked.
 A card whose prerequisites are unmet says so and keeps its cost chips.
+A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the piece has {value}", as the Journal does, and names a counter the players do not see.
 
 You author Modifiers on the **Modifiers** card of the Sessions screen, described under [Modifiers](#modifiers).
 You choose an action's prerequisites in the action editor, under **How it is taken**.
