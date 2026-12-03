@@ -12,7 +12,10 @@ import {
   pickCreatedByName,
 } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import { setupKnowledgeFixture } from '../scripts/foundry-smoke/scenarios/d0-knowledge.mjs';
-import { seedRecipeItemBooks } from '../scripts/foundry-smoke/scenarios/phase-c-system-fixture.mjs';
+import {
+  seedRecipeItemBooks,
+  seedSmokeCraftingSystem,
+} from '../scripts/foundry-smoke/scenarios/phase-c-system-fixture.mjs';
 import { seedAwardForge } from '../scripts/foundry-smoke/scenarios/phase-e-award-choice.mjs';
 
 const FORWARD = (created) => created;
@@ -57,6 +60,7 @@ async function inWorld(reply, body) {
   const saved = GLOBALS.map((key) => [key, globalThis[key]]);
   const recipes = [];
   const definitionPatches = [];
+  const createdBatches = [];
   const actors = [
     fakeActor('crafter-id'),
     fakeActor('party-id'),
@@ -96,18 +100,20 @@ async function inWorld(reply, body) {
     utils: { deepClone: structuredClone, getProperty: () => null, randomID: () => 'random' },
   });
   Reflect.set(globalThis, 'Item', {
-    createDocuments: async (data) =>
-      reply(
+    createDocuments: async (data) => {
+      createdBatches.push(data.length);
+      return reply(
         data.map((entry) => ({
           ...entry,
           id: worldId(entry.name),
           uuid: `Item.${worldId(entry.name)}`,
         }))
-      ),
+      );
+    },
   });
   try {
     const answer = await body();
-    return { answer, recipes, definitionPatches, held: actors[0].embedded, actors };
+    return { answer, recipes, definitionPatches, createdBatches, held: actors[0].embedded, actors };
   } finally {
     for (const [key, value] of saved) Reflect.set(globalThis, key, value);
   }
@@ -196,13 +202,32 @@ for (const [order, reply] of [
       copy.name,
       copy.flags.fabricate.fabricate.roles['system-id'].recipeItemDefinitionId,
     ]);
-    assert.ok(claims.length >= 5, `expected every plan entry granted, found ${claims.length}`);
+    assert.deepEqual(world.createdBatches, [claims.length], 'one copy granted per plan entry');
     assert.deepEqual(
       claims,
       claims.map(([name]) => [name, definition(name)])
     );
   });
 }
+
+test('the crafting-system seed merges the recipe-item books wired to the healing potion recipe', async () => {
+  const seeded = { systemId: 'system-9', healingPotionRecipeId: 'heal-1', recipeIds: ['other-0'] };
+  const evaluated = [];
+  const stub = {
+    evaluate: async (fn, arg) => {
+      evaluated.push(arg);
+      if (evaluated.length === 1) return seeded;
+      return typeof fn === 'string' ? undefined : { clear: 'clear-id', mixed: 'mixed-id' };
+    },
+  };
+  const result = await seedSmokeCraftingSystem(stub, {
+    gathererUserId: 'g',
+    crafterId: 'c',
+    travelMemberId: 't',
+  });
+  assert.deepEqual(result, { ...seeded, recipeItemIds: { clear: 'clear-id', mixed: 'mixed-id' } });
+  assert.deepEqual(evaluated.at(-1), { systemId: 'system-9', recipeId: 'heal-1' });
+});
 
 test('a seed whose reply lost a document fails naming it', async () => {
   await assert.rejects(
