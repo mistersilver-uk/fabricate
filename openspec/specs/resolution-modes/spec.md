@@ -1203,7 +1203,13 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Action Adjustments
 
-- An Action Adjustment (GM label "Modifier") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds, or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
+- An Action Adjustment (GM label "Modifier") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds (matched as below), or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
+- A category `from` matches an action category that is the same name ignoring letter case and surrounding space, as the Crafting Action editor groups categories.
+  So `Fire` matches `fire` and ` Fire `, but not `Fireball`.
+  The match folds only when comparing, and never rewrites the stored `from` or the action's `categories`.
+- Validation, the terms snapshot, Preflight, the recipe editor's Preview and the attempt all judge a category `from` by this one match.
+- A workpiece already begun judges the adjustments its terms snapshot carries by this same match.
+  The snapshot's membership is fixed when the workpiece begins and is never rewritten.
 - A `set` effect, a Status Duration and an Every-session Effect are never adjusted, and a locked counter's costs and effects are skipped before any adjustment.
 - Every matching `add` and `subtract` applies in authored order, then every matching `multiply` in authored order.
   When at least one adjustment applied the result is floored at 0; an amount no adjustment matches is unchanged, so a negative unadjusted effect amount keeps its sign.
@@ -1392,7 +1398,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeUnknownPrerequisite`: an action's or a recipe's `prerequisiteIds` names an id the live Character Prerequisite union (`resolveCharacterPrerequisiteLibrary`) lacks, on the action or the recipe.
     It is judged only when a character library store resolves; a recipe whose `prerequisiteIds` is present and not a list raises `iterativeInvalidEntry`.
   - `iterativeInvalidAdjustment`: an adjustment, or a rule of its `when`, kept as authored, with `entityKind: 'actionAdjustment'`.
-  - `iterativeAdjustmentMatchesNothing`, a warning: no library action matches the adjustment's `from` and holds a cost (`cost`), an `add` effect (`increase`) or a `subtract` effect (`reduction`) on its counter, any counter when `counterId` is `null`, or a `when` rule names a counter, action or status the library lacks.
+  - `iterativeAdjustmentMatchesNothing`, a warning: no library action matches the adjustment's `from` (§ Action Adjustments) and holds a cost (`cost`), an `add` effect (`increase`) or a `subtract` effect (`reduction`) on its counter, any counter when `counterId` is `null`, or a `when` rule names a counter, action or status the library lacks.
   - `iterativeInvalidRecipeValue`: a Recipe Value whose id, name or `defaultValue` cannot be read, with `entityKind: 'recipeValue'`.
   - `iterativeUnknownRecipeValue`: an amount reads `@recipe.<id>` of no Recipe Value, on the action, the adjustment, an Every-session Effect, or the recipe for a start formula or a Starting Counter Rule.
   - `iterativeStepValueUnused`, a warning: a step's `values` sets an id no Recipe Value defines; a step value that cannot be read raises `iterativeInvalidNumber`, both addressed to the step.

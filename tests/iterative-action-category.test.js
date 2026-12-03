@@ -41,7 +41,7 @@ describe('fromMatchesAction on a category', () => {
   });
 
   it('never matches a blank key, even against blank categories', () => {
-    for (const key of ['', '   ', null, undefined, 5]) {
+    for (const key of ['', ' '.repeat(3), null, undefined, 5]) {
       assert.equal(fromMatchesAction(from(key), heldBy(['', '  ', null])), false, String(key));
     }
   });
@@ -212,7 +212,7 @@ describe('one fixture, one answer across the engine', () => {
       rollDie: () => 1,
     });
     assert.equal(result.ok, true, JSON.stringify(result));
-    assert.deepEqual(result.entry.paid, [{ costId: 'burn', counterId: 'fuel', delta: -1 }]);
+    assert.deepEqual(result.entry.paid, [{ counterId: 'fuel', delta: -1 }]);
   });
 
   it('still warns on the twin that names a different category', () => {

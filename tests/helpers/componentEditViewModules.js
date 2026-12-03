@@ -49,6 +49,7 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/systems/iterative/workpieceStatusPhase.js',
   'src/systems/iterative/workpieceStatusReadiness.js',
   'src/systems/normalize/everySessionEffects.js',
+  'src/systems/iterative/actionCategory.js',
   'src/systems/normalize/iterativeAdjustments.js',
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/iterativeCircumstances.js',

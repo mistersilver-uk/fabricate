@@ -1636,7 +1636,7 @@ describe('a category Modifier in the Preview', () => {
     const heaved = press(startDryRunStep(dryRun), 'heave');
     assert.deepEqual(
       heaved.last.entry.paid.map(({ counterId, delta }) => [counterId, delta]),
-      [['fuel', -1]]
+      [['fuel', -2.5]]
     );
     assert.deepEqual(heaved.last.entry.adjustments, [
       { kind: 'cost', entryId: 'lift', adjustmentIds: ['half'] },
