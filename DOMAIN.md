@@ -1570,6 +1570,12 @@ The two outbound UI-contribution seams by which another module puts navigation a
 
 [Notes](docs/domain/terms.md#extension-points)
 
+#### Macro Zone
+
+A drop zone, card or well that names a linked Macro; the uuid is the link, and the name shown is the Macro's current one, followed through renames.
+
+[Notes](docs/domain/terms.md#macro-zone)
+
 ### Iterative Mode Terms
 
 Every iterative-mode term lives in [docs/domain/iterative.md](docs/domain/iterative.md#iterative-mode-terms), each linking to its notes in `docs/domain/terms.md`.

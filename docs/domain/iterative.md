@@ -128,7 +128,7 @@ Its lines are OR'd, each line's Counter Rules are AND'd, and a line with no rule
 
 A component Result's `propertyMacroUuid`, a script Macro that rewrites the item the result makes, run only while `features.propertyMacros` is on.
 In an iterative award it and each essence property macro receive the **Iterative Macro Facts**.
-The Result macros zone and the Preview line show the linked Macro's current name, so a rename updates them and the link, held by uuid, is kept.
+The Result macros zone is a **Macro Zone**, and the Preview line shows the linked Macro's current name too.
 
 [Notes](terms.md#result-macro)
 

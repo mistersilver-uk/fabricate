@@ -1063,7 +1063,7 @@ Every award path hands them over: the terminal attempt, a settled **Post-goal Re
 In iterative mode `checkResult` takes three shapes: the evaluated roll plus `resolutionMeta` for an unrested checked terminal, `{ resolutionMeta }` with no roll keys after a rest or an unchecked terminal, and `null` for a choice settled later.
 A macro therefore reads `iterative.check`, never `checkResult.success`, whose missing roll reads `undefined` and looks like failure, and reads `iterative.terminal.kind` for how the step ended, because `resolutionMeta.disposition` reads `success` whenever a group is selected.
 **Authoring.** While Property macros is on, the iterative Results tab gives each result set a "Result macros" block with one script-macro drop zone per component result and component choice-group member, never a choice wrapper or a currency or knowledge reward.
-A zone shows the linked Macro's current name, so a rename updates it while the link stays the uuid.
+The Result macros zone is a **Macro Zone**.
 A zone links, replaces or unlinks that result's macro, names a macro that no longer resolves, and refuses a non-script or missing drop with its reason in the row's live region; a result retyped away from component drops its uuid.
 While the feature is off the block is absent and links are kept, and in an iterative system the Crafting Settings Property macros sub-line ends ", using the step's final counter values".
 **Preview.** An ended step's dry run draws one note per distinct macro its selected set links, naming the macro, the items it runs on and every labelled counter's final value, hidden ones included, and saying that what it changes depends on the macro; it never runs a macro.
@@ -2802,3 +2802,15 @@ Both are contribution, never consumption.
 Canonical mapping: `src/ui/managerExtensions.js`, `src/ui/playerExtensions.js`
 
 Spec reference: openspec/specs/ui-extension-points/spec.md
+
+## Macro Zone
+
+A Macro Zone is a drop zone, card or well that names a linked Macro.
+The zones are the essence property macro card and its inspector card, the DC macro zone, the additional-dice read and spend wells, the complication macro zone, the four currency macro zones (`canAfford`, `increment`, `decrement` and `balance`) and the iterative Result macros zone.
+The property, DC, read, spend, complication and currency macros are each linked by uuid.
+The uuid is the link, and the name is only displayed, read from the Macro and followed through a rename, so a rename changes no stored value.
+A deleted Macro reads missing, except on the read-only essence inspector, whose card shows the last segment of the uuid.
+
+Canonical mapping: `watchMacroName`, `watchMacroDoc` and `resolveMacroName` (`src/ui/model/macroReference.js`)
+
+Spec reference: openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-world-scope/spec.md, openspec/specs/ui-entity-editors/spec.md
