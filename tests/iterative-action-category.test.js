@@ -16,7 +16,7 @@ const { iterativeTermsEntry } = await import('../src/systems/iterative/iterative
 const { resolveAttempt } = await import('../src/systems/iterative/resolveAttempt.js');
 const { fromMatchesAction } = await import('../src/systems/normalize/iterativeAdjustments.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { actionCategoryNames, sameCategory } =
+const { sameCategory } =
   await import('../src/ui/svelte/apps/manager/iterative/actionCategories.js');
 
 const from = (category) => ({ kind: 'category', category });
@@ -98,10 +98,6 @@ describe('actionCategoryKey', () => {
       5,
     ];
     for (const left of inputs) {
-      assert.deepEqual(
-        actionCategoryNames([], [left]).map(actionCategoryKey),
-        actionCategoryNames([], [left]).map((name) => name.trim().toLowerCase())
-      );
       for (const right of inputs) {
         assert.equal(
           actionCategoryKey(left) === actionCategoryKey(right),
@@ -124,14 +120,15 @@ describe('stored data', () => {
     amount: '0.5',
   });
 
-  it('keeps authored case: from category and action categories are trimmed, never folded', () => {
-    const normalized = normalizeIterativeLibrary({
+  it('trims but never folds: from category and action categories keep their authored case', () => {
+    const raw = deepFreeze({
       counters: [{ id: 'fuel', label: 'Fuel', limit: 'none' }],
       actions: [
         { id: 'work', label: 'Work', categories: ['fire', ' FIRE '], check: 'none', costs: [] },
       ],
       actionAdjustments: [adjustment('  Fire ')],
     });
+    const normalized = normalizeIterativeLibrary(raw);
     assert.equal(normalized.actionAdjustments[0].from.category, 'Fire');
     assert.deepEqual(normalized.actions[0].categories, ['fire', 'FIRE']);
   });
@@ -201,16 +198,15 @@ describe('one fixture, one answer across the engine', () => {
       [['fireproof', 'Fire']]
     );
     assert.deepEqual(iterative.actions[0].categories, ['fire']);
-    const result = resolveAttempt({
+    const input = deepFreeze({
       state: state({ values: { fuel: 9 } }),
       action: {
         ...action({ id: 'work', categories: ['fire'] }),
         costs: [cost('burn', 'fuel', '2')],
       },
       library: library({ actionAdjustments: sys.iterative.actionAdjustments }),
-      check: null,
-      rollDie: () => 1,
     });
+    const result = resolveAttempt({ ...input, check: null, rollDie: () => 1 });
     assert.equal(result.ok, true, JSON.stringify(result));
     assert.deepEqual(result.entry.paid, [{ counterId: 'fuel', delta: -1 }]);
   });

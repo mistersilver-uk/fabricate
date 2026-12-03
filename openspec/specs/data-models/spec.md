@@ -876,6 +876,7 @@ Checks Studio drafts carry the normalized record, a pass/fail slot move carries 
     - Iterative data is kept, inert, in a system of any other mode.
     - An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }`: `name` is a trimmed string, `counterId` `null` (every counter) or a counter id, `from` defaults to `{ kind: 'all' }`, and `when` to `{ combine: 'all', rules: [] }`.
       A category `from` is stored trimmed, with its letter case as authored.
+      Action `categories` are stored trimmed and de-duplicated, as before, and never case-folded.
       Matching it against an action's `categories` ignores case and surrounding space (`resolution-modes` § Action Adjustments).
       An adjustment with a missing, malformed or repeated id is dropped (the first wins).
       An adjustment or start rule that does not parse is kept with only its known keys and blocks: an unknown `op`, `target` or `from.kind`, a malformed `counterId`, `category` or `actionId`, an `amount` that is neither a string nor a finite number, or a `when` whose `combine` is unknown or whose present `rules` is not an array.
