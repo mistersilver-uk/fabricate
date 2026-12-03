@@ -13,6 +13,7 @@
   | `componentOptions` / `resultKinds` | the result card's | `[]` / `null` | forwarded to each set's items |
   | `isTerminalStep` | boolean | `true` | forwarded to each set's items |
   | `idPrefix` | string | `''` | namespaces the `data-recipe-section` marker |
+  | `propertyMacros` | boolean | `false` | the system's live Property macros; draws each set's Result macros |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Callbacks:
@@ -37,6 +38,7 @@
   import { addResultGroup } from '../recipeRoutingEdits.js';
   import { defaultSetName, setDisplayName } from '../setDrafts.js';
   import { actionOptions, instanceSources } from './iterativeStepConfig.js';
+  import IterativeResultMacros from './IterativeResultMacros.svelte';
   import ProducedWhenLines from './ProducedWhenLines.svelte';
 
   let {
@@ -47,6 +49,7 @@
     resultKinds = null,
     isTerminalStep = true,
     idPrefix = '',
+    propertyMacros = false,
     text = (_key, fallback) => fallback,
     onChange = () => {},
     onOpenComponent = () => {},
@@ -160,6 +163,14 @@
           {onOpenComponent}
           onChange={(next) => write(index, next)}
         />
+        {#if propertyMacros}
+          <IterativeResultMacros
+            {group}
+            {componentOptions}
+            {text}
+            onChange={(next) => write(index, next)}
+          />
+        {/if}
       </div>
     {/snippet}
     {#snippet footer()}

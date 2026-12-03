@@ -1083,6 +1083,17 @@ export const CASES = Object.freeze([
       target,
     })),
   }),
+  // Issue 3020: in an iterative system the Property macros sub-line names the final counter values.
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-property-macros',
+    label: 'Manager — Crafting settings, iterative Property macros sub-line',
+    query: IRONWORKS,
+    scrollTo: FEATURES_SECTION,
+    expectSelector:
+      '[data-crafting-features-section]:has([data-crafting-feature-property-macros-sub]) ' +
+      '[data-crafting-feature-property-macros]',
+    expectCenterHit: '[data-crafting-feature-property-macros]',
+  }),
   craftingSettingsAtRest({
     id: 'manager-crafting-settings-iterative-check-missing',
     label: 'Manager — Crafting settings, iterative with no crafting check set up',

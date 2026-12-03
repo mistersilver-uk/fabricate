@@ -25,6 +25,7 @@ import {
   LAB_SUPPLY_STATES,
   seedSessionCharacters,
 } from './labIterativeSupply.js';
+import { LAB_MACRO_UUIDS } from './labMacros.js';
 import { installLabRunStates } from './labRunStates.js';
 import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
@@ -465,6 +466,39 @@ function authoring(content) {
   return system;
 }
 
+/**
+ * Issue 3020: `authoring` with result macros, Property macros `on` or off. Etched Sword's `g1` bar
+ * links a script macro, `g1-fail`'s an unregistered one, `g2`'s blade none, and a currency-only `g3`
+ * joins its first step; Tempered Blade gains a choice group whose first member links the macro.
+ */
+function resultMacros(content, on) {
+  const system = authoring(content);
+  if (!system) return;
+  system.features = { ...system.features, propertyMacros: on };
+  const quality = LAB_MACRO_UUIDS.qualityFromCounters;
+  const linked = (id, extra, propertyMacroUuid) => ({ id, ...extra, propertyMacroUuid });
+  const byId = (id) => content.recipes.find((entry) => entry.id === id);
+  const [heat, etch] = byId('iw-r-sword').steps;
+  heat.resultGroups[0].results = [linked('iw-sword-g1-bar', barOf(1), quality)];
+  heat.resultGroups[1].results = [linked('iw-sword-g1-fail-bar', barOf(1), 'Macro.lab-retired')];
+  heat.resultGroups.push({
+    id: 'g3',
+    name: 'Bounty',
+    results: [{ id: 'iw-sword-g3-gold', kind: 'currency', unit: 'gp', quantity: 5 }],
+    producedWhen: [successLine],
+  });
+  etch.resultGroups[0].results = [{ id: 'iw-sword-g2-blade', ...bladeOf() }];
+  byId('iw-r-blade').resultGroups[0].results = [
+    {
+      id: 'iw-blade-pick',
+      alternatives: [
+        linked('iw-blade-pick-bar', barOf(1), quality),
+        { id: 'iw-blade-pick-blank', ...bladeOf() },
+      ],
+    },
+  ];
+}
+
 /** Two Blade workpieces in progress, kept on the last lab actor so the Journal's own actor is untouched. */
 function installMidRunWorkpieces(content, actors) {
   const actor = actors.at(-1);
@@ -518,6 +552,8 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
     content.recipes.push(chainLink());
     content.recipes.find((entry) => entry.id === 'iw-r-nail').enabled = false;
   },
+  resultMacros: (content) => resultMacros(content, true),
+  resultMacrosOff: (content) => resultMacros(content, false),
   // No counters in the library, so a recipe has none to add.
   noLibrary: (content) => {
     const system = authoring(content);

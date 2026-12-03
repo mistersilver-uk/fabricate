@@ -67,6 +67,8 @@ export function createIterativeRecipeReads({ section, selectedSystem, currentVie
     actionActiveRunCount: (actionId) =>
       systemRuns().filter((run) => run.actionIds.includes(actionId)).length,
     recipeIssues,
+    /** The selected system's live Property macros switch, which draws the Results tab's macro zones. */
+    propertyMacrosOn: () => selectedSystem()?.features?.propertyMacros === true,
     recipeReadinessInput: (recipe) => iterativeReadinessInput(recipeIssues(recipe), recipe),
     /** The header's status: `null` outside iterative, and `{ id: 'withheld' }` while Ready is withheld. */
     recipeHeaderStatus: (draft) =>

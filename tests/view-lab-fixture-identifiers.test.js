@@ -132,6 +132,19 @@ function seededIronworks(state) {
   return { content: seeded, system };
 }
 
+/** Every result and choice-group member id an Ironworks recipe's sets hold, steps included (issue 3020). */
+function resultIdsOf(seeded) {
+  return seeded.recipes
+    .flatMap((entry) =>
+      entry.craftingSystemId === LAB_SYSTEM_IDS.IRONWORKS ? [entry, ...(entry.steps ?? [])] : []
+    )
+    .flatMap((owner) => owner.resultGroups ?? [])
+    .flatMap((group) => group.results ?? [])
+    .flatMap((result) => [result, ...(result.alternatives ?? [])])
+    .map((result) => result.id)
+    .filter(Boolean);
+}
+
 /**
  * Per recipe state, the ids only a frame seeding it holds, so a `preview`-only id is unknown to an
  * `authoring` case: its recipes, and the Preview's action and counter hooks over its library.
@@ -148,6 +161,7 @@ const SEEDED_IRONWORKS_SOURCES = Object.freeze(
           'data-recipe-edit': recipeIds,
           'data-iterative-action': new Set(system.iterative.actions.map((a) => a.id)),
           'data-iterative-preview-counter': new Set(system.iterative.counters.map((c) => c.id)),
+          'data-iterative-result-macro': new Set(resultIdsOf(seeded)),
         },
       ];
     })
@@ -472,6 +486,13 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-results-never',
   'manager-recipe-edit-iterative-results-empty',
   'manager-recipe-edit-iterative-results-narrow',
+  // Issue 3020: each set's Result macros.
+  'manager-recipe-edit-iterative-results-macros-off',
+  'manager-recipe-edit-iterative-results-macro-unlinked',
+  'manager-recipe-edit-iterative-results-macros',
+  'manager-recipe-edit-iterative-results-macros-narrow',
+  'manager-recipe-edit-iterative-results-macro-missing',
+  'manager-recipe-edit-iterative-results-macro-members',
   'manager-recipe-edit-iterative-validation',
   'manager-recipe-edit-iterative-validation-ready',
   'manager-recipe-edit-iterative-validation-chain',
@@ -677,6 +698,8 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
     actionIds: AUTHORED_ACTIONS,
   },
   noLibrary: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: [] },
+  resultMacros: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
+  resultMacrosOff: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   preview: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewNoCheck: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewNoActions: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: [] },

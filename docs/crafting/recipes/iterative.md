@@ -612,6 +612,24 @@ A rest counts a day as 24 hours.
 A rest with no name warns that players see only "Resting".
 See [Journal]({% link player-app/journal.md %}#resting) for how players see it.
 
+### Result Macros
+
+While **Property macros** is on for the system, each result set on the **Results** tab ends with **Result macros**.
+It has one drop zone for each component result in the set, including each item of a choice group.
+Results that share a name are numbered, so you can tell their zones apart.
+Drop a script macro on a zone to link it to that result, or drop another to replace it.
+A linked zone has **Unlink macro from** the item beside it.
+A currency or recipe-knowledge result has no zone, and a set with no component result says so.
+A chat macro, or one that cannot be found, is refused, and the reason is announced.
+A linked macro that no longer resolves is marked, and that item is made unchanged.
+Changing a result to a currency or a recipe removes its macro.
+
+When the step ends, the macro runs on each item that result makes, with the step's final counter values.
+It also knows whether the step succeeded or failed.
+After a rest, it still reads the check, because the hand-over carries no roll.
+While **Property macros** is off, the block is hidden, links are kept and no macro runs.
+Script authors can find the whole macro context in [CraftingEngine]({% link api/crafting-engine.md %}#pipeline-steps).
+
 ---
 
 ## Checking a Recipe

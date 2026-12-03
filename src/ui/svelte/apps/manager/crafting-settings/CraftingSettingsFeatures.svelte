@@ -15,6 +15,7 @@
   Invariants:
   - Under the saved mode `alchemy` the Multi-step switch reads off and is unavailable, its sub-line
     stating why; a staged mode never locks it, because the lock reads what `toggleFeature` refuses.
+  - Under the saved mode `iterative` the Property macros sub-line adds the step's final counter values.
 -->
 <script>
   import ToggleCard from '../../../components/ToggleCard.svelte';
@@ -97,10 +98,17 @@
       {
         key: 'propertyMacros',
         hook: 'data-crafting-feature-property-macros',
-        sub: text(
-          'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacros',
-          'Let each recipe step run a script macro on every item it produces.'
-        ),
+        subHook: 'data-crafting-feature-property-macros-sub',
+        sub:
+          mode === 'iterative'
+            ? text(
+                'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacrosIterative',
+                'Let each recipe step run a script macro on every item it produces, using the step’s final counter values.'
+              )
+            : text(
+                'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacros',
+                'Let each recipe step run a script macro on every item it produces.'
+              ),
       },
     ]
       .filter(({ key }) => hasFeatureKey(selectedSystem, key))
@@ -123,6 +131,7 @@
       title={card.title}
       toggleLabel={card.title}
       sub={card.sub}
+      subDataAttr={card.subHook ?? ''}
       on={card.on}
       unavailable={card.unavailable}
       toggleDataAttr={card.hook}

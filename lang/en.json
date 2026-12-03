@@ -3331,6 +3331,7 @@
               "MultiStepOffCombined": "{count} recipes keep their steps but run as one combined step until this is turned back on.",
               "MultiStepOffCombinedOne": "1 recipe keeps its steps but runs as one combined step until this is turned back on.",
               "PropertyMacros": "Let each recipe step run a script macro on every item it produces.",
+              "PropertyMacrosIterative": "Let each recipe step run a script macro on every item it produces, using the step’s final counter values.",
               "Salvage": "Let characters break components down into other components, using the salvage resolution mode above."
             },
             "FeaturesHeading": "Features",
@@ -3919,6 +3920,18 @@
             "RemoveProducedWhen": "Remove Produced when line {n}",
             "AddProducedWhen": "When",
             "NeverProduced": "Never produced. Add when it should be.",
+            "ResultMacros": {
+              "Title": "Result macros",
+              "Note": "Optional. A script macro changes the item a result makes, using this step’s final counter values.",
+              "Empty": "Add a component result to give it a macro.",
+              "DropTitle": "Drop a script macro for {item}",
+              "Repeat": "{item} ({row})",
+              "Unnamed": "an unnamed result",
+              "MissingComponent": "a missing component",
+              "Unlink": "Unlink macro from {item}",
+              "Linked": "Runs on {item}, with this step’s final counter values.",
+              "Missing": "This macro no longer resolves, so {item} is made unchanged."
+            },
             "MidRunTitle": "{count} workpieces of {recipe} are in progress.",
             "MidRunTitleOne": "1 workpiece of {recipe} is in progress.",
             "MidRunText": "They keep the counters, rules and routes they started with. Your changes apply to workpieces started after you save.",
