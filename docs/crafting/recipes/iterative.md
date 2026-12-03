@@ -191,7 +191,7 @@ An action with a blocking issue still saves, but players cannot take it until yo
 An action can name [Character Prerequisites]({% link world/rules/character-prerequisites.md %}).
 A character must meet every one of them to take the action.
 Fabricate checks them against the character's current data when the player takes the action, and before anything is rolled, spent or counted.
-A character who does not meet one is refused and told they do not meet the action’s prerequisites.
+A character who does not meet one is refused and told they do not meet the action’s requirements.
 The notice says nothing was spent and the session was not counted.
 The same check runs before Fabricate looks at the character's remaining sessions.
 A prerequisite that the system no longer defines counts as unmet.
@@ -982,6 +982,11 @@ Choose **Disable multi-step** to continue or **Keep on** to leave it.
 
 In the **Crafting** tab an Iterative recipe shows its requirements and a strip headed **What this recipe works toward**, which says what it **Succeeds when**, **Fails when** and **Produces**.
 **Start crafting** creates the workpiece and takes the first step's inputs once.
+While the character does not meet one of the recipe's [requirements](#requirements), the recipe's status reads **Requirements unmet**.
+A warning above the goal strip says "{actor} doesn’t meet this recipe’s requirements: {names}."
+**Start crafting** is not offered, and the recipe row and header give the same reason.
+Missing materials come first, so a recipe that lacks materials reads **Missing materials** until they are held.
+The notice goes away once a workpiece of the recipe exists, because the requirements are checked only when step 1 starts.
 After that the button reads **Continue in Journal**, and the recipe shows **In progress** with the step.
 
 The **Journal** opens the workpiece.

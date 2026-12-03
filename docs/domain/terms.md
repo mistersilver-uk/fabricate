@@ -1056,6 +1056,20 @@ Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeP
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
 
+## Start Rule
+
+A Start Rule adds or subtracts an amount on one Counter when a step's start consumes a component.
+A component's rules sit in `CraftingSystem.iterative.componentRules`, and an ingredient option's `startingCounterRules` replaces them for that option, even when it is empty.
+An amount is a number or a formula whose dice roll once, a rule counts once or per unit used, and a per-unit rule may cap its total after the multiplication.
+A step's contributions come only from the components that step's start consumes.
+Earlier steps' contributions persist only through the carried counter values and are never re-applied.
+A rule on a counter the recipe does not track does nothing, and the value is held to the counter's bounds afterwards.
+The GM edits a component's rules on its Starting counters card, and a recipe overrides them on its Ingredients tab.
+
+Canonical mapping: `componentRules` (`src/systems/iterative/iterativeTerms.js`), `Ingredient.startingCounterRules` (`src/models/Ingredient.js`, `src/models/componentStartRules.js`), `ruleSources` (`src/systems/iterative/startContributions.js`), `iterativeStepStart` (`src/systems/iterative/iterativeStepStart.js`)
+
+Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
 ## Result Macro
 
 A Result Macro is a result's own property macro, the GM-authored script Macro a component result links through `propertyMacroUuid` to rewrite the item it makes before creation.

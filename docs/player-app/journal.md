@@ -363,6 +363,34 @@ See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) 
 
 {% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
 
+### Requirements, contributions and Modifiers
+
+An action can require [Character Prerequisites]({% link crafting/recipes/iterative.md %}#prerequisites-and-modifiers).
+A card for an action your character does not meet reads "Needs {names}", for example "Needs Steady hand", and cannot be taken.
+It keeps its cost chips.
+A card with several unmet requirements names each of them.
+When a requirement no longer exists in the world, the card reads "Its requirements aren’t met yet" and names nothing.
+The card's note ranks after a step that has ended and before the **Needs** note that lists missing counters or materials.
+
+If the action is refused for an unmet requirement, the notice names it.
+The notice reads "{actor} doesn’t meet {names}.", or "Needs {names}." when it has no character name.
+When the requirement no longer exists, it says you don’t meet this action’s requirements.
+Either way, the notice says nothing was spent and the session wasn’t counted.
+Nothing is spent, the session is not counted and the workpiece is unchanged.
+
+Under the counters, a step's **Started with** sentence says where each starting value came from.
+It reads, for example, "Started with Heat 4 (Iron bar +4) and Fuel 2 (Coal +2)."
+Each counter's start value is followed by the components that moved it, each with its signed amount.
+A component that was used up in this step's start can contribute, and an earlier step's components never appear again, because their effect is already in the counters carried over.
+A contribution to a counter you cannot see is not shown.
+A component that the system has since deleted reads "Unknown Component".
+When a step starts, its notice repeats the same sentence as "Step {index} starts with {counters}."
+
+When a Modifier changed what an action cost or moved, the attempt's ledger names it after the amount, such as "−1 (Bellows)" beside the counter it changed.
+Several Modifiers on one cost are listed in the order they were applied.
+A Modifier on a counter you cannot see is not named.
+The Preview's **Last session** shows the same sentences and ledger.
+
 ### Sessions to spend
 
 The Journal shows a chip above the Active list for each crafting system that holds one of the character's active workpieces.

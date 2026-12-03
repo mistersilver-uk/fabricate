@@ -262,6 +262,11 @@ Key patterns, verified against V13.351 and still current on the pinned V14.365:
 - **Read multi-document create replies by name, never by position:** Foundry does not guarantee that `createDocuments` returns documents in the order they were submitted (#3095, #3127).
   Pick each created document with `pickCreatedByName` (`scripts/foundry-smoke/pageOps/createdByName.mjs`) in Node, or `globalThis.__fabricateSmokePickCreated` inside `page.evaluate()` (installed by `installCreatedPicker`).
 
+- **Restore a world setting a store caches from its raw value, never through the store:** when a smoke step writes a world setting that a store has cached, capture the raw setting first, as a deep clone of `game.settings.get(namespace, key)` taken before the store is touched.
+  Restore it with `game.settings.set` followed by the store's synchronous `load()`, because the store's own save path normalises and can mark the data as seeded.
+  A setting that was never written restores as `{}`.
+  Run the restore in a `finally`, and catch its error so it never masks the error the walk threw.
+
 ### CI Integration
 
 The smoke test gates releases via the `foundry-integration.yml` workflow:
