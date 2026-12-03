@@ -872,6 +872,29 @@ describe('an Iterative Attempt while the check is off', () => {
     assert.equal(world.run().steps[0].resolutionSnapshot.kind, 'none');
   });
 
+  it('never applies a Modifier reading @check on a landed attempt', async () => {
+    const library = forgeLibrary();
+    library.check = { ...OFF };
+    library.actionAdjustments = [
+      {
+        id: 'skill',
+        name: 'Skill',
+        op: 'add',
+        target: 'increase',
+        counterId: 'heat',
+        from: { kind: 'action', actionId: 'hammer' },
+        amount: '@check.value',
+        when: { combine: 'all', rules: [] },
+      },
+    ];
+    const world = await startedWorld({ library, routed: RELATIVE_ROUTED_CHECK });
+    const reply = await world.take('hammer');
+    assert.equal(reply.success, true, JSON.stringify(reply));
+    assert.equal(reply.iterative.attempt.check.landed, true);
+    assert.equal(heat(world), 1, 'the strike applies unadjusted');
+    assert.equal(world.stepState().log[0].adjustments, undefined);
+  });
+
   it('lands on the named Landing Outcome', async () => {
     const world = await offWorld({ enabled: false, landingOutcomeId: 'great' });
     const reply = await world.take('hammer');
