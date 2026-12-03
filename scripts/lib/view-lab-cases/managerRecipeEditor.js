@@ -394,6 +394,12 @@ function difficultyCases() {
       expectSelector: `${DIFFICULTY_ROW('quench')} .manager-iterative-fault`,
     }),
     difficultyCase({
+      suffix: 'adjust',
+      label: 'an adjustment',
+      state: 'checkAdjust',
+      expectSelector: overrideField('adjustment'),
+    }),
+    difficultyCase({
       suffix: 'count',
       label: 'successes needed',
       state: 'checkCount',

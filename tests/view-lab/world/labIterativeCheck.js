@@ -35,7 +35,7 @@ const ADJUST_CHECK = Object.freeze({
   ],
 });
 
-/** A count check: Delicate needs 3 successes and Rough 1. */
+/** A count check: Delicate needs 3 successes and Rough 1; Open sets none and inherits the check's own. */
 const COUNT_CHECK = Object.freeze({
   ...RELATIVE_CHECK,
   rollFormula: '4d10',
@@ -46,6 +46,7 @@ const COUNT_CHECK = Object.freeze({
   tiers: [
     { id: 'delicate', name: 'Delicate', successes: 3 },
     { id: 'rough', name: 'Rough', successes: 1 },
+    { id: 'open', name: 'Open' },
   ],
 });
 
