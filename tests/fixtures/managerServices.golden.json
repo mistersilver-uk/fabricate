@@ -16,6 +16,7 @@
     "getActorRollData": "function",
     "getActorUuidsInSceneRegion": "function",
     "getCharacterLibrariesStore": "function",
+    "getCharacterPrerequisiteLibrary": "function",
     "getComponentScopeStore": "function",
     "getCraftingSystemManager": "function",
     "getCurrencyConfigStore": "function",
@@ -148,6 +149,15 @@
     },
     "getActorUuidsInSceneRegion": [
       "Actor.pc-arden"
+    ],
+    "getCharacterPrerequisiteLibrary": [
+      {
+        "id": "strong",
+        "name": "Strong",
+        "op": "gte",
+        "path": "abilities.str",
+        "value": 12
+      }
     ],
     "getCurrentSceneRegions": {
       "regions": [

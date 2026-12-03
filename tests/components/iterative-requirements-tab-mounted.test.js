@@ -10,7 +10,12 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
+import { Recipe } from '../../src/models/Recipe.js';
+import { iterativeStartRefusal } from '../../src/systems/iterative/iterativeCraftGate.js';
+import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createManagerServices } from '../../src/ui/managerServices.js';
+import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
+import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -67,13 +72,13 @@ async function settle() {
 }
 
 /** Mounts the tab on `recipe` over the real route model; each patch replaces the draft as the shell does. */
-async function mountTab(recipe) {
+async function mountTab(recipe, { system = SYSTEM } = {}) {
   const live = new SvelteMap([['recipe', recipe]]);
   const calls = { patches: [], views: [] };
   const services = createManagerServices({});
   const route = createRoute({
     store: () => ({ iterative: null }),
-    selectedSystem: () => SYSTEM,
+    selectedSystem: () => system,
     currentView: () => 'recipe-edit',
     viewState: () => ({}),
     setView: (view) => {
@@ -100,6 +105,7 @@ async function mountTab(recipe) {
     },
   });
   await settle();
+  calls.route = route;
   return calls;
 }
 
@@ -134,6 +140,7 @@ beforeEach(() => {
     fabricate: globalThis.game.fabricate,
   };
   world = {
+    raw: SYSTEM,
     definitions: [TRAINED, RANKED],
     actors: [
       pf2eActor('pc-pell', 'Pell', 1, { owners: [ADA.id, BRAM.id] }),
@@ -148,6 +155,9 @@ beforeEach(() => {
   };
   globalThis.game.users = { players: [ADA, BRAM] };
   globalThis.game.fabricate = {
+    getCraftingSystemManager: () => ({
+      getSystem: (id) => (world.raw?.id === id ? world.raw : null),
+    }),
     getCharacterLibrariesStore: () => ({
       isSeeded: () => true,
       listCharacterPrerequisites: () => world.definitions,
@@ -266,5 +276,69 @@ describe('the Requirements tab (issue 3088)', () => {
       $('[data-iterative-requirements-hint]').textContent.trim(),
       'What a character must meet to attempt this recipe. Checked when they start step 1.'
     );
+  });
+});
+
+describe('the Requirements tab over the manager projection (issue 3088 review M1)', () => {
+  const LEGACY = Object.freeze({
+    id: 'legacy',
+    name: 'Old guild mark',
+    path: 'rank',
+    op: 'gte',
+    value: 2,
+  });
+  const plain = (id, rank) => ({
+    id,
+    name: id,
+    type: 'character',
+    system: {},
+    ownership: {},
+    testUserPermission: () => false,
+    getRollData: () => ({ rank }),
+  });
+
+  /** The lab's start-ready Blade, requiring `legacy`, and its raw system holding the legacy copy. */
+  function legacyWorld() {
+    const content = buildLabContent();
+    seedIterativeState(content, 'populated');
+    seedIterativeRecipes(content, [], 'authoring');
+    const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+    const iterative = normalizeIterativeLibrary(persisted.iterative);
+    const raw = { ...persisted, iterative, characterPrerequisites: [{ ...LEGACY }] };
+    // The manager projection never carries `characterPrerequisites` (world scope since 1308).
+    const projection = { id: raw.id, name: raw.name, resolutionMode: 'iterative', iterative };
+    const draft = structuredClone(content.recipes.find((entry) => entry.id === 'iw-r-blade'));
+    draft.iterative.prerequisiteIds = ['legacy'];
+    return { raw, projection, draft };
+  }
+
+  it('judges and offers the legacy copy the start refusal reads, never as gone', async () => {
+    const { raw, projection, draft } = legacyWorld();
+    world.raw = raw;
+    world.definitions = [TRAINED];
+    world.actors = [plain('pc-high', 3), plain('pc-low', 1)];
+    const { route } = await mountTab(draft, { system: projection });
+
+    assert.ok(
+      route.characterPrerequisites.some((entry) => entry.id === 'legacy'),
+      'the pickers offer the legacy entry'
+    );
+    assert.ok(!$('[data-iterative-requirement-missing]'), 'a legacy-only id is not gone');
+    assert.equal($('[data-iterative-requirement="legacy"] input[type="checkbox"]').checked, true);
+
+    const recipe = new Recipe(structuredClone(draft));
+    const roster = route.attemptRoster(draft);
+    const refusals = world.actors.map((actor) => iterativeStartRefusal(raw, recipe, actor));
+    assert.deepEqual(
+      refusals.map((refusal) => refusal?.reason ?? null),
+      [null, 'recipe-prerequisite-unmet'],
+      'the authority starts one and refuses the other on the legacy requirement'
+    );
+    for (const [index, actor] of world.actors.entries()) {
+      const row = roster.find((entry) => entry.id === actor.id);
+      assert.equal(row.unmet.length === 0, refusals[index] === null, `${actor.id} agrees`);
+    }
+    assert.equal(row('pc-low').dataset.meets, 'false');
+    assert.match(row('pc-low').textContent, /Old guild mark/);
   });
 });

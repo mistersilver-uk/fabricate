@@ -260,10 +260,14 @@ describe('the recipe requirement at a new workpiece’s start', () => {
     };
     const actors = [character('met', 1), character('unmet', 0)];
     const { game } = globalThis;
-    const held = { actors: game.actors, users: game.users };
-    Object.assign(game, { actors: { contents: actors }, users: { players: [] } });
+    const held = { actors: game.actors, users: game.users, fabricate: game.fabricate };
+    Object.assign(game, {
+      actors: { contents: actors },
+      users: { players: [] },
+      fabricate: { getCraftingSystemManager: () => ({ getSystem: () => system }) },
+    });
     try {
-      const roster = createManagerServices({}).getRecipeAttemptRoster(system, recipe);
+      const roster = createManagerServices({}).getRecipeAttemptRoster(system.id, recipe);
       assert.deepEqual(
         roster.map((row) => [row.id, row.unmet.map((entry) => entry.id)]),
         [

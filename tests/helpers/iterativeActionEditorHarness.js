@@ -10,6 +10,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { writable } from 'svelte/store';
 
+import { resolveCharacterPrerequisiteLibrary } from '../../src/systems/characterLibraries.js';
 import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { managerComponent, managerModule } from '../components/manager-mounted-shared.js';
@@ -43,6 +44,9 @@ function makeRoute(createRoute, defaults, options) {
       return answer;
     },
     getRecipeManager: () => ({ getRecipes: () => recipes }),
+    // As the shell's: the union the start refusal reads over the held system.
+    getCharacterPrerequisiteLibrary: (id) =>
+      id === live.get('system').id ? resolveCharacterPrerequisiteLibrary(live.get('system')) : [],
     ...(runs && { getActiveIterativeRuns: () => runs }),
     getCraftingSystemManager: () => ({
       getSystem: () => live.get('system'),

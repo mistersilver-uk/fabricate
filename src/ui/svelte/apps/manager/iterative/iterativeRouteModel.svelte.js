@@ -4,7 +4,6 @@
  * action editors read about the recipe's issues and the active runs. Every input is a thunk read
  * at call time.
  */
-import { resolveCharacterPrerequisiteLibrary } from '../../../../../systems/characterLibraries.js';
 import { materialBasisOf } from '../../../../../systems/iterative/iterativeReadiness.js';
 import { iterativeLibraryVersionUnsupported } from '../../../../../systems/normalize/iterativeLibrary.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
@@ -223,13 +222,14 @@ function createMaterialReads({ selectedSystem, viewState }) {
 }
 
 /**
- * The live Character Prerequisite union the readiness and the start refusal read, re-read when the
- * store republishes, and each player character's judgment of a staged recipe's requirements.
+ * The Character Prerequisite union the start refusal reads, from the services because the
+ * projected system drops its legacy copy, re-read when the store republishes; and each player
+ * character's judgment of a staged recipe's requirements.
  */
 function createRequirementReads({ selectedSystem, viewState, services }) {
   const characterPrerequisites = $derived.by(() => {
     viewState();
-    return resolveCharacterPrerequisiteLibrary(selectedSystem());
+    return arrayOrEmpty(services()?.getCharacterPrerequisiteLibrary?.(selectedSystem()?.id));
   });
   return {
     get characterPrerequisites() {
@@ -237,7 +237,7 @@ function createRequirementReads({ selectedSystem, viewState, services }) {
     },
     attemptRoster: (recipe) => {
       viewState();
-      return arrayOrEmpty(services()?.getRecipeAttemptRoster?.(selectedSystem(), recipe));
+      return arrayOrEmpty(services()?.getRecipeAttemptRoster?.(selectedSystem()?.id, recipe));
     },
   };
 }

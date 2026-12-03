@@ -131,6 +131,12 @@ function sessionSupplyRow(actor, systemId) {
   };
 }
 
+/** The prerequisite union of the raw system the crafting engine's start refusal reads. */
+const authorityPrerequisites = (systemId) =>
+  resolveCharacterPrerequisiteLibrary(
+    game?.fabricate?.getCraftingSystemManager?.()?.getSystem?.(systemId) ?? null
+  );
+
 /**
  * One "Who can attempt it" row: the actor as the Access tab describes it, and the recipe
  * requirements it fails on its live roll data, named from `byId`, as the start refusal judges them.
@@ -336,10 +342,13 @@ function rosterServices() {
         .map((actor) => sessionSupplyRow(actor, systemId))
         .filter((row) => row.actorId && row.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
-    // The Requirements tab's roster over the same predicate, judged against the live union of
-    // Character Prerequisites the start refusal reads, never a cloned roll-data projection.
-    getRecipeAttemptRoster: (system, recipe) => {
-      const definitions = resolveCharacterPrerequisiteLibrary(system);
+    // The Character Prerequisite union the start refusal reads for `systemId`: the world library
+    // and the raw system's legacy copy, which the manager's projection does not carry.
+    getCharacterPrerequisiteLibrary: (systemId) => authorityPrerequisites(systemId),
+    // The Requirements tab's roster over the same predicate, judged against that union on live
+    // roll data, never a cloned roll-data projection.
+    getRecipeAttemptRoster: (systemId, recipe) => {
+      const definitions = authorityPrerequisites(systemId);
       const byId = new Map(definitions.map((entry) => [entry?.id, entry]));
       return [...(game.actors?.contents || [])]
         .filter((actor) => isPlayerCharacterActor(actor))
@@ -703,6 +712,7 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'resolveToolSource',
   'getWorldTimeComponents',
   'confirmDialog',
+  'getCharacterPrerequisiteLibrary',
   'getRecipeAttemptRoster',
 ]);
 

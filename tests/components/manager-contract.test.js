@@ -494,9 +494,9 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   defineStructureContract(
-    'forwards the recipe attempt roster the Requirements tab reads',
+    'forwards the prerequisite library and attempt roster the Requirements tab reads',
     { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
-    { spellsExactly: ['getRecipeAttemptRoster'] }
+    { spellsExactly: ['getCharacterPrerequisiteLibrary', 'getRecipeAttemptRoster'] }
   );
 
   defineStructureContract(

@@ -599,12 +599,12 @@ async function callDataService(services, key, world) {
       return services.getSessionSupplyRoster('sys-1');
     }
     case 'getRecipeAttemptRoster': {
-      const strong = { id: 'strong', name: 'Strong', path: 'abilities.str', op: 'gte', value: 12 };
-      return services.getRecipeAttemptRoster(
-        { id: 'sys-1', characterPrerequisites: [strong] },
-        { iterative: { prerequisiteIds: ['strong'] } }
-      );
+      return services.getRecipeAttemptRoster('sys-1', {
+        iterative: { prerequisiteIds: ['strong'] },
+      });
     }
+    case 'getCharacterPrerequisiteLibrary':
+      return services.getCharacterPrerequisiteLibrary('sys-1');
     case 'adjustCraftingSessions': {
       return await services.adjustCraftingSessions({
         systemId: 'sys-1',
