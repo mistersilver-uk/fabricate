@@ -169,4 +169,19 @@ describe('CounterRuleList, the Active status source (issue 3089)', () => {
       { source: 'previousAction', actionIds: ['hammer', 'stoke'] },
     ]);
   });
+
+  it('hands focus to the adder and writes the list without the removed rule', async () => {
+    const rules = [
+      { source: 'sessionCount', op: '>=', value: 1 },
+      { source: 'sessionCount', op: '<=', value: 9 },
+    ];
+    const calls = await open({ rules });
+    $(`${rule(0)} [data-rule-row-remove]`).click();
+    await settle();
+    assert.deepEqual(calls.at(-1).rules, [rules[1]]);
+    assert.ok(
+      document.activeElement === $('[data-counter-rules-add] [data-rule-row-preset]'),
+      'focus lands on the adder'
+    );
+  });
 });
