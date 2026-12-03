@@ -438,6 +438,7 @@ With none, the card says every cost and effect is exactly what its action says.
   **Counter** is one counter or all counters.
   **Actions it applies to** is all actions, one action or an action category, picked from a searchable list grouped as All actions, then categories, then actions.
   **Modifier amount** is a number or a formula.
+  A category matches regardless of letter case and surrounding space, so `Fire` matches `fire` and ` Fire ` but not `Fireball`.
 - **While** holds optional rules, and you choose whether all of them or any one must hold.
   With no rule the Modifier always applies, and that is not a fault.
 - Each row restates itself as a sentence, for example "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."

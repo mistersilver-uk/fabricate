@@ -748,7 +748,8 @@ An effect changes one counter by `add`, `subtract` or `set` with an `amount`, un
 A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
 A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
 An action's categories are grouped in the Actions browser filter ignoring case and surrounding space, and an action with no non-blank category is under "No category".
-The fold is a browsing and authoring convention: stored spellings are kept, and Recipe and Component categories stay case-preserving.
+The fold is a browsing and authoring convention, and an Action Adjustment's category `from` matches an action's categories on the same basis, so `Fire` matches `fire` and ` Fire ` but not `Fireball`.
+Stored spellings are kept and never rewritten, and Recipe and Component categories stay case-preserving and are not folded.
 The term is always written in full, because a bare "action" already names UI and run-control actions.
 The GM-facing screens shorten it to "action" inside the Actions screen and the Crafting Action editor, where the context removes the collision, and still say "Crafting Action" wherever it could be mistaken for a UI action.
 An action's and its cost's and effect's ids are minted once, at creation, by the same rule as a Counter's and are never rewritten.
