@@ -163,10 +163,44 @@ describe('a step’s Circumstances in this step', () => {
       { library: OFF, multi: true, stepNumber: 2 }
     );
     assert.ok(Boolean(list()), 'the list is drawn while off');
-    assert.ok(Boolean($('[data-issue-code="iterativeUnknownCircumstance"]')));
+    const mark = $('[data-issue-code="iterativeUnknownCircumstance"]');
+    assert.equal(
+      mark.textContent.trim(),
+      'This names a circumstance that isn’t set up in Sessions. Untick it.'
+    );
+    assert.equal(list().getAttribute('aria-describedby'), mark.id, 'the group is described');
     await untick('gone');
+    assert.ok(!list().hasAttribute('aria-describedby'), 'no description once fixed');
     assert.deepEqual(writes.at(-1).circumstances, { mode: 'only', circumstanceIds: ['good'] });
     assert.ok(!box('gone'), 'the missing row is gone');
+  });
+
+  it('describes the group by the no-circumstance mark while it shows', async () => {
+    await mountStep(
+      { circumstances: { mode: 'only', circumstanceIds: [] } },
+      { multi: true, stepNumber: 2 }
+    );
+    const mark = noneFault();
+    assert.ok(Boolean(mark.id), 'the mark has an id');
+    assert.equal(list().getAttribute('aria-describedby'), mark.id);
+  });
+
+  it('explains the locked start box to assistive technology', async () => {
+    await mountStep({});
+    const note = $(`#${box('normal').getAttribute('aria-describedby')}`);
+    assert.equal(note.textContent.trim(), 'The first session always starts in this circumstance.');
+    assert.ok(note.classList.contains('visually-hidden'));
+    assert.ok(!box('good').hasAttribute('aria-describedby'), 'only the start box is described');
+  });
+
+  it('marks nothing on a later step authored as all while the list is empty, as readiness does', async () => {
+    const empty = LAB_CIRCUMSTANCE_STATES.circumstancesEmpty({ actions: [] });
+    await mountStep(
+      { circumstances: { mode: 'all', circumstanceIds: [] } },
+      { library: empty, multi: true, stepNumber: 2 }
+    );
+    assert.ok(Boolean(list()), 'an authored list is drawn');
+    assert.ok(!noneFault(), 'All allows whatever is added later');
   });
 
   it('offers no Circumstance source to Ends when, even while on', async () => {

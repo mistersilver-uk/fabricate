@@ -2,9 +2,10 @@
 <!-- ratchet-exempt(design-system): a composition of SegmentedControl, SetPicker, DataTable, SelectionCheckbox and CounterRuleList for one recipe step, shared by the single-step Working the recipe card and the multi-step Steps card rather than offered as a vocabulary member -->
 <!--
   One recipe step's iterative configuration: the rest after its goal is met, its allowed actions,
-  the circumstances it may be worked in, the Counters in this step it hides or locks, and Ends when, the success rules that must all hold
-  and the failure rules any one of which ends it. Rules range over the recipe's Counter Instances
-  only, so a rule naming another counter reads as not tracked in this step.
+  the circumstances it may be worked in, the Counters in this step it hides or locks, and Ends
+  when, the success rules that must all hold and the failure rules any one of which ends it. Rules
+  range over the recipe's Counter Instances only, so a rule naming another counter reads as not
+  tracked in this step.
 
   Props:
   | prop | values | default | contract |

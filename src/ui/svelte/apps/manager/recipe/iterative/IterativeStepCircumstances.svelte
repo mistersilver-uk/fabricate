@@ -42,6 +42,8 @@
 
   const uid = $props.id();
   const headingId = `${uid}-heading`;
+  const faultId = `${uid}-fault`;
+  const startNoteId = `${uid}-start-note`;
   const reading = $derived(stepCircumstanceRows(library, config, stepNumber === 1));
   const faults = $derived([
     ...(reading.none ? [{ code: 'iterativeStepNoCircumstance' }] : []),
@@ -56,6 +58,15 @@
       : text('FABRICATE.Admin.Manager.Recipe.Iterative.CircumstancesHeadingSingle', 'Circumstances')
   );
 
+  // The step card's own wording: here a missing circumstance is fixed by unticking it.
+  const stepSentence = (fault) =>
+    fault.code === 'iterativeUnknownCircumstance'
+      ? text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.FaultStepUnknownCircumstance',
+          'This names a circumstance that isn’t set up in Sessions. Untick it.'
+        )
+      : undefined;
+
   const press = (row) =>
     onChange({ ...config, circumstances: toggledCircumstances(config, reading.rows, row) });
 </script>
@@ -65,6 +76,7 @@
     class="manager-iterative-step-circumstances"
     role="group"
     aria-labelledby={headingId}
+    aria-describedby={faults.length > 0 ? faultId : undefined}
     tabindex="-1"
     data-keyboard-focus="true"
     data-iterative-step-part="circumstances"
@@ -90,16 +102,23 @@
         <SelectionCheckbox
           checked={row.checked}
           disabled={disabled || row.start}
+          aria-describedby={row.start ? startNoteId : undefined}
           data-iterative-step-circumstance={row.id}
           onChange={() => press(row)}
         >
           {#snippet label()}
             <Chip density="row" tint={row.tint}>{row.label}</Chip>
             {#if row.start}
-              <span class="manager-iterative-step-circumstance-start"
+              <span class="manager-muted"
                 >{text(
                   'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstanceStart',
                   'first session'
+                )}</span
+              >
+              <span class="visually-hidden" id={startNoteId}
+                >{text(
+                  'FABRICATE.Admin.Manager.Recipe.Iterative.CircumstanceStartNote',
+                  'The first session always starts in this circumstance.'
                 )}</span
               >
             {/if}
@@ -107,7 +126,7 @@
         </SelectionCheckbox>
       {/each}
     </div>
-    <FaultLine {faults} {text} />
+    <FaultLine {faults} id={faultId} sentence={stepSentence} {text} />
   </div>
 {/if}
 
@@ -123,10 +142,5 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-2) var(--fab-space-4);
-  }
-
-  .manager-iterative-step-circumstance-start {
-    color: var(--fab-text-subtle);
-    font-size: 0.66rem;
   }
 </style>
