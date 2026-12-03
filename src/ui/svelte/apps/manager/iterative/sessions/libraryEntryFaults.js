@@ -5,7 +5,11 @@
  */
 import { evaluateIterativeReadiness } from '../../../../../../systems/iterative/iterativeReadiness.js';
 
-/** @returns {Map<string, {code: string, severity: string, message: string}[]>} */
+/**
+ * The marks of the entries whose issues carry `entityKind` (such as a Modifier or a Recipe Value),
+ * keyed by entry id; empty for a system that is not iterative.
+ * @returns {Map<string, {code: string, severity: string, message: string}[]>}
+ */
 export function libraryEntryFaults(system, entityKind) {
   const marks = new Map();
   if (!system?.iterative) return marks;
