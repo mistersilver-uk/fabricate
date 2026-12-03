@@ -1186,7 +1186,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 - A failed check is not terminal.
   The step ends in success only when it has at least one success rule and every success rule holds, and otherwise in failure when any failure rule holds.
 - At a terminal the attempt records the outcome, its attempt number and the selected result group, with an explicit `null` when none matches.
-- Dice are drawn in a fixed order: start formulas in Counter Instance order, then each instance's starting-counter contributions, at every step start, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each circumstance roll.
+- Dice are drawn in a fixed order: start formulas in Counter Instance order, then each instance's starting-counter contributions from the components that step's start consumes, then effects in authored order (counter amounts and Status Durations alike), then Every-session Effects in authored order, each amount's dice terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each circumstance roll.
   A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.
 - A refused attempt changes no counter, no attempt count and no session count.
   Its reasons are an unsupported version, an ended step, an invalid entry, a disallowed or unavailable action, an unknown counter, an unmet character prerequisite, an invalid expression, an unaffordable cost, a mismatched check and an unavailable die.

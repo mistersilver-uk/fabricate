@@ -134,6 +134,7 @@ const ITEM_CARD_DERIVED_FIELDS = [
   'sourceMissing',
   'sourceOrigin',
   'sourceOriginLabel',
+  'startRulesSummary',
   'tags',
 ];
 
@@ -1094,6 +1095,25 @@ describe('adminRecipeRowProjection: summary tier vs detail tier', () => {
 });
 
 describe('adminComponentRowProjection.buildItemCards (direct, no store)', () => {
+  it('summarizes Starting Counter Rules only in an iterative system', async () => {
+    const componentRules = [
+      { componentId: 'c-1', rules: [{ id: 'a' }, { id: 'b' }] },
+      { componentId: 'c-2', rules: 'kept as authored' },
+    ];
+    const read = async (resolutionMode) =>
+      buildItemCards(
+        makeItemsManager(COMPONENTS),
+        makeSystem({ components: COMPONENTS, resolutionMode, iterative: { componentRules } }),
+        '',
+        { essenceDefinitionById: ESSENCE_BY_ID }
+      );
+    const [ore, other] = await read('iterative');
+    assert.deepEqual(ore.startRulesSummary, { count: 2 });
+    assert.equal(other.startRulesSummary, null, 'an unreadable list counts nothing');
+    const [routed] = await read('routedByCheck');
+    assert.equal(routed.startRulesSummary, null, 'no summary outside an iterative system');
+  });
+
   it('projects every derived card field and reuses a memo hit verbatim', async () => {
     const cache = new Map();
     const system = makeSystem({ components: COMPONENTS });

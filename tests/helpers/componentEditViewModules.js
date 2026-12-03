@@ -12,6 +12,72 @@ import {
   TYPEAHEAD_RUNE_MODULES,
 } from './svelte-component-harness.js';
 
+/**
+ * The Starting counters card's own closure (issue 3088): its rule rows, the iterative amount field
+ * and the readiness and expression modules they judge with.
+ */
+export const START_RULES_RAW_MODULES = Object.freeze([
+  'src/config/flags.js',
+  'src/config/stackQuantityPathPresets.js',
+  'src/models/Ingredient.js',
+  'src/models/IngredientGroup.js',
+  'src/models/Tool.js',
+  'src/models/componentStartRules.js',
+  'src/models/iterativeStepConfig.js',
+  'src/models/match/matchTypes.js',
+  'src/systems/checkRouting.js',
+  'src/systems/craftingCheckRefusal.js',
+  'src/systems/itemStackQuantity.js',
+  'src/systems/iterative/actionAdjustments.js',
+  'src/systems/iterative/actionDifficulty.js',
+  'src/systems/iterative/adjustmentReadiness.js',
+  'src/systems/iterative/attemptLibrary.js',
+  'src/systems/iterative/attemptPrerequisites.js',
+  'src/systems/iterative/checkLanding.js',
+  'src/systems/iterative/circumstanceAdvance.js',
+  'src/systems/iterative/circumstanceReadiness.js',
+  'src/systems/iterative/counterRule.js',
+  'src/systems/iterative/everySessionPhase.js',
+  'src/systems/iterative/expression.js',
+  'src/systems/iterative/expressionReadiness.js',
+  'src/systems/iterative/iterativeReadiness.js',
+  'src/systems/iterative/iterativeReadinessMessages.js',
+  'src/systems/iterative/iterativeTerms.js',
+  'src/systems/iterative/preflightAttempt.js',
+  'src/systems/iterative/sessionSupply.js',
+  'src/systems/iterative/startRuleReadiness.js',
+  'src/systems/iterative/workpieceStatusPhase.js',
+  'src/systems/iterative/workpieceStatusReadiness.js',
+  'src/systems/normalize/everySessionEffects.js',
+  'src/systems/normalize/iterativeAdjustments.js',
+  'src/systems/normalize/iterativeCheck.js',
+  'src/systems/normalize/iterativeCircumstances.js',
+  'src/systems/normalize/iterativeLibrary.js',
+  'src/systems/normalize/iterativeSessionSupply.js',
+  'src/systems/normalize/iterativeStartRules.js',
+  'src/systems/normalize/workpieceStatuses.js',
+  'src/systems/scopedEntityReads.js',
+  'src/systems/toolBreakageAuthority.js',
+  'src/toolBreakageRuntime.js',
+  'src/ui/svelte/apps/manager/component/startRuleEdits.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
+  'src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js',
+  'src/utils/definitionIndex.js',
+  'src/utils/failureResultPolicy.js',
+  'src/utils/objectPath.js',
+  'src/utils/recipeActivationMessages.js',
+  'src/utils/routedOutcomeKeywords.js',
+]);
+export const START_RULES_COMPILED_MODULES = Object.freeze([
+  'src/ui/svelte/apps/manager/component/IterativeStartingCountersCard.svelte',
+  'src/ui/svelte/apps/manager/component/StartRuleRows.svelte',
+  'src/ui/svelte/apps/manager/iterative/ActionExpressionField.svelte',
+  'src/ui/svelte/apps/manager/iterative/FaultLine.svelte',
+  'src/ui/svelte/apps/manager/iterative/IterativeWord.svelte',
+  'src/ui/svelte/components/StatBox.svelte',
+]);
+
 /** Raw (uncompiled) modules the harness copies into the temp tree verbatim. */
 export const COMPONENT_EDIT_VIEW_RAW_MODULES = Object.freeze([
   // THE COMPONENT SCOPE LEAVES, spread from their own tier rather than restated (issue 1371,
@@ -92,6 +158,7 @@ export const COMPONENT_EDIT_VIEW_RAW_MODULES = Object.freeze([
   // Both salvage result rows are the requirement row (issue 1516), whose search is a typeahead.
   ...RESULT_ROW_RAW_MODULES,
   'src/ui/svelte/actions/typeaheadPanel.js',
+  ...START_RULES_RAW_MODULES,
 ]);
 
 /** Rune modules the harness compiles: the requirement row's typeahead. */
@@ -99,6 +166,7 @@ export { TYPEAHEAD_RUNE_MODULES as COMPONENT_EDIT_VIEW_RUNE_MODULES } from './sv
 
 /** `.svelte` modules the harness compiles. */
 export const COMPONENT_EDIT_VIEW_COMPILED_MODULES = Object.freeze([
+  ...START_RULES_COMPILED_MODULES,
   // The catalogue ATTRIBUTION BANNER and the shared inherit row (issue 1371), both composed by
   // the two system-scope component screens.
   'src/ui/svelte/apps/manager/scoped/SharedDefinitionCallout.svelte',

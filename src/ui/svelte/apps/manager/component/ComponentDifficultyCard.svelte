@@ -1,7 +1,9 @@
 <!--
   "This component's Progressive DC" (issue 676). `component.difficulty` is ONE component-level
-  scalar three engines read, so the Component Rules editor renders this card in one of two places:
-  closing the progressive salvage body, or on its own after the salvage card.
+  scalar three engines read (progressive recipes, salvage and gathering), so the root gates it on
+  `componentDifficultyAxisProgressive`. The Component Rules editor declares it once as a snippet,
+  so `data-component-edit-section="difficulty"` resolves to one element, and renders it closing the
+  progressive salvage stage list, or after the salvage card in every other system.
 
   Callbacks:
   - `onDifficultyChange(value)` — the staged DC, or `null` for blank, sub-1 or invalid input.

@@ -16,6 +16,7 @@
   // The progressive-complications section (issue 1286). It owns its own visibility gate, so it is
   // placed unconditionally rather than behind a second predicate that could drift out of step.
   import ComponentComplicationsSection from './component/ComponentComplicationsSection.svelte';
+  import IterativeStartingCountersCard from './component/IterativeStartingCountersCard.svelte';
   import { fromValue } from '../../components/pickerRowKinds.js';
   import { withAddedResult } from '../../components/resultRows.js';
   import {
@@ -115,6 +116,7 @@
     scope = null,
     actions = null,
     systemId = '',
+    iterative = null,
     // The deep link, through the banner's own exit. Called with the ROUTE TOKEN and the entity id.
     onOpenWorldEntry = () => {},
   } = $props();
@@ -1102,14 +1104,6 @@
           onToggleTag={toggleTag}
         />
 
-        <!--
-        THE PROGRESSIVE DC CARD, DECLARED ONCE AND RENDERED IN ONE OF TWO PLACES. `component.difficulty`
-        is ONE component-level scalar THREE engines read — progressive recipes, salvage and gathering
-        — so the root gates the card on `componentDifficultyAxisProgressive`, true on any of them. A
-        progressive-salvage system draws it closing the stage list; every other system, which the
-        smoke harness drives, draws it after the salvage card. A `{#snippet}`, so
-        `data-component-edit-section="difficulty"` resolves to exactly one element.
-      -->
         {#snippet difficultyCard()}
           <ComponentDifficultyCard {text} {difficulty} {saving} {onDifficultyChange} />
         {/snippet}
@@ -1188,11 +1182,12 @@
           />
         {/if}
 
-        <!-- The DC card's own placement; see the snippet's declaration. -->
+        <!-- The DC card after salvage, unless a progressive stage list closes with it. -->
         {#if showDifficulty && !(showSalvage && salvageProgressive)}
           {@render difficultyCard()}
         {/if}
 
+        <IterativeStartingCountersCard {iterative} {component} {text} />
         <!-- COMPLICATIONS (issue 1286), last in the body and after Salvage, since it is a
          consequence of how this component's stages resolve. It has no reference counterpart and is
          left unrestyled per `rebuild-spec.md` D10, pending a maintainer ruling. Placed

@@ -64,6 +64,12 @@ function _buildSalvageSummary(item, salvageEnabled) {
   };
 }
 
+/** `{ count }` of the component's Starting Counter Rules in an iterative system, else `null`. */
+function _buildStartRulesSummary(item, componentRules) {
+  const rules = componentRules?.find((entry) => entry?.componentId === item?.id)?.rules;
+  return Array.isArray(rules) && rules.length > 0 ? { count: rules.length } : null;
+}
+
 /**
  * Build the item cards list for the items tab.
  * Mirrors _prepareContext item logic from RecipeManagerApp.
@@ -186,7 +192,13 @@ function _stableStringify(value) {
 // `essences` array is rebuilt on every `_createItemCard` call, so a recolour or a world
 // map edit cannot be served stale from here, and a term for either would cost a
 // serialization per essence per card and buy nothing.
-export function itemCardSignature(item, showTags, showEssences, showSalvage, essenceDefinitionById) {
+export function itemCardSignature(
+  item,
+  showTags,
+  showEssences,
+  showSalvage,
+  essenceDefinitionById
+) {
   const essenceResolution = Object.keys(item?.essences || {})
     .sort((a, b) => a.localeCompare(b))
     .map((id) => {
@@ -271,10 +283,8 @@ function _createItemCard(item, systemId, options) {
     enrichToHtml,
     cache,
   } = options;
-  // WHAT THE SYSTEM RESOLVES, not what its own row stores (issue 1371 r19-store2). See
-  // `resolvedComponentEssencesById` (`systems/resolvedComponentEssences.js`). The persisted row is
-  // the fallback, for a card built from a manager with no read union and for a row the union does
-  // not answer for.
+  // WHAT THE SYSTEM RESOLVES, not what its own row stores (issue 1371 r19-store2), through
+  // `resolvedComponentEssencesById`; the persisted row is the fallback where no union answers.
   const essenceMap = resolvedEssencesById?.get(item.id) ?? item.essences;
   const registeredItemUuidDisplay = _sourceUuidForItemCard(item);
   const storedDescription = _plainTextDescription(item.description);
@@ -327,6 +337,7 @@ function _createItemCard(item, systemId, options) {
     sourceMissing: false,
     ..._sourceOriginForUuid(registeredItemUuidDisplay, false),
     salvageSummary: _buildSalvageSummary(item, showSalvage),
+    startRulesSummary: _buildStartRulesSummary(item, options.componentRules),
     showTags,
     showEssences,
   };
@@ -430,6 +441,11 @@ function _createItemCard(item, systemId, options) {
  * exactly as before.
  */
 
+const iterativeComponentRules = (system) =>
+  system.resolutionMode === 'iterative' && Array.isArray(system.iterative?.componentRules)
+    ? system.iterative.componentRules
+    : null;
+
 export async function buildItemCards(
   systemManager,
   selectedSystem,
@@ -450,6 +466,7 @@ export async function buildItemCards(
     enrichToHtml,
     cache,
     onHydrated,
+    componentRules: iterativeComponentRules(selectedSystem),
   };
   return items.map((item) => _createItemCard(item, selectedSystem.id, options));
 }

@@ -12,7 +12,7 @@ import {
   LAB_CIRCUMSTANCE_STATES,
 } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
-import { LAB_MODIFIER_STATES } from './labIterativeModifiers.js';
+import { LAB_MODIFIER_STATES, LAB_START_RULE_RECIPE_STATES } from './labIterativeModifiers.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import {
   LAB_REQUIREMENT_RECIPE_STATES,
@@ -583,6 +583,15 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
   // Issue 3088: the Requirements tab and step values, over the authored Ironworks (see labIterativeRequirements.js).
   ...Object.fromEntries(
     Object.entries(LAB_REQUIREMENT_RECIPE_STATES).map(([id, state]) => [
+      id,
+      (content) => {
+        if (authoring(content)) state(content);
+      },
+    ])
+  ),
+  // Issue 3088: an ingredient's own Starting counters, over the authored Ironworks (see labIterativeModifiers.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_START_RULE_RECIPE_STATES).map(([id, state]) => [
       id,
       (content) => {
         if (authoring(content)) state(content);

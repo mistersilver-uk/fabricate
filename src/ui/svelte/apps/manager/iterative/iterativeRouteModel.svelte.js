@@ -90,6 +90,12 @@ function modifiersHandlers({ section, services, text, library, recipes }) {
   };
 }
 
+/** The component editor's Starting counters writes over the library section. */
+const componentRulesHandlers = (section) => ({
+  setComponentRules: (componentId, rules) =>
+    section()?.setComponentRules(componentId, rules) ?? false,
+});
+
 /** The Circumstances card's writes over the library section; a delete confirms with where the circumstance is named. */
 function circumstancesHandlers({ section, services, text, library, recipes }) {
   return {
@@ -138,8 +144,12 @@ function createSessionLists({ library, unsupported }) {
   };
 }
 
-/** The handlers that open the Checks, Counters, Sessions and Character prerequisites routes. */
-const routeOpeners = (setView) => ({
+/**
+ * The handlers that open the Checks, Counters, Sessions and Character prerequisites routes, and a
+ * component's rules editor, which is `undefined` when the shell gave no opener.
+ */
+const routeOpeners = (setView, editComponent) => ({
+  openComponent: editComponent && ((id) => editComponent(id)),
   openChecks: () => setView('checks'),
   openPrerequisites: () => setView('world-prerequisites'),
   openCounters: () => setView('iterative-counters'),
@@ -255,6 +265,7 @@ function createRequirementReads({ selectedSystem, viewState, services }) {
  * @param {(view: string, onEnter?: () => void) => void} seams.setView Guarded navigation.
  * @param {() => object} seams.services The manager services, of which this reads
  *   `confirmDialog`, `getCharacterPrerequisiteLibrary` and `getRecipeAttemptRoster`.
+ * @param {(componentId: string) => void} [seams.editComponent] Opens a component's rules editor.
  * @param {Function} seams.text `(key, fallback)` localizer.
  */
 export function createIterativeRouteModel({
@@ -264,11 +275,11 @@ export function createIterativeRouteModel({
   viewState,
   setView,
   services,
+  editComponent,
   text,
 }) {
   // The browser's search, filters and page outlive the editor round trip and are never persisted.
   const actionsBrowse = $state(createActionsBrowserState());
-
   const section = () => store()?.iterative;
   const counterRoute = createIterativeCounterRoute({ section, setView, services, text });
   const library = $derived(selectedSystem()?.iterative ?? null);
@@ -323,10 +334,11 @@ export function createIterativeRouteModel({
           uses: (id) => actionUses(library, recipes, id),
         }),
     }),
-    ...routeOpeners(setView),
+    ...routeOpeners(setView, editComponent),
     ...counterRoute.handlers,
     ...sessions.handlers,
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
+    ...componentRulesHandlers(section),
     ...recipeReads,
     attemptRoster: inputs.requirements.attemptRoster,
   };

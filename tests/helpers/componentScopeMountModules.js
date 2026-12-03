@@ -329,6 +329,7 @@ export function createComponentsBrowserViewHarness({ repoRoot, tmpPrefix }) {
         ...FOUNDRY_BRIDGE_RAW_MODULES,
         ...LOCALIZE_OR_RAW_MODULES,
         'src/ui/svelte/util/listReorderAnnouncement.js',
+        'src/ui/svelte/apps/manager/components/componentRowLabels.js',
         'src/ui/svelte/actions/dragDrop.js',
         'src/utils/componentCategories.js',
         // The lifted browse state's default page size, read by the browse-list composable.

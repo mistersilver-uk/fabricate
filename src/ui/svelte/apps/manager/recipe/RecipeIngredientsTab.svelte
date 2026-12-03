@@ -17,7 +17,9 @@
   import { localize } from '../../../util/foundryBridge.js';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
+  import IngredientStartRules from './iterative/IngredientStartRules.svelte';
   import { countComponentsByTag } from '../../../../model/vocabularyUsage.js';
+  import { ingredientStartRulesContext } from '../component/startRuleEdits.js';
 
   let {
     // The resolution-mode callout, rendered in this tab's heading block (issue 1522).
@@ -51,6 +53,8 @@
     onDeleteStep = () => {},
     // An iterative recipe's sole step offers no delete: Collapse is the way back to one step.
     soleStepLocked = false,
+    // The iterative route model in an iterative system, else `null`: the rows' Starting counters.
+    iterative = null,
   } = $props();
 
   function text(key, fallback) {
@@ -63,6 +67,7 @@
   );
   const steps = $derived(Array.isArray(recipe?.steps) ? recipe.steps : []);
   const tagComponentCounts = $derived(countComponentsByTag(componentTagOptions));
+  const startRules = $derived(ingredientStartRulesContext(iterative, recipe, componentOptions));
 
   // Per-mode heading + intro OUTSIDE any card (§B5), mirroring the Results tab.
   const heading = $derived(
@@ -98,6 +103,10 @@
     return Array.isArray(step?.ingredientSets) ? step.ingredientSets : [];
   }
 </script>
+
+{#snippet startRulesOf(option, onChange)}
+  <IngredientStartRules {option} context={startRules} {text} {onChange} />
+{/snippet}
 
 <section
   class="manager-recipe-tab manager-recipe-ingredients-tab"
@@ -143,6 +152,7 @@
             {tagComponentCounts}
             {currencyUnits}
             {currencyEnabled}
+            optionDetail={startRules ? startRulesOf : null}
             onChange={(nextSets) => onUpdateIngredientSets(step.id, nextSets)}
           />
         {/snippet}
@@ -159,6 +169,7 @@
       {tagComponentCounts}
       {currencyUnits}
       {currencyEnabled}
+      optionDetail={startRules ? startRulesOf : null}
       onChange={(nextSets) => onUpdateIngredientSets(null, nextSets)}
     />
   {/if}

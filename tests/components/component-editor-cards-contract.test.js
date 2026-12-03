@@ -16,6 +16,7 @@ describe('the component rules editor threads every card prop', () => {
     [VIEW, 'ComponentSalvageCard'],
     [VIEW, 'ComponentDifficultyCard'],
     [VIEW, 'ComponentRulesValidationTab'],
+    [VIEW, 'IterativeStartingCountersCard'],
     [SALVAGE_CARD, 'ComponentSalvageStages'],
   ]) {
     defineStructureContract(`${host} supplies every prop <${component}> declares`, host, {

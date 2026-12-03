@@ -1836,7 +1836,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <b>Name:</b> it shows its accessible name as a plain-text tooltip under the pointer and keyboard focus alike, no call site writes a native <code>title</code>, and the three information-bearing hints pass <code>tooltip</code>.
       The bare &times; above is <code>role="ghost"</code> at the 24 rung &mdash; the ghost&rsquo;s transparent, borderless paint at the rung&rsquo;s 24px box, the journal history&rsquo;s dismiss &mdash; and the <b>icon 24</b> unit draws the same rung neutral and bordered.
       A labelled control is a <code>Button</code>, not an IconButton: the essence row&rsquo;s &ldquo;Edit rules&rdquo; is drawn by <code>Button</code> with its trailing arrow as a child, so no IconButton call site renders a visible label.
-      What it also enforces is the rule opposite: the accessible name is a required-shaped prop, because a missing one on an icon-only control is invisible in every frame.<span class="cite"><b>IconButton.svelte</b> &mdash; 48 importers, 77 render sites &middot; <b>icon-button-source-contract.test.js</b> &middot; <b>ui-visual-style/spec.md</b></span></div>
+      What it also enforces is the rule opposite: the accessible name is a required-shaped prop, because a missing one on an icon-only control is invisible in every frame.<span class="cite"><b>IconButton.svelte</b> &mdash; 48 importers, 78 render sites &middot; <b>icon-button-source-contract.test.js</b> &middot; <b>ui-visual-style/spec.md</b></span></div>
     <div class="delta ok"><b>Both button families are now rooted at a class the primitive emits, and each declares its own focus ring.</b>
       <code>Button</code> emits <code>fabricate-button</code> and <code>IconButton</code> emits <code>fabricate-icon-button</code>, each as the FIRST literal of its own <code>classes</code> array, and every rule in the two families is a COMPOUND on that root at the specificity an application-rooted rule would have &mdash; one class for one class.
       81 of <code>Button</code>&rsquo;s 109 sheet selectors and 16 of IconButton&rsquo;s 22 are rooted there; the rest name a caller&rsquo;s own container in their ancestor chain &mdash; or, for one per-view override each, an application root qualified by an attribute &mdash; and are exempt.
@@ -4349,7 +4349,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       </div>
     </div>
     <div class="delta ok"><b>Both marks render in the player window, the art tile most of all.</b>
-      Counts measured by <code>componentImporters.js</code> at the tip: <b>IconChip</b> 53 importing files over 77 render sites, 32 of those files and 49 of those sites in the player window; <b>Kicker</b> 24 files over 37 sites, 22 files and 33 sites there; <b>StatBox</b> unmoved at 2 files, one of them the crafting shopping summary.
+      Counts measured by <code>componentImporters.js</code> at the tip: <b>IconChip</b> 53 importing files over 77 render sites, 32 of those files and 49 of those sites in the player window; <b>Kicker</b> 24 files over 37 sites, 22 files and 33 sites there; <b>StatBox</b> 3 files over 7 sites, one of them the crafting shopping summary.
       Three facts hold for an eyebrow.
       <b>The test is a LINE BOX, not a font size</b> &mdash; seventeen of the candidates are block hosts whose line box IS a row in a column stack, so the published bands are 12px&rarr;11.05, 11px&rarr;11.05, 10px&rarr;11.05 and a <code>line-height: 1</code> band that GROWS from 10 to 11.05; an <code>as="span"</code> site is measured against its host block&rsquo;s strut instead, which is why <code>StatBox</code> re-declares the same 1.3 on the label it composes.
       <b>The rule being replaced is swept for margin and for type it sets on SIBLINGS</b>, and both bit: two candidates in the alchemy workbench carried a margin this component hard-declares away, and one inventory row set <code>text-transform</code> and <code>letter-spacing</code> on the ROW, so moving the type onto this component silently un-capitalised the sibling beside it and cut its box 89.52px to 55.64px.
@@ -5310,7 +5310,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Card API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 59 importing files: 58 components render 108 tags, 17 of them <code>flush</code>, and the published-component module imports it.
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 60 importing files: 59 components render 109 tags, 17 of them <code>flush</code>, and the published-component module imports it.
             It was extracted from 80 hand-written card sections across 20 components, and draws both card units above: radius 11, padding <code>--fab-space-4</code>, a 1px <code>--fab-border</code> edge on <code>--fab-bg-2</code>.</li>
           <li><b>flush</b> boolean, default <code>false</code> &mdash; padding 0, for a card whose head and body inset themselves, the second unit above.
             It emits <code>is-flush</code> and is unpublished: the published card takes <code>children</code>, <code>tone</code> and the head below, never <code>flush</code>.</li>
@@ -7969,6 +7969,40 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint" style="max-width:var(--measure)">The same bundle means two different things by container.
           In an ingredient set it is the crafter deciding what to spend, and the crafter is always the one deciding.
           In a result set the alternatives are a reward, and a reward can be <b>picked by the player</b> or <b>decided by the dice</b> &mdash; so a result-side group carries one control the ingredient side has no use for.</span>
+      </div>
+      <div class="unit">
+        <span class="cap">ingredient with detail &mdash; a line beneath each row</span>
+        <div style="display:grid;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:var(--fab-bg-1);border:1px solid var(--fab-border);flex-wrap:wrap">
+            <span style="width:26px;height:26px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--fab-success);background:var(--fab-success-soft)">
+              <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-grid"/></svg>
+            </span>
+            <div class="k-field inline" style="width:150px;flex:none">Component<svg aria-hidden="true" class="i chev"><use href="#i-cd"/></svg></div>
+            <span style="display:inline-flex;align-items:center;gap:8px;min-width:180px;height:34px;padding:0 4px;border-radius:7px;background:var(--fab-bg-2);border:1px solid var(--fab-border-strong)">
+              <span style="width:26px;height:26px;border-radius:6px;background:var(--fab-bg-3);display:grid;place-items:center;flex:none;color:var(--fab-tag-mist)">
+                <svg aria-hidden="true" class="i" style="width:12px;height:12px"><use href="#i-hammer"/></svg>
+              </span>
+              <span style="display:grid;line-height:1.2;min-width:0">
+                <span style="font-size:11.5px;font-weight:600;white-space:nowrap">Iron Bar</span>
+              </span>
+              <span style="flex:1"></span>
+              <button class="k-btn bare" style="width:22px;height:22px;min-height:22px;border-radius:6px"><svg aria-hidden="true" class="i" style="width:8px;height:8px"><use href="#i-x"/></svg></button>
+            </span>
+            <span style="flex:1;min-width:8px"></span>
+            <div class="k-pair" style="flex:none">
+              <div class="k-step">
+                <button><svg aria-hidden="true" class="i"><use href="#i-minus"/></svg></button>
+                <input id="spec-cgd-1" aria-label="Iron Bar quantity" value="2" readonly>
+                <button><svg aria-hidden="true" class="i"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+            <button class="k-btn dashed" style="height:28px;min-height:28px;flex:none;border-radius:7px">or&hellip;</button>
+            <button class="k-btn bare" style="flex:none"><svg aria-hidden="true" class="i" style="width:9px;height:9px"><use href="#i-x"/></svg></button>
+          </div>
+          <p class="k-hint" style="margin:0;padding-left:24px">Starting counters &middot; Heat +2 each &middot; from the component&rsquo;s rules</p>
+        </div>
+        <span class="k-hint">The caller's <code>optionDetail</code> snippet draws beneath each ingredient-side row, in the bare form and inside the box, and is handed the option and its index.
+          An iterative recipe draws a component row's Starting counters there; a caller that passes none draws the rows exactly as before.</span>
       </div>
       <div class="unit" style="min-width:0">
         <span class="cap">player chooses &mdash; the alternatives are an offer</span>

@@ -582,6 +582,17 @@ What the component actually yields, and how the resolution mode shapes the panel
 When the system's recipe resolution mode is Progressive, a **Progressive difficulty** card appears for setting the value spent against the crafting roll.
 See [Setting Component Difficulty]({% link crafting/recipes/progressive.md %}#setting-component-difficulty).
 
+### Starting counters
+
+In an Iterative system, a **Starting counters** card sits before **Complications** and saves each change at once.
+It holds the rules that raise or lower a recipe's counters when a step uses this component.
+Each rule sets a counter, **Add** or **Subtract**, an amount, **Once** or **Per unit**, and an optional **Up to** cap for a per-unit rule.
+Tiles show how many recipes and ingredients use the component, how many use these rules, and how many set their own.
+A rule that cannot be read shows its own fault, and an unreadable list offers **Clear rules**.
+A system with no counters reads "This system has no counters yet." and offers **Open counters**.
+The Components browser shows each component's rules as "{n} counter rules".
+How the rules apply, and how a recipe overrides them, is covered in [Starting Counter Contributions]({% link crafting/recipes/iterative.md %}#starting-counter-contributions).
+
 ### Complications
 
 Once at least one activity in your system resolves progressively, a **Complications** section also appears for authoring the consequences that fire when this component is produced by a progressive result.

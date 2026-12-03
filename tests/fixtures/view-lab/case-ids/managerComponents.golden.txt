@@ -54,3 +54,11 @@ manager-component-edit-salvage-override-invalid
 manager-component-edit-salvage-override-count-preset
 manager-component-edit-salvage-override-count-custom
 manager-component-edit-salvage-override-count-default
+manager-component-edit-iterative-start-rules-empty
+manager-component-edit-iterative-start-rules
+manager-component-edit-iterative-start-rules-invalid
+manager-component-edit-iterative-start-rules-unreadable
+manager-component-edit-iterative-start-rules-no-counters
+manager-component-edit-iterative-start-rules-uses
+manager-component-edit-iterative-start-rules-uses-none
+manager-components-iterative-rules

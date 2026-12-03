@@ -642,8 +642,9 @@ A recipe needs at least one counter, and **Add all {count} counters** adds every
 The materials a step uses up can raise or lower the starting value of the counters the recipe tracks.
 Each component can carry rules for this, and a recipe can replace them for one ingredient option.
 A recipe's own rules for an option replace the component's rules, even when the recipe's list is empty.
-This happens every time a step starts.
-Step 1 adds to its start value, and a later step adds to the value carried over from the step before.
+A step's contributions come only from the components that step start consumes.
+Step 1 adds them to its start value, and a later step adds its own to the value carried over from the step before.
+Earlier steps' contributions persist only through those carried counter values, and they are never applied again.
 
 A rule adds or subtracts an amount, which can be a number or a formula with dice.
 A rule counts once per unit used, or only once.
@@ -660,7 +661,20 @@ A step also refuses when a rule is not readable.
 A step whose materials are missing is refused before any die is rolled.
 Starting a step that was already started rolls nothing again.
 
-The Actions and Sessions screens do not yet have a place to author these rules.
+### Authoring Contribution Rules
+
+A component's rules live in the **Starting counters** card of its editor, described under [Starting counters]({% link components/index.md %}#starting-counters).
+The card appears only in an Iterative system, and it saves each change at once.
+Each rule sets a counter, **Add** or **Subtract**, an amount, **Once** or **Per unit**, and an optional **Up to** cap for a per-unit rule.
+
+A recipe can override those rules for one ingredient option.
+On the recipe's Ingredients tab, each component option in an Iterative system shows the component's rules and an **Override for this recipe** button.
+Choosing it starts from a copy of the component's rules, which you then edit.
+**Use the component's rules** returns the option to the component's rules.
+An override with no rules means this recipe ignores the component's rules for that option.
+Tag options never carry an override.
+Swapping an option to another component clears its override.
+
 A start formula can read a [recipe value](#recipe-values) with its `@recipe` token.
 The Preview does not apply them yet, so it shows no contributions.
 

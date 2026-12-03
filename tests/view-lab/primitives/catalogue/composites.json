@@ -473,6 +473,35 @@
   },
   {
     "spec": "<PickerRow> <ChoiceGroup>",
+    "cap": "ingredient with detail — a line beneath each row",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/ChoiceGroup.svelte",
+    "fixture": "ChoiceGroupOptionDetail",
+    "data": { "detail": "Starting counters · Heat +2 each · from the component’s rules" },
+    "note": "The fixture hands the group an `optionDetail` snippet, because a snippet is not plain JSON.",
+    "props": {
+      "group": {
+        "id": "bar",
+        "options": [
+          {
+            "quantity": 2,
+            "match": {
+              "type": "component",
+              "componentId": "iron-bar"
+            }
+          }
+        ]
+      },
+      "componentOptions": [
+        {
+          "id": "iron-bar",
+          "name": "Iron Bar"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<PickerRow> <ChoiceGroup>",
     "cap": "player chooses — the alternatives are an offer",
     "draws": ":scope > div",
     "path": "src/ui/svelte/components/ChoiceGroup.svelte",
