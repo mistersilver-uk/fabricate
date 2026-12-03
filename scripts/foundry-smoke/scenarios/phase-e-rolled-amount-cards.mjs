@@ -363,6 +363,17 @@ async function proveEditorFloor(ctx, forge) {
   return { saved: ROLLED_FORMULA };
 }
 
+/** DIAG(rolled-amount): name -> summed quantity of everything the crafter holds. */
+async function diagInventory(page, crafterId) {
+  return await page.evaluate((crafterId) => {
+    const out = {};
+    for (const item of game.actors.get(crafterId)?.items?.contents ?? []) {
+      out[item.name] = (out[item.name] ?? 0) + (Number(item.system?.quantity) || 0);
+    }
+    return out;
+  }, crafterId);
+}
+
 /** DIAG(rolled-amount): every item named `name` the crafter holds, in full. */
 async function diagItems(page, crafterId, name) {
   return await page.evaluate(
@@ -390,6 +401,7 @@ async function proveRolledCraft(ctx, forge) {
   }
   await closeOpenApplications(page);
   const diagBefore = await diagItems(page, crafterId, forge.charmName);
+  const invBefore = await diagInventory(page, crafterId);
   const before = await itemCounts(page, crafterId, [forge.charmName]);
   const crafted = craftAndCollect(page, { ...forge, crafterId });
   crafted.catch(() => {});
@@ -400,8 +412,9 @@ async function proveRolledCraft(ctx, forge) {
   const diagAfter = await diagItems(page, crafterId, forge.charmName);
   await page.waitForTimeout(2000);
   const diagLater = await diagItems(page, crafterId, forge.charmName);
+  const invAfter = await diagInventory(page, crafterId);
   process.stderr.write(
-    `  DIAG rolled-amount-craft: ${JSON.stringify({ before, after, diagBefore, diagAfter, diagLater, data: result.data, rolls: messages.map((m) => m.rolls) })}\n`
+    `  DIAG rolled-amount-craft: ${JSON.stringify({ crafterId, invBefore, invAfter, before, after, diagBefore, diagAfter, diagLater, data: result.data, rolls: messages.map((m) => m.rolls) })}\n`
   );
   if (increase < 2 || increase > 5) throw new Error(`the charms rose by ${increase}, not 2 to 5`);
   await assertNoResolver(page, 'the craft');
