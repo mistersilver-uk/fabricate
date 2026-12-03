@@ -1436,7 +1436,7 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
   };
   const stepValue = (id) => $(`[data-iterative-step-values] [data-iterative-step-value="${id}"]`);
 
-  it('reads a legacy-only requirement as the start refusal does in the Recipes library status', async () => {
+  it('reads a legacy-only requirement from the raw system in the Recipes library status', async () => {
     const held = globalThis.game.fabricate;
     globalThis.game.fabricate = {
       getCharacterLibrariesStore: () => ({
@@ -1571,6 +1571,23 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
     assert.ok(document.activeElement === removeOf('lost'), 'the next orphan takes focus');
     await press(removeOf('lost'), 'Remove lost');
     assert.ok(document.activeElement === stepValue('quality'), 'then the first stepper');
+  });
+
+  it('moves focus to the previous orphan when the last of several is removed', async () => {
+    const world = withValues(ironworks(), [QUALITY]);
+    const draft = await draftOf(world, 'iw-r-blade');
+    draft.iterative.step = {
+      ...draft.iterative.step,
+      values: [
+        { recipeValueId: 'gone', value: 4 },
+        { recipeValueId: 'lost', value: 5 },
+      ],
+    };
+    await mountEditor(world, draft);
+    const removeOf = (id) =>
+      $(`[data-iterative-step-value-orphan="${id}"] [data-iterative-step-value-remove]`);
+    await press(removeOf('lost'), 'Remove lost');
+    assert.ok(document.activeElement === removeOf('gone'), 'the previous orphan takes focus');
   });
 
   it('moves focus to the step card once the last orphan leaves an empty block', async () => {

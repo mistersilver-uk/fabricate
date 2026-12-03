@@ -16,7 +16,7 @@
   Callbacks:
   - `onChange(config)` — the whole next config, `values` omitted when none is set. After an orphan's
     Remove, focus moves to the next orphan's Remove, else the previous one's, else the first
-    stepper, else the block's first control, else the step card once the block is gone.
+    stepper, else the step card once the block is gone.
 -->
 <script>
   import { tick } from 'svelte';
@@ -77,7 +77,6 @@
       removes[index] ??
       removes[index - 1] ??
       block?.querySelector('[data-iterative-step-value]') ??
-      block?.querySelector('button, input') ??
       card;
     target?.focus();
   }
