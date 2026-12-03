@@ -1548,7 +1548,7 @@ describe('the cards’ own choices (Choose on each click)', () => {
   /** The counted check, the forge actions that do not roll and the rolling `actions`. */
   const counted = (actions, edit = () => {}, unusable = []) => {
     const lib = forgeLibrary();
-    lib.actions = lib.actions.filter((entry) => entry.check !== 'roll').concat(actions);
+    lib.actions = [...lib.actions.filter((entry) => entry.check !== 'roll'), ...actions];
     const json = oneStep(edit);
     return preview(json, { sys: system(lib, COUNTED()), unusable });
   };

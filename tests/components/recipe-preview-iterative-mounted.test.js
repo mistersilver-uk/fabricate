@@ -2708,7 +2708,7 @@ describe('choosing the outcome on each click', () => {
     assert.match(chooser().textContent, /Strike: choose the outcome/);
     assert.deepEqual(idsOf(), TIERS);
     assert.deepEqual(
-      tierButtons().map((entry) => entry.textContent.trim().split(':')[0]),
+      tierButtons().map((entry) => entry.textContent.trim().split(':', 1)[0]),
       ['Great', 'Pass', 'Short']
     );
     await click(tierButton('short'), 'the Short tier');
@@ -2950,7 +2950,9 @@ describe('the step card’s chooser over a hand-edited model', () => {
         },
         mode: 'choose',
         text: (key, fallback) => derived.localizeOr(key, fallback, null),
-        onPress: (...args) => presses.push(args),
+        onPress: (...args) => {
+          presses.push(args);
+        },
       },
     });
   }
