@@ -24,6 +24,7 @@
   import Notice from '../../../components/Notice.svelte';
   import SearchField from '../../../components/SearchField.svelte';
   import Stepper from '../../../components/Stepper.svelte';
+  import { paginateRows } from '../../../../model/browserPagination.js';
   import { formatList } from '../../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../util/journalRunReasons.js';
   import { interpolate } from '../checks/checksCopy.js';
@@ -43,10 +44,11 @@
   const all = $derived(route.sessionRows);
   const searching = $derived(String(browse.searchTerm ?? '').trim() !== '');
   const shown = $derived(searchSessionRows(all, browse.searchTerm));
-  const page = $derived(
-    Math.min(browse.page, Math.max(0, Math.ceil(shown.length / browse.perPage) - 1))
+  const paged = $derived(
+    paginateRows(shown, { pageSize: browse.perPage, pageIndex: browse.page }, browse.perPage)
   );
-  const pageRows = $derived(shown.slice(page * browse.perPage, (page + 1) * browse.perPage));
+  const page = $derived(paged.pageIndex);
+  const pageRows = $derived(paged.rows);
   const dirtyCount = $derived(route.sessionsDirtyCount);
   const save = $derived(route.sessionsSave);
   const saving = $derived(save.status === 'saving');
