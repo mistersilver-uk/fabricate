@@ -189,6 +189,20 @@ function unmetRequirements(action, { state, labels, localize }) {
   return listText(words, combine, localize);
 }
 
+/**
+ * The Character Prerequisites a `prerequisite-unmet` refusal names, as "{a} and {b}" from the run's
+ * definitions, or `''` when it names one they do not resolve.
+ */
+function unmetPrerequisites(preflight, { library, localize }) {
+  if (preflight.reason !== 'prerequisite-unmet') return '';
+  const names = new Map(
+    arrayOrEmpty(library?.prerequisites).map((entry) => [String(entry?.id), entry?.name])
+  );
+  const words = arrayOrEmpty(preflight.detail?.prerequisiteIds).map((id) => names.get(String(id)));
+  if (words.length === 0 || words.some((word) => typeof word !== 'string' || !word)) return '';
+  return listText(words, 'all', localize);
+}
+
 /** "Needs {a} and {b}", or the generic line when an unmet requirement reads a hidden counter. */
 function needsNote(action, context) {
   const requirements = unmetRequirements(action, context);
@@ -245,6 +259,11 @@ function noteOf({ action, preflight, hazards, materials, context }) {
   if (preflight.reason === 'step-ended') {
     return { note: 'ended', text: localize(K.ended), tone: 'muted' };
   }
+  if (preflight.reason === 'prerequisite-unmet') {
+    const requirements = unmetPrerequisites(preflight, context);
+    const text = requirements ? localize(K.needs, { requirements }) : localize(K.needsHidden);
+    return { note: 'prerequisite', text, tone: 'muted' };
+  }
   if (preflight.reason === 'action-unavailable') {
     return { note: 'needs', text: needsNote(action, context), tone: 'muted' };
   }
@@ -271,8 +290,11 @@ function busyNote(action, { state, localize }) {
   return localize(K.working, { session: Number(state?.sessionCount ?? 0) + 1 });
 }
 
-/** What a refusal of this card names: its unmet requirements, and its visible cost entries. */
-function refusalFacts(action, context) {
+/**
+ * What a refusal of this card names: its unmet requirements and prerequisites, and its visible cost
+ * entries.
+ */
+function refusalFacts(action, preflight, context) {
   const { labels } = context;
   const costEntries = {};
   for (const entry of arrayOrEmpty(action.costs)) {
@@ -280,6 +302,7 @@ function refusalFacts(action, context) {
   }
   return {
     requirements: unmetRequirements(action, context),
+    prerequisites: unmetPrerequisites(preflight, context),
     costEntries,
     effectIds: arrayOrEmpty(action.effects).map((entry) => entry?.id),
   };
@@ -327,7 +350,7 @@ function cardOf(action, context) {
       hazards.length === 0 &&
       !hiddenCost &&
       materialsOf(action).length === 0,
-    ...refusalFacts(action, context),
+    ...refusalFacts(action, preflight, context),
   };
 }
 

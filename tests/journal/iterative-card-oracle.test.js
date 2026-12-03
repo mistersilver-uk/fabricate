@@ -555,7 +555,7 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
    * The oracle forge with `stoke` gated on a met prerequisite, `hammer` on an unmet one, `idle`
    * on an id no store resolves, and a Modifier taking 2 off `heave`'s 5 fuel; the actor's skill is 3.
    */
-  async function gatedWorld() {
+  async function gatedWorld(edit = () => {}) {
     const library = oracleLibrary();
     const byId = (id) => library.actions.find((action) => action.id === id);
     byId('stoke').prerequisiteIds = ['met'];
@@ -573,6 +573,7 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
         when: { combine: 'all', rules: [] },
       },
     ];
+    edit(library);
     const world = iterativeCommandWorld({ library });
     world.system.characterPrerequisites = [prerequisite('met', 3), prerequisite('unmet', 5)];
     const started = await world.start();
@@ -658,6 +659,40 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     );
     const { attempt } = (await world.take('idle')).iterative;
     assert.deepEqual(attempt.changed, [{ counterId: 'fuel', delta: -2 }]);
+  });
+
+  test('an unmet gated card says which prerequisite it needs, muted and disabled (#3088)', async () => {
+    const world = await gatedWorld();
+    world.editTerms((terms) => {
+      for (const entry of terms.iterative.prerequisites) entry.name = `Grade ${entry.value}`;
+    });
+    const { iterative } = drawn(world);
+    const card = (id) => iterative.cards.find((entry) => entry.actionId === id);
+    assert.deepEqual(
+      [card('hammer').note, card('hammer').noteText, card('hammer').noteTone],
+      ['prerequisite', 'Needs Grade 5', 'muted']
+    );
+    assert.equal(card('hammer').enabled, false);
+    assert.equal(card('hammer').prerequisites, 'Grade 5');
+    assert.equal(card('stoke').note === 'prerequisite', false, 'a met prerequisite reads no note');
+    // An id the run's terms do not resolve is never named.
+    assert.deepEqual(
+      [card('idle').note, card('idle').noteText, card('idle').prerequisites],
+      ['prerequisite', 'Its requirements aren’t met yet', '']
+    );
+  });
+
+  test('the prerequisite note outranks an unmet requirement, as the authority refuses (#3088)', async () => {
+    const gate = (library) => {
+      const temper = library.actions.find((action) => action.id === 'temper');
+      temper.prerequisiteIds = ['unmet'];
+      temper.availability.rules[0].value = 999;
+    };
+    const world = await gatedWorld(gate);
+    const temper = drawn(world).iterative.cards.find((entry) => entry.actionId === 'temper');
+    assert.equal(temper.note, 'prerequisite', 'not needs: prerequisites come first');
+    assert.equal(temper.reason, 'prerequisite-unmet');
+    assert.equal((await world.take('temper')).reason, temper.reason);
   });
 
   test('a terms snapshot with no prerequisites leaves an action naming no prerequisite enabled', async () => {
