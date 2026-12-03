@@ -137,6 +137,9 @@ Workpieces already in progress are not affected.
 Open **Crafting** > **Actions** to author the choices players make at the workbench.
 Every action is offered in every session of the system, subject to its prerequisites.
 The screen lists actions as a list or a grid, with a search box and filters for **Rolls check**, **No check**, **Has issues** and category.
+The category filter groups categories ignoring case and surrounding space, so `Smithing` and ` smithing ` share one entry.
+An action with no non-blank category is under **No category**.
+The action keeps the spelling you typed.
 Each row shows its costs, its materials and its number of effects, and a count of blocking issues when it has any.
 
 **New action** needs counters, because an action spends and changes them.

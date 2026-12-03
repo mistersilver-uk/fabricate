@@ -1616,6 +1616,9 @@ The blocking count counts only critical readiness issues, while "Has issues" mat
 Opening an entry opens the Crafting Action editor.
 
 - The toggles combine, so "Rolls check" with "No check" matches nothing and the screen offers Clear filters.
+- The category filter offers each category once, ignoring case and surrounding space, under the spelling met first in the library's order.
+Choosing it lists, and its count hint counts, every Crafting Action filed under any spelling of it.
+A Crafting Action with no non-blank category is listed under "No category".
 - The list is paged, with a page size of 10, 25 or 50, and a "New action" button follows the list or the grid.
 - Search, filters, page, page size and arrangement outlive a trip to the editor and are never persisted.
 - "New action" is disabled, with its reason stated, while the system has no Counters, and the empty state says Counters come before any Crafting Action and offers no button.

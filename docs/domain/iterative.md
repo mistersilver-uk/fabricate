@@ -32,6 +32,7 @@ Removing one also drops its id from every step's hide and lock lists.
 #### Crafting Action
 
 A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, materials, optional check and counter effects.
+Its categories group ignoring case and surrounding space when browsing and authoring, while stored spellings are kept and Recipe and Component categories stay case-preserving.
 
 [Notes](terms.md#crafting-action)
 

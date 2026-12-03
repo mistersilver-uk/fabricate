@@ -9,6 +9,7 @@ import {
   describeCategoryInput,
   editDistance,
   nearCategory,
+  sameCategory,
 } from '../src/ui/svelte/apps/manager/iterative/actionCategories.js';
 import {
   actionLevelFaults,
@@ -822,6 +823,12 @@ describe('the categories of a Crafting Action', () => {
       'Smelting',
       'Tempering',
     ]);
+  });
+
+  it('compares names trimmed and case-folded, blanks being equal', () => {
+    assert.equal(sameCategory(' Fire ', 'fire'), true);
+    assert.equal(sameCategory('Fire', 'Forge'), false);
+    assert.equal(sameCategory('  ', ''), true);
   });
 
   it('measures edit distance case-folded', () => {
