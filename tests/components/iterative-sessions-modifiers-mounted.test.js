@@ -253,7 +253,7 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
         button.textContent.trim()
       );
       assert.ok(
-        !buttons.some((label) => /^(Save|Discard)\b/.test(label)),
+        buttons.every((label) => !/^(Save|Discard)\b/.test(label)),
         `${selector}: ${buttons}`
       );
     }

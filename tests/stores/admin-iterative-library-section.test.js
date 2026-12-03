@@ -1081,7 +1081,7 @@ describe('the iterative library section: Recipe values (#3088)', () => {
       { label: 'heat cap' },
       { label: ' ' },
       { defaultValue: null },
-      { defaultValue: Number.NaN },
+      { defaultValue: Number('not a number') },
       { defaultValue: '3' },
     ]) {
       assert.equal(await section.updateRecipeValue('quality', patch), false, JSON.stringify(patch));

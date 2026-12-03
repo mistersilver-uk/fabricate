@@ -43,7 +43,7 @@ export function modifierCounterOptions(counters, counterId, text) {
     },
     ...counters.map((counter) => ({ value: counter.id, label: counter.label })),
   ];
-  const missing = counterId != null && !counters.some((counter) => counter.id === counterId);
+  const missing = counterId != null && counters.every((counter) => counter.id !== counterId);
   return missing ? [...options, { value: counterId, label: counterId }] : options;
 }
 
