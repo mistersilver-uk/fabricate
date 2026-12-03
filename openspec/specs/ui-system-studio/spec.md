@@ -1681,8 +1681,9 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
 - "How it is taken" also edits the Character Prerequisites a character must meet, picked from the world library through a staged set picker whose options show each entry's test.
   The picker's Add never disables, because its panel is also where a chosen prerequisite is removed.
-  With none chosen it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
+  With none chosen, known or gone, it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
   An id the world library no longer holds is never a picker token: it is a danger notice saying it is no longer a character prerequisite, with Remove, a picker change keeps it, and it counts in the blocking notice.
+  Removing one moves focus to the next such notice, else to the picker's Add.
 - Availability, effect and every-session rules may read this session's circumstance, as "is" or "is not" one or more circumstances, offered only while circumstances are on and listed.
   A rule that already reads it keeps its source while they are off, marked with a warning that it reads no circumstance until they are turned on, and a rule naming a circumstance the Sessions screen lacks is marked as blocking.
   While circumstances are on, cost, effect and every-session amounts offer each circumstance as an `@circumstance.<id>` token.

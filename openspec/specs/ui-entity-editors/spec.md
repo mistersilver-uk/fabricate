@@ -530,6 +530,9 @@ A requirement the world library no longer holds is a danger notice saying it is 
 Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players", and a world with no player characters says so.
 While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
 A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
+Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
+A requirement list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
+Removing a gone requirement moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
 
 ### Iterative Recipe Preview
 
