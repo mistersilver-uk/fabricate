@@ -482,3 +482,25 @@ test('sessionsCount adds the circumstances only while they are on (issue 3090)',
   assert.equal(sessionsCount({ circumstances: { ...on, enabled: false } }), 0, 'off counts none');
   assert.equal(sessionsCount({ circumstances: { enabled: true, list: 'kept' } }), 0);
 });
+
+test('sessionsCount adds the Modifiers and never the recipe values (issue 3088)', () => {
+  const modifiers = [{ id: 'halve' }];
+  assert.equal(sessionsCount({ actionAdjustments: modifiers }), 1, 'Modifiers alone count');
+  assert.equal(sessionsCount({ actionAdjustments: [] }), 0, 'no Modifier counts nothing');
+  assert.equal(
+    sessionsCount({ recipeValues: [{ id: 'heatCap' }, { id: 'quality' }] }),
+    0,
+    'recipe values never count'
+  );
+  assert.equal(
+    sessionsCount({ statuses: [{}], actionAdjustments: modifiers, recipeValues: [{}] }),
+    2,
+    'beside the statuses, without the recipe value'
+  );
+  assert.equal(sessionsCount({ actionAdjustments: 'kept as authored' }), 0);
+  const sessions = buildCraftingNavItems({
+    ...ITERATIVE_ARGS,
+    sessionsCount: sessionsCount({ actionAdjustments: modifiers }),
+  }).find((item) => item.id === 'sessions');
+  assert.deepEqual([sessions.count, sessions.parentBadge], [1, false]);
+});

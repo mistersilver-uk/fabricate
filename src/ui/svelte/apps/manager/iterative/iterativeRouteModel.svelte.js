@@ -15,9 +15,10 @@ import { createIterativeCounterRoute } from './iterativeCounterRoute.svelte.js';
 import {
   confirmActionDelete,
   confirmCircumstanceDelete,
+  confirmRecipeValueDelete,
   confirmStatusDelete,
 } from './iterativeDeleteConfirm.js';
-import { actionIssueCounts, actionUses } from './iterativeLibraryModel.js';
+import { actionIssueCounts, actionUses, recipeValueUses } from './iterativeLibraryModel.js';
 import { createIterativeRecipeReads } from './iterativeRecipeReads.svelte.js';
 import { createIterativeSessionsRoute } from './iterativeSessionsRoute.svelte.js';
 import { sessionsCount } from './sessionsRailCount.js';
@@ -41,10 +42,11 @@ async function deleteStagedAction({ staged, section, services, text, uses }) {
   return true;
 }
 
-/** The Sessions screen's writes to statuses, every-session effects and circumstances, over the library section. */
+/** The Sessions screen's writes to statuses, every-session effects, circumstances, Modifiers and Recipe Values, over the library section. */
 function sessionsLibraryHandlers({ section, services, text, library, recipes }) {
   return {
     ...circumstancesHandlers({ section, services, text, library, recipes }),
+    ...modifiersHandlers({ section, services, text, library, recipes }),
     addStatus: () => section()?.addStatus(),
     updateStatus: (id, patch) => section()?.updateStatus(id, patch) ?? false,
     reorderStatuses: (from, to) => section()?.reorderStatuses(from, to) ?? false,
@@ -62,6 +64,29 @@ function sessionsLibraryHandlers({ section, services, text, library, recipes }) 
     updateEverySession: (id, patch) => section()?.updateEverySession(id, patch) ?? false,
     reorderEverySession: (from, to) => section()?.reorderEverySession(from, to) ?? false,
     deleteEverySession: (id) => section()?.deleteEverySession(id) ?? false,
+  };
+}
+
+/** The Modifiers and Recipe values cards' writes; a recipe value's delete confirms with its uses. */
+function modifiersHandlers({ section, services, text, library, recipes }) {
+  return {
+    addModifier: () => section()?.addModifier(),
+    updateModifier: (id, patch) => section()?.updateModifier(id, patch) ?? false,
+    reorderModifiers: (from, to) => section()?.reorderModifiers(from, to) ?? false,
+    deleteModifier: (id) => section()?.deleteModifier(id) ?? false,
+    addRecipeValue: () => section()?.addRecipeValue(),
+    updateRecipeValue: (id, patch) => section()?.updateRecipeValue(id, patch) ?? false,
+    reorderRecipeValues: (from, to) => section()?.reorderRecipeValues(from, to) ?? false,
+    /** Confirms with every amount reading `recipeValue` and step setting it, then deletes it. */
+    deleteRecipeValue: async (recipeValue, components = []) => {
+      const confirmed = await confirmRecipeValueDelete({
+        confirmDialog: services()?.confirmDialog,
+        text,
+        recipeValue,
+        uses: recipeValueUses(library(), recipes(), recipeValue.id, components),
+      });
+      return confirmed && ((await section()?.deleteRecipeValue(recipeValue.id)) ?? false);
+    },
   };
 }
 
@@ -91,6 +116,10 @@ function createSessionLists({ library, unsupported }) {
   const statuses = $derived(unsupported() ? [] : arrayOrEmpty(library()?.statuses));
   const everySession = $derived(unsupported() ? [] : arrayOrEmpty(library()?.everySession));
   const circumstances = $derived(unsupported() ? null : (library()?.circumstances ?? null));
+  const actionAdjustments = $derived(
+    unsupported() ? [] : arrayOrEmpty(library()?.actionAdjustments)
+  );
+  const recipeValues = $derived(unsupported() ? [] : arrayOrEmpty(library()?.recipeValues));
   const navCounts = $derived({
     counterCount: unsupported() ? null : arrayOrEmpty(library()?.counters).length,
     actionCount: unsupported() ? null : arrayOrEmpty(library()?.actions).length,
@@ -101,6 +130,8 @@ function createSessionLists({ library, unsupported }) {
     statuses: () => statuses,
     everySession: () => everySession,
     circumstances: () => circumstances,
+    actionAdjustments: () => actionAdjustments,
+    recipeValues: () => recipeValues,
     navCounts: () => navCounts,
     counterCount: () => navCounts.counterCount,
     actionCount: () => navCounts.actionCount,

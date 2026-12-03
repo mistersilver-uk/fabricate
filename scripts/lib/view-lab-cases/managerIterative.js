@@ -509,7 +509,8 @@ function circumstancesCases() {
       state: 'circumstancesOn',
       steps: ['Crafting'],
       expectView: 'recipes',
-      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("3")',
+      // Three circumstances and Ironworks' one Modifier.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("4")',
     }),
     iterativeCase({
       id: 'manager-system-edit-validation-circumstances',
@@ -620,6 +621,121 @@ function difficultyCases() {
       steps: [TO_CHECK_CARD],
       expectSelector: `${CHECK_CARD} [data-iterative-check-off-note]`,
       expectCenterHit: `${CHECK_CARD} [data-iterative-open-checks]`,
+    }),
+  ];
+}
+
+const MODIFIER = (id) => `[data-iterative-modifier="${id}"]`;
+const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
+const MODIFIERS_CARD = { selector: '[data-iterative-modifiers-card]', scroll: true };
+const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
+
+/** The Modifiers and Recipe values cards (issue 3088), over the Ironworks states in `labIterativeModifiers.js`. */
+function modifiersCases() {
+  const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
+    iterativeCase({
+      id: `manager-iterative-${id}`,
+      label: `Manager — Iterative Sessions, ${label}`,
+      state,
+      steps: [...SESSIONS_STEPS, ...steps],
+      expectView: 'iterative-sessions',
+      ...entry,
+    });
+  return [
+    card({
+      id: 'modifiers',
+      label: 'Modifiers, populated',
+      steps: [MODIFIERS_CARD],
+      expectSelector: `${MODIFIER('forgeBonus')} [data-rule-sentence]`,
+    }),
+    card({
+      id: 'modifiers-empty',
+      label: 'Modifiers, empty',
+      state: 'modifiersEmpty',
+      steps: [MODIFIERS_CARD],
+      expectSelector: '[data-iterative-modifiers-empty]',
+    }),
+    card({
+      id: 'modifier-from',
+      label: 'a Modifier’s actions picker open',
+      steps: [
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+      ],
+      expectSelector: '[data-popover-group="categories"]',
+    }),
+    card({
+      id: 'modifier-invalid',
+      label: 'a Modifier amount that does not parse',
+      state: 'modifierInvalid',
+      steps: [MODIFIERS_CARD],
+      expectSelector: `${MODIFIER('forgeBonus')} .manager-iterative-fault`,
+    }),
+    card({
+      id: 'modifier-always',
+      label: 'a Modifier with no While rule',
+      steps: [
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`, scroll: true },
+      ],
+      expectSelector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`,
+    }),
+    card({
+      id: 'modifier-matches-nothing',
+      label: 'a Modifier that matches nothing',
+      state: 'modifierMatchesNothing',
+      steps: [MODIFIERS_CARD],
+      expectSelector: `${MODIFIER('slagTithe')} [data-issue-code="iterativeAdjustmentMatchesNothing"]`,
+    }),
+    card({
+      id: 'recipe-values',
+      label: 'Recipe values, populated',
+      state: 'recipeValues',
+      steps: [RECIPE_VALUES_CARD],
+      expectSelector: `${RECIPE_VALUE('quality')} [data-iterative-recipe-value-token]`,
+    }),
+    card({
+      id: 'recipe-values-empty',
+      label: 'Recipe values, empty',
+      state: 'modifiersEmpty',
+      steps: [RECIPE_VALUES_CARD],
+      expectSelector: '[data-iterative-recipe-values-empty]',
+    }),
+    card({
+      id: 'recipe-value-invalid',
+      label: 'a recipe value with no name',
+      state: 'recipeValueInvalid',
+      steps: [RECIPE_VALUES_CARD],
+      expectSelector: `${RECIPE_VALUE('quality')} .manager-iterative-fault`,
+    }),
+    card({
+      id: 'recipe-value-delete',
+      label: 'deleting a recipe value in use',
+      state: 'recipeValues',
+      steps: [
+        { selector: '[data-iterative-recipe-value-remove="quality"]', scroll: true },
+        { selector: '[data-iterative-recipe-value-remove="quality"]' },
+      ],
+      query: { dialog: 'open' },
+      expectSelector: '.application.dialog [data-iterative-delete-uses="recipeValue"]',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-rail-sessions-count-modifiers',
+      label: 'Manager — Iterative rail, the Sessions count with Modifiers and recipe values',
+      state: 'modifiers',
+      steps: ['Crafting'],
+      expectView: 'recipes',
+      // Two Modifiers; the two recipe values do not count.
+      expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("2")',
+    }),
+    iterativeCase({
+      id: 'manager-iterative-validation-modifiers',
+      label: 'Manager — System edit validation tab, an unreadable Modifier',
+      state: 'modifierInvalid',
+      steps: VALIDATION_STEPS,
+      expectView: 'system-edit',
+      expectSelector:
+        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeInvalidAdjustment"]',
+      sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
 }
@@ -1011,4 +1127,6 @@ export const CASES = Object.freeze([
   ...difficultyCases(),
   // Issue 3090: the Circumstances card (`labIterativeCircumstances.js`).
   ...circumstancesCases(),
+  // Issue 3088: the Modifiers and Recipe values cards (`labIterativeModifiers.js`).
+  ...modifiersCases(),
 ]);

@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Sessions screen: the Session supply card holding the starting count, the source switch, the
-  Game time well and the Character sessions table, then the Circumstances, Every session and
-  Statuses cards. Every
+  Game time well and the Character sessions table, then the Circumstances, Every session, Statuses,
+  Modifiers and Recipe values cards. Every
   control writes as it changes through the library section, so the screen draws no header buttons;
   the table keeps its own Discard and Save. Mounted into the iterative route's `<main>`, which gives
   it one scrolling row.
@@ -16,7 +16,7 @@
   Invariants:
   - A library newer than this build shows only `UnsupportedLibraryNotice`, and a policy kept as
     authored a blocking Notice naming its readiness code in place of the supply card: neither
-    writes. The Circumstances, Every session and Statuses cards do not depend on the policy.
+    writes. The cards after the supply card do not depend on the policy.
   - The roster re-reads at every world-time tick, when the system changes, when a character's
     name, art or player changes, and with the run memo (a grant or a spend) while this screen is
     shown, so accrual moves a count with no write; the GM's unsaved change is a delta, so it never
@@ -38,6 +38,8 @@
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
   import { iterativeIssueSentence } from './iterativeIssueCopy.js';
+  import ModifiersSection from './sessions/ModifiersSection.svelte';
+  import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import {
     GRANTED_SESSION_MODES,
     sessionsModeNote,
@@ -289,6 +291,8 @@
     <CircumstancesCard {route} {text} />
     <EverySessionSection {route} {text} />
     <WorkpieceStatusesSection {route} {text} />
+    <ModifiersSection {route} {text} />
+    <RecipeValuesSection {route} {text} />
   {/if}
 </div>
 

@@ -23,6 +23,7 @@ import {
 } from '../apps/manager/iterative/iterativeLibraryModel.js';
 
 import { circumstancesWriters } from './adminCircumstancesSection.js';
+import { modifiersWriters } from './adminModifiersSection.js';
 import { createSessionSupplySection } from './adminSessionSupplySection.js';
 import { idsOf, isUnset } from './adminStoreInternals.js';
 import {
@@ -275,6 +276,7 @@ export function createIterativeLibrarySection({
     deleteCounter: (id) => commit((library) => withoutEntry(library, 'counters', id)),
     ...sessionsLibraryWriters(commit, localized),
     ...circumstancesWriters(commit, localized),
+    ...modifiersWriters(commit, localized),
     newActionDraft: blankAction,
     /** Inserts or replaces the action; a draft with no id gets one from its label. Answers its id. */
     saveAction: (draft) => commit((library) => savedAction(library, draft)),

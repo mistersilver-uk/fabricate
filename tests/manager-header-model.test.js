@@ -28,6 +28,8 @@ import { iterativeHeaderCopy } from '../src/ui/svelte/apps/manager/iterative/ite
 import { recipeEditSubtitle } from '../src/ui/svelte/apps/manager/recipe/recipeEditSubtitle.js';
 import { resolutionModeLabel } from '../src/ui/svelte/apps/manager/resolutionModeOptions.js';
 
+import { shippedString } from './helpers/manager/managerLocalization.js';
+
 const MODULE_PATH = 'src/ui/svelte/apps/manager/headerModel.svelte.js';
 
 const WORLD_SCOPED_VIEWS = [
@@ -756,13 +758,28 @@ describe('headerModel', () => {
         text: (key, fallback) => fallback,
       }).subtitle;
     const expected =
-      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses that actions share.';
+      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and modifiers that actions share.';
     assert.equal(lede({ enabled: true, list: [] }), expected);
     assert.equal(
       lede({ enabled: false, list: [] }),
       expected,
       'the lede names what the screen holds'
     );
+  });
+
+  it('names the modifiers in one clause with the statuses, in the shipped copy too (issue 3088)', () => {
+    const lede = (text) =>
+      iterativeHeaderCopy({
+        currentView: 'iterative-sessions',
+        selectedSystem: { name: 'Ironworks', resolutionMode: 'iterative', iterative: {} },
+        text,
+      }).subtitle;
+    const shipped = (key) => shippedString(key);
+    for (const subtitle of [lede((_key, fallback) => fallback), lede(shipped)]) {
+      assert.match(subtitle, /, and statuses and modifiers that actions share\.$/);
+      assert.ok(!subtitle.includes('modifiers that actions share, and'), subtitle);
+      assert.ok(!subtitle.includes('statuses that actions share,'), subtitle);
+    }
   });
 
   it('words the iterative Recipes lede with the system’s name', () => {

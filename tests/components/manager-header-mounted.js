@@ -2186,7 +2186,7 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 h1 class=\"manager-title\" | Crafting systems",
       "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
       "+ 2 h1 class=\"manager-title\" | Sessions",
-      "+ 2 p class=\"manager-subtitle\" | What changes between sessions in Alchemy: where sessions come from, the circumstance each is worked in, effects after every session, and statuses that actions share.",
+      "+ 2 p class=\"manager-subtitle\" | What changes between sessions in Alchemy: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and modifiers that actions share.",
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",

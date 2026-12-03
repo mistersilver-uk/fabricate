@@ -1,0 +1,81 @@
+/**
+ * The Modifier and Recipe Value lab states (issue 3088), each over the Ironworks library it is
+ * given, whose one Modifier is Forge bonus (+1 to Strike's Temper gain). This module imports
+ * nothing, so the world files that install it share no cycle.
+ */
+const adjustment = (id, name, extra = {}) => ({
+  id,
+  name,
+  op: 'add',
+  target: 'cost',
+  counterId: null,
+  from: { kind: 'all' },
+  amount: '1',
+  when: { combine: 'all', rules: [] },
+  ...extra,
+});
+
+/** Halves every Fire action's Heat cost, with no While rule, so it always applies. */
+const steadyHands = () =>
+  adjustment('steadyHands', 'Steady hands', {
+    op: 'multiply',
+    counterId: 'heat',
+    from: { kind: 'category', category: 'Fire' },
+    amount: '0.5',
+  });
+
+const QUALITY = Object.freeze({ id: 'quality', label: 'Quality', defaultValue: 2 });
+const HEAT_CAP = Object.freeze({ id: 'heatCap', label: 'Heat cap', defaultValue: 10 });
+
+/** Forge bonus reads the Quality recipe value and holds only while Heat is at least 3. */
+function modifiers(library) {
+  return {
+    ...library,
+    actionAdjustments: [
+      ...library.actionAdjustments.map((entry) => ({
+        ...entry,
+        amount: '@recipe.quality',
+        when: {
+          combine: 'all',
+          rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 3 }],
+        },
+      })),
+      steadyHands(),
+    ],
+    recipeValues: [{ ...QUALITY }, { ...HEAT_CAP }],
+  };
+}
+
+/** The Sessions screen's Modifiers and Recipe values states. */
+export const LAB_MODIFIER_STATES = Object.freeze({
+  modifiers,
+  // No Modifier and no recipe value, so both cards draw their empty line.
+  modifiersEmpty: (library) => ({ ...library, actionAdjustments: [], recipeValues: [] }),
+  // Forge bonus's amount does not parse, and Broken tithe's change is unknown, kept as authored.
+  modifierInvalid: (library) => ({
+    ...library,
+    actionAdjustments: [
+      ...library.actionAdjustments.map((entry) => ({ ...entry, amount: '1 +' })),
+      adjustment('brokenTithe', 'Broken tithe', { op: 'divide' }),
+    ],
+  }),
+  // A Modifier on Strike's Slag cost, which Strike never pays, so it matches nothing.
+  modifierMatchesNothing: (library) => ({
+    ...library,
+    actionAdjustments: [
+      adjustment('slagTithe', 'Slag tithe', {
+        counterId: 'slag',
+        from: { kind: 'action', actionId: 'strike' },
+      }),
+    ],
+  }),
+  recipeValues: modifiers,
+  // Quality has no name and Heat cap's default cannot be read.
+  recipeValueInvalid: (library) => ({
+    ...library,
+    recipeValues: [
+      { ...QUALITY, label: '' },
+      { ...HEAT_CAP, defaultValue: null },
+    ],
+  }),
+});

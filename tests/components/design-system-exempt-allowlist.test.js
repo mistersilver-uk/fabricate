@@ -207,6 +207,18 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
   ],
   [
+    'a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Modifier on the Sessions screen rather than offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/iterative/sessions/ModifierRowBody.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, EmptyState and Button for the Sessions screen's Modifiers card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/sessions/ModifiersSection.svelte': 1 },
+  ],
+  [
+    "a composition of InspectorCard, SortableList, Field, Stepper, Chip, EmptyState and Button for the Sessions screen's Recipe values card rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/iterative/sessions/RecipeValuesSection.svelte': 1 },
+  ],
+  [
     "a composition of InspectorCard, StatusToggle, EmptyState, Select, ActionExpressionField, SortableList and Button for the Sessions screen's Circumstances card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/CircumstancesCard.svelte': 1 },
   ],

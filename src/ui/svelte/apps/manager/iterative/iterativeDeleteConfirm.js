@@ -1,5 +1,5 @@
 /**
- * The confirmation before a Counter, Workpiece Status, Circumstance or Crafting Action is deleted, through the
+ * The confirmation before a Counter, Workpiece Status, Circumstance, Recipe Value or Crafting Action is deleted, through the
  * manager's `confirmDialog`. The body is HTML, so every name and use is escaped; an unused entry
  * confirms with no list. Every key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
@@ -103,6 +103,31 @@ const CIRCUMSTANCE_COPY = (text) => ({
   ),
 });
 
+const RECIPE_VALUE_COPY = (text) => ({
+  kind: 'recipeValue',
+  confirm: text(
+    'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteConfirm',
+    'Delete recipe value'
+  ),
+  title: text('FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteTitle', 'Delete {name}?'),
+  unused: text(
+    'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteUnused',
+    'No amount reads {name} and no step sets it yet.'
+  ),
+  usedOne: text(
+    'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteUsedOne',
+    '{name} is used in 1 place:'
+  ),
+  used: text(
+    'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteUsed',
+    '{name} is used in {count} places:'
+  ),
+  consequence: text(
+    'FABRICATE.Admin.Manager.Iterative.RecipeValues.DeleteConsequence',
+    'Amounts that read it will block new workpieces until they’re changed. Workpieces in progress keep the values they started with.'
+  ),
+});
+
 /** A circumstance's start, follower and roll uses, worded, so the shared line list draws them as they are. */
 function circumstanceOthers(uses, text) {
   const words = {
@@ -132,9 +157,12 @@ function circumstanceOthers(uses, text) {
   };
 }
 
-/** "Recipe · difficulty override" for each recipe whose override names the action. */
-const overrideLines = (uses, text) =>
-  arrayOrEmpty(uses.overrides).map((use) =>
+/**
+ * "Recipe · difficulty override" for each recipe whose override names the action, and "Recipe ·
+ * start formula" for each recipe whose start formula reads the recipe value.
+ */
+const recipeLines = (uses, text) => [
+  ...arrayOrEmpty(uses.overrides).map((use) =>
     interpolate(
       text(
         'FABRICATE.Admin.Manager.Iterative.UseDifficultyOverride',
@@ -142,11 +170,18 @@ const overrideLines = (uses, text) =>
       ),
       { recipe: use.recipeName }
     )
-  );
+  ),
+  ...arrayOrEmpty(uses.formulas).map((use) =>
+    interpolate(
+      text('FABRICATE.Admin.Manager.Iterative.UseStartFormula', '{recipe} · start formula'),
+      { recipe: use.recipeName }
+    )
+  ),
+];
 
 function confirmBody({ name, uses, text, copy }) {
   const counts = usageCounts(uses);
-  const overrides = overrideLines(uses, text);
+  const overrides = recipeLines(uses, text);
   const total = counts.actions + counts.steps + counts.others + overrides.length;
   if (total === 0) return `<p>${esc(interpolate(copy.unused, { name }))}</p>`;
   const lead = total === 1 ? copy.usedOne : copy.used;
@@ -189,6 +224,13 @@ export const confirmStatusDelete = ({ status, ...rest }) =>
  */
 export const confirmActionDelete = ({ action, ...rest }) =>
   confirmDelete({ ...rest, entry: action, copyOf: ACTION_COPY });
+
+/**
+ * As {@link confirmCounterDelete}, for a Recipe Value and the `recipeValueUses` that name it: the
+ * amounts that read `@recipe.<id>`, the steps that set it and the start formulas that read it.
+ */
+export const confirmRecipeValueDelete = ({ recipeValue, ...rest }) =>
+  confirmDelete({ ...rest, entry: recipeValue, copyOf: RECIPE_VALUE_COPY });
 
 /**
  * As {@link confirmCounterDelete}, for a Circumstance and the `circumstanceUses` that name it: the

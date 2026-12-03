@@ -194,7 +194,7 @@ A prerequisite that the system no longer defines counts as unmet.
 
 A Modifier changes the amount an action costs, or the amount an effect adds to a counter or takes from it.
 It can apply to every action or only to chosen ones, and to one counter or to all of them.
-It can have **Applies when** rules over counters, the session number, the previous action and the active statuses, and those rules read the workpiece as the session began.
+It can have **While** rules over counters, the session number, the previous action and the active statuses, and those rules read the workpiece as the session began.
 Modifiers are applied in the order they were authored, with the ones that add or take away first and then the ones that multiply.
 An amount that a Modifier has changed never falls below zero.
 A Modifier never changes an effect that sets a counter, a status effect or an every-session effect.
@@ -210,7 +210,8 @@ A hazard that rolls dice shows the amount as you wrote it, because the dice are 
 The Preview shows the same cards and the same refusals, judged against the character you picked.
 A card whose prerequisites are unmet says so and keeps its cost chips.
 
-The Actions and Sessions screens do not yet have a place to author prerequisites or Modifiers.
+You author Modifiers on the **Modifiers** card of the Sessions screen, described under [Modifiers](#modifiers).
+The Actions screen does not yet have a place to author prerequisites.
 
 A recipe can name Character Prerequisites of its own.
 A character must meet every one of them to start the recipe.
@@ -307,8 +308,8 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 
 Each action a character completes uses one session, on any workpiece in the system.
 A free action does not.
-Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses that actions share.
-The **Session supply**, **Circumstances**, **Every session** and **Statuses** cards save each change as you make it, so the screen has no header buttons.
+Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses and modifiers that actions share.
+The **Session supply**, **Circumstances**, **Every session**, **Statuses**, **Modifiers** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
 
 - **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
   With **No limit**, characters can complete as many sessions as they like.
@@ -411,10 +412,55 @@ A rule list offers **Active status** as a source, next to counters, the session 
 Choose the statuses and whether the active status **includes** or **doesn’t include** them.
 Both an action's availability rules and an effect's **Applies when** rules can use it.
 
+### Modifiers
+
+The **Modifiers** card lists the system's Modifiers, which [Prerequisites and Modifiers](#prerequisites-and-modifiers) explains.
+It sits after **Statuses**.
+Every change saves as you make it.
+With none, the card says every cost and effect is exactly what its action says.
+
+- **Add modifier** appends an unnamed Modifier that adds 0 to every cost, so it changes nothing until you edit it.
+- Each row has a name and these choices.
+  **Change** is **Increase**, **Decrease** or **Multiply**.
+  **What it changes** is the cost, the increase or the reduction.
+  **Counter** is one counter or all counters.
+  **Actions it applies to** is all actions, one action or an action category, picked from a searchable list grouped as All actions, then categories, then actions.
+  **Modifier amount** is a number or a formula.
+- **While** holds optional rules, and you choose whether all of them or any one must hold.
+  With no rule the Modifier always applies, and that is not a fault.
+- Each row restates itself as a sentence, for example "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."
+  A Modifier that cannot be read states no sentence and is marked on its row.
+  One that matches no action is marked too.
+- Rows move up or down and are removed at once, with no confirmation.
+- The card notes that increases and decreases apply before multipliers, whatever the order.
+
+### Recipe Values
+
+A recipe value is a number that each recipe sets for itself, such as a target quality.
+The **Recipe values** card is the last card on the Sessions screen.
+Amounts read a value through its token, `@recipe.` followed by the value's id, and the token is shown on the value's row.
+The id is made when you add the value and never changes, so renaming a value breaks nothing that reads it.
+
+- **Add recipe value** appends "New value" with a default of 0.
+- Each row has a name and a **Default** number.
+  An empty or repeated name, or a default that is not a number, is shown on the row and not saved.
+- A value's default is what a recipe uses until it sets its own.
+  Setting a value in a recipe step is not available yet.
+- Remove a value with its remove button.
+
+Removing a recipe value asks first.
+The confirmation lists every amount that reads it and every start formula that reads it, and it names the steps that set it.
+Amounts that read it will block new workpieces until you change them.
+Workpieces in progress keep the values they started with.
+
+A field offers only the tokens it may read.
+A start formula offers `@recipe` and not counters or the session count.
+
 ### Validation and the Rail
 
-The **Sessions** item in the Crafting menu counts every-session effects plus statuses, plus circumstances while the Circumstances switch is on.
-A status issue is listed under **Statuses and modifiers** in the system's Validation tab.
+The **Sessions** item in the Crafting menu counts every-session effects, statuses and Modifiers, plus circumstances while the Circumstances switch is on.
+Recipe values are not counted.
+A status, Modifier or recipe value issue is listed under **Statuses and modifiers** in the system's Validation tab.
 An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
 
@@ -611,6 +657,7 @@ A step whose materials are missing is refused before any die is rolled.
 Starting a step that was already started rolls nothing again.
 
 The Actions and Sessions screens do not yet have a place to author these rules.
+A start formula can read a [recipe value](#recipe-values) with its `@recipe` token.
 The Preview does not apply them yet, so it shows no contributions.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-docs" caption="The Overview of an Iterative recipe, with its Counters card." %}
