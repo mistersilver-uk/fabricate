@@ -261,8 +261,8 @@ function noteOf({ action, preflight, hazards, materials, context }) {
   }
   if (preflight.reason === 'prerequisite-unmet') {
     const requirements = unmetPrerequisites(preflight, context);
-    const text = requirements ? localize(K.needs, { requirements }) : localize(K.needsHidden);
-    return { note: 'prerequisite', text, tone: 'muted' };
+    const words = requirements ? localize(K.needs, { requirements }) : localize(K.needsHidden);
+    return { note: 'prerequisite', text: words, tone: 'muted' };
   }
   if (preflight.reason === 'action-unavailable') {
     return { note: 'needs', text: needsNote(action, context), tone: 'muted' };

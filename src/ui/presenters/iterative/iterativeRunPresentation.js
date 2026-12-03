@@ -123,10 +123,11 @@ function startedWithRows(state, { labels, names = new Map(), localize }) {
     .map((row) => {
       const counter = labels.counter(row.counterId);
       const parts = startPartsText(row, { names, localize });
-      const text = parts
+      const reading = parts
         ? localize(K.startParts, { counter, value: row.value, parts })
         : localize(startKey(row), { counter, value: row.value, formula: row.formulaValue });
-      return { counterId: row.counterId, label: counter, value: row.value, text, parts: !!parts };
+      const shown = { counterId: row.counterId, label: counter, value: row.value };
+      return { ...shown, text: reading, parts: Boolean(parts) };
     });
 }
 
