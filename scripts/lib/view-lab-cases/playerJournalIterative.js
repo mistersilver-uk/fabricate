@@ -399,6 +399,53 @@ const CIRCUMSTANCE_CASES = [
   }),
 ];
 
+/**
+ * The prerequisite note and refusal, a step start's contributions and a Modifier's ledger note
+ * (issue 3088, D-10), each its own run state over the `workpiece` world.
+ */
+const STARTED_PART = '[data-iterative-started-with] [data-start-part="heat"]';
+const REQUIREMENT_CASES = [
+  supplyCase({
+    id: 'prerequisite-card',
+    label: 'card needing a character prerequisite',
+    scenario: 'prerequisite-card',
+    iterative: 'workpiece',
+    steps: [{ selector: '[data-iterative-action="planish"]', scroll: true }],
+    expectSelector: card('planish', 'prerequisite'),
+  }),
+  supplyCase({
+    id: 'prerequisite-refused',
+    label: 'press refused for a character prerequisite',
+    scenario: 'refusal-prerequisite-unmet',
+    iterative: 'workpiece',
+    steps: [press('hammer'), { selector: notice('refusal', 'prerequisite-unmet'), scroll: true }],
+    expectSelector: '[data-iterative-reason="prerequisite-unmet"]',
+  }),
+  supplyCase({
+    id: 'start-rules',
+    label: 'started with, naming what the consumed bar added',
+    scenario: 'start-rules',
+    iterative: 'workpiece',
+    expectSelector: STARTED_PART,
+  }),
+  supplyCase({
+    id: 'step-started-rules',
+    label: 'next step started, naming what the consumed bar added',
+    scenario: 'step-started-rules',
+    iterative: 'workpiece',
+    steps: [BEGIN],
+    expectSelector: '[data-iterative-notice="started"] [data-start-part="heat"]',
+  }),
+  supplyCase({
+    id: 'modifier-ledger',
+    label: 'result ledger naming the Modifier applied',
+    scenario: 'adjusted',
+    iterative: 'workpiece',
+    steps: [press('stoke'), { selector: notice('result', 'no-check'), scroll: true }],
+    expectSelector: '[data-iterative-notice="result"] [data-iterative-ledger-adjusted="heat"]',
+  }),
+];
+
 export const CASES = Object.freeze([
   workpieceCase({
     id: 'player-journal-iterative-list',
@@ -793,6 +840,7 @@ export const CASES = Object.freeze([
   ...REST_CASES,
   ...STATUS_CASES,
   ...CIRCUMSTANCE_CASES,
+  ...REQUIREMENT_CASES,
   // Issue 3087: a workpiece begun with the check off reads no check on its card, notice and sessions.
   workpieceCase({
     id: 'player-journal-iterative-check-off-card',

@@ -42,7 +42,7 @@
   import RecoveryEvidence from './RecoveryEvidence.svelte';
   import ThisRun from './ThisRun.svelte';
   import CraftingYieldPreview from './CraftingYieldPreview.svelte';
-  import AttemptLedger from './iterative/AttemptLedger.svelte';
+  import RunNoticeEvidence from './RunNoticeEvidence.svelte';
   import WorkpieceView from './iterative/WorkpieceView.svelte';
   import { presentStage } from './historyPresentation.js';
 
@@ -429,7 +429,9 @@
         title={stateNotice.title}
         detail={stateNotice.detail}
         icon={stateNotice.icon ?? ''}
-        evidence={stateNotice.ledger || stateNotice.yields?.length ? noticeEvidence : null}
+        evidence={stateNotice.ledger || stateNotice.started || stateNotice.yields?.length
+          ? noticeEvidence
+          : null}
         {...stateNotice.hooks}
         action={stateNotice.claim
           ? {
@@ -446,16 +448,7 @@
         data-iterative-idle=""
       />
     {/if}
-    {#snippet noticeEvidence()}
-      {#if stateNotice?.ledger}<AttemptLedger row={stateNotice.ledger} />{/if}
-      {#each stateNotice?.yields ?? [] as item (item.id)}
-        <ListRow
-          name={item.name ?? ''}
-          art={item.img ?? ''}
-          quantity={quantityText(item.quantity, localize)}
-        />
-      {/each}
-    {/snippet}
+    {#snippet noticeEvidence()}<RunNoticeEvidence notice={stateNotice} />{/snippet}
     <RunAwardChoice {run} {journal} />
   </section>
 

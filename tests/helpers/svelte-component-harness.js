@@ -480,6 +480,9 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/presenters/iterative/iterativeNotice.js',
   'src/ui/presenters/iterative/iterativeRestNotice.js',
   'src/ui/presenters/iterative/iterativeRefusalCopy.js',
+  // A contributing step start's sentence, each counter its own node (issue 3088).
+  'src/ui/presenters/iterative/iterativeStartParts.js',
+  'src/utils/checkAdjustmentFormat.js',
   'src/ui/presenters/additionalDicePrompt.js',
   'src/systems/additionalDiceReach.js',
   'src/systems/countEvaluation.js',
@@ -582,6 +585,7 @@ export const RUN_DETAIL_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
   'src/ui/svelte/apps/journal/ActionsPanel.svelte',
   'src/ui/svelte/apps/journal/RunDetail.svelte',
+  'src/ui/svelte/apps/journal/RunNoticeEvidence.svelte',
   'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
   'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
   'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',

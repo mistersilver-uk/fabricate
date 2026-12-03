@@ -13,6 +13,7 @@ import {
   refusalNotice,
   resultNotice,
   resumeNotice,
+  startedNotice,
   verdictNotice,
 } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
@@ -32,7 +33,10 @@ import {
   createMountedComponentHarness,
 } from '../helpers/svelte-component-harness.js';
 import { makeGetFlag, seedFabricateFlag } from '../view-lab/world/labFlags.js';
-import { ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
+import {
+  ITERATIVE_SCENARIOS,
+  iterativeFixtureCommand,
+} from '../view-lab/world/labIterativeRuns.js';
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -1549,6 +1553,149 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     ];
     for (const [id, run, notice = null] of frames) {
       const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
+      assert.ok(Boolean(query(root, selectorOf(id))), `${id} reaches its selector`);
+      harness.remount();
+    }
+  });
+});
+
+describe('The Workpiece prerequisites, contributions and Modifiers (issue 3088, D-10)', () => {
+  before(async () => {
+    await harness.setup();
+    installWorkpieceEnv();
+  });
+  afterEach(() => harness.remount());
+  after(() => harness.teardown());
+
+  const selectorOf = (id) =>
+    VIEW_LAB_CASES.find((entry) => entry.id === `player-journal-iterative-${id}`).expectSelector;
+  /** The boundary run once its next step began through the lab's own command, Iron bar adding 4. */
+  const begun = () =>
+    workpieceModel('iterative-step-started-rules', {
+      mutate: (run) => {
+        const reply = iterativeFixtureCommand({
+          state: 'iterative-step-started-rules',
+          command: { action: 'beginStep' },
+          container: null,
+          run,
+          now: WORKPIECE_NOW,
+          actor: null,
+          persist: () => {},
+        });
+        assert.equal(reply.success, true, JSON.stringify(reply));
+      },
+    });
+  const adjustedRun = () => pressedModel('iterative-adjusted', { actionId: 'stoke' });
+  const resultOf = (run) => {
+    const row = run.iterative.sessions[0];
+    return resultNotice({
+      reason: 'no-check',
+      row,
+      fallback: { action: row.action, session: row.sessionNumber },
+      replayed: false,
+      localize: workpieceLocalize,
+    });
+  };
+
+  it('draws a gated card disabled, saying which prerequisite it needs, and never presses it', async () => {
+    const run = workpieceModel('iterative-prerequisite-card');
+    const journal = journalFor(run);
+    const root = await mount(run, journal);
+    const planish = card(root, 'planish');
+    assert.equal(planish.getAttribute('data-iterative-card-note'), 'prerequisite');
+    assert.equal(planish.getAttribute('data-iterative-card-state'), 'disabled');
+    assert.match(planish.textContent, /Needs Guild crafter/);
+    query(planish, 'button').click();
+    assert.deepEqual(journal.calls.takeAction, [], 'a gated card takes nothing');
+    assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-state'), 'ready');
+  });
+
+  it('states a prerequisite refusal in the notice', async () => {
+    const run = workpieceModel('iterative-refusal-prerequisite-unmet');
+    const hammer = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
+    const reply = {
+      success: false,
+      reason: 'prerequisite-unmet',
+      detail: { actionId: 'hammer', prerequisiteIds: ['lab-guild-crafter'] },
+    };
+    const notice = refusalNotice(reply, {
+      card: hammer,
+      counters: run.iterative.counterLabels,
+      localize: workpieceLocalize,
+      generic: 'Crafting failed.',
+    });
+    const root = await mount(run, journalFor(run, { notice }));
+    const shown = query(root, '[data-iterative-notice="refusal"]');
+    assert.equal(shown.getAttribute('data-iterative-reason'), 'prerequisite-unmet');
+    assert.match(shown.textContent, /You don’t meet this action’s prerequisites\./);
+    assert.doesNotMatch(shown.textContent, /lab-guild-crafter/, 'never the raw id');
+  });
+
+  it('names a contribution in "Started with", the contributed counter its own node', async () => {
+    const root = await mount(workpieceModel('iterative-start-rules'));
+    const line = query(root, '[data-iterative-started-with]');
+    assert.equal(
+      line.textContent,
+      'Started with Shape 0, Integrity 12 and Heat 64 (Iron bar +4).',
+      'the caption’s sentence, unchanged in its words'
+    );
+    const parts = [...line.querySelectorAll('[data-start-part]')];
+    assert.deepEqual(
+      parts.map((part) => [part.getAttribute('data-start-part'), part.textContent]),
+      [['heat', 'Heat 64 (Iron bar +4)']]
+    );
+    assert.match(line.parentElement.textContent, /\. 1 counter is hidden by the GM\. /);
+    assert.doesNotMatch(line.parentElement.textContent, /Qzx|7731/);
+  });
+
+  it('names a contribution in the step-started notice', async () => {
+    const run = begun();
+    const notice = startedNotice(run.iterative, workpieceLocalize);
+    const root = await mount(run, journalFor(run, { notice }));
+    const shown = query(root, '[data-iterative-notice="started"]');
+    const part = query(shown, '[data-start-part="heat"]');
+    assert.equal(part.textContent, 'Heat 39 (Iron bar +4)');
+    assert.match(
+      shown.textContent,
+      /Its inputs were taken once, now\. Step 2 starts with Shape 60, Integrity 9 and Heat 39 \(Iron bar \+4\)\./
+    );
+  });
+
+  it('names the Modifier an attempt applied beside the delta it moved, in the ledger', async () => {
+    const run = adjustedRun();
+    const root = await mount(run, journalFor(run, { notice: resultOf(run) }));
+    const ledger = query(root, '[data-iterative-notice="result"] [data-iterative-ledger]');
+    const adjusted = all(ledger, '[data-iterative-ledger-adjusted]');
+    assert.deepEqual(
+      adjusted.map((chip) => [
+        chip.getAttribute('data-iterative-ledger-adjusted'),
+        chip.textContent,
+      ]),
+      [['heat', 'Heat +26 (Bellows)']]
+    );
+    assert.equal((ledger.textContent.match(/Bellows/g) ?? []).length, 1, 'only that delta');
+  });
+
+  it('reaches each View Lab case’s selector in the state the case renders', async () => {
+    const pressed = adjustedRun();
+    const started = begun();
+    const refused = workpieceModel('iterative-refusal-prerequisite-unmet');
+    const frames = [
+      ['prerequisite-card', workpieceModel('iterative-prerequisite-card')],
+      [
+        'prerequisite-refused',
+        refused,
+        refusalNotice(
+          { success: false, reason: 'prerequisite-unmet', detail: {} },
+          { localize: workpieceLocalize, generic: '' }
+        ),
+      ],
+      ['start-rules', workpieceModel('iterative-start-rules')],
+      ['step-started-rules', started, startedNotice(started.iterative, workpieceLocalize)],
+      ['modifier-ledger', pressed, resultOf(pressed)],
+    ];
+    for (const [id, run, notice = null] of frames) {
+      const root = await mount(run, journalFor(run, { notice }));
       assert.ok(Boolean(query(root, selectorOf(id))), `${id} reaches its selector`);
       harness.remount();
     }

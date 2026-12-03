@@ -8,6 +8,7 @@ import { spentDiceNotice } from '../additionalDicePrompt.js';
 
 import { iterativeRefusalCopy } from './iterativeRefusalCopy.js';
 import { listText } from './iterativeRuleText.js';
+import { startedSentence } from './iterativeStartParts.js';
 
 const K = Object.freeze({
   busyTitle: 'FABRICATE.App.Journal.Iterative.Notice.BusyTitle',
@@ -204,21 +205,26 @@ export function resumeNotice(iterative, localize) {
   );
 }
 
-/** "Step 2 started", beside the counters its start formulas gave. */
+/**
+ * "Step 2 started", beside the counters its start formulas and contributions gave. A start that
+ * contributed draws its sentence as `started`, split so each counter is its own node, for evidence.
+ */
 export function startedNotice(iterative, localize) {
   const index = (iterative?.focusStepIndex ?? 0) + 1;
+  const rows = iterative?.startedWith ?? [];
   const counters = listText(
-    (iterative?.startedWith ?? []).map((row) => row.text),
+    rows.map((row) => row.text),
     'all',
     localize
   );
+  const title = localize(K.startedTitle, { index });
+  const looks = ['info', 'fas fa-forward-step'];
+  if (rows.some((row) => row.parts)) {
+    const started = startedSentence(rows, { key: K.started, data: { index }, localize });
+    return notice('started', 'success', looks, [title, ''], { started });
+  }
   const detail = counters ? localize(K.started, { index, counters }) : localize(K.startedBare);
-  return notice(
-    'started',
-    'success',
-    ['info', 'fas fa-forward-step'],
-    [localize(K.startedTitle, { index }), detail]
-  );
+  return notice('started', 'success', looks, [title, detail]);
 }
 
 /** The step-end verdict a boundary or a finished piece states, as a notice. */

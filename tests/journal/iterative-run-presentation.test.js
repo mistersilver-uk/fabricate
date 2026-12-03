@@ -539,6 +539,65 @@ describe('routes, sessions, progress and the header', () => {
   });
 });
 
+describe('the contributions a step start’s consumption made (issue 3088, D-10)', () => {
+  const contribution = (delta) => ({
+    componentId: 'iw-iron-bar',
+    ruleId: 'barHeat',
+    source: 'component',
+    units: 1,
+    delta,
+    rolls: [],
+  });
+  /** The cards run with Iron bar adding 4 heat and 9 to the hidden counter. */
+  const contributed = (options = {}) =>
+    model('iterative-cards', {
+      ...options,
+      mutate: (run) => {
+        for (const row of run.steps[0].iterative.startedWith) {
+          if (row.counterId === 'heat') row.contributions = [contribution(4)];
+          if (row.counterId === 'qzxHidden') row.contributions = [contribution(9)];
+        }
+      },
+    });
+
+  test('"Started with" names each contribution beside its counter, from the consumed components', () => {
+    const { iterative } = contributed();
+    assert.equal(
+      iterative.meta.startedWith,
+      'Started with Shape 0, Integrity 12 and Heat 60 (Iron bar +4).'
+    );
+    assert.deepEqual(
+      iterative.startedWith.map((row) => [row.counterId, row.parts]),
+      [
+        ['shape', false],
+        ['integrity', false],
+        ['heat', true],
+      ]
+    );
+    const { before, after, rows } = iterative.startedLine;
+    assert.equal(
+      [before, ...rows.flatMap((row) => [row.lead, row.text]), after].join(''),
+      iterative.meta.startedWith,
+      'the split sentence reads the caption'
+    );
+  });
+
+  test('a contribution to a hidden counter is never named, nor its counter', () => {
+    const { iterative } = contributed();
+    const read = JSON.stringify([iterative.meta, iterative.startedWith, iterative.startedLine]);
+    assert.doesNotMatch(read, SENTINELS);
+    assert.doesNotMatch(read, /\+9/u, 'the hidden counter’s contribution is not shown');
+    const gm = contributed({ viewer: WORKPIECE_GM }).iterative;
+    assert.match(gm.meta.startedWith, /Qzx-Hidden-Fit 7731 \(Iron bar \+9\)/u, 'a GM reads it');
+  });
+
+  test('a start with no contribution reads as before, with no split sentence', () => {
+    const { iterative } = model('iterative-cards');
+    assert.equal(iterative.startedLine, null);
+    assert.ok(iterative.startedWith.every((row) => row.parts === false));
+  });
+});
+
 describe('verdicts', () => {
   test('a boundary states the step that succeeded and what carries into the next', () => {
     assert.deepEqual(model('iterative-starting').iterative.boundary, {

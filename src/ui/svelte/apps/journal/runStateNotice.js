@@ -136,6 +136,7 @@ function iterativeState(descriptor, pausedHook) {
     claim: null,
     icon: descriptor.icon,
     ledger: descriptor.ledger ?? null,
+    started: descriptor.started ?? null,
     yields: descriptor.yields ?? [],
   };
 }
@@ -149,7 +150,7 @@ function iterativeState(descriptor, pausedHook) {
  *   resting step's verdict, which outranks the shipped reward, choice and paused notices and nothing above them.
  * @returns {{tone: string, blocking: boolean, title: string, detail: string,
  *   hooks: Record<string, string>, evidence: boolean, claim: object|null, icon?: string,
- *   ledger?: object|null, yields?: object[]}|null} `hooks` is the notice's own `data-*` hook
+ *   ledger?: object|null, started?: object|null, yields?: object[]}|null} `hooks` is the notice's own `data-*` hook
  *   followed by the paused one; `null` when the run has nothing to report.
  */
 export function runStateNotice(run, localize, iterativeNotice = null) {

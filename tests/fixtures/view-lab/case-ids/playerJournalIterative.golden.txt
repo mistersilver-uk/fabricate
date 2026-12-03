@@ -89,6 +89,11 @@ player-journal-iterative-circumstance-penalty
 player-journal-iterative-circumstance-next-notice
 player-journal-iterative-circumstance-table
 player-journal-iterative-circumstance-needs
+player-journal-iterative-prerequisite-card
+player-journal-iterative-prerequisite-refused
+player-journal-iterative-start-rules
+player-journal-iterative-step-started-rules
+player-journal-iterative-modifier-ledger
 player-journal-iterative-check-off-card
 player-journal-iterative-check-off-notice
 player-journal-iterative-check-off-sessions

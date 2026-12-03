@@ -177,6 +177,12 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-circumstance-ledger': 'iw-run-longsword',
   'iterative-circumstance-penalty': 'iw-run-longsword',
   'iterative-circumstance-needs': 'iw-run-longsword',
+  // Issue 3088: the player's prerequisite note and refusal, contributions and Modifier ledger.
+  'iterative-prerequisite-card': 'iw-run-longsword',
+  'iterative-refusal-prerequisite-unmet': 'iw-run-longsword',
+  'iterative-start-rules': 'iw-run-longsword',
+  'iterative-step-started-rules': 'iw-run-boundary',
+  'iterative-adjusted': 'iw-run-longsword',
   ...Object.fromEntries(
     [
       'history-checked-choice',
@@ -836,6 +842,14 @@ function journalCaseFactories(context) {
     'iterative-check-off': () => seedIterativeWorkpieces(context, 'iterative-check-off'),
     'iterative-check-off-landed': () =>
       seedIterativeWorkpieces(context, 'iterative-check-off-landed'),
+    'iterative-prerequisite-card': () =>
+      seedIterativeWorkpieces(context, 'iterative-prerequisite-card'),
+    'iterative-refusal-prerequisite-unmet': () =>
+      seedIterativeWorkpieces(context, 'iterative-refusal-prerequisite-unmet'),
+    'iterative-start-rules': () => seedIterativeWorkpieces(context, 'iterative-start-rules'),
+    'iterative-step-started-rules': () =>
+      seedIterativeWorkpieces(context, 'iterative-step-started-rules'),
+    'iterative-adjusted': () => seedIterativeWorkpieces(context, 'iterative-adjusted'),
     ...Object.fromEntries(
       ['working', 'follow', 'rolled', 'ended', 'resting', 'due', 'ledger', 'penalty', 'needs'].map(
         (state) => [

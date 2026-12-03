@@ -33,6 +33,7 @@ import { routeViews } from './iterativeRoutes.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { readIterativeRun } from './iterativeRunRead.js';
 import { outcomeNames, sessionRows } from './iterativeSessions.js';
+import { consumedNames, startedSentence, startPartsText } from './iterativeStartParts.js';
 import { iterativeVerdict, namedCounters } from './iterativeVerdict.js';
 import { workpieceStatusChips } from './workpieceStatuses.js';
 
@@ -48,6 +49,7 @@ const K = Object.freeze({
   startFormula: 'FABRICATE.App.Journal.Iterative.Meta.StartFormula',
   startHeld: 'FABRICATE.App.Journal.Iterative.Meta.StartHeld',
   startFormulaHeld: 'FABRICATE.App.Journal.Iterative.Meta.StartFormulaHeld',
+  startParts: 'FABRICATE.App.Journal.Iterative.Meta.StartParts',
   labelOne: 'FABRICATE.App.Journal.Iterative.StepLabel.One',
   labelMany: 'FABRICATE.App.Journal.Iterative.StepLabel.Many',
   labelSingleOne: 'FABRICATE.App.Journal.Iterative.StepLabel.SingleOne',
@@ -103,24 +105,28 @@ function goalOf(step, labels, localize) {
   };
 }
 
-/** "Shape 0, Integrity 12 (formula 14, held at 12)", the hidden rows left out. */
-function startedWithRows(state, labels, localize) {
+/** A started row's key: its formula and hold, read only when no contribution moved it. */
+function startKey(row) {
+  const formula = row.formulaValue != null;
+  if (formula && row.clamped) return K.startFormulaHeld;
+  if (formula) return K.startFormula;
+  return row.clamped ? K.startHeld : K.counter;
+}
+
+/**
+ * "Shape 0, Heat 64 (Iron bar +4), Integrity 12 (formula 14, held at 12)", the hidden rows left out,
+ * so a contribution to a hidden counter is never read. `names` names the consumed components.
+ */
+function startedWithRows(state, { labels, names = new Map(), localize }) {
   return arrayOrEmpty(state?.startedWith)
     .filter((row) => labels.counter(row?.counterId))
     .map((row) => {
       const counter = labels.counter(row.counterId);
-      const formula = row.formulaValue != null;
-      const data = { counter, value: row.value, formula: row.formulaValue };
-      let key = K.counter;
-      if (formula && row.clamped) key = K.startFormulaHeld;
-      else if (formula) key = K.startFormula;
-      else if (row.clamped) key = K.startHeld;
-      return {
-        counterId: row.counterId,
-        label: counter,
-        value: row.value,
-        text: localize(key, data),
-      };
+      const parts = startPartsText(row, { names, localize });
+      const text = parts
+        ? localize(K.startParts, { counter, value: row.value, parts })
+        : localize(startKey(row), { counter, value: row.value, formula: row.formulaValue });
+      return { counterId: row.counterId, label: counter, value: row.value, text, parts: !!parts };
     });
 }
 
@@ -185,7 +191,7 @@ function stageOf(index, ctx) {
       !redacted && live
         ? producedYields(authoredStepGroups(recipeLike, index), ctx.mapResult)
         : { groups: 0, items: [] },
-    startsWith: state ? namedCounters(startedWithRows(state, labels, localize), localize) : '',
+    startsWith: state ? namedCounters(startedWithRows(state, { labels, localize }), localize) : '',
     endedWith: state?.terminal ? namedCounters(namedRows(state, labels), localize) : '',
     carriedWith: namedCounters(carried, localize),
     carriedIds: carried.map((row) => row.counterId),
@@ -393,7 +399,7 @@ function livePresentation(ctx) {
   const hiddenCount = arrayOrEmpty(state?.counters).filter((row) =>
     hiddenIds.has(row?.counterId)
   ).length;
-  const startedWith = startedWithRows(state, labels, localize);
+  const startedWith = startedWithRows(state, { labels, names: ctx.namesOf(focus), localize });
   const goal = redacted ? null : goalOf(views[focus]?.iterative, labels, localize);
   const takeAction = model.actions?.takeAction === true;
   const materials = materialReading(ctx);
@@ -469,7 +475,7 @@ function recordPresentation(ctx) {
     markedIds: ctx.markedOf(focus),
   });
   const hiddenCount = ctx.unresolved ? 0 : arrayOrEmpty(state?.counters).length - counters.length;
-  const startedWith = startedWithRows(state, labels, localize);
+  const startedWith = startedWithRows(state, { labels, names: ctx.namesOf(focus), localize });
   return {
     ...sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended: true }),
     boundary: null,
@@ -509,6 +515,9 @@ function sharedFields(ctx, { state, counters, hiddenCount, startedWith, ended })
     counters,
     hiddenCount,
     startedWith,
+    startedLine: startedWith.some((row) => row.parts)
+      ? startedSentence(startedWith, { key: K.startedWith, localize: ctx.localize })
+      : null,
     compactedCount: Number(state?.compacted?.attempts ?? 0),
   };
 }
@@ -566,6 +575,7 @@ function contextOf(args) {
     views,
     stepCount: arrayOrEmpty(run.steps).length,
     labelsOf: (index) => labelReader(vocabulary, hiding.hiddenOf(index)),
+    namesOf: (index) => consumedNames(arrayOrEmpty(run.steps)[index]),
     localize,
     checkLabel: iterativeCheckOff(terms.iterative?.check) ? localize(K.noCheck) : checkLabel,
     mapResult,
@@ -577,7 +587,8 @@ function contextOf(args) {
 /**
  * `{}` for a run that is not iterative, else `{ iterative, derivedStatus, stepLabel }`, spread
  * over the run model. `iterative` holds `redacted`, `supported`, `viewer`, `focusStepIndex`,
- * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith`, `cards`, `nextSession`,
+ * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith` (with `startedLine`, its caption
+ * sentence split for drawing, once a contribution moved a row), `cards`, `nextSession`,
  * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
  * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
  * `description`, `duration`, `set`) with the `restHint` a worked step carries, the worked step's
