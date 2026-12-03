@@ -730,6 +730,24 @@ describe('Modifiers, Recipe Values, prerequisites and start rules (E6, #3018)', 
     assert.deepEqual(codesAfter(reaches), []);
   });
 
+  it('judges a category Modifier by the case- and space-insensitive match', () => {
+    const against =
+      (category, held, extra = {}) =>
+      ({ library }) => {
+        library.actions[0].categories = held;
+        library.actionAdjustments = [
+          adjustment({ from: { kind: 'category', category }, ...extra }),
+        ];
+      };
+    const warns = (edit) => codesAfter(edit).includes('iterativeAdjustmentMatchesNothing');
+    assert.equal(warns(against('Smithing', ['smithing'])), false);
+    assert.equal(warns(against('Smithing', [' Smithing '])), false);
+    assert.equal(warns(against('Smithing', ['Smith'])), true);
+    assert.equal(warns(against('Smithing', ['smith ing'])), true);
+    assert.equal(warns(against('Smithing', ['smithing'], { counterId: 'cold' })), true);
+    assert.equal(warns(against('Smithing', ['smithing'], { target: 'reduction' })), true);
+  });
+
   it('blocks a start only for a critical Modifier its steps can reach, or one kept as authored', () => {
     const onOther =
       (allowOther) =>

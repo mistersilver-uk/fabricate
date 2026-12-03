@@ -466,6 +466,20 @@ describe('an @status read reaches its status (#3016 P2)', () => {
     }
   });
 
+  it('counts a Modifier reaching only through a case-variant category as carried', () => {
+    const w = world(
+      readsBrittle((lib) => {
+        lib.actions[1].categories = ['smithing'];
+        lib.actions[1].costs.push({ id: 'pay', counterId: 'heat', amount: '1' });
+        lib.actionAdjustments = [
+          adjustment('@status.brittle', { from: { kind: 'category', category: 'Smithing' } }),
+        ];
+      })
+    );
+    assert.deepEqual(blockersOf(w, TAPPER), BRITTLE);
+    assert.deepEqual(blockersOf(w, STOKER), [], 'stoke files no category');
+  });
+
   it('blocks every recipe when an every-session amount reads it', () => {
     const w = world(readsBrittle((lib) => (lib.everySession[1].amount = '@status.brittle')));
     assert.deepEqual(tags(w.issues), BRITTLE);

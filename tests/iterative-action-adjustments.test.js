@@ -103,6 +103,24 @@ describe('which adjustments match (proto:4399-4401)', () => {
     assert.equal(fuelPaid('2', [halve({ kind: 'action', actionId: 'work' })]), 1);
   });
 
+  it('matches a category the action files in another case or with surrounding space', () => {
+    for (const held of [['smithing'], [' smithing '], ['SMITHING']]) {
+      const adjustments = [halve({ kind: 'category', category: 'Smithing' })];
+      assert.equal(fuelPaid('2', adjustments, { actionExtra: { categories: held } }), 1);
+    }
+    const near = [halve({ kind: 'category', category: 'Smithing' })];
+    assert.equal(fuelPaid('2', near, { actionExtra: { categories: ['Smith'] } }), 2);
+    assert.equal(fuelPaid('2', near, { actionExtra: { categories: ['smith ing'] } }), 2);
+  });
+
+  it('applies a category Modifier once for categories that fold together', () => {
+    const add = modifier('plus', 'add', 'cost', '1', {
+      from: { kind: 'category', category: 'Fire' },
+    });
+    const options = { actionExtra: { categories: ['Fire', 'fire', ' FIRE '] } };
+    assert.equal(fuelPaid('2', [add], options), 3);
+  });
+
   it('skips a category the action lacks and another action id', () => {
     assert.equal(fuelPaid('2', [halve({ kind: 'category', category: 'brewing' })]), 2);
     assert.equal(fuelPaid('2', [halve({ kind: 'action', actionId: 'rest' })]), 2);
@@ -344,6 +362,25 @@ describe('the evidence (D-3 Evidence)', () => {
       costs: [{ costId: 'burn', counterId: 'fuel', amount: 1 }],
       adjustments: [{ kind: 'cost', entryId: 'burn', adjustmentIds: ['m'] }],
     });
+  });
+
+  it('prices preflight at the adjusted amount for a category held in another case', () => {
+    const outcome = preflightAttempt({
+      state: state(),
+      action: {
+        ...resolve().inputs.action,
+        categories: ['smithing'],
+        costs: [cost('burn', 'fuel', '2')],
+      },
+      library: library({
+        actionAdjustments: [
+          modifier('m', 'multiply', 'cost', '0.5', {
+            from: { kind: 'category', category: 'Smithing' },
+          }),
+        ],
+      }),
+    });
+    assert.deepEqual(outcome.costs, [{ costId: 'burn', counterId: 'fuel', amount: 1 }]);
   });
 
   it('refuses invalid-entry for an adjustment kept as authored', () => {
