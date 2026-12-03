@@ -37,6 +37,7 @@ export const MANAGER_SERVICE_KEYS = Object.freeze([
   'getKnowledgeSnapshot',
   'getModuleVersion',
   'getPlayerCharacterActors',
+  'getRecipeAttemptRoster',
   'getRecipeManager',
   'getSceneOptions',
   'getScriptMacros',

@@ -11,8 +11,11 @@ import { tokenDocumentCenter } from '../canvas/regionHitTest.js';
 import { isPlayerCharacterActor } from '../config/playerCharacterTypes.js';
 import { getSetting, setSetting } from '../config/settings.js';
 import { getTokenSceneUuid } from '../gatheringBootstrapAdapters.js';
+import { resolveCharacterPrerequisiteLibrary } from '../systems/characterLibraries.js';
+import { actorRollData } from '../systems/checkTarget.js';
 import { CompendiumImporter } from '../systems/CompendiumImporter.js';
 import { prepareForImport, validateImportData } from '../systems/CraftingSystemExporter.js';
+import { unmetRecipePrerequisites } from '../systems/iterative/attemptPrerequisites.js';
 import { actorSupplyRead } from '../systems/iterative/sessionSupply.js';
 import { activeRunCountsBySystem } from '../systems/manager/resolutionModeChange.js';
 import { activeIterativeRuns, activeRunRecipeIds } from '../systems/runTerms.js';
@@ -126,6 +129,19 @@ function sessionSupplyRow(actor, systemId) {
     entry: raw,
     derived,
   };
+}
+
+/**
+ * One "Who can attempt it" row: the actor as the Access tab describes it, and the recipe
+ * requirements it fails on its live roll data, named from `byId`, as the start refusal judges them.
+ */
+function attemptRosterRow(actor, recipe, definitions, byId) {
+  const rollData = actorRollData(actor);
+  const unmet = unmetRecipePrerequisites({ recipe, definitions, rollData }).map((id) => ({
+    id,
+    name: byId.get(id)?.name || byId.get(id)?.label || id,
+  }));
+  return { ...describeAccessActor(actor), unmet };
 }
 
 /** The module settings seam and the world stores the manager reaches through `game.fabricate`. */
@@ -320,6 +336,17 @@ function rosterServices() {
         .map((actor) => sessionSupplyRow(actor, systemId))
         .filter((row) => row.actorId && row.name)
         .sort((a, b) => a.name.localeCompare(b.name)),
+    // The Requirements tab's roster over the same predicate, judged against the live union of
+    // Character Prerequisites the start refusal reads, never a cloned roll-data projection.
+    getRecipeAttemptRoster: (system, recipe) => {
+      const definitions = resolveCharacterPrerequisiteLibrary(system);
+      const byId = new Map(definitions.map((entry) => [entry?.id, entry]));
+      return [...(game.actors?.contents || [])]
+        .filter((actor) => isPlayerCharacterActor(actor))
+        .map((actor) => attemptRosterRow(actor, recipe, definitions, byId))
+        .filter((row) => row.id && row.name)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
     // Every world actor, deliberately not the filtered roster above: the runtime access predicate
     // applies no type filter, so resolving the editor's granted ids over the filtered list would
     // drop a grant from display and under-report who has access.
@@ -676,6 +703,7 @@ export const COMPONENT_SERVICE_KEYS = Object.freeze([
   'resolveToolSource',
   'getWorldTimeComponents',
   'confirmDialog',
+  'getRecipeAttemptRoster',
 ]);
 
 /**

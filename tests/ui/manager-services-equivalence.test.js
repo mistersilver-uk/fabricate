@@ -598,6 +598,13 @@ async function callDataService(services, key, world) {
     case 'getSessionSupplyRoster': {
       return services.getSessionSupplyRoster('sys-1');
     }
+    case 'getRecipeAttemptRoster': {
+      const strong = { id: 'strong', name: 'Strong', path: 'abilities.str', op: 'gte', value: 12 };
+      return services.getRecipeAttemptRoster(
+        { id: 'sys-1', characterPrerequisites: [strong] },
+        { iterative: { prerequisiteIds: ['strong'] } }
+      );
+    }
     case 'adjustCraftingSessions': {
       return await services.adjustCraftingSessions({
         systemId: 'sys-1',

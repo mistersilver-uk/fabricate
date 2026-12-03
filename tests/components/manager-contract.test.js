@@ -494,6 +494,12 @@ describe('CraftingSystemManager source contract', () => {
   );
 
   defineStructureContract(
+    'forwards the recipe attempt roster the Requirements tab reads',
+    { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
+    { spellsExactly: ['getRecipeAttemptRoster'] }
+  );
+
+  defineStructureContract(
     'forwards the world clock components into prepared Svelte props',
     { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
     { spellsExactly: ['getWorldTimeComponents'] }

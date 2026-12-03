@@ -29,6 +29,7 @@
     "getKnowledgeSnapshot": "function",
     "getModuleVersion": "function",
     "getPlayerCharacterActors": "function",
+    "getRecipeAttemptRoster": "function",
     "getRecipeManager": "function",
     "getSceneOptions": "function",
     "getScriptMacros": "function",
@@ -331,6 +332,36 @@
         "img": "",
         "name": "Brisa",
         "sharedWithAllPlayers": true
+      }
+    ],
+    "getRecipeAttemptRoster": [
+      {
+        "controlledBy": [
+          {
+            "assigned": false,
+            "avatar": "alice.webp",
+            "id": "alice",
+            "name": "Alice"
+          }
+        ],
+        "id": "pc-arden",
+        "img": "icons/arden.webp",
+        "name": "Arden",
+        "sharedWithAllPlayers": false,
+        "unmet": []
+      },
+      {
+        "controlledBy": [],
+        "id": "pc-brisa",
+        "img": "",
+        "name": "Brisa",
+        "sharedWithAllPlayers": true,
+        "unmet": [
+          {
+            "id": "strong",
+            "name": "Strong"
+          }
+        ]
       }
     ],
     "getSceneOptions": [
