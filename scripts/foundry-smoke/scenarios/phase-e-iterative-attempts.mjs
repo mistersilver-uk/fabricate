@@ -28,6 +28,7 @@ import {
 import { readAllowedConsoleErrorPatternsCsv } from '../profile.mjs';
 
 import { proveActionDifficulty } from './phase-e-iterative-difficulty.mjs';
+import { proveStatuses } from './phase-e-iterative-statuses.mjs';
 import {
   proveRest,
   proveSessionSupply,
@@ -590,6 +591,9 @@ async function provePlayerAttempts(ctx, staged, forge) {
     await runStep(ctx, 'iterative-attempts-rest', () => proveRest(ctx, player, forge));
     await runStep(ctx, 'iterative-attempts-difficulty', () =>
       proveActionDifficulty(ctx, player, forge, takeFrom)
+    );
+    await runStep(ctx, 'iterative-attempts-statuses', () =>
+      proveStatuses(ctx, player, forge, staged, takeFrom)
     );
     const errors = player.errors();
     if (errors.length > 0) throw new Error(`the player client logged: ${errors.join(' | ')}`);
