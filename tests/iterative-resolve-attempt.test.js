@@ -149,6 +149,9 @@ const REFUSALS = [
     { action: { availability: { combine: 'all', rules: [atLeast('ghost', 1)] } } },
   ],
   ['unknown-counter', { library: { step: step({ failure: [atLeast('ghost', 1)] }) } }],
+  ['prerequisite-unmet', { action: { prerequisiteIds: ['gone'] } }],
+  ['invalid-entry', { action: { prerequisiteIds: 'smith' } }],
+  ['invalid-entry', { library: { actionAdjustments: [{ id: 'half', op: 'halve' }] } }],
   [
     'action-unavailable',
     { action: { availability: { combine: 'all', rules: [atLeast('heat', 9)] } } },
@@ -226,7 +229,7 @@ describe('refusals', () => {
     assert.deepEqual(detailOf(dead), { entryId: 'e' });
   });
 
-  it('refuses in the order version, ended, invalid, allowed, counter, availability, expression, cost, check', () => {
+  it('refuses in the order version, ended, invalid, allowed, counter, prerequisite, availability, expression, cost, check', () => {
     const chain = [
       ['version-unsupported', (i) => (i.state.version = ITERATIVE_STEP_STATE_VERSION + 1)],
       [
@@ -241,6 +244,7 @@ describe('refusals', () => {
           i.action.costs.push(cost('g', 'ghost', '1'));
         },
       ],
+      ['prerequisite-unmet', (i) => (i.action.prerequisiteIds = ['gone'])],
       ['action-unavailable', (i) => (i.action.availability.rules = [atLeast('heat', 99)])],
       [
         'expression-invalid',

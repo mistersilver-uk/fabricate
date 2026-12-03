@@ -31,6 +31,7 @@ import {
   preflightAttempt,
   resolveAttempt,
 } from '../../../../../../../systems/iterative/resolveAttempt.js';
+import { actorRollData } from '../../../../../../../systems/checkTarget.js';
 import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
@@ -121,9 +122,10 @@ export function inspectDryRunAction(dryRun, actionId) {
   const action = library.actions.find((entry) => entry?.id === actionId);
   if (!action) return { refusal: dryRunRefusal('action-not-found', { actionId }) };
   const rollData = cloneRollData(actor);
-  const preflight = preflightAttempt({ state, action, library, rollData });
+  const prerequisiteRollData = actorRollData(actor);
+  const preflight = preflightAttempt({ state, action, library, rollData, prerequisiteRollData });
   if (!preflight.ok) return { refusal: dryRunRefusal(preflight.reason, preflight.detail) };
-  return { action, library, rollData };
+  return { action, library, rollData, prerequisiteRollData };
 }
 
 /** The rules that ended the step: every success rule, or the first failure rule that holds. */
@@ -171,9 +173,10 @@ export function takeDryRunAction(
 ) {
   const inspected = inspectDryRunAction(dryRun, actionId);
   if (inspected.refusal) return refuseDryRun(dryRun, inspected.refusal);
-  const { action, library, rollData } = inspected;
+  const { action, library, rollData, prerequisiteRollData } = inspected;
   const { state, rollDie, stepIndex } = dryRun;
-  const outcome = resolve({ state, action, library, rollData, check, rollDie });
+  const input = { state, action, library, rollData, prerequisiteRollData, check, rollDie };
+  const outcome = resolve(input);
   if (!outcome.ok) return refuseDryRun(dryRun, dryRunRefusal(outcome.reason, outcome.detail));
   const requestCount = dryRun.requestCount + 1;
   const entry = { ...outcome.entry, used: materialUse(firstOptionPicks(action, materialBasis)) };

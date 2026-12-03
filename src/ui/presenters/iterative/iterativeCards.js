@@ -67,22 +67,27 @@ export function allowedActions(library) {
   return mode === 'only' ? actions.filter((action) => actionIds.includes(action?.id)) : actions;
 }
 
-/** The action as preflight prices it with its requirements met and every cost allowed to drain. */
+/**
+ * The action as preflight prices it with its requirements and prerequisites met and every cost
+ * allowed to drain.
+ */
 const pricingView = (action) => ({
   ...action,
+  prerequisiteIds: [],
   availability: { ...action.availability, rules: [] },
   costs: arrayOrEmpty(action.costs).map((entry) => ({ ...entry, needsEnough: false })),
 });
 
 /** Each cost the attempt pays, priced by preflight, the hidden ones only counted. */
 function costChips({ action, context, setupFault }) {
-  const { state, library, rollData, labels, localize } = context;
+  const { state, library, rollData, prerequisiteRollData, labels, localize } = context;
   if (setupFault) return { chips: [], hiddenCost: false };
   const priced = preflightAttempt({
     state: { ...state, terminal: null },
     action: pricingView(action),
     library,
     rollData,
+    prerequisiteRollData,
   });
   const costs = priced.ok ? priced.costs : [];
   const facts = stateFacts(state);
@@ -258,6 +263,7 @@ function cardOf(action, context) {
     action,
     library: context.library,
     rollData: context.rollData,
+    prerequisiteRollData: context.prerequisiteRollData,
   });
   const setupFault = !preflight.ok && SETUP_REASONS.has(preflight.reason);
   const { chips, hiddenCost } = costChips({ action, context, setupFault });
@@ -298,7 +304,8 @@ function cardOf(action, context) {
 }
 
 /**
- * The cards of the described step. `context` holds its `state`, `library`, `rollData`, the
+ * The cards of the described step. `context` holds its `state`, `library`, `rollData` (and
+ * `prerequisiteRollData`, the live roll data, when `rollData` is a copy), the
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
  * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether

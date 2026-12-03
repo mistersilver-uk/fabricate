@@ -49,6 +49,7 @@ function currentStep(engine, run) {
 const BEFORE_SUPPLY = new Set([
   ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported,
   ITERATIVE_ATTEMPT_REFUSALS.stepEnded,
+  ITERATIVE_ATTEMPT_REFUSALS.prerequisiteUnmet,
 ]);
 
 /**
