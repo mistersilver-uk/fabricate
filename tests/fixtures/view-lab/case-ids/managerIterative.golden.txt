@@ -104,3 +104,15 @@ manager-iterative-sessions-circumstances-delete
 manager-iterative-action-edit-rule-circumstance
 manager-iterative-rail-sessions-count-circumstances
 manager-system-edit-validation-circumstances
+manager-iterative-modifiers
+manager-iterative-modifiers-empty
+manager-iterative-modifier-from
+manager-iterative-modifier-invalid
+manager-iterative-modifier-always
+manager-iterative-modifier-matches-nothing
+manager-iterative-recipe-values
+manager-iterative-recipe-values-empty
+manager-iterative-recipe-value-invalid
+manager-iterative-recipe-value-delete
+manager-iterative-rail-sessions-count-modifiers
+manager-iterative-validation-modifiers

@@ -12,6 +12,7 @@ import {
   LAB_CIRCUMSTANCE_STATES,
 } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
+import { LAB_MODIFIER_STATES } from './labIterativeModifiers.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
 import {
   installGlassworks,
@@ -229,6 +230,8 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   }),
   // Issue 3090: the Sessions screen's Circumstances card over Ironworks (see labIterativeCircumstances.js).
   ...LAB_CIRCUMSTANCE_STATES,
+  // Issue 3088: the Sessions screen's Modifiers and Recipe values cards (see labIterativeModifiers.js).
+  ...LAB_MODIFIER_STATES,
 });
 
 /** The states whose world carries no recipe, whose own readiness the frame is not about. */
