@@ -131,7 +131,7 @@
     })
   );
   const opened = $derived(cards.find((entry) => entry.open) ?? null);
-  // The chooser stays mounted across a close, so its popover returns focus to the card; only a
+  // The chooser stays mounted across a close, so its popover returns focus to the card on Escape or Cancel; only a
   // different card remounts it, so that card's panel takes focus afresh.
   let lastOpened = $state(null);
   $effect.pre(() => {

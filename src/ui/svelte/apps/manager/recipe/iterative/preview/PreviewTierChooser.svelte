@@ -18,8 +18,9 @@
   - `onCancel()` — Cancel, Escape or an outside press.
 
   Invariants:
-  - The caller keeps it mounted across a close, so focus returns to the card, and keys it by action,
-    so a new card's panel takes focus.
+  - The caller keeps it mounted across a close, so Escape and Cancel return focus to the card (an
+    outside press leaves focus where it landed), and keys it by action, so a new card's panel takes
+    focus.
   - Each tier button carries `data-iterative-preview-tier="<id>"`.
 -->
 <script>

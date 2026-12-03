@@ -896,6 +896,7 @@ When an action rolls the check, **How the check is decided** offers two ways.
   Pick one to take the action at it, or press Cancel or Escape to take nothing.
   The choice holds for that press only, so the next press asks again.
   An action with a single possible tier takes it without asking.
+  While at least one action has two or more tiers, a note beside the mode control reads "Press a checked action to choose its outcome."
   Every tier an action can take at its own difficulty is listed, whether or not another action can take it.
 
 The line under **Actions** that reads "Amounts that depend on the roll read Miss / Hit" appears only when every checked action has the same tiers in the same order.
