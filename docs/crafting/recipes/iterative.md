@@ -652,6 +652,8 @@ Switching to another tab and back keeps the dry run.
 
 Before a step starts, the Preview shows its goal, what it would produce now, and what it has used up.
 A counters table lists each counter's start value, bounds, target and whether players see it.
+When the library defines [statuses](#statuses), the Preview shows the same active statuses row players see in the Journal.
+Before the step starts, its rules already see the statuses it carries and the circumstance it would start in.
 **Start crafting**, or **Start step N** for a multi-step recipe, begins the step.
 It works out the start values as a workpiece would, so a formula's dice roll once, and a later step begins with the counters the earlier step ended with.
 
@@ -667,6 +669,7 @@ Once a step runs, each action it allows is a card.
 A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
 A card that cannot be taken says why.
 A status effect on a card is named by the status's label, for example "Apply Scorched for 3 sessions" or "Remove Scorched".
+A rule on a card reads in words, such as "Roaring is active" or "Neither Roaring nor Sealed is active".
 Pressing a card takes one simulated session, with the same rules as a real one.
 A refused press says "Couldn’t take that action", changes nothing and is not listed.
 
@@ -733,6 +736,7 @@ The **Journal** opens the workpiece.
   A card names the action, shows whether it rolls the check and what it costs, and says why it cannot be taken yet when that is the case.
   Costs are paid even if the check fails.
   An action with materials also shows what it uses up and what the character holds, and a player can pick which option to use.
+- Active [statuses](#statuses), when the system defines any.
 - **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
 
 When the system limits sessions, a chip in the Journal shows how many a player has left, and a player with none cannot take any action except a free one.
