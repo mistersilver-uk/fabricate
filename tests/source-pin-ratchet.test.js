@@ -93,6 +93,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/interactablesWindowContract.js': 'ast',
   'tests/helpers/iterativeActionEditorHarness.js': 'fixture',
   'tests/helpers/iterativeJournalListing.js': 'fixture',
+  'tests/helpers/iterativePreviewWorld.js': 'fixture',
   'tests/helpers/labFixtureLiterals.js': 'ast',
   'tests/helpers/langBackedI18n.js': 'fixture',
   'tests/helpers/logicalStylesheet.js': 'corpus',
