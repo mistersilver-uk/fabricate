@@ -623,8 +623,11 @@ export function checkTargetChip(evaluation, dc, text) {
  * The Check type chooser's two options (the prototype's copy), each label and sentence resolved,
  * with the activity's own record words, before it reaches `RadioCardGroup`, which takes final text.
  * Icons name what a tier threshold IS: an offset from the record's DC, or a measured segment.
+ *
+ * Only the iterative screen hands the editor `tierCopy`, so its presence marks an iterative check.
  */
-export function checkTypeOptions(text, { record, records, iterative = false }) {
+export function checkTypeOptions(text, { record, records, tierCopy }) {
+  const iterative = Boolean(tierCopy);
   const words = { record, records };
   return [
     {
@@ -680,4 +683,30 @@ export function outcomeThresholdLabels(type, column, text) {
     return [text('FABRICATE.Admin.Manager.Checks.Count.Bands.ExtraSuccesses', 'Extra successes')];
   }
   return [text('FABRICATE.Admin.Manager.Checks.Crafting.OutcomeDc', 'DC ±')];
+}
+
+/**
+ * The Outcomes pane's lead sentence. A routed iterative check binds no result set to a tier: the
+ * outcome picks which of an action's effects apply.
+ */
+export function outcomesLeadCopy(text, { routed, iterative, mode }) {
+  if (routed && iterative)
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Iterative.OutcomesLead',
+      'What each result of the roll means. The outcome decides which of an action’s effects apply.'
+    );
+  if (routed)
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadRouted',
+      'What each result of the roll produces. A record binds its result sets to the tiers set here.'
+    );
+  if (mode === 'progressive')
+    return text(
+      'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadProgressive',
+      'How the rolled value is spent down an ordered list of results.'
+    );
+  return text(
+    'FABRICATE.Admin.Manager.Checks.Sections.OutcomesLeadSimple',
+    'A simple check has exactly two outcomes.'
+  );
 }

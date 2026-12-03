@@ -117,12 +117,7 @@
   }
 
   const TYPE_OPTIONS = $derived(
-    checkTypeOptions(text, {
-      record: recordNoun,
-      records: recordNounPlural,
-      // Only the iterative screen is handed `tierCopy`.
-      iterative: Boolean(tierCopy),
-    })
+    checkTypeOptions(text, { record: recordNoun, records: recordNounPlural, tierCopy })
   );
 
   const type = $derived(value?.type === 'fixed' ? 'fixed' : 'relative');
