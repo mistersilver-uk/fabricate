@@ -195,7 +195,8 @@ async function joinAs(page, userLabel) {
 
 /**
  * One `takeCraftingAction` from `clientPage`, answering the reply's facts, its attempt's `check`,
- * and the chat messages it added by id: `posted`, and the newest one's roll count and author.
+ * and the chat messages it added by id: `posted`, and the newest one's roll count and author;
+ * `postedByMe` and `myLastRolls` count only those `clientPage`'s user authored.
  */
 export async function takeFrom(
   clientPage,
@@ -215,6 +216,7 @@ export async function takeFrom(
       });
       const added = game.messages.contents.filter((message) => !before.has(message.id));
       const last = added.at(-1);
+      const mine = added.filter((message) => message.author?.id === game.user.id);
       const check = reply?.iterative?.attempt?.check ?? null;
       return {
         success: reply?.success ?? null,
@@ -226,6 +228,8 @@ export async function takeFrom(
         posted: added.length,
         lastRolls: last?.rolls?.length ?? 0,
         lastByMe: last?.author?.id === game.user.id,
+        postedByMe: mine.length,
+        myLastRolls: mine.at(-1)?.rolls?.length ?? 0,
         needsOwner: game.i18n.localize('FABRICATE.App.Journal.Actions.NeedsOwner'),
       };
     },

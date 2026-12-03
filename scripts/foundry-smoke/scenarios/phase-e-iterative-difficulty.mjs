@@ -26,12 +26,12 @@ export const LANDED_CHECK = Object.freeze({
 });
 
 /**
- * Puts the difficulty check on the forge, appends the two rolling actions, and gives the crafter
- * two more ingots for the two runs; answers the prior `craftingCheck` and `iterative` to restore.
+ * Puts the difficulty check on the forge and appends the two rolling actions in the one read that
+ * captures the prior `craftingCheck` and `iterative`, which it answers for the restore.
  */
-export async function applyDifficultyCheck(page, { crafterId, systemId, ingotItemId }) {
+export async function applyDifficultyCheck(page, systemId) {
   return await page.evaluate(
-    async ({ crafterId, systemId, ingotItemId, routed, actions }) => {
+    async ({ systemId, routed, actions }) => {
       const csm = game.fabricate.getCraftingSystemManager();
       const current = await csm.getSystem(systemId);
       const prior = foundry.utils.deepClone({
@@ -42,6 +42,20 @@ export async function applyDifficultyCheck(page, { crafterId, systemId, ingotIte
         craftingCheck: { ...prior.craftingCheck, routed },
         iterative: { ...prior.iterative, actions: [...prior.iterative.actions, ...actions] },
       });
+      return prior;
+    },
+    {
+      systemId,
+      routed: ITERATIVE_SMOKE_DIFFICULTY_CHECK,
+      actions: ITERATIVE_SMOKE_DIFFICULTY_ACTIONS,
+    }
+  );
+}
+
+/** Gives the crafter two more forge ingots, one for each run the probe starts. */
+export async function giveIngots(page, { crafterId, ingotItemId }) {
+  await page.evaluate(
+    async ({ crafterId, ingotItemId }) => {
       const ingot = game.items.get(ingotItemId);
       const held = { name: ingot.name, type: ingot.type, img: ingot.img };
       const flags = { core: { sourceId: ingot.uuid } };
@@ -49,15 +63,8 @@ export async function applyDifficultyCheck(page, { crafterId, systemId, ingotIte
         { ...held, flags },
         { ...held, flags },
       ]);
-      return prior;
     },
-    {
-      crafterId,
-      systemId,
-      ingotItemId,
-      routed: ITERATIVE_SMOKE_DIFFICULTY_CHECK,
-      actions: ITERATIVE_SMOKE_DIFFICULTY_ACTIONS,
-    }
+    { crafterId, ingotItemId }
   );
 }
 
@@ -108,7 +115,7 @@ function fail(what, reply) {
 
 /**
  * A rolled take: committed, its check a finite value on one of `outcomeIds` with `success`, never
- * landed, and its roll posted once, by the player.
+ * landed, and the player posted one message for it, carrying its roll.
  */
 export function judgeRolled(what, reply, { success, outcomeIds }) {
   const { check } = reply;
@@ -118,11 +125,11 @@ export function judgeRolled(what, reply, { success, outcomeIds }) {
     Number.isFinite(check.value) &&
     check.success === success &&
     outcomeIds.includes(check.outcomeId);
-  const posted = reply.posted === 1 && reply.lastRolls === 1 && reply.lastByMe === true;
+  const posted = reply.postedByMe === 1 && reply.myLastRolls === 1;
   if (reply.success !== true || !rolled || !posted) fail(what, reply);
 }
 
-/** A landed take: committed, its check exactly `LANDED_CHECK`, and no message posted. */
+/** A landed take: committed, its check exactly `LANDED_CHECK`, and the player posted nothing. */
 export function judgeLanded(reply) {
   const check = reply.check ?? {};
   const keys = Object.keys(check).sort((a, b) => a.localeCompare(b));
@@ -130,13 +137,13 @@ export function judgeLanded(reply) {
   const exact =
     JSON.stringify(keys) === JSON.stringify(expected) &&
     expected.every((key) => check[key] === LANDED_CHECK[key]);
-  if (reply.success !== true || !exact || reply.posted !== 0) fail('the landed take', reply);
+  if (reply.success !== true || !exact || reply.postedByMe !== 0) fail('the landed take', reply);
 }
 
 /**
  * The difficulty probe: on a fresh run the default take succeeds and the `impossible` one fails;
  * with the check off a second run's `impossible` take lands, and the first run still rolls.
- * `takeFrom(page, request)` is the walk's one take, answering `{ check, posted, ... }`.
+ * `takeFrom(page, request)` is the walk's one take, answering `{ check, postedByMe, ... }`.
  */
 export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
   const started = Date.now();
@@ -155,9 +162,10 @@ export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
   const success = { success: true, outcomeIds: SUCCESS_OUTCOME_IDS };
   const failure = { success: false, outcomeIds: FAILURE_OUTCOME_IDS };
   const ingotItemId = forge.itemIds[0];
-  const prior = await applyDifficultyCheck(ctx.page, { crafterId, systemId, ingotItemId });
+  const prior = await applyDifficultyCheck(ctx.page, systemId);
   await withRestore(
     async () => {
+      await giveIngots(ctx.page, { crafterId, ingotItemId });
       const on = await startIterativeCraft(ctx.page, { crafterId, recipeId });
       judgeRolled('the default take', await take(on.runId, 'hammerDefault'), success);
       judgeRolled('the impossible take', await take(on.runId, 'hammerImpossible'), failure);

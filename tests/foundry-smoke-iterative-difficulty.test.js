@@ -19,6 +19,7 @@ import {
   SUCCESS_OUTCOME_IDS,
   applyDifficultyCheck,
   awaitRunSeen,
+  giveIngots,
   judgeLanded,
   judgeRolled,
   proveActionDifficulty,
@@ -26,9 +27,11 @@ import {
   switchCheckOff,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-difficulty.mjs';
 import { classifyCheckTotal } from '../src/systems/checkRouting.js';
+import { craftingCheckAnchorDc } from '../src/systems/craftingCheckRefusal.js';
 import { resolveActionDifficulty } from '../src/systems/iterative/actionDifficulty.js';
 import { landedCheckSummary } from '../src/systems/iterative/checkLanding.js';
 import { normalizeRoutedCraftingCheck } from '../src/systems/normalize/craftingCheck.js';
+import { recipeWithDifficulty } from '../src/systems/runTerms.js';
 
 const page = { evaluate: async (fn, arg) => await fn(arg) };
 const clone = (value) => structuredClone(value);
@@ -73,17 +76,21 @@ test("the probe's tier ids are the fixture's success and failure tiers", () => {
   assert.deepEqual([...FAILURE_OUTCOME_IDS], ids(false));
 });
 
-test('every d20 face meets the base DC 1 on a success tier and misses the impossible tier', async () => {
+test("every d20 face succeeds at hammerDefault's anchor and misses at hammerImpossible's", async () => {
   const check = await routed();
+  const anchorOf = (id) =>
+    craftingCheckAnchorDc(
+      check,
+      recipeWithDifficulty({}, resolveActionDifficulty({ routed: check, action: actionNamed(id) }))
+    );
   const classify = (total, dc) =>
     classifyCheckTotal({ ...check, total, dc, comparison: 'meet', triggers: [] });
-  const impossible = check.tiers.find((tier) => tier.id === 'impossible');
-  assert.equal(impossible.dc, 100);
+  assert.deepEqual([anchorOf('hammerDefault'), anchorOf('hammerImpossible')], [1, 100]);
   for (let face = 1; face <= 20; face += 1) {
-    const base = classify(face, check.dc);
+    const base = classify(face, anchorOf('hammerDefault'));
     assert.equal(base.success, true, `face ${face} at the base DC`);
     assert.ok(SUCCESS_OUTCOME_IDS.includes(base.matched.id));
-    const hard = classify(face, impossible.dc);
+    const hard = classify(face, anchorOf('hammerImpossible'));
     assert.equal(hard.success, false, `face ${face} at the impossible tier`);
     assert.deepEqual([hard.matched.id], [...FAILURE_OUTCOME_IDS]);
   }
@@ -113,9 +120,8 @@ test('the D0 routed check is untouched, so no D0 frame moves', () => {
 const rolledReply = (check) => ({
   success: true,
   check: { success: true, outcomeId: 'great', value: 14, ...check },
-  posted: 1,
-  lastRolls: 1,
-  lastByMe: true,
+  postedByMe: 1,
+  myLastRolls: 1,
 });
 const onSuccess = { success: true, outcomeIds: SUCCESS_OUTCOME_IDS };
 
@@ -128,10 +134,9 @@ test('a rolled success passes, and each rolled clause is required', () => {
     ['no value', rolledReply({ value: null })],
     ['the failure disposition', rolledReply({ success: false })],
     ['another tier', rolledReply({ outcomeId: 'miss' })],
-    ['nothing posted', { ...rolledReply({}), posted: 0 }],
-    ['two posted', { ...rolledReply({}), posted: 2 }],
-    ['no roll on the message', { ...rolledReply({}), lastRolls: 0 }],
-    ['posted by someone else', { ...rolledReply({}), lastByMe: false }],
+    ['nothing posted', { ...rolledReply({}), postedByMe: 0 }],
+    ['two posted', { ...rolledReply({}), postedByMe: 2 }],
+    ['no roll on the message', { ...rolledReply({}), myLastRolls: 0 }],
   ];
   for (const [name, reply] of breaks) {
     assert.throws(() => judgeRolled(name, reply, onSuccess), new RegExp(name), name);
@@ -147,7 +152,7 @@ test('the impossible take must answer the failure tier', () => {
 const landedReply = (check, extra = {}) => ({
   success: true,
   check: { ...LANDED_CHECK, ...check },
-  posted: 0,
+  postedByMe: 0,
   ...extra,
 });
 
@@ -156,7 +161,7 @@ test('a landed take with the exact landed check and no message passes', () => {
 });
 
 test('a landed take that posts a message fails', () => {
-  assert.throws(() => judgeLanded(landedReply({}, { posted: 1 })), /the landed take/);
+  assert.throws(() => judgeLanded(landedReply({}, { postedByMe: 1 })), /the landed take/);
 });
 
 test('a landed take that returns a value fails, even zero', () => {
@@ -226,6 +231,29 @@ test("takeFrom answers the attempt's check and counts the messages it added", as
   assert.equal(reply.posted, 1);
   assert.equal(reply.lastRolls, 1);
   assert.equal(reply.lastByMe, true);
+  assert.equal(reply.postedByMe, 1);
+  assert.equal(reply.myLastRolls, 1);
+});
+
+test("takeFrom's player count ignores a GM message the take's window caught", async () => {
+  const reply = await takeWith({
+    added: [
+      { id: 'mine', rolls: [{}], author: { id: 'player' } },
+      { id: 'gm-note', rolls: [], author: { id: 'gm' } },
+    ],
+    check: { success: true, outcomeId: 'hit', value: 9 },
+  });
+  assert.equal(reply.posted, 2, 'the other steps still count every new message');
+  assert.equal(reply.lastByMe, false);
+  assert.equal(reply.postedByMe, 1);
+  assert.equal(reply.myLastRolls, 1);
+  judgeRolled('caught', reply, onSuccess);
+  const landed = await takeWith({
+    added: [{ id: 'gm-note', rolls: [], author: { id: 'gm' } }],
+    check: LANDED_CHECK,
+  });
+  assert.equal(landed.postedByMe, 0);
+  judgeLanded(landed);
 });
 
 test('takeFrom counts a posted message by id, not by a size delta another delete hides', async () => {
@@ -244,10 +272,11 @@ test('takeFrom reads no roll from an older message when the take posted none', a
   assert.equal(reply.checked, false);
   assert.equal(reply.posted, 0);
   assert.equal(reply.lastRolls, 0);
+  assert.equal(reply.myLastRolls, 0);
 });
 
 /** A forge whose system manager records each update and keeps the merged system. */
-function fakeForge() {
+function fakeForge(onCreate = () => {}) {
   const system = {
     craftingCheck: { enabled: true, routed: clone(ROUTED_D20_CHECK) },
     iterative: { version: 3, actions: [{ id: 'stoke' }], check: { enabled: true } },
@@ -264,6 +293,7 @@ function fakeForge() {
   const ingot = { name: 'Ingot', type: 'loot', img: 'ingot.webp', uuid: 'Item.ingot' };
   const crafter = {
     createEmbeddedDocuments: async (_type, data) => {
+      onCreate();
       created.push(...data);
     },
   };
@@ -279,12 +309,15 @@ const forgeGlobals = (forge, fabricate = {}) => ({
   },
 });
 
-test('the difficulty check is applied, the actions appended and two ingots held', async () => {
+test('the difficulty check is applied with the actions appended, and two ingots are held', async () => {
   const forge = fakeForge();
   const before = clone(forge.system);
-  const prior = await withGlobals(forgeGlobals(forge), () =>
-    applyDifficultyCheck(page, { crafterId: 'crafter', systemId: 'forge', ingotItemId: 'ingot' })
-  );
+  const prior = await withGlobals(forgeGlobals(forge), async () => {
+    const answered = await applyDifficultyCheck(page, 'forge');
+    assert.equal(forge.created.length, 0, 'the ingots come inside the restored body');
+    await giveIngots(page, { crafterId: 'crafter', ingotItemId: 'ingot' });
+    return answered;
+  });
   assert.deepEqual(prior, before);
   assert.deepEqual(forge.system.craftingCheck, {
     enabled: true,
@@ -301,11 +334,7 @@ test('the difficulty check is applied, the actions appended and two ingots held'
 test('switching the check off keeps the library, and the restore writes the prior back', async () => {
   const forge = fakeForge();
   await withGlobals(forgeGlobals(forge), async () => {
-    const prior = await applyDifficultyCheck(page, {
-      crafterId: 'crafter',
-      systemId: 'forge',
-      ingotItemId: 'ingot',
-    });
+    const prior = await applyDifficultyCheck(page, 'forge');
     await switchCheckOff(page, 'forge');
     assert.deepEqual(forge.system.iterative.check, { enabled: false });
     assert.equal(forge.system.iterative.actions.length, 3);
@@ -330,21 +359,32 @@ test('awaitRunSeen waits for a run the page reads late, and reports one it never
   });
 });
 
-/** Runs the probe on a fake forge whose takes answer `answer(call)`; answers the forge and calls. */
-async function probeWith(answer) {
-  const forge = fakeForge();
+/**
+ * Runs the probe on a fake forge whose takes answer `answer(call, nth)`, each call carrying the
+ * check state its run began with; a start in `unread` is never read back, and `onCreate` runs as
+ * ingots are given. Answers the forge and calls.
+ */
+async function probeWith(answer, { unread = [], onCreate } = {}) {
+  const forge = fakeForge(onCreate);
   const before = clone(forge.system);
   const calls = [];
-  let runs = 0;
+  const begunEnabled = new Map();
   const fabricate = {
     getRecipeManager: () => ({ getRecipe: (id) => ({ id }) }),
-    craft: async () => ({ success: true, runId: `run-${++runs}` }),
-    getCraftingRunManager: () => ({ getActiveRun: (_actor, runId) => ({ id: runId }) }),
+    craft: async () => {
+      const runId = `run-${begunEnabled.size + 1}`;
+      begunEnabled.set(runId, forge.system.iterative.check?.enabled !== false);
+      return { success: true, runId };
+    },
+    getCraftingRunManager: () => ({
+      getActiveRun: (_actor, runId) =>
+        begunEnabled.has(runId) && !unread.includes(runId) ? { id: runId } : null,
+    }),
   };
   const fakeTake = async (_page, { runId, actionId }) => {
-    const call = { runId, actionId, enabled: forge.system.iterative.check?.enabled !== false };
+    const call = { runId, actionId, enabled: begunEnabled.get(runId) };
     calls.push(call);
-    return answer(call);
+    return answer(call, calls.length);
   };
   const ctx = { page, shared: { cleanup: { crafterId: 'crafter' } } };
   const player = { clientPage: page };
@@ -374,22 +414,58 @@ test('the probe takes default and impossible, switches off, lands, rolls the fir
     { runId: 'run-1', actionId: 'hammerDefault', enabled: true },
     { runId: 'run-1', actionId: 'hammerImpossible', enabled: true },
     { runId: 'run-2', actionId: 'hammerImpossible', enabled: false },
-    { runId: 'run-1', actionId: 'hammerDefault', enabled: false },
+    { runId: 'run-1', actionId: 'hammerDefault', enabled: true },
   ]);
   assert.deepEqual(forge.system, before);
 });
 
 test('a landed take that posts fails the probe, and the forge is still restored', async () => {
   const { forge, before, probe } = await probeWith((call) =>
-    call.runId === 'run-2' ? landedReply({}, { posted: 1 }) : honest(call)
+    call.runId === 'run-2' ? landedReply({}, { postedByMe: 1 }) : honest(call)
   );
   await assert.rejects(probe, /the landed take/);
   assert.deepEqual(forge.system, before);
 });
 
 test('the first run landing after the switch fails the probe', async () => {
-  const { probe } = await probeWith((call) =>
-    call.runId === 'run-1' && !call.enabled ? landedReply({}) : honest(call)
-  );
+  const { probe } = await probeWith((call, nth) => (nth === 4 ? landedReply({}) : honest(call)));
   await assert.rejects(probe, /the run begun while on/);
+});
+
+test('a default take on the failure tier fails the probe, and the forge is still restored', async () => {
+  const { forge, before, probe } = await probeWith((call) =>
+    call.actionId === 'hammerDefault'
+      ? rolledReply({ success: false, outcomeId: 'miss' })
+      : honest(call)
+  );
+  await assert.rejects(probe, /the default take/);
+  assert.deepEqual(forge.system, before);
+});
+
+test('an impossible take on a success tier fails the probe', async () => {
+  const { calls, probe } = await probeWith((call) =>
+    call.runId === 'run-1' && call.actionId === 'hammerImpossible' ? rolledReply({}) : honest(call)
+  );
+  await assert.rejects(probe, /the impossible take/);
+  assert.equal(calls.length, 2);
+});
+
+test('a run the player never reads fails the probe before any take on it', async (t) => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => (now += 6000));
+  const { calls, forge, before, probe } = await probeWith(honest, { unread: ['run-2'] });
+  await assert.rejects(probe, /never read run run-2/);
+  assert.ok(calls.every((call) => call.runId === 'run-1'));
+  assert.deepEqual(forge.system, before);
+});
+
+test('ingots that cannot be given fail the probe, and the forge is still restored', async () => {
+  const { forge, before, calls, probe } = await probeWith(honest, {
+    onCreate: () => {
+      throw new Error('no ingots');
+    },
+  });
+  await assert.rejects(probe, /no ingots/);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(forge.system, before);
 });
