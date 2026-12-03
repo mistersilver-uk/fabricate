@@ -2,7 +2,7 @@
  * Phase E's circumstance probe (issue 3090), on a forge of its own: a run started in Steady (+3)
  * takes a checked Crafting Session from the player's client, which posts `+ 3[Circumstance]` in its
  * roll, answers the circumstance it was worked in, advances the run to Hot on the constant roll of
- * 75, and reaches the GM as one `updateActor`; a free take then leaves Hot. Its system, ingot and
+ * 75, and reaches the GM as one run write; a free take then leaves Hot. Its system, ingot and
  * recipe join the walk's cleanup, so nothing needs restoring.
  */
 
@@ -96,17 +96,40 @@ export function cleanUpForge(cleanup, forge) {
   cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
 }
 
-/** Arms a GM `Hooks.on('updateActor')` counter for the crafter's writes. */
+/** The actor flag path every crafting run is written under. */
+export const RUNS_PATH = 'flags.fabricate.fabricate.craftingRuns';
+
+/**
+ * Arms a GM `Hooks.on('updateActor')` counter for the crafter's run writes: diffs touching
+ * `RUNS_PATH`, its V13 `-=`/`==` spellings read alike; any other update to the crafter is left out.
+ */
 export async function armActorWrites(page, crafterId) {
   await page.evaluate(
-    ({ crafterId, key }) => {
+    ({ crafterId, key, runsPath }) => {
+      const flatten = (value, prefix = '') =>
+        Object.entries(value ?? {}).flatMap(([name, child]) =>
+          child &&
+          Object.getPrototypeOf(child) === Object.prototype &&
+          Object.keys(child).length > 0
+            ? flatten(child, `${prefix}${name}.`)
+            : [[prefix + name]]
+        );
+      const clean = (path) =>
+        path
+          .split('.')
+          .map((segment) => segment.replace(/^(==|-=)/, ''))
+          .join('.');
+      const touchesRuns = (diff) =>
+        flatten(diff)
+          .map(([path]) => clean(path))
+          .some((path) => path === runsPath || path.startsWith(`${runsPath}.`));
       const probe = { count: 0, hookId: null };
-      probe.hookId = Hooks.on('updateActor', (actor) => {
-        if (actor?.id === crafterId) probe.count += 1;
+      probe.hookId = Hooks.on('updateActor', (actor, diff) => {
+        if (actor?.id === crafterId && touchesRuns(diff)) probe.count += 1;
       });
       globalThis[key] = probe;
     },
-    { crafterId, key: PROBE_KEY }
+    { crafterId, key: PROBE_KEY, runsPath: RUNS_PATH }
   );
 }
 
@@ -166,13 +189,16 @@ function fail(what, facts) {
 }
 
 /**
- * The checked take: committed and checked, answering `EXPECTED_CIRCUMSTANCE`, its posted formula
- * carrying `CIRCUMSTANCE_TERM`, one GM `updateActor`, and the run left in Hot after one entry.
+ * The checked take: committed and checked, one message posted and that by the player, answering
+ * `EXPECTED_CIRCUMSTANCE`, its formula carrying `CIRCUMSTANCE_TERM`, one GM run write, and the run
+ * left in Hot after one entry.
  */
 export function judgeCheckedTake(reply, { writes, run }) {
   const ok =
     reply?.success === true &&
     reply.checked === true &&
+    reply.posted === 1 &&
+    reply.lastByMe === true &&
     canonical(reply.circumstance) === canonical(EXPECTED_CIRCUMSTANCE) &&
     String(reply.formula ?? '').includes(CIRCUMSTANCE_TERM) &&
     writes === 1 &&

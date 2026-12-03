@@ -187,7 +187,7 @@ test('each landed clause is required', () => {
 });
 
 /** `takeFrom` against a chat log whose take removes `dropped` and adds `added`, as the facade posts. */
-async function takeWith({ dropped = [], added = [], check }) {
+async function takeWith({ dropped = [], added = [], check, circumstance }) {
   const messages = [
     { id: 'old-1', rolls: [{}], author: { id: 'player' } },
     { id: 'old-2', rolls: [], author: { id: 'gm' } },
@@ -211,7 +211,7 @@ async function takeWith({ dropped = [], added = [], check }) {
             1
           );
         messages.push(...added);
-        return { success: true, iterative: { attempt: { attempt: 2, check } } };
+        return { success: true, iterative: { attempt: { attempt: 2, check, circumstance } } };
       },
     },
   };
@@ -233,6 +233,32 @@ test("takeFrom answers the attempt's check and counts the messages it added", as
   assert.equal(reply.lastByMe, true);
   assert.equal(reply.postedByMe, 1);
   assert.equal(reply.myLastRolls, 1);
+});
+
+test("takeFrom answers the attempt's circumstance and the formula of the player's own roll", async () => {
+  const circumstance = {
+    id: 'steady',
+    checkBonus: 3,
+    rolls: [{ kind: 'roll', total: 75 }],
+    nextId: 'hot',
+  };
+  const reply = await takeWith({
+    added: [
+      { id: 'mine', rolls: [{ formula: '1d20 + 3[Circumstance]' }], author: { id: 'player' } },
+      { id: 'gm-roll', rolls: [{ formula: '1d100' }], author: { id: 'gm' } },
+    ],
+    check: { success: true, outcomeId: 'hit', value: 17 },
+    circumstance,
+  });
+  assert.deepEqual(reply.circumstance, circumstance);
+  assert.equal(reply.formula, '1d20 + 3[Circumstance]', 'never the GM roll the window caught');
+  assert.equal(reply.lastByMe, false);
+  const none = await takeWith({
+    added: [{ id: 'gm-roll', rolls: [{ formula: '1d100' }], author: { id: 'gm' } }],
+    check: null,
+  });
+  assert.equal(none.formula, null, 'no formula when the player posted nothing');
+  assert.equal(none.circumstance, null);
 });
 
 test("takeFrom's player count ignores a GM message the take's window caught", async () => {

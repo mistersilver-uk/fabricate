@@ -199,8 +199,8 @@ async function joinAs(page, userLabel) {
 /**
  * One `takeCraftingAction` from `clientPage`, answering the reply's facts, its attempt's `check`,
  * its `circumstance`, and the chat messages it added by id: `posted`, and the newest one's roll
- * count, first formula and author;
- * `postedByMe` and `myLastRolls` count only those `clientPage`'s user authored.
+ * count and author; `postedByMe`, `myLastRolls` and `formula` (the first roll's) read only those
+ * `clientPage`'s user authored.
  */
 export async function takeFrom(
   clientPage,
@@ -231,7 +231,7 @@ export async function takeFrom(
         checked: check !== null,
         posted: added.length,
         lastRolls: last?.rolls?.length ?? 0,
-        formula: last?.rolls?.[0]?.formula ?? null,
+        formula: mine.at(-1)?.rolls?.[0]?.formula ?? null,
         circumstance: reply?.iterative?.attempt?.circumstance ?? null,
         lastByMe: last?.author?.id === game.user.id,
         postedByMe: mine.length,

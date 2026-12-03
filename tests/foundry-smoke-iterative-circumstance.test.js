@@ -97,10 +97,16 @@ test('the checked take’s prepared formula carries the term the probe looks for
   assert.deepEqual(free.contributions, [], 'Hot adds nothing');
 });
 
+/** A run write as V13 spells it: the run's own key replaced under the runs flag. */
+const RUN_DIFF = Object.freeze({
+  flags: { fabricate: { fabricate: { craftingRuns: { '==circ-run': { runRevision: 2 } } } } },
+});
 const RUN_AFTER_CHECKED = Object.freeze({ found: true, log: 1, circumstanceId: 'hot' });
 const goodChecked = () => ({
   success: true,
   checked: true,
+  posted: 1,
+  lastByMe: true,
   circumstance: clone(EXPECTED_CIRCUMSTANCE),
   formula: `1d20 ${CIRCUMSTANCE_TERM}`,
 });
@@ -119,6 +125,9 @@ test('the checked judge passes the expected read and fails on each clause', () =
   );
   const breaks = [
     [{ ...goodChecked(), success: false }, 1, RUN_AFTER_CHECKED],
+    [{ ...goodChecked(), posted: 2 }, 1, RUN_AFTER_CHECKED],
+    [{ ...goodChecked(), posted: 0 }, 1, RUN_AFTER_CHECKED],
+    [{ ...goodChecked(), lastByMe: false }, 1, RUN_AFTER_CHECKED],
     [{ ...goodChecked(), checked: false }, 1, RUN_AFTER_CHECKED],
     [
       { ...goodChecked(), circumstance: { ...EXPECTED_CIRCUMSTANCE, checkBonus: 0 } },
@@ -157,6 +166,7 @@ test('the free judge fails when the free take moves the circumstance or logs not
  * fires `writes(index)` GM `updateActor` hooks for the crafter; `answer` may rewrite a reply.
  */
 function probeWith({
+  unrelated = () => [],
   writes = () => 1,
   moves = ['hot', 'hot'],
   answer = (reply) => reply,
@@ -217,8 +227,13 @@ function probeWith({
     if (index === throwAt) throw new Error('the take failed');
     run.log.push({ actionId });
     run.circumstanceId = moves[index];
+    for (const diff of unrelated(index)) {
+      for (const { name, fn } of hooks.values())
+        if (name === 'updateActor') fn({ id: 'crafter' }, diff);
+    }
     for (let count = 0; count < writes(index); count += 1) {
-      for (const { name, fn } of hooks.values()) if (name === 'updateActor') fn({ id: 'crafter' });
+      for (const { name, fn } of hooks.values())
+        if (name === 'updateActor') fn({ id: 'crafter' }, RUN_DIFF);
     }
     return answer(index === 0 ? goodChecked() : { success: true, checked: false }, index);
   };
@@ -278,4 +293,39 @@ test('the counter is disarmed when the checked take throws', async () => {
   const probe = probeWith({ throwAt: 0 });
   await assert.rejects(probe.go(), /the take failed/);
   assert.equal(probe.hooks.size, 0);
+});
+
+test('an update to the crafter that touches no run is not counted', async () => {
+  const probe = probeWith({
+    unrelated: (index) =>
+      index === 0
+        ? [
+            { name: 'Renamed' },
+            { flags: { fabricate: { fabricate: { sessionSupply: { forge: { available: 1 } } } } } },
+            { 'flags.core.sheetClass': 'x' },
+          ]
+        : [],
+  });
+  const { wallMs } = await probe.go();
+  assert.equal(typeof wallMs, 'number');
+});
+
+test('must fail: the checked take posting a second message, or none by the player', async () => {
+  const twice = probeWith({
+    answer: (reply, index) => (index === 0 ? { ...reply, posted: 2 } : reply),
+  });
+  await assert.rejects(twice.go(), /the checked take read/);
+  const theirs = probeWith({
+    answer: (reply, index) => (index === 0 ? { ...reply, lastByMe: false } : reply),
+  });
+  await assert.rejects(theirs.go(), /the checked take read/);
+});
+
+test('a dotted run write counts once, as a nested one does', async () => {
+  const probe = probeWith({
+    writes: () => 0,
+    unrelated: (index) =>
+      [{ 'flags.fabricate.fabricate.craftingRuns.-=old-run': null }].slice(0, index === 0 ? 1 : 0),
+  });
+  await probe.go();
 });
