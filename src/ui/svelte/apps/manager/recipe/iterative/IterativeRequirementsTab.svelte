@@ -19,6 +19,8 @@
   - An id the library no longer holds is a danger notice with Remove, never a row.
   - Each roster row's sub-line is the Access tab's `controllerSubline`, so a set of controllers is
     never one "played by" name.
+  - A requirement list kept as authored but not a list is a danger notice whose Clear is the only
+    write: the checkboxes are disabled and every roster row is blocked, as the start refusal is.
 -->
 <script>
   import Button from '../../../../components/Button.svelte';
@@ -27,18 +29,19 @@
   import Kicker from '../../../../components/Kicker.svelte';
   import ListRow from '../../../../components/ListRow.svelte';
   import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
+  import Notice from '../../../../components/Notice.svelte';
+  import { DEFAULT_PREREQUISITE_ICON } from '../../../../../../systems/characterPrerequisites.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
   import MissingPrerequisiteNotices from '../../iterative/MissingPrerequisiteNotices.svelte';
   import {
     prerequisiteIdsPatch,
+    prerequisiteListInvalid,
     prerequisiteOptions,
     splitPrerequisiteIds,
   } from '../../iterative/prerequisitePicks.js';
   import ModifierLibraryRow from '../../ModifierLibraryRow.svelte';
-  import { controllerSubline } from '../controllerSubline.js';
-
-  const DEFAULT_PREREQUISITE_ICON = 'fas fa-user-check';
+  import { controllerSubline, sublineCopyOf } from '../controllerSubline.js';
 
   let {
     recipe = null,
@@ -53,13 +56,34 @@
   const chosen = $derived(splitPrerequisiteIds(authored, library));
   const multi = $derived(arrayOrEmpty(recipe?.steps).length > 1);
   const roster = $derived(iterative?.attemptRoster?.(recipe) ?? []);
-  const sublineCopy = $derived({
-    sharedWithAllPlayers: text(
-      'FABRICATE.Admin.Manager.Recipe.AccessTab.SharedWithAllPlayers',
-      'Shared with all players'
-    ),
-    prefix: text('FABRICATE.Admin.Manager.Recipe.AccessTab.PlayedBy', 'Played by'),
-  });
+  const invalid = $derived(prerequisiteListInvalid(recipe?.iterative?.prerequisiteIds));
+  const sublineCopy = $derived(sublineCopyOf(text));
+  let body = $state(null);
+  // Where focus lands once the last gone notice is removed: the first library row, else Manage.
+  const focusRequirementControl = () =>
+    (
+      body?.querySelector('[data-iterative-requirement] input') ??
+      body?.querySelector('[data-iterative-requirements-manage]')
+    )?.focus();
+  const summary = $derived(
+    authored.length === 0
+      ? text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsNone',
+          'No requirements, so anyone can attempt it.'
+        )
+      : authored.length === 1
+        ? text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsOne',
+            'A character must meet this requirement to attempt it.'
+          )
+        : fill(
+            text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsAll',
+              'A character must meet all {count} to attempt it.'
+            ),
+            { count: authored.length }
+          )
+  );
   const iconOf = (id) => library.find((entry) => entry.id === id)?.icon;
 
   function write(ids) {
@@ -70,13 +94,19 @@
   const toggle = (id, checked) =>
     write(checked ? [...authored, id] : authored.filter((held) => held !== id));
 
+  const meetsOf = (row) => !invalid && row.unmet.length === 0;
   const verdict = (row) =>
-    row.unmet.length === 0
-      ? text('FABRICATE.Admin.Manager.Recipe.Iterative.AttemptMeets', 'Can attempt it')
-      : fill(
-          text('FABRICATE.Admin.Manager.Recipe.Iterative.AttemptUnmet', 'Doesn’t meet {names}'),
-          { names: row.unmet.map((entry) => entry.name).join(', ') }
-        );
+    invalid
+      ? text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.AttemptBlocked',
+          'Blocked until the requirements are fixed'
+        )
+      : row.unmet.length === 0
+        ? text('FABRICATE.Admin.Manager.Recipe.Iterative.AttemptMeets', 'Can attempt it')
+        : fill(
+            text('FABRICATE.Admin.Manager.Recipe.Iterative.AttemptUnmet', 'Doesn’t meet {names}'),
+            { names: row.unmet.map((entry) => entry.name).join(', ') }
+          );
 </script>
 
 <section
@@ -99,7 +129,11 @@
     </p>
   </div>
 
-  <div class="manager-iterative-requirements-body" data-recipe-section="iterative-requirements">
+  <div
+    class="manager-iterative-requirements-body"
+    data-recipe-section="iterative-requirements"
+    bind:this={body}
+  >
     <Button
       class="manager-iterative-requirements-manage"
       data-iterative-requirements-manage
@@ -128,6 +162,28 @@
         )}
       </p>
     </div>
+    {#if invalid}
+      <div data-iterative-requirements-fault>
+        <Notice
+          tone="danger"
+          title={text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsInvalid',
+            'These requirements can’t be read.'
+          )}
+          detail={text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsInvalidDetail',
+            'They were saved as something other than a list, so no one can start this recipe. Clear them, then choose again.'
+          )}
+          action={{
+            label: text(
+              'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsClear',
+              'Clear requirements'
+            ),
+            onClick: () => write([]),
+          }}
+        />
+      </div>
+    {/if}
     {#if options.length === 0}
       <p class="manager-muted" data-iterative-requirements-library-empty>
         {text(
@@ -136,7 +192,11 @@
         )}
       </p>
     {:else}
-      <Field as="fieldset" class="manager-tool-prerequisite-list" data-iterative-requirements-list="">
+      <Field
+        as="fieldset"
+        class="manager-tool-prerequisite-list"
+        data-iterative-requirements-list=""
+      >
         <legend class="visually-hidden"
           >{text(
             'FABRICATE.Admin.Manager.Tools.Editor.CharacterPrerequisites',
@@ -161,6 +221,7 @@
               wrapper="contents"
               value={option.id}
               checked={chosen.known.includes(option.id)}
+              disabled={invalid}
               onChange={(checked) => toggle(option.id, checked)}
             />
           </ModifierLibraryRow>
@@ -171,25 +232,17 @@
       ids={chosen.missing}
       scope="recipe"
       {text}
+      focusFallback={focusRequirementControl}
       onRemove={(id) => write(authored.filter((held) => held !== id))}
     />
-    <p
-      class="manager-muted"
-      data-iterative-requirements-summary={authored.length === 0 ? 'none' : 'all'}
-    >
-      {authored.length === 0
-        ? text(
-            'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsNone',
-            'No requirements, so anyone can attempt it.'
-          )
-        : fill(
-            text(
-              'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsAll',
-              'A character must meet all {count} to attempt it.'
-            ),
-            { count: authored.length }
-          )}
-    </p>
+    {#if !invalid}
+      <p
+        class="manager-muted"
+        data-iterative-requirements-summary={authored.length === 0 ? 'none' : 'all'}
+      >
+        {summary}
+      </p>
+    {/if}
 
     <Kicker
       >{text(
@@ -210,14 +263,15 @@
     {:else}
       <div class="manager-iterative-attempt-roster" data-iterative-attempt-roster>
         {#each roster as row (row.id)}
-          {@const meets = row.unmet.length === 0}
+          {@const meets = meetsOf(row)}
+          {@const subline = controllerSubline(row, sublineCopy)}
           <ListRow
             name={row.name}
-            detail={controllerSubline(row, sublineCopy)}
-            tone={meets ? 'neutral' : 'danger'}
+            bodyBasis="fill"
             data-iterative-attempt-row={row.id}
             data-meets={String(meets)}
           >
+            {#snippet meta()}{subline}{/snippet}
             {#snippet leading()}<i
                 class={meets
                   ? 'fas fa-circle-check manager-iterative-attempt-glyph is-met'
@@ -257,7 +311,11 @@
   }
 
   .manager-iterative-attempt-verdict {
+    display: block;
+    max-width: 14rem;
     color: var(--fab-text-muted);
     font-size: 0.66rem;
+    text-align: end;
+    overflow-wrap: anywhere;
   }
 </style>

@@ -198,9 +198,48 @@ describe('the Requirements tab (issue 3088)', () => {
 
   it('names who plays each character through the shared controller sub-line', async () => {
     await mountTab(recipeOf(['trained']));
-    const detail = (id) => row(id).querySelector('.fabricate-list-row-detail').textContent.trim();
-    assert.equal(detail('pc-pell'), 'Played by Ada, Bram', 'a set of controllers, never one name');
-    assert.equal(detail('pc-lark'), 'Shared with all players');
+    const meta = (id) => row(id).querySelector('.fabricate-list-row-meta').textContent.trim();
+    assert.equal(meta('pc-pell'), 'Played by Ada, Bram', 'a set of controllers, never one name');
+    assert.equal(meta('pc-lark'), 'Shared with all players');
+    assert.ok(!row('pc-pell').querySelector('.fabricate-list-row-detail'), 'under the name');
+    assert.ok(!row('pc-lark').classList.contains('is-danger'), 'the glyph and verdict carry it');
+  });
+
+  it('states one requirement in the singular', async () => {
+    await mountTab(recipeOf(['trained']));
+    assert.equal(
+      $('[data-iterative-requirements-summary]').textContent.trim(),
+      'A character must meet this requirement to attempt it.'
+    );
+  });
+
+  it('states a requirement list that is not a list as a fault, blocking the roster until cleared', async () => {
+    const calls = await mountTab(recipeOf('trained'));
+    const fault = $('[data-iterative-requirements-fault] .fab-notice.is-danger');
+    assert.ok(Boolean(fault), 'the fault is stated');
+    assert.ok(!$('[data-iterative-requirements-summary="none"]'), 'never "No requirements"');
+    assert.equal(row('pc-pell').dataset.meets, 'false', 'nobody can start an unready recipe');
+    assert.ok(
+      $$('[data-iterative-requirement] input[type="checkbox"]').every((box) => box.disabled),
+      'no checkbox replaces the authored value unseen'
+    );
+    assert.equal(calls.patches.length, 0);
+    await press(fault.querySelector('.fab-notice-button'), 'Clear');
+    assert.ok(!('prerequisiteIds' in calls.patches.at(-1).iterative), 'Clear drops the value');
+    assert.ok(!$('[data-iterative-requirements-fault]'));
+  });
+
+  it('moves focus to the next gone notice after Remove, then to the first checkbox', async () => {
+    await mountTab(recipeOf(['gone', 'lost']));
+    await press($('[data-iterative-requirement-missing="gone"] .fab-notice-button'), 'Remove');
+    assert.ok(
+      document.activeElement === $('[data-iterative-requirement-missing="lost"] .fab-notice-button')
+    );
+    await press($('[data-iterative-requirement-missing="lost"] .fab-notice-button'), 'Remove');
+    assert.ok(
+      document.activeElement === $('[data-iterative-requirement="trained"] input[type="checkbox"]'),
+      'focus falls back to the first library row'
+    );
   });
 
   it('stages a library row’s checkbox into iterative.prerequisiteIds and re-judges the roster', async () => {

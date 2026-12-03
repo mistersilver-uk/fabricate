@@ -20,6 +20,9 @@ export const prerequisiteOptions = (entries) =>
       dataId: entry.id,
     }));
 
+/** Whether an id list is present but not a list, which readiness keeps as authored and blocks. */
+export const prerequisiteListInvalid = (ids) => ids != null && !Array.isArray(ids);
+
 /** `{ known, missing }`: the ids of `ids` that `entries` holds, then the ones it lacks, in order. */
 export function splitPrerequisiteIds(ids, entries) {
   const held = new Set(arrayOrEmpty(entries).map((entry) => entry?.id));
