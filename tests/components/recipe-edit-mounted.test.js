@@ -453,6 +453,7 @@ const RECIPE_COMPILED = [
   // The step card's Recipe values and the Requirements tab (issue 3088).
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeStepValues.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/IterativeRequirementsTab.svelte',
+  'src/ui/svelte/apps/manager/recipe/iterative/RequirementGlyph.svelte',
   'src/ui/svelte/apps/manager/iterative/MissingPrerequisiteNotices.svelte',
   'src/ui/svelte/apps/manager/ModifierLibraryRow.svelte',
   'src/ui/svelte/apps/manager/iterative/CounterRuleList.svelte',

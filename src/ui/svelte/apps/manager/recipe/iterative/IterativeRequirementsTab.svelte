@@ -42,6 +42,7 @@
   } from '../../iterative/prerequisitePicks.js';
   import ModifierLibraryRow from '../../ModifierLibraryRow.svelte';
   import { controllerSubline, sublineCopyOf } from '../controllerSubline.js';
+  import RequirementGlyph from './RequirementGlyph.svelte';
 
   let {
     recipe = null,
@@ -272,12 +273,7 @@
             data-meets={String(meets)}
           >
             {#snippet meta()}{subline}{/snippet}
-            {#snippet leading()}<i
-                class={meets
-                  ? 'fas fa-circle-check manager-iterative-attempt-glyph is-met'
-                  : 'fas fa-circle-xmark manager-iterative-attempt-glyph is-unmet'}
-                aria-hidden="true"
-              ></i>{/snippet}
+            {#snippet leading()}<RequirementGlyph met={meets} />{/snippet}
             {#snippet trailing()}<span
                 class="manager-iterative-attempt-verdict"
                 data-iterative-attempt-verdict>{verdict(row)}</span
@@ -300,14 +296,6 @@
 
   .manager-iterative-requirements-body :global(.manager-iterative-requirements-manage) {
     align-self: flex-start;
-  }
-
-  .manager-iterative-attempt-glyph.is-met {
-    color: var(--fab-success-text);
-  }
-
-  .manager-iterative-attempt-glyph.is-unmet {
-    color: var(--fab-danger-text);
   }
 
   .manager-iterative-attempt-verdict {
