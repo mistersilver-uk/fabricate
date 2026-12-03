@@ -458,7 +458,7 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.equal(ctx.route.navCounts.sessionsCount, 0, 'nothing to count');
     unmount(mounted);
     mounted = null;
-    target.parentNode.removeChild(target);
+    target.remove();
     await open({ library: BARE, localize: shippedText });
     assert.match(
       $('[data-iterative-recipe-values-empty]').textContent,
