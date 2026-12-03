@@ -1,7 +1,7 @@
 /**
  * The recipe editor Preview's dry run (`ui-entity-editors` § Iterative Recipe Preview): the terms a
  * workpiece of the staged draft would start with, stepped through the shipped step start and
- * Iterative Attempt resolution, each attempt using up its materials' first options (issue 3070).
+ * Iterative Attempt resolution, each attempt using up its materials' first options.
  * Every function returns a new dry run and mutates no input; the one twister a `createDryRun`
  * builds is shared by every dry run derived from it.
  */
@@ -180,7 +180,10 @@ function judgedSystem(system, prerequisites) {
   return null;
 }
 
-/** The runtime start refusal for the ready step, or `null`; "Treat as met" ids are removed from `prerequisiteIds`. */
+/**
+ * The runtime start refusal for the ready step, judged on the gate; `null` when it holds or the gate
+ * has no system. "Treat as met" ids are removed from `prerequisiteIds`.
+ */
 export function dryRunStartRefusal(dryRun) {
   const { system, recipe, prerequisites } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
@@ -199,7 +202,7 @@ export function dryRunStartRefusal(dryRun) {
   return prerequisiteIds.length > 0 ? { ...refusal, detail: { prerequisiteIds } } : null;
 }
 
-/** The full readiness issue behind an `iterative-not-ready` start refusal, else `null`. */
+/** The full readiness issue behind an `iterative-not-ready` start refusal, else `null` (also with no gate system). */
 export function dryRunStartBlocker(dryRun) {
   const { system, recipe, prerequisites } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
