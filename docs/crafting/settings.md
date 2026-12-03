@@ -34,6 +34,7 @@ The button turns red when the switch deletes recipes.
 Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
 If you leave the page while a mode is selected, Fabricate asks whether to **Save**, **Discard Changes** or **Keep Editing**.
 Turning a feature on or off on this page keeps your selection, and the leave-page prompt does not appear.
+Saving a switch into Iterative opens **Counters**, where the system's counters are set up.
 Recipes are migrated to the new mode wherever they can be, and one is deleted only when its shape cannot fit.
 See [Crafting Systems]({% link crafting-systems/index.md %}#feature-toggles) for the details of a migration.
 

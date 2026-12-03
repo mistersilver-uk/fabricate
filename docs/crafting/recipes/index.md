@@ -282,7 +282,7 @@ The resolution mode determines how ingredients map to results:
 
 You choose the mode on **Crafting** > **Settings**, where pressing a mode stages it and a warning states what the switch will keep, mark, drop and delete before you save it.
 See [Crafting Settings]({% link crafting/settings.md %}#recipe-resolution-mode).
-Iterative mode is the one mode that adds Counters and Actions to the Crafting menu, because its recipes are worked over many sessions.
+Iterative mode is the one mode that adds Counters, Actions and Sessions to the Crafting menu, because its recipes are worked over many sessions.
 
 ## Multi-Step Recipes
 

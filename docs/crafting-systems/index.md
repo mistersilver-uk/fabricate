@@ -105,8 +105,10 @@ When a recipe that is kept loses part of its shape, the warning names what is lo
 It lists each ingredient set dropped when a recipe is collapsed into Alchemy mode or Iterative mode, with the recipe it came from.
 It also lists each recipe that loses its failure result set when you move into Progressive mode.
 It mentions none of these when nothing is lost.
-Into Iterative mode it also reports how many recipes are marked **Needs iterative setup**, and into Alchemy it reports that Multi-step recipes are turned off.
-Out of Iterative mode it reports the counters and actions kept unused and how many recipes become **Incomplete**.
+Into Iterative mode it also reports how many recipes are marked **Needs iterative setup**, how many outcome-tier assignments are kept but unused, and what to set up next.
+Into Alchemy it reports that Multi-step recipes are turned off.
+Out of Iterative mode it reports the counters and actions kept unused, each step's counters, end rules and routes kept unused, and how many recipes become **Incomplete**.
+Both directions report how many crafting runs or workpieces are in progress.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#choosing-the-mode).
 
 A switch into or out of Iterative mode is refused while the system has crafting runs in progress.

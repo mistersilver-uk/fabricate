@@ -340,15 +340,18 @@ They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sea
 When the system uses [circumstances]({% link crafting/recipes/iterative.md %}#circumstances), a banner sits below the statuses row and the counters.
 It names the session's circumstance in its colour and gives its description.
 One line says what comes next: "Then {name}", "Then {name} on {roll} {min}–{max}" when the next circumstance is reached by a roll, or "Next is rolled" when the roll decides it.
-When the step has ended or is resting, the banner says that instead, and a rest that has finished reads "{rest} is over".
+When the step has ended, the banner reads "The step has ended".
+When the step is resting, it reads "{rest} until {when}" and says that no sessions are worked while it rests.
+A rest that has finished reads "{rest} is over".
 
 An attempt's ledger states the circumstance's check bonus.
 Under a sum or over check it reads "12 + 2 Good = 14", and a penalty reads "16 − 2 Poor = 14".
 Under any other check it reads "Success · 14 · Good +2".
-A secret check states no bonus.
+A check rolled privately, a check that landed without a roll and a bonus of 0 state no bonus.
+The **Sessions** table's check column keeps the outcome and value alone.
 
-A session's notice ends with "The next session is {name}." when the session used a circumstance.
-It is left out after a free action and after the last session.
+A session's notice ends with "The next session is {name}." when the session used a circumstance, including when the circumstance stays the same.
+It is left out after a free action and after the session that ends the step.
 In the **Sessions** table, the action reads "{action} · {circumstance}".
 
 A card's **Needs** note reads a circumstance rule in words, such as "Needs a session that is Good or Excellent" or "Needs a session that isn’t Poor".

@@ -24,8 +24,9 @@ Expand it to reveal its sections.
   They are reachable for every crafting system.
   See [Crafting Settings]({% link crafting/settings.md %}).
 - **Recipes** is the existing recipe browser and editor.
-- **Counters** and **Actions** appear after **Recipes** only while the system's recipe resolution mode is Iterative.
+- **Counters**, **Actions** and **Sessions** appear after **Recipes** only while the system's recipe resolution mode is Iterative.
   **Counters** defines the numbers a workpiece carries, and **Actions** defines the choices players make each session.
+  **Sessions** sets where sessions come from, the circumstance each is worked in, the effects after every session and the statuses that actions share.
   See [Iterative Mode]({% link crafting/recipes/iterative.md %}).
 - **Access** appears only in **Restricted** visibility mode.
   It is where you grant individual recipes to specific characters and players.
