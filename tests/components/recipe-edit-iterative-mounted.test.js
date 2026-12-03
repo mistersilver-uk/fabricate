@@ -1436,6 +1436,38 @@ describe('iterative recipe editor: the Requirements tab route and step values (i
   };
   const stepValue = (id) => $(`[data-iterative-step-values] [data-iterative-step-value="${id}"]`);
 
+  it('reads a legacy-only requirement as the start refusal does in the Recipes library status', async () => {
+    const held = globalThis.game.fabricate;
+    globalThis.game.fabricate = {
+      getCharacterLibrariesStore: () => ({
+        isSeeded: () => true,
+        listCharacterPrerequisites: () => [],
+      }),
+    };
+    /** The library row status of Tempered Blade requiring `ids`, over a system with a legacy copy. */
+    const statusOf = async (ids) => {
+      const world = ironworks();
+      world.system.characterPrerequisites = [
+        { id: 'legacy', name: 'Old guild mark', path: 'rank', op: 'gte', value: 2 },
+      ];
+      world.recipes = world.recipes.map((recipe) => {
+        if (recipe.id !== 'iw-r-blade') return recipe;
+        const json = recipe.toJSON();
+        return new Recipe({ ...json, iterative: { ...json.iterative, prerequisiteIds: ids } });
+      });
+      const store = createAdminStore(createServices(world.system, world.recipes));
+      await store.selectSystem(world.system.id);
+      const row = get(store.viewState).recipes.find((entry) => entry.id === 'iw-r-blade');
+      return row.iterativeStatus;
+    };
+    try {
+      assert.deepEqual(await statusOf(['legacy']), { id: 'ready' });
+      assert.deepEqual(await statusOf(['legacy', 'retired']), { id: 'blocking', count: 1 });
+    } finally {
+      globalThis.game.fabricate = held;
+    }
+  });
+
   it('offers Requirements after Tools only in an iterative system', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-blade'));
