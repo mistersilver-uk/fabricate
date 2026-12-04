@@ -3507,6 +3507,11 @@ describe('an absent runtime member answers unsupported-operation (issue 3160)', 
     ['a gathering start without startVersionedRun', () => gathering().start(args)],
     ['a gathering execute without executeVersionedStage', () => gathering().execute(args)],
     ['a gathering cancel without cancelVersionedRun', () => gathering().cancel(args)],
+    [
+      'a gathering check evaluation without evaluatePreparedVersionedCheck',
+      () => gathering().evaluateCheck({ actor: args.actor, privateEvaluation: {}, decision: {} }),
+    ],
+    ['a public gather without requestStart', () => executePublicGather({})],
   ];
   for (const [caller, call] of CALLERS) {
     it(`for ${caller}`, async () => {
