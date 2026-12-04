@@ -298,7 +298,7 @@ async function withGlobals(globals, body) {
 /** Runs a string as page script, keeping any global it defines for the page's later evaluates. */
 function runScript(source, pageGlobals) {
   const before = new Set(Object.keys(globalThis));
-  vm.runInThisContext(source);
+  vm.runInThisContext(source); // NOSONAR S1523: runs repo-owned pageOps source, as Playwright does
   for (const [key, value] of Object.entries(globalThis)) {
     if (before.has(key)) continue;
     pageGlobals[key] = value;
@@ -315,8 +315,8 @@ export function createStubPage(world, extraGlobals = {}) {
       try {
         return await withGlobals(pageGlobals, async () => {
           if (typeof fn === 'string') return runScript(fn, pageGlobals);
-          const rebuilt = vm.runInThisContext(`(${fn})`);
-          return structuredClone(await rebuilt(structuredClone(arg)));
+          const rebuilt = vm.runInThisContext(`(${fn})`); // NOSONAR S1523: runs repo-owned pageOps source, as Playwright does
+          return structuredClone(await rebuilt(structuredClone(arg))); // NOSONAR S1523: runs repo-owned pageOps source, as Playwright does
         });
       } finally {
         world.ops.push({ op: 'evaluate:end' });
