@@ -39,7 +39,7 @@ Open **Crafting** > **Settings** and look at the **Recipe resolution mode** card
 It offers six modes, with **Iterative** last, and a **Current** badge marks the saved one.
 
 Pressing another mode does not change anything yet.
-It marks that card **Selected** and shows a warning under the cards that says what the switch keeps, marks, drops and deletes.
+It marks that card **Selected** and shows a warning card directly below the resolution mode card that says what the switch keeps, marks, drops and deletes.
 Nothing is written until you press the warning's Save button, which reads **Switch to Iterative** when you are moving into Iterative mode.
 Press the warning's Keep button, which names the current mode, or press the saved mode's card again, to discard the selection.
 

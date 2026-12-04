@@ -1090,7 +1090,7 @@ It joins a rule to a same-selector twin elsewhere in the same file, so a family 
 `InspectorCard` (the library's `<Card>`) draws the specimen's box from the module sheet: radius 11, padding `--fab-space-4`, 1px `--fab-border`, `--fab-bg-2`.
 Its one variant, `flush`, emits `is-flush` and draws padding 0 for a card whose head and body inset themselves.
 Its `tone`, `warning`, `success`, `accent` or `info`, emits `is-tone-<tone>` and draws that ramp's `-border` edge on its `-soft` fill, with a second edge inset under forced colours; its head is drawn only for a `title`, a serif level-3 heading over an optional `note` between `leading` and `trailing` snippets, whose trailing one wraps beneath the leading one and the heading in a narrow card.
-The Crafting Settings mode-change warning is the one in-app caller of the head and of `tone="accent"`; the other tones serve the published seam.
+Crafting Settings' sections and its mode-change warning are the in-app callers of the head, and the warning is the one in-app caller of `tone="accent"`; the other tones serve the published seam.
 A caller rule places a card (margin, flex or grid placement, gap, position) and never restates its padding, fill, radius or border; a status tone (`border-color` and a `--fab-*-soft` fill from one status ramp) is not a restatement, and nor are the card's own four tone rules, whose ramps take `accent` too.
 A card never contains a card.
 

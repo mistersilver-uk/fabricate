@@ -11,78 +11,23 @@ import { writable } from 'svelte/store';
 
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+  CRAFTING_SETTINGS_COMPILED_MODULES,
+  CRAFTING_SETTINGS_RAW_MODULES,
+  CRAFTING_SETTINGS_ROUTE_MODEL,
+} from '../helpers/craftingSettingsViewModules.js';
 import { componentAstOf } from '../helpers/parsedSource.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const SECTION_PATH = 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte';
-const ROUTE_MODEL = 'src/ui/svelte/apps/manager/crafting-settings/craftingSettingsRoute.svelte.js';
+const ROUTE_MODEL = CRAFTING_SETTINGS_ROUTE_MODEL;
 
 const harness = createMountedComponentHarness({
   repoRoot,
   tmpPrefix: 'fabricate-crafting-settings-',
-  rawModules: [
-    'src/systems/expressionReader.js',
-    'src/utils/failureResultPolicy.js',
-    'src/systems/normalize/checkEvaluation.js',
-    'src/systems/iterative/counterRule.js',
-    'src/systems/normalize/iterativeRecord.js',
-    'src/systems/normalize/iterativeCounterRule.js',
-    'src/systems/checkEvaluation.js',
-    'src/utils/routedOutcomeKeywords.js',
-    'src/utils/craftingCheckExpression.js',
-    'src/ui/svelte/apps/manager/checks/checkRangeGaps.js',
-    'src/systems/normalize/iterativeLibrary.js',
-    'src/systems/normalize/iterativeRuleLists.js',
-    'src/systems/normalize/iterativeCheck.js',
-    'src/systems/normalize/iterativeSessionSupply.js',
-    'src/systems/normalize/iterativeCircumstances.js',
-    'src/systems/iterative/actionCategory.js',
-    'src/systems/normalize/iterativeAdjustments.js',
-    'src/systems/normalize/iterativeStartRules.js',
-    'src/systems/normalize/everySessionEffects.js',
-    'src/systems/normalize/workpieceStatuses.js',
-    'src/systems/checkTarget.js',
-    'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
-    'src/ui/svelte/apps/manager/checks/checksCopy.js',
-    'src/ui/presenters/htmlEscape.js',
-    'src/systems/salvageCheckUsability.js',
-    'src/systems/resolutionModeAvailability.js',
-    ...FOUNDRY_BRIDGE_RAW_MODULES,
-    ...LOCALIZE_OR_RAW_MODULES,
-    'src/ui/svelte/util/listReorderAnnouncement.js',
-    'src/ui/svelte/apps/manager/resolutionModeOptions.js',
-    'src/ui/svelte/apps/manager/craftingVisibilityModeOptions.js',
-    'src/ui/svelte/apps/manager/crafting-settings/modeChangeWarning.js',
-    'src/systems/manager/resolutionModeChange.js',
-    'src/utils/fillPlaceholders.js',
-    'src/utils/scalars.js',
-    'src/ui/svelte/apps/manager/systemFeatureDefinitions.js',
-    'src/ui/svelte/stores/multiStepDisableConfirm.js',
-  ],
+  rawModules: [...CRAFTING_SETTINGS_RAW_MODULES],
   runeModules: [ROUTE_MODEL],
-  compiledModules: [
-    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte',
-    'src/ui/svelte/components/Field.svelte',
-    'src/ui/svelte/components/Chip.svelte',
-    'src/ui/svelte/components/RadioCardGroup.svelte',
-    'src/ui/svelte/components/Medallion.svelte',
-    'src/ui/svelte/components/Button.svelte',
-    'src/ui/svelte/components/InspectorCard.svelte',
-    'src/ui/svelte/components/Notice.svelte',
-    'src/ui/svelte/apps/manager/crafting-settings/ModeChangePanel.svelte',
-    'src/ui/svelte/components/InfoStrip.svelte',
-    'src/ui/svelte/components/Kicker.svelte',
-    'src/ui/svelte/components/StatusToggle.svelte',
-    'src/ui/svelte/components/ToggleCard.svelte',
-    'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte',
-    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsCheck.svelte',
-    'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsFeatures.svelte',
-    'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
-  ],
+  compiledModules: [...CRAFTING_SETTINGS_COMPILED_MODULES],
   componentPath: 'src/ui/svelte/apps/manager/CraftingSettingsView.svelte',
 });
 
@@ -217,15 +162,18 @@ async function press(root, value) {
   await flushRender();
 }
 
-/** A selector as written, for the one-class and class-child shapes the section's rules take. */
+/** A selector as written, for the class, class-child and `:global(...)` shapes the section's rules take. */
 function selectorText(complex) {
+  const written = (part) => {
+    if (part.type === 'ClassSelector') return `.${part.name}`;
+    if (part.type !== 'PseudoClassSelector') return part.name;
+    const args = part.args ? `(${part.args.children.map(selectorText).join(', ')})` : '';
+    return `:${part.name}${args}`;
+  };
   return complex.children
-    .map(({ combinator, selectors }) => {
-      const compound = selectors
-        .map((part) => (part.type === 'ClassSelector' ? `.${part.name}` : part.name))
-        .join('');
-      return combinator ? `${combinator.name} ${compound}` : compound;
-    })
+    .map(({ combinator, selectors }) =>
+      [combinator?.name.trim(), selectors.map(written).join('')].filter(Boolean).join(' ')
+    )
     .join(' ');
 }
 
@@ -243,36 +191,180 @@ function sectionRule(selector) {
   );
 }
 
+const ROUTED = {
+  type: 'fixed',
+  rollFormula: '1d20 + 3',
+  fixedOutcomes: [
+    { id: 'hit', name: 'Hit', success: true, start: 10 },
+    { id: 'crit', name: 'Crit', success: true, start: 20 },
+  ],
+};
+
 describe('CraftingSettingsView (mounted)', () => {
-  describe('the section type', () => {
-    it('sets the heading in the serif at 14px, the glyph secondary at 12px and the intro at 11px', () => {
-      const title = sectionRule('.crafting-settings-section-title');
-      assert.equal(title['font-family'], 'var(--fab-font-serif)');
-      assert.equal(title['font-size'], '0.875rem');
-      const glyph = sectionRule('.crafting-settings-section-head > i');
-      assert.equal(glyph.color, 'var(--fab-text-secondary)');
-      assert.equal(glyph['font-size'], '0.75rem');
-      const intro = sectionRule('.crafting-settings-section-intro');
-      assert.equal(intro['font-size'], '0.6875rem');
-      assert.equal(intro['line-height'], '1.5');
-      assert.equal(sectionRule('.crafting-settings-section-heading').gap, 'var(--fab-space-1)');
+  describe('the section cards', () => {
+    const SECTIONS = [
+      ['resolution', 'Recipe resolution mode', 'fas fa-diagram-project'],
+      ['visibility', 'Recipe visibility', 'fas fa-eye'],
+      ['salvage', 'Salvage resolution mode', 'fas fa-recycle'],
+      ['check', 'Crafting check', ''],
+      ['features', 'Features', ''],
+    ];
+    const FEATURE_KEYS = { multiStepRecipes: true, salvage: true, propertyMacros: true };
+    const ITERATIVE = { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } };
+    const body = (root) => root.querySelector('.crafting-settings-body');
+    /** Cards that hold another card. */
+    const nestedCards = (root) =>
+      [...root.querySelectorAll('.fabricate-card')].filter((one) =>
+        one.querySelector(':scope .fabricate-card')
+      ).length;
+    const cardOf = (root, name) => root.querySelector(`[data-crafting-${name}-section]`);
+
+    /** The nesting contract in one state: a card nests no card, and the warning is a sibling. */
+    function assertNoNesting(root, label, { cards, warned = false }) {
+      const all = root.querySelectorAll('.fabricate-card');
+      assert.ok(all.length >= cards + (warned ? 1 : 0), `${label}: ${all.length} cards drawn`);
+      assert.equal(nestedCards(root), 0, label);
+      assert.ok(
+        !cardOf(root, 'resolution').querySelector('[data-crafting-mode-change]'),
+        `${label}: the warning is not inside the resolution card`
+      );
+      const warning = panel(root);
+      assert.equal(Boolean(warning), warned, `${label}: warning drawn`);
+      if (warning) {
+        assert.ok(warning.matches('.fabricate-card.is-tone-accent'), warning.className);
+        assert.equal(warning.parentElement, body(root));
+        assert.equal(warning.previousElementSibling, cardOf(root, 'resolution'));
+      }
+    }
+
+    it('has a nesting probe that sees a card inside a card', () => {
+      const probe = globalThis.document.createElement('div');
+      probe.innerHTML =
+        '<section class="fabricate-card"><section class="fabricate-card"></section></section>';
+      assert.equal(nestedCards(probe), 1);
     });
 
-    it('wraps each heading and its intro in one box, apart from the section controls', async () => {
-      const { root } = await mountSettings({});
-      const sections = [...root.querySelectorAll('.crafting-settings-section')];
-      assert.ok(sections.length > 0);
-      for (const one of sections) {
-        const box = one.querySelector(':scope > .crafting-settings-section-heading');
-        assert.ok(box, 'the heading box is a direct child of the section');
-        assert.ok(box.querySelector(':scope > .crafting-settings-section-head h3'));
+    it('draws each section as one InspectorCard with its head, glyph, intro and body', async () => {
+      const { root } = await mountSettings({
+        system: { ...ITERATIVE, features: FEATURE_KEYS },
+      });
+      for (const [name, title, glyph] of SECTIONS) {
+        const one = cardOf(root, name);
+        assert.ok(one.matches('.fabricate-card.crafting-settings-section'), name);
+        assert.equal(
+          one.querySelector(':scope > .fab-card-head h3.fab-card-title').textContent.trim(),
+          title
+        );
+        const leading = one.querySelector(':scope > .fab-card-head .fab-card-leading i.fas');
+        const glyphClasses = glyph.split(' ').filter(Boolean);
+        assert.equal(
+          glyphClasses.length > 0 && glyphClasses.every((one) => leading?.classList.contains(one)),
+          Boolean(glyph),
+          name
+        );
+        assert.ok(one.querySelector(':scope > .crafting-settings-section-body'), `${name}: body`);
+        assert.ok(
+          !one.querySelector(
+            '[class*="crafting-settings-section-head"], [class*="crafting-settings-section-title"], .crafting-settings-section-heading'
+          )
+        );
       }
-      const resolution = root.querySelector('[data-crafting-resolution-section]');
+      assert.ok(!cardOf(root, 'check').querySelector('.fab-card-leading'));
+      assert.ok(!cardOf(root, 'features').querySelector('.fab-card-leading'));
       assert.ok(
-        resolution.querySelector(
-          ':scope > .crafting-settings-section-heading > .crafting-settings-section-intro'
-        ),
-        'the intro sits in the heading box'
+        cardOf(root, 'check').querySelector(':scope .fab-card-trailing [data-crafting-open-checks]')
+      );
+      assert.ok(cardOf(root, 'features').querySelectorAll('.fabricate-toggle-card').length === 3);
+      assert.ok(
+        [...root.querySelectorAll('.fabricate-toggle-card')].every((toggle) =>
+          toggle.closest('[data-crafting-features-section].fabricate-card')
+        )
+      );
+    });
+
+    it('stands the cards in order, the warning between the first two', async () => {
+      const order = (root) =>
+        [...body(root).children].map((el) =>
+          el.hasAttribute('data-crafting-mode-change')
+            ? 'warning'
+            : SECTIONS.find(([name]) => el.hasAttribute(`data-crafting-${name}-section`))[0]
+        );
+      const saved = await mountSettings({ system: ITERATIVE });
+      assert.deepEqual(order(saved.root), [
+        'resolution',
+        'visibility',
+        'salvage',
+        'check',
+        'features',
+      ]);
+      await press(saved.root, 'simple');
+      assert.deepEqual(order(saved.root), [
+        'resolution',
+        'warning',
+        'visibility',
+        'salvage',
+        'check',
+        'features',
+      ]);
+    });
+
+    it('draws no card inside a card in any state', async () => {
+      const states = [
+        ['default', {}, { cards: 4 }],
+        ['staged Iterative', {}, { cards: 4, warned: true, stage: 'iterative' }],
+        ['saved Iterative', { system: ITERATIVE }, { cards: 5 }],
+        [
+          'check missing',
+          { system: { resolutionMode: 'iterative', craftingCheck: { routed: null } } },
+          { cards: 5 },
+        ],
+        ['another mode staged', { system: ITERATIVE }, { cards: 5, warned: true, stage: 'simple' }],
+        ['blocked', { system: ITERATIVE, counts: { sys1: 2 } }, { cards: 5 }],
+        ['salvage off', { system: { features: { salvage: false } } }, { cards: 4 }],
+        ['all features', { system: { features: FEATURE_KEYS } }, { cards: 4 }],
+      ];
+      for (const [label, options, expectation] of states) {
+        const { root } = await mountSettings(options);
+        if (expectation.stage) await press(root, expectation.stage);
+        assertNoNesting(root, label, expectation);
+        harness.remount();
+      }
+    });
+
+    it('draws no Features card for a system carrying no feature key', async () => {
+      const { root } = await mountSettings({ system: { features: {} } });
+      assert.ok(!cardOf(root, 'features'));
+      assert.equal(body(root).children.length, 3);
+    });
+
+    it('reads the intro in the card note and keeps the salvage-off note in the body', async () => {
+      const { root } = await mountSettings({ system: { features: {} } });
+      assert.equal(
+        cardOf(root, 'salvage')
+          .querySelector(':scope > .fab-card-head .fab-card-note')
+          .textContent.trim(),
+        'Choose how a salvage attempt is turned into returned components.'
+      );
+      assert.ok(
+        cardOf(root, 'salvage').querySelector(
+          ':scope > .crafting-settings-section-body > [data-crafting-salvage-off]'
+        )
+      );
+    });
+
+    it('pins the legend clip, the body gap and the absent divider rule in the section sheet', () => {
+      const legend = sectionRule(
+        '.crafting-settings-section-body :global(.manager-resolution-mode-legend)'
+      );
+      assert.equal(legend.position, 'absolute');
+      assert.equal(legend['clip-path'], 'inset(50%)');
+      assert.equal(sectionRule('.crafting-settings-section-body').gap, 'var(--fab-space-3)');
+      const rules = componentAstOf(SECTION_PATH).css.children.map((node) =>
+        node.type === 'Rule' ? selectorText(node.prelude.children[0]) : ''
+      );
+      assert.ok(
+        rules.every((rule) => !rule.includes(':not')),
+        'no divider rule'
       );
     });
   });
@@ -300,9 +392,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.ok(!panel(root), 'no warning while nothing is staged');
       assert.equal(
         root
-          .querySelector(
-            ':scope [data-crafting-resolution-section] .crafting-settings-section-intro'
-          )
+          .querySelector(':scope [data-crafting-resolution-section] .fab-card-note')
           .textContent.trim(),
         'Set once for the whole system. Every recipe in Mythwright resolves this way; recipes and steps can’t override it.'
       );
@@ -707,14 +797,6 @@ describe('CraftingSettingsView (mounted)', () => {
   });
 
   describe('the Crafting check', () => {
-    const ROUTED = {
-      type: 'fixed',
-      rollFormula: '1d20 + 3',
-      fixedOutcomes: [
-        { id: 'hit', name: 'Hit', success: true, start: 10 },
-        { id: 'crit', name: 'Crit', success: true, start: 20 },
-      ],
-    };
     const OTHER_MODES = [
       'simple',
       'routedByIngredients',
@@ -758,10 +840,14 @@ describe('CraftingSettingsView (mounted)', () => {
         'no kicker repeats the heading'
       );
       const named = root.querySelector(`[id="${strip.getAttribute('aria-labelledby')}"]`);
-      assert.equal(named?.tagName, 'H3', 'the section heading names the strip');
+      assert.equal(named?.tagName, 'SPAN', 'the heading text names the strip');
+      assert.ok(
+        named.closest('h3.fab-card-title') && section(root).contains(named),
+        'inside this card’s title'
+      );
       assert.equal(named.textContent.trim(), 'Crafting check');
       assert.equal(
-        section(root).querySelector('.crafting-settings-section-intro').textContent.trim(),
+        section(root).querySelector('.fab-card-note').textContent.trim(),
         'One check for the whole system. Each action either rolls it or doesn’t.'
       );
     });

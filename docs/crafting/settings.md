@@ -9,7 +9,7 @@ has_children: true
 # Crafting Settings
 
 **Crafting > Settings** holds the system-level crafting rules, in one column.
-In order, they are the **Recipe resolution mode** card, the **Recipe visibility** card, the **Salvage resolution mode** card, a **Crafting check** summary for an Iterative system, and the **Features** switches.
+In order, they are the **Recipe resolution mode** card, the **Recipe visibility** card, the **Salvage resolution mode** card, a **Crafting check** summary for an Iterative system, and the **Features** switches (the Features card is left out when the system has no feature switches).
 These sections are reachable for every crafting system, whether or not any recipes exist yet.
 
 For the recipe resolution modes themselves, see [Recipes]({% link crafting/recipes/index.md %}#resolution-modes).
@@ -25,7 +25,7 @@ A **Current** badge marks the saved mode.
 
 Changing the mode is destructive, so it takes two steps.
 Pressing a different mode does not change anything.
-It marks that card **Selected** and shows a warning under the cards.
+It marks that card **Selected** and shows a warning card directly below the resolution mode card.
 The warning is built from a dry run, and it states what the switch keeps, marks, drops and deletes, with accurate counts and names.
 It mentions deletion only when a recipe would be deleted.
 

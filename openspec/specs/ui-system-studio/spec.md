@@ -24,23 +24,35 @@ Changing recipe resolution mode is destructive: Crafting Settings stages it and 
 
 Crafting Settings' "Recipe resolution mode" card offers the six modes as a `RadioCardGroup`, in the order simple, routed by ingredients, routed by check, progressive, alchemy, iterative.
 The saved mode carries a Current badge.
-Pressing another mode stages it with a Selected badge and shows, under the cards, a warning built from the migration dry run that states what the switch keeps, marks, drops and deletes; nothing is written until Save.
+Pressing another mode stages it with a Selected badge and shows, as its own card directly after the Recipe resolution mode card, a warning built from the migration dry run that states what the switch keeps, marks, drops and deletes; nothing is written until Save.
 Keep, or pressing the saved mode, discards the selection.
 Leaving the route with one asks to save, discard or stay, and a toggle on the page keeps it.
 While the system has crafting runs in progress, each card the run refusal applies to states "Blocked until the N workpieces in progress are finished or cancelled." ("crafting runs" into `iterative`), the warning repeats it, and Save is disabled.
 A Save into `iterative` opens Counters.
 In an `iterative` system the page lede reads "How crafting resolves in {system}, who can see recipes, how salvage works, and which features it uses."
 
+### Crafting Settings Cards
+
+Each Crafting Settings section — Recipe resolution mode, Recipe visibility, Salvage resolution mode, the Crafting check in a saved `iterative` system, and Features — is one shared card (`InspectorCard`): its title is the card's level-3 heading, its glyph the leading slot, its intro the card's note, and its trailing action (Open Checks) the card's trailing slot.
+The cards stand in one column in that order on the main pane, with the warning card, while a mode is staged, between the first two, separated by the column's gap rather than dividers.
+The resolution-mode switch warning is its own card directly after the Recipe resolution mode card, never inside it, because a card never contains a card.
+The Check card's strip frame belongs to the routed-check strip, not to the card.
+
+#### Scenario: A staged mode change draws its warning as a sibling card
+
+- **WHEN** Crafting Settings draws a staged mode change
+- **THEN** the warning card is the resolution card's next sibling and no card contains a card
+
 ### Crafting Settings Check Summary
 
-In an `iterative` system, Crafting Settings renders a read-only Crafting check section after the Salvage resolution mode section.
+In an `iterative` system, Crafting Settings renders a read-only Crafting check card after the Salvage resolution mode card.
 It carries an Open Checks button that routes to Checks, the intro "One check for the whole system.
 Each action either rolls it or doesn’t.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
 It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
 
 ### Crafting Settings Features
 
-Crafting Settings ends with a Features section of three toggle cards, Multi-step recipes, Salvage and Property macros, each shown while the system carries the feature key.
+Crafting Settings ends with a Features card holding three toggle cards, Multi-step recipes, Salvage and Property macros, each shown while the system carries the feature key; a system carrying none draws no Features card.
 Each writes its field through the admin store's `toggleFeature`, the action System Overview's Optional features tiles call, so both controls of one field share one label, one confirmation and one refusal path.
 The page has no Effect on this system panel.
 While Multi-step is off, its sub-line counts the recipes the disable affects: those with two or more steps, which run as one combined step, or in an `iterative` system every recipe with explicit steps, a one-step recipe included, which can't be started.
@@ -49,7 +61,7 @@ In an iterative system the Property macros sub-line ends ', using the step’s f
 ### Salvage Resolution Mode Card
 
 The Salvage resolution mode card renders after the Recipe Visibility card (which itself sits below the recipe resolution-mode card) on the Crafting group's Settings page, in every state.
-While `features.salvage` is not `true`, its option group is disabled and the section states "Salvage is off for this system.
+While `features.salvage` is not `true`, its option group is disabled and the card states "Salvage is off for this system.
 Turn it on in Features to choose a mode."
 The card offers `simple` (the default), `progressive`, and `routed` (display name "Routed by check").
 Salvage has exactly one ingredient, so ingredient-set routing is meaningless and `alchemy` does not apply: neither is offered.
@@ -577,7 +589,7 @@ If `features.gathering === false`:
 
 ### Recipe Visibility Controls
 
-The selected system's recipe visibility is authored on the Crafting group's **Settings** page (`crafting-settings`), in a **Recipe Visibility** section rendered below the resolution-mode card.
+The selected system's recipe visibility is authored on the Crafting group's **Settings** page (`crafting-settings`), in a **Recipe Visibility** card rendered below the resolution-mode card.
 It is no longer on the System Overview page, and it authors the flat `visibilityMode` enum rather than the legacy `listMode` + `knowledge.mode` pair.
 
 - A single radio-card selector (the shared `RadioCardGroup` primitive, rendered directly) offers exactly four mutually-exclusive options: `global`, `restricted`, `item`, and `knowledge`.

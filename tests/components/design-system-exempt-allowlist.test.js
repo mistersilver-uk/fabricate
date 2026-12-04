@@ -275,8 +275,12 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/RoutedCheckStrip.svelte': 1 },
   ],
   [
-    "a composition of a heading, its intro and note over the page's own controls, shared by " +
-      "Crafting Settings' five sections rather than offered as a vocabulary member",
+    "a composition of the InspectorCard member's head over a note and the page's own controls, " +
+      "shared by Crafting Settings' five sections rather than offered as a vocabulary member",
+    { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
+  ],
+  [
+    "the spread carries only the caller's `data-crafting-*-section` hook",
     { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
   ],
   [
