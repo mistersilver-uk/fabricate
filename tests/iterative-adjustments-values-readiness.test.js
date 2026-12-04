@@ -1,8 +1,4 @@
-/**
- * E6a P2 (#3018) gap tests: Recipe Value roots, prerequisite readiness, Modifier matching,
- * start-rule readiness, the Modifier start-blocker predicate, the library-entity group table and
- * the `others` uses and delete counts.
- */
+/** Adjustments and Recipe Values readiness: roots, prerequisites, Modifier matching, start rules, group table, uses and delete counts. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

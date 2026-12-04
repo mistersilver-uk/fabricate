@@ -1,7 +1,4 @@
-/**
- * What the status model (#3016) owes the modifier and recipe-value model (#3018), which merged
- * first: a Modifier's While rule may test a status, and an every-session amount may read `@recipe`.
- */
+/** A Modifier's While rule may test a status, and an every-session amount may read `@recipe`. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -88,7 +85,7 @@ const tags = (issues) =>
 const blockersOf = ({ system, issues }, entry) =>
   tags(iterativeStartBlockers(issues, new Recipe(structuredClone(entry)), system));
 
-describe('a Modifier While rule that tests a status (#3016 x #3018)', () => {
+describe('a Modifier While rule that tests a status', () => {
   it('raises nothing while the status exists', () => {
     assert.deepEqual(tags(world().issues), []);
   });
@@ -116,7 +113,7 @@ describe('a Modifier While rule that tests a status (#3016 x #3018)', () => {
   });
 });
 
-describe('an every-session amount that reads a Recipe Value (#3016 x #3018)', () => {
+describe('an every-session amount that reads a Recipe Value', () => {
   it('raises nothing for a Recipe Value that exists', () => {
     const read = world((lib) => (lib.everySession[0].amount = '@recipe.temper'));
     assert.deepEqual(tags(read.issues), []);

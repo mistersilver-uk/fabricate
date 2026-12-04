@@ -1,9 +1,4 @@
-/**
- * Boundary and non-array cases of the E6 iterative model that `iterative-e6-normalize`,
- * `iterative-component-rule-references` and `iterative-step-state` leave open: each fault code at
- * its edge, a repeated or non-array authored list, the terms snapshot with no reachable action, and
- * the component-rule reference helpers on a hand-edited payload.
- */
+/** The adjustments and values model holds at its boundaries, on non-array lists, with no reachable action and on hand-edited payloads. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -110,7 +105,7 @@ describe('startRuleFault and the cap at their edges', () => {
   });
 });
 
-describe('componentRules and the other E6 lists when repeated, mistyped or hand-edited', () => {
+describe('componentRules and the other adjustment and value lists when repeated, mistyped or hand-edited', () => {
   it('de-duplicates by trimmed component id, the first entry winning', () => {
     const read = library({
       componentRules: [
