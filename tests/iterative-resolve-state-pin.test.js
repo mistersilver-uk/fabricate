@@ -420,7 +420,8 @@ const CASES = {
       stepExtra: { success: [atLeast('heat', 4)] },
       act: { effects: [effect('e1', 'heat', 'add', '5')] },
     });
-    assert.deepStrictEqual(result.terminal, result.next.terminal);
+    const { rules: _rules, ...persisted } = result.terminal;
+    assert.deepStrictEqual(persisted, result.next.terminal);
     return { terminal: result.terminal, same: result.terminal === result.next.terminal };
   },
   'ended at reclamp keeps the countdown running': () =>
@@ -1710,7 +1711,12 @@ const WANT = {
         statusChanges: [],
         circumstance: { id: 'normal', checkBonus: 0, rolls: [], nextId: null },
       },
-      terminal: { kind: 'success', attempt: 1, resultGroupId: 'g-plain' },
+      terminal: {
+        kind: 'success',
+        attempt: 1,
+        resultGroupId: 'g-plain',
+        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 2 }],
+      },
     },
     requested: [],
   },
@@ -2077,7 +2083,12 @@ const WANT = {
         statusChanges: [],
         circumstance: null,
       },
-      terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+      terminal: {
+        kind: 'failure',
+        attempt: 1,
+        resultGroupId: 'g-slag',
+        rules: [{ source: 'counter', counterId: 'ember', op: '>=', value: 8 }],
+      },
     },
     requested: [],
   },
@@ -2114,7 +2125,12 @@ const WANT = {
         statusChanges: [],
         circumstance: null,
       },
-      terminal: { kind: 'success', attempt: 1, resultGroupId: 'g-plain' },
+      terminal: {
+        kind: 'success',
+        attempt: 1,
+        resultGroupId: 'g-plain',
+        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 4 }],
+      },
     },
     requested: [],
   },
@@ -2151,7 +2167,12 @@ const WANT = {
         statusChanges: [],
         circumstance: null,
       },
-      terminal: { kind: 'success', attempt: 1, resultGroupId: 'g-plain' },
+      terminal: {
+        kind: 'success',
+        attempt: 1,
+        resultGroupId: 'g-plain',
+        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 4 }],
+      },
     },
     requested: [],
   },
@@ -2188,12 +2209,22 @@ const WANT = {
         statusChanges: [],
         circumstance: null,
       },
-      terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+      terminal: {
+        kind: 'failure',
+        attempt: 1,
+        resultGroupId: 'g-slag',
+        rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 4 }],
+      },
     },
     requested: [],
   },
   'terminal returned object equals but is not persisted': {
-    terminal: { kind: 'success', attempt: 1, resultGroupId: 'g-plain' },
+    terminal: {
+      kind: 'success',
+      attempt: 1,
+      resultGroupId: 'g-plain',
+      rules: [{ source: 'counter', counterId: 'heat', op: '>=', value: 4 }],
+    },
     same: false,
   },
   'ended at reclamp keeps the countdown running': {
@@ -2229,7 +2260,12 @@ const WANT = {
         statusChanges: [],
         circumstance: null,
       },
-      terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+      terminal: {
+        kind: 'failure',
+        attempt: 1,
+        resultGroupId: 'g-slag',
+        rules: [{ source: 'counter', counterId: 'ember', op: '>=', value: 8 }],
+      },
     },
     requested: [],
   },
@@ -2266,7 +2302,12 @@ const WANT = {
         statusChanges: [],
         circumstance: { id: 'normal', checkBonus: 0, rolls: [], nextId: null },
       },
-      terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+      terminal: {
+        kind: 'failure',
+        attempt: 1,
+        resultGroupId: 'g-slag',
+        rules: [{ source: 'counter', counterId: 'ember', op: '>=', value: 8 }],
+      },
     },
     requested: [],
   },

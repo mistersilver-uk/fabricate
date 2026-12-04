@@ -956,6 +956,7 @@ The next step starts again from nothing.
 ### Ending a Step
 
 When a rule ends the step, the Preview says it succeeded or failed, which rule ended it and what ended it, and what the step produces.
+The rule it names is the one the crafting session judged when the attempt was made, so a status that runs out at the end of that same session still counts as active.
 For a single-step recipe the headings read **Crafting succeeded** and **Crafting failed**.
 After a success on a step that is not the last, **Start step N** begins the next step.
 After a failure, the Preview says which step failed and tells you to **Restart** to try again.

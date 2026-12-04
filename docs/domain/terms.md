@@ -859,6 +859,7 @@ Preflight, costs and effects read the step state as it stood when the attempt be
 Preflight prices every cost before any check is prepared, so a negative, invalid or unaffordable cost refuses with nothing spent.
 Effects apply in authored order, `add` and `subtract` accumulate, `set` replaces, and a locked counter ignores every cost and effect aimed at it.
 A failed check is not terminal: the step succeeds only when it has a success rule and every success rule holds, and otherwise fails when any failure rule holds.
+The resolver returns the deciding rules on its non-persisted terminal, judged on the draft before the countdown phase, while the persisted `terminal` stays `{ kind, attempt, resultGroupId }`.
 The countdown phase counts the Workpiece Statuses down and then advances the **Circumstance**, and a phase whose extension is absent is a no-op, so the order never changes.
 Dice draw in a fixed order: start formulas in Counter Instance order at step start, then effects in authored order, then Every-session Effects in authored order, each amount's terms left to right, and each term's base dice before its explosions, then a rolled follower's roll and each Circumstance Roll.
 A skipped effect or Every-session Effect draws nothing, and a cost draws nothing.

@@ -1275,15 +1275,15 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   recordAttemptOnRun(run, stepIndex, next, {
     checked: resolved.entry.check !== null && resolved.entry.check.landed !== true,
   });
-  if (resolved.terminal) {
-    settleTerminal({ container, run, stepIndex, terminal: resolved.terminal, now });
+  if (next.terminal) {
+    settleTerminal({ container, run, stepIndex, terminal: next.terminal, now });
   } else bump(run);
   return {
     success: true,
     runRevision: run.runRevision,
     iterative: {
       attempt: next.log.at(-1),
-      stepEnd: resolved.terminal ? { ...resolved.terminal } : null,
+      stepEnd: next.terminal ? { ...next.terminal } : null,
       replayed: false,
     },
   };

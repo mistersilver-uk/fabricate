@@ -5,14 +5,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAttemptLibrary, stateFacts } from '../src/systems/iterative/attemptLibrary.js';
+import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { chooseMaterialOptions } from '../src/systems/iterative/attemptMaterials.js';
 import {
   iterativeStartBlocker,
   iterativeStartRefusal,
 } from '../src/systems/iterative/iterativeCraftGate.js';
 import { stepOf } from '../src/systems/iterative/preflightAttempt.js';
-import { endingRules, resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { materialJudge } from '../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   createDryRun,
@@ -22,6 +22,7 @@ import {
   dryRunStartRefusal,
   dryRunTerms,
   firstOptionPicks,
+  nextDryRunStep,
   startDryRunStep,
   takeDryRunAction,
   treatDryRunRequirement,
@@ -287,8 +288,7 @@ describe('the step end', () => {
     const { dry, outcomes } = pressed(draftOf(), EXHAUSTED);
     assert.equal(dry.ended.kind, 'failure');
     assert.equal(dry.ended.kind, outcomes.at(-1).terminal.kind);
-    const expected = endingRules(stepOfDry(dry), stateFacts(dry.state));
-    assert.deepEqual(dry.ended.rules, expected.rules);
+    assert.deepEqual(dry.ended.rules, outcomes.at(-1).terminal.rules);
     assert.deepEqual(dry.ended.rules, [FUEL_OUT]);
   });
 
@@ -297,7 +297,7 @@ describe('the step end', () => {
     assert.equal(dry.ended.kind, 'success');
     assert.equal(dry.ended.kind, outcomes.at(-1).terminal.kind);
     const step = stepOfDry(dry);
-    assert.deepEqual(dry.ended.rules, endingRules(step, stateFacts(dry.state)).rules);
+    assert.deepEqual(dry.ended.rules, outcomes.at(-1).terminal.rules);
     assert.deepEqual(dry.ended.rules, step.success);
   });
 
@@ -317,7 +317,7 @@ describe('the step end', () => {
     const { dry, outcomes } = pressed(draft, EXHAUSTED);
     assert.equal(outcomes.at(-1).terminal.kind, 'failure');
     assert.deepEqual(dry.ended.rules, [atLeast('heat', 1)]);
-    assert.deepEqual(dry.ended.rules, endingRules(stepOfDry(dry), stateFacts(dry.state)).rules);
+    assert.deepEqual(dry.ended.rules, outcomes.at(-1).terminal.rules);
   });
 
   it('copies the rules: not the terms’ own, and a mutation leaves the terms intact', () => {
@@ -330,12 +330,16 @@ describe('the step end', () => {
     assert.deepEqual(stepOfDry(dry).failure[0], before);
   });
 
-  it('D6 characterization: reads the facts after the session countdown, claiming no parity', () => {
+  const MOLTEN_RULE = { source: 'status', op: 'in', statusIds: ['molten'] };
+
+  /** Presses `stoke` with molten at `remaining: 1`, so the countdown removes it after the end. */
+  function stokedMolten(failure, success = [atLeast('heat', 99)], extra = () => {}) {
     const library = forgeLibrary();
     library.statuses = [{ id: 'molten', label: 'Molten', maxStacks: 1 }];
+    extra(library);
     const draft = draftOf((json) => {
-      json.iterative.step.success = [atLeast('heat', 99)];
-      json.iterative.step.failure = [{ source: 'status', op: 'in', statusIds: ['molten'] }];
+      json.iterative.step.success = success;
+      json.iterative.step.failure = failure;
     });
     const started = startDryRunStep(dryRunOf(draft, { system: forgeSystem(library) }));
     const statuses = [{ statusId: 'molten', remaining: 1, stacks: 1 }];
@@ -343,9 +347,79 @@ describe('the step end', () => {
     let outcome = null;
     const resolve = (input) => (outcome = resolveAttempt(input));
     const dry = takeDryRunAction(held, 'stoke', null, { resolve });
+    return { dry, outcome };
+  }
+
+  it('names the rule the runtime judged when its status runs out in the same session', () => {
+    const { dry, outcome } = stokedMolten([MOLTEN_RULE]);
     assert.equal(outcome.terminal.kind, 'failure', 'the runtime ends it before the countdown');
+    assert.deepEqual(outcome.terminal.rules, [MOLTEN_RULE]);
     assert.equal(dry.ended.kind, 'failure');
-    assert.deepEqual(dry.ended.rules, [], 'the countdown has removed the status the rule read');
+    assert.deepEqual(dry.ended.rules, [MOLTEN_RULE]);
+    assert.equal(Object.hasOwn(outcome.next.terminal, 'rules'), false);
+    assert.equal(Object.hasOwn(dry.state.terminal, 'rules'), false);
+  });
+
+  it('names the earlier rule the runtime judged, not a later one that holds after', () => {
+    const { dry, outcome } = stokedMolten([MOLTEN_RULE, atLeast('heat', 1)]);
+    const heat = outcome.next.counters.find((row) => row.counterId === 'heat').value;
+    assert.ok(heat >= 1, 'the premise: the later rule holds on the next state');
+    assert.deepEqual(outcome.terminal.rules, [MOLTEN_RULE]);
+    assert.deepEqual(dry.ended.rules, [MOLTEN_RULE]);
+  });
+
+  it('names the rule an every-session effect and the reclamp bring about', () => {
+    const surge = atLeast('heat', 10);
+    const library = forgeLibrary();
+    library.everySession = [
+      {
+        id: 'surge',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'add',
+        amount: '10',
+      },
+    ];
+    const draft = draftOf((json) => {
+      json.iterative.step.success = [atLeast('heat', 99)];
+      json.iterative.step.failure = [surge];
+    });
+    const { dry, outcomes } = pressed(draft, ['stoke'], forgeSystem(library));
+    assert.equal(dry.ended.kind, 'failure');
+    assert.deepEqual(outcomes.at(-1).terminal.rules, [surge]);
+    assert.deepEqual(dry.ended.rules, outcomes.at(-1).terminal.rules);
+  });
+
+  it('names every success rule when several hold', () => {
+    const success = [atLeast('heat', 2), atLeast('fuel', 0)];
+    const draft = draftOf((json) => (json.iterative.step.success = success));
+    const { dry, outcomes } = pressed(draft, ['stoke', 'stoke']);
+    assert.equal(outcomes.at(-1).terminal.kind, 'success');
+    assert.deepEqual(outcomes.at(-1).terminal.rules, success);
+    assert.deepEqual(dry.ended.rules, success);
+  });
+
+  it('names the rules of step 2 once step 1 has succeeded', () => {
+    const lit = atLeast('fuel', 0);
+    const json = forgeRecipe({ steps: 2 }).toJSON();
+    json.steps[1].iterative.success = [atLeast('heat', 99)];
+    json.steps[1].iterative.failure = [lit];
+    let dry = startDryRunStep(dryRunOf(json));
+    for (let press = 0; press < 8 && dry.phase === 'running'; press += 1) {
+      dry = takeDryRunAction(dry, 'stoke');
+    }
+    assert.equal(dry.ended.kind, 'success');
+    dry = startDryRunStep(nextDryRunStep(dry));
+    assert.equal(dry.stepIndex, 1);
+    dry = takeDryRunAction(dry, 'stoke');
+    assert.equal(dry.ended.kind, 'failure');
+    assert.deepEqual(dry.ended.rules, [lit]);
+  });
+
+  it('ends nothing while no rule holds', () => {
+    const { dry } = pressed(draftOf(), ['stoke']);
+    assert.equal(dry.ended, null);
+    assert.equal(dry.phase, 'running');
   });
 });
 
