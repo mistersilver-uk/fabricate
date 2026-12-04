@@ -565,12 +565,11 @@ describe('CraftingSystemManager source contract', () => {
   // route-conditional negative the rail case cannot reach (issue 1185).
   defineStructureContract('drives the titlebar premium signal off the whole surface set', MANAGER_ROOT, {
     declares: ['premiumInstalled'],
-    calls: ['subscribeSurfaceIds', 'routedOutcomeTierCount'],
-    compares: ['routedByCheck'],
+    calls: ['subscribeSurfaceIds'],
     spellsNo: ['Mythwright', 'mythwright', 'manager-route-icon'],
   });
 
-  it('states the titlebar copy the premium mark and the outcome-tier label read', () => {
+  it('states the titlebar copy the premium mark and the recipe caption read', () => {
     assert.equal(
       lang.FABRICATE.Admin.Manager.Titlebar.SystemBadge,
       undefined,
@@ -587,10 +586,11 @@ describe('CraftingSystemManager source contract', () => {
       'and the accessible name and tooltip that explain it'
     );
     assert.equal(
-      lang.FABRICATE.Admin.Manager.Titlebar.OutcomeTiers,
-      'outcome tiers',
-      'lang should expose the pluralized outcome-tier label the titlebar formats'
+      lang.FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther,
+      '{count} recipes in {system}',
+      'lang should expose the pluralized recipe caption the titlebar formats'
     );
+    assert.equal(lang.FABRICATE.Admin.Manager.Titlebar.OutcomeTiers, undefined, 'retired');
   });
 
   it('localizes the rail section label', () => {

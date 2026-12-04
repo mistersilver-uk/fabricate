@@ -324,7 +324,7 @@ A candidate with fewer is recorded as ruled out WITH ITS CALLERS NAMED — or wi
 That bar is measured over EVERY `.svelte` under `src/ui/svelte/` and not only over `src/ui/svelte/components/`, because nothing in this requirement turns on which directory a candidate sits in and a component under `apps/` can acquire twenty callers without anyone asking whether it belongs in the vocabulary — one has.
 `tests/design-system-primitives.test.js` holds a register of every path outside `components/` that clears the bar and carries no manifest row, and a path leaves that register only by GAINING a row in one of the two manifest tables, so a component crossing the bar is a decision somebody has to record rather than a threshold nothing watches.
 `environment/GatheringModifierEditor.svelte` is the worked example of that register doing its job: a composition reaching two independent callers is owed a manifest row and cannot be recorded as a non-member instead, so with the gathering task and gathering event inspector leaves as its two callers, it is a manager-only row in the member table naming no library entry, because no specimen specifies a condition-and-character modifier editor.
-`AppTitleBar` (`components/AppTitleBar.svelte`) is the shipped implementation of the library's `<AppTitleBar>` entry; its one importer is `apps/manager/ManagerTitleBar.svelte`, the manager's call site, which composes the selected system's resolution summary from the shell's mode label and outcome-tier count, so it is recorded as a non-member on the `LogList`, `StageNav` and `XrefList` precedent.
+`AppTitleBar` (`components/AppTitleBar.svelte`) is the shipped implementation of the library's `<AppTitleBar>` entry; its one importer is `apps/manager/ManagerTitleBar.svelte`, the manager's call site, which composes the selected system's resolution summary from the shell's mode label, recipe count and system name, so it is recorded as a non-member on the `LogList`, `StageNav` and `XrefList` precedent.
 The title bar (`AppTitleBar`) and the page header (`PageHeader`) are distinct entries.
 
 Those recorded callers MUST be a structured field on the row rather than a sentence, and `tests/design-system-primitives.test.js` MUST assert the field EQUALS what the import graph measures.
@@ -3157,8 +3157,9 @@ Every caller MUST draw `PageHeader`'s specimen and MUST NOT restate its padding,
 The specimen draws a 1px bottom rule, 16 padding, the trail as its own first row at 12px/500 in `--fab-text-muted` with its leaf in `--fab-text-secondary`, a 22px title at line height `normal` (identity snippets included), a 12px/1.6 subtitle at most 74ch wide and 38px actions at the top of the title block.
 
 The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/components/AppTitleBar.svelte`), above the page header and the rail on every manager route, the Tool routes included, and only `apps/manager/ManagerTitleBar.svelte` renders it.
-`ManagerTitleBar` formats the summary the shell derives — the selected system's resolution mode, followed by its outcome-tier count when that count is positive — and hands `AppTitleBar` that caption and whether a companion is installed; with no mode label, which is to say with no system selected, it hands no caption, so the band draws no status line.
+`ManagerTitleBar` formats the summary the shell derives — the selected system's resolution mode, then its recipe count and name, as `{mode} · {count} recipes in {system}` with `recipe` at a count of one — and hands `AppTitleBar` that caption and whether a companion is installed; with no mode label, which is to say with no system selected, it hands no caption, so the band draws no status line.
 `AppTitleBar` draws the band's own words, the `PREMIUM` mark, its read name and the status prefix, from the `FABRICATE.Admin.Manager.Titlebar` keys, and draws a caller's caption verbatim.
+A caption wider than the band ellipsizes on one line and carries its full text as its `title`.
 The status prefix ends in a separator, so a screen reader pauses between it and the caption instead of reading them as one run.
 The band's content row is pinned to 16px under its padding and rule, so the band is the same height with and without the mark, the status line, or both.
 The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail that MUST paint `--fab-bg-1`.
@@ -3205,7 +3206,7 @@ On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flus
 
 #### Scenario: No system is selected
 
-- **WHEN** the shell hands `ManagerTitleBar` no mode label, because no system is selected, whatever the outcome-tier count
+- **WHEN** the shell hands `ManagerTitleBar` no mode label, because no system is selected, whatever the recipe count
 - **THEN** the band draws no status line
 
 ### Requirement: A window is registered in the View Lab before a change re-skins it

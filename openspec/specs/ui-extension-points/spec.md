@@ -126,7 +126,7 @@ A non-string or empty id can never be a runtime question, so it is refused with 
 Core's premium padlocks and rail note advertise Core's preview and are not rendered when a provider holds the surface.
 - The Manager title bar carries a gold `PREMIUM` badge when, and only when, at least one provider is registered on any surface id, **in either registry**.
 - The signal is a claim about the companion module rather than about Core's Downtime route, so a provider claiming a surface Core does not render lights it too, and **a companion that registers only a player-window surface lights it as well**.
-The free module renders nothing in that slot, and the title bar names no crafting system: the rail's crafting-system selector already does.
+The free module renders nothing in that slot, and the badge names no crafting system: the rail's crafting-system selector already does.
 - The rail's Downtime `PREMIUM` chip is prominent while Core's preview holds the surface and MUTED, not removed, while a provider holds it — except while a nonzero Downtime rollup shows, which takes the parent row's single trailing track for as long as it shows — so the loud signal is stated once and the rail still names the premium route.
 The exception is bounded to that one row and that one state, and it costs the GM no information: a rollup requires a provider registered on a Manager surface, and the title bar's badge above is rendered whenever at least one provider is registered in either registry, so the installed fact is stated in the window throughout.
 The Downtime rail entry's tooltip states the installed condition rather than an unlock offer whenever a provider holds the surface.

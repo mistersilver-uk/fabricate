@@ -769,6 +769,19 @@ const CENSUS_STATES = {
       );
     },
   },
+  'Crafting > Validation, an iterative system whose header has no buttons': {
+    view: 'iterative-validation',
+    open: async () => {
+      await openIterativeRoute('Validation');
+    },
+    prove: () => {
+      hook('[data-system-overview]', 'the Validation report did not render');
+      assert.ok(
+        !target.querySelector('.manager-header-actions')?.querySelector('button'),
+        'the header drew a button'
+      );
+    },
+  },
 };
 
 const HEADER_CENSUS = Object.freeze({
@@ -2187,6 +2200,31 @@ const HEADER_CENSUS = Object.freeze({
       "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
       "+ 2 h1 class=\"manager-title\" | Sessions",
       "+ 2 p class=\"manager-subtitle\" | What changes between sessions in Alchemy: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
+      "- 3 span | Import",
+      "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-file-export\"",
+      "- 3 span | Export",
+      "- 2 button class=\"fabricate-button is-primary is-size-38\" data-keyboard-focus=\"true\" type=\"button\"",
+      "- 3 i aria-hidden=\"true\" class=\"fas fa-plus\"",
+      "- 3 span | Create",
+    ],
+    "Crafting > Validation, an iterative system whose header has no buttons": [
+      "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Alchemy",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 button data-keyboard-focus=\"true\" type=\"button\" | Crafting",
+      "+ 2 i aria-hidden=\"true\" class=\"fas fa-chevron-right\"",
+      "+ 2 span aria-current=\"page\" | Validation",
+      "- 2 div class=\"manager-page-kicker\"",
+      "- 3 p class=\"fab-kicker svelte-q4je4u\" data-page-kicker=\"\" | Browse",
+      "- 2 h1 class=\"manager-title\" | Crafting systems",
+      "- 2 p class=\"manager-subtitle\" | Select a row to view counts and enabled features.",
+      "+ 2 h1 class=\"manager-title\" | Validation",
+      "+ 2 p class=\"manager-subtitle\"",
       "- 2 button class=\"fabricate-button is-size-38\" data-keyboard-focus=\"true\" data-manager-import-system=\"true\" type=\"button\"",
       "- 3 i aria-hidden=\"true\" class=\"fas fa-file-import\"",
       "- 3 span | Import",

@@ -9,7 +9,6 @@
   import {
     routedTierOptionsForPolicy,
     routedOutcomeTierNamesForPolicy,
-    routedOutcomeTierCount,
     resolveRecipeCheckTierOptions,
     resolveRecipeFixedOutcomeTierOptions,
   } from '../../../../utils/routedOutcomeKeywords.js';
@@ -1939,16 +1938,6 @@
 
   const resolutionModeLabel = (mode) => modeLabelOf(mode, text);
 
-  // The title bar's status line: no selection draws none.
-  const titlebarModeLabel = $derived(
-    selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''
-  );
-  const titlebarOutcomeTierCount = $derived(
-    selectedSystem?.resolutionMode === 'routedByCheck'
-      ? routedOutcomeTierCount(selectedSystem?.craftingCheck?.routed)
-      : 0
-  );
-
   function normalizedActiveView(view, system, environmentsAvailable, essencesAvailable) {
     // `checks` is RETAINED as a redirect to the first available child (issue 1096), so existing
     // deep links.
@@ -3810,8 +3799,9 @@
   <ManagerTitleBar
     {text}
     {premiumInstalled}
-    modeLabel={titlebarModeLabel}
-    outcomeTierCount={titlebarOutcomeTierCount}
+    modeLabel={selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''}
+    {recipeCount}
+    systemName={selectedSystem?.name ?? ''}
   />
 
   <ManagerPageHeader

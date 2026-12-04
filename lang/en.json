@@ -3329,9 +3329,9 @@
         "Titlebar": {
           "Premium": "PREMIUM",
           "PremiumStatus": "Fabricate Premium is installed and connected",
-          "Status": "Selected system resolution:",
-          "OutcomeTier": "outcome tier",
-          "OutcomeTiers": "outcome tiers"
+          "Status": "Selected system:",
+          "RecipesInSystemOne": "{count} recipe in {system}",
+          "RecipesInSystemOther": "{count} recipes in {system}"
         },
         "PremiumIconsAd": {
           "Title": "Crafting icons",
