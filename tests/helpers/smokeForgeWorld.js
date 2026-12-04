@@ -5,17 +5,19 @@
  * result; `failAt(op, nth, { afterLanding })` makes the nth call of `op` throw.
  */
 
+import vm from 'node:vm';
+
 import { cleanupRegister } from '../../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 
 const META_OPS = new Set(['evaluate:start', 'evaluate:end', 'register', 'onPrior']);
 
 class FakeCollection extends Map {
   find(test) {
-    return [...this.values()].find(test);
+    return [...this.values()].find((value) => test(value));
   }
 
   filter(test) {
-    return [...this.values()].filter(test);
+    return [...this.values()].filter((value) => test(value));
   }
 
   get contents() {
@@ -281,7 +283,7 @@ async function withGlobals(globals, body) {
 /** Runs a string as page script, keeping any global it defines for the page's later evaluates. */
 function runScript(source, pageGlobals) {
   const before = new Set(Object.keys(globalThis));
-  new Function(source)();
+  vm.runInThisContext(source);
   for (const [key, value] of Object.entries(globalThis)) {
     if (before.has(key)) continue;
     pageGlobals[key] = value;
@@ -298,7 +300,7 @@ export function createStubPage(world) {
       try {
         return await withGlobals(pageGlobals, async () => {
           if (typeof fn === 'string') return runScript(fn, pageGlobals);
-          const rebuilt = new Function(`return (${fn})`)();
+          const rebuilt = vm.runInThisContext(`(${fn})`);
           return structuredClone(await rebuilt(structuredClone(arg)));
         });
       } finally {
