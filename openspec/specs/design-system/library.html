@@ -5593,7 +5593,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Canonical spec</h5>
         <ul>
-          <li><b>rail</b> 72 · item icon well 44&times;44 · glyph 20 · label 10px</li>
+          <li><b>rail</b> 72 on <code>--fab-bg-1</code> · item icon well 44&times;44 · glyph 20 · label 10px</li>
           <li><b>sidebar</b> 220 expanded / 56 collapsed — the shipped grid is <code>220px minmax(0,1fr) 300px</code></li>
           <li><b>pip</b> 16px min, on the icon well&rsquo;s outer corner with a 2px ground ring — never over the glyph</li>
           <li><b>A parent is both</b> a destination and a group: the row navigates and carries <code>aria-current</code>; a <b>separate chevron</b> expands</li>
@@ -5635,7 +5635,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="delta ok"><b>Both rails render through this entry, and the player rail is its <code>icon</code> variant.</b>
       <code>NavSidebar.svelte</code> ships, and <code>&lt;AppRail&gt;</code> is its <code>icon</code> variant.
       The <code>icon</code> variant draws the player rail&rsquo;s geometry: a 72px column, items padded 8 / 0 / 6 at radius 9, a 44&times;44 well at radius 9 holding a 20px glyph, a 10px / 600 label beneath it, and a well that yields a classic scrollbar&rsquo;s gutter through <code>width: min(44px, 100%)</code>.
-      The Journal&rsquo;s count is <code>.fabricate-nav .fabricate-app-nav-count</code>, a mono 9 / 500 pip on the well&rsquo;s outer corner with a 2px ring, filled with <code>--fab-success</code>.
+      The Journal&rsquo;s count is <code>.fabricate-nav .fabricate-app-nav-count</code>, a mono 9 / 500 pip on the well&rsquo;s outer corner with a 2px zero-blur ring in <code>--fab-bg-1</code>, the rail&rsquo;s ground, filled with <code>--fab-success</code>.
       The specimen above draws the pip and the 8 / 0 / 6 item padding.
       The <code>labelled</code> units are drawn to the manager rail as it ships: 34px rows at radius 9 with a 12.5px label over a 24px icon column, 47&times;34 collapsed rows, and the expanded group&rsquo;s box.
       <code>NavSidebar</code> is <code>shipped</code>.<span class="cite"><b>NavSidebar.svelte</b> &middot; <b>FabricateAppRoot.svelte</b> &middot; <b>ManagerNavRail.svelte</b></span></div>
