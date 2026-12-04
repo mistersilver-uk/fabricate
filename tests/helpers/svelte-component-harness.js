@@ -557,8 +557,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
-  // The circumstance banner, one InfoStrip (issue 3090).
-  'src/ui/svelte/components/InfoStrip.svelte',
+  // The circumstance banner, a Well and a Chip (issue 3090).
   'src/ui/svelte/apps/journal/iterative/CircumstanceBanner.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceRecord.svelte',
