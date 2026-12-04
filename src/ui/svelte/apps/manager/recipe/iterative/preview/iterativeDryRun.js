@@ -26,10 +26,10 @@ import {
   iterativeStartBlocker,
   iterativeStartRefusal,
 } from '../../../../../../../systems/iterative/iterativeCraftGate.js';
-import { materialAvailable } from '../../../../../../../systems/iterative/iterativeReadiness.js';
 import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
+import { materialAvailable } from '../../../../../../../systems/iterative/materialBasis.js';
 import {
   preflightAttempt,
   resolveAttempt,

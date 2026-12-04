@@ -13,7 +13,7 @@ import {
   analyzedEffect,
   effectAnalysis,
 } from '../../../../../systems/iterative/expressionReadiness.js';
-import { unknownMaterialOption } from '../../../../../systems/iterative/iterativeReadiness.js';
+import { unknownMaterialOption } from '../../../../../systems/iterative/materialBasis.js';
 import {
   ACTION_CHECKS,
   ACTION_MATERIAL_LIMIT,
@@ -185,9 +185,9 @@ function optionMarks(option, fault, basis, material) {
 
 /**
  * The marks under each material, aligned to `materials`, judged as readiness judges them against
- * `basis` (`materialBasisOf`): its entry fault, `'limit'` past `ACTION_MATERIAL_LIMIT`, an option
- * to name, a component or unit the basis lacks, and currency while it is off, a warning unless
- * every option that parses is currency.
+ * `basis` (`worldMaterialBasisOf`): its entry fault, `'limit'` past `ACTION_MATERIAL_LIMIT`, an
+ * option to name, a component or unit the basis lacks, and currency while it is off, a warning
+ * unless every option that parses is currency.
  */
 export function materialFaults(materials, basis) {
   const list = arrayOrEmpty(materials);

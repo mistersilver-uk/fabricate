@@ -4,10 +4,8 @@
  * whether an option names something that exists and whether it is covered beside the other picks.
  */
 import { chooseMaterialOptions } from '../../../systems/iterative/attemptMaterials.js';
-import {
-  materialAvailable,
-  materialBasisOf,
-} from '../../../systems/iterative/iterativeReadiness.js';
+import { materialAvailable } from '../../../systems/iterative/materialBasis.js';
+import { worldMaterialBasisOf } from '../../../systems/iterative/worldMaterialBasis.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { currencyUnitIcon, currencyUnitLabel } from '../../svelte/util/recipeCurrency.js';
 
@@ -76,7 +74,7 @@ export function materialJudge(stock, basis) {
 
 /** The judge of a run's cards: `basis` from the system and its currency units. */
 export function cardMaterialJudge({ stock, system, currencyUnits }) {
-  return materialJudge(stock, materialBasisOf(system, { currencyUnits }));
+  return materialJudge(stock, worldMaterialBasisOf(system, { currencyUnits }));
 }
 
 /** The card's verdict on its materials with nothing picked: `{ ok }` or the authority's refusal. */

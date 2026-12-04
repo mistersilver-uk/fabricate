@@ -17,8 +17,9 @@ import {
   materialShort,
   materialUse,
 } from './attemptMaterials.js';
-import { materialAvailable, materialBasisOf } from './iterativeReadiness.js';
 import { refusalReply } from './iterativeRefusals.js';
+import { materialAvailable } from './materialBasis.js';
+import { worldMaterialBasisOf } from './worldMaterialBasis.js';
 
 const isCurrency = (option) => option.match.type === 'currency';
 
@@ -64,7 +65,7 @@ function coverOf(port, context) {
 /** A currency option is available only while currency is on and its unit is configured. */
 function availableOf(port, recipe) {
   const units = port.materials.currencySeams().getCurrencyConfig?.()?.units;
-  const basis = materialBasisOf(port.recipes.system(recipe), { currencyUnits: units });
+  const basis = worldMaterialBasisOf(port.recipes.system(recipe), { currencyUnits: units });
   return materialAvailable(basis);
 }
 

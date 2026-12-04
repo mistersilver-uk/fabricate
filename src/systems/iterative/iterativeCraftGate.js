@@ -8,8 +8,9 @@ import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actorRollData } from '../checkTarget.js';
 
 import { unmetRecipePrerequisites } from './attemptPrerequisites.js';
-import { evaluateIterativeReadiness, iterativeStartBlockers } from './iterativeReadiness.js';
+import { evaluateIterativeReadiness } from './iterativeReadiness.js';
 import { ITERATIVE_CRAFT_GATE_REFUSALS, refusalReply } from './iterativeRefusals.js';
+import { iterativeStartBlockers } from './iterativeStartBlockers.js';
 
 export const ITERATIVE_CRAFT_REFUSAL =
   'Iterative recipes are worked one action at a time from the Journal.';

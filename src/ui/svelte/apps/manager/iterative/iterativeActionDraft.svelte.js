@@ -29,7 +29,7 @@ function stagedIssues({ system, library, actions, references, entry, id }) {
  * @param {() => object|null} seams.selectedSystem The projected system.
  * @param {() => object|null} seams.library Its iterative library.
  * @param {() => object[]} seams.actions The library's Crafting Actions, `[]` when unsupported.
- * @param {() => object} [seams.references] What its materials are judged against (`materialBasisOf`).
+ * @param {() => object} [seams.references] What its materials are judged against (`worldMaterialBasisOf`).
  * @param {() => object|undefined} seams.section The store's `iterative` member.
  */
 export function createIterativeActionDraft({

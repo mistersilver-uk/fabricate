@@ -4,7 +4,7 @@
  * action editors read about the recipe's issues and the active runs. Every input is a thunk read
  * at call time.
  */
-import { materialBasisOf } from '../../../../../systems/iterative/iterativeReadiness.js';
+import { worldMaterialBasisOf } from '../../../../../systems/iterative/worldMaterialBasis.js';
 import { iterativeLibraryVersionUnsupported } from '../../../../../systems/normalize/iterativeLibrary.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { createActionsBrowserState } from '../../../../model/managerBrowserViewState.js';
@@ -207,7 +207,7 @@ const stagedReads = (staged) => ({
 
 /**
  * What a material may name: the projection's components and the shell's world ladder, each only
- * when it is carried, so readiness and the editor's marks judge one basis (`materialBasisOf`);
+ * when it is carried, so readiness and the editor's marks judge one basis (`worldMaterialBasisOf`);
  * and the Character Prerequisite union the start refusal reads, which the projection cannot show.
  */
 function createMaterialReads({ selectedSystem, viewState, services }) {
@@ -219,7 +219,7 @@ function createMaterialReads({ selectedSystem, viewState, services }) {
     currencyUnits: Array.isArray(units) ? units : undefined,
     characterPrerequisites: requirements.characterPrerequisites,
   });
-  const basis = $derived(materialBasisOf(selectedSystem(), references));
+  const basis = $derived(worldMaterialBasisOf(selectedSystem(), references));
   return {
     get references() {
       return references;

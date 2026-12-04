@@ -13,10 +13,11 @@ const { iterativeStartRefusal } = await import('../src/systems/iterative/iterati
 const {
   evaluateIterativeReadiness,
   ITERATIVE_READINESS_CODES,
-  iterativeStartBlockers,
   iterativeStepModeIssues,
   needsIterativeSetup,
 } = await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 
 const HEAT_AT_TEN = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
 

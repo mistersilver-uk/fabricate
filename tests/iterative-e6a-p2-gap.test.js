@@ -22,8 +22,10 @@ installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { evaluateIterativeReadiness, iterativeStartBlockers } =
+const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { startRuleLibraryRows } = await import('../src/systems/iterative/startRuleReadiness.js');
 const { overviewIssueGroup } =
   await import('../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js');

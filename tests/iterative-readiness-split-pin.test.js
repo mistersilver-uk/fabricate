@@ -14,20 +14,20 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { ITERATIVE_LIBRARY_VERSION, normalizeIterativeLibrary } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { iterativeStartBlocker } = await import('../src/systems/iterative/iterativeCraftGate.js');
-const {
-  evaluateIterativeReadiness,
-  iterativeStartBlockers,
-  materialAvailable,
-  materialBasisOf,
-  unknownMaterialOption,
-} = await import('../src/systems/iterative/iterativeReadiness.js');
+const { evaluateIterativeReadiness } =
+  await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
+const { materialAvailable, unknownMaterialOption } =
+  await import('../src/systems/iterative/materialBasis.js');
+const { worldMaterialBasisOf } = await import('../src/systems/iterative/worldMaterialBasis.js');
 const { resolveAttemptMaterials } =
   await import('../src/systems/iterative/attemptMaterialEffects.js');
 const { cardMaterialJudge } =
   await import('../src/ui/presenters/iterative/iterativeMaterialStock.js');
 
 /** The basis builder whose fallbacks the (b) cases pin. */
-const basisOf = materialBasisOf;
+const basisOf = worldMaterialBasisOf;
 
 const HEAT_AT_TEN = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
 const GHOST_CIRCUMSTANCE = { source: 'circumstance', op: 'in', circumstanceIds: ['ghost'] };
