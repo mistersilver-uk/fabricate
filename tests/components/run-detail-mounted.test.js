@@ -19,7 +19,6 @@ import {
   createPersistedFizzleHistory,
   legacyGatheringEvidence,
 } from '../helpers/journal-fixtures.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { assertIdentityHeader, primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
@@ -196,41 +195,239 @@ describe('RunDetail mounted behavior', () => {
     }).activeRuns[0];
   };
 
-  // Issue 3011: the Workpiece view's dispatch, notice slot and the yield preview's move out of this
-  // file draw a run that is not iterative exactly as before, recorded from the commit before them.
-  it('draws a run that is not iterative unchanged, with no workpiece hook', async () => {
-    const preview = (presentation, extra) =>
-      makeCraftingRun({
-        craftingYield: { source: 'preview', stageIndex: 0, presentation, entries: [], ...extra },
-      });
-    const progressive = (awardMode) =>
-      preview('progressive', {
-        progressive: { awardMode, stages: [{ name: 'Tonic', quantity: 2, cost: 5 }] },
-      });
-    const fixtures = {
-      crafting: makeCraftingRun(),
-      gathering: makeGatheringRun(),
-      succeeded: makeSucceededRun(),
-      progressivePartial: progressive('partial'),
-      progressiveUnset: progressive(undefined),
-      routes: preview('routes', {
+  const KEY = 'FABRICATE.App.Journal.';
+  const NOT_RECORDED = `${KEY}History.NotRecorded`;
+  const preview = (presentation, extra) =>
+    makeCraftingRun({
+      craftingYield: { source: 'preview', stageIndex: 0, presentation, entries: [], ...extra },
+    });
+  const progressive = (awardMode) =>
+    preview('progressive', {
+      progressive: { awardMode, stages: [{ name: 'Tonic', quantity: 2, cost: 5 }] },
+    });
+  const mountRun = (run) =>
+    harness.mount({ run, services: services(), journal: services().journal });
+  const text = (node) => node.textContent.trim();
+  const factValue = (scope, label) => {
+    const row = [...scope.querySelectorAll('[data-journal-fact]')].find(
+      (fact) => text(fact.querySelector('.journal-fact-label')) === label
+    );
+    return row ? text(row.querySelector('.journal-fact-value')) : undefined;
+  };
+
+  // A run that is not iterative draws none of the workpiece hooks, and the same shared frame.
+  const assertSharedFrame = (root, { type, runId, name, meta, status, guidance, started }) => {
+    const detail = root.querySelector('[data-journal-detail]');
+    assert.deepEqual(JSON.parse(detail.getAttribute('data-run-key')), [
+      'Actor.actor-1',
+      type,
+      runId,
+    ]);
+    assert.ok(!root.querySelector('[data-workpiece], [data-iterative-idle]'));
+    for (const element of root.querySelectorAll('*'))
+      for (const attribute of element.getAttributeNames())
+        assert.ok(!attribute.startsWith('data-iterative-'), attribute);
+    const header = assertIdentityHeader(root, { primaries: 0, name });
+    const spans = [...header.querySelectorAll(':scope .player-detail-header-meta > span')];
+    assert.deepEqual(
+      spans.map((span) => text(span)),
+      [...meta, `${KEY}Status.${status}`]
+    );
+    assert.equal(header.querySelector('.fab-medallion-img').getAttribute('alt'), '');
+    const thisRun = root.querySelector('[data-journal-this-run]');
+    assert.equal(factValue(thisRun, `${KEY}About.Started`), started ?? NOT_RECORDED);
+    const callout = root.querySelector('[data-journal-guidance]');
+    assert.equal(callout.getAttribute('data-callout-tone'), 'neutral');
+    assert.equal(text(callout), guidance);
+    return header;
+  };
+
+  const CRAFTING = {
+    type: 'crafting',
+    runId: 'run-craft-1',
+    name: 'Healing Potion',
+    meta: ['Alchemy', 'Standard (DC)'],
+    status: 'inProgress',
+    guidance: `${KEY}WhatToExpect.Crafting`,
+  };
+
+  it('draws a crafting run waiting on its check: disabled actions, two stage bars, one current stage', async () => {
+    const root = await mountRun(makeCraftingRun());
+    const header = assertSharedFrame(root, CRAFTING);
+    assert.equal(header.querySelector('.manager-chip').classList.contains('is-info'), true);
+    assert.equal(
+      header.querySelector(':scope .manager-chip > i').getAttribute('aria-hidden'),
+      'true'
+    );
+
+    const bar = root.querySelector('[data-run-action-bar]');
+    const action = (name) => bar.querySelector(`[data-run-action="${name}"]`);
+    assert.equal(action('cancel-arm').getAttribute('aria-label'), `${KEY}Actions.CancelCraft`);
+    assert.equal(
+      action('cancel-arm').getAttribute('data-tooltip-text'),
+      `${KEY}Actions.WaitingHint`
+    );
+    assert.equal(action('pause').getAttribute('title'), `${KEY}Actions.WaitingHint`);
+    assert.equal(text(action('primary')), `${KEY}Actions.RollCheck`);
+    assert.equal(action('primary').getAttribute('title'), `${KEY}Actions.WaitingHint`);
+    for (const name of ['cancel-arm', 'pause', 'primary']) {
+      assert.equal(action(name).tagName, 'BUTTON');
+      assert.equal(action(name).disabled, true, name);
+    }
+
+    const bars = root.querySelector('[role="group"][aria-labelledby]');
+    assert.equal(bars.querySelectorAll('[role="progressbar"]').length, 2);
+    const kickerId = bars.getAttribute('aria-labelledby');
+    assert.equal(text(root.querySelector(`[id="${kickerId}"]`)), `${KEY}Progress.Label`);
+    const tracks = [...bars.querySelectorAll('[role="progressbar"]')];
+    for (const [index, name] of ['Brew', 'Bottle'].entries()) {
+      const track = tracks[index];
+      assert.equal(track.getAttribute('aria-label'), name);
+      assert.equal(track.getAttribute('aria-valuemin'), '0');
+      assert.equal(track.getAttribute('aria-valuemax'), '100');
+      assert.equal(track.getAttribute('aria-valuenow'), '0');
+      assert.equal(
+        track.getAttribute('aria-valuetext'),
+        `FABRICATE.Common.StageBars.Position:{"percent":0,"index":${index + 1},"count":2}`
+      );
+      assert.equal(track.getAttribute('aria-current'), index === 0 ? 'step' : null);
+    }
+
+    const nav = root.querySelector('[data-stage-nav]');
+    assert.equal(nav.getAttribute('aria-label'), `${KEY}Stage.Position:{"index":1,"count":2}`);
+    const numbered = [...nav.querySelectorAll('[data-stage-nav-index]')];
+    assert.deepEqual(
+      numbered.map((button) => button.getAttribute('aria-label')),
+      [`${KEY}Stage.Open:{"index":1,"name":"Brew"}`, `${KEY}Stage.Open:{"index":2,"name":"Bottle"}`]
+    );
+    assert.deepEqual(
+      numbered.map((button) => button.getAttribute('aria-pressed')),
+      ['true', 'false']
+    );
+    assert.deepEqual(
+      numbered.map((button) => button.hasAttribute('data-current')),
+      [true, false]
+    );
+    const previous = nav.querySelector('[data-stage-nav-previous]');
+    const next = nav.querySelector('[data-stage-nav-next]');
+    assert.equal(previous.disabled, true);
+    assert.equal(next.disabled, false);
+    assert.equal(previous.getAttribute('aria-label'), `${KEY}Stage.Previous`);
+    assert.equal(next.getAttribute('aria-label'), `${KEY}Stage.Next`);
+    assert.equal(previous.querySelector('i').getAttribute('aria-hidden'), 'true');
+    assert.equal(next.querySelector('i').getAttribute('aria-hidden'), 'true');
+
+    const card = root.querySelector('[data-stage-card="0"][data-stage-state="current"]');
+    const produced = card.querySelector('[data-stage-io="produced"]');
+    assert.equal(text(produced.querySelector('.fab-kicker')), `${KEY}History.Produces`);
+    assert.equal(text(produced.querySelector('.fab-stage-card-summary')), NOT_RECORDED);
+    const tools = card.querySelector('[data-stage-io="tools"]');
+    assert.equal(text(tools.querySelector('.fab-kicker')), `${KEY}StepDetails.RequiredTools`);
+    assert.equal(text(tools.querySelector('.fabricate-list-row-name')), 'Mortar & Pestle');
+
+    const remaining = root.querySelector('[data-journal-time-remaining]');
+    assert.equal(remaining.getAttribute('data-callout-tone'), 'warning');
+    assert.equal(text(remaining), `${KEY}TimeRemaining.WhenPassed`);
+    const time = root.querySelector('[data-journal-summary-card="time"]');
+    assert.equal(
+      factValue(time, `${KEY}Summary.Needs`),
+      `${KEY}Duration.MinuteMany:{"count":16} ${KEY}Duration.SecondMany:{"count":40}`
+    );
+    assert.equal(factValue(time, `${KEY}Summary.Left`), '16m 40s');
+    const check = root.querySelector('[data-journal-summary-card="check"]');
+    assert.equal(factValue(check, `${KEY}Summary.DecidedBy`), '1d20 vs DC 12');
+  });
+
+  it('draws a gathering run with one progress bar and no stage chrome', async () => {
+    const root = await mountRun(makeGatheringRun());
+    assertSharedFrame(root, {
+      type: 'gathering',
+      runId: 'run-gather-1',
+      name: 'Forage Herbs',
+      meta: ['Wilds'],
+      status: 'inProgress',
+      guidance: `${KEY}WhatToExpect.Gathering`,
+    });
+    assert.ok(!root.querySelector('[data-run-action-bar], [data-stage-nav], [data-stage-card]'));
+    const bars = [...root.querySelectorAll('[role="progressbar"]')];
+    assert.equal(bars.length, 1);
+    const [bar] = bars;
+    assert.equal(
+      text(root.querySelector(`[id="${bar.getAttribute('aria-labelledby')}"]`)),
+      `${KEY}Progress.Label`
+    );
+    assert.equal(bar.getAttribute('aria-valuemin'), '0');
+    assert.equal(bar.getAttribute('aria-valuemax'), '100');
+    assert.equal(bar.getAttribute('aria-valuenow'), '0');
+    const time = root.querySelector('[data-journal-summary-card="time"]');
+    assert.equal(factValue(time, `${KEY}Summary.Left`), '1h 23m 20s');
+    const check = root.querySelector('[data-journal-summary-card="check"]');
+    assert.equal(factValue(check, `${KEY}Summary.DecidedBy`), `${KEY}Summary.CheckUnavailable`);
+  });
+
+  it('draws a succeeded run as a closed history record with no action bar', async () => {
+    const root = await mountRun(makeSucceededRun());
+    const header = assertSharedFrame(root, {
+      ...CRAFTING,
+      status: 'succeeded',
+      guidance: `${KEY}History.ClosedSuccess:{"count":0}`,
+    });
+    assert.equal(header.querySelector('.manager-chip').classList.contains('is-positive'), true);
+    assert.ok(root.querySelector('[data-journal-history-detail]'));
+    assert.ok(!root.querySelector('[data-run-action-bar]'));
+    const summary = root.querySelector('[data-history-summary="unknown"]');
+    assert.equal(factValue(summary, `${KEY}History.DecidedBy`), NOT_RECORDED);
+    const produced = root.querySelector('[data-history-items="produced"]');
+    const row = produced.querySelector('.fabricate-list-row');
+    assert.equal(text(row.querySelector('.fabricate-list-row-name')), 'Healing Potion');
+    assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), `${KEY}Quantity:{"n":3}`);
+    const thisRun = root.querySelector('[data-journal-this-run]');
+    assert.equal(factValue(thisRun, `${KEY}History.Closed`), NOT_RECORDED);
+  });
+
+  for (const [name, awardMode, expected] of [
+    ['progressivePartial', 'partial', 'partial'],
+    ['progressiveUnset', undefined, 'equal'],
+  ]) {
+    it(`draws a progressive yield for ${name} with the ${expected} award mode`, async () => {
+      const root = await mountRun(progressive(awardMode));
+      assertSharedFrame(root, CRAFTING);
+      const yields = root.querySelector('[data-journal-crafting-yield="progressive"]');
+      assert.equal(text(yields.querySelector('h3')), `${KEY}Yields.ProgressiveTitle`);
+      assert.equal(text(yields.querySelector('p')), `${KEY}Yields.ProgressiveHint`);
+      assert.equal(
+        factValue(yields, `${KEY}Yields.AwardMode`),
+        `${KEY}Yields.AwardModes.${expected}`
+      );
+      const row = yields.querySelector('.fabricate-list-row');
+      assert.equal(text(row.querySelector('.fabricate-list-row-name')), '1. Tonic');
+      assert.equal(
+        text(row.querySelector('.fabricate-list-row-detail')),
+        `${KEY}Yields.BudgetCost:{"quantity":2,"cost":5}`
+      );
+      assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), '2');
+    });
+  }
+
+  it('draws route yields, falling back for an unnamed route and noting an unrecorded one', async () => {
+    const root = await mountRun(
+      preview('routes', {
         routes: [
           { id: 'r1', name: '', entries: [{ id: 'tonic', name: 'Tonic', qty: 1 }] },
           { id: 'r2', name: 'Silver', entries: [] },
         ],
-      }),
-    };
-    const found = {};
-    for (const [name, run] of Object.entries(fixtures)) {
-      const root = await harness.mount({ run, services: services(), journal: services().journal });
-      assert.ok(!root.querySelector('[data-workpiece], [data-iterative-idle]'), name);
-      found[name] = normalizedMarkup(root);
-      harness.remount();
-    }
-    assertMatchesBaseline(
-      resolve(repoRoot, 'tests/fixtures/runDetailNonIterativeBaseline.json'),
-      found
+      })
     );
+    assertSharedFrame(root, CRAFTING);
+    const yields = root.querySelector('[data-journal-crafting-yield="routes"]');
+    assert.equal(text(yields.querySelector(':scope > p')), `${KEY}History.FutureRoutes`);
+    const [first, second] = yields.querySelectorAll(':scope > section');
+    assert.equal(text(first.querySelector('.fab-kicker')), `${KEY}Stage.Route`);
+    const row = first.querySelector('.fabricate-list-row');
+    assert.equal(text(row.querySelector('.fabricate-list-row-name')), 'Tonic');
+    assert.equal(text(row.querySelector('.fabricate-list-row-quantity')), `${KEY}Quantity:{"n":1}`);
+    assert.equal(text(second.querySelector('.fab-kicker')), 'Silver');
+    assert.equal(text(second.querySelector(':scope .fab-kicker + p')), NOT_RECORDED);
   });
 
   it('names what an unbegun stage waits on, telling a choice apart from a shortage', async () => {

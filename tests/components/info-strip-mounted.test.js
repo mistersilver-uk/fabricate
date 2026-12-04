@@ -6,7 +6,6 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { fill } from '../../src/utils/fillPlaceholders.js';
 import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   CHECK_CARD_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -14,7 +13,6 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const STRIP = 'src/ui/svelte/components/InfoStrip.svelte';
-const STRIP_BASELINE = resolve(import.meta.dirname, '../fixtures/infoStripBaseline.json');
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -61,14 +59,26 @@ describe('InfoStrip', () => {
     assert.ok(named?.contains(kicker), 'the kicker names the group');
     assert.equal(named.textContent, 'Crafting check', 'and nothing else does');
     assert.ok(!strip.hasAttribute('aria-label'), 'one naming route, never two');
+    assert.ok(!strip.querySelector('.manager-chip'), 'no chip without a badge');
   });
 
-  it('is named by ariaLabelledBy when no kicker is drawn', async () => {
-    const root = await harness.mount({ facts: FACTS, ariaLabelledBy: 'outer', ariaLabel: 'X' });
+  it('is named by ariaLabelledBy when no kicker is drawn, its head holding only the badge', async () => {
+    const root = await harness.mount({
+      ariaLabelledBy: 'outer',
+      ariaLabel: 'X',
+      badge: { label: 'Optional', tone: 'neutral' },
+      facts: [],
+    });
     const strip = stripIn(root);
     assert.equal(strip.getAttribute('aria-labelledby'), 'outer');
     assert.ok(!strip.hasAttribute('aria-label'), 'one naming route, never two');
-    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head without a kicker');
+    const head = strip.querySelector('.fabricate-info-strip-head');
+    assert.deepEqual(
+      [...head.children].map((child) => [child.tagName, child.textContent]),
+      [['SPAN', 'Optional']]
+    );
+    assert.ok(head.firstElementChild.classList.contains('is-neutral'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-facts'), 'no facts wrapper');
   });
 
   it('is named by ariaLabel when it has neither a kicker nor ariaLabelledBy', async () => {
@@ -76,6 +86,7 @@ describe('InfoStrip', () => {
     const strip = stripIn(root);
     assert.equal(strip.getAttribute('aria-label'), 'Stamina');
     assert.ok(!strip.hasAttribute('aria-labelledby'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head without a kicker');
   });
 
   it('draws each fact as a decorative glyph, its optional label and its value, with its props', async () => {
@@ -176,29 +187,6 @@ describe('InfoStrip', () => {
     const strip = stripIn(root);
     assert.ok(strip.classList.contains('extra'));
     assert.equal(strip.getAttribute('data-strip-hook'), 'on');
-  });
-});
-
-/** The props each shipped form passes, kept as the markup it drew before `badge.tint` and `note`. */
-const SHIPPED_FORMS = {
-  kicker: { label: 'Crafting check', facts: FACTS },
-  badged: { label: 'Crafting check', badge: { label: 'Required', tone: 'info' }, facts: FACTS },
-  named: { ariaLabel: 'Stamina', facts: FACTS, class: 'extra', 'data-strip-hook': '' },
-  labelled: { ariaLabelledBy: 'outer', badge: { label: 'Optional', tone: 'neutral' }, facts: [] },
-};
-
-describe('InfoStrip without the badge tint or the note', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
-  afterEach(() => harness.remount());
-
-  it('draws every shipped form as it drew before either existed', async () => {
-    const found = {};
-    for (const [form, props] of Object.entries(SHIPPED_FORMS)) {
-      found[form] = normalizedMarkup(await harness.mount(props));
-      harness.remount();
-    }
-    assertMatchesBaseline(STRIP_BASELINE, found);
   });
 });
 
