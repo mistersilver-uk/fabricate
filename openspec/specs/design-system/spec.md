@@ -884,7 +884,7 @@ And `--fab-surface-raised` and `--fab-overlay-light-06` differ in five of the se
 Entity tint is a token NAME and never a hex, so a theme swap re-tints every entity that carries one; the one exception is the gathering biome, whose stored option carries a `customColor` sibling (see `gathering-and-harvesting`, the biome vocabulary), and no other model accepts a free hex.
 `TintPicker` offers free-hex entry only to a caller that passes `allowCustom`, which defaults to `false`, and a caller passes it only when its stored model carries a `customColor` sibling.
 `TintPickerButton`, the swatch that opens `TintPicker` as its popover through its `trigger` snippet, is a member of the `<TintPicker>` entry, its popover-trigger unit, since its second caller arrived: the New-biome swatch and each circumstance's colour on the Sessions screen draw it, and a caller whose model holds no authored tint passes `unset`, which paints a neutral swatch and marks no preset.
-A read-only state that IS an authored colour rides `Chip`'s `tint` rather than a tone, so its label is drawn as authored: `InfoStrip`'s `badge` MAY carry `tint`, a bare `--fab-tag-*` key forwarded to its chip, and its `note` draws one muted prose line between the head and the facts that never joins the strip's name, as the player Workpiece's circumstance banner draws its circumstance and description.
+A read-only state that IS an authored colour rides `Chip`'s `tint` rather than a tone, so its label is drawn as authored: `InfoStrip`'s `badge` MAY carry `tint`, a bare `--fab-tag-*` key forwarded to its chip, and its `note` draws one muted prose line between the head and the facts that never joins the strip's name.
 An `InfoStrip` passed neither renders exactly the markup it rendered before either existed, and `tests/components/info-strip-mounted.test.js` holds every shipped form against that baseline.
 Thirteen `--fab-tag-*` tokens are declared in every theme block and `src/ui/svelte/util/managerColorTokens.js` offers ten of them, so adding a token to the stylesheet does not add it to a picker.
 Which tokens are offered MUST follow a stated rule rather than an enumeration: a tint is pickable unless it is a NEUTRAL that would read as body text or as a disabled state, or it is BOUND to a fixed brand site.
@@ -3314,7 +3314,7 @@ Its geometry is fixed — a 1px `--fab-border` frame, radius 9 and `--fab-space-
 On a modal body (the shared `Modal`), which is itself `--fab-bg-1`, the well takes the next background level, `--fab-bg-2`, by a rule `Well.svelte` scopes to the modal, so its fill and hairline stay distinct from the body.
 An optional `label` draws a kicker at its head and names the well as a group; it renders a plain element, never a section, and its rest spread lands last so a caller's role, name and hooks win.
 Its `tone` takes the card's four ramps and draws them as the card does, outranking the modal fill, with its label in `--fab-text-secondary`, because the kicker's muted ink falls under 4.5:1 on a toned fill; it is a status tint and not a re-shaping, and the essences inspector's shared-definition note passes `info`.
-The Checks Studio's titled option groups, the manager rail's crafting-system card and the roll prompt's additional-dice control draw their frame through it.
+The Checks Studio's titled option groups, the manager rail's crafting-system card, the roll prompt's additional-dice control and the player Workpiece's circumstance banner draw their frame through it.
 
 #### Scenario: A Studio option group and the prompt's additional-dice control share one frame
 
@@ -3322,6 +3322,13 @@ The Checks Studio's titled option groups, the manager rail's crafting-system car
 - **THEN** each frame is a `<Well>` with the same border, radius and padding
 - **AND** the Studio's wells fill with `--fab-bg-1` and the prompt's, on a modal body, with `--fab-bg-2`
 - **AND** no call site declares its own well geometry
+
+#### Scenario: The Workpiece's circumstance banner is an untoned well
+
+- **WHEN** the player Workpiece draws a circumstance banner
+- **THEN** its root is a `<Well>` that carries no tone class in any state
+- **AND** its kicker "This session" is drawn only while the step is worked, the circumstance name riding a tinted `Chip` as authored
+- **AND** an ended, resting or due banner draws no kicker and the well is still named by `role="group"` and an `aria-label`
 
 ### Requirement: The die tiles of a success-counting roll are one primitive
 
