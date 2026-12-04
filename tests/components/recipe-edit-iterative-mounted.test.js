@@ -17,7 +17,7 @@ import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterative
 import {
   iterativeRecipeStatus,
   iterativeStepTally,
-} from '../../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js';
+} from '../../src/ui/model/iterativeRecipeIssues.js';
 import {
   evaluateRecipeReadiness,
   recipeValidationRowStates,

@@ -10,7 +10,7 @@ import {
   deriveIterativeId,
   libraryNameFault,
   uniqueLibraryLabel,
-} from '../apps/manager/iterative/iterativeLibraryModel.js';
+} from '../../model/iterativeLibraryNames.js';
 
 import { idsOf, isUnset, listOf, reorderListByIndex } from './adminStoreInternals.js';
 

@@ -36,7 +36,7 @@ import {
   iterativeRecipeIssues,
   iterativeRecipeStatus,
   iterativeStatusPill
-} from '../../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js';
+} from '../../src/ui/model/iterativeRecipeIssues.js';
 import {
   createIterativeStatusContext,
   defineIterativeStatus
@@ -76,7 +76,7 @@ const RECIPE_RAW_MODULES = [
   // The row's labelled pills, and the iterative pill rule the model reads with its closure (#3010).
   'src/ui/svelte/apps/manager/recipes/recipeStatusPills.js',
   'src/ui/svelte/apps/manager/recipes/recipeBrowserLabels.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js',
+  'src/ui/model/iterativeRecipeIssues.js',
   // ... and the one status table both editors' headers read too.
   'src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js',
   'src/systems/iterative/iterativeReadiness.js',

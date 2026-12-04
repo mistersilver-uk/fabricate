@@ -15,7 +15,7 @@ import {
   deriveIterativeId,
   libraryNameFault,
   uniqueLibraryLabel,
-} from '../apps/manager/iterative/iterativeLibraryModel.js';
+} from '../../model/iterativeLibraryNames.js';
 
 import { idsOf, listOf } from './adminStoreInternals.js';
 import { reorderedEntries, withoutEntry } from './adminWorkpieceStatusesSection.js';

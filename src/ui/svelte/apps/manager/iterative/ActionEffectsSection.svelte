@@ -36,7 +36,7 @@
   import FaultLine from './FaultLine.svelte';
   import { effectSummary } from './iterativeEffectCopy.js';
   import { effectFaults, listEntryFaults } from './iterativeFieldFaults.js';
-  import { deriveIterativeId } from './iterativeLibraryModel.js';
+  import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
 
   let {
     draft,

@@ -6,13 +6,12 @@
 import { fromStore } from 'svelte/store';
 
 import { evaluateIterativeReadiness } from '../../../../../systems/iterative/iterativeReadiness.js';
-
 import {
   iterativeReadinessInput,
   iterativeRecipeIssues,
   iterativeRecipeStatus,
   iterativeStatusPill,
-} from './iterativeRecipeIssues.js';
+} from '../../../../model/iterativeRecipeIssues.js';
 
 /**
  * The routes that state how many runs are in progress, and Sessions, whose roster re-reads with the

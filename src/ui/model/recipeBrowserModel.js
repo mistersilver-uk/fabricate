@@ -11,7 +11,6 @@ import {
 } from '../../systems/currencyProfile.js';
 import { isChoiceGroup } from '../../utils/choiceGroupShape.js';
 import { RESULT_KIND_GLYPHS } from '../presenters/resultKindGlyphs.js';
-import { iterativeStatusPill } from '../svelte/apps/manager/iterative/iterativeRecipeIssues.js';
 import { iterativeStatusEntry } from '../svelte/apps/manager/iterative/iterativeStatusCopy.js';
 import { essenceIconOrNull } from '../svelte/util/essenceIcons.js';
 
@@ -24,6 +23,7 @@ import {
   paginateEntities,
   sortEntities,
 } from './entityBrowserModel.js';
+import { iterativeStatusPill } from './iterativeRecipeIssues.js';
 
 /** Sort keys offered by the library toolbar, in menu order. */
 export const RECIPE_SORT_KEYS = Object.freeze([

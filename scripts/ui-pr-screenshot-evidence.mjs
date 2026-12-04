@@ -195,7 +195,9 @@ const CRAFTING_SETTINGS_MATCHES = [
 ];
 const singleLabelFrame = (matches) => (id, label) => ({ id, label, smokeLabels: [id], matches });
 const craftingSettingsFrame = singleLabelFrame(CRAFTING_SETTINGS_MATCHES);
-const iterativeLibraryFrame = singleLabelFrame([/^src\/ui\/svelte\/apps\/manager\/iterative\//]);
+const iterativeLibraryFrame = singleLabelFrame([
+  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|SessionModes|RecipeIssues)\.js$)/,
+]);
 const iterativeRecipeEditFrame = singleLabelFrame([/^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\//]);
 
 // All live-smoke states are independently publishable. A multi-label recipe would collect only its
@@ -784,6 +786,7 @@ export const VIEW_RECIPES = Object.freeze([
   recipesBrowserFrame('manager-recipes-iterative-setup-notice', 'Manager Recipes — the notice counting recipes that need iterative setup', [
     /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeBrowserLabels\.js$/,
     /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,
+    /^src\/ui\/model\/iterativeRecipeIssues\.js$/,
   ]),
   iterativeLibraryFrame('manager-iterative-counters', 'Manager Iterative — Counters'),
   iterativeLibraryFrame('manager-iterative-actions', 'Manager Iterative — Actions'),

@@ -21,7 +21,7 @@ const {
   iterativeRecipeStatus,
   iterativeStatusPill,
   iterativeStepTally,
-} = await import('../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js');
+} = await import('../src/ui/model/iterativeRecipeIssues.js');
 const { iterativeRecipeReadiness } =
   await import('../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js');
 

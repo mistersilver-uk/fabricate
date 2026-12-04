@@ -30,7 +30,7 @@
 
   import FaultLine from './FaultLine.svelte';
   import { libraryNameFaultSentence } from './iterativeFaultCopy.js';
-  import { libraryNameFault } from './iterativeLibraryModel.js';
+  import { libraryNameFault } from '../../../../model/iterativeLibraryNames.js';
 
   let {
     entry,

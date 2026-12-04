@@ -42,10 +42,9 @@
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import {
     GRANTED_SESSION_MODES,
-    sessionsModeNote,
-    sessionsModeSummary,
     TIMED_SESSION_MODES,
-  } from './iterativeSessionsModel.js';
+  } from '../../../../model/iterativeSessionModes.js';
+  import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 

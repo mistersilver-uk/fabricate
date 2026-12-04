@@ -5,8 +5,8 @@
  */
 import { recipeComponentOptions } from '../../../../../systems/iterative/iterativeTerms.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
 import { interpolate } from '../checks/checksCopy.js';
-import { deriveIterativeId } from '../iterative/iterativeLibraryModel.js';
 
 const idsOf = (rules) => rules.map((rule) => rule?.id).filter(Boolean);
 

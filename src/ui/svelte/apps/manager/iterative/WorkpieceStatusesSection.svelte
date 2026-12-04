@@ -29,7 +29,7 @@
   import LibraryListCard from './LibraryListCard.svelte';
   import LibraryRowSummary from './LibraryRowSummary.svelte';
   import WorkpieceStatusRowBody from './WorkpieceStatusRowBody.svelte';
-  import { duplicateLibraryIds } from './iterativeLibraryModel.js';
+  import { duplicateLibraryIds } from '../../../../model/iterativeLibraryNames.js';
   import { statusAppliedCount, statusUses } from './workpieceStatusModel.js';
 
   let {

@@ -201,7 +201,8 @@ const RAW_MODULES = [
   // The iterative step card's config reading, its rule copy, and the issues its chips count.
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeStepConfig.js',
   'src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js',
+  'src/ui/model/iterativeLibraryNames.js',
+  'src/ui/model/iterativeRecipeIssues.js',
   // The iterative Validation rows' mapper and their words (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js',
   'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',

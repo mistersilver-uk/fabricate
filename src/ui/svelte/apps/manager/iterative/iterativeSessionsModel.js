@@ -12,13 +12,9 @@ import {
   normalizeSessionSupply,
   SESSION_SUPPLY_DEFAULTS,
 } from '../../../../../systems/normalize/iterativeSessionSupply.js';
+import { GRANTED_SESSION_MODES } from '../../../../model/iterativeSessionModes.js';
 import { durationToSeconds } from '../../../../presenters/runJournalActions.js';
 import { interpolate } from '../checks/checksCopy.js';
-
-/** The modes whose characters the GM grants sessions to, so the table's rows are editable. */
-export const GRANTED_SESSION_MODES = Object.freeze(['gm', 'both']);
-/** The modes whose characters gain sessions from game time, so the Game time well is live. */
-export const TIMED_SESSION_MODES = Object.freeze(['time', 'both']);
 
 /**
  * `{ readable, fields, policy }`: whether the policy can be read, the six fields the controls

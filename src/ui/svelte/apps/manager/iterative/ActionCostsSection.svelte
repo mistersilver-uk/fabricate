@@ -39,7 +39,7 @@
   import FaultLine from './FaultLine.svelte';
   import IterativeWord from './IterativeWord.svelte';
   import { costFaults, isAmountFault, listEntryFaults } from './iterativeFieldFaults.js';
-  import { deriveIterativeId } from './iterativeLibraryModel.js';
+  import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
 
   let {
     draft,

@@ -21,14 +21,16 @@ import {
   ruleFault,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
 import {
-  actionIssueCounts,
-  actionUses,
-  libraryNameFault,
-  counterUses,
   deriveIterativeId,
   duplicateLibraryIds,
-  recipeValueUses,
+  libraryNameFault,
   uniqueLibraryLabel,
+} from '../src/ui/model/iterativeLibraryNames.js';
+import {
+  actionIssueCounts,
+  actionUses,
+  counterUses,
+  recipeValueUses,
   usageCounts,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 import {

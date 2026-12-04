@@ -21,7 +21,7 @@ const { RecipeActivationError } = await import('../src/systems/RecipeActivationE
 const { RecipeManager } = await import('../src/systems/RecipeManager.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 const { iterativeReadinessInput, iterativeRecipeIssues } =
-  await import('../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js');
+  await import('../src/ui/model/iterativeRecipeIssues.js');
 const { blocksEnable, evaluateRecipeReadiness } =
   await import('../src/ui/svelte/apps/manager/recipe/recipeReadiness.js');
 const { buildLabContent, LAB_SYSTEM_IDS } = await import('./view-lab/world/labContent.js');

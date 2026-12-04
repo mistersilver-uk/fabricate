@@ -14,7 +14,7 @@
 <script>
   import Chip from '../../../../components/Chip.svelte';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
-  import { iterativeStepTally } from '../../iterative/iterativeRecipeIssues.js';
+  import { iterativeStepTally } from '../../../../../model/iterativeRecipeIssues.js';
 
   let { issues = [], index, stepName = '', text = (_key, fallback) => fallback } = $props();
 

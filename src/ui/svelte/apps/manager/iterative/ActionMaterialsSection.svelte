@@ -38,7 +38,8 @@
 
   import FaultLine from './FaultLine.svelte';
   import { materialFaults } from './iterativeFieldFaults.js';
-  import { deriveIterativeId, withMaterialOptionIds } from './iterativeLibraryModel.js';
+  import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
+  import { withMaterialOptionIds } from './iterativeLibraryModel.js';
 
   const MATERIAL_KINDS = Object.freeze(['component', 'currency']);
 
