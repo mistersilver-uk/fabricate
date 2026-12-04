@@ -577,7 +577,7 @@ describe('RunCard for an iterative workpiece', () => {
   for (const [derivedStatus, statuses, marked, percent] of [
     ['failed', ['failed', 'pending'], 0, '0'],
     ['failed', ['succeeded', 'failed', 'pending'], 1, '33'],
-    ['cancelled', ['succeeded', 'pending', 'pending'], 0, '33']
+    ['cancelled', ['succeeded', 'succeeded', 'pending'], 1, '67']
   ]) {
     it(`marks step ${marked + 1} of an archived ${derivedStatus} ${statuses.join('/')} run`, async () => {
       const base = makeCraftingRun();
