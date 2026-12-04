@@ -3,10 +3,9 @@
  * the draft already use, and the live check a new one is typed against. Every key is a literal,
  * because `lang-keys-no-orphans` cannot see a built one.
  */
+import { actionCategoryKey } from '../../../../../systems/iterative/actionCategory.js';
 import { arrayOrEmpty, trimString } from '../../../../../utils/scalars.js';
 import { interpolate } from '../checks/checksCopy.js';
-
-const fold = (name) => trimString(name).toLowerCase();
 
 /** The category names `actions` and `draftCategories` use, each once, in alphabetical order. */
 export function actionCategoryNames(actions, draftCategories = []) {
@@ -16,21 +15,21 @@ export function actionCategoryNames(actions, draftCategories = []) {
     ...arrayOrEmpty(draftCategories),
   ];
   for (const name of names) {
-    const trimmed = trimString(name);
-    if (trimmed && !seen.has(fold(trimmed))) seen.set(fold(trimmed), trimmed);
+    const key = actionCategoryKey(name);
+    if (key && !seen.has(key)) seen.set(key, trimString(name));
   }
   return [...seen.values()].sort((left, right) => left.localeCompare(right));
 }
 
 /** Whether two category names are the same ignoring case and surrounding space. */
 export function sameCategory(left, right) {
-  return fold(left) === fold(right);
+  return actionCategoryKey(left) === actionCategoryKey(right);
 }
 
 /** Levenshtein distance between `left` and `right`, case-folded. */
 export function editDistance(left, right) {
-  const a = fold(left);
-  const b = fold(right);
+  const a = actionCategoryKey(left);
+  const b = actionCategoryKey(right);
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let row = 1; row <= a.length; row += 1) {
     const current = [row];
@@ -51,7 +50,7 @@ export function editDistance(left, right) {
 export function nearCategory(value, names) {
   const typed = trimString(value);
   if (!typed) return null;
-  const exact = names.find((name) => fold(name) === fold(typed));
+  const exact = names.find((name) => actionCategoryKey(name) === actionCategoryKey(typed));
   if (exact) return { name: exact, exact: true };
   const near = names
     .map((name) => ({ name, distance: editDistance(name, typed) }))
