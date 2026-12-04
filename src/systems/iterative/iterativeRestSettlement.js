@@ -27,34 +27,34 @@ export const REST_LANE = Object.freeze({
  * The resting step's settlement facts, rebuilt from the run without validating its Tools: the
  * started consumption, and the Tools the goal used as `hold-rest` recorded them.
  */
-function restedStep(engine, run, pending) {
-  const recipe = resolveRunRecipe(run, engine.recipeManager);
+function restedStep(port, run, pending) {
+  const recipe = resolveRunRecipe(run, port.recipes.manager());
   const { stepIndex } = pending;
-  const step = engine._executionSteps(recipe)[stepIndex];
+  const step = port.recipes.steps(recipe)[stepIndex];
   const record = run.steps[stepIndex];
   const selectedId = record.selectionPlan?.selectedIngredientSetId;
   const prepared = {
-    executionRecipe: engine._buildStepRecipeView(recipe, step),
+    executionRecipe: port.recipes.stepView(recipe, step),
     startedConsumption: startedConsumptionState(record.preparedConsumption),
   };
   const toolPairs = arrayOrEmpty(record.toolPairs).map(rehydrateVersionedToolPair);
   const state = settlementState(prepared, toolPairs);
   state.usedTools = cloneJson(arrayOrEmpty(record.usedTools));
-  const selectedSet = engine._selectedIngredientSet(step, selectedId);
+  const selectedSet = port.recipes.selectedSet(step, selectedId);
   const macroIterative = iterativeMacroFacts(record.iterative);
   return { recipe, stepIndex, step, selectedSet, prepared, state, macroIterative };
 }
 
-function restOperation(engine, request, { pending, rested }) {
+function restOperation(port, request, { pending, rested }) {
   const { actor, runId } = request;
   const { recipe, stepIndex, state } = rested;
   const { terminal, readyAt } = pending;
   const facts = { ...request, ...rested, terminal, success: true, checkResult: null };
-  const effects = terminalAwardEffects(engine, state, facts);
+  const effects = terminalAwardEffects(port, state, facts);
   return {
     intent: { stepIndex, recipeId: recipe.id, trigger: 'settleRest' },
-    effects: engine._captureVersionedEffectPrefixes(effects, actor, runId),
-    hydrate: ({ receipts }) => engine._hydrateVersionedStageState(state, receipts),
+    effects: port.journal.captureEffects(effects, actor, runId),
+    hydrate: ({ receipts }) => port.journal.hydrate(state, receipts),
     outcome: () => ({
       success: true,
       createdResultUuids: state.resultRecords.map((record) => record.itemUuid).filter(Boolean),
@@ -65,20 +65,20 @@ function restOperation(engine, request, { pending, rested }) {
 
 const notPending = () => refusalReply(ITERATIVE_REST_REFUSALS.notPending);
 
-async function settleUnderClaim(engine, request) {
-  const claimed = claimedRun(engine, request);
+async function settleUnderClaim(port, request) {
+  const claimed = claimedRun(port, request);
   if (claimed.refusal) return claimed.inactive ? notPending() : claimed.refusal;
   const { run } = claimed;
   const pending = pendingRestOf(run);
   if (!pending) return notPending();
   const { readyAt } = pending;
-  const now = engine._craftingRunManager()._nowWorldTime();
+  const now = port.clock.now();
   if (now < readyAt) {
     return refusalReply(ITERATIVE_REST_REFUSALS.notDue, { detail: { readyAt } });
   }
-  const rested = restedStep(engine, run, pending);
+  const rested = restedStep(port, run, pending);
   const executor = new CraftingLifecycleExecutor({
-    runManager: engine._craftingRunManager(),
+    runManager: port.runs.manager(),
     consumeExecutionGrant: () => request.trusted,
   });
   const execution = await executor.execute({
@@ -88,7 +88,7 @@ async function settleUnderClaim(engine, request) {
     requestId: request.requestId,
     executionGrant: null,
     lane: REST_LANE,
-    operation: () => restOperation(engine, request, { pending, rested }),
+    operation: () => restOperation(port, request, { pending, rested }),
   });
   return {
     ...versionedTransitionResult(execution.run, execution.outcome),
@@ -101,8 +101,8 @@ async function settleUnderClaim(engine, request) {
  * rests, `rest-not-due` with `{ readyAt }` before world time reaches it, and otherwise the award
  * half of the step end. `componentSourceActors` and `recipeVisibility` are the run's.
  */
-export function settleRestedStep(engine, request) {
-  return underConsumedGrant(engine, request, REST_LANE.operation, (trusted) =>
-    settleUnderClaim(engine, trusted)
+export function settleRestedStep(port, request) {
+  return underConsumedGrant(port, request, REST_LANE.operation, (trusted) =>
+    settleUnderClaim(port, trusted)
   );
 }

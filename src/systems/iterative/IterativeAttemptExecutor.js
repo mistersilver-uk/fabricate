@@ -32,8 +32,8 @@ export const ITERATIVE_LANE = Object.freeze({
 });
 
 /** The run under the claim, or the refusal that keeps it unchanged, `inactive` for no active run. */
-export function claimedRun(engine, { actor, runId, expectedRevision }) {
-  const runManager = engine._craftingRunManager();
+export function claimedRun(port, { actor, runId, expectedRevision }) {
+  const runManager = port.runs.manager();
   runManager?.invalidateCache?.(actor?.id);
   const run = runManager?.getActiveRun?.(actor, runId) ?? null;
   if (!run) {
@@ -72,29 +72,25 @@ function attemptCheck({ action, library }, run, trusted) {
 }
 
 /** `next` with `toolBreakOwed` latched by the first checked attempt whose trigger fires. */
-function latchToolBreak(engine, { next, entry, recipe, trusted, checked }) {
+function latchToolBreak(port, { next, entry, recipe, trusted, checked }) {
   if (!checked || next.toolBreakOwed !== null) return next;
-  const system = engine._getRecipeSystem(recipe);
-  const decision = engine._resolveCraftingBreakageDecision(
-    system,
-    recipe,
-    trusted.resolvedCheckResult
-  );
+  const system = port.recipes.system(recipe);
+  const decision = port.tools.breakageDecision(system, recipe, trusted.resolvedCheckResult);
   return decision.forceBreak ? { ...next, toolBreakOwed: { attempt: entry.attempt } } : next;
 }
 
 /** `next` resting from the inspection's `now` when it meets its step's goal and the step has a rest. */
-function restingAtGoal(engine, next, { library, now }) {
+function restingAtGoal(port, next, { library, now }) {
   const rest = library.step?.rest;
   if (next.terminal?.kind !== 'success' || !rest) return next;
-  const readyAt = now + engine._craftingRunManager().durationToSeconds(rest.time);
+  const readyAt = now + port.clock.toSeconds(rest.time);
   return { ...next, rest: { readyAt } };
 }
 
 /** The one run write of a material-free non-terminal attempt, its session spent in it. */
-async function persistAttempt(engine, { actor, run, inspected, next, checked, expectedRevision }) {
+async function persistAttempt(port, { actor, run, inspected, next, checked, expectedRevision }) {
   recordAttemptOnRun(run, inspected.stepIndex, next, { checked });
-  const runManager = engine._craftingRunManager();
+  const runManager = port.runs.manager();
   const { spend } = inspected;
   const flagPatch = spend ? spendFlagPatch(spend.readPolicy, spend) : undefined;
   const outcome = await applyGuardedRunMutation(() =>
@@ -105,11 +101,11 @@ async function persistAttempt(engine, { actor, run, inspected, next, checked, ex
   return outcome.run;
 }
 
-async function resolveAndPersist(engine, request, settleJournalled) {
-  const claimed = claimedRun(engine, request);
+async function resolveAndPersist(port, request, settleJournalled) {
+  const claimed = claimedRun(port, request);
   if (claimed.refusal) return claimed.refusal;
   const { run } = claimed;
-  const inspected = await inspectIterativeAttempt(engine, { ...request, run });
+  const inspected = await inspectIterativeAttempt(port, { ...request, run });
   if (inspected.refusal) return inspected.refusal;
   if (!checkMatches(inspected, request.trusted)) {
     return refusalReply(ITERATIVE_ATTEMPT_REFUSALS.checkMismatch, {
@@ -118,24 +114,24 @@ async function resolveAndPersist(engine, request, settleJournalled) {
   }
   const { check, refusal } = attemptCheck(inspected, run, request.trusted);
   if (refusal) return refusal;
-  const resolved = resolveAttempt({ ...inspected, check, rollDie: engine.rollDie });
+  const resolved = resolveAttempt({ ...inspected, check, rollDie: port.check.dieRoller() });
   if (!resolved.ok) return refusalReply(resolved.reason, { detail: resolved.detail });
   const checked = check !== null && check.landed !== true;
   const used = inspected.materials?.used ?? [];
   const entry = { ...resolved.entry, requestId: request.attemptId, used };
   const appended = appendAttemptEntry(resolved.next, entry, request.attemptId);
-  const latched = latchToolBreak(engine, {
+  const latched = latchToolBreak(port, {
     next: appended,
     entry,
     recipe: inspected.recipe,
     trusted: request.trusted,
     checked,
   });
-  const next = restingAtGoal(engine, latched, inspected);
+  const next = restingAtGoal(port, latched, inspected);
   if (resolved.terminal || inspected.materials) {
-    return settleJournalled(engine, { ...request, run, inspected, next, entry, checked });
+    return settleJournalled(port, { ...request, run, inspected, next, entry, checked });
   }
-  const saved = await persistAttempt(engine, { ...request, run, inspected, next, checked });
+  const saved = await persistAttempt(port, { ...request, run, inspected, next, checked });
   if (saved?.success === false) return saved;
   return {
     ...versionedTransitionResult(saved, { success: true }),
@@ -147,11 +143,11 @@ async function resolveAndPersist(engine, request, settleJournalled) {
  * Runs `body({ ...request, trusted })` once `operation`'s execution grant is consumed, answering
  * each code thrown before a plan is written as its refusal.
  */
-export async function underConsumedGrant(engine, request, operation, body) {
+export async function underConsumedGrant(port, request, operation, body) {
   const { actor, runId, expectedRevision, requestId, executionGrant } = request;
   let trusted;
   try {
-    trusted = await engine._consumeVersionedGrant(executionGrant, {
+    trusted = await port.executionGrants.consume(executionGrant, {
       operation,
       actor,
       runId,
@@ -176,8 +172,8 @@ export async function underConsumedGrant(engine, request, operation, body) {
  * attempt answers `success: true` with `iterative: { attempt, stepEnd, rest, replayed: false }`,
  * even when its step failed; `success: false` is a refusal unless it carries `recoveryRequired`.
  */
-export function takeIterativeAttempt(engine, request, { settleJournalled }) {
-  return underConsumedGrant(engine, request, ITERATIVE_LANE.operation, (trustedRequest) =>
-    resolveAndPersist(engine, trustedRequest, settleJournalled)
+export function takeIterativeAttempt(port, request, { settleJournalled }) {
+  return underConsumedGrant(port, request, ITERATIVE_LANE.operation, (trustedRequest) =>
+    resolveAndPersist(port, trustedRequest, settleJournalled)
   );
 }

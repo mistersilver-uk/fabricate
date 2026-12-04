@@ -7,7 +7,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { iterativeEnginePort } from '../src/systems/iterativeEnginePort.js';
+import { terminalAwardEffects } from '../src/systems/iterative/iterativeTerminalOperation.js';
+import {
+  describeIterativeAttemptCheck,
+  iterativeEnginePort,
+} from '../src/systems/iterativeEnginePort.js';
 import { engineWithStationPresence } from '../src/systems/stationPresence.js';
 
 /** An engine whose every named member records its receiver and arguments and answers a sentinel. */
@@ -306,5 +310,81 @@ describe('check', () => {
     await assert.rejects(iterativeEnginePort(engine).check.describe({ recipe }), stop);
     assert.strictEqual(engine.seen.receiver, engine);
     assert.deepStrictEqual(engine.seen.args, [recipe]);
+  });
+
+  it('consumes the iterative describe’s grant on the engine given, a station view included', async () => {
+    const stop = new Error('stop after the grant');
+    const engine = {
+      recipeManager: { resolveToolStates: () => [] },
+      _consumeVersionedGrant(...args) {
+        engine.seen = { receiver: this, args };
+        throw stop;
+      },
+    };
+    const view = engineWithStationPresence(engine, { systemId: 'forge', toolIds: ['t'] });
+    const request = {
+      actor: { id: 'actor' },
+      runId: 'run-1',
+      requestId: 'request-1',
+      preparationGrant: 'grant',
+    };
+    await assert.rejects(describeIterativeAttemptCheck(view, request), stop);
+    assert.strictEqual(engine.seen.receiver, view);
+    assert.deepStrictEqual(engine.seen.args, [
+      'grant',
+      {
+        operation: 'describeCheck',
+        actor: request.actor,
+        runId: 'run-1',
+        expectedRevision: null,
+        requestId: 'request-1',
+      },
+    ]);
+  });
+});
+
+describe('the lazy award effect', () => {
+  it('reads the settlement state when the effect applies, not when the effects are built', async () => {
+    const seen = [];
+    const items = Object.assign([], { rewardPlan: [], groupRecords: {} });
+    const port = {
+      awards: {
+        effectSeams: () => ({}),
+        createResultItems: (named) => {
+          seen.push(named);
+          return { items, resolutionMeta: null };
+        },
+      },
+    };
+    const state = { consumedItems: ['early'], toolPairs: ['early'], resolvedEssences: null };
+    const facts = {
+      actor: { id: 'actor' },
+      runId: 'run-1',
+      stepIndex: 0,
+      recipe: { id: 'recipe' },
+      prepared: { executionRecipe: { id: 'view' }, resolveComponent: 'resolver' },
+      step: { resultGroups: [{ id: 'group', results: [] }] },
+      selectedSet: { id: 'set' },
+      terminal: { kind: 'success', resultGroupId: 'group' },
+      success: true,
+      checkResult: null,
+      macroIterative: { members: [] },
+      recipeVisibility: null,
+    };
+    const [award] = terminalAwardEffects(port, state, facts);
+    assert.equal(award.effectId, 'award-results');
+    assert.deepStrictEqual(seen, [], 'nothing is created while building');
+    Object.assign(state, {
+      consumedItems: ['late'],
+      toolPairs: ['late'],
+      resolvedEssences: { fire: 2 },
+    });
+    await award.apply({});
+    assert.equal(seen.length, 1);
+    assert.deepStrictEqual(seen[0].consumedItems, ['late']);
+    assert.deepStrictEqual(seen[0].toolItems, ['late']);
+    assert.deepStrictEqual(seen[0].precomputedEssences, { fire: 2 });
+    assert.equal(seen[0].deferRewards, true);
+    assert.deepStrictEqual(seen[0].macro, { iterative: { members: [] } });
   });
 });
