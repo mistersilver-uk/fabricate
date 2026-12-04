@@ -72,7 +72,17 @@ async function forge(c) {
 
 /** Write `edit` of the seeded library; the row's `after` restores the seeded one. */
 async function rewriteLibrary(c, edit) {
-  await restoreLibrary(c.gm, c.ids.systemId, edit(structuredClone(c.library)));
+  const edited = edit(structuredClone(c.library));
+  try {
+    await restoreLibrary(c.gm, c.ids.systemId, edited);
+  } catch (error) {
+    // Seen once: the GM document navigated under the write. Wait for it to be ready, then retry.
+    if (!/context was destroyed/.test(error.message)) throw error;
+    await c.gm.waitForFunction(() => globalThis.game?.fabricate?.ready === true, null, {
+      timeout: 120_000,
+    });
+    await restoreLibrary(c.gm, c.ids.systemId, edited);
+  }
 }
 
 async function restoreLibrary(page, systemId, prior) {
@@ -341,7 +351,7 @@ export const ROWS = Object.freeze([
         systemId: c.ids.systemId,
         steps: [['normalise|stoke']],
       });
-      await pressAction(c.player, 'hammer');
+      await pressAction(c.player, 'normalise');
       await c.player.waitForTimeout(1500);
       return {
         ...shown,
@@ -355,7 +365,7 @@ export const ROWS = Object.freeze([
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       await interceptWrites(c.player, 'reject');
-      await pressAction(c.player, 'hammer');
+      await pressAction(c.player, 'normalise');
       await c.player.waitForTimeout(1500);
       return { ...shown, after: () => restoreWrites(c.player) };
     },
