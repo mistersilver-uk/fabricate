@@ -124,8 +124,8 @@
     <InfoStrip ariaLabel={model.goal.ariaLabel} {facts} />
     <OutcomeLadder
       label={produces.label}
-      hint={produces.tiers.length === 0 ? produces.empty : ''}
-      tiers={produces.tiers}
+      hint={produces.rows.length === 0 ? produces.empty : ''}
+      tiers={produces.rows}
       reachedId={produces.reachedId}
       reachedLabel={produces.reachedLabel}
       emptyTierText={produces.emptyTierText}

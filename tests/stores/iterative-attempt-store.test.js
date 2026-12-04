@@ -110,7 +110,7 @@ function iterativeRun({
       counterLabels: { heat: 'Heat', fuel: 'Fuel' },
       cards: cards ?? [card('stoke'), card('hammer')],
       attempts: rows,
-      routes: { tiers: [{ id: 'fine', name: 'Fine', yields: [] }] },
+      routes: { rows: [{ id: 'fine', name: 'Fine', yields: [] }] },
       progress: {
         stages: [
           { name: 'Forge 1', failure: [] },

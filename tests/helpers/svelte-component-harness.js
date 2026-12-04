@@ -472,7 +472,7 @@ export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
-  // The route ladder's tiers (issue 3013), and what they read.
+  // The route ladder's rows (issue 3013), and what they read.
   'src/models/iterativeStepConfig.js',
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/checkEvaluation.js',

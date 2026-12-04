@@ -93,7 +93,7 @@ function failureDetail({ set, counters, failure, goal, localize }) {
 
 /**
  * `{ end, tone, icon, title, detail, yields }` for a step that ended in `end`. `set` is the
- * selected tier `{ name, rule, yields }` or `null`, `counters` the final counters the viewer may
+ * selected route `{ name, rule, yields }` or `null`, `counters` the final counters the viewer may
  * see, `carried` those the next step shows (default `counters`), `failure` the step's visible
  * failure rules, and `next` the following step `{ index, name }`.
  */
@@ -135,7 +135,7 @@ export function iterativeVerdict({
 export function iterativeStepEndVerdict(iterative, { stepEnd, counters }, localize) {
   const focus = iterative.focusStepIndex;
   const stages = arrayOrEmpty(iterative.progress?.stages);
-  const tier = arrayOrEmpty(iterative.routes?.tiers).find(
+  const route = arrayOrEmpty(iterative.routes?.rows).find(
     (entry) => entry.id === stepEnd?.resultGroupId
   );
   const next = stepEnd?.kind === 'success' ? stages[focus + 1] : null;
@@ -144,7 +144,7 @@ export function iterativeStepEndVerdict(iterative, { stepEnd, counters }, locali
     end: stepEnd?.kind,
     step: stages[focus]?.name ?? '',
     redacted: iterative.redacted === true,
-    set: tier ?? null,
+    set: route ?? null,
     counters,
     carried: counters.filter((row) => carriedIds.has(row.counterId)),
     failure: stages[focus]?.failure,

@@ -162,7 +162,7 @@ describe('the focus step, the boundary and the derived status, state by state', 
       assert.equal(entry.stepLabel, stepLabel);
       assert.equal(entry.iterative.routes?.reachedId ?? null, reachedId);
       assert.equal(entry.iterative.cards.map((item) => item.note).join(','), notes);
-      const reached = entry.iterative.routes?.tiers.filter((tier) => tier.id === reachedId) ?? [];
+      const reached = entry.iterative.routes?.rows.filter((route) => route.id === reachedId) ?? [];
       assert.equal(reached.length, reachedId === null ? 0 : 1, 'one reached tier while worked');
     });
   }
@@ -445,9 +445,9 @@ describe('counters, captions and route marks', () => {
 
 describe('routes, attempts, progress and the header', () => {
   test('routes run in authored order: banded, empty-rules, then failure', () => {
-    const { tiers } = model('iterative-routes').iterative.routes;
+    const { rows } = model('iterative-routes').iterative.routes;
     assert.deepEqual(
-      tiers.map(({ id, name, band, fail, title }) => [id, name, band, fail, title]),
+      rows.map(({ id, name, band, fail, title }) => [id, name, band, fail, title]),
       [
         [
           'iw-edge-fine',
@@ -461,15 +461,15 @@ describe('routes, attempts, progress and the header', () => {
       ]
     );
     assert.deepEqual(
-      tiers[0].yields.map(({ name, quantity }) => [name, quantity]),
+      rows[0].yields.map(({ name, quantity }) => [name, quantity]),
       [['Longsword', 1]]
     );
   });
 
   test('a step with no groups routes to the next step, then to nothing', () => {
-    const { tiers } = model('iterative-cards').iterative.routes;
+    const { rows } = model('iterative-cards').iterative.routes;
     assert.deepEqual(
-      tiers.map(({ id, name }) => [id, name]),
+      rows.map(({ id, name }) => [id, name]),
       [
         ['iterative-next-step', 'Step 2 starts'],
         ['iterative-nothing', 'Nothing'],

@@ -112,13 +112,13 @@ function boundaryOf(
   { state, routes, counters, progress, goal }
 ) {
   if (!boundary || state?.terminal?.kind !== 'success') return null;
-  const tier = routes?.tiers.find((entry) => entry.id === state.terminal.resultGroupId);
+  const route = routes?.rows.find((entry) => entry.id === state.terminal.resultGroupId);
   const next = progress.stages[focus + 1];
   const verdict = iterativeVerdict({
     end: 'success',
     step: progress.stages[focus]?.name ?? '',
     redacted,
-    set: tier ?? null,
+    set: route ?? null,
     counters: counters.map(({ counterId, label, value }) => ({ counterId, label, value })),
     carried: namedRows(state, labelsOf(focus + 1)),
     goal,
