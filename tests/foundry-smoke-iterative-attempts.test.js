@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { seedForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 
 /** Seed against a stubbed world whose crafter answers each embedded create with `reply(created)`. */
 async function seedWith(reply) {
-  const saved = { game: globalThis.game, Item: globalThis.Item };
+  const saved = { game: globalThis.game, Item: globalThis.Item, foundry: globalThis.foundry };
   let worldCount = 0;
   const crafter = {
     createEmbeddedDocuments: async (_type, data) =>
@@ -27,6 +27,7 @@ async function seedWith(reply) {
       getRecipeManager: () => ({ createRecipe: async () => ({ id: 'recipe-id' }) }),
     },
   });
+  Reflect.set(globalThis, 'foundry', { utils: { deepClone: structuredClone } });
   Reflect.set(globalThis, 'Item', {
     createDocuments: async ([data]) => {
       worldCount += 1;
@@ -35,7 +36,7 @@ async function seedWith(reply) {
     },
   });
   try {
-    return await seedForge({ evaluate: (fn, arg) => fn(arg) }, 'crafter-id');
+    return await seedAttemptsForge({ evaluate: (fn, arg) => fn(arg) }, 'crafter-id', () => {});
   } finally {
     Object.assign(globalThis, saved);
   }

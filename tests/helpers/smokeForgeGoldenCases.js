@@ -3,9 +3,9 @@
  * from the seeds as they stood before issue 3173 moved them onto the shared rollback helpers.
  */
 import { seedChatCardForge } from '../../scripts/foundry-smoke/pageOps/chatCardCrafts.mjs';
-import { seedIterativeRecipe } from '../../scripts/foundry-smoke/pageOps/seedIterativeRecipe.mjs';
+import { seedIterativeRecipe } from '../../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import { seedAwardForge } from '../../scripts/foundry-smoke/scenarios/phase-e-award-choice.mjs';
-import { seedForge } from '../../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { seedAttemptsForge } from '../../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 import { seedCircumstanceForge } from '../../scripts/foundry-smoke/scenarios/phase-e-iterative-circumstance.mjs';
 import { seedRewardForge } from '../../scripts/foundry-smoke/scenarios/phase-e-reward-kind-cards.mjs';
 
@@ -33,19 +33,25 @@ export const RECIPE_NAMES = Object.freeze({
   recipeName: 'Smoke golden bar',
 });
 
-/** Each case seeds through `page` and answers what the seed returned. */
+/** Each case seeds through `page` with `register` and answers what the seed returned. */
 export const GOLDEN_CASES = Object.freeze({
-  seedIterativeRecipe: async (page, world) =>
-    await seedIterativeRecipe(page, {
-      crafterId: CRAFTER_ID,
-      systemId: await sharedForge(world),
-      names: RECIPE_NAMES,
-      description: 'A golden bar.',
-      recipeBlock: { counters: [], step: { success: [] } },
-      ingotCount: 2,
-    }),
-  attemptsForge: async (page) => await seedForge(page, CRAFTER_ID),
-  circumstanceForge: async (page) => await seedCircumstanceForge(page, CRAFTER_ID),
+  seedIterativeRecipe: async (page, world, register) =>
+    await seedIterativeRecipe(
+      page,
+      {
+        crafterId: CRAFTER_ID,
+        systemId: await sharedForge(world),
+        names: RECIPE_NAMES,
+        description: 'A golden bar.',
+        recipeBlock: { counters: [], step: { success: [] } },
+        ingotCount: 2,
+      },
+      register
+    ),
+  attemptsForge: async (page, _world, register) =>
+    await seedAttemptsForge(page, CRAFTER_ID, register),
+  circumstanceForge: async (page, _world, register) =>
+    await seedCircumstanceForge(page, CRAFTER_ID, register),
   chatCardForge: async (page) => await seedChatCardForge(page, CRAFTER_ID, CHAT_FORGE),
   chatCardForgeRouted: async (page) =>
     await seedChatCardForge(page, CRAFTER_ID, {

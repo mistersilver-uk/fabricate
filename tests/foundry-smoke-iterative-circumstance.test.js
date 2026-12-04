@@ -217,8 +217,9 @@ function probeWith({
       return docs.map((data) => ({ ...data, id: data.name, uuid: data.name }));
     },
   };
+  const foundry = { utils: { deepClone: structuredClone } };
   const page = {
-    evaluate: async (fn, arg) => await withGlobals({ game, Hooks, Item }, () => fn(arg)),
+    evaluate: async (fn, arg) => await withGlobals({ game, Hooks, Item, foundry }, () => fn(arg)),
   };
   const calls = [];
   const takeFrom = async (_page, { runId, actionId }) => {

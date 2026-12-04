@@ -12,6 +12,7 @@ import {
   ROUTED_D20_CHECK,
 } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister, seedForge } from '../pageOps/iterativeForge.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
 import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
@@ -39,61 +40,27 @@ const PROBE_KEY = '__fabricateCircumstanceWrites';
  * The probe's system with `ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY`, its ingot, a recipe consuming
  * one ingot that its takes never end, and one ingot on the crafter, each created on its own.
  */
-export async function seedCircumstanceForge(page, crafterId) {
-  return await page.evaluate(
-    async ({ crafterId, forge, library, recipeBlock, routed }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const img = 'icons/commodities/metal/ingot-iron.webp';
-      const [ingot] = await Item.createDocuments([{ name: forge.ingotName, type, img }]);
-      const system = await csm.createSystem({ name: forge.name, description: 'Circumstances.' });
-      const ingotId = (await csm.addItemFromUuid(system.id, ingot.uuid)).item.id;
-      const created = await csm.getSystem(system.id);
-      await csm.updateSystem(system.id, {
-        resolutionMode: 'iterative',
-        visibilityMode: 'global',
-        features: { ...created.features, chatOutput: true, multiStepRecipes: false },
-        craftingCheck: { ...created.craftingCheck, routed },
-        iterative: library,
-      });
-      const ingots = [{ quantity: 1, match: { type: 'component', componentId: ingotId } }];
-      const recipe = await game.fabricate.getRecipeManager().createRecipe({
-        name: forge.recipeName,
-        description: 'A blade worked through the circumstances.',
-        craftingSystemId: system.id,
-        img,
-        ingredientSets: [{ ingredientGroups: [{ name: 'Ingot', options: ingots }] }],
-        resultGroups: [
-          {
-            name: 'Blade',
-            producedWhen: [{ end: 'success', rules: [] }],
-            results: [{ componentId: ingotId, quantity: 1 }],
-          },
-        ],
-        iterative: recipeBlock,
-      });
-      const flags = { core: { sourceId: ingot.uuid } };
-      await game.actors
-        .get(crafterId)
-        .createEmbeddedDocuments('Item', [{ name: ingot.name, type, img, flags }]);
-      return { systemId: system.id, recipeId: recipe.id, itemIds: [ingot.id] };
-    },
+export async function seedCircumstanceForge(page, crafterId, register) {
+  const forge = await seedForge(
+    page,
     {
       crafterId,
-      forge: CIRCUMSTANCE_FORGE,
-      library: ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY,
-      recipeBlock: ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE,
+      system: { name: CIRCUMSTANCE_FORGE.name, description: 'Circumstances.' },
       routed: ROUTED_D20_CHECK,
-    }
+      library: ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY,
+      items: [
+        { name: CIRCUMSTANCE_FORGE.ingotName, img: 'icons/commodities/metal/ingot-iron.webp' },
+      ],
+      recipe: {
+        name: CIRCUMSTANCE_FORGE.recipeName,
+        description: 'A blade worked through the circumstances.',
+        resultName: 'Blade',
+        iterative: ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE,
+      },
+    },
+    register
   );
-}
-
-/** Adds the forge's ids to the walk's cleanup lists. */
-export function cleanUpForge(cleanup, forge) {
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
+  return { systemId: forge.systemId, recipeId: forge.recipeId, itemIds: forge.itemIds };
 }
 
 /** The actor flag path every crafting run is written under. */
@@ -232,8 +199,7 @@ export async function proveCircumstances(
   const started = Date.now();
   const { cleanup } = ctx.shared;
   const { crafterId } = cleanup;
-  const forge = await seedCircumstanceForge(ctx.page, crafterId);
-  cleanUpForge(cleanup, forge);
+  const forge = await seedCircumstanceForge(ctx.page, crafterId, cleanupRegister(cleanup));
   const { runId } = await startIterativeCraft(ctx.page, { crafterId, recipeId: forge.recipeId });
   if (!(await awaitRunSeen(player.clientPage, { crafterId, runId }, timeoutMs))) {
     throw new Error(`the player never read run ${runId}`);

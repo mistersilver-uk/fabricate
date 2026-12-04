@@ -8,9 +8,18 @@
 
 import { ITERATIVE_SMOKE_RECIPE } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
+import {
+  cleanupRegister,
+  seedIterativeRecipe,
+  withSystemPatch,
+} from '../pageOps/iterativeForge.mjs';
 
 const SUPPLY_POLICY = Object.freeze({ mode: 'gm', start: 1 });
+/** The system's `iterative` with `SUPPLY_POLICY` as its supply, restored from its prior. */
+const SUPPLY_PATCH = Object.freeze({
+  pick: ['iterative'],
+  apply: (prior) => ({ iterative: { ...prior.iterative, sessionSupply: SUPPLY_POLICY } }),
+});
 const FLAG_PATHS = Object.freeze({
   supplyPath: 'flags.fabricate.fabricate.sessionSupply',
   runsPath: 'flags.fabricate.fabricate.craftingRuns',
@@ -61,28 +70,6 @@ export async function startIterativeCraft(page, { crafterId, recipeId }) {
     throw new Error(`the start failed: ${started.message}`);
   }
   return { runId: started.runId };
-}
-
-/** Writes the system's `iterative` with `policy` as its supply, or none; answers the prior one. */
-async function swapSupplyPolicy(page, systemId, policy) {
-  return await page.evaluate(
-    async ({ systemId, policy }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const prior = foundry.utils.deepClone((await csm.getSystem(systemId)).iterative);
-      await csm.updateSystem(systemId, { iterative: { ...prior, sessionSupply: policy } });
-      return prior;
-    },
-    { systemId, policy }
-  );
-}
-
-async function restoreIterative(page, systemId, prior) {
-  await page.evaluate(
-    async ({ systemId, prior }) => {
-      await game.fabricate.getCraftingSystemManager().updateSystem(systemId, { iterative: prior });
-    },
-    { systemId, prior }
-  );
 }
 
 /**
@@ -346,32 +333,6 @@ async function proveGranted(ctx, player, ids) {
 }
 
 /**
- * Runs `body`, then `restore` whatever happened; a failing restore never hides the body's failure,
- * since both surface in one AggregateError.
- */
-export async function withRestore(body, restore) {
-  let failure = null;
-  try {
-    await body();
-  } catch (error) {
-    failure = error;
-  }
-  try {
-    await restore();
-  } catch (restoreError) {
-    if (!failure) throw restoreError;
-    throw new AggregateError(
-      [failure, restoreError],
-      `${failure.message}; and the restore failed`,
-      {
-        cause: restoreError,
-      }
-    );
-  }
-  if (failure) throw failure;
-}
-
-/**
  * The supply probe under a live `{ mode: 'gm', start: 1 }` policy, restored before it returns:
  * spend, refusal at zero, the free action, then a GM grant.
  */
@@ -383,31 +344,31 @@ export async function proveSessionSupply(ctx, player, staged, forge) {
     systemId: forge.systemId,
     start: SUPPLY_POLICY.start,
   };
-  const prior = await swapSupplyPolicy(ctx.page, forge.systemId, SUPPLY_POLICY);
-  await withRestore(
-    async () => {
-      const before = await normaliseSupply(ctx, player, ids);
-      await proveSpend(player, ids, before);
-      await proveEmptyRefused(ctx, player, ids);
-      await proveFreeAction(ctx, player, ids);
-      await proveGranted(ctx, player, ids);
-    },
-    () => restoreIterative(ctx.page, forge.systemId, prior)
-  );
+  await withSystemPatch(ctx.page, forge.systemId, SUPPLY_PATCH, async () => {
+    const before = await normaliseSupply(ctx, player, ids);
+    await proveSpend(player, ids, before);
+    await proveEmptyRefused(ctx, player, ids);
+    await proveFreeAction(ctx, player, ids);
+    await proveGranted(ctx, player, ids);
+  });
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative supply probe: ${wallMs} ms\n`);
   return { wallMs };
 }
 
 /** The rest recipe, its own ingot and result component, and one ingot on the crafter. */
-async function seedRest(page, { crafterId, systemId }) {
-  return await seedIterativeRecipe(page, {
-    crafterId,
-    systemId,
-    names: REST,
-    description: 'One stoke, then an hour cooling.',
-    recipeBlock: REST_RECIPE_BLOCK,
-  });
+async function seedRest(page, { crafterId, systemId }, register) {
+  return await seedIterativeRecipe(
+    page,
+    {
+      crafterId,
+      systemId,
+      names: REST,
+      description: 'One stoke, then an hour cooling.',
+      recipeBlock: REST_RECIPE_BLOCK,
+    },
+    register
+  );
 }
 
 /** Once `page` reads the run, one `stoke` meets the goal; answers its rest and the world time. */
@@ -525,9 +486,11 @@ export async function proveRest(ctx, player, forge) {
   const started = Date.now();
   const { cleanup } = ctx.shared;
   const { crafterId } = cleanup;
-  const seeded = await seedRest(ctx.page, { crafterId, systemId: forge.systemId });
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...seeded.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), seeded.recipeId];
+  const seeded = await seedRest(
+    ctx.page,
+    { crafterId, systemId: forge.systemId },
+    cleanupRegister(cleanup)
+  );
   const { runId } = await startIterativeCraft(ctx.page, { crafterId, recipeId: seeded.recipeId });
   const ids = {
     crafterId,

@@ -12,15 +12,15 @@ import {
   ITERATIVE_SMOKE_STATUS_PATCH,
   mergeStatusPatch,
 } from '../scripts/foundry-smoke/fixtures/iterativeLibrary.mjs';
+import { patchSystem, restoreSystem } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import {
+  STATUS_PATCH,
   STATUS_WALK,
-  applyStatusPatch,
   judgePatchedTerms,
   judgeSameState,
   judgeStatusTake,
   judgeUnpatchedRun,
   proveStatuses,
-  restoreStatusPatch,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-statuses.mjs';
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
@@ -179,7 +179,11 @@ test('a second client reading other statuses, or nothing, fails the comparison',
 
 /** A forge whose system manager keeps the merged `iterative`. */
 function fakeForge() {
-  const system = { iterative: clone(ITERATIVE_SMOKE_FORGE_LIBRARY) };
+  const system = {
+    name: 'Smoke Iterative Forge',
+    features: { chatOutput: true },
+    iterative: clone(ITERATIVE_SMOKE_FORGE_LIBRARY),
+  };
   const csm = {
     getSystem: async () => clone(system),
     updateSystem: async (_id, update) => Object.assign(system, clone(update)),
@@ -193,10 +197,11 @@ test('the patch is merged for the probe and the restore writes the prior library
   await withGlobals(
     { foundry, game: { fabricate: { getCraftingSystemManager: () => forge.csm } } },
     async () => {
-      const prior = await applyStatusPatch(page, 'forge');
-      assert.deepEqual(prior, before.iterative);
-      assert.deepEqual(forge.system.iterative, mergeStatusPatch(before.iterative));
-      await restoreStatusPatch(page, 'forge', prior);
+      const prior = await patchSystem(page, 'forge', STATUS_PATCH);
+      assert.deepEqual(Object.keys(prior), ['iterative']);
+      assert.deepEqual(prior, { iterative: before.iterative });
+      assert.deepEqual(forge.system.iterative, mergeStatusPatch(prior.iterative));
+      await restoreSystem(page, 'forge', prior);
       assert.deepEqual(forge.system, before);
     }
   );
@@ -397,6 +402,7 @@ test('a write that fails after landing is still restored', async () => {
   await assert.rejects(probe.run(), /the write failed after landing/);
   assert.deepEqual(probe.forge.system, probe.before);
   assert.equal(probe.calls.length, 0);
+  assert.equal(probe.cleanup.recipeIds, undefined, 'nothing was seeded');
 });
 
 test('must fail: a status still held after the reload even when both clients agree', async () => {

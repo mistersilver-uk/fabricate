@@ -16,7 +16,13 @@ import {
   ROUTED_D20_CHECK,
 } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
+import {
+  cleanupRegister,
+  configureIterativeSystem,
+  createSystem,
+  seedRecipeOn,
+  seedWithRollback,
+} from '../pageOps/iterativeForge.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
 import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
@@ -40,78 +46,60 @@ export const CHARACTER_LIBRARIES_SETTING = Object.freeze({
 /** What the fresh start's ingot adds to heat, per unit consumed. */
 export const RULE_HEAT = 2;
 
-/** Appends `ids` to the walk's cleanup list `key`, as soon as they exist. */
-export function registerCleanup(cleanup, key, ids) {
-  cleanup[key] = [...(cleanup[key] || []), ...ids];
-}
-
 /**
  * The probe's system with `ITERATIVE_SMOKE_E6_LIBRARY`, the fresh recipe (whose ingot carries the
- * +2 heat rule) and the required one through the shared seed, one ingot each on the crafter.
+ * +2 heat rule) and the required one through the shared seed body, one ingot each on the crafter.
  */
-export async function seedPrerequisiteForge(page, cleanup) {
-  const { crafterId } = cleanup;
-  const systemId = await page.evaluate(
-    async (name) =>
-      (
-        await game.fabricate
-          .getCraftingSystemManager()
-          .createSystem({ name, description: 'Prerequisites.' })
-      ).id,
-    PREREQUISITE_FORGE.name
-  );
-  registerCleanup(cleanup, 'executionSystemIds', [systemId]);
-  await page.evaluate(
-    async ({ systemId, library, routed }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const created = await csm.getSystem(systemId);
-      await csm.updateSystem(systemId, {
-        resolutionMode: 'iterative',
-        visibilityMode: 'global',
-        features: { ...created.features, chatOutput: true, multiStepRecipes: false },
-        craftingCheck: { ...created.craftingCheck, routed },
-        iterative: library,
-      });
-    },
-    { systemId, library: ITERATIVE_SMOKE_E6_LIBRARY, routed: ROUTED_D20_CHECK }
-  );
-  const seed = async (names, recipeBlock) => {
-    const seeded = await seedIterativeRecipe(page, {
-      crafterId,
-      systemId,
-      names,
-      description: 'A bar worked under requirements.',
-      recipeBlock,
+export async function seedPrerequisiteForge(page, crafterId, register) {
+  return await seedWithRollback(page, register, async (track) => {
+    const systemId = await createSystem(
+      page,
+      { name: PREREQUISITE_FORGE.name, description: 'Prerequisites.' },
+      track
+    );
+    await configureIterativeSystem(page, systemId, {
+      routed: ROUTED_D20_CHECK,
+      library: ITERATIVE_SMOKE_E6_LIBRARY,
     });
-    registerCleanup(cleanup, 'recipeIds', [seeded.recipeId]);
-    registerCleanup(cleanup, 'executionItemIds', seeded.itemIds);
-    return seeded;
-  };
-  const fresh = await seed(PREREQUISITE_FORGE.fresh, ITERATIVE_SMOKE_E6_RECIPE);
-  const required = await seed(PREREQUISITE_FORGE.required, {
-    ...ITERATIVE_SMOKE_E6_RECIPE,
-    prerequisiteIds: [ITERATIVE_SMOKE_E6_PREREQUISITE.id],
+    const seed = (names, recipeBlock) =>
+      seedRecipeOn(
+        page,
+        {
+          crafterId,
+          systemId,
+          names,
+          description: 'A bar worked under requirements.',
+          recipeBlock,
+          systemOwned: true,
+        },
+        track
+      );
+    const fresh = await seed(PREREQUISITE_FORGE.fresh, ITERATIVE_SMOKE_E6_RECIPE);
+    const required = await seed(PREREQUISITE_FORGE.required, {
+      ...ITERATIVE_SMOKE_E6_RECIPE,
+      prerequisiteIds: [ITERATIVE_SMOKE_E6_PREREQUISITE.id],
+    });
+    const ingotId = await page.evaluate(
+      async ({ systemId, ingotName, amount }) => {
+        const csm = game.fabricate.getCraftingSystemManager();
+        const system = await csm.getSystem(systemId);
+        const ingot = system.components.find((entry) => entry.name === ingotName);
+        const rules = [{ id: 'ingotHeat', counterId: 'heat', op: 'add', amount, per: 'unit' }];
+        const componentRules = [{ componentId: ingot.id, rules }];
+        await csm.updateSystem(systemId, { iterative: { ...system.iterative, componentRules } });
+        return ingot.id;
+      },
+      { systemId, ingotName: PREREQUISITE_FORGE.fresh.ingotName, amount: String(RULE_HEAT) }
+    );
+    return {
+      systemId,
+      ingotId,
+      freshRecipeId: fresh.recipeId,
+      requiredRecipeId: required.recipeId,
+      recipeIds: [fresh.recipeId, required.recipeId],
+      itemIds: [...fresh.itemIds, ...required.itemIds],
+    };
   });
-  const ingotId = await page.evaluate(
-    async ({ systemId, ingotName, amount }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const system = await csm.getSystem(systemId);
-      const ingot = system.components.find((entry) => entry.name === ingotName);
-      const rules = [{ id: 'ingotHeat', counterId: 'heat', op: 'add', amount, per: 'unit' }];
-      const componentRules = [{ componentId: ingot.id, rules }];
-      await csm.updateSystem(systemId, { iterative: { ...system.iterative, componentRules } });
-      return ingot.id;
-    },
-    { systemId, ingotName: PREREQUISITE_FORGE.fresh.ingotName, amount: String(RULE_HEAT) }
-  );
-  return {
-    systemId,
-    ingotId,
-    freshRecipeId: fresh.recipeId,
-    requiredRecipeId: required.recipeId,
-    recipeIds: [fresh.recipeId, required.recipeId],
-    itemIds: [...fresh.itemIds, ...required.itemIds],
-  };
 }
 
 /** The raw world setting, `{ value }`, before anything here writes it. */
@@ -318,7 +306,7 @@ export async function provePrerequisites(
   let walkError = null;
   try {
     await ops.seedPrerequisite(ctx.page);
-    const forge = await ops.seedForge(ctx.page, cleanup);
+    const forge = await ops.seedForge(ctx.page, cleanup.crafterId, cleanupRegister(cleanup));
     const from = await ops.worldTime(ctx.page);
     await walkPrerequisites({ ctx, player, takeFrom, forge, ops, timeoutMs });
     const moved = (await ops.worldTime(ctx.page)) - from;

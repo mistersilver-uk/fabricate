@@ -18,12 +18,15 @@ import {
   judgeLinkedCraft,
   judgeNoFlags,
   judgeSkipWarning,
+  proveResultMacros,
   withLinkedResult,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-macros.mjs';
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
+
+import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
 
 const good = () => ({
   found: true,
@@ -108,4 +111,42 @@ test('the forged rewrite links the first result only and leaves the original who
   assert.equal(forged[0].results[0].propertyMacroUuid, 'Macro.foreign');
   assert.equal(forged[0].results[1].propertyMacroUuid, undefined);
   assert.equal(groups[0].results[0].propertyMacroUuid, undefined);
+});
+
+/** The probe on a fake world whose second Macro create throws, so the body fails early. */
+async function macroProbeFailing({ deleteThrows = false } = {}) {
+  const world = createSmokeWorld();
+  const csm = world.globals.game.fabricate.getCraftingSystemManager();
+  const { id: systemId } = await csm.createSystem({ name: 'Smoke Iterative Forge' });
+  const before = structuredClone(world.systems.get(systemId));
+  assert.equal(before.features.propertyMacros, false);
+  world.failAt('Macro.create', 2);
+  if (deleteThrows) world.failAt('Macro.deleteDocuments', 1);
+  const cleanup = { crafterId: 'crafter' };
+  const ctx = { page: createStubPage(world), shared: { cleanup }, consoleLog: [] };
+  const failure = await proveResultMacros(ctx, { clientPage: ctx.page }, { systemId }, () => {
+    throw new Error('no take is reached');
+  }).catch((error) => error);
+  return { world, systemId, before, cleanup, failure };
+}
+
+test('a failing macro body deletes its macros before the feature is restored', async () => {
+  const { world, systemId, before, cleanup, failure } = await macroProbeFailing();
+  assert.equal(failure.message, 'Macro.create #2 failed');
+  assert.deepEqual(world.systems.get(systemId).features, before.features);
+  assert.equal(world.macros.size, 0);
+  const ops = world.worldOps().map((entry) => entry.op);
+  assert.ok(ops.lastIndexOf('Macro.deleteDocuments') < ops.lastIndexOf('csm.updateSystem'));
+  assert.equal(ops.at(-1), 'csm.updateSystem');
+  assert.equal(cleanup.recipeIds.length, 1, 'the seed registered its recipe');
+});
+
+test('a macro delete that throws still restores the feature, beside the body failure', async () => {
+  const { world, systemId, before, failure } = await macroProbeFailing({ deleteThrows: true });
+  assert.ok(failure instanceof AggregateError);
+  assert.deepEqual(
+    failure.errors.map((error) => error.message),
+    ['Macro.create #2 failed', 'Macro.deleteDocuments #1 failed']
+  );
+  assert.deepEqual(world.systems.get(systemId).features, before.features);
 });

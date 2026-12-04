@@ -11,8 +11,9 @@ import {
   ITERATIVE_SMOKE_DIFFICULTY_CHECK,
 } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { withSystemPatch } from '../pageOps/iterativeForge.mjs';
 
-import { startIterativeCraft, withRestore } from './phase-e-iterative-supply-rest.mjs';
+import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
 
 /** The success tiers a default take may answer, and the failure tier an `impossible` take answers. */
 export const SUCCESS_OUTCOME_IDS = Object.freeze(['great', 'hit']);
@@ -25,32 +26,17 @@ export const LANDED_CHECK = Object.freeze({
   landed: true,
 });
 
-/**
- * Puts the difficulty check on the forge and appends the two rolling actions in the one read that
- * captures the prior `craftingCheck` and `iterative`, which it answers for the restore.
- */
-export async function applyDifficultyCheck(page, systemId) {
-  return await page.evaluate(
-    async ({ systemId, routed, actions }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const current = await csm.getSystem(systemId);
-      const prior = foundry.utils.deepClone({
-        craftingCheck: current.craftingCheck,
-        iterative: current.iterative,
-      });
-      await csm.updateSystem(systemId, {
-        craftingCheck: { ...prior.craftingCheck, routed },
-        iterative: { ...prior.iterative, actions: [...prior.iterative.actions, ...actions] },
-      });
-      return prior;
+/** Puts the difficulty check on the forge and appends the two rolling actions to its library. */
+export const DIFFICULTY_PATCH = Object.freeze({
+  pick: ['craftingCheck', 'iterative'],
+  apply: (prior) => ({
+    craftingCheck: { ...prior.craftingCheck, routed: ITERATIVE_SMOKE_DIFFICULTY_CHECK },
+    iterative: {
+      ...prior.iterative,
+      actions: [...prior.iterative.actions, ...ITERATIVE_SMOKE_DIFFICULTY_ACTIONS],
     },
-    {
-      systemId,
-      routed: ITERATIVE_SMOKE_DIFFICULTY_CHECK,
-      actions: ITERATIVE_SMOKE_DIFFICULTY_ACTIONS,
-    }
-  );
-}
+  }),
+});
 
 /** Gives the crafter two more forge ingots, one for each run the probe starts. */
 export async function giveIngots(page, { crafterId, ingotItemId }) {
@@ -75,16 +61,6 @@ export async function switchCheckOff(page, systemId) {
     const { iterative } = await csm.getSystem(systemId);
     await csm.updateSystem(systemId, { iterative: { ...iterative, check: { enabled: false } } });
   }, systemId);
-}
-
-/** Writes back the `craftingCheck` and `iterative` that `applyDifficultyCheck` answered. */
-export async function restoreDifficultyCheck(page, systemId, prior) {
-  await page.evaluate(
-    async ({ systemId, prior }) => {
-      await game.fabricate.getCraftingSystemManager().updateSystem(systemId, prior);
-    },
-    { systemId, prior }
-  );
 }
 
 /** Polls up to `timeoutMs` until `page` reads the run as active; answers whether it does. */
@@ -162,20 +138,16 @@ export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
   const success = { success: true, outcomeIds: SUCCESS_OUTCOME_IDS };
   const failure = { success: false, outcomeIds: FAILURE_OUTCOME_IDS };
   const ingotItemId = forge.itemIds[0];
-  const prior = await applyDifficultyCheck(ctx.page, systemId);
-  await withRestore(
-    async () => {
-      await giveIngots(ctx.page, { crafterId, ingotItemId });
-      const on = await startIterativeCraft(ctx.page, { crafterId, recipeId });
-      judgeRolled('the default take', await take(on.runId, 'hammerDefault'), success);
-      judgeRolled('the impossible take', await take(on.runId, 'hammerImpossible'), failure);
-      await switchCheckOff(ctx.page, systemId);
-      const off = await startIterativeCraft(ctx.page, { crafterId, recipeId });
-      judgeLanded(await take(off.runId, 'hammerImpossible'));
-      judgeRolled('the run begun while on', await take(on.runId, 'hammerDefault'), success);
-    },
-    () => restoreDifficultyCheck(ctx.page, systemId, prior)
-  );
+  await withSystemPatch(ctx.page, systemId, DIFFICULTY_PATCH, async () => {
+    await giveIngots(ctx.page, { crafterId, ingotItemId });
+    const on = await startIterativeCraft(ctx.page, { crafterId, recipeId });
+    judgeRolled('the default take', await take(on.runId, 'hammerDefault'), success);
+    judgeRolled('the impossible take', await take(on.runId, 'hammerImpossible'), failure);
+    await switchCheckOff(ctx.page, systemId);
+    const off = await startIterativeCraft(ctx.page, { crafterId, recipeId });
+    judgeLanded(await take(off.runId, 'hammerImpossible'));
+    judgeRolled('the run begun while on', await take(on.runId, 'hammerDefault'), success);
+  });
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative difficulty probe: ${wallMs} ms\n`);
   return { wallMs };

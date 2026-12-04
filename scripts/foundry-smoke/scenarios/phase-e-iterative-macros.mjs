@@ -10,10 +10,15 @@
 
 import { ITERATIVE_MACRO_SMOKE_RECIPE } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
+import {
+  cleanupRegister,
+  seedIterativeRecipe,
+  withRestore,
+  withSystemPatch,
+} from '../pageOps/iterativeForge.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
-import { startIterativeCraft, withRestore } from './phase-e-iterative-supply-rest.mjs';
+import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
 
 const MACRO = Object.freeze({
   ingotName: 'Smoke Macro Ingot',
@@ -107,16 +112,20 @@ async function createScriptMacro(page, name, command) {
 }
 
 /** The component and recipe: single creates, three ingots on the crafter, none linked yet. */
-async function seedMacroRecipe(page, { crafterId, systemId }) {
+async function seedMacroRecipe(page, { crafterId, systemId }, register) {
   // One ingot per craft: linked, feature off, forged.
-  return await seedIterativeRecipe(page, {
-    crafterId,
-    systemId,
-    names: MACRO,
-    description: 'One stoke ends the step.',
-    recipeBlock: ITERATIVE_MACRO_SMOKE_RECIPE,
-    ingotCount: 3,
-  });
+  return await seedIterativeRecipe(
+    page,
+    {
+      crafterId,
+      systemId,
+      names: MACRO,
+      description: 'One stoke ends the step.',
+      recipeBlock: ITERATIVE_MACRO_SMOKE_RECIPE,
+      ingotCount: 3,
+    },
+    register
+  );
 }
 
 /** Writes `resultGroups` onto the live recipe (a GM write). */
@@ -150,13 +159,17 @@ async function setFeature(page, systemId, enabled) {
   );
 }
 
-async function readFeature(page, systemId) {
-  return await page.evaluate(
-    async (systemId) =>
-      (await game.fabricate.getCraftingSystemManager().getSystem(systemId)).features
-        ?.propertyMacros === true,
-    systemId
-  );
+/** The result-macro feature on, restored from the system's prior `features`. */
+const MACRO_FEATURE_PATCH = Object.freeze({
+  pick: ['features'],
+  apply: (prior) => ({ features: { ...prior.features, propertyMacros: true } }),
+});
+
+async function deleteMacros(page, ids) {
+  await page.evaluate(async (ids) => {
+    const held = ids.filter((id) => game.macros.has(id));
+    if (held.length > 0) await Macro.deleteDocuments(held);
+  }, ids);
 }
 
 /**
@@ -270,59 +283,48 @@ export async function proveResultMacros(ctx, player, forge, takeFrom) {
   const { crafterId } = cleanup;
   const { systemId } = forge;
   const created = { macros: [] };
-  let priorFeature = null;
-  await withRestore(
-    async () => {
-      priorFeature = await readFeature(ctx.page, systemId);
-      const seeded = await seedMacroRecipe(ctx.page, { crafterId, systemId });
-      cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...seeded.itemIds];
-      cleanup.recipeIds = [...(cleanup.recipeIds || []), seeded.recipeId];
-      const base = { crafterId, takeFrom };
-      await setFeature(ctx.page, systemId, true);
-      const linked = await createScriptMacro(ctx.page, MACRO.linkedName, LINKED_MACRO_COMMAND);
-      created.macros.push(linked.id);
-      const foreign = await createScriptMacro(ctx.page, MACRO.foreignName, FOREIGN_MACRO_COMMAND);
-      created.macros.push(foreign.id);
-      const authored = await readResultGroups(ctx.page, seeded.recipeId);
-      await writeResultGroups(ctx.page, seeded.recipeId, withLinkedResult(authored, linked.uuid));
+  const seeded = await seedMacroRecipe(ctx.page, { crafterId, systemId }, cleanupRegister(cleanup));
+  const walk = async () => {
+    const base = { crafterId, takeFrom };
+    const linked = await createScriptMacro(ctx.page, MACRO.linkedName, LINKED_MACRO_COMMAND);
+    created.macros.push(linked.id);
+    const foreign = await createScriptMacro(ctx.page, MACRO.foreignName, FOREIGN_MACRO_COMMAND);
+    created.macros.push(foreign.id);
+    const authored = await readResultGroups(ctx.page, seeded.recipeId);
+    await writeResultGroups(ctx.page, seeded.recipeId, withLinkedResult(authored, linked.uuid));
 
-      const linkedRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
-      const read = await endAndRead(ctx, player, {
-        ...base,
-        runId: linkedRun,
-      });
-      judgeLinkedCraft({ ...read, archivedHeat: archivedHeat(read.archived) });
-      await deleteBar(ctx.page, crafterId, read.itemId);
+    const linkedRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
+    const read = await endAndRead(ctx, player, {
+      ...base,
+      runId: linkedRun,
+    });
+    judgeLinkedCraft({ ...read, archivedHeat: archivedHeat(read.archived) });
+    await deleteBar(ctx.page, crafterId, read.itemId);
 
-      await setFeature(ctx.page, systemId, false);
-      const offRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
-      const off = await endAndRead(ctx, player, {
-        ...base,
-        runId: offRun,
-      });
-      judgeNoFlags('the feature-off craft', off);
-      await deleteBar(ctx.page, crafterId, off.itemId);
+    await setFeature(ctx.page, systemId, false);
+    const offRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
+    const off = await endAndRead(ctx, player, {
+      ...base,
+      runId: offRun,
+    });
+    judgeNoFlags('the feature-off craft', off);
+    await deleteBar(ctx.page, crafterId, off.itemId);
 
-      await setFeature(ctx.page, systemId, true);
-      const forgedRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
-      await forgeRunRecord(player, { crafterId, runId: forgedRun, foreignUuid: foreign.uuid });
-      await awaitForgedOnGm(ctx.page, { crafterId, runId: forgedRun, foreignUuid: foreign.uuid });
-      const logged = ctx.consoleLog.length;
-      const forged = await endAndRead(ctx, player, {
-        ...base,
-        runId: forgedRun,
-      });
-      judgeNoFlags('the forged craft', forged);
-      judgeSkipWarning(ctx.consoleLog.slice(logged));
-      await deleteBar(ctx.page, crafterId, forged.itemId);
-    },
-    async () => {
-      await ctx.page.evaluate(async (ids) => {
-        const held = ids.filter((id) => game.macros.has(id));
-        if (held.length > 0) await Macro.deleteDocuments(held);
-      }, created.macros);
-      if (priorFeature !== null) await setFeature(ctx.page, systemId, priorFeature);
-    }
+    await setFeature(ctx.page, systemId, true);
+    const forgedRun = await startRun(ctx, player, { crafterId, recipeId: seeded.recipeId });
+    await forgeRunRecord(player, { crafterId, runId: forgedRun, foreignUuid: foreign.uuid });
+    await awaitForgedOnGm(ctx.page, { crafterId, runId: forgedRun, foreignUuid: foreign.uuid });
+    const logged = ctx.consoleLog.length;
+    const forged = await endAndRead(ctx, player, {
+      ...base,
+      runId: forgedRun,
+    });
+    judgeNoFlags('the forged craft', forged);
+    judgeSkipWarning(ctx.consoleLog.slice(logged));
+    await deleteBar(ctx.page, crafterId, forged.itemId);
+  };
+  await withSystemPatch(ctx.page, systemId, MACRO_FEATURE_PATCH, () =>
+    withRestore(walk, () => deleteMacros(ctx.page, created.macros))
   );
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative result-macro probe: ${wallMs} ms\n`);

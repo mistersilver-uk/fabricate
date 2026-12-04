@@ -15,8 +15,10 @@ import {
   seedIterativeRecipe,
   seedRecipeOn,
   seedWithRollback,
+  withRestore,
   withSystemPatch,
 } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
+import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 
 import { GOLDEN_CASES, RECIPE_NAMES, sharedForge } from './helpers/smokeForgeGoldenCases.js';
 import { createSmokeWorld, createStubPage, loggingRegister } from './helpers/smokeForgeWorld.js';
@@ -31,7 +33,7 @@ const project = (value, keys) => Object.fromEntries(keys.map((key) => [key, valu
 for (const [name, run] of Object.entries(GOLDEN_CASES)) {
   test(`${name} makes the golden documents, with the golden data, in order`, async () => {
     const world = createSmokeWorld();
-    const returned = await run(createStubPage(world), world);
+    const returned = await run(createStubPage(world), world, loggingRegister(world));
     const golden = GOLDENS[name];
     assert.deepEqual(world.worldOps(), golden.ops);
     assert.deepEqual(project(returned, Object.keys(golden.returned)), golden.returned);
@@ -84,7 +86,7 @@ test('a string runs as page script, and the global it defines reaches later eval
 test('the golden seeds wire the same documents from a reply in reversed order', async () => {
   for (const name of ['chatCardForge', 'awardForge']) {
     const world = createSmokeWorld({ reorder: (created) => created.toReversed() });
-    const returned = await GOLDEN_CASES[name](createStubPage(world), world);
+    const returned = await GOLDEN_CASES[name](createStubPage(world), world, () => {});
     assert.deepEqual(returned.itemIds, GOLDENS[name].returned.itemIds, name);
   }
 });
@@ -381,4 +383,46 @@ test('an apply that mutates its argument leaves the restored prior untouched', a
   };
   await withSystemPatch(page, systemId, mutating, async () => {});
   assert.deepEqual(world.systems.get(systemId), before);
+});
+
+test('a failing restore surfaces beside the body failure, never instead of it', async () => {
+  const bodyError = new Error('body');
+  const restoreError = new Error('restore');
+  const fail = (error) => async () => {
+    throw error;
+  };
+  const both = await withRestore(fail(bodyError), fail(restoreError)).catch((error) => error);
+  assert.ok(both instanceof AggregateError);
+  assert.deepEqual(both.errors, [bodyError, restoreError]);
+  await assert.rejects(
+    withRestore(fail(bodyError), async () => {}),
+    bodyError
+  );
+  await assert.rejects(
+    withRestore(async () => {}, fail(restoreError)),
+    restoreError
+  );
+  let restored = false;
+  await withRestore(
+    async () => {},
+    async () => {
+      restored = true;
+    }
+  );
+  assert.ok(restored);
+});
+
+test('an attempts seed whose held Coal count is wrong rolls back whole', async () => {
+  const world = createSmokeWorld();
+  const embed = world.crafter.createEmbeddedDocuments;
+  world.crafter.createEmbeddedDocuments = async (...args) => {
+    const held = await embed(...args);
+    return [...held, { ...held[1], id: 'held-2' }];
+  };
+  const { cleanup, error } = await seedIn(world, (page, register) =>
+    seedAttemptsForge(page, 'crafter', register)
+  );
+  assert.equal(error.message, 'expected one held Smoke Iterative Coal, found 2');
+  assert.deepEqual(world.holdings(), EMPTY);
+  assert.deepEqual(registered(cleanup), createdIds(world));
 });

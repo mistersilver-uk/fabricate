@@ -69,7 +69,7 @@ async function rollBack(page, made) {
     // A batch delete naming one id already gone deletes none, so each batch keeps the present.
     for (const [crafterId, ids] of byOwner(held, 'crafterId')) {
       const actor = game.actors.get(crafterId);
-      const present = ids.filter((id) => actor?.items.has(id));
+      const present = [...new Set(ids)].filter((id) => actor?.items.has(id));
       if (present.length > 0) await settle(() => actor.deleteEmbeddedDocuments('Item', present));
     }
     for (const { id } of recipe) await settle(() => rm.deleteRecipe(id));
@@ -77,7 +77,7 @@ async function rollBack(page, made) {
       await settle(() => csm.deleteComponents(systemId, ids));
     }
     for (const { id } of system) await settle(() => csm.deleteSystem(id));
-    const items = item.map(({ id }) => id).filter((id) => game.items.has(id));
+    const items = [...new Set(item.map(({ id }) => id))].filter((id) => game.items.has(id));
     if (items.length > 0) await settle(() => Item.deleteDocuments(items));
   }, made);
 }

@@ -9,6 +9,7 @@ import {
   ITERATIVE_SMOKE_RECIPE,
   ROUTED_D20_CHECK,
 } from '../fixtures/iterativeLibrary.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 import {
   assertManagerLayoutStable,
   openManagerCraftingSection,
@@ -546,8 +547,10 @@ export default {
       ctx.results.steps.push({ step: 'iterative-seed', passed: false, error: error.message });
       return;
     }
-    cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), studio.systemId];
-    cleanup.recipeIds = [...(cleanup.recipeIds || []), ...studio.recipeIds];
+    const register = cleanupRegister(cleanup);
+    register('system', [studio.systemId]);
+    register('recipe', studio.recipeIds);
+    register('item', studio.itemIds);
     try {
       const switched = await runStep(ctx, 'iterative-switch-in', true, () =>
         switchIntoIterative(ctx, studio)
