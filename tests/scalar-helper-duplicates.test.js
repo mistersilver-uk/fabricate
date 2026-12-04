@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { parseModule, walkNodes } from './helpers/moduleAst.js';
 import { sourceAstEntriesUnder } from './helpers/parsedSource.js';
-import { collectSources, repoRoot } from './helpers/sourceScan.js';
 import { parseComponent } from './helpers/svelteStructureContract.js';
 
 const CANONICAL = 'src/utils/scalars.js';
@@ -146,7 +145,7 @@ const isCountersFallback = (node) =>
   node.operator === '??' &&
   node.right?.type === 'ObjectExpression' &&
   node.right.properties.length === 1 &&
-  node.right.properties[0].key?.name === 'counters' &&
+  (node.right.properties[0].key?.name ?? node.right.properties[0].key?.value) === 'counters' &&
   stringsOf(node.right.properties[0].value).length === 0 &&
   node.right.properties[0].value?.type === 'ArrayExpression';
 
@@ -159,8 +158,8 @@ const isPrivateDie = (node) =>
   node.value.name !== 'refusingRollDie';
 
 test('the scan sees a real corpus', () => {
-  // A throwing parse or a `collectSources` that stopped recursing passes every assertion over nothing.
-  const scanned = Object.keys(collectSources(`${repoRoot}/src`));
+  // A throwing parse or a walk that stopped recursing passes every assertion over nothing.
+  const scanned = sourceAsts().map(([file]) => file);
   const modules = scanned.filter((file) => file.endsWith('.js'));
   assert.ok(modules.length > 350, `expected the whole src/ tree, found ${modules.length} modules`);
   assert.ok(modules.includes(CANONICAL), `${CANONICAL} must be in the scanned corpus`);
@@ -291,6 +290,7 @@ test('the single-home gate and its structural checks can fail', () => {
   const nodes = (source) => [...walkNodes(parseModule(source))];
   assert.ok(nodes("const T = new Set(['succeeded', 'failed', 'cancelled']);").some(isTerminalSet));
   assert.ok(nodes('const i = recipe?.iterative ?? { counters: [] };').some(isCountersFallback));
+  assert.ok(nodes("const i = recipe?.iterative ?? { 'counters': [] };").some(isCountersFallback));
   assert.ok(!nodes('const i = recipe?.iterative ?? { counters: [1] };').some(isCountersFallback));
   assert.ok(nodes('run({ rollDie: refuseRoll });').some(isPrivateDie));
   assert.ok(!nodes('run({ rollDie: refusingRollDie, other: rollDie });').some(isPrivateDie));

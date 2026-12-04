@@ -8,6 +8,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
+  | `iterative` | the workpiece step's view (`counters`, `supply`, `routes`, `statuses`, `circumstance`, …) | required | the step to draw, read by the view from the run's iterative block |
   | `saving` | boolean | `false` | while this run's press saves |
   | `now` | number | `NaN` | the journal's world time, which the supply is read at |
   | `rest` | a `restReading` or `null` | `null` | the step's pending rest, read once by the view |
