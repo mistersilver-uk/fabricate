@@ -12,15 +12,23 @@ import {
   journalYield,
   stepHeading,
   stepView,
-} from '../../src/ui/svelte/apps/journal/iterative/workpieceStepCard.js';
+} from '../../src/ui/presenters/iterative/workpieceStepCard.js';
+import { formatAuthoredDuration } from '../../src/ui/svelte/util/formatDuration.js';
+import { presentStage } from '../../src/ui/svelte/apps/journal/historyPresentation.js';
+import { quantityText } from '../../src/ui/svelte/apps/journal/runDetailPresentation.js';
 
 const J = 'FABRICATE.App.Journal.';
 const S = `${J}Iterative.Step.`;
 const localize = (key, data) => (data === undefined ? key : `${key}${JSON.stringify(data)}`);
 
-const facts = (args) => frozenFacts({ ...args, localize });
-const io = (args) => frozenIo({ ...args, localize });
-const yielded = (item) => journalYield(item, localize);
+const formats = Object.freeze({
+  duration: formatAuthoredDuration,
+  stageEvidence: presentStage,
+  quantity: quantityText,
+});
+const facts = (args) => frozenFacts({ ...args, localize, formats });
+const io = (args) => frozenIo({ ...args, localize, formats });
+const yielded = (item) => journalYield(item, localize, formats);
 
 const heading = (stage, view, rest) => stepHeading(stage, view, localize, rest);
 const tag = (label, tone) => ({ label, tone });

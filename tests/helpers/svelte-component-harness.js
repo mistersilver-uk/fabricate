@@ -515,7 +515,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/expressionReader.js',
   'src/ui/svelte/apps/journal/iterative/workpieceBar.js',
   'src/ui/svelte/apps/journal/iterative/workpieceFocus.js',
-  'src/ui/svelte/apps/journal/iterative/workpieceStepCard.js',
+  'src/ui/presenters/iterative/workpieceStepCard.js',
+  'src/ui/presenters/iterative/sessionCheckKind.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   // An action card's material choice (issue 3070).
@@ -673,6 +674,7 @@ export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
 export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/craftingFormulaDisplay.js',
   'src/ui/presenters/iterative/iterativeCraftingFace.js',
+  'src/ui/presenters/iterative/iterativeWorkpieceKicker.js',
   'src/ui/presenters/craftingBrowseStatus.js',
   'src/ui/presenters/iterative/iterativeCounters.js',
   'src/ui/presenters/iterative/iterativeLabels.js',

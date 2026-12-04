@@ -1045,8 +1045,14 @@ export const VIEW_RECIPES = Object.freeze([
     matches: [/^src\/ui\/svelte\/apps\/journal\//],
   },
   // Issue 3046: the player's workpiece after the iterative attempts, in the Journal and Crafting.
-  singleLabelFrame([/^src\/ui\/svelte\/apps\/journal\/iterative\//])('player-journal-iterative-cards', 'Player Journal — iterative workpiece action cards'),
-  singleLabelFrame([/^src\/ui\/svelte\/apps\/crafting\/detail\/IterativeRecipeBody\.svelte$/])('player-crafting-iterative-in-progress', 'Player crafting — iterative recipe in progress'),
+  singleLabelFrame([
+  /^src\/ui\/svelte\/apps\/journal\/iterative\//,
+  /^src\/ui\/presenters\/iterative\/(?:workpieceStepCard|sessionCheckKind)\.js$/,
+])('player-journal-iterative-cards', 'Player Journal — iterative workpiece action cards'),
+  singleLabelFrame([
+  /^src\/ui\/svelte\/apps\/crafting\/detail\/IterativeRecipeBody\.svelte$/,
+  /^src\/ui\/presenters\/iterative\/iterativeWorkpieceKicker\.js$/,
+])('player-crafting-iterative-in-progress', 'Player crafting — iterative recipe in progress'),
   {
     id: 'player-inventory',
     label: 'Player Inventory tab',

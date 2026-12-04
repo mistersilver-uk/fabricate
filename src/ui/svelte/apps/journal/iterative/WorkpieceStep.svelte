@@ -13,12 +13,15 @@
   import CounterSection from './CounterSection.svelte';
   import WorkpieceStatusRow from './WorkpieceStatusRow.svelte';
   import { routeLadderTiers } from '../../../../presenters/iterative/iterativeRoutes.js';
-  import { journalYield } from './workpieceStepCard.js';
+  import { journalYield } from '../../../../presenters/iterative/workpieceStepCard.js';
+  import { quantityText } from '../runDetailPresentation.js';
   import {
     supplyCaption,
     supplyViewOf,
     readyCards,
   } from '../../../../presenters/iterative/iterativeSupply.js';
+
+  const STEP_FORMATS = Object.freeze({ quantity: quantityText });
 
   const K = Object.freeze({
     saved: 'FABRICATE.App.Journal.Iterative.Workpiece.Saved',
@@ -63,7 +66,7 @@
     iterative.nextSession != null && !iterative.rest ? supplyCaption(supply, localize) : null
   );
   const tiers = $derived(
-    routeLadderTiers(iterative.routes, (item) => journalYield(item, localize))
+    routeLadderTiers(iterative.routes, (item) => journalYield(item, localize, STEP_FORMATS))
   );
 </script>
 

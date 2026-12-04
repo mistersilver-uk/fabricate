@@ -2,11 +2,10 @@
  * What the Workpiece view's step card says about one step (issue 3011, D-5): whether it is the
  * live step or a frozen past or future one, its tag and sub-line, and a frozen card's facts and
  * inputs and outputs. Pure: `localize` is injected, and every string is already filtered (D18).
+ * `formats` is `{ duration(seconds, { localize }), stageEvidence(runStep, localize),
+ * quantity(quantity, localize) }`, the Svelte-side formatters this module does not import.
  */
-import { restFactText } from '../../../../presenters/iterative/iterativeRest.js';
-import { formatAuthoredDuration } from '../../../util/formatDuration.js';
-import { presentStage } from '../historyPresentation.js';
-import { quantityText } from '../runDetailPresentation.js';
+import { restFactText } from './iterativeRest.js';
 
 const K = Object.freeze({
   working: 'FABRICATE.App.Journal.Iterative.Step.TagWorking',
@@ -106,14 +105,14 @@ const endedText = (stage, heading, localize) =>
   stage?.set ? heading.sub : localize(K.endedCarried, { index: (stage?.index ?? 0) + 2 });
 
 /** A frozen card's facts: its time, check and rules, then how it ended or what it starts with. */
-export function frozenFacts({ stage, runStep, view, heading, localize }) {
+export function frozenFacts({ stage, runStep, view, heading, localize, formats }) {
   const seconds = Number(runStep?.detail?.requiredSeconds);
   const rows = [
     [
       'time',
       'fas fa-clock',
       K.requiresTime,
-      seconds > 0 ? formatAuthoredDuration(seconds, { localize }) : '',
+      seconds > 0 ? formats.duration(seconds, { localize }) : '',
     ],
     ['check', '', K.check, stage?.check ?? ''],
     ['done', '', K.doneWhen, stage?.doneWhen ?? ''],
@@ -131,38 +130,38 @@ export function frozenFacts({ stage, runStep, view, heading, localize }) {
 const listOf = (items) => (Array.isArray(items) ? items : []);
 
 /** The future step's inputs: every option of every group of every route it may take. */
-const futureInputs = (runStep, localize) =>
+const futureInputs = (runStep, localize, formats) =>
   listOf(runStep?.inputPreview?.routes).flatMap((route) =>
     listOf(route.groups).flatMap((group) =>
       listOf(group.options).map((option) => ({
         ...option,
-        quantityText: quantityText(option.need, localize),
+        quantityText: formats.quantity(option.need, localize),
       }))
     )
   );
 
 /** What a future step's success routes would give, each with its quantity. */
-const futureYields = (stage, localize) =>
+const futureYields = (stage, localize, formats) =>
   listOf(stage?.produces?.items).map((item) => ({
     ...item,
-    quantityText: quantityText(item.quantity, localize),
+    quantityText: formats.quantity(item.quantity, localize),
   }));
 
 /** A frozen card's io groups, the empty ones left out; a future step's yields are its routes'. */
-export function frozenIo({ stage, runStep, view, localize }) {
+export function frozenIo({ stage, runStep, view, localize, formats }) {
   const past = view === 'past';
-  const evidence = past ? presentStage(runStep, localize) : null;
+  const evidence = past ? formats.stageEvidence(runStep, localize) : null;
   const oneOf = (stage?.produces?.groups ?? 0) > 1;
   const groups = [
     {
       kind: 'consumed',
       label: localize(past ? K.consumed : K.willConsume),
-      items: past ? evidence.consumed : futureInputs(runStep, localize),
+      items: past ? evidence.consumed : futureInputs(runStep, localize, formats),
     },
     {
       kind: 'produced',
       label: localize(past ? K.produced : oneOf ? K.willProduceOne : K.willProduce),
-      items: past ? evidence.produced : futureYields(stage, localize),
+      items: past ? evidence.produced : futureYields(stage, localize, formats),
     },
     {
       kind: 'tools',
@@ -179,11 +178,11 @@ export function frozenIo({ stage, runStep, view, localize }) {
 }
 
 /** A route yield as the Workpiece view's ladder draws it: its name, art and recorded quantity. */
-export const journalYield = (item, localize) => ({
+export const journalYield = (item, localize, formats) => ({
   id: item.id,
   name: item.name ?? '',
   art: item.img ?? '',
-  quantity: quantityText(item.quantity, localize),
+  quantity: formats.quantity(item.quantity, localize),
 });
 
 /** The shipped past or future note under a frozen card. */
