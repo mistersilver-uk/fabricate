@@ -306,9 +306,9 @@ function runScript(source, pageGlobals) {
   }
 }
 
-/** A stub Playwright page over `world`; each evaluate is logged as a start/end span. */
-export function createStubPage(world) {
-  const pageGlobals = { ...world.globals };
+/** A stub Playwright page over `world` and `extraGlobals`; each evaluate is logged as a start/end span. */
+export function createStubPage(world, extraGlobals = {}) {
+  const pageGlobals = { ...world.globals, ...extraGlobals };
   return {
     evaluate: async (fn, arg) => {
       world.ops.push({ op: 'evaluate:start' });
