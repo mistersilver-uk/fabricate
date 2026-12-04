@@ -13,6 +13,7 @@ import {
   iterativeCheckOff,
   landedCheckSummary,
 } from '../../../src/systems/iterative/checkLanding.js';
+import { circumstanceCheckContributions } from '../../../src/systems/iterative/circumstanceCheckBonus.js';
 import { prepareIterativeStepStart } from '../../../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,
@@ -25,6 +26,7 @@ import { iterativeTermsEntry } from '../../../src/systems/iterative/iterativeTer
 import { resolveAttempt } from '../../../src/systems/iterative/resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from '../../../src/systems/iterative/sessionSupply.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
+import { normalizeRevision } from '../../../src/systems/runLifecycleState.js';
 import { materialJudge } from '../../../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import { durationToSeconds } from '../../../src/ui/presenters/runJournalActions.js';
 import { cloneJson } from '../../../src/utils/scalars.js';
@@ -178,6 +180,7 @@ const group = (id, name, componentId, producedWhen, extra = {}) => ({
   producedWhen,
   ...extra,
 });
+const onEnd = (end) => [{ end, rules: [] }];
 const hidden = () => instance(HIDDEN_COUNTER.id, HIDDEN_COUNTER.value, { visible: false });
 const forge = (id, name, config) =>
   recipe(id, name, IRONWORKS, INGOT, { categories: ['Forging'], ...config });
@@ -211,10 +214,8 @@ export const WORKPIECE_RECIPES = Object.freeze([
           group('iw-edge-fine', 'Fine edge', 'iw-longsword', [
             { end: 'success', rules: [counterRule('integrity', '>=', 8)] },
           ]),
-          group('iw-edge-plain', 'Plain edge', 'iw-blade-blank', [{ end: 'success', rules: [] }]),
-          group('iw-edge-slag', 'Slag', 'iw-slag', [{ end: 'failure', rules: [] }], {
-            role: 'failure',
-          }),
+          group('iw-edge-plain', 'Plain edge', 'iw-blade-blank', onEnd('success')),
+          group('iw-edge-slag', 'Slag', 'iw-slag', onEnd('failure'), { role: 'failure' }),
         ],
         iterative: stepConfig([counterRule('shape', '>=', 100)]),
       },
@@ -223,10 +224,8 @@ export const WORKPIECE_RECIPES = Object.freeze([
   forge('iw-r-spear', 'Forge a Spear', {
     ingredientSets: [barSet()],
     resultGroups: [
-      group('iw-spear-fine', 'Spearhead', 'iw-spearhead', [{ end: 'success', rules: [] }]),
-      group('iw-spear-slag', 'Slag', 'iw-slag', [{ end: 'failure', rules: [] }], {
-        role: 'failure',
-      }),
+      group('iw-spear-fine', 'Spearhead', 'iw-spearhead', onEnd('success')),
+      group('iw-spear-slag', 'Slag', 'iw-slag', onEnd('failure'), { role: 'failure' }),
     ],
     iterative: {
       counters: [
@@ -269,11 +268,7 @@ const TEMPER_RECIPE = forge('iw-r-temper', 'Forge and temper', {
       name: 'Forge and temper',
       ingredientSets: [barSet()],
       toolIds: [],
-      resultGroups: [
-        group('iw-temper-fine', 'Tempered blank', 'iw-blade-blank', [
-          { end: 'success', rules: [] },
-        ]),
-      ],
+      resultGroups: [group('iw-temper-fine', 'Tempered blank', 'iw-blade-blank', onEnd('success'))],
       iterative: stepConfig([counterRule('shape', '>=', 60)], {
         rest: {
           time: { days: 1 },
@@ -287,7 +282,7 @@ const TEMPER_RECIPE = forge('iw-r-temper', 'Forge and temper', {
       name: 'Quench the blade',
       ingredientSets: [barSet()],
       toolIds: [],
-      resultGroups: [],
+      resultGroups: [group('iw-temper-cooled', 'Quenched blade', 'iw-longsword', onEnd('success'))],
       iterative: stepConfig([counterRule('shape', '>=', 100)], {
         rest: { time: { hours: 2 }, label: 'Cooling' },
       }),
@@ -1155,22 +1150,22 @@ function addGlassRun(context, container, glass) {
 // ── controller ──────────────────────────────────────────────────────────────
 
 const refusal = (reason, detail = {}) => ({ success: false, reason, detail });
-const bump = (run) => {
-  run.runRevision = Math.max(0, Number(run.runRevision) || 0) + 1;
-};
+const bump = (run) => (run.runRevision = normalizeRevision(run.runRevision) + 1);
 
 /**
- * The checks a press answers in the circumstance reply seams (issue 3090): Success 12 + 2 = 14 in
- * Good, and 16 − 2 = 14 in Poor, the bonus each prepared check applied.
+ * The scripted check a state answers a roll with, one outcome per state, carrying the bonus the
+ * run's circumstance prepares as the engine's describe does: Good's +2, Poor's −2, else 0.
  */
-const CIRCUMSTANCE_CHECKS = Object.freeze({
-  'iterative-circumstance-ledger': { ...HIT, circumstanceBonus: 2 },
-  'iterative-circumstance-penalty': { ...HIT, circumstanceBonus: -2 },
-});
-
-/** The scripted check a state answers a roll with; a rolled action reads one outcome per state. */
-const scriptedCheck = (state) =>
-  CIRCUMSTANCE_CHECKS[state] ?? (state === 'iterative-result' ? MISS : HIT);
+function scriptedCheck(state, run) {
+  const stepIndex = Number(run.currentStepIndex) || 0;
+  const { iterative, recipe } = run.termsSnapshot;
+  const library = buildAttemptLibrary(iterative, recipe, stepIndex);
+  const [prepared] = circumstanceCheckContributions(library, run.steps[stepIndex]?.iterative);
+  return {
+    ...(state === 'iterative-result' ? MISS : HIT),
+    circumstanceBonus: prepared?.value ?? 0,
+  };
+}
 
 function groupResults(run, stepIndex, groupId) {
   const authored = run.termsSnapshot.recipe.steps?.[stepIndex] ?? run.termsSnapshot.recipe;
@@ -1187,8 +1182,7 @@ function groupResults(run, stepIndex, groupId) {
 
 function finishRun({ container, run, status, now }) {
   delete container.active[run.id];
-  run.status = status;
-  run.finishedAt = now;
+  Object.assign(run, { status, currentStepIndex: null, updatedAt: now, finishedAt: now });
   bump(run);
   archiveRunTerms(run);
   container.history.unshift(run);
@@ -1205,6 +1199,8 @@ function settleTerminal({ container, run, stepIndex, terminal, now }) {
   if (succeeded && run.steps[stepIndex + 1]) {
     run.currentStepIndex = stepIndex + 1;
     run.steps[stepIndex + 1].status = 'inProgress';
+    run.steps[stepIndex + 1].startedAt ??= now;
+    bump(run);
     return;
   }
   finishRun({ container, run, status: succeeded ? 'succeeded' : 'failed', now });
@@ -1272,10 +1268,13 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   if (unspent) return unspent;
   const entry = { ...resolved.entry, used: materialUse(picked.picks) };
   const next = appendAttemptEntry(resolved.next, entry, attemptId);
+  // A goal met with the step's rest is held, not settled, as the engine's `restingAtGoal` holds it.
+  const rest = next.terminal?.kind === 'success' && library.step?.rest;
+  if (rest) next.rest = { readyAt: now + durationToSeconds(rest.time) };
   recordAttemptOnRun(run, stepIndex, next, {
     checked: resolved.entry.check !== null && resolved.entry.check.landed !== true,
   });
-  if (next.terminal) {
+  if (next.terminal && !next.rest) {
     settleTerminal({ container, run, stepIndex, terminal: next.terminal, now });
   } else bump(run);
   return {
@@ -1284,22 +1283,21 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
     iterative: {
       attempt: next.log.at(-1),
       stepEnd: next.terminal ? { ...next.terminal } : null,
+      rest: next.rest ? { readyAt: next.rest.readyAt } : null,
       replayed: false,
     },
   };
 }
 
 function takeAction({ state, command, container, run, now, actor, persist }) {
-  if (Number(command.expectedRevision) !== Number(run.runRevision ?? 0)) {
-    return refusal('stale-run');
-  }
+  if (command.expectedRevision !== normalizeRevision(run.runRevision)) return refusal('stale-run');
   const result = applyAttempt({
     container,
     run,
     now,
     actionId: command.payload?.actionId,
     attemptId: command.payload?.attemptId,
-    check: scriptedCheck(state),
+    check: scriptedCheck(state, run),
     materialChoices: command.payload?.materialChoices,
     actor,
   });
