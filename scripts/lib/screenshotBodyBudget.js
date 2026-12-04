@@ -74,6 +74,16 @@ export function countsLine({ embedded, total, indexUrl, runUrl, listed }) {
   );
 }
 
+/** The `::warning::` for a body still over budget, naming the larger of its two fixed parts. */
+export function overBudgetWarning({ bodyLength, authorLength, libraryLength }) {
+  const cause =
+    authorLength >= libraryLength
+      ? `the author text outside the screenshot block is ${authorLength} characters`
+      : `the Library section is ${libraryLength} characters`;
+  const budget = SCREENSHOT_BODY_MAX.toLocaleString('en-US');
+  return `::warning::The PR body is ${bodyLength} characters, over the ${budget} budget even with one frame embedded: ${cause}.`;
+}
+
 const HTML_ESCAPES = Object.freeze({
   '&': '&amp;',
   '<': '&lt;',
@@ -88,8 +98,9 @@ const escapeHtml = (value) =>
 function figureHtml(frame, baseUrl) {
   const label = escapeHtml(frame.label);
   const note = frame.note ? `<br>${escapeHtml(frame.note)}` : '';
+  const src = escapeHtml([baseUrl, frame.key].join('/'));
   return (
-    `<figure><img loading="lazy" src="${escapeHtml(`${baseUrl}/${frame.key}`)}" alt="${label}">` +
+    `<figure><img loading="lazy" src="${src}" alt="${label}">` +
     `<figcaption>${label} <code>${escapeHtml(frame.viewId)}</code>${note}</figcaption></figure>`
   );
 }

@@ -15,6 +15,7 @@ import {
   countsLine,
   largestFittingPrefix,
   orderPrimaryFirst,
+  overBudgetWarning,
 } from './lib/screenshotBodyBudget.js';
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
@@ -1646,17 +1647,23 @@ function normalizeHeadShaSegment(headSha) {
 }
 
 // The S3 bucket, writer and PR-scoped key prefix (`<prefix>/<pr>[/<head-sha>]`) uploads go to.
-async function s3Destination({ prNumber, headSha, root = ROOT, config, putObject }) {
+/** The S3 config and this PR's (and head's) key scope, without building a put client. */
+function s3Scope({ prNumber, headSha, root = ROOT, config }) {
   const normalizedPrNumber = requirePrNumber(prNumber, 'publish');
   const shaSegment = normalizeHeadShaSegment(headSha);
   const cfg = config || loadS3Config(root);
   if (!cfg.bucket || !cfg.baseUrl) {
     throw new Error('S3 is not configured. Set bucket/baseUrl in release.s3.config.json (or S3_RELEASE_BUCKET/RELEASE_BASE_URL).');
   }
-  const put = putObject || await defaultS3PutFactory(cfg.region);
   const prScope = shaSegment
     ? `${cfg.prefix}/${normalizedPrNumber}/${shaSegment}`
     : `${cfg.prefix}/${normalizedPrNumber}`;
+  return { cfg, prScope };
+}
+
+async function s3Destination({ putObject, ...options }) {
+  const { cfg, prScope } = s3Scope(options);
+  const put = putObject || await defaultS3PutFactory(cfg.region);
   return { cfg, put, prScope };
 }
 
@@ -1872,6 +1879,13 @@ async function putScreenshotIndex({ cfg, put, prScope }, prNumber, uploaded) {
   await put({ bucket: cfg.bucket, key: `${prScope}/index.html`, body, contentType: 'text/html' });
 }
 
+/** Warns, before the edit, when even the capped body is over budget because of its fixed parts. */
+function warnIfOverBudget(body, currentBody, librarySection) {
+  if (body.length <= SCREENSHOT_BODY_MAX) return;
+  const authorLength = upsertScreenshotsBlock(currentBody, '').length - upsertScreenshotsBlock('', '').length;
+  console.log(overBudgetWarning({ bodyLength: body.length, authorLength, libraryLength: librarySection.length }));
+}
+
 function defaultGhRunner(args, { input } = {}) {
   const result = spawnSync('gh', args, { cwd: ROOT, encoding: 'utf8', input });
   if (result.error) {
@@ -1930,19 +1944,22 @@ export async function publishScreenshotEvidence({
     throw new Error(`Failed to read PR #${normalizedPrNumber} body: ${view.stderr || 'unknown error'}`);
   }
   const currentBody = String(view.stdout || '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
-  const destination = uploaded.length > 0
-    ? await s3Destination({ prNumber: normalizedPrNumber, headSha, root, config, putObject })
-    : null;
+  const destinationOptions = { prNumber: normalizedPrNumber, headSha, root, config };
+  const scope = uploaded.length > 0 ? s3Scope(destinationOptions) : null;
+  const librarySection = hasLibrary ? buildLibrarySection(normalizedPrNumber, libraryResult) : '';
   const { body: newBody, embedded, total, listDropped } = buildCappedScreenshotBlock({
     prNumber: normalizedPrNumber,
     uploaded,
     currentBody,
-    librarySection: hasLibrary ? buildLibrarySection(normalizedPrNumber, libraryResult) : '',
+    librarySection,
     primaryCases,
-    indexUrl: destination && `${destination.cfg.baseUrl}/${destination.prScope}/index.html`,
+    indexUrl: scope && `${scope.cfg.baseUrl}/${scope.prScope}/index.html`,
     runUrl,
   });
-  if (embedded < total) await putScreenshotIndex(destination, normalizedPrNumber, uploaded);
+  if (embedded < total) {
+    await putScreenshotIndex(await s3Destination({ ...destinationOptions, putObject }), normalizedPrNumber, uploaded);
+  }
+  warnIfOverBudget(newBody, currentBody, librarySection);
 
   // Never inside the output directory, which a library-only run does not have.
   const bodyFile = join(mkdtempSync(join(tmpdir(), 'fabricate-pr-body-')), 'pr-body.md');
