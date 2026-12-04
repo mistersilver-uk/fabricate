@@ -19,6 +19,9 @@ import { repoRoot } from './helpers/sourceScan.js';
 const MODEL_DIR = 'src/ui/model';
 const MANAGER = 'src/systems/CraftingSystemManager.js';
 const NORMALIZE_DIR = 'src/systems/normalize';
+const SVELTE_TREE = 'src/ui/svelte/';
+const APPS_TREE = 'src/ui/svelte/apps/';
+const PRESENTERS_DIR = 'src/ui/presenters';
 
 /** Each continuation module and the one module allowed to import it. */
 const PRIVATE_CONTINUATIONS = Object.freeze({
@@ -53,6 +56,25 @@ const NORMALIZE_SHARED = Object.freeze([
   'iterativeStartRules',
   'workpieceStatuses',
 ]);
+
+/** Presenters outside `iterative/` that must also stay clear of the Svelte tree. */
+const SVELTE_FREE_PRESENTERS = Object.freeze([
+  `${PRESENTERS_DIR}/additionalDicePrompt.js`,
+  `${PRESENTERS_DIR}/journalRunReasons.js`,
+  `${PRESENTERS_DIR}/worldTimeLabel.js`,
+  `${PRESENTERS_DIR}/recipeCurrency.js`,
+]);
+
+/** Stores whose id, name and status rules live in `src/ui/model/`, not the manager app tree. */
+const APP_FREE_STORES = Object.freeze(
+  [
+    'adminIterativeLibrarySection',
+    'adminCircumstancesSection',
+    'adminModifiersSection',
+    'adminWorkpieceStatusesSection',
+    'recipeIterativeStatus',
+  ].map((name) => `src/ui/svelte/stores/${name}.js`)
+);
 
 /** Below these the walk or the model layer was truncated rather than measured. */
 const WALK_FLOOR = 100;
@@ -99,6 +121,16 @@ function normalizeLeaks(graph, privateFiles) {
 /** Normalize modules that import the manager back. */
 function normalizeImportingManager(graph, normalizeFiles) {
   return normalizeFiles.filter((file) => graph.importsOf(file).includes(MANAGER));
+}
+
+/** `file -> import` edges from `files` into any path starting with `prefix`. */
+function importsUnder(graph, files, prefix) {
+  return files.flatMap((file) =>
+    graph
+      .importsOf(file)
+      .filter((target) => target.startsWith(prefix))
+      .map((target) => `${file} -> ${target}`)
+  );
 }
 
 const live = measureImporters(repoRoot, 'src');
@@ -158,6 +190,21 @@ test('private normalize modules are imported only by the manager and the normali
   assert.deepEqual(normalizeImportingManager(live, listJsFiles(NORMALIZE_DIR)), []);
 });
 
+test('iterative presenters and the run-reason, time and currency presenters import nothing under src/ui/svelte', () => {
+  const iterative = listJsFiles(`${PRESENTERS_DIR}/iterative`);
+  for (const file of SVELTE_FREE_PRESENTERS) {
+    assert.ok(existsSync(`${repoRoot}/${file}`), `${file} does not exist`);
+  }
+  assert.deepEqual(importsUnder(live, [...iterative, ...SVELTE_FREE_PRESENTERS], SVELTE_TREE), []);
+});
+
+test('the iterative stores import nothing under src/ui/svelte/apps', () => {
+  for (const file of APP_FREE_STORES) {
+    assert.ok(existsSync(`${repoRoot}/${file}`), `${file} does not exist`);
+  }
+  assert.deepEqual(importsUnder(live, APP_FREE_STORES, APPS_TREE), []);
+});
+
 /** A graph over `{ file: importLines }` with one import line per listed target. */
 function syntheticGraph(sources) {
   const text = (file) =>
@@ -207,4 +254,30 @@ test('each predicate flags one injected forbidden edge and passes the clean grap
 
   const backEdge = syntheticGraph(files({ [components]: [MANAGER] }));
   assert.deepEqual(normalizeImportingManager(backEdge, [components]), [components]);
+
+  const presenter = `${PRESENTERS_DIR}/iterative/a.js`;
+  const store = APP_FREE_STORES[0];
+  const cleanUi = syntheticGraph({
+    [presenter]: ['src/ui/model/a.js'],
+    [store]: [model],
+    [model]: [],
+  });
+  assert.deepEqual(importsUnder(cleanUi, [presenter], SVELTE_TREE), []);
+  assert.deepEqual(importsUnder(cleanUi, [store], APPS_TREE), []);
+
+  const svelteLeak = syntheticGraph({
+    [presenter]: ['src/ui/svelte/util/b.js'],
+    'src/ui/svelte/util/b.js': [],
+  });
+  assert.deepEqual(importsUnder(svelteLeak, [presenter], SVELTE_TREE), [
+    `${presenter} -> src/ui/svelte/util/b.js`,
+  ]);
+
+  const appsLeak = syntheticGraph({
+    [store]: ['src/ui/svelte/apps/m/c.js'],
+    'src/ui/svelte/apps/m/c.js': [],
+  });
+  assert.deepEqual(importsUnder(appsLeak, [store], APPS_TREE), [
+    `${store} -> src/ui/svelte/apps/m/c.js`,
+  ]);
 });
