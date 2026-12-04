@@ -260,7 +260,7 @@
         </div>
       {:else if header.headingVariant === 'default'}
         <h1 class="manager-title">{header.title}</h1>
-        <p class="manager-subtitle">{header.subtitle}</p>
+        {#if header.subtitle}<p class="manager-subtitle">{header.subtitle}</p>{/if}
       {/if}
       {#if currentView === 'environment-edit' && environmentDraftForDisplay}
         <div class="manager-environment-header-pills" data-environment-status-chips>

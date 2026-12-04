@@ -270,7 +270,8 @@ export function createManagerQueries(getTarget) {
   }
 
   function managerSubtitle() {
-    return getTarget().querySelector('.manager-header .manager-subtitle').textContent.trim();
+    // An empty lede draws no subtitle, which reads as no text.
+    return getTarget().querySelector('.manager-header .manager-subtitle')?.textContent.trim() ?? '';
   }
 
   // World > Travel's rail group (issue 1282). The parent moved into the World section; the two

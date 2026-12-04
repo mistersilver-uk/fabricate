@@ -283,6 +283,7 @@ export function registerIterativeCases() {
     assert.ok(Boolean(target.querySelector('[data-system-overview-blocker]')), 'the blocker note');
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
     assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Nav.Validation'));
+    assert.ok(!target.querySelector('.manager-subtitle'), 'an empty lede draws no subtitle');
     const crumbs = [
       ...target.querySelectorAll(':scope .manager-breadcrumbs > :is(button, span)'),
     ].map((crumb) => crumb.textContent.trim());
