@@ -396,6 +396,14 @@ async function main() {
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
         entries.push({ id: row.id, status: 'threw', error: error.message });
+        if (THEMED_ROWS.includes(row.id)) {
+          for (const theme of ALTERNATIVE_THEMES) {
+            const id = `${row.id}@${theme}`;
+            if (entries.every((entry) => entry.id !== id)) {
+              entries.push({ id, status: 'threw', error: `${row.id} threw first` });
+            }
+          }
+        }
         await failureEvidence(page, join(OUT, `${row.id}.failure-gm.png`));
         await failureEvidence(player.clientPage, join(OUT, `${row.id}.failure-player.png`));
         log(`  player app runs: ${await listedRuns(player.clientPage)}`);

@@ -133,7 +133,18 @@ export async function selectWorkpiece(page, runId) {
       `${PLAYER_APP} [data-run-id="${runId}"], ${PLAYER_APP} [data-history-run-id="${runId}"]`
     )
     .first();
-  // The Journal's lists page a few cards at a time: turn pages until the card shows.
+  // The Journal's lists page a few cards at a time and keep their page: back to the first page,
+  // then forward until the card shows.
+  const previous = page.locator(
+    `${PLAYER_APP} [data-pagination-prev]:enabled, ${PLAYER_APP} button[aria-label*="revious"]:enabled`
+  );
+  for (let turn = 0; turn < 12 && (await previous.count()) > 0; turn += 1) {
+    await previous
+      .first()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  }
   for (let turn = 0; turn < 6 && !(await card.isVisible().catch(() => false)); turn += 1) {
     const next = page.locator(
       `${PLAYER_APP} [data-pagination-next]:enabled, ${PLAYER_APP} button[aria-label*="ext"]:enabled`

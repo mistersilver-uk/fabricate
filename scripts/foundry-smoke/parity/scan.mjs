@@ -11,6 +11,9 @@ import { leakedSecrets } from './manifest.mjs';
 const SECRET_NAMES = ['FOUNDRY_USERNAME', 'FOUNDRY_PASSWORD', 'FOUNDRY_LICENSE_KEY'];
 
 const dir = process.argv[2];
+// The repository's own public addresses, which the product's docs links print.
+const owner = process.env.GITHUB_REPOSITORY_OWNER ?? '';
+const PUBLIC_PHRASES = owner ? [`${owner}.github.io`, `github.com/${owner}`] : [];
 const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, process.env[name] ?? '']));
 const hits = [];
 let files = [];
@@ -20,11 +23,14 @@ try {
   process.stdout.write(`nothing to scan at ${dir}\n`);
 }
 for (const file of files) {
-  const text = await readFile(join(dir, file), 'latin1');
-  for (const name of leakedSecrets(text, secrets)) {
+  // Joins MHTML's quoted-printable soft line breaks, so a value split across lines is still found.
+  const raw = await readFile(join(dir, file), 'latin1');
+  const text = raw.replaceAll('=\r\n', '').replaceAll('=\n', '');
+  const cleaned = PUBLIC_PHRASES.reduce((rest, phrase) => rest.split(phrase).join(' '), text);
+  for (const name of leakedSecrets(text, secrets, PUBLIC_PHRASES)) {
     // Where it sits, with the value itself masked, so a false match can be told from a leak.
-    const at = text.indexOf(secrets[name]);
-    const around = text
+    const at = cleaned.indexOf(secrets[name]);
+    const around = cleaned
       .slice(Math.max(0, at - 80), at + secrets[name].length + 80)
       .replaceAll(secrets[name], '<masked>')
       .replaceAll(/[^ -~]+/g, ' ');

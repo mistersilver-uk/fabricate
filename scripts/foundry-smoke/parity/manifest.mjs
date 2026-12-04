@@ -77,9 +77,14 @@ export function rectDrift(captured, replayed, tolerance = RECT_TOLERANCE_PX) {
  * The secrets found in a text: every non-empty secret value that occurs in it, by name. An empty or
  * very short value is skipped, since it would match every file.
  */
-export function leakedSecrets(text, secrets) {
+export function leakedSecrets(text, secrets, publicPhrases = []) {
+  // A public phrase (the repository's own Pages or GitHub URL) may contain a secret's value by
+  // coincidence; it is cut out before the search, so only a value outside it counts.
+  const searched = publicPhrases
+    .filter((phrase) => typeof phrase === 'string' && phrase.length > 0)
+    .reduce((rest, phrase) => rest.split(phrase).join(' '), text);
   return Object.entries(secrets)
     .filter(([, value]) => typeof value === 'string' && value.length >= 6)
-    .filter(([, value]) => text.includes(value))
+    .filter(([, value]) => searched.includes(value))
     .map(([name]) => name);
 }

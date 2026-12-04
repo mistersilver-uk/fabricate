@@ -212,3 +212,16 @@ describe('buildReport', () => {
     assert.notEqual(report.drift, drift);
   });
 });
+
+describe('leakedSecrets with public phrases', () => {
+  it('ignores a secret value inside the repository’s own public address, and only there', async () => {
+    const { leakedSecrets: leaked } = await import('../scripts/foundry-smoke/parity/manifest.mjs');
+    const secrets = { FOUNDRY_USERNAME: 'owner-name' };
+    const phrases = ['owner-name.github.io', 'github.com/owner-name'];
+    assert.deepEqual(leaked('see https://owner-name.github.io/docs', secrets, phrases), []);
+    assert.deepEqual(leaked('signed in as owner-name', secrets, phrases), ['FOUNDRY_USERNAME']);
+    assert.deepEqual(leaked('https://owner-name.github.io and owner-name', secrets, phrases), [
+      'FOUNDRY_USERNAME',
+    ]);
+  });
+});
