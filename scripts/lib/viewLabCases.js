@@ -1246,6 +1246,30 @@ export function mapChangedFilesToCases(files = [], { patches } = {}) {
   return VIEW_LAB_CASES.filter((viewCase) => selected.has(viewCase.id) && viewCase.publish);
 }
 
+/**
+ * The cases a change names directly (issue 3195): those whose own `sourceMatches` name a changed
+ * product file, or whose literal a case-file patch touches. A subset of
+ * {@link mapChangedFilesToCases} without theme variants, broad-signal, coverage or fallback ids.
+ */
+export function primaryCaseIds(files = [], { patches } = {}) {
+  const patchByPath = normalizePatches(patches);
+  const named = new Set();
+  for (const file of logicalPaths(files)) {
+    if (!file) continue;
+    if (!isLabInput(file)) {
+      if (!(isUiFile(file) && BROAD_SIGNAL_PATTERN.test(file))) addCasesNaming(file, named);
+      continue;
+    }
+    const input = CASE_FILE_INPUTS.find((entry) => entry.path === file);
+    if (!input) continue;
+    const touched = touchedRegionKeys(patchByPath.get(file), input.sourceLines, input.regions);
+    for (const id of touched.keys) named.add(id);
+  }
+  return mapChangedFilesToCases(files, { patches })
+    .filter((viewCase) => named.has(viewCase.id) && !viewCase.baseCaseId)
+    .map((viewCase) => viewCase.id);
+}
+
 /** Every case that publishes, for a full capture run. */
 export function publishableCases() {
   return VIEW_LAB_CASES.filter((viewCase) => viewCase.publish);
