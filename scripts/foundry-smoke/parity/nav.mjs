@@ -124,22 +124,28 @@ export async function openPlayerApp(page, actorId, tab) {
   await sizeApp(page, PLAYER_APP, PLAYER_SIZE);
 }
 
-/** The Journal list's widest page size, which holds every seeded workpiece on page 1. */
+/** The page size that fits every seeded Active run on one page (`PAGE_SIZES` is 4, 6, 12, 25). */
 export const JOURNAL_PAGE_SIZE = 12;
+
+/** The Journal's Active list, so the History list's own persistent pager is never read. */
+export const ACTIVE_LIST = '[data-journal-list="active"]';
+export const ACTIVE_SIZE_OPTION = `${ACTIVE_LIST} [data-pagination-size] [data-pagination-size-option="${JOURNAL_PAGE_SIZE}"]`;
+export const ACTIVE_SIZE_CHECKED = `${ACTIVE_LIST} [data-pagination-size] input[type="radio"][value="${JOURNAL_PAGE_SIZE}"]:checked`;
+export const ACTIVE_NEXT = `${ACTIVE_LIST} [data-pagination-next]:enabled`;
 
 /**
  * Show every Active run on the Journal's first page. The soonest-ready sort breaks ties by the
  * runs' random ids, so a paged list would put the selected run on a different page each capture;
- * with one page the page cannot flip. Throws when a next page remains.
+ * with one page the page cannot flip. Throws when the size control is absent or a next page remains.
  */
 export async function showEveryRun(page) {
-  const size = page
-    .locator(`${PLAYER_APP} button`)
-    .filter({ hasText: new RegExp(String.raw`^\s*${JOURNAL_PAGE_SIZE}\s*$`) })
-    .first();
-  if (await size.isVisible().catch(() => false)) await size.click();
-  const next = page.locator(`${PLAYER_APP} [data-pagination-next]:enabled`);
-  if ((await next.count()) > 0) throw new Error('the Journal still pages its Active runs');
+  const option = page.locator(`${PLAYER_APP} ${ACTIVE_SIZE_OPTION}`);
+  await option.waitFor({ state: 'attached', timeout: 15_000 });
+  await option.click();
+  await page.locator(`${PLAYER_APP} ${ACTIVE_SIZE_CHECKED}`).waitFor({ timeout: 15_000 });
+  if ((await page.locator(`${PLAYER_APP} ${ACTIVE_NEXT}`).count()) > 0) {
+    throw new Error('the Journal still pages its Active runs');
+  }
 }
 
 /** Select the Journal's workpiece `runId` (in progress or finished) and wait for its body. */
