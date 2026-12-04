@@ -558,7 +558,7 @@ describe('a card needing a circumstance agrees with the authority (issue 3090)',
     assert.equal(card('temper').note, 'needs');
     assert.equal(card('temper').noteText, 'Needs a session that is Storm');
     assert.equal(card('bank').noteText, 'Needs a session that isn’t Calm');
-    assert.equal(card('temper').requirements, 'a session that is Storm');
+    assert.equal(card('temper').availability, 'a session that is Storm');
     await pressEach(iterative.cards, { library });
   });
 });

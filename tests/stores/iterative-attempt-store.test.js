@@ -39,7 +39,7 @@ const card = (actionId, extra = {}) => ({
   name: actionId[0].toUpperCase() + actionId.slice(1),
   enabled: true,
   free: false,
-  requirements: '',
+  availability: '',
   costEntries: {},
   effectIds: [],
   ...extra,

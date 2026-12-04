@@ -40,7 +40,7 @@ const STATUS_PRESENTATION = Object.freeze({
     icon: 'fa-solid fa-ban',
     labelKey: 'FABRICATE.App.Crafting.Status.CheckUnrollable',
   }),
-  [CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET]: Object.freeze({
+  [CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET]: Object.freeze({
     tone: 'warning',
     icon: 'fa-solid fa-user-lock',
     labelKey: 'FABRICATE.App.Crafting.Status.RequirementsUnmet',

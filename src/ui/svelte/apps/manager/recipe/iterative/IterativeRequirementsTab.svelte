@@ -43,7 +43,7 @@
   import ModifierLibraryRow from '../../ModifierLibraryRow.svelte';
   import { controllerSubline, sublineCopyOf } from '../controllerSubline.js';
   import { iterativePatch } from './iterativeRecipePatch.js';
-  import RequirementGlyph from './RequirementGlyph.svelte';
+  import PrerequisiteGlyph from './PrerequisiteGlyph.svelte';
 
   let {
     recipe = null,
@@ -275,7 +275,7 @@
             data-meets={String(meets)}
           >
             {#snippet meta()}{subline}{/snippet}
-            {#snippet leading()}<RequirementGlyph met={meets} />{/snippet}
+            {#snippet leading()}<PrerequisiteGlyph met={meets} />{/snippet}
             {#snippet trailing()}<span
                 class="manager-iterative-attempt-verdict"
                 data-iterative-attempt-verdict>{verdict(row)}</span

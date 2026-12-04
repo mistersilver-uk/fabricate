@@ -187,7 +187,7 @@
     {checkOff}
     resetNotice={controller.resetNotice}
     disabled={busy}
-    requirements={model?.requirements ?? null}
+    prerequisites={model?.prerequisites ?? null}
     onTreatAsMet={(id, on) => controller.treatAsMet(id, on)}
     {text}
     onChooseActor={chooseActor}

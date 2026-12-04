@@ -75,7 +75,7 @@ export function allowedActions(stepTerms) {
 }
 
 /**
- * The action as preflight prices it with its requirements and prerequisites met and every cost
+ * The action as preflight prices it with its availability rules and prerequisites met and every cost
  * allowed to drain.
  */
 const pricingView = (action) => ({
@@ -180,8 +180,8 @@ function hazardNote(hazards, { state, labels, localize }) {
   });
 }
 
-/** The unmet requirements as "{a} and {b}", or `''` when none is unmet or one reads a hidden counter. */
-function unmetRequirements(action, { state, labels, localize }) {
+/** The unmet availability rules as "{a} and {b}", or `''` when none is unmet or one reads a hidden counter. */
+function unmetAvailabilityRules(action, { state, labels, localize }) {
   const facts = stateFacts(state);
   const { combine, rules } = action.availability;
   const unmet = arrayOrEmpty(rules).filter((rule) => !evaluateCounterRule(rule, facts));
@@ -204,11 +204,11 @@ function unmetPrerequisites(preflight, { stepTerms, localize }) {
   return listText(words, 'all', localize);
 }
 
-/** "Needs {a} and {b}", or the generic line when an unmet requirement reads a hidden counter. */
+/** "Needs {a} and {b}", or the generic line when an unmet availability rule reads a hidden counter. */
 function needsNote(action, context) {
-  const requirements = unmetRequirements(action, context);
-  if (!requirements) return context.localize(K.needsHidden);
-  return context.localize(K.needs, { requirements });
+  const needs = unmetAvailabilityRules(action, context);
+  if (!needs) return context.localize(K.needsHidden);
+  return context.localize(K.needs, { needs });
 }
 
 function shortNote(detail, { labels, localize }) {
@@ -261,8 +261,8 @@ function noteOf({ action, preflight, hazards, materials, context }) {
     return { note: 'ended', text: localize(K.ended), tone: 'muted' };
   }
   if (preflight.reason === 'prerequisite-unmet') {
-    const requirements = unmetPrerequisites(preflight, context);
-    const words = requirements ? localize(K.needs, { requirements }) : localize(K.needsHidden);
+    const needs = unmetPrerequisites(preflight, context);
+    const words = needs ? localize(K.needs, { needs }) : localize(K.needsHidden);
     return { note: 'prerequisite', text: words, tone: 'muted' };
   }
   if (preflight.reason === 'action-unavailable') {
@@ -292,7 +292,7 @@ function busyNote(action, { state, localize }) {
 }
 
 /**
- * What a refusal of this card names: its unmet requirements and prerequisites, and its visible cost
+ * What a refusal of this card names: its unmet availability rules and prerequisites, and its visible cost
  * entries.
  */
 function refusalFacts(action, preflight, context) {
@@ -302,7 +302,7 @@ function refusalFacts(action, preflight, context) {
     if (labels.counter(entry?.counterId)) costEntries[entry.id] = entry.counterId;
   }
   return {
-    requirements: unmetRequirements(action, context),
+    availability: unmetAvailabilityRules(action, context),
     prerequisites: unmetPrerequisites(preflight, context),
     costEntries,
     effectIds: arrayOrEmpty(action.effects).map((entry) => entry?.id),

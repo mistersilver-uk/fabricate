@@ -9,7 +9,7 @@
   | `actors` / `actorId` | `listPreviewActors()` rows / id \| `NO_ACTOR_ID` | `[]` / `NO_ACTOR_ID` | The roster and the chosen character. |
   | `checkSentence` | string | `''` | `previewCheckSentence`'s reading of the check. |
   | `checkOff` | boolean | `false` | The run's terms have the check off, so the sentence is the check-off one. |
-  | `requirements` | `previewRequirements()` output \| `null` | `null` | The Requirements row, its gate hint and any fault; `null` draws none. |
+  | `prerequisites` | `previewPrerequisites()` output \| `null` | `null` | The Requirements row, its gate hint and any fault; `null` draws none. |
   | `resetNotice` / `disabled` | booleans | `false` | Draws the reset notice; disables Restart, the picker and each toggle while a press is pending. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
@@ -26,7 +26,7 @@
   import StatusToggle from '../../../../../components/StatusToggle.svelte';
   import PreviewAsPicker from '../../../checks/PreviewAsPicker.svelte';
   import FaultLine from '../../../iterative/FaultLine.svelte';
-  import RequirementGlyph from '../RequirementGlyph.svelte';
+  import PrerequisiteGlyph from '../PrerequisiteGlyph.svelte';
   import { NO_ACTOR_ID } from '../../../checks/previewActorId.js';
 
   let {
@@ -34,7 +34,7 @@
     actorId = NO_ACTOR_ID,
     checkSentence = '',
     checkOff = false,
-    requirements = null,
+    prerequisites = null,
     resetNotice = false,
     disabled = false,
     text,
@@ -44,7 +44,7 @@
   } = $props();
 
   const uid = $props.id();
-  const requirementsId = `${uid}-requirements`;
+  const prerequisitesId = `${uid}-requirements`;
   const characterLabel = $derived(
     text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Character', 'Character')
   );
@@ -82,31 +82,31 @@
         />
       </div>
     </Field>
-    {#if requirements}
+    {#if prerequisites}
       <Field as="div">
-        <span id={requirementsId}>{requirements.label}</span>
-        {#if requirements.hint}<p
+        <span id={prerequisitesId}>{prerequisites.label}</span>
+        {#if prerequisites.hint}<p
             class="iterative-preview-setup-check"
             data-iterative-preview-requirements-hint=""
           >
-            {requirements.hint}
+            {prerequisites.hint}
           </p>{/if}
-        {#if requirements.fault}
+        {#if prerequisites.fault}
           <div data-iterative-preview-requirements="fault">
-            <FaultLine faults={[{ message: requirements.fault }]} {text} />
+            <FaultLine faults={[{ message: prerequisites.fault }]} {text} />
           </div>
-        {:else if requirements.rows.length === 0}
+        {:else if prerequisites.rows.length === 0}
           <p class="iterative-preview-setup-check" data-iterative-preview-requirements="none">
-            {requirements.none}
+            {prerequisites.none}
           </p>
         {:else}
           <div
             class="iterative-preview-setup-requirements"
             role="group"
-            aria-labelledby={requirementsId}
+            aria-labelledby={prerequisitesId}
             data-iterative-preview-requirements=""
           >
-            {#each requirements.rows as row (row.id)}
+            {#each prerequisites.rows as row (row.id)}
               <ListRow
                 name={row.name}
                 bodyBasis="fill"
@@ -114,7 +114,7 @@
                 data-met={String(row.met)}
                 data-treated={row.treated ? '' : undefined}
               >
-                {#snippet leading()}<RequirementGlyph
+                {#snippet leading()}<PrerequisiteGlyph
                     met={row.met}
                     verdict={row.verdict}
                   />{/snippet}

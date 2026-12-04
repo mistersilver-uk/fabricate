@@ -1290,7 +1290,7 @@
             "HazardExactly": "{counter} {value} is at {threshold}: also {effects}",
             "Materials": "Needs {alternatives}; {actor} carries {holdings}",
             "MaterialsHidden": "{actor} doesn’t carry what this action uses up",
-            "Needs": "Needs {requirements}",
+            "Needs": "Needs {needs}",
             "NeedsHidden": "Its requirements aren’t met yet",
             "NoCheck": "No check",
             "NoCost": "No cost",
@@ -1423,7 +1423,7 @@
             "NoteSingle": "{counter} {value} of {n}"
           },
           "Refusal": {
-            "ActionUnavailable": "Needs {requirements}.",
+            "ActionUnavailable": "Needs {needs}.",
             "AskGm": "Ask your GM to review it.",
             "CostUnaffordable": "Needs {amount} {counter}; the piece has {value}.",
             "EffectDice": "The dice for one of this action’s effects couldn’t be rolled. Choose the action again.",

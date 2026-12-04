@@ -2472,7 +2472,7 @@ describe('the requirements (issue 3088, D-9)', () => {
   });
 
   /** The Setup card mounted alone over `requirements`, recording each toggle press. */
-  async function mountSetup(requirements, extra = {}) {
+  async function mountSetup(prerequisites, extra = {}) {
     const Setup = await managerComponent(SETUP);
     const pressed = [];
     target = document.createElement('div');
@@ -2482,7 +2482,7 @@ describe('the requirements (issue 3088, D-9)', () => {
       target,
       context: new Map([[Symbol.for('fabricate.appTooltips'), foundryTooltips]]),
       props: {
-        requirements,
+        prerequisites,
         text: (key, fallback) => fallback ?? key,
         onTreatAsMet: (id, on) => {
           pressed.push([id, on]);
@@ -2494,20 +2494,20 @@ describe('the requirements (issue 3088, D-9)', () => {
     return pressed;
   }
 
-  async function requirementsFor(actor) {
+  async function prerequisitesFor(actor) {
     const { createDryRun } = await managerModule(DRY_RUN);
-    const { previewRequirements } = await managerModule(SETUP_MODEL);
+    const { previewPrerequisites } = await managerModule(SETUP_MODEL);
     const terms = await requiringTerms(['steady', 'guild']);
     const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
     const dryRun = createDryRun({ terms, actor, seed: 1, Twister: null, gate });
     const localize = (key, data) => localizeShipped(key, data);
-    return previewRequirements({ dryRun, localize });
+    return previewPrerequisites({ dryRun, localize });
   }
 
   const rowOf = (id) => $(`[data-iterative-preview-requirement="${id}"]`);
 
   it('draws one row per requirement, offering Treat as met only on an unmet one', async () => {
-    const pressed = await mountSetup(await requirementsFor(GUILD_ACTOR));
+    const pressed = await mountSetup(await prerequisitesFor(GUILD_ACTOR));
     assert.equal(rowOf('steady').getAttribute('data-met'), 'false');
     assert.equal(rowOf('guild').getAttribute('data-met'), 'true', 'judged on live roll data');
     assert.ok(
@@ -2524,18 +2524,18 @@ describe('the requirements (issue 3088, D-9)', () => {
 
   it('reads None with no requirement, and draws nothing with no union', async () => {
     const { createDryRun } = await managerModule(DRY_RUN);
-    const { previewRequirements } = await managerModule(SETUP_MODEL);
+    const { previewPrerequisites } = await managerModule(SETUP_MODEL);
     const terms = await requiringTerms([]);
     const gate = { system: null, recipe: null, prerequisites: PREREQUISITES };
     const gated = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null, gate });
     const localize = (key, data) => localizeShipped(key, data);
-    await mountSetup(previewRequirements({ dryRun: gated, localize }));
+    await mountSetup(previewPrerequisites({ dryRun: gated, localize }));
     const none = $('[data-iterative-preview-requirements="none"]');
     assert.equal(none?.textContent.trim(), 'None, so anyone can attempt it.');
     unmount(mounted);
     target.remove();
     const bare = createDryRun({ terms, actor: GUILD_ACTOR, seed: 1, Twister: null });
-    assert.equal(previewRequirements({ dryRun: bare, localize }), null, 'no gate, no row model');
+    assert.equal(previewPrerequisites({ dryRun: bare, localize }), null, 'no gate, no row model');
     await mountSetup(null);
     assert.ok(!$('[data-iterative-preview-requirements]'), 'no row without the live union');
   });
@@ -2719,7 +2719,7 @@ describe('the Requirements row through the tab (issue 3088, D-9)', () => {
     assert.equal(group.getAttribute('role'), 'group');
     const label = document.querySelector(`[id="${group.getAttribute('aria-labelledby')}"]`);
     assert.equal(label?.textContent.trim(), 'Requirements');
-    const verdict = (id) => rowOf(id).querySelector('[data-requirement-verdict]');
+    const verdict = (id) => rowOf(id).querySelector('[data-prerequisite-verdict]');
     assert.equal(verdict('steady').textContent, 'Met');
     assert.equal(verdict('guild').textContent, 'Not met');
     assert.ok(verdict('guild').classList.contains('visually-hidden'));

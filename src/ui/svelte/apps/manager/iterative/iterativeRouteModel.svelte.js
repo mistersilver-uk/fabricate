@@ -211,20 +211,20 @@ const stagedReads = (staged) => ({
  * and the Character Prerequisite union the start refusal reads, which the projection cannot show.
  */
 function createMaterialReads({ selectedSystem, viewState, services }) {
-  const requirements = createRequirementReads({ selectedSystem, viewState, services });
+  const prerequisites = createPrerequisiteReads({ selectedSystem, viewState, services });
   const components = $derived(selectedSystem()?.managedItemOptions);
   const units = $derived(viewState()?.worldCurrency?.units);
   const references = $derived({
     components: Array.isArray(components) ? components : undefined,
     currencyUnits: Array.isArray(units) ? units : undefined,
-    characterPrerequisites: requirements.characterPrerequisites,
+    characterPrerequisites: prerequisites.characterPrerequisites,
   });
   const basis = $derived(worldMaterialBasisOf(selectedSystem(), references));
   return {
     get references() {
       return references;
     },
-    requirements,
+    prerequisites,
     // The route's own reads: the choice group's catalogues and the basis its marks judge against.
     reads: {
       componentOptions: () => references.components ?? [],
@@ -238,9 +238,9 @@ function createMaterialReads({ selectedSystem, viewState, services }) {
 /**
  * The Character Prerequisite union the start refusal reads, from the services because the
  * projected system drops its legacy copy, re-read when the store republishes; and each player
- * character's judgment of a staged recipe's requirements.
+ * character's judgment of a staged recipe's prerequisites.
  */
-function createRequirementReads({ selectedSystem, viewState, services }) {
+function createPrerequisiteReads({ selectedSystem, viewState, services }) {
   const characterPrerequisites = $derived.by(() => {
     viewState();
     return arrayOrEmpty(services()?.getCharacterPrerequisiteLibrary?.(selectedSystem()?.id));
@@ -340,7 +340,7 @@ export function createIterativeRouteModel({
     ...sessionsLibraryHandlers({ section, services, text, ...libraryReads }),
     ...componentRulesHandlers(section),
     ...recipeReads,
-    attemptRoster: inputs.requirements.attemptRoster,
+    attemptRoster: inputs.prerequisites.attemptRoster,
   };
 
   return Object.defineProperties(
@@ -355,7 +355,7 @@ export function createIterativeRouteModel({
       actions: () => actions,
       ...sessionLists,
       recipes: () => recipes,
-      characterPrerequisites: () => inputs.requirements.characterPrerequisites,
+      characterPrerequisites: () => inputs.prerequisites.characterPrerequisites,
       ...counterRoute.reads,
       ...sessions.reads,
       actionsBrowse: () => actionsBrowse,

@@ -135,7 +135,7 @@ describe('rowFlagsReader — one resolve and one run read a pass (issue 3167)', 
     const flags = ['r1', 'r2', 'r3'].map((id) => reader(recipeOf(id), systemOf()));
     assert.deepEqual(
       flags,
-      [1, 2, 3].map(() => ({ inProgress: false, requirementsUnmet: true }))
+      [1, 2, 3].map(() => ({ inProgress: false, prerequisitesUnmet: true }))
     );
     assert.deepEqual(counts, { resolves: ['sys-1'], reads: 1 });
   });

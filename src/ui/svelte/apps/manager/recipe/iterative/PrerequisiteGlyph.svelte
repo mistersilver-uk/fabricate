@@ -17,16 +17,16 @@
 
 <i
   class={met
-    ? 'fas fa-circle-check requirement-glyph is-met'
-    : 'fas fa-circle-xmark requirement-glyph is-unmet'}
+    ? 'fas fa-circle-check prerequisite-glyph is-met'
+    : 'fas fa-circle-xmark prerequisite-glyph is-unmet'}
   aria-hidden="true"
-></i>{#if verdict}<span class="visually-hidden" data-requirement-verdict="">{verdict}</span>{/if}
+></i>{#if verdict}<span class="visually-hidden" data-prerequisite-verdict="">{verdict}</span>{/if}
 
 <style>
-  .requirement-glyph.is-met {
+  .prerequisite-glyph.is-met {
     color: var(--fab-success-text);
   }
-  .requirement-glyph.is-unmet {
+  .prerequisite-glyph.is-unmet {
     color: var(--fab-danger-text);
   }
 </style>
