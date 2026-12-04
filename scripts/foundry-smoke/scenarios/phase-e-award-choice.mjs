@@ -21,6 +21,7 @@ import {
   patchSystem,
   recipeData,
   seedWithRollback,
+  writeGpLadder,
 } from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
@@ -59,38 +60,30 @@ async function runStep(ctx, step, body) {
   }
 }
 
-/**
- * A gp ladder on `system.currency.gp` and the world as it stood before, so the walk can restore
- * it; answers that snapshot.
- */
-async function writeGpLadder(page, crafterId) {
+/** The world's currency config, the crafter's learned recipes and gp, before the seed writes. */
+async function readAwardSnapshot(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, gpPath }) => {
+    ({ crafterId, gpPath }) => {
       const crafter = game.actors.get(crafterId);
-      const snapshot = {
+      return {
         currency: foundry.utils.deepClone(game.settings.get('fabricate', 'currencyConfig') ?? {}),
         learned: foundry.utils.deepClone(
           crafter.getFlag('fabricate', 'fabricate.learnedRecipes') ?? null
         ),
         gp: foundry.utils.getProperty(crafter, gpPath) ?? null,
       };
-      const units = (snapshot.currency.units ?? [])
-        .filter((unit) => unit?.id && unit.id !== 'gp')
-        .map((unit) => ({ ...unit, actorPath: unit.actorPath || `system.currency.${unit.id}` }));
-      await game.settings.set('fabricate', 'currencyConfig', {
-        ...snapshot.currency,
-        spendStrategy: 'actorProperty',
-        units: [
-          { id: 'gp', label: 'Gold', abbreviation: 'gp', actorPath: gpPath, contains: [] },
-          ...units,
-        ],
-      });
-      await game.fabricate.getCurrencyConfigStore?.()?.load?.();
-      return snapshot;
     },
     { crafterId, gpPath: GP_PATH }
   );
 }
+
+const GP_UNIT = Object.freeze({
+  id: 'gp',
+  label: 'Gold',
+  abbreviation: 'gp',
+  actorPath: GP_PATH,
+  contains: [],
+});
 
 /** The forge's settings: simple, knowledge-visible, chat output and currency on, no check. */
 const AWARD_SYSTEM_PATCH = Object.freeze({
@@ -143,8 +136,9 @@ function rewardGroups({ charmId, loreId }) {
  * changed, so the walk can restore it.
  */
 export async function seedAwardForge(page, crafterId, forge, register) {
-  const snapshot = await writeGpLadder(page, crafterId);
-  return await seedWithRollback(page, register, async (track) => {
+  const snapshot = await readAwardSnapshot(page, crafterId);
+  return await seedWithRollback(page, register, async (track, onRollback) => {
+    await writeGpLadder(page, snapshot.currency, GP_UNIT, onRollback);
     const [token, charm] = await createWorldItems(
       page,
       [

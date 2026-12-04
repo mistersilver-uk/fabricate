@@ -23,6 +23,7 @@ import {
   EMPTY,
   createShortReplyWorld,
   createdIds,
+  currencyRollbackCases,
   registered,
   seedFailingAt,
   seedIn,
@@ -325,6 +326,10 @@ describe('seedAwardForge rollback', () => {
       assert.deepEqual(world.holdings(), EMPTY);
       assert.deepEqual(registered(cleanup), createdIds(world));
     });
+  }
+
+  for (const { name, run } of currencyRollbackCases(seed)) {
+    it(`${name} restores the prior currency config and rethrows`, () => run(assert));
   }
 
   it('a batch reply short of the charm fails naming it, and the token is rolled back', async () => {

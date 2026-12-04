@@ -83,24 +83,61 @@ async function rollBack(page, made) {
 }
 
 /**
- * Runs `body(track)`. `track(kind, ids, owner)` registers systems, items and recipes and records
- * them, with held copies (`{ crafterId }`) and components on a system the seed does not own
- * (`{ systemId }`) recorded for rollback only. A throw rolls back and rethrows the original error;
- * registration stays, so Phase F covers anything the rollback missed.
+ * Runs `body(track, onRollback)`. `track(kind, ids, owner)` registers systems, items and recipes
+ * and records them, with held copies (`{ crafterId }`) and components on a system the seed does not
+ * own (`{ systemId }`) recorded for rollback only; `onRollback(undo)` arms an undo for a write that
+ * is not a document, before that write is made. A throw deletes what was made, runs each armed undo
+ * newest first, each settled, and rethrows the original error; registration stays, so Phase F
+ * covers anything the rollback missed.
  */
 export async function seedWithRollback(page, register, body) {
   const made = Object.fromEntries(ROLLBACK_KINDS.map((kind) => [kind, []]));
+  const undos = [];
   const track = (kind, ids, owner = {}) => {
     if (!made[kind]) throw new Error(`cannot track ${kind}`);
     if (CLEANUP_KEYS[kind]) register(kind, ids);
     made[kind].push(...ids.map((id) => ({ id, ...owner })));
   };
   try {
-    return await body(track);
+    return await body(track, (undo) => {
+      undos.push(undo);
+    });
   } catch (error) {
     await rollBack(page, made).catch(() => {});
+    for (const undo of undos.toReversed())
+      await Promise.resolve()
+        .then(undo)
+        .catch(() => {});
     throw error;
   }
+}
+
+/**
+ * `currency` as an `actorProperty` ladder led by `gpUnit`. The ladder is valid only when every
+ * unit names its path, so each other world unit keeps its own or takes dnd5e's.
+ */
+export function gpLadder(currency, gpUnit) {
+  const units = (currency.units ?? [])
+    .filter((unit) => unit?.id && unit.id !== 'gp')
+    .map((unit) => ({ ...unit, actorPath: unit.actorPath || `system.currency.${unit.id}` }));
+  return { ...currency, spendStrategy: 'actorProperty', units: [gpUnit, ...units] };
+}
+
+/** Writes the world currency config and reloads its store; a restore writes the prior back. */
+export async function writeCurrencyConfig(page, config) {
+  await page.evaluate(async (config) => {
+    await game.settings.set('fabricate', 'currencyConfig', config);
+    await game.fabricate.getCurrencyConfigStore?.()?.load?.();
+  }, config);
+}
+
+/**
+ * Arms the restore of `prior` with `onRollback`, then writes the gp ladder `gpUnit` leads: a seed
+ * that fails after this point writes the prior config back.
+ */
+export async function writeGpLadder(page, prior, gpUnit, onRollback) {
+  onRollback(() => writeCurrencyConfig(page, prior));
+  await writeCurrencyConfig(page, gpLadder(prior, gpUnit));
 }
 
 /** World items, one batch, picked by name; every id the reply holds is tracked before any check. */

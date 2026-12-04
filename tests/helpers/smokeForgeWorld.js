@@ -222,6 +222,7 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
     systems,
     recipes,
     macros,
+    settings,
     failAt(op, nth = 1, { afterLanding = false } = {}) {
       faults.push({ op, nth, afterLanding });
     },
@@ -352,4 +353,42 @@ export async function seedFailingAt(seed, op, nth = 1) {
   const world = createSmokeWorld();
   world.failAt(op, nth);
   return { world, ...(await seedIn(world, seed)) };
+}
+
+/** The 1-based evaluate span the first `op` call fell in, counted over `world.ops`. */
+export function spanOf(world, op) {
+  let span = 0;
+  for (const entry of world.ops) {
+    if (entry.op === 'evaluate:start') span += 1;
+    if (entry.op === op) return span;
+  }
+  return null;
+}
+
+/**
+ * The currency config rollback cases a gp-ladder seed must pass: after a later failure, or a
+ * ladder write that lands and then throws, the prior config is back and the error is the
+ * original; the prior is read in an evaluate before the write's.
+ */
+export function currencyRollbackCases(seed) {
+  const failures = [
+    ['csm.createSystem', 1, {}],
+    ['actor.createEmbeddedDocuments', 1, {}],
+    ['settings.set', 1, { afterLanding: true }],
+  ];
+  return failures.map(([op, nth, options]) => ({
+    name: `a failure at ${op} #${nth}${options.afterLanding ? ' after landing' : ''}`,
+    async run(assert) {
+      const world = createSmokeWorld();
+      const prior = structuredClone(world.settings.get('fabricate.currencyConfig'));
+      world.failAt(op, nth, options);
+      const { error } = await seedIn(world, seed);
+      assert.match(error.message, new RegExp(`^${op} #${nth} failed`));
+      assert.deepEqual(world.settings.get('fabricate.currencyConfig'), prior);
+      const reads = spanOf(world, 'settings.get');
+      assert.ok(reads !== null && reads < spanOf(world, 'settings.set'), 'read before the write');
+      const ops = world.worldOps().map((entry) => entry.op);
+      assert.equal(ops.at(-1), 'currencyStore.load', 'the store reloads the restored config');
+    },
+  }));
 }

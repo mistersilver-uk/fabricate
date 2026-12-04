@@ -24,6 +24,7 @@ import {
   patchSystem,
   recipeData,
   seedWithRollback,
+  writeGpLadder,
 } from '../pageOps/iterativeForge.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
 
@@ -49,15 +50,12 @@ async function runStep(ctx, step, body) {
   }
 }
 
-/**
- * The world's currency config, the crafter's gp and learned recipes as they stand, then a gp unit
- * on `system.currency.gp`; answers that snapshot, so the walk can restore it.
- */
-async function writeGpLadder(page, crafterId) {
+/** The world's currency config, the crafter's gp, learned recipes and kind, before the seed writes. */
+async function readRewardSnapshot(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, gpPath }) => {
+    ({ crafterId, gpPath }) => {
       const crafter = game.actors.get(crafterId);
-      const snapshot = {
+      return {
         currency: foundry.utils.deepClone(game.settings.get('fabricate', 'currencyConfig') ?? {}),
         gp: foundry.utils.getProperty(crafter, gpPath) ?? 0,
         learned: foundry.utils.deepClone(
@@ -71,32 +69,19 @@ async function writeGpLadder(page, crafterId) {
           ),
         },
       };
-      // An `actorProperty` ladder is valid only when every unit names its path, so each world
-      // unit keeps its own or takes dnd5e's.
-      const units = (snapshot.currency.units ?? [])
-        .filter((unit) => unit?.id && unit.id !== 'gp')
-        .map((unit) => ({ ...unit, actorPath: unit.actorPath || `system.currency.${unit.id}` }));
-      await game.settings.set('fabricate', 'currencyConfig', {
-        ...snapshot.currency,
-        spendStrategy: 'actorProperty',
-        units: [
-          {
-            id: 'gp',
-            label: 'Gold',
-            abbreviation: 'gp',
-            icon: 'fa-solid fa-coins',
-            actorPath: gpPath,
-            contains: [],
-          },
-          ...units,
-        ],
-      });
-      await game.fabricate.getCurrencyConfigStore?.()?.load?.();
-      return snapshot;
     },
     { crafterId, gpPath: GP_PATH }
   );
 }
+
+const GP_UNIT = Object.freeze({
+  id: 'gp',
+  label: 'Gold',
+  abbreviation: 'gp',
+  icon: 'fa-solid fa-coins',
+  actorPath: GP_PATH,
+  contains: [],
+});
 
 /** The forge's settings: simple, knowledge-visible, currency on, no check. */
 const REWARD_SYSTEM_PATCH = Object.freeze({
@@ -129,8 +114,9 @@ function pathRewards(path, loreId) {
  * registered as it is made and rolled back on a throw.
  */
 export async function seedRewardForge(page, crafterId, forge, register) {
-  const snapshot = await writeGpLadder(page, crafterId);
-  return await seedWithRollback(page, register, async (track) => {
+  const snapshot = await readRewardSnapshot(page, crafterId);
+  return await seedWithRollback(page, register, async (track, onRollback) => {
+    await writeGpLadder(page, snapshot.currency, GP_UNIT, onRollback);
     const token = await createWorldItem(
       page,
       { name: forge.tokenName, img: 'icons/commodities/gems/gem-fragments-red.webp' },
