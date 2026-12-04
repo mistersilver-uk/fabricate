@@ -1,0 +1,30 @@
+/**
+ * Fails when any file under the capture directory holds a Foundry secret's value, so the
+ * workflow never uploads one. Usage: `node scan.mjs <dir>`, with the secrets in the environment.
+ */
+
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { leakedSecrets } from './manifest.mjs';
+
+const SECRET_NAMES = ['FOUNDRY_USERNAME', 'FOUNDRY_PASSWORD', 'FOUNDRY_LICENSE_KEY'];
+
+const dir = process.argv[2];
+const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, process.env[name] ?? '']));
+const hits = [];
+let files = [];
+try {
+  files = await readdir(dir);
+} catch {
+  process.stdout.write(`nothing to scan at ${dir}\n`);
+}
+for (const file of files) {
+  const text = await readFile(join(dir, file), 'latin1');
+  for (const name of leakedSecrets(text, secrets)) hits.push(`${file} holds ${name}`);
+}
+if (hits.length > 0) {
+  process.stdout.write(`SECRET FOUND\n  ${hits.join('\n  ')}\n`);
+  process.exit(1);
+}
+process.stdout.write(`secret scan: ${files.length} files clean\n`);

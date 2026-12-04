@@ -1,0 +1,85 @@
+/**
+ * The parity capture's verdict rules, kept pure so `tests/foundry-parity-manifest.test.js` can redden
+ * them: which manifest makes a run green, and when a replayed window no longer matches its capture.
+ */
+
+/** A replayed window may sit at most this far from where Foundry drew it, per edge. */
+export const RECT_TOLERANCE_PX = 1;
+
+/**
+ * Every problem that keeps a capture run from being green. `rowIds` is the row table, `matrixIds`
+ * the posted matrix, `expectedUnreachable` the ids a driver may report unreachable, and `exists`
+ * answers whether a recorded file is really on disk.
+ */
+export function manifestProblems({
+  rowIds,
+  matrixIds,
+  expectedUnreachable,
+  entries,
+  minimumReached,
+  exists = () => true,
+}) {
+  const problems = [];
+  const rowSet = new Set(rowIds);
+  const matrixSet = new Set(matrixIds);
+  for (const id of matrixSet) if (!rowSet.has(id)) problems.push(`matrix row ${id} has no driver`);
+  for (const id of rowSet)
+    if (!matrixSet.has(id)) problems.push(`driver ${id} is not a matrix row`);
+
+  const seen = new Map();
+  for (const entry of entries) seen.set(entry.id, (seen.get(entry.id) ?? 0) + 1);
+  for (const id of rowIds) {
+    const count = seen.get(id) ?? 0;
+    if (count === 0) problems.push(`row ${id} is missing from the manifest`);
+    if (count > 1) problems.push(`row ${id} appears ${count} times in the manifest`);
+  }
+  for (const id of seen.keys()) {
+    if (!rowSet.has(id)) problems.push(`manifest entry ${id} names no row`);
+  }
+
+  const allowed = new Set(expectedUnreachable);
+  for (const entry of entries) {
+    if (entry.status === 'threw') problems.push(`row ${entry.id} threw: ${entry.error}`);
+    if (entry.status === 'unreachable' && !allowed.has(entry.id)) {
+      problems.push(`row ${entry.id} was unreachable without being expected: ${entry.reason}`);
+    }
+    if (entry.status === 'unreachable' && !(entry.reason?.trim().length >= 20)) {
+      problems.push(`row ${entry.id} is unreachable with no stated reason`);
+    }
+    if (
+      entry.status === 'reached' &&
+      !(entry.png && exists(entry.png) && entry.mhtml && exists(entry.mhtml))
+    ) {
+      problems.push(`row ${entry.id} was reached but lacks its PNG or MHTML`);
+    }
+  }
+  const reached = entries.filter((entry) => entry.status === 'reached').length;
+  if (reached < minimumReached) {
+    problems.push(`only ${reached} rows were reached; the run needs at least ${minimumReached}`);
+  }
+  return problems;
+}
+
+/** Why a replayed window cannot stand in for the captured one, or `null` when it can. */
+export function rectDrift(captured, replayed, tolerance = RECT_TOLERANCE_PX) {
+  if (!captured || !replayed) return 'the window rect is missing on one side';
+  const edges = ['left', 'top', 'width', 'height'];
+  const off = edges.filter(
+    (edge) => !(Math.abs((captured[edge] ?? NaN) - (replayed[edge] ?? NaN)) <= tolerance)
+  );
+  if (off.length === 0) return null;
+  return off
+    .map((edge) => `${edge} captured ${captured[edge]} replayed ${replayed[edge]}`)
+    .join(', ');
+}
+
+/**
+ * The secrets found in a text: every non-empty secret value that occurs in it, by name. An empty or
+ * very short value is skipped, since it would match every file.
+ */
+export function leakedSecrets(text, secrets) {
+  return Object.entries(secrets)
+    .filter(([, value]) => typeof value === 'string' && value.length >= 6)
+    .filter(([, value]) => text.includes(value))
+    .map(([name]) => name);
+}

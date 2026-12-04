@@ -1,0 +1,317 @@
+/**
+ * The capture's world beyond Forgecraft, and the workpiece drives, as `page.evaluate` bodies. Every
+ * function here runs in a Foundry page and reaches Fabricate only through `game.fabricate`.
+ */
+
+/** Akra, a dnd5e character proficient with Smith's Tools, and the no-password player who owns her. */
+export async function seedCrafter({ actorName, userName }) {
+  const [user] = await User.createDocuments([
+    { name: userName, role: CONST.USER_ROLES.PLAYER, password: '' },
+  ]);
+  const actor = await Actor.create({
+    name: actorName,
+    type: 'character',
+    img: 'icons/svg/mystery-man.svg',
+    system: { tools: { smith: { value: 1, ability: 'dex' } } },
+    ownership: { default: 0, [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
+  });
+  await user.update({ character: actor.id });
+  return { actorId: actor.id, userId: user.id };
+}
+
+/** A routed check of three fixed tiers rolled as `formula`. */
+function tieredCheck(formula, names) {
+  return {
+    rollFormula: formula,
+    type: 'fixed',
+    fixedOutcomes: [
+      { id: 'failure', name: names[0], success: false, start: -100, end: 9 },
+      { id: 'success', name: names[1], success: true, start: 10, end: 19 },
+      { id: 'great', name: names[2], success: true, start: 20, end: 999 },
+    ],
+  };
+}
+
+/**
+ * The Ritual Circle system and its one-step recipe Bind a Ward, the kit for it on `actorId`; a
+ * routed-by-check system with two plain recipes for the switch-in rows; and an iterative system
+ * with an empty library.
+ */
+export async function seedOtherSystems({ actorId }) {
+  const csm = game.fabricate.getCraftingSystemManager();
+  const rm = game.fabricate.getRecipeManager();
+  const types = [...(game.documentTypes?.Item ?? [])];
+  const type = types.includes('loot') ? 'loot' : types.find((t) => t !== 'base') || types[0];
+  const check = (formula, names) => ({
+    rollFormula: formula,
+    type: 'fixed',
+    fixedOutcomes: [
+      { id: 'failure', name: names[0], success: false, start: -100, end: 9 },
+      { id: 'success', name: names[1], success: true, start: 10, end: 19 },
+      { id: 'great', name: names[2], success: true, start: 20, end: 999 },
+    ],
+  });
+  const ingredient = (componentId, name, quantity) => ({
+    name,
+    options: [{ quantity, match: { type: 'component', componentId } }],
+  });
+  const effect = (id, counterId, op, amount, outcomes = null) => ({
+    id,
+    when: outcomes ? { combine: 'all', checkOutcomeIds: outcomes } : { combine: 'all' },
+    target: { kind: 'counter', counterId },
+    op,
+    amount: String(amount),
+  });
+  const action = (id, label, extra) => ({
+    id,
+    label,
+    categories: [],
+    usesSession: true,
+    availability: { combine: 'all', rules: [] },
+    costs: [],
+    check: 'none',
+    effects: [],
+    ...extra,
+  });
+  const makeItems = (names, img) =>
+    Item.createDocuments(names.map((name) => ({ name, type, img })));
+
+  // Ritual Circle.
+  const ritualItems = await makeItems(
+    ['Silver chalk', 'Candle', 'Ward sigil'],
+    'icons/svg/book.svg'
+  );
+  const ritual = await csm.createSystem({
+    name: 'Ritual Circle',
+    description: 'Bind wards over several sittings, keeping the circle stable.',
+  });
+  const ids = [];
+  for (const item of ritualItems) {
+    ids.push((await csm.addItemFromUuid(ritual.id, item.uuid)).item.id);
+  }
+  const [chalkId, candleId, sigilId] = ids;
+  const ritualNow = csm.getSystem(ritual.id);
+  await csm.updateSystem(ritual.id, {
+    resolutionMode: 'iterative',
+    visibilityMode: 'global',
+    craftingCheck: {
+      ...ritualNow.craftingCheck,
+      routed: check('1d20 + @abilities.wis.mod', ['Backlash', 'Holds', 'Resonates']),
+    },
+    iterative: {
+      version: 4,
+      counters: [
+        {
+          id: 'resonance',
+          label: 'Resonance',
+          description: 'How strongly the ward answers.',
+          limit: 'global',
+          min: 0,
+        },
+        {
+          id: 'stability',
+          label: 'Stability',
+          description: 'How steady the circle is.',
+          limit: 'perRecipe',
+          min: 0,
+          max: 40,
+        },
+        {
+          id: 'mana',
+          label: 'Mana',
+          description: 'What the binder has left to give.',
+          limit: 'perRecipe',
+          min: 0,
+          max: 40,
+        },
+      ],
+      actions: [
+        action('chant', 'Chant', {
+          description: 'Raise the ward’s voice.',
+          costs: [{ id: 'chantMana', counterId: 'mana', amount: '5', needsEnough: true }],
+          check: 'roll',
+          effects: [
+            effect('chantHold', 'resonance', 'add', 8, ['success', 'great']),
+            effect('chantBack', 'stability', 'subtract', 6, ['failure']),
+          ],
+        }),
+        action('anchor', 'Anchor', {
+          description: 'Steady the circle.',
+          costs: [{ id: 'anchorMana', counterId: 'mana', amount: '10', needsEnough: true }],
+          effects: [effect('anchorHold', 'stability', 'add', 15)],
+        }),
+      ],
+    },
+  });
+  const wardRecipe = await rm.createRecipe({
+    name: 'Bind a Ward',
+    description: 'Draw the circle and bind the ward.',
+    craftingSystemId: ritual.id,
+    img: 'icons/svg/shield.svg',
+    ingredientSets: [
+      {
+        ingredientGroups: [
+          ingredient(chalkId, 'Silver chalk', 1),
+          ingredient(candleId, 'Candle', 2),
+        ],
+      },
+    ],
+    resultGroups: [
+      {
+        name: 'Ward sigil',
+        producedWhen: [{ end: 'success', rules: [] }],
+        results: [{ componentId: sigilId, quantity: 1 }],
+      },
+    ],
+    iterative: {
+      counters: [
+        { counterId: 'resonance', start: 0, visible: true, target: 50 },
+        { counterId: 'stability', start: 30, visible: true, max: 40 },
+        { counterId: 'mana', start: 40, visible: true, max: 40 },
+      ],
+      step: {
+        actions: { mode: 'only', actionIds: ['chant', 'anchor'] },
+        hiddenCounterIds: [],
+        lockedCounterIds: [],
+        success: [{ source: 'counter', counterId: 'resonance', op: '>=', value: 50 }],
+        failure: [{ source: 'counter', counterId: 'stability', op: '<=', value: 0 }],
+      },
+    },
+  });
+  if (rm.getRecipe(wardRecipe.id)?.enabled !== true) {
+    await rm.updateRecipe(wardRecipe.id, { enabled: true }, { notify: false });
+  }
+  const actor = game.actors.get(actorId);
+  const stack = (item, quantity) => ({
+    ...item.toObject(),
+    _id: undefined,
+    folder: undefined,
+    system: { ...item.toObject().system, quantity },
+    flags: { core: { sourceId: item.uuid } },
+    _stats: { compendiumSource: item.uuid },
+  });
+  await actor.createEmbeddedDocuments('Item', [stack(ritualItems[0], 3), stack(ritualItems[1], 6)]);
+
+  // The switch-in system: routed by check, two plain recipes, a library ready for Iterative.
+  const [rod] = await makeItems(['Bronze rod'], 'icons/commodities/metal/ingot-iron.webp');
+  const switchIn = await csm.createSystem({
+    name: 'Forgecraft (switch-in)',
+    description: 'Routed by check, about to become iterative.',
+  });
+  const rodId = (await csm.addItemFromUuid(switchIn.id, rod.uuid)).item.id;
+  const switchNow = csm.getSystem(switchIn.id);
+  await csm.updateSystem(switchIn.id, {
+    resolutionMode: 'routedByCheck',
+    craftingCheck: {
+      ...switchNow.craftingCheck,
+      routed: check('1d20', ['Miss', 'Hit', 'Strong hit']),
+    },
+    iterative: {
+      version: 4,
+      counters: [
+        {
+          id: 'shape',
+          label: 'Shape',
+          description: 'How close the piece is.',
+          limit: 'global',
+          min: 0,
+        },
+      ],
+      actions: [action('tap', 'Tap', { effects: [effect('tapShape', 'shape', 'add', 5)] })],
+    },
+  });
+  for (const name of ['Cast a rod', 'Draw a wire']) {
+    const made = await rm.createRecipe(
+      {
+        name,
+        craftingSystemId: switchIn.id,
+        img: 'icons/svg/item-bag.svg',
+        ingredientSets: [{ ingredientGroups: [ingredient(rodId, 'Bronze rod', 1)] }],
+        resultGroups: [
+          { name, checkOutcomeIds: ['success'], results: [{ componentId: rodId, quantity: 1 }] },
+        ],
+      },
+      { allowIncomplete: true, notify: false }
+    );
+    if (!made) throw new Error(`the switch-in recipe ${name} was not created`);
+  }
+
+  // An iterative system with nothing in its library yet.
+  const empty = await csm.createSystem({
+    name: 'Empty forge',
+    description: 'Iterative, with no counters or actions yet.',
+  });
+  await csm.updateSystem(empty.id, {
+    resolutionMode: 'iterative',
+    iterative: { version: 4, counters: [], actions: [] },
+  });
+  if (csm.getSystem(empty.id)?.resolutionMode !== 'iterative') {
+    throw new Error('the empty forge did not save as iterative');
+  }
+  return {
+    ritualId: ritual.id,
+    wardRecipeId: wardRecipe.id,
+    switchInId: switchIn.id,
+    emptyId: empty.id,
+  };
+}
+
+/** Start `recipeId` for `actorId` on the GM; answers the run id. */
+export async function startRun({ actorId, recipeId }) {
+  const actor = game.actors.get(actorId);
+  const recipe = game.fabricate.getRecipeManager().getRecipe(recipeId);
+  const result = await game.fabricate.craft(actor, recipe, {
+    interactive: false,
+    componentSourceActors: [actor],
+  });
+  if (result?.success !== true || !result.runId) {
+    throw new Error(`could not start ${recipe?.name}: ${result?.message ?? result?.reason}`);
+  }
+  return result.runId;
+}
+
+/**
+ * Take each `[actionId, materialChoices?, fraction?]` of `steps` on the run, topping the actor's
+ * Session Supply up by one before each; answers the run's last revision and whether it ended.
+ */
+export async function takeSteps({ actorId, runId, systemId, steps }) {
+  CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
+  const log = [];
+  for (const [actionId, materialChoices, fraction] of steps) {
+    await game.fabricate
+      .adjustCraftingSessions({ systemId, adjustments: [{ actorId, delta: 1 }] })
+      .catch(() => null);
+    CONFIG.Dice.randomUniform = () => fraction ?? 0.6;
+    const reply = await game.fabricate.takeCraftingAction({
+      actorId,
+      runId,
+      actionId,
+      ...(materialChoices && { materialChoices }),
+      interactive: false,
+    });
+    CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+    log.push({ actionId, success: reply?.success, reason: reply?.reason ?? reply?.message });
+    if (reply?.success !== true) {
+      throw new Error(
+        `${actionId} refused: ${reply?.reason ?? reply?.message} (${JSON.stringify(log)})`
+      );
+    }
+  }
+  const actor = game.actors.get(actorId);
+  const run = game.fabricate.getCraftingRunManager().getActiveRun(actor, runId);
+  return { log, revision: run?.runRevision ?? null, active: Boolean(run) };
+}
+
+/** The run's live counters and terminal state, as the GM reads them. */
+export function readRun({ actorId, runId }) {
+  const actor = game.actors.get(actorId);
+  const run = game.fabricate.getCraftingRunManager().getActiveRun(actor, runId);
+  if (!run) return { active: false };
+  return {
+    active: true,
+    revision: run.runRevision ?? null,
+    state: JSON.parse(JSON.stringify(run.iterative ?? run.state ?? {})),
+  };
+}
+
+export { tieredCheck };

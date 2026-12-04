@@ -1,0 +1,840 @@
+/**
+ * The matrix rows posted on issue 3187, in the one order the capture walks them. Player rows come
+ * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
+ * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
+ * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`.
+ */
+
+import {
+  GM_SIZE,
+  MANAGER,
+  PLAYER_APP,
+  PLAYER_SIZE,
+  craftingSection,
+  leaveEditors,
+  openPlayerApp,
+  recipeTab,
+  selectSystem,
+  selectWorkpiece,
+} from './nav.mjs';
+import { takeSteps, tieredCheck } from './world.mjs';
+
+const M = '.fabricate-manager';
+const range = (prefix, from, to) =>
+  Array.from(
+    { length: to - from + 1 },
+    (_, index) => `${prefix}${String(from + index).padStart(2, '0')}`
+  );
+
+/** The posted matrix's ids, the row table's contract (G16 is split into its ten check variants). */
+export const MATRIX_IDS = Object.freeze([
+  ...range('G', 1, 15),
+  ...'abcdefghij'.split('').map((letter) => `G16${letter}`),
+  ...range('G', 17, 41),
+  ...range('P', 1, 4),
+  'P05a',
+  'P05b',
+  'P05c',
+  ...range('P', 6, 14),
+  'C01',
+  'C02',
+  'C03',
+]);
+
+/** Rows the product has no state for, each with the reason the review page reports. */
+export const EXPECTED_UNREACHABLE = Object.freeze({
+  G40:
+    'The product routes an iterative result by producedWhen end and counter rules, not by check ' +
+    'tier, so it has no "unrouted tier" state to reach.',
+});
+
+/** The fewest reached rows a green run may have. */
+export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHABLE).length;
+
+const STOKE = [{ materialId: 'stokeFuel', optionId: 'stokeFuel1' }];
+const NORMALISE = [{ materialId: 'normaliseFuel', optionId: 'normaliseFuel1' }];
+
+const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
+const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
+
+async function forge(c) {
+  await selectSystem(c.gm, c.ids.systemId, 'Forgecraft');
+}
+
+/** Write `edit` of the seeded library; the row's `after` restores the seeded one. */
+async function rewriteLibrary(c, edit) {
+  await restoreLibrary(c.gm, c.ids.systemId, edit(structuredClone(c.library)));
+}
+
+async function restoreLibrary(page, systemId, prior) {
+  await page.evaluate(
+    ({ systemId, prior }) =>
+      game.fabricate.getCraftingSystemManager().updateSystem(systemId, { iterative: prior }),
+    { systemId, prior }
+  );
+}
+
+async function setRoutedCheck(page, systemId, routed, library = null) {
+  await page.evaluate(
+    async ({ systemId, routed, library }) => {
+      const csm = game.fabricate.getCraftingSystemManager();
+      const system = csm.getSystem(systemId);
+      const update = { craftingCheck: { ...system.craftingCheck, routed } };
+      if (library) update.iterative = library;
+      await csm.updateSystem(systemId, update);
+    },
+    { systemId, routed, library }
+  );
+}
+
+async function openHammer(c) {
+  await leaveEditors(c.gm);
+  await forge(c);
+  await craftingSection(c.gm, 'actions', 'iterative-actions');
+  await c.gm
+    .locator(`${M} [data-iterative-action="hammer"] .fabricate-list-row-open`)
+    .first()
+    .click();
+  await c.gm
+    .locator(`${M}[data-manager-view="iterative-action-edit"]`)
+    .first()
+    .waitFor({ timeout: 10_000 });
+  await c.gm.waitForTimeout(400);
+  return gm(c.gm);
+}
+
+/** The player's Journal on `runId`, freshly opened. */
+async function journal(c, runId) {
+  await c.awaitGm();
+  await openPlayerApp(c.player, c.ids.actorId, 'journal');
+  await c.player.locator(`${PLAYER_APP} [data-journal-state]`).first().waitFor({ timeout: 15_000 });
+  if (runId) await selectWorkpiece(c.player, runId);
+  return pl(c.player);
+}
+
+async function closePlayerApp(page) {
+  await page.evaluate(async () => {
+    const app = [...foundry.applications.instances.values()].find(
+      (entry) => entry.element?.id === 'fabricate-app'
+    );
+    await app?.close();
+  });
+  await page.waitForTimeout(400);
+}
+
+/** Make the player client's next Fabricate socket write hang (`'hold'`) or throw (`'reject'`). */
+async function interceptWrites(page, mode) {
+  await page.evaluate((mode) => {
+    game.socket.parityEmit ??= game.socket.emit.bind(game.socket);
+    game.socket.emit = (channel, ...rest) => {
+      if (!String(channel).includes('fabricate')) return game.socket.parityEmit(channel, ...rest);
+      if (mode === 'reject') throw new Error('parity capture: the write was refused');
+      return game.socket;
+    };
+  }, mode);
+}
+
+async function restoreWrites(page) {
+  await page.evaluate(() => {
+    if (game.socket.parityEmit) game.socket.emit = game.socket.parityEmit;
+  });
+}
+
+async function pressAction(page, actionId) {
+  await page
+    .locator(`${PLAYER_APP} [data-workpiece] [data-iterative-action="${actionId}"] button`)
+    .first()
+    .click({ timeout: 10_000 });
+}
+
+/** The check variants of G16, as routed checks; `off` switches the library's check off instead. */
+const pool = (direction) => ({
+  product: 'count',
+  ...(direction === 'under' && { direction: 'under' }),
+  pool: { die: 10, base: '4', threshold: '6', required: 2 },
+});
+const passFail = (check) => ({ ...check, fixedOutcomes: check.fixedOutcomes.slice(0, 2) });
+const SYSTEM_CHECK = tieredCheck('1d20 + @abilities.str.mod + @prof', [
+  'Failure',
+  'Success',
+  'Great Success',
+]);
+const CHECK_VARIANTS = Object.freeze({
+  G16a: { routed: SYSTEM_CHECK },
+  G16b: { routed: SYSTEM_CHECK, off: true },
+  G16c: { routed: SYSTEM_CHECK },
+  G16d: { routed: passFail(SYSTEM_CHECK) },
+  G16e: { routed: { ...SYSTEM_CHECK, evaluation: { direction: 'under' } } },
+  G16f: { routed: { ...passFail(SYSTEM_CHECK), evaluation: { direction: 'under' } } },
+  G16g: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('over') } },
+  G16h: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('over') } },
+  G16i: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('under') } },
+  G16j: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('under') } },
+});
+
+const checkRow = (id) => ({
+  id,
+  app: 'gm',
+  async drive(c) {
+    const variant = CHECK_VARIANTS[id];
+    const library = variant.off
+      ? { ...c.library, check: { enabled: false, landingOutcomeId: 'success' } }
+      : c.library;
+    await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
+    const shown = await openHammer(c);
+    await c.gm
+      .locator(`${M} [data-iterative-check-facts], ${M} [data-iterative-check-missing]`)
+      .first()
+      .scrollIntoViewIfNeeded({ timeout: 5000 })
+      .catch(() => {});
+    return { ...shown, after: () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK, c.library) };
+  },
+});
+
+const recipeRow = (id, tab, extra = null) => ({
+  id,
+  app: 'gm',
+  async drive(c) {
+    await leaveEditors(c.gm);
+    await forge(c);
+    await recipeTab(c.gm, 'Forge a Longsword', tab);
+    if (extra) await extra(c);
+    return gm(c.gm);
+  },
+});
+
+const brokenRecipeRow = (id, key) => ({
+  id,
+  app: 'gm',
+  async drive(c) {
+    await leaveEditors(c.gm);
+    await forge(c);
+    await craftingSection(c.gm, 'recipes', 'recipes');
+    await recipeTab(c.gm, c.broken[key], 'overview');
+    return gm(c.gm);
+  },
+});
+
+export const ROWS = Object.freeze([
+  // ── Player Journal, as Akra's player ──────────────────────────────────────────────────────────
+  { id: 'P01', app: 'player', drive: (c) => journal(c, c.runs.longsword) },
+  {
+    id: 'P12',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await c.player.locator(`${PLAYER_APP} [data-stage-nav-index="1"]`).first().click();
+      await c.player
+        .locator(`${PLAYER_APP} [data-iterative-step-view="future"]`)
+        .first()
+        .waitFor({ timeout: 5000 });
+      return shown;
+    },
+  },
+  {
+    id: 'P13',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await c.player
+        .locator(`${PLAYER_APP} [data-iterative-sessions]`)
+        .first()
+        .scrollIntoViewIfNeeded();
+      return {
+        ...shown,
+        note: 'Scrolled to the sessions table; the MHTML keeps no scroll offset.',
+      };
+    },
+  },
+  {
+    id: 'P11',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.cancel);
+      await c.player.locator(`${PLAYER_APP} [data-run-action="cancel-arm"]`).first().click();
+      await c.player
+        .locator(`${PLAYER_APP} [data-run-action="cancel-keep"]`)
+        .first()
+        .waitFor({ timeout: 5000 });
+      return {
+        ...shown,
+        after: () =>
+          c.player.locator(`${PLAYER_APP} [data-run-action="cancel-keep"]`).first().click(),
+      };
+    },
+  },
+  { id: 'P08', app: 'player', drive: (c) => journal(c, c.runs.ward) },
+  { id: 'P09', app: 'player', drive: (c) => journal(c, c.runs.spear) },
+  { id: 'P10', app: 'player', drive: (c) => journal(c, c.runs.horseshoes) },
+  {
+    id: 'P02',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await c.player.evaluate(() => {
+        CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
+        CONFIG.Dice.randomUniform = () => 0.1;
+      });
+      await pressAction(c.player, 'hammer');
+      await c.player
+        .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
+        .first()
+        .waitFor({ timeout: 30_000 });
+      await c.player.evaluate(() => {
+        CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+      });
+      return shown;
+    },
+  },
+  {
+    id: 'P05a',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await interceptWrites(c.player, 'hold');
+      await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'hammer'));
+      await c.player.waitForTimeout(800);
+      return {
+        ...shown,
+        after: () => restoreWrites(c.player).then(() => closePlayerApp(c.player)),
+      };
+    },
+  },
+  {
+    id: 'P05b',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await c.gm.evaluate(takeSteps, {
+        actorId: c.ids.actorId,
+        runId: c.runs.longsword,
+        systemId: c.ids.systemId,
+        steps: [['normalise', NORMALISE]],
+      });
+      await pressAction(c.player, 'hammer');
+      await c.player.waitForTimeout(1500);
+      return {
+        ...shown,
+        note: 'The GM took Normalise while this window was open, then Hammer was pressed.',
+      };
+    },
+  },
+  {
+    id: 'P05c',
+    app: 'player',
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      await interceptWrites(c.player, 'reject');
+      await pressAction(c.player, 'hammer');
+      await c.player.waitForTimeout(1500);
+      return { ...shown, after: () => restoreWrites(c.player) };
+    },
+  },
+  {
+    id: 'P06',
+    app: 'player',
+    async drive(c) {
+      await closePlayerApp(c.player);
+      return await journal(c, c.runs.longsword);
+    },
+  },
+  {
+    id: 'P03',
+    app: 'player',
+    async drive(c) {
+      await c.gm.evaluate(takeSteps, {
+        actorId: c.ids.actorId,
+        runId: c.runs.succeed,
+        systemId: c.ids.systemId,
+        steps: [
+          ['stoke', STOKE],
+          ['power'],
+          ['power'],
+          ['stoke', STOKE],
+          ['power'],
+          ['power'],
+          ['stoke', STOKE],
+          ['power'],
+        ],
+      });
+      return await journal(c, c.runs.succeed);
+    },
+  },
+  {
+    id: 'P04',
+    app: 'player',
+    async drive(c) {
+      const steps = Array.from({ length: 6 }, () => ['power', null, 0.05]);
+      const ended = await c.gm.evaluate(
+        async (args) => {
+          for (const step of args.steps) {
+            const run = game.fabricate
+              .getCraftingRunManager()
+              .getActiveRun(game.actors.get(args.actorId), args.runId);
+            if (!run || run.iterative?.terminal || run.status === 'failed') return true;
+            await game.fabricate.adjustCraftingSessions({
+              systemId: args.systemId,
+              adjustments: [{ actorId: args.actorId, delta: 1 }],
+            });
+            CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
+            CONFIG.Dice.randomUniform = () => step[2];
+            const reply = await game.fabricate.takeCraftingAction({
+              actorId: args.actorId,
+              runId: args.runId,
+              actionId: step[0],
+              interactive: false,
+            });
+            CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+            if (reply?.success !== true) return reply?.reason ?? reply?.message ?? 'refused';
+          }
+          return false;
+        },
+        { actorId: c.ids.actorId, runId: c.runs.fail, systemId: c.ids.systemId, steps }
+      );
+      if (ended !== true) throw new Error(`Horseshoes never failed: ${ended}`);
+      return await journal(c, c.runs.fail);
+    },
+  },
+  {
+    id: 'P14',
+    app: 'player',
+    async drive(c) {
+      await c.gm.evaluate(() => game.time.advance(86_400));
+      await c.gm.waitForTimeout(1500);
+      return await journal(c, c.runs.spear);
+    },
+  },
+  {
+    id: 'P07',
+    app: 'player',
+    async drive(c) {
+      await c.gm.evaluate(
+        ({ systemId, library }) =>
+          game.fabricate.getCraftingSystemManager().updateSystem(systemId, {
+            iterative: { ...library, check: { enabled: false, landingOutcomeId: 'success' } },
+          }),
+        { systemId: c.ids.systemId, library: c.library }
+      );
+      const shown = await journal(c, c.runs.longsword);
+      return { ...shown, after: () => restoreLibrary(c.gm, c.ids.systemId, c.library) };
+    },
+  },
+  // ── Player Crafting tab (no prototype counterpart) ────────────────────────────────────────────
+  {
+    id: 'C01',
+    app: 'player',
+    async drive(c) {
+      await openPlayerApp(c.player, c.ids.actorId, 'crafting');
+      return await craftingRecipe(c, c.ids.recipeIds.horseshoes);
+    },
+  },
+  {
+    id: 'C02',
+    app: 'player',
+    async drive(c) {
+      await openPlayerApp(c.player, c.ids.actorId, 'crafting');
+      return await craftingRecipe(c, c.ids.recipeIds.longsword);
+    },
+  },
+  {
+    id: 'C03',
+    app: 'player',
+    async drive(c) {
+      await c.gm.evaluate(
+        (id) => game.actors.get(id).update({ 'system.tools.smith.value': 0 }),
+        c.ids.actorId
+      );
+      await openPlayerApp(c.player, c.ids.actorId, 'crafting');
+      const shown = await craftingRecipe(c, c.ids.recipeIds.spear);
+      return {
+        ...shown,
+        after: () =>
+          c.gm.evaluate(
+            (id) => game.actors.get(id).update({ 'system.tools.smith.value': 1 }),
+            c.ids.actorId
+          ),
+      };
+    },
+  },
+
+  // ── GM manager, with Akra's workpieces standing ───────────────────────────────────────────────
+  {
+    id: 'G01',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'recipes', 'recipes');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G02',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'recipes', 'recipes');
+      await c.gm
+        .locator(
+          `${M} [data-view-option="grid"], ${M} [data-recipe-view-option="grid"], ${M} button[aria-label*="rid"]`
+        )
+        .first()
+        .click({ timeout: 5000 });
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G04',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'counters', 'iterative-counters');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G08',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'actions', 'iterative-actions');
+      return gm(c.gm);
+    },
+  },
+  { id: 'G15', app: 'gm', drive: (c) => openHammer(c) },
+  {
+    id: 'G17',
+    app: 'gm',
+    async drive(c) {
+      await leaveEditors(c.gm);
+      await forge(c);
+      await craftingSection(c.gm, 'sessions', 'iterative-sessions');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G19',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'settings', 'crafting-settings');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G21',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await craftingSection(c.gm, 'settings', 'crafting-settings');
+      await c.gm.locator(`${M} [data-crafting-resolution-mode-option="simple"]`).first().click();
+      await c.gm
+        .locator(`${M} [data-crafting-mode-change="out"]`)
+        .first()
+        .waitFor({ timeout: 5000 });
+      return {
+        ...gm(c.gm),
+        note: 'Workpieces are in progress, so the switch out is shown blocked.',
+        after: () => c.gm.locator(`${M} [data-crafting-mode-change-keep]`).first().click(),
+      };
+    },
+  },
+  {
+    id: 'G22',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await systemValidation(c);
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G24',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await c.gm.locator(`${M} #manager-nav-component-rules`).first().click();
+      await c.gm.waitForTimeout(800);
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G25',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await c.gm.locator(`${M} #manager-nav-component-rules`).first().click();
+      await c.gm
+        .locator(`${M} :is(.manager-component-row, [data-component-id]):has-text("Steel ingot")`)
+        .first()
+        .click();
+      await c.gm
+        .locator(`${M}[data-manager-view="component-edit"]`)
+        .first()
+        .waitFor({ timeout: 10_000 });
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G26',
+    app: 'gm',
+    async drive(c) {
+      await forge(c);
+      await c.gm.locator(`${M} #manager-nav-checks`).first().click();
+      await c.gm.locator(`${M} #manager-checks-nav-crafting`).first().click();
+      await c.gm.locator(`${M} [data-checks-editor]`).first().waitFor({ timeout: 10_000 });
+      return gm(c.gm);
+    },
+  },
+  recipeRow('G27', 'overview'),
+  recipeRow('G28', 'ingredients'),
+  recipeRow('G29', 'tools'),
+  recipeRow('G30', 'requirements'),
+  recipeRow('G31', 'results'),
+  recipeRow('G32', 'preview'),
+  recipeRow('G33', 'preview', async (c) => {
+    await c.gm.locator(`${M} [data-iterative-preview-start]`).first().click({ timeout: 10_000 });
+    await c.gm.waitForTimeout(600);
+    for (const label of ['Stoke the forge', 'Hammer']) {
+      await c.gm
+        .locator(`${M} [data-iterative-preview-actions] button:has-text("${label}")`)
+        .first()
+        .click({ timeout: 5000 })
+        .catch(() => {});
+      await c.gm.waitForTimeout(500);
+    }
+  }),
+  recipeRow('G34', 'preview', async (c) => {
+    await c.gm
+      .locator(`${M} [data-iterative-preview-step-chip="1"]`)
+      .first()
+      .click({ timeout: 10_000 });
+    await c.gm.waitForTimeout(500);
+  }),
+  recipeRow('G35', 'validation'),
+  recipeRow('G36', 'overview'),
+  brokenRecipeRow('G37', 'empty'),
+  brokenRecipeRow('G38', 'bounds'),
+  brokenRecipeRow('G39', 'missing'),
+  {
+    id: 'G40',
+    app: 'gm',
+    drive: () => ({ unreachable: EXPECTED_UNREACHABLE.G40 }),
+  },
+  brokenRecipeRow('G41', 'nothing'),
+
+  // ── The switch-in system and the empty forge ──────────────────────────────────────────────────
+  {
+    id: 'G20',
+    app: 'gm',
+    async drive(c) {
+      await leaveEditors(c.gm);
+      await selectSystem(c.gm, c.extra.switchInId, 'Forgecraft (switch-in)');
+      await craftingSection(c.gm, 'settings', 'crafting-settings');
+      await c.gm.locator(`${M} [data-crafting-resolution-mode-option="iterative"]`).first().click();
+      await c.gm
+        .locator(`${M} [data-crafting-mode-change="into"]`)
+        .first()
+        .waitFor({ timeout: 5000 });
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G03',
+    app: 'gm',
+    async drive(c) {
+      await c.gm.locator(`${M} [data-crafting-mode-change-apply]`).first().click();
+      await c.gm.waitForFunction(
+        (id) =>
+          game.fabricate.getCraftingSystemManager().getSystem(id)?.resolutionMode === 'iterative',
+        c.extra.switchInId,
+        { timeout: 30_000 }
+      );
+      await craftingSection(c.gm, 'recipes', 'recipes');
+      await c.gm.locator(`${M} [data-iterative-setup-notice]`).first().waitFor({ timeout: 10_000 });
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G05',
+    app: 'gm',
+    async drive(c) {
+      await selectSystem(c.gm, c.extra.emptyId, 'Empty forge');
+      await craftingSection(c.gm, 'counters', 'iterative-counters');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G09',
+    app: 'gm',
+    async drive(c) {
+      await selectSystem(c.gm, c.extra.emptyId, 'Empty forge');
+      await craftingSection(c.gm, 'actions', 'iterative-actions');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G23',
+    app: 'gm',
+    async drive(c) {
+      await selectSystem(c.gm, c.extra.emptyId, 'Empty forge');
+      await systemValidation(c);
+      return gm(c.gm);
+    },
+  },
+
+  // ── Forgecraft with no workpiece in progress ──────────────────────────────────────────────────
+  {
+    id: 'G18',
+    app: 'gm',
+    async drive(c) {
+      await closePlayerApp(c.player);
+      await c.gm.evaluate(
+        (id) => game.fabricate.getCraftingRunManager().removeRunsForSystem(id),
+        c.ids.systemId
+      );
+      await c.gm.waitForTimeout(1000);
+      await forge(c);
+      await craftingSection(c.gm, 'settings', 'crafting-settings');
+      return gm(c.gm);
+    },
+  },
+  { id: 'G11', app: 'gm', drive: (c) => openHammer(c) },
+  {
+    id: 'G07',
+    app: 'gm',
+    async drive(c) {
+      await leaveEditors(c.gm);
+      await forge(c);
+      await craftingSection(c.gm, 'counters', 'iterative-counters');
+      await c.gm
+        .locator(`${M} [data-iterative-counter="heat"] [data-iterative-counter-delete]`)
+        .first()
+        .click();
+      await c.gm.locator('.application.dialog').first().waitFor({ timeout: 10_000 });
+      return {
+        ...gm(c.gm),
+        note: 'The delete confirmation stands over the Counters screen.',
+        after: () => c.gm.locator('.application.dialog button[data-action="no"]').first().click(),
+      };
+    },
+  },
+
+  // ── Library rewrites, each restored ───────────────────────────────────────────────────────────
+  {
+    id: 'G06',
+    app: 'gm',
+    async drive(c) {
+      await rewriteLibrary(c, (library) => ({
+        ...library,
+        counters: [
+          ...library.counters,
+          { id: 'heatAgain', label: 'heat ', description: 'Working heat.', limit: 'none' },
+        ],
+      }));
+      await forge(c);
+      await craftingSection(c.gm, 'counters', 'iterative-counters');
+      return { ...gm(c.gm), after: () => restoreLibrary(c.gm, c.ids.systemId, c.library) };
+    },
+  },
+  {
+    id: 'G10',
+    app: 'gm',
+    async drive(c) {
+      await rewriteLibrary(c, (library) => ({
+        ...library,
+        actions: [
+          ...library.actions,
+          {
+            id: 'smelt',
+            label: 'Smelt ore',
+            categories: [],
+            usesSession: true,
+            availability: { combine: 'all', rules: [] },
+            costs: [{ id: 'smeltOre', counterId: 'ore', amount: '2', needsEnough: true }],
+            check: 'none',
+            effects: [],
+          },
+          {
+            id: 'refine',
+            label: 'Refine ore',
+            categories: [],
+            usesSession: true,
+            availability: { combine: 'all', rules: [] },
+            costs: [{ id: 'refineHeat', counterId: 'heat', amount: '2 +', needsEnough: true }],
+            check: 'none',
+            effects: [],
+          },
+        ],
+      }));
+      await forge(c);
+      await craftingSection(c.gm, 'actions', 'iterative-actions');
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G12',
+    app: 'gm',
+    async drive(c) {
+      await c.gm
+        .locator(`${M} [data-iterative-action="smelt"] .fabricate-list-row-open`)
+        .first()
+        .click();
+      await c.gm
+        .locator(`${M}[data-manager-view="iterative-action-edit"]`)
+        .first()
+        .waitFor({ timeout: 10_000 });
+      return gm(c.gm);
+    },
+  },
+  {
+    id: 'G13',
+    app: 'gm',
+    async drive(c) {
+      await leaveEditors(c.gm);
+      await craftingSection(c.gm, 'actions', 'iterative-actions');
+      await c.gm
+        .locator(`${M} [data-iterative-action="refine"] .fabricate-list-row-open`)
+        .first()
+        .click();
+      await c.gm
+        .locator(`${M}[data-manager-view="iterative-action-edit"]`)
+        .first()
+        .waitFor({ timeout: 10_000 });
+      return { ...gm(c.gm), after: () => restoreLibrary(c.gm, c.ids.systemId, c.library) };
+    },
+  },
+  {
+    id: 'G14',
+    app: 'gm',
+    async drive(c) {
+      await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
+      const shown = await openHammer(c);
+      return { ...shown, after: () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK) };
+    },
+  },
+  ...Object.keys(CHECK_VARIANTS).map((id) => checkRow(id)),
+]);
+
+/** Select `recipeId` in the open Crafting tab and wait for its detail. */
+async function craftingRecipe(c, recipeId) {
+  await c.player
+    .locator(
+      `${PLAYER_APP} .crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`
+    )
+    .first()
+    .click({ timeout: 10_000 });
+  await c.player
+    .locator(`${PLAYER_APP} [data-recipe-detail-mode="iterative"]`)
+    .first()
+    .waitFor({ timeout: 10_000 });
+  return pl(c.player);
+}
+
+/** The selected system's System Overview, on its Validation tab. */
+async function systemValidation(c) {
+  await leaveEditors(c.gm);
+  await c.gm.locator(`${M} .manager-nav-button[data-nav-system-edit]`).first().click();
+  await c.gm.locator(`${M}[data-manager-view="system-edit"]`).first().waitFor({ timeout: 10_000 });
+  await c.gm.locator(`${M} [data-system-tab="validation"]`).first().click();
+  await c.gm.waitForTimeout(500);
+}

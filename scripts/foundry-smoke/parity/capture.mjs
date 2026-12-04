@@ -1,0 +1,309 @@
+/**
+ * The Foundry parity capture (issue 3187): boots the running Foundry, seeds the Forgecraft world,
+ * walks every matrix row in `rows.mjs` and records each under `test-results/parity/`. It needs no
+ * prototype; the comparison runs where the prototypes live. Run between `foundry-test-up.mjs` and
+ * `foundry-test-down.mjs`. Exits non-zero unless `manifestProblems` finds nothing.
+ */
+
+import { existsSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { chromium } from 'playwright';
+
+import {
+  acceptLicenseIfPresent,
+  authenticateIfRequired,
+  createBootReporter,
+  getPathname,
+  joinWorldSession,
+  launchWorld,
+} from '../../lib/foundryBrowserBoot.js';
+import { deriveRunIdentity, reconcileFoundryEndpoint } from '../../lib/foundryRunIdentity.js';
+import {
+  awaitPageResponsive,
+  disableCanvasBeforeLoad,
+  openJoinedClient,
+} from '../pageOps/joinedClient.mjs';
+import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
+
+import { manifestProblems } from './manifest.mjs';
+import { openManager, sizeApp, tallShot } from './nav.mjs';
+import { recordRow } from './record.mjs';
+import { EXPECTED_UNREACHABLE, MATRIX_IDS, MINIMUM_REACHED, ROWS } from './rows.mjs';
+import { buildForgecraft } from './seed.mjs';
+import { seedCrafter, seedOtherSystems, startRun, takeSteps } from './world.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const OUT = join(ROOT, 'test-results', 'parity');
+const FOUNDRY_URL = reconcileFoundryEndpoint({
+  url: process.env.FOUNDRY_URL,
+  hostPort: process.env.FOUNDRY_HOST_PORT,
+  fallbackPort: deriveRunIdentity(ROOT).port,
+}).url;
+const ADMIN_KEY = process.env.FOUNDRY_ADMIN_KEY ?? 'fabricate-test-admin';
+const WORLD_ID = 'fabricate-smoke-ci';
+const ACTOR = 'Akra';
+const PLAYER = 'Akra’s player';
+/** The rows whose live computed styles are recorded for the replay fidelity check. */
+const PROBE_ROWS = new Set(['G04', 'P01']);
+
+const KIT = [
+  ['steel', 12],
+  ['iron', 6],
+  ['charcoal', 20],
+  ['coal', 16],
+  ['grip', 3],
+  ['guard', 3],
+  ['hammer', 1],
+  ['anvil', 1],
+];
+const STOKE = [{ materialId: 'stokeFuel', optionId: 'stokeFuel1' }];
+const NORMALISE = [{ materialId: 'normaliseFuel', optionId: 'normaliseFuel1' }];
+
+const log = (message) => process.stdout.write(`${message}\n`);
+
+async function boot(page) {
+  const reporter = createBootReporter({ log: (message) => process.stdout.write(message) });
+  await page.goto(`${FOUNDRY_URL}/setup`, { waitUntil: 'networkidle' });
+  await acceptLicenseIfPresent(page, { reporter });
+  await authenticateIfRequired(page, { adminKey: ADMIN_KEY, reporter });
+  const path = getPathname(page.url());
+  if (path !== '/join' && path !== '/game') {
+    await launchWorld(page, { worldId: WORLD_ID, foundryUrl: FOUNDRY_URL, reporter });
+  }
+  await joinWorldSession(page, { userLabel: 'Gamemaster', reporter });
+  await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 60_000 });
+  const active = await page.evaluate(() => game.modules.get('fabricate')?.active === true);
+  if (!active) {
+    await page.evaluate(async () => {
+      const config = game.settings.get('core', 'moduleConfiguration') || {};
+      await game.settings.set('core', 'moduleConfiguration', { ...config, fabricate: true });
+    });
+    await page.reload({ waitUntil: 'load', timeout: 60_000 });
+    await joinWorldSession(page, { userLabel: 'Gamemaster', reporter });
+  }
+  await page.waitForFunction(() => globalThis.game?.fabricate?.ready === true, null, {
+    timeout: 60_000,
+  });
+  await installNotificationHidingCss(page);
+  await page.evaluate(() => {
+    if (game.paused) game.togglePause(false);
+  });
+}
+
+/** Recipes in Forgecraft whose step carries one authoring fault each, for G37–G41. */
+async function seedBrokenRecipes(page, ids) {
+  return await page.evaluate(
+    async ({ systemId, componentIds }) => {
+      const rm = game.fabricate.getRecipeManager();
+      const group = {
+        ingredientSets: [
+          {
+            ingredientGroups: [
+              {
+                name: 'Iron ingot',
+                options: [
+                  { quantity: 1, match: { type: 'component', componentId: componentIds.iron } },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      const produce = [
+        {
+          name: 'Horseshoe',
+          producedWhen: [{ end: 'success', rules: [] }],
+          results: [{ componentId: componentIds.horseshoe, quantity: 1 }],
+        },
+      ];
+      const step = (extra = {}) => ({
+        actions: { mode: 'only', actionIds: ['hammer'] },
+        hiddenCounterIds: [],
+        lockedCounterIds: [],
+        success: [{ source: 'counter', counterId: 'shape', op: '>=', value: 40 }],
+        failure: [],
+        ...extra,
+      });
+      const shape = [{ counterId: 'shape', start: 0, visible: true, target: 40 }];
+      const specs = {
+        empty: {
+          name: 'Parity: empty step',
+          iterative: {
+            counters: [],
+            step: step({ actions: { mode: 'only', actionIds: [] }, success: [] }),
+          },
+          resultGroups: produce,
+        },
+        bounds: {
+          name: 'Parity: bad bounds',
+          iterative: {
+            counters: [{ counterId: 'heat', start: 90, visible: true, max: 80 }, ...shape],
+            step: step(),
+          },
+          resultGroups: produce,
+        },
+        missing: {
+          name: 'Parity: missing counter',
+          iterative: {
+            counters: shape,
+            step: step({ success: [{ source: 'counter', counterId: 'fit', op: '>=', value: 40 }] }),
+          },
+          resultGroups: produce,
+        },
+        nothing: {
+          name: 'Parity: produces nothing',
+          iterative: { counters: shape, step: step() },
+          resultGroups: [],
+        },
+      };
+      const names = {};
+      for (const [key, spec] of Object.entries(specs)) {
+        const made = await rm.createRecipe(
+          { craftingSystemId: systemId, img: 'icons/svg/item-bag.svg', ...group, ...spec },
+          { allowIncomplete: true, notify: false }
+        );
+        if (!made) throw new Error(`the broken recipe ${key} was not created`);
+        names[key] = spec.name;
+      }
+      return names;
+    },
+    { systemId: ids.systemId, componentIds: ids.componentIds }
+  );
+}
+
+/** Akra's workpieces at the states the Journal rows read. */
+async function seedRuns(page, ids, extra) {
+  const start = (recipeId) => page.evaluate(startRun, { actorId: ids.actorId, recipeId });
+  const take = (runId, steps, systemId = ids.systemId) =>
+    page.evaluate(takeSteps, { actorId: ids.actorId, runId, systemId, steps });
+  const longsword = await start(ids.recipeIds.longsword);
+  const runs = { longsword };
+  await take(runs.longsword, [
+    ['hammer'],
+    ['stoke', STOKE],
+    ['hammer'],
+    ['power'],
+    ['stoke', STOKE],
+    ['hammer'],
+    ['normalise', NORMALISE],
+    ['hammer'],
+  ]);
+  runs.ward = await start(extra.wardRecipeId);
+  await take(runs.ward, [['chant'], ['chant', null, 0.1], ['anchor']], extra.ritualId);
+  runs.spear = await start(ids.recipeIds.spear);
+  await take(runs.spear, [['stoke', STOKE], ['power'], ['power'], ['stoke', STOKE], ['power']]);
+  runs.horseshoes = await start(ids.recipeIds.horseshoes);
+  await take(runs.horseshoes, [['stoke', STOKE], ['power'], ['power']]);
+  runs.fail = await start(ids.recipeIds.horseshoes);
+  runs.succeed = await start(ids.recipeIds.longsword);
+  runs.cancel = await start(ids.recipeIds.longsword);
+  return runs;
+}
+
+async function main() {
+  await rm(OUT, { recursive: true, force: true });
+  await mkdir(OUT, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  await context.addInitScript(disableCanvasBeforeLoad);
+  await suppressFoundryTours(context);
+  const page = await context.newPage();
+  const entries = [];
+  const fatal = [];
+  let player = null;
+  try {
+    await boot(page);
+    log('booted');
+    const crafter = await page.evaluate(seedCrafter, { actorName: ACTOR, userName: PLAYER });
+    const forge = await page.evaluate(buildForgecraft, { actorId: crafter.actorId, kit: KIT });
+    const ids = { ...forge, ...crafter };
+    const extra = await page.evaluate(seedOtherSystems, { actorId: crafter.actorId });
+    const broken = await seedBrokenRecipes(page, ids);
+    const library = await page.evaluate(
+      (id) => game.fabricate.getCraftingSystemManager().getSystem(id).iterative,
+      ids.systemId
+    );
+    const runs = await seedRuns(page, ids, extra);
+    log(`seeded: ${JSON.stringify({ ids: { ...ids, componentIds: undefined }, extra, runs })}`);
+    player = await openJoinedClient(page, PLAYER, {
+      prepareContext: (playerContext) => suppressFoundryTours(playerContext),
+    });
+    await installNotificationHidingCss(player.clientPage);
+    await openManager(page);
+    const c = {
+      gm: page,
+      player: player.clientPage,
+      ids,
+      extra,
+      broken,
+      library,
+      runs,
+      awaitGm: () => awaitPageResponsive(page),
+    };
+    for (const row of ROWS) {
+      log(`row ${row.id}`);
+      try {
+        const shown = await row.drive(c);
+        if (shown.unreachable) {
+          entries.push({ id: row.id, status: 'unreachable', reason: shown.unreachable });
+          continue;
+        }
+        await sizeApp(shown.page, shown.root, shown.size);
+        const entry = await recordRow({
+          page: shown.page,
+          row,
+          root: shown.root,
+          outDir: OUT,
+          tall: tallShot(shown.page, shown.root, shown.size),
+          probeRow: PROBE_ROWS.has(row.id),
+          note: shown.note ?? null,
+        });
+        entries.push(entry);
+        if (shown.after) await shown.after();
+      } catch (error) {
+        log(`  ${row.id} threw: ${error.message}`);
+        entries.push({ id: row.id, status: 'threw', error: error.message });
+        await page.screenshot({ path: join(OUT, `${row.id}.failure-gm.png`) }).catch(() => {});
+        await player.clientPage
+          .screenshot({ path: join(OUT, `${row.id}.failure-player.png`) })
+          .catch(() => {});
+      }
+    }
+  } catch (error) {
+    fatal.push(error.message);
+    log(`fatal: ${error.stack}`);
+    await page.screenshot({ path: join(OUT, 'fatal.png') }).catch(() => {});
+  } finally {
+    if (player) await player.context.close().catch(() => {});
+    await browser.close().catch(() => {});
+  }
+
+  const problems = [
+    ...fatal.map((message) => `the capture stopped: ${message}`),
+    ...manifestProblems({
+      rowIds: ROWS.map((row) => row.id),
+      matrixIds: MATRIX_IDS,
+      expectedUnreachable: Object.keys(EXPECTED_UNREACHABLE),
+      entries,
+      minimumReached: MINIMUM_REACHED,
+      exists: (file) => existsSync(join(OUT, file)),
+    }),
+  ];
+  await writeFile(
+    join(OUT, 'manifest.json'),
+    `${JSON.stringify({ foundryUrlPath: '/game', entries, problems }, null, 2)}\n`
+  );
+  if (problems.length > 0) {
+    log(`PARITY CAPTURE FAILED (${problems.length})\n  ${problems.join('\n  ')}`);
+    process.exit(1);
+  }
+  log(
+    `parity capture: ${entries.filter((entry) => entry.status === 'reached').length} rows recorded`
+  );
+  process.exit(0);
+}
+
+await main();
