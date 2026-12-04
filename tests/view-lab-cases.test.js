@@ -11072,3 +11072,28 @@ test('primaryCaseIds is the named subset of a selection, without variants, broad
   );
   assert.ok(selectedIds([file.path], {}).some((id) => LAB_SURFACE_CASE_IDS.includes(id)));
 });
+
+test('primaryCaseIds leaves out theme variants that name the file, and cases only a broad signal reaches (issue 3195)', () => {
+  const recipe = 'src/ui/svelte/apps/manager/recipe/RecipeAccessTab.svelte';
+  const variants = mapChangedFilesToCases([recipe]).filter(
+    (viewCase) =>
+      viewCase.baseCaseId && viewCase.sourceMatches.some((pattern) => pattern.test(recipe))
+  );
+  assert.ok(variants.length > 0, `a theme variant names ${recipe} itself`);
+  const primary = primaryCaseIds([recipe]);
+  assert.ok(primary.length > 0);
+  assert.ok(
+    primary.every((id) => !getCaseById(id).baseCaseId),
+    'no theme variant is primary'
+  );
+
+  const stylesheet = 'styles/fabricate.css';
+  const files = ['src/ui/svelte/components/AppTitleBar.svelte', stylesheet];
+  assert.ok(
+    mapChangedFilesToCases(files).some((viewCase) =>
+      viewCase.sourceMatches.some((pattern) => pattern.test(stylesheet))
+    ),
+    `a broad-signal override names ${stylesheet}`
+  );
+  assert.deepEqual(primaryCaseIds(files), [], 'a broad signal names no case directly');
+});

@@ -562,6 +562,30 @@ test("select's apps output is the case ids when they render, and empty when they
   }
 });
 
+test("select splits the selection's three lines into render, ids and primary (issue 3195)", () => {
+  const { run } = screenshotJobs().select.steps.find((step) => step.id === 'select');
+  const start = run.indexOf('RENDER=$(');
+  const end = run.indexOf('\n', run.indexOf('echo "render='));
+  assert.ok(start !== -1 && end > start, 'the case step no longer parses the selection');
+  const dir = mkdtempSync(path.join(tmpdir(), 'select-parse-'));
+  try {
+    mkdirSync(path.join(dir, 'work'));
+    for (const [selection, expected] of [
+      ['true\na,b,c\nb', { render: 'true', ids: 'a,b,c', primary: 'b' }],
+      ['false\na\n', { render: 'false', ids: 'a', primary: '' }],
+    ]) {
+      const result = runStepBody(run.slice(start, end), {
+        cwd: path.join(dir, 'work'),
+        env: { SELECTION: selection },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(result.outputs, expected, JSON.stringify(selection));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 /** A temporary `bin/` and `work/` pair, removed after `body` runs. */
 function withStepDirectory(prefix, body) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));

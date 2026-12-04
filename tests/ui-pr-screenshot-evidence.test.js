@@ -16,7 +16,11 @@ import { deflateSync } from 'node:zlib';
 
 import { REMOVED_NOTE_KIND, captureManifest } from '../scripts/lib/primitiveLabCapture.js';
 import { addressKey } from '../scripts/lib/primitiveLabUnits.js';
-import { SCREENSHOT_BODY_MAX } from '../scripts/lib/screenshotBodyBudget.js';
+import {
+  SCREENSHOT_BODY_MAX,
+  compactListMarkdown,
+  largestFittingPrefix,
+} from '../scripts/lib/screenshotBodyBudget.js';
 import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 // CODE POINT, not `localeCompare`: a recipe-id list compared by equality must order identically
@@ -3319,7 +3323,7 @@ describe('capping the screenshot block (issue 3195)', () => {
     assert.doesNotMatch(result.body, /Embedded \d+ of/);
   });
 
-  async function publishMany({ count = 1200, putObject, labelForId, edits = [] } = {}) {
+  async function publishMany({ count = 1200, putObject, labelForId, edits = [], authorBody = AUTHOR_BODY, onEdit = () => {} } = {}) {
     const root = mkdtempSync(join(tmpdir(), 'fabricate-capped-publish-'));
     const dir = join(root, 'apps');
     mkdirSync(dir, { recursive: true });
@@ -3327,8 +3331,9 @@ describe('capping the screenshot block (issue 3195)', () => {
     const puts = [];
     const runGh = (args) => {
       if (args[0] === 'auth') return { status: 0, stdout: 'ok', stderr: '' };
-      if (args[1] === 'view') return { status: 0, stdout: AUTHOR_BODY, stderr: '' };
+      if (args[1] === 'view') return { status: 0, stdout: authorBody, stderr: '' };
       if (args[1] === 'edit') {
+        onEdit();
         edits.push(readFileSync(args[args.indexOf('--body-file') + 1], 'utf8'));
         return { status: 0, stdout: '', stderr: '' };
       }
@@ -3392,5 +3397,125 @@ describe('capping the screenshot block (issue 3195)', () => {
       /index refused/
     );
     assert.deepEqual(edits, []);
+  });
+
+  it('finds the largest prefix that fits: k fits and k + 1 does not, in logarithmic calls', () => {
+    for (const total of [1, 2, 3, 7, 64, 1199]) {
+      for (const limit of new Set([0, 1, 2, Math.floor(total / 2), total - 1, total, total + 5])) {
+        let calls = 0;
+        const fits = (k) => {
+          calls += 1;
+          assert.ok(calls <= 40, `no convergence for total ${total}, limit ${limit}`);
+          assert.ok(k >= 1 && k <= total, `asked about ${k} of ${total}`);
+          return k <= limit;
+        };
+        assert.equal(largestFittingPrefix(total, fits), Math.min(limit, total), `total ${total}, limit ${limit}`);
+      }
+    }
+    assert.equal(largestFittingPrefix(0, () => true), 0);
+  });
+
+  it('leaves less slack under the budget than one more frame would take', () => {
+    const { body, embedded } = capped();
+    const ordered = [...FRAMES.filter((f) => PRIMARY.includes(f.viewId)), ...FRAMES.filter((f) => !PRIMARY.includes(f.viewId))];
+    const nextFrame = buildScreenshotMarkdown(PR, [ordered[embedded]]);
+    assert.ok(SCREENSHOT_BODY_MAX - body.length < nextFrame.length + 4, `slack ${SCREENSHOT_BODY_MAX - body.length}`);
+  });
+
+  it('flips from every frame to a capped body exactly past the budget', () => {
+    const few = FRAMES.slice(0, 40);
+    const fullFor = (author) => upsertScreenshotsBlock(author, buildScreenshotMarkdown(PR, few));
+    const pad = SCREENSHOT_BODY_MAX - fullFor(AUTHOR_BODY).length;
+    assert.ok(pad > 0);
+    const atBudget = capped({ uploaded: few, currentBody: `${AUTHOR_BODY}${'x'.repeat(pad)}` });
+    assert.equal(atBudget.body.length, SCREENSHOT_BODY_MAX);
+    assert.equal(atBudget.embedded, 40);
+    assert.equal(atBudget.body, fullFor(`${AUTHOR_BODY}${'x'.repeat(pad)}`));
+    const overBudget = capped({ uploaded: few, currentBody: `${AUTHOR_BODY}${'x'.repeat(pad + 1)}` });
+    assert.ok(overBudget.embedded < 40, `embedded ${overBudget.embedded}`);
+    assert.ok(overBudget.body.length <= SCREENSHOT_BODY_MAX);
+  });
+
+  it('returns the full body for a single frame over the budget', () => {
+    const one = FRAMES.slice(0, 1);
+    const author = `## Description\n\n${'x'.repeat(70_000)}`;
+    const result = capped({ uploaded: one, currentBody: author });
+    assert.deepEqual(result, {
+      body: upsertScreenshotsBlock(author, buildScreenshotMarkdown(PR, one)),
+      embedded: 1,
+      total: 1,
+      listDropped: false,
+    });
+  });
+
+  it('lists an unregistered id under other, last, and keeps a duplicate id twice', () => {
+    const stray = { ...FRAMES[0], viewId: 'not-a-registered-case' };
+    const result = capped({ uploaded: [...FRAMES, stray, FRAMES[1199]], primaryCases: [] });
+    const groups = compactListGroups(result.body);
+    assert.deepEqual(groups.at(-1), { group: 'other', count: 1, ids: ['not-a-registered-case'] });
+    const listed = groups.flatMap((group) => group.ids);
+    assert.equal(listed.filter((id) => id === IDS[1199]).length, 2, 'a duplicate is listed per frame');
+    assert.equal(embeddedCaseIds(result.body, PR).length + listed.length, 1202);
+  });
+
+  it('writes list ids as plain text, never Markdown, HTML or a line break', () => {
+    const ids = ['a![x](https://e.x/u.png)', 'b<img src=x>', 'c\nd', 'e`f`', 'g|h'];
+    const markdown = compactListMarkdown(ids.map((viewId) => ({ viewId })));
+    const entries = markdown.split('\n').filter((line) => line.startsWith('- '));
+    assert.equal(entries.length, 1, markdown);
+    const listed = entries[0].slice(entries[0].indexOf(': ') + 2);
+    assert.doesNotMatch(listed, /!\[|\]\(|<|`|\|/);
+    assert.equal(listed.split(', ').length, ids.length);
+  });
+
+  it('embeds the primary cases first in the published body', async () => {
+    const edits = [];
+    await captureLog(() => publishMany({ edits }));
+    const shown = embeddedCaseIds(edits[0], PR);
+    assert.ok(shown.length > PRIMARY.length && shown.length < IDS.length, `embedded ${shown.length}`);
+    assert.deepEqual(shown.slice(0, PRIMARY.length).sort(byCodePoint), [...PRIMARY].sort(byCodePoint));
+  });
+
+  it('warns before the edit when the body is over budget whatever it embeds', async () => {
+    const authorBody = `## Description\n\n${'x'.repeat(70_000)}`;
+    const lines = await captureLog(() => publishMany({ authorBody, onEdit: () => console.log('<gh pr edit>') }));
+    const warning = lines.findIndex((line) => line.startsWith('::warning::The PR body is '));
+    assert.ok(warning !== -1, lines.join('\n'));
+    assert.match(lines[warning], /over the 60,000 budget .*the author text outside the screenshot block is \d+ characters/);
+    assert.ok(warning < lines.indexOf('<gh pr edit>'), lines.join('\n'));
+    const quiet = await captureLog(() => publishMany({ onEdit: () => console.log('<gh pr edit>') }));
+    assert.ok(quiet.every((line) => !line.includes('::warning::')), quiet.join('\n'));
+  });
+
+  it('wires --primary-cases and --run-url through the publish command, logging the cap', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'fabricate-capped-cli-'));
+    try {
+      const dir = join(root, 'apps');
+      mkdirSync(dir, { recursive: true });
+      for (const id of IDS) writeFileSync(join(dir, `${id}.png`), 'p');
+      for (const [author, dropped] of [[AUTHOR_BODY, false], [`## Description\n\n${'x'.repeat(58_000)}`, true]]) {
+        const edits = [];
+        const runGh = (args) => {
+          if (args[1] === 'edit') edits.push(readFileSync(args[args.indexOf('--body-file') + 1], 'utf8'));
+          return { status: 0, stdout: args[0] === 'auth' ? 'ok' : author, stderr: '' };
+        };
+        const lines = await captureLog(() => main(
+          ['publish', '--pr', String(PR), '--output-dir', dir, '--head-sha', HEAD,
+            '--primary-cases', ` ${IDS[900]}, ${IDS[5]} `, '--run-url', RUN_URL],
+          { runGh, putObject: async () => {}, config: { bucket: 'b', baseUrl: CAPPED_BASE_URL, prefix: 'pr-screenshots' } },
+        ));
+        const shown = embeddedCaseIds(edits[0], PR);
+        const lead = shown.slice(0, 2);
+        assert.equal(lead.length, dropped ? 1 : 2);
+        assert.ok(lead.every((id) => [IDS[5], IDS[900]].includes(id)), lead.join(','));
+        assert.ok(edits[0].includes(`([capture run](${RUN_URL}))`));
+        const counts = `Embedded ${shown.length} of 1200 frames in the body; the rest are in the linked index.`;
+        assert.ok(lines.includes(counts), lines.join('\n'));
+        const warned = lines.some((line) => line.startsWith('::warning::The PR body cannot also hold the compact list'));
+        assert.equal(warned, dropped, lines.join('\n'));
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
