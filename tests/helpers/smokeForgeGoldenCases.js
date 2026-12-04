@@ -1,0 +1,69 @@
+/**
+ * The smoke seeds whose world calls `tests/fixtures/smokeForgeSeeds.golden.json` pins, captured
+ * from the seeds as they stood before issue 3173 moved them onto the shared rollback helpers.
+ */
+import { seedChatCardForge } from '../../scripts/foundry-smoke/pageOps/chatCardCrafts.mjs';
+import { seedIterativeRecipe } from '../../scripts/foundry-smoke/pageOps/seedIterativeRecipe.mjs';
+import { seedAwardForge } from '../../scripts/foundry-smoke/scenarios/phase-e-award-choice.mjs';
+import { seedForge } from '../../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { seedCircumstanceForge } from '../../scripts/foundry-smoke/scenarios/phase-e-iterative-circumstance.mjs';
+import { seedRewardForge } from '../../scripts/foundry-smoke/scenarios/phase-e-reward-kind-cards.mjs';
+
+export const CRAFTER_ID = 'crafter';
+
+const CHAT_FORGE = Object.freeze({
+  name: 'Smoke Chat Forge',
+  description: 'A chat card forge.',
+  tokenName: 'Smoke Chat Token',
+  charmName: 'Smoke Chat Charm',
+  crafts: 2,
+});
+
+/** A system the shared seed adds its recipe to, made before the recorded calls begin. */
+export async function sharedForge(world) {
+  const csm = world.globals.game.fabricate.getCraftingSystemManager();
+  const system = await csm.createSystem({ name: 'Smoke Shared Forge', description: 'Shared.' });
+  world.ops.length = 0;
+  return system.id;
+}
+
+export const RECIPE_NAMES = Object.freeze({
+  ingotName: 'Smoke Golden Ingot',
+  barName: 'Smoke Golden Bar',
+  recipeName: 'Smoke golden bar',
+});
+
+/** Each case seeds through `page` and answers what the seed returned. */
+export const GOLDEN_CASES = Object.freeze({
+  seedIterativeRecipe: async (page, world) =>
+    await seedIterativeRecipe(page, {
+      crafterId: CRAFTER_ID,
+      systemId: await sharedForge(world),
+      names: RECIPE_NAMES,
+      description: 'A golden bar.',
+      recipeBlock: { counters: [], step: { success: [] } },
+      ingotCount: 2,
+    }),
+  attemptsForge: async (page) => await seedForge(page, CRAFTER_ID),
+  circumstanceForge: async (page) => await seedCircumstanceForge(page, CRAFTER_ID),
+  chatCardForge: async (page) => await seedChatCardForge(page, CRAFTER_ID, CHAT_FORGE),
+  chatCardForgeRouted: async (page) =>
+    await seedChatCardForge(page, CRAFTER_ID, {
+      ...CHAT_FORGE,
+      group: 'Regular',
+      outcomeIds: ['under-regular'],
+      crafts: 3,
+    }),
+  awardForge: async (page) =>
+    await seedAwardForge(page, CRAFTER_ID, {
+      name: 'Smoke Award Forge',
+      tokenName: 'Smoke Award Token',
+      charmName: 'Smoke Award Charm',
+    }),
+  rewardForge: async (page) =>
+    await seedRewardForge(page, CRAFTER_ID, {
+      name: 'Smoke Reward Forge',
+      tokenName: 'Smoke Reward Token',
+      crafts: 2,
+    }),
+});

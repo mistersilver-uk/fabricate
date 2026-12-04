@@ -1,0 +1,288 @@
+/**
+ * A fake Foundry world for the smoke seeds and a stub `page` over it that keeps Playwright's
+ * boundary: each callback is rebuilt from its source, its argument and result are cloned, and a
+ * string runs as page script. Every world call lands in `world.ops` with cloned arguments and
+ * result; `failAt(op, nth, { afterLanding })` makes the nth call of `op` throw.
+ */
+
+const META_OPS = new Set(['evaluate:start', 'evaluate:end', 'register', 'onPrior']);
+
+class FakeCollection extends Map {
+  find(test) {
+    return [...this.values()].find(test);
+  }
+
+  filter(test) {
+    return [...this.values()].filter(test);
+  }
+
+  get contents() {
+    return [...this.values()];
+  }
+}
+
+function getProperty(object, path) {
+  return path.split('.').reduce((value, key) => value?.[key], object);
+}
+
+function defaultSystem(id, { name, description }) {
+  return {
+    id,
+    name,
+    description,
+    resolutionMode: 'simple',
+    visibilityMode: 'restricted',
+    features: { chatOutput: false, multiStepRecipes: true, propertyMacros: false },
+    craftingCheck: { enabled: true, simple: { dc: 10 } },
+    requirements: { currency: { enabled: false } },
+    iterative: { actions: [] },
+    components: [],
+  };
+}
+
+/** Throws unless every id names a document in `collection`: Foundry's strict batch delete. */
+function deleteStrict(collection, ids, what) {
+  const missing = ids.filter((id) => !collection.has(id));
+  if (missing.length > 0) throw new Error(`no ${what} ${missing.join(', ')}`);
+  for (const id of ids) collection.delete(id);
+  return ids.map((id) => ({ id }));
+}
+
+/** The world; `reorder(created)` answers each world-item batch, in request order by default. */
+export function createSmokeWorld({ reorder = (created) => created } = {}) {
+  const ops = [];
+  const faults = [];
+  const counts = new Map();
+  const ids = new Map();
+  const nextId = (prefix) => {
+    const n = (ids.get(prefix) ?? 0) + 1;
+    ids.set(prefix, n);
+    return `${prefix}-${n}`;
+  };
+  const items = new FakeCollection();
+  const systems = new Map();
+  const recipes = new Map();
+  const macros = new FakeCollection();
+  const settings = new Map([
+    ['fabricate.currencyConfig', { units: [{ id: 'sp', label: 'Silver' }] }],
+  ]);
+
+  const record = (op, args, perform) => {
+    const nth = (counts.get(op) ?? 0) + 1;
+    counts.set(op, nth);
+    const fault = faults.find((entry) => entry.op === op && entry.nth === nth);
+    if (fault && !fault.afterLanding) {
+      ops.push({ op, args: structuredClone(args), threw: true });
+      throw new Error(`${op} #${nth} failed`);
+    }
+    const result = perform();
+    ops.push({ op, args: structuredClone(args), result: structuredClone(result ?? null) });
+    if (fault) throw new Error(`${op} #${nth} failed after landing`);
+    return result;
+  };
+  const method =
+    (op, perform) =>
+    async (...args) =>
+      record(op, args, () => perform(...args));
+
+  const crafter = {
+    id: 'crafter',
+    type: 'character',
+    system: { currency: { gp: 7 } },
+    flags: { fabricate: { fabricate: { learnedRecipes: ['known'] } } },
+    items: new FakeCollection(),
+    getFlag(scope, key) {
+      return getProperty(this.flags?.[scope], key);
+    },
+    testUserPermission: () => true,
+    createEmbeddedDocuments: method('actor.createEmbeddedDocuments', (_type, data) =>
+      data.map((entry) => {
+        const held = { ...structuredClone(entry), id: nextId('held') };
+        crafter.items.set(held.id, held);
+        return held;
+      })
+    ),
+    deleteEmbeddedDocuments: method('actor.deleteEmbeddedDocuments', (_type, list) =>
+      deleteStrict(crafter.items, list, 'held item')
+    ),
+  };
+
+  const systemOf = (systemId) => {
+    const system = systems.get(systemId);
+    if (!system) throw new Error(`Crafting system not found: ${systemId}`);
+    return system;
+  };
+  const csm = {
+    createSystem: method('csm.createSystem', (data) => {
+      const system = defaultSystem(nextId('system'), data);
+      systems.set(system.id, system);
+      return system;
+    }),
+    getSystem: (systemId) =>
+      record('csm.getSystem', [systemId], () => systems.get(systemId) ?? null),
+    updateSystem: method('csm.updateSystem', (systemId, update) => {
+      const system = systemOf(systemId);
+      const features = { ...system.features, ...update.features };
+      Object.assign(system, structuredClone(update), { features: structuredClone(features) });
+      return system;
+    }),
+    addItemFromUuid: method('csm.addItemFromUuid', (systemId, uuid) => {
+      const system = systemOf(systemId);
+      const source = items.find((item) => item.uuid === uuid);
+      const component = { id: nextId('component'), name: source?.name ?? null, uuid };
+      system.components.push(component);
+      return { item: component };
+    }),
+    deleteComponents: method('csm.deleteComponents', (systemId, componentIds) => {
+      const system = systemOf(systemId);
+      system.components = system.components.filter((entry) => !componentIds.includes(entry.id));
+      return { deleted: componentIds.length };
+    }),
+    deleteSystem: method('csm.deleteSystem', (systemId) => {
+      systemOf(systemId);
+      systems.delete(systemId);
+      for (const [id, recipe] of recipes) {
+        if (recipe.craftingSystemId === systemId) recipes.delete(id);
+      }
+      return true;
+    }),
+  };
+  const rm = {
+    createRecipe: method('rm.createRecipe', (data) => {
+      const recipe = { ...structuredClone(data), id: nextId('recipe') };
+      recipes.set(recipe.id, recipe);
+      return recipe;
+    }),
+    getRecipe: (id) => recipes.get(id) ?? null,
+    deleteRecipe: method('rm.deleteRecipe', (id) => {
+      if (!recipes.delete(id)) throw new Error(`no recipe ${id}`);
+      return true;
+    }),
+  };
+
+  const game = {
+    documentTypes: { Item: ['loot', 'weapon'] },
+    system: { id: 'dnd5e' },
+    users: [{ isGM: true }, { isGM: false }],
+    items,
+    macros,
+    actors: { get: (id) => (id === crafter.id ? crafter : undefined) },
+    settings: {
+      get: (namespace, key) =>
+        record('settings.get', [namespace, key], () => settings.get(`${namespace}.${key}`)),
+      set: method('settings.set', (namespace, key, value) => {
+        settings.set(`${namespace}.${key}`, structuredClone(value));
+        return value;
+      }),
+    },
+    fabricate: {
+      getCraftingSystemManager: () => csm,
+      getRecipeManager: () => rm,
+      getCurrencyConfigStore: () => ({ load: method('currencyStore.load', () => true) }),
+      grantRecipeKnowledge: method('fabricate.grantRecipeKnowledge', (request) => ({
+        granted: request.recipeId,
+      })),
+    },
+  };
+  const Item = {
+    createDocuments: method('Item.createDocuments', (data) =>
+      reorder(
+        data.map((entry) => {
+          const id = nextId('item');
+          const item = { ...structuredClone(entry), id, uuid: `Item.${id}` };
+          items.set(id, item);
+          return item;
+        })
+      )
+    ),
+    deleteDocuments: method('Item.deleteDocuments', (list) => deleteStrict(items, list, 'item')),
+  };
+  const Macro = {
+    create: method('Macro.create', (data) => {
+      const id = nextId('macro');
+      const macro = { ...structuredClone(data), id, uuid: `Macro.${id}` };
+      macros.set(id, macro);
+      return macro;
+    }),
+    deleteDocuments: method('Macro.deleteDocuments', (list) => deleteStrict(macros, list, 'macro')),
+  };
+  const foundry = { utils: { deepClone: structuredClone, getProperty } };
+
+  return {
+    ops,
+    globals: { game, Item, Macro, foundry },
+    crafter,
+    items,
+    systems,
+    recipes,
+    macros,
+    failAt(op, nth = 1, { afterLanding = false } = {}) {
+      faults.push({ op, nth, afterLanding });
+    },
+    /** The world calls alone, without the evaluate spans, registrations and `onPrior` marks. */
+    worldOps: () => ops.filter((entry) => !META_OPS.has(entry.op)),
+    /** Every document the world still holds, by kind. */
+    holdings: () => ({
+      items: [...items.keys()],
+      held: [...crafter.items.keys()],
+      systems: [...systems.keys()],
+      recipes: [...recipes.keys()],
+      components: [...systems.values()].flatMap((system) => system.components.map((c) => c.id)),
+    }),
+  };
+}
+
+async function withGlobals(globals, body) {
+  const saved = Object.keys(globals).map((key) => [
+    key,
+    Object.hasOwn(globalThis, key),
+    globalThis[key],
+  ]);
+  for (const [key, value] of Object.entries(globals)) Reflect.set(globalThis, key, value);
+  try {
+    return await body();
+  } finally {
+    for (const [key, had, value] of saved) {
+      if (had) Reflect.set(globalThis, key, value);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
+/** Runs a string as page script, keeping any global it defines for the page's later evaluates. */
+function runScript(source, pageGlobals) {
+  const before = new Set(Object.keys(globalThis));
+  new Function(source)();
+  for (const [key, value] of Object.entries(globalThis)) {
+    if (before.has(key)) continue;
+    pageGlobals[key] = value;
+    Reflect.deleteProperty(globalThis, key);
+  }
+}
+
+/** A stub Playwright page over `world`; each evaluate is logged as a start/end span. */
+export function createStubPage(world) {
+  const pageGlobals = { ...world.globals };
+  return {
+    evaluate: async (fn, arg) => {
+      world.ops.push({ op: 'evaluate:start' });
+      try {
+        return await withGlobals(pageGlobals, async () => {
+          if (typeof fn === 'string') return runScript(fn, pageGlobals);
+          const rebuilt = new Function(`return (${fn})`)();
+          return structuredClone(await rebuilt(structuredClone(arg)));
+        });
+      } finally {
+        world.ops.push({ op: 'evaluate:end' });
+      }
+    },
+  };
+}
+
+/** A `register(kind, ids)` that logs each call into `world.ops` before `inner` sees it. */
+export function loggingRegister(world, inner = () => {}) {
+  return (kind, list) => {
+    world.ops.push({ op: 'register', kind, ids: [...list] });
+    inner(kind, list);
+  };
+}

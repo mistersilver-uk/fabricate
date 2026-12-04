@@ -40,7 +40,7 @@ async function runStep(ctx, step, body) {
  * The world's currency config, the crafter's gp and learned recipes as they stand, then a gp unit
  * on `system.currency.gp` and a knowledge-visibility forge whose two recipes each pay and teach.
  */
-async function seedRewardForge(page, crafterId, forge) {
+export async function seedRewardForge(page, crafterId, forge) {
   return await page.evaluate(
     async ({ crafterId, forge, gpPath, fixed, formula }) => {
       const crafter = game.actors.get(crafterId);
