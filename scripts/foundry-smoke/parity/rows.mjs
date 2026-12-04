@@ -616,7 +616,7 @@ export const ROWS = Object.freeze([
       await forge(c);
       await c.gm.locator(`${M} #manager-nav-component-rules`).first().click();
       await c.gm
-        .locator(`${M} :is(.manager-component-row, [data-component-id]):has-text("Steel ingot")`)
+        .locator(`${M} .manager-component-row:has-text("Steel ingot") .manager-component-row-open`)
         .first()
         .click();
       await c.gm

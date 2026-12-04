@@ -91,7 +91,10 @@ export async function recipeTab(page, name, tab) {
       .waitFor({ timeout: 10_000 });
   }
   await page.locator(`${M} [data-recipe-tab-button="${tab}"]`).first().click();
-  await page.locator(`${M} [data-recipe-tab="${tab}"]`).first().waitFor({ timeout: 10_000 });
+  await page
+    .locator(`${M} [data-recipe-tab="${tab}"], ${M} #recipe-panel-${tab}`)
+    .first()
+    .waitFor({ timeout: 10_000 });
   await page.waitForTimeout(300);
 }
 
