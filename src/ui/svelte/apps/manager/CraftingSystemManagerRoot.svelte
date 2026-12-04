@@ -98,7 +98,6 @@
   import ManagerNavRail from './ManagerNavRail.svelte';
   import ManagerPageHeader from './ManagerPageHeader.svelte';
   import ManagerTitleBar from './ManagerTitleBar.svelte';
-  import SystemOverviewView from './SystemOverviewView.svelte';
   import {
     buildCraftingNavItems,
     activeCraftingTab as resolveActiveCraftingTab,
@@ -4318,14 +4317,15 @@
           />
         </section>
       </main>
-    {:else if activeCraftingTab === 'validation' && selectedSystem}
-      <SystemOverviewView
-        report={systemValidationReport}
+    {:else if isIterativeView(currentView) && selectedSystem}
+      <IterativeLibraryRoute
+        route={iterativeRoute}
+        {currentView}
+        {text}
         system={selectedSystem}
+        validationReport={systemValidationReport}
         onSelectIssue={overviewLinks.selectIssue}
       />
-    {:else if isIterativeView(currentView) && selectedSystem}
-      <IterativeLibraryRoute route={iterativeRoute} {currentView} {text} />
     {:else if isChecksRoute && selectedSystem}
       <main
         class="manager-main manager-environment-edit-main"
