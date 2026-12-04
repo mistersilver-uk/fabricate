@@ -12,18 +12,18 @@ import {
   ITERATIVE_SMOKE_DIFFICULTY_CHECK,
   ROUTED_D20_CHECK,
 } from '../scripts/foundry-smoke/fixtures/iterativeLibrary.mjs';
+import { patchSystem, restoreSystem } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import { takeFrom } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 import {
+  DIFFICULTY_PATCH,
   FAILURE_OUTCOME_IDS,
   LANDED_CHECK,
   SUCCESS_OUTCOME_IDS,
-  applyDifficultyCheck,
   awaitRunSeen,
   giveIngots,
   judgeLanded,
   judgeRolled,
   proveActionDifficulty,
-  restoreDifficultyCheck,
   switchCheckOff,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-difficulty.mjs';
 import { classifyCheckTotal } from '../src/systems/checkRouting.js';
@@ -302,8 +302,10 @@ test('takeFrom reads no roll from an older message when the take posted none', a
 });
 
 /** A forge whose system manager records each update and keeps the merged system. */
-function fakeForge(onCreate = () => {}) {
+function fakeForge(onCreate = () => {}, { failFirstWrite = false, shortReply = false } = {}) {
   const system = {
+    name: 'Smoke Iterative Forge',
+    features: { chatOutput: true },
     craftingCheck: { enabled: true, routed: clone(ROUTED_D20_CHECK) },
     iterative: { version: 3, actions: [{ id: 'stoke' }], check: { enabled: true } },
   };
@@ -314,16 +316,30 @@ function fakeForge(onCreate = () => {}) {
     updateSystem: async (_id, update) => {
       updates.push(clone(update));
       Object.assign(system, clone(update));
+      if (failFirstWrite && updates.length === 1) throw new Error('the write failed after landing');
     },
   };
   const ingot = { name: 'Ingot', type: 'loot', img: 'ingot.webp', uuid: 'Item.ingot' };
+  const deletes = [];
   const crafter = {
+    items: new Map(),
     createEmbeddedDocuments: async (_type, data) => {
       onCreate();
       created.push(...data);
+      return (shortReply ? data.slice(0, 1) : data).map((entry) => {
+        const item = { ...entry, id: `held-${crafter.items.size + 1}` };
+        crafter.items.set(item.id, item);
+        return item;
+      });
+    },
+    deleteEmbeddedDocuments: async (_type, ids) => {
+      deletes.push([...ids]);
+      for (const id of ids) {
+        if (!crafter.items.delete(id)) throw new Error(`no held item ${id}`);
+      }
     },
   };
-  return { system, updates, created, csm, ingot, crafter };
+  return { system, updates, created, deletes, csm, ingot, crafter };
 }
 
 const forgeGlobals = (forge, fabricate = {}) => ({
@@ -339,12 +355,13 @@ test('the difficulty check is applied with the actions appended, and two ingots 
   const forge = fakeForge();
   const before = clone(forge.system);
   const prior = await withGlobals(forgeGlobals(forge), async () => {
-    const answered = await applyDifficultyCheck(page, 'forge');
+    const answered = await patchSystem(page, 'forge', DIFFICULTY_PATCH);
     assert.equal(forge.created.length, 0, 'the ingots come inside the restored body');
     await giveIngots(page, { crafterId: 'crafter', ingotItemId: 'ingot' });
     return answered;
   });
-  assert.deepEqual(prior, before);
+  assert.deepEqual(Object.keys(prior), ['craftingCheck', 'iterative']);
+  assert.deepEqual(prior, { craftingCheck: before.craftingCheck, iterative: before.iterative });
   assert.deepEqual(forge.system.craftingCheck, {
     enabled: true,
     routed: ITERATIVE_SMOKE_DIFFICULTY_CHECK,
@@ -360,12 +377,13 @@ test('the difficulty check is applied with the actions appended, and two ingots 
 test('switching the check off keeps the library, and the restore writes the prior back', async () => {
   const forge = fakeForge();
   await withGlobals(forgeGlobals(forge), async () => {
-    const prior = await applyDifficultyCheck(page, 'forge');
+    const before = clone(forge.system);
+    const prior = await patchSystem(page, 'forge', DIFFICULTY_PATCH);
     await switchCheckOff(page, 'forge');
     assert.deepEqual(forge.system.iterative.check, { enabled: false });
     assert.equal(forge.system.iterative.actions.length, 3);
-    await restoreDifficultyCheck(page, 'forge', prior);
-    assert.deepEqual(forge.system, prior);
+    await restoreSystem(page, 'forge', prior);
+    assert.deepEqual(forge.system, before);
   });
 });
 
@@ -390,14 +408,16 @@ test('awaitRunSeen waits for a run the page reads late, and reports one it never
  * check state its run began with; a start in `unread` is never read back, and `onCreate` runs as
  * ingots are given. Answers the forge and calls.
  */
-async function probeWith(answer, { unread = [], onCreate } = {}) {
-  const forge = fakeForge(onCreate);
+async function probeWith(answer, { unread = [], onCreate, failFirstWrite, shortReply } = {}) {
+  const forge = fakeForge(onCreate, { failFirstWrite, shortReply });
   const before = clone(forge.system);
   const calls = [];
   const begunEnabled = new Map();
   const fabricate = {
     getRecipeManager: () => ({ getRecipe: (id) => ({ id }) }),
     craft: async () => {
+      // A start consumes one held ingot, as the real run start does.
+      forge.crafter.items.delete([...forge.crafter.items.keys()][0]);
       const runId = `run-${begunEnabled.size + 1}`;
       begunEnabled.set(runId, forge.system.iterative.check?.enabled !== false);
       return { success: true, runId };
@@ -493,5 +513,43 @@ test('ingots that cannot be given fail the probe, and the forge is still restore
   });
   await assert.rejects(probe, /no ingots/);
   assert.equal(calls.length, 0);
+  assert.deepEqual(forge.system, before);
+});
+
+test('a difficulty write that lands and then throws is restored, and no ingot is given', async () => {
+  const { forge, before, calls, probe } = await probeWith(honest, { failFirstWrite: true });
+  await assert.rejects(probe, /the write failed after landing/);
+  assert.equal(forge.created.length, 0);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(forge.system, before);
+  const prior = { craftingCheck: before.craftingCheck, iterative: before.iterative };
+  assert.deepEqual(forge.updates, [DIFFICULTY_PATCH.apply(clone(prior)), prior]);
+});
+
+test('a walk that fails after the ingots are given deletes the copies still held, then restores', async () => {
+  const { forge, before, probe } = await probeWith((call) =>
+    call.actionId === 'hammerDefault'
+      ? rolledReply({ success: false, outcomeId: 'miss' })
+      : honest(call)
+  );
+  await assert.rejects(probe, /the default take/);
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, [['held-2']], 'the copy the first run consumed is skipped');
+  assert.deepEqual(forge.system, before);
+});
+
+test('a walk that succeeds deletes nothing, leaving the copies to the runs that consume them', async () => {
+  const { forge, probe } = await probeWith(honest);
+  await probe;
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, []);
+});
+
+test('an ingot reply short of two fails the probe, deletes the copy given, and restores', async () => {
+  const { forge, before, calls, probe } = await probeWith(honest, { shortReply: true });
+  await assert.rejects(probe, /gave 1 of 2 ingots/);
+  assert.equal(calls.length, 0);
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, [['held-1']]);
   assert.deepEqual(forge.system, before);
 });

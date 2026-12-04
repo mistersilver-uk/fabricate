@@ -12,10 +12,15 @@ import { isDeepStrictEqual as same } from 'node:util';
 
 import { ITERATIVE_SMOKE_RECIPE, mergeStatusPatch } from '../fixtures/iterativeLibrary.mjs';
 import { withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { seedIterativeRecipe } from '../pageOps/seedIterativeRecipe.mjs';
+import {
+  cleanupRegister,
+  seedIterativeRecipe,
+  withSystemPatch,
+  writeSystem,
+} from '../pageOps/iterativeForge.mjs';
 
 import { awaitRunSeen } from './phase-e-iterative-difficulty.mjs';
-import { startIterativeCraft, withRestore } from './phase-e-iterative-supply-rest.mjs';
+import { startIterativeCraft } from './phase-e-iterative-supply-rest.mjs';
 
 const GLOW = Object.freeze({
   ingotName: 'Smoke Iterative Glow Ingot',
@@ -90,48 +95,26 @@ export function judgeSameState(what, gm, other) {
   }
 }
 
-/**
- * Merges the status patch into the system's library; answers the prior `iterative`, and hands it
- * to `onPrior` before the write, so a failed write is still restored.
- */
-export async function applyStatusPatch(page, systemId, onPrior = () => {}) {
-  const prior = await page.evaluate(
-    async (systemId) =>
-      foundry.utils.deepClone(
-        (await game.fabricate.getCraftingSystemManager().getSystem(systemId)).iterative
-      ),
-    systemId
-  );
-  onPrior(prior);
-  const iterative = mergeStatusPatch(prior);
-  await page.evaluate(
-    async ({ systemId, iterative }) => {
-      await game.fabricate.getCraftingSystemManager().updateSystem(systemId, { iterative });
-    },
-    { systemId, iterative }
-  );
-  return prior;
+function mergedLibrary(prior) {
+  return { iterative: mergeStatusPatch(prior.iterative) };
 }
 
-/** Writes back the `iterative` that `applyStatusPatch` answered. */
-export async function restoreStatusPatch(page, systemId, prior) {
-  await page.evaluate(
-    async ({ systemId, prior }) => {
-      await game.fabricate.getCraftingSystemManager().updateSystem(systemId, { iterative: prior });
-    },
-    { systemId, prior }
-  );
-}
+/** Merges the status patch into the system's library, restored from its prior `iterative`. */
+export const STATUS_PATCH = Object.freeze({ pick: ['iterative'], apply: mergedLibrary });
 
 /** The goal-less recipe, its own ingot and bar, and one ingot held; single creates only. */
-export async function seedStatusRecipe(page, { crafterId, systemId }) {
-  return await seedIterativeRecipe(page, {
-    crafterId,
-    systemId,
-    names: GLOW,
-    description: 'A goal the forge cannot meet.',
-    recipeBlock: ITERATIVE_SMOKE_RECIPE,
-  });
+export async function seedStatusRecipe(page, { crafterId, systemId }, register) {
+  return await seedIterativeRecipe(
+    page,
+    {
+      crafterId,
+      systemId,
+      names: GLOW,
+      description: 'A goal the forge cannot meet.',
+      recipeBlock: ITERATIVE_SMOKE_RECIPE,
+    },
+    register
+  );
 }
 
 /**
@@ -216,7 +199,7 @@ async function reloadClient(page, userId) {
 
 /** Restores the library, then reads it back on the GM page and on the player's until both match `prior`. */
 async function restoreAndVerify(ctx, player, systemId, prior, timing) {
-  await restoreStatusPatch(ctx.page, systemId, prior);
+  await writeSystem(ctx.page, systemId, { iterative: prior });
   for (const [who, page] of [
     ['the GM', ctx.page],
     ['the player', player.clientPage],
@@ -239,15 +222,17 @@ export async function proveStatuses(ctx, player, forge, staged, takeFrom, timing
   const { cleanup } = ctx.shared;
   const { crafterId } = cleanup;
   const { systemId } = forge;
-  let prior = null;
-  await withRestore(
+  const restore = (_page, id, prior) => restoreAndVerify(ctx, player, id, prior.iterative, timing);
+  await withSystemPatch(
+    ctx.page,
+    systemId,
+    STATUS_PATCH,
     async () => {
-      await applyStatusPatch(ctx.page, systemId, (read) => {
-        prior = read;
-      });
-      const seeded = await seedStatusRecipe(ctx.page, { crafterId, systemId });
-      cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...seeded.itemIds];
-      cleanup.recipeIds = [...(cleanup.recipeIds || []), seeded.recipeId];
+      const seeded = await seedStatusRecipe(
+        ctx.page,
+        { crafterId, systemId },
+        cleanupRegister(cleanup)
+      );
       const { runId } = await startIterativeCraft(ctx.page, {
         crafterId,
         recipeId: seeded.recipeId,
@@ -278,9 +263,7 @@ export async function proveStatuses(ctx, player, forge, staged, takeFrom, timing
       judgeSameState('the reloaded player', reloaded.expected, reloaded.seen);
       if (!same(reloaded.seen.statuses, [])) fail('the reloaded player statuses', reloaded.seen);
     },
-    async () => {
-      if (prior !== null) await restoreAndVerify(ctx, player, systemId, prior, timing);
-    }
+    { restore }
   );
   const wallMs = Date.now() - started;
   process.stdout.write(`  Iterative statuses probe: ${wallMs} ms\n`);

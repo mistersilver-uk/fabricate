@@ -11,6 +11,7 @@ import {
   ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY,
   ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE,
 } from '../scripts/foundry-smoke/fixtures/iterativeLibrary.mjs';
+import { pickCreatedByName } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import {
   CIRCUMSTANCE_TAKES,
   CIRCUMSTANCE_TERM,
@@ -190,6 +191,7 @@ function probeWith({
       get: () => ({
         createEmbeddedDocuments: async (_type, docs) => {
           created.push(docs);
+          return docs.map((data, index) => ({ ...data, id: `held-${index}` }));
         },
       }),
     },
@@ -217,8 +219,14 @@ function probeWith({
       return docs.map((data) => ({ ...data, id: data.name, uuid: data.name }));
     },
   };
+  const foundry = { utils: { deepClone: structuredClone } };
   const page = {
-    evaluate: async (fn, arg) => await withGlobals({ game, Hooks, Item }, () => fn(arg)),
+    evaluate: async (fn, arg) =>
+      await withGlobals(
+        { game, Hooks, Item, foundry, __fabricateSmokePickCreated: pickCreatedByName },
+        // The picker a string installs is supplied as a global above.
+        () => (typeof fn === 'string' ? undefined : fn(arg))
+      ),
   };
   const calls = [];
   const takeFrom = async (_page, { runId, actionId }) => {

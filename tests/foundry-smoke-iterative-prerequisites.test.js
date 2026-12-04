@@ -12,6 +12,7 @@ import {
   ITERATIVE_SMOKE_E6_PREREQUISITE,
   ITERATIVE_SMOKE_E6_RECIPE,
 } from '../scripts/foundry-smoke/fixtures/iterativeLibrary.mjs';
+import { cleanupRegister } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import {
   CHARACTER_LIBRARIES_SETTING,
   PREREQUISITE_TAKES,
@@ -22,7 +23,6 @@ import {
   judgeStartedWith,
   provePrerequisites,
   readPrerequisiteRun,
-  registerCleanup,
   seedPrerequisiteForge,
   restoreRawPrerequisites,
   startRefused,
@@ -32,6 +32,8 @@ import { createIterativeStepState } from '../src/systems/iterative/iterativeStep
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { withContributions } from '../src/systems/iterative/startContributions.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
+
+import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
 
 const INGOT = 'ingot-1';
 const clone = (value) => structuredClone(value);
@@ -245,10 +247,11 @@ function fakeOps(order, { fail = null, moved = 0 } = {}) {
     };
   let time = 0;
   return {
-    seedForge: async (page, cleanup) => {
-      registerCleanup(cleanup, 'executionSystemIds', ['sys']);
-      registerCleanup(cleanup, 'recipeIds', ['fresh', 'required']);
-      registerCleanup(cleanup, 'executionItemIds', ['i1', 'i2']);
+    seedForge: async (page, crafterId, register) => {
+      assert.equal(crafterId, 'crafter');
+      register('system', ['sys']);
+      register('recipe', ['fresh', 'required']);
+      register('item', ['i1', 'i2']);
       return step('seedForge', {
         systemId: 'sys',
         ingotId: INGOT,
@@ -378,17 +381,36 @@ test('a restore that throws after a clean walk surfaces', async () => {
   );
 });
 
-test('a seed that throws after creating its system leaves the system in the cleanup', async () => {
-  const csm = {
-    createSystem: async () => ({ id: 'sys-new' }),
-    getSystem: async () => ({ features: {}, craftingCheck: {} }),
-    updateSystem: async () => {
-      throw new Error('update threw');
-    },
-  };
-  const game = { fabricate: { getCraftingSystemManager: () => csm } };
+/** Seeds the prerequisite forge on a fake world whose `op` call `nth` throws. */
+async function seedFailing(op, nth) {
+  const world = createSmokeWorld();
+  world.failAt(op, nth);
   const cleanup = { crafterId: 'crafter', executionSystemIds: ['kept'] };
-  await assert.rejects(seedPrerequisiteForge(pageOver(game), cleanup), /update threw/);
-  assert.deepEqual(cleanup.executionSystemIds, ['kept', 'sys-new']);
+  const seeded = seedPrerequisiteForge(createStubPage(world), 'crafter', cleanupRegister(cleanup));
+  await assert.rejects(seeded, new RegExp(`${op} #${nth} failed`));
+  return { world, cleanup };
+}
+
+test('a seed that throws after creating its system rolls it back and keeps it registered', async () => {
+  const { world, cleanup } = await seedFailing('csm.updateSystem', 1);
+  assert.deepEqual(world.holdings().systems, []);
+  assert.deepEqual(cleanup.executionSystemIds, ['kept', 'system-1']);
   assert.equal(cleanup.recipeIds, undefined, 'no recipe was seeded');
 });
+
+for (const [what, op, nth] of [
+  ['the second recipe', 'rm.createRecipe', 2],
+  ['the componentRules write', 'csm.updateSystem', 2],
+]) {
+  test(`a seed that throws at ${what} rolls back everything it made`, async () => {
+    const { world, cleanup } = await seedFailing(op, nth);
+    assert.deepEqual(world.holdings(), {
+      items: [],
+      held: [],
+      systems: [],
+      recipes: [],
+      components: [],
+    });
+    assert.equal(cleanup.executionItemIds.length, 4);
+  });
+}

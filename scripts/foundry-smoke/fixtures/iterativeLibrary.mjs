@@ -65,6 +65,26 @@ export const ITERATIVE_SMOKE_FORGE_LIBRARY = Object.freeze({
   actions: [...ITERATIVE_SMOKE_LIBRARY.actions, action('steady', { usesSession: false })],
 });
 
+/** The attempts forge's unchecked `feed` action: its one material, Fuel, is one Coal. */
+export const ITERATIVE_SMOKE_FEED = Object.freeze({
+  actionId: 'feed',
+  materialId: 'fuel',
+  optionId: 'coal',
+});
+
+/** Phase E's forge library with `feed` last, its Coal option matching `coalComponentId`. */
+export function forgeLibraryWithFeed(coalComponentId, feed = ITERATIVE_SMOKE_FEED) {
+  const match = { type: 'component', componentId: coalComponentId };
+  const option = { id: feed.optionId, quantity: 1, match };
+  const feedAction = action(feed.actionId, {
+    materials: [{ id: feed.materialId, options: [option] }],
+  });
+  return {
+    ...ITERATIVE_SMOKE_FORGE_LIBRARY,
+    actions: [...ITERATIVE_SMOKE_FORGE_LIBRARY.actions, feedAction],
+  };
+}
+
 /**
  * Phase E's difficulty check (issue 3087), which D0 never sees: a relative 1d20 at base DC 1,
  * which every roll meets, with an `impossible` tier at DC 100, which every roll misses. `great` is

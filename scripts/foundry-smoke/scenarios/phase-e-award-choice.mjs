@@ -9,7 +9,21 @@
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
-import { installCreatedPicker } from '../pageOps/createdByName.mjs';
+import {
+  addComponent,
+  cleanupRegister,
+  createRecipe,
+  createSystem,
+  createWorldItems,
+  giveHeld,
+  grantKnowledge,
+  heldCopy,
+  patchSystem,
+  recipeData,
+  restoreLearnedRecipes,
+  seedWithRollback,
+  writeGpLadder,
+} from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
   attachConsoleCapture,
@@ -47,147 +61,141 @@ async function runStep(ctx, step, body) {
   }
 }
 
-/**
- * A gp ladder on `system.currency.gp`, a knowledge-visibility forge whose recipe holds the two
- * groups, and one token on the crafter; answers what it changed, so the walk can restore it.
- */
-export async function seedAwardForge(page, crafterId, forge) {
-  await installCreatedPicker(page);
+/** The world's currency config, the crafter's learned recipes and gp, before the seed writes. */
+async function readAwardSnapshot(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, forge, gpPath, credit, pickId }) => {
+    ({ crafterId, gpPath }) => {
       const crafter = game.actors.get(crafterId);
-      const snapshot = {
+      return {
         currency: foundry.utils.deepClone(game.settings.get('fabricate', 'currencyConfig') ?? {}),
         learned: foundry.utils.deepClone(
           crafter.getFlag('fabricate', 'fabricate.learnedRecipes') ?? null
         ),
         gp: foundry.utils.getProperty(crafter, gpPath) ?? null,
       };
-      const units = (snapshot.currency.units ?? [])
-        .filter((unit) => unit?.id && unit.id !== 'gp')
-        .map((unit) => ({ ...unit, actorPath: unit.actorPath || `system.currency.${unit.id}` }));
-      await game.settings.set('fabricate', 'currencyConfig', {
-        ...snapshot.currency,
-        spendStrategy: 'actorProperty',
-        units: [
-          { id: 'gp', label: 'Gold', abbreviation: 'gp', actorPath: gpPath, contains: [] },
-          ...units,
-        ],
-      });
-      await game.fabricate.getCurrencyConfigStore?.()?.load?.();
-      const csm = game.fabricate.getCraftingSystemManager();
-      const rm = game.fabricate.getRecipeManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const forgeItems = await Item.createDocuments([
-        { name: forge.tokenName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+    },
+    { crafterId, gpPath: GP_PATH }
+  );
+}
+
+const GP_UNIT = Object.freeze({
+  id: 'gp',
+  label: 'Gold',
+  abbreviation: 'gp',
+  actorPath: GP_PATH,
+  contains: [],
+});
+
+/** The forge's settings: simple, knowledge-visible, chat output and currency on, no check. */
+const AWARD_SYSTEM_PATCH = Object.freeze({
+  pick: ['features', 'requirements', 'craftingCheck'],
+  apply: (current) => ({
+    resolutionMode: 'simple',
+    visibilityMode: 'knowledge',
+    features: { ...current.features, chatOutput: true },
+    requirements: { ...current.requirements, currency: { enabled: true } },
+    craftingCheck: { ...current.craftingCheck, enabled: false },
+  }),
+});
+
+/** The choice recipe's one group: a charm, the player's pick and a `1d1+9` draw. */
+function rewardGroups({ charmId, loreId }) {
+  return [
+    {
+      name: 'Rewards',
+      results: [
+        { id: 'smoke-charm', componentId: charmId, quantity: 1 },
         {
-          name: forge.charmName,
-          type,
-          img: 'icons/equipment/neck/amulet-round-engraved-gold.webp',
-        },
-      ]);
-      const token = globalThis.__fabricateSmokePickCreated(forgeItems, forge.tokenName);
-      const charm = globalThis.__fabricateSmokePickCreated(forgeItems, forge.charmName);
-      const system = await csm.createSystem({
-        name: forge.name,
-        description: 'Issue 1773: a reward the player picks.',
-      });
-      const tokenId = (await csm.addItemFromUuid(system.id, token.uuid)).item.id;
-      const charmId = (await csm.addItemFromUuid(system.id, charm.uuid)).item.id;
-      const created = await csm.getSystem(system.id);
-      await csm.updateSystem(system.id, {
-        resolutionMode: 'simple',
-        visibilityMode: 'knowledge',
-        features: { ...created.features, chatOutput: true },
-        requirements: { ...created.requirements, currency: { enabled: true } },
-        craftingCheck: { ...created.craftingCheck, enabled: false },
-      });
-      const ingredientSets = [
-        {
-          ingredientGroups: [
-            {
-              name: 'Token',
-              options: [{ quantity: 1, match: { type: 'component', componentId: tokenId } }],
-            },
+          id: PICK_ID,
+          chooser: 'playerChooses',
+          awardStrategy: 'upTo',
+          awardCount: 3,
+          alternatives: [
+            { id: 'charm', componentId: charmId, quantity: 1 },
+            { id: 'coin', kind: 'currency', unit: 'gp', quantity: CREDIT },
+            { id: 'lore', kind: 'knowledge', recipeId: loreId, quantity: 1 },
           ],
         },
-      ];
-      const lore = await rm.createRecipe({
+        {
+          id: 'smoke-award-draw',
+          chooser: 'rolled',
+          awardStrategy: 'anyOne',
+          selectionFormula: '1d1+9',
+          alternatives: [
+            { id: 'low', componentId: charmId, quantity: 2, selectionRange: { from: 1, to: 5 } },
+            { id: 'high', componentId: charmId, quantity: 3, selectionRange: { from: 6, to: 10 } },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+/**
+ * A gp ladder, a knowledge-visibility forge whose recipe holds the two groups, and one token on
+ * the crafter, each id registered as it is made and rolled back on a throw; answers what it
+ * changed, so the walk can restore it.
+ */
+export async function seedAwardForge(page, crafterId, forge, register) {
+  const snapshot = await readAwardSnapshot(page, crafterId);
+  return await seedWithRollback(page, register, async (track, onRollback) => {
+    await writeGpLadder(page, snapshot.currency, GP_UNIT, onRollback);
+    const [token, charm] = await createWorldItems(
+      page,
+      [
+        { name: forge.tokenName, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+        { name: forge.charmName, img: 'icons/equipment/neck/amulet-round-engraved-gold.webp' },
+      ],
+      track
+    );
+    const systemId = await createSystem(
+      page,
+      { name: forge.name, description: 'Issue 1773: a reward the player picks.' },
+      track
+    );
+    const tokenId = await addComponent(page, systemId, token.uuid);
+    const charmId = await addComponent(page, systemId, charm.uuid);
+    await patchSystem(page, systemId, AWARD_SYSTEM_PATCH);
+    const spec = {
+      systemId,
+      img: charm.img,
+      ingredientName: 'Token',
+      ingredientComponentId: tokenId,
+    };
+    const loreId = await createRecipe(
+      page,
+      recipeData({
+        ...spec,
         name: 'Smoke award lore',
         description: 'Taught by the award pick.',
-        craftingSystemId: system.id,
-        img: charm.img,
-        ingredientSets,
-        resultGroups: [{ name: 'Charm', results: [{ componentId: charmId, quantity: 1 }] }],
-      });
-      const recipe = await rm.createRecipe({
-        name: 'Smoke award choice',
-        description: 'One token, a charm, a drawn reward and a reward to pick.',
-        craftingSystemId: system.id,
-        img: charm.img,
-        ingredientSets,
-        resultGroups: [
-          {
-            name: 'Rewards',
-            results: [
-              { id: 'smoke-charm', componentId: charmId, quantity: 1 },
-              {
-                id: pickId,
-                chooser: 'playerChooses',
-                awardStrategy: 'upTo',
-                awardCount: 3,
-                alternatives: [
-                  { id: 'charm', componentId: charmId, quantity: 1 },
-                  { id: 'coin', kind: 'currency', unit: 'gp', quantity: credit },
-                  { id: 'lore', kind: 'knowledge', recipeId: lore.id, quantity: 1 },
-                ],
-              },
-              {
-                id: 'smoke-award-draw',
-                chooser: 'rolled',
-                awardStrategy: 'anyOne',
-                selectionFormula: '1d1+9',
-                alternatives: [
-                  {
-                    id: 'low',
-                    componentId: charmId,
-                    quantity: 2,
-                    selectionRange: { from: 1, to: 5 },
-                  },
-                  {
-                    id: 'high',
-                    componentId: charmId,
-                    quantity: 3,
-                    selectionRange: { from: 6, to: 10 },
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      });
-      // The crafter knows the recipe it crafts, so only the taught one is new.
-      await game.fabricate.grantRecipeKnowledge({ actorId: crafterId, recipeId: recipe.id });
-      await crafter.createEmbeddedDocuments('Item', [
-        {
-          name: token.name,
-          type: token.type,
-          img: token.img,
-          flags: { core: { sourceId: token.uuid } },
-        },
-      ]);
-      return {
-        snapshot,
-        systemId: system.id,
-        recipeId: recipe.id,
-        loreId: lore.id,
-        itemIds: [token.id, charm.id],
-        recipeIds: [recipe.id, lore.id],
-      };
-    },
-    { crafterId, forge, gpPath: GP_PATH, credit: CREDIT, pickId: PICK_ID }
-  );
+        result: { name: 'Charm', componentId: charmId },
+      }),
+      track
+    );
+    const choice = recipeData({
+      ...spec,
+      name: 'Smoke award choice',
+      description: 'One token, a charm, a drawn reward and a reward to pick.',
+      result: { name: 'Rewards', componentId: charmId },
+    });
+    const recipeId = await createRecipe(
+      page,
+      { ...choice, resultGroups: rewardGroups({ charmId, loreId }) },
+      track
+    );
+    onRollback(() => restoreLearnedRecipes(page, crafterId, snapshot.learned));
+    // The crafter knows the recipe it crafts, so only the taught one is new.
+    await grantKnowledge(page, { actorId: crafterId, recipeId });
+    await giveHeld(page, crafterId, [heldCopy(token)], track);
+    return {
+      snapshot,
+      systemId,
+      recipeId,
+      loreId,
+      itemIds: [token.id, charm.id],
+      recipeIds: [recipeId, loreId],
+    };
+  });
 }
 
 /**
@@ -603,14 +611,15 @@ export async function runAwardChoice(ctx) {
   await dismissStandingPrompts(page);
   let forge;
   try {
-    forge = { ...AWARD_FORGE, ...(await seedAwardForge(page, cleanup.crafterId, AWARD_FORGE)) };
+    const register = cleanupRegister(cleanup);
+    forge = {
+      ...AWARD_FORGE,
+      ...(await seedAwardForge(page, cleanup.crafterId, AWARD_FORGE, register)),
+    };
   } catch (error) {
     ctx.results.steps.push({ step: 'award-choice-seed', passed: false, error: error.message });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), ...forge.recipeIds];
   // Per run, so a reused world's ledger never answers this run's settle as another session's.
   const requestId = `smoke-award-choose-${Date.now()}`;
   try {

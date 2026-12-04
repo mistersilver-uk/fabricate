@@ -2,11 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { seedForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { pickCreatedByName } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
+import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 
 /** Seed against a stubbed world whose crafter answers each embedded create with `reply(created)`. */
 async function seedWith(reply) {
-  const saved = { game: globalThis.game, Item: globalThis.Item };
+  const saved = {
+    game: globalThis.game,
+    Item: globalThis.Item,
+    foundry: globalThis.foundry,
+    __fabricateSmokePickCreated: globalThis.__fabricateSmokePickCreated,
+  };
   let worldCount = 0;
   const crafter = {
     createEmbeddedDocuments: async (_type, data) =>
@@ -27,6 +33,8 @@ async function seedWith(reply) {
       getRecipeManager: () => ({ createRecipe: async () => ({ id: 'recipe-id' }) }),
     },
   });
+  Reflect.set(globalThis, 'foundry', { utils: { deepClone: structuredClone } });
+  Reflect.set(globalThis, '__fabricateSmokePickCreated', pickCreatedByName);
   Reflect.set(globalThis, 'Item', {
     createDocuments: async ([data]) => {
       worldCount += 1;
@@ -35,7 +43,9 @@ async function seedWith(reply) {
     },
   });
   try {
-    return await seedForge({ evaluate: (fn, arg) => fn(arg) }, 'crafter-id');
+    // The picker a string installs is set as a global above.
+    const page = { evaluate: (fn, arg) => (typeof fn === 'string' ? undefined : fn(arg)) };
+    return await seedAttemptsForge(page, 'crafter-id', () => {});
   } finally {
     Object.assign(globalThis, saved);
   }
@@ -60,7 +70,9 @@ test('the world Ingot and Coal are the items handed to cleanup', async () => {
 
 test('a reply holding no Coal fails naming the count', async () => {
   await assert.rejects(
-    seedWith((created) => created.filter((item) => item !== coalOf(created))),
+    seedWith((created) =>
+      created.map((item) => (item === coalOf(created) ? { ...created[0], id: 'twin' } : item))
+    ),
     /expected one held Smoke Iterative Coal, found 0/
   );
 });

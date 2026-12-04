@@ -12,12 +12,14 @@ import {
   judgeResting,
   judgeRestSettled,
   judgeSessionSpend,
+  proveSessionSupply,
   readRestState,
   readSpendProbe,
   readSupply,
-  withRestore,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-supply-rest.mjs';
 import { readSupplyEntry, supplyEntryOf } from '../src/systems/iterative/sessionSupply.js';
+
+import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
 
 const page = { evaluate: async (fn, arg) => await fn(arg) };
 const SUPPLY = 'flags.fabricate.fabricate.sessionSupply';
@@ -164,31 +166,30 @@ test('the page supply read agrees with sessionSupply.js on every entry shape', a
   }
 });
 
-test('a failing restore surfaces beside the body failure, never instead of it', async () => {
-  const bodyError = new Error('body');
-  const restoreError = new Error('restore');
-  const fail = (error) => async () => {
-    throw error;
+test('a supply write that lands and then throws is restored, and no take happens', async () => {
+  const world = createSmokeWorld();
+  const csm = world.globals.game.fabricate.getCraftingSystemManager();
+  const { id: systemId } = await csm.createSystem({ name: 'Smoke Iterative Forge' });
+  const before = structuredClone(world.systems.get(systemId));
+  world.failAt('csm.updateSystem', 1, { afterLanding: true });
+  let playerReads = 0;
+  const player = {
+    clientPage: {
+      evaluate: async () => {
+        playerReads += 1;
+      },
+    },
   };
-  const both = await withRestore(fail(bodyError), fail(restoreError)).catch((error) => error);
-  assert.ok(both instanceof AggregateError);
-  assert.deepEqual(both.errors, [bodyError, restoreError]);
+  const ctx = { page: createStubPage(world), shared: { cleanup: { crafterId: 'crafter' } } };
   await assert.rejects(
-    withRestore(fail(bodyError), async () => {}),
-    bodyError
+    proveSessionSupply(ctx, player, { runId: 'run' }, { systemId }),
+    /failed after landing/
   );
-  await assert.rejects(
-    withRestore(async () => {}, fail(restoreError)),
-    restoreError
-  );
-  let restored = false;
-  await withRestore(
-    async () => {},
-    async () => {
-      restored = true;
-    }
-  );
-  assert.ok(restored);
+  assert.deepEqual(world.systems.get(systemId), before);
+  assert.equal(playerReads, 0);
+  const writes = world.worldOps().filter((entry) => entry.op === 'csm.updateSystem');
+  assert.equal(writes.length, 2, 'the patch, then the restore');
+  assert.equal(world.worldOps().at(-1).op, 'csm.updateSystem');
 });
 
 const IDS = Object.freeze({

@@ -205,6 +205,11 @@ Verified against the 13.351 and 14.365 core source.
 - **A batch `deleteDocuments(ids)` naming an id that is already gone throws and deletes none of them.**
 Both 13.351 and 14.365 resolve every id in `ClientDatabaseBackend#preDeleteDocumentArray` through a strict collection `get`, before the request is built.
 A cleanup that may meet ids another step already deleted filters them first, for example `ids.filter((id) => game.items.has(id))`, as the smoke's `deleteSmokeWorldDocuments` does.
+Embedded deletes need the same filter, `ids.filter((id) => actor.items.has(id))` before `actor.deleteEmbeddedDocuments('Item', ids)`, as the smoke seed rollback in `scripts/foundry-smoke/pageOps/iterativeForge.mjs` does.
+- **The stub `page.evaluate` in `tests/helpers/smokeForgeWorld.js` models Playwright's boundary.**
+It rebuilds the callback from source with `node:vm` `runInThisContext` and `structuredClone`s the argument and the result, so a pageOps callback that closes over Node state fails in the tests as it would live.
+- **The CI live smoke runs profile `rc`, which skips Phase D0 and Phase F** (`scripts/foundry-smoke/profile.mjs`, `cleanup.mjs`, `FOUNDRY_SMOKE_PROFILE: rc` in `.github/workflows/foundry-integration.yml`; `ci` is an alias for `rc`).
+A live-smoke gate that asserts D0 steps must run under a profile that executes D0 (`full` or `screenshots`), since D0 is gated on `RUN_SCREENSHOT_PHASES`.
 - Fabricate runs configured macros through `MacroExecutor.run(uuid, payload)` (`src/utils/MacroExecutor.js`), **not** `Macro#execute`.
 Foundry V13.351 `client/documents/macro.mjs` gates `Macro#execute(scope)` on the current user's Macro permission and requires LIMITED permission.
 Fabricate evaluates the configured command directly so player-initiated crafting can run GM-selected automation; this bypasses only that client-side Macro document gate and grants the current player no additional server or document authority.

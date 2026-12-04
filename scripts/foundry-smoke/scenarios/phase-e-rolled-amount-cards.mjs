@@ -17,6 +17,7 @@ import {
   seedChatCardForge,
   withinTime,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 import { clickSegment, openManagerRecipeEditor } from '../pageOps/managerViews.mjs';
 import {
   closeOpenApplications,
@@ -787,19 +788,17 @@ export async function runRolledAmountCards(ctx) {
   await dismissStandingPrompts(page);
   let forge;
   let snapshot;
+  const register = cleanupRegister(cleanup);
   try {
     snapshot = await snapshotWorld(page);
     forge = {
       ...ROLLED_FORGE,
-      ...(await seedChatCardForge(page, cleanup.crafterId, ROLLED_FORGE)),
+      ...(await seedChatCardForge(page, cleanup.crafterId, ROLLED_FORGE, register)),
     };
   } catch (error) {
     ctx.results.steps.push({ step: 'rolled-amount-seed', passed: false, error: error.message });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   try {
     const gather = executionFixtures?.gather
       ? { ...executionFixtures.gather, systemId: craftingSetup.systemId }
@@ -826,7 +825,7 @@ export async function runRolledAmountCards(ctx) {
     let shard = null;
     await runStep(ctx, 'definite-refusal-seed', async () => {
       shard = await seedRefusalShard(page, forge, cleanup.crafterId);
-      cleanup.executionItemIds = [...(cleanup.executionItemIds || []), shard.worldItemId];
+      register('item', [shard.worldItemId]);
       return {};
     });
     if (shard) {

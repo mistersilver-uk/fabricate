@@ -14,11 +14,13 @@
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
 import {
-  ITERATIVE_SMOKE_FORGE_LIBRARY,
+  ITERATIVE_SMOKE_FEED,
   ITERATIVE_SMOKE_RECIPE,
   ROUTED_D20_CHECK,
+  forgeLibraryWithFeed,
 } from '../fixtures/iterativeLibrary.mjs';
 import { dismissStandingPrompts, withinTime } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister, seedForgeOn, seedWithRollback } from '../pageOps/iterativeForge.mjs';
 import { awaitPageResponsive, openJoinedClient } from '../pageOps/joinedClient.mjs';
 import {
   assertNoScreenshotOverlays,
@@ -48,8 +50,7 @@ const FORGE = Object.freeze({
 const PLAYER = 'Fabricate Gatherer';
 const OBSERVER = 'Fabricate Observer';
 const ATTEMPTS = Object.freeze(['stoke', 'hammer', 'stoke']);
-/** The unchecked action whose one material, Fuel, uses up the crafter's one Coal. */
-const FEED = Object.freeze({ actionId: 'feed', materialId: 'fuel', optionId: 'coal' });
+const FEED = ITERATIVE_SMOKE_FEED;
 
 async function runStep(ctx, step, body) {
   try {
@@ -67,104 +68,37 @@ async function runStep(ctx, step, body) {
  * library is phase E's forge library plus `feed`, whose one material uses up one Coal, a
  * component of the system held once by the crafter, so the D0 studio never sees either.
  */
-export async function seedForge(page, crafterId) {
-  return await page.evaluate(
-    async ({ crafterId, forge, library, feedIds, recipeBlock, routed }) => {
-      const csm = game.fabricate.getCraftingSystemManager();
-      const rm = game.fabricate.getRecipeManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const [ingot] = await Item.createDocuments([
-        { name: forge.ingotName, type, img: 'icons/commodities/metal/ingot-iron.webp' },
-      ]);
-      const [coal] = await Item.createDocuments([
-        { name: forge.coalName, type, img: 'icons/commodities/gems/gem-fragments-red.webp' },
-      ]);
-      const system = await csm.createSystem({ name: forge.name, description: 'Iterative smoke.' });
-      const ingotId = (await csm.addItemFromUuid(system.id, ingot.uuid)).item.id;
-      const coalComponentId = (await csm.addItemFromUuid(system.id, coal.uuid)).item.id;
-      const feed = {
-        id: feedIds.actionId,
-        label: feedIds.actionId,
-        categories: [],
-        usesSession: true,
-        availability: { combine: 'all', rules: [] },
-        costs: [],
-        check: 'none',
-        effects: [],
-        materials: [
-          {
-            id: feedIds.materialId,
-            options: [
-              {
-                id: feedIds.optionId,
-                quantity: 1,
-                match: { type: 'component', componentId: coalComponentId },
-              },
-            ],
-          },
-        ],
-      };
-      const created = await csm.getSystem(system.id);
-      await csm.updateSystem(system.id, {
-        resolutionMode: 'iterative',
-        // the player must see the recipe for its check to be public, so the facade posts the player's own roll
-        visibilityMode: 'global',
-        features: { ...created.features, chatOutput: true, multiStepRecipes: false },
-        craftingCheck: { ...created.craftingCheck, routed },
-        iterative: { ...library, actions: [...library.actions, feed] },
-      });
-      const recipe = await rm.createRecipe({
-        name: forge.recipeName,
-        description: 'Three attempts at the anvil.',
-        craftingSystemId: system.id,
-        img: ingot.img,
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Ingot',
-                options: [{ quantity: 1, match: { type: 'component', componentId: ingotId } }],
-              },
-            ],
-          },
-        ],
-        resultGroups: [
-          {
-            name: 'Blade',
-            producedWhen: [{ end: 'success', rules: [] }],
-            results: [{ componentId: ingotId, quantity: 1 }],
-          },
-        ],
-        iterative: recipeBlock,
-      });
-      const crafter = game.actors.get(crafterId);
-      const held = await crafter.createEmbeddedDocuments('Item', [
-        { name: ingot.name, type, img: ingot.img, flags: { core: { sourceId: ingot.uuid } } },
-        { name: coal.name, type, img: coal.img, flags: { core: { sourceId: coal.uuid } } },
-      ]);
-      // Foundry does not promise the reply keeps the request's order.
-      const heldCoals = held.filter((item) => item.name === forge.coalName);
-      if (heldCoals.length !== 1) {
-        throw new Error(`expected one held ${forge.coalName}, found ${heldCoals.length}`);
-      }
-      const [heldCoal] = heldCoals;
-      return {
-        systemId: system.id,
-        recipeId: recipe.id,
-        itemIds: [ingot.id, coal.id],
-        coalItemId: heldCoal.id,
-      };
+export async function seedAttemptsForge(page, crafterId, register) {
+  const spec = {
+    crafterId,
+    system: { name: FORGE.name, description: 'Iterative smoke.' },
+    routed: ROUTED_D20_CHECK,
+    library: ([, coalComponentId]) => forgeLibraryWithFeed(coalComponentId, FEED),
+    items: [
+      { name: FORGE.ingotName, img: 'icons/commodities/metal/ingot-iron.webp' },
+      { name: FORGE.coalName, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+    ],
+    recipe: {
+      name: FORGE.recipeName,
+      description: 'Three attempts at the anvil.',
+      resultName: 'Blade',
+      iterative: ITERATIVE_SMOKE_RECIPE,
     },
-    {
-      crafterId,
-      forge: FORGE,
-      library: ITERATIVE_SMOKE_FORGE_LIBRARY,
-      feedIds: FEED,
-      recipeBlock: ITERATIVE_SMOKE_RECIPE,
-      routed: ROUTED_D20_CHECK,
+  };
+  return await seedWithRollback(page, register, async (track) => {
+    const forge = await seedForgeOn(page, spec, track);
+    // Foundry does not promise the reply keeps the request's order.
+    const heldCoals = forge.held.filter((item) => item.name === FORGE.coalName);
+    if (heldCoals.length !== 1) {
+      throw new Error(`expected one held ${FORGE.coalName}, found ${heldCoals.length}`);
     }
-  );
+    return {
+      systemId: forge.systemId,
+      recipeId: forge.recipeId,
+      itemIds: forge.itemIds,
+      coalItemId: heldCoals[0].id,
+    };
+  });
 }
 
 /** The run's counters as `page` reads them, freshly from the actor flag. */
@@ -682,7 +616,7 @@ export async function runIterativeAttempts(ctx) {
   await dismissStandingPrompts(page);
   let forge;
   try {
-    forge = await seedForge(page, cleanup.crafterId);
+    forge = await seedAttemptsForge(page, cleanup.crafterId, cleanupRegister(cleanup));
   } catch (error) {
     ctx.results.steps.push({
       step: 'iterative-attempts-seed',
@@ -691,9 +625,6 @@ export async function runIterativeAttempts(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   try {
     let staged = null;
     await runStep(ctx, 'iterative-attempts-start', async () => {
