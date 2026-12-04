@@ -190,6 +190,7 @@ Spec reference: openspec/specs/gathering-and-harvesting/spec.md
 
 ## Crafting Run
 
+An iterative run carries its step state (`counters`, `log`, `terminal`) on each started step, under `run.steps[i].iterative`; see the [Iterative Step State notes](terms.md#iterative-step-state).
 A legacy crafting run whose stage settlement holds `uncertain` can be closed by Native Reconciliation: `reconcileUncertainRun` archives it `cancelled` with `gmReconciliation`, whose `stepIndex` names the closed stage because archiving nulls `currentStepIndex`.
 
 Canonical mapping: `CraftingRunManager`
