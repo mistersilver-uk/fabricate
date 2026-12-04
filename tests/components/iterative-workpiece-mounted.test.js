@@ -1612,40 +1612,64 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     });
   };
 
-  it('draws the banner after the statuses and counters, before the actions, as one InfoStrip', async () => {
-    const root = await mountAt(circumstanceRun('working'), WORKPIECE_NOW);
+  const classesOf = (el) => [...el.classList].filter((name) => !name.startsWith('svelte-'));
+  const bannerParas = (strip) => all(strip, '.fab-well > :not(.fab-well-label) p');
+
+  it('draws the banner as one untoned Well between the statuses and the actions', async () => {
+    const run = circumstanceRun('working');
+    run.iterative.statuses = [];
+    const root = await mountAt(run, WORKPIECE_NOW);
     const strip = banner(root);
-    assert.ok(strip.matches('.fabricate-info-strip[role="group"]'), 'one InfoStrip');
+    assert.ok(strip.matches('.fab-well'), 'one Well');
+    assert.deepEqual(classesOf(strip), ['fab-well'], 'no tone class');
     assert.equal(strip.getAttribute('data-iterative-circumstance'), 'good');
     assert.equal(strip.getAttribute('data-iterative-circumstance-state'), 'working');
     assert.equal(strip.getAttribute('data-iterative-circumstance-next'), 'always');
+    assert.equal(strip.getAttribute('role'), 'group');
+    assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'));
+    assert.equal(all(strip, '.fab-well-label').length, 1);
+    assert.equal(query(strip, '.fab-well-label .fab-kicker').textContent, K('Circumstance.Kicker'));
+    assert.ok(!query(strip, '.fabricate-info-strip'), 'no InfoStrip');
+    const statuses = query(root, '[data-iterative-statuses]');
+    assert.ok(statuses, 'the status row is drawn');
+    assert.ok(before_(statuses, strip), 'after the statuses');
     assert.ok(before_(query(root, '[data-iterative-counter]'), strip), 'after the counters');
     assert.ok(before_(strip, card(root, 'hammer')), 'before the actions');
-    assert.match(query(strip, '.fab-kicker').textContent, new RegExp(K('Circumstance.Kicker')));
-    const chip = query(strip, '.fabricate-info-strip-head > .manager-chip');
+    const chip = query(strip, '.fab-well .manager-chip');
+    assert.ok(!chip.closest('.fab-well-label'), 'the chip is not in the kicker');
     assert.equal(chip.textContent, 'Good', 'the name as authored');
     assert.ok(chip.classList.contains('has-tint'));
     assert.match(chip.getAttribute('style'), /--fab-tag-sage/);
-    assert.equal(query(strip, '.fabricate-info-strip-note').textContent, 'A hot spot glows.');
-    const fact = query(strip, '.fabricate-info-strip-fact');
-    assert.ok(Boolean(query(fact, '.fa-forward')));
-    assert.match(fact.textContent, /Circumstance\.Then:\{"label":"Normal"\}/);
+    const [note, follow] = bannerParas(strip);
+    assert.equal(bannerParas(strip).length, 2);
+    assert.equal(note.textContent, 'A hot spot glows.');
+    assert.equal(follow.textContent, K('Circumstance.Then:{"label":"Normal"}'));
+    assert.ok(!query(strip, '.fa-forward'), 'no glyph');
+    assert.ok(before_(chip, note), 'chip before the note');
+    assert.ok(before_(note, follow), 'note before the follow line');
   });
 
-  it('carries the ended and resting state on the badge, with no kicker', async () => {
-    for (const [state, hook, tone] of [
-      ['ended', 'ended', 'is-neutral'],
-      ['resting', 'resting', 'is-info'],
-      ['due', 'due', 'is-info'],
+  it('carries the ended, resting and due state on the chip, with no kicker', async () => {
+    for (const [state, hook, tone, paras] of [
+      ['ended', 'ended', 'is-neutral', 1],
+      ['resting', 'resting', 'is-info', 1],
+      ['due', 'due', 'is-info', 0],
     ]) {
       const root = await mountAt(circumstanceRun(state), WORKPIECE_NOW);
       const strip = banner(root);
       assert.equal(strip.getAttribute('data-iterative-circumstance-state'), hook, state);
+      assert.deepEqual(classesOf(strip), ['fab-well'], `${state} draws no tone`);
       assert.ok(!query(strip, '.fab-kicker'), `${state} draws no kicker`);
+      assert.ok(!query(strip, '.fab-well-label'), `${state} draws no label`);
+      assert.equal(strip.getAttribute('role'), 'group', state);
       assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'), 'named still');
       assert.ok(query(strip, '.manager-chip').classList.contains(tone), state);
       assert.equal(strip.getAttribute('data-iterative-circumstance-next'), null);
-      assert.equal(all(strip, '.fabricate-info-strip-fact').length, 0);
+      assert.equal(bannerParas(strip).length, paras, `${state} draws only its note`);
+      assert.ok(
+        bannerParas(strip).every((p) => p.textContent.trim()),
+        'no empty paragraph'
+      );
       harness.remount();
     }
   });

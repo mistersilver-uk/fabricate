@@ -37,16 +37,14 @@ describe('the banner of a worked step', () => {
       ariaLabel: '',
       badge: { label: 'Good', tone: '', tint: 'sage' },
       note: 'A hot spot glows.',
-      facts: [{ icon: 'fas fa-forward', value: 'Then Normal' }],
+      follow: 'Then Normal',
     });
   });
 
   test('reads a rolled follower with its roll and range, and the roll with none', () => {
     assert.equal(bannerOf('follow').next, 'rolled');
-    assert.equal(bannerOf('follow').facts[0].value, 'Then Poor on 1d100 31–60');
-    assert.deepEqual(bannerOf('rolled').facts, [
-      { icon: 'fas fa-forward', value: 'Next is rolled' },
-    ]);
+    assert.equal(bannerOf('follow').follow, 'Then Poor on 1d100 31–60');
+    assert.equal(bannerOf('rolled').follow, 'Next is rolled');
     assert.equal(bannerOf('rolled').next, 'roll');
   });
 
@@ -55,7 +53,7 @@ describe('the banner of a worked step', () => {
       const good = run.termsSnapshot.iterative.circumstances.list.find((e) => e.id === 'good');
       good.next = { ...good.next, range };
     };
-    const value = (range) => bannerOf('follow', { mutate: follow(range) }).facts[0].value;
+    const value = (range) => bannerOf('follow', { mutate: follow(range) }).follow;
     assert.equal(value({ min: 1, max: 100 }), 'Then Poor on 1d100');
     assert.equal(value({ min: 31, max: null }), 'Then Poor on 1d100 31 or more');
     assert.equal(value({ min: null, max: 60 }), 'Then Poor on 1d100 60 or less');
@@ -68,10 +66,10 @@ describe('the banner of a worked step', () => {
       run.termsSnapshot.recipe.steps[0].iterative.circumstances = { mode: 'only', circumstanceIds };
     };
     const allowed = bannerOf('working', { mutate: followedBy(['good', 'excellent']) });
-    assert.equal(allowed.facts[0].value, 'Then Excellent', 'an allowed follower is named');
+    assert.equal(allowed.follow, 'Then Excellent', 'an allowed follower is named');
     const banner = bannerOf('working', { mutate: followedBy(['good', 'poor']) });
     assert.equal(banner.next, 'roll');
-    assert.equal(banner.facts[0].value, 'Next is rolled');
+    assert.equal(banner.follow, 'Next is rolled');
   });
 
   test('draws no note for a circumstance without a description', () => {
@@ -91,7 +89,8 @@ describe('the banner of a step that is not worked', () => {
     assert.equal(banner.ariaLabel, 'This session', 'the strip is still named');
     assert.deepEqual(banner.badge, { label: 'The step has ended', tone: 'neutral' });
     assert.equal(banner.note, 'No more sessions are worked on this step.');
-    assert.deepEqual(banner.facts, []);
+    assert.equal(banner.follow, '');
+    assert.ok(!('facts' in banner));
     assert.equal(banner.next, null);
   });
 
@@ -99,6 +98,8 @@ describe('the banner of a step that is not worked', () => {
     const resting = bannerOf('resting');
     assert.equal(resting.state, 'resting');
     assert.equal(resting.label, '');
+    assert.equal(resting.follow, '');
+    assert.ok(!('facts' in resting));
     assert.deepEqual(resting.badge, { label: 'Tempering until Day 4 09:30', tone: 'info' });
     assert.equal(resting.note, 'No sessions are worked while it rests.');
     const later = bannerOf('resting', { now: WORKPIECE_NOW + 18 * HOUR });
@@ -106,6 +107,8 @@ describe('the banner of a step that is not worked', () => {
     assert.equal(later.badge.label, 'Tempering is over');
     assert.equal(later.note, '', 'a passed rest draws no note');
     assert.equal(bannerOf('due').state, 'due');
+    assert.equal(bannerOf('due').follow, '');
+    assert.ok(!('facts' in bannerOf('due')));
     assert.equal(bannerOf('due').note, '');
   });
 

@@ -307,6 +307,7 @@ const STATUS_CASES = [
  * `circumstance-*` run state over the `workpiece` world, or the rest world `iterative` names.
  */
 const BANNER = '[data-iterative-circumstance-state]';
+const WELL = '.fab-well[data-iterative-circumstance]';
 const toBanner = { selector: BANNER, scroll: true };
 const circumstanceCase = ({ id, label, state, iterative = 'workpiece', ...rest }) =>
   supplyCase({
@@ -322,7 +323,7 @@ const CIRCUMSTANCE_CASES = [
     state: 'working',
     steps: [toBanner],
     expectSelector:
-      '.fabricate-info-strip[data-iterative-circumstance="good"][data-iterative-circumstance-next="always"] .manager-chip.has-tint',
+      '.fab-well[data-iterative-circumstance="good"][data-iterative-circumstance-next="always"] .manager-chip.has-tint',
   }),
   circumstanceCase({
     id: 'follow',
@@ -339,11 +340,26 @@ const CIRCUMSTANCE_CASES = [
     expectSelector: '[data-iterative-circumstance-next="roll"]',
   }),
   circumstanceCase({
+    id: 'narrow',
+    label: 'this session’s circumstance with a long authored name, stacked',
+    state: 'narrow',
+    steps: [toBanner],
+    expectSelector: `${WELL} .manager-chip.has-tint`,
+    expectContained: [
+      { container: WELL, target: `${WELL} .manager-chip` },
+      { container: WELL, target: `${WELL} p:nth-of-type(1)` },
+      { container: WELL, target: `${WELL} p:nth-of-type(2)` },
+    ],
+    expectNoHorizontalOverflow: [WELL],
+    position: { width: 1024, height: 860 },
+    kinds: ['player', 'journal', 'iterative', 'responsive'],
+  }),
+  circumstanceCase({
     id: 'ended',
     label: 'circumstance of a step that has ended',
     state: 'ended',
     steps: [toBanner],
-    expectSelector: '[data-iterative-circumstance-state="ended"]',
+    expectSelector: '.fab-well[data-iterative-circumstance-state="ended"]',
   }),
   circumstanceCase({
     id: 'resting',
@@ -351,7 +367,7 @@ const CIRCUMSTANCE_CASES = [
     state: 'resting',
     iterative: 'resting',
     steps: [toBanner],
-    expectSelector: '[data-iterative-circumstance-state="resting"]',
+    expectSelector: '.fab-well[data-iterative-circumstance-state="resting"]',
   }),
   circumstanceCase({
     id: 'due',

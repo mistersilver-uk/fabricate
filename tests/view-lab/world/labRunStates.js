@@ -173,6 +173,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'iterative-circumstance-working': 'iw-run-longsword',
   'iterative-circumstance-follow': 'iw-run-longsword',
   'iterative-circumstance-rolled': 'iw-run-longsword',
+  'iterative-circumstance-narrow': 'iw-run-longsword',
   'iterative-circumstance-ended': 'iw-run-boundary',
   'iterative-circumstance-resting': 'iw-run-temper',
   'iterative-circumstance-due': 'iw-run-temper',
@@ -856,6 +857,8 @@ function journalCaseFactories(context) {
     'iterative-adjusted': () => seedIterativeWorkpieces(context, 'iterative-adjusted'),
     'iterative-requirements-unmet': () =>
       seedIterativeWorkpieces(context, 'iterative-requirements-unmet'),
+    'iterative-circumstance-narrow': () =>
+      seedIterativeWorkpieces(context, 'iterative-circumstance-narrow'),
     ...Object.fromEntries(
       ['working', 'follow', 'rolled', 'ended', 'resting', 'due', 'ledger', 'penalty', 'needs'].map(
         (state) => [

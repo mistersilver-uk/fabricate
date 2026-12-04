@@ -81,6 +81,7 @@ player-journal-iterative-status-rule-card
 player-journal-iterative-circumstance
 player-journal-iterative-circumstance-follow
 player-journal-iterative-circumstance-rolled
+player-journal-iterative-circumstance-narrow
 player-journal-iterative-circumstance-ended
 player-journal-iterative-circumstance-resting
 player-journal-iterative-circumstance-due

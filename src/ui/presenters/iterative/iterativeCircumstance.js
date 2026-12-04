@@ -2,7 +2,7 @@
  * What a player reads of the Circumstance a workpiece's session is worked in (issue 3090, D-5): the
  * banner's state, its badge in the circumstance's tint, its description and what follows. Ended and
  * resting steps carry their state on the badge, never a kicker, so an authored rest name is shown as
- * authored. Pure: `localize` is injected.
+ * authored. The `Well` banner draws the reading. Pure: `localize` is injected.
  */
 import {
   allowedCircumstanceIds,
@@ -24,8 +24,6 @@ const K = Object.freeze({
   restingNote: 'FABRICATE.App.Journal.Iterative.Circumstance.RestingNote',
   ended: 'FABRICATE.App.Journal.Iterative.Card.Ended',
 });
-
-const FOLLOW_ICON = 'fas fa-forward';
 
 /** The note under each unworked state's badge; a passed rest's badge says all there is. */
 const NOTES = Object.freeze({ ended: K.endedNote, resting: K.restingNote });
@@ -57,8 +55,8 @@ function bannerState(view, rest) {
 }
 
 /**
- * The banner's `InfoStrip` reading for a workpiece view, `{ state, id, next, label, ariaLabel, badge,
- * note, facts }`, or `null` while its run's circumstances are off or none is listed. `rest` is the
+ * The `Well` banner's reading for a workpiece view, `{ state, id, next, label, ariaLabel, badge,
+ * note, follow }`, or `null` while its run's circumstances are off or none is listed. `rest` is the
  * journal's `restReading` of the view's pending rest, or `null`.
  */
 export function circumstanceBanner(view, rest, localize) {
@@ -66,7 +64,7 @@ export function circumstanceBanner(view, rest, localize) {
   const state = bannerState(view, rest);
   if (!state) return null;
   const current = view.circumstance.current;
-  const base = { state, id: current?.id ?? null, next: null, facts: [] };
+  const base = { state, id: current?.id ?? null, next: null, follow: '' };
   if (state === 'working') {
     const follow = view.circumstance.follow;
     return {
@@ -76,7 +74,7 @@ export function circumstanceBanner(view, rest, localize) {
       ariaLabel: '',
       badge: { label: current.label, tone: '', tint: current.tint ?? '' },
       note: current.description,
-      facts: [{ icon: FOLLOW_ICON, value: followText(follow, localize) }],
+      follow: followText(follow, localize),
     };
   }
   const badge =
