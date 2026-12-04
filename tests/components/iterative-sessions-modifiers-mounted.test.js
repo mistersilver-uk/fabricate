@@ -486,6 +486,14 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.equal(persisted().actionAdjustments[0].name, 'Steady hands');
   });
 
+  it("marks each row's amount field as an adjustment amount", async () => {
+    await open();
+    for (const id of ['halve', 'bonus']) {
+      const field = $(`${MODIFIER(id)} [data-iterative-amount]`);
+      assert.equal(field?.getAttribute('data-iterative-amount'), 'adjustment', id);
+    }
+  });
+
   it('reads its shipped Adjustments copy, and each fallback says the same (#3161)', async () => {
     const library = { ...LIBRARY, actionAdjustments: [adjustment('blank', '')] };
     const row = MODIFIER('blank');
