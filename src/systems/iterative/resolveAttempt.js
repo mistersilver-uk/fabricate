@@ -19,7 +19,7 @@ import {
 } from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
 import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.js';
-import { evaluateCounterRule } from './counterRule.js';
+import { comparisonHolds, evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
@@ -161,15 +161,8 @@ function costsPhase(ctx) {
   }
 }
 
-/**
- * A comparison of the check value, read through the rule evaluator with the value as the one fact,
- * so a landed attempt's `null` value holds no comparison.
- */
-const checkValueHolds = (comparison, value) =>
-  evaluateCounterRule(
-    { source: 'sessionCount', op: comparison.op, value: comparison.value },
-    { counters: new Map(), sessionCount: value, previousActionId: null }
-  );
+/** A comparison of the check value; a landed attempt's `null` value holds none. */
+const checkValueHolds = (comparison, value) => comparisonHolds(comparison, value);
 
 function whenHolds(when, check, facts) {
   const ids = arrayOrEmpty(when?.checkOutcomeIds);
