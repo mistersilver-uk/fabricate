@@ -4,13 +4,27 @@
  */
 
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 import { MINIMUM_SECRET_LENGTH, leakedSecrets } from './manifest.mjs';
 
 const SECRET_NAMES = ['FOUNDRY_USERNAME', 'FOUNDRY_PASSWORD', 'FOUNDRY_LICENSE_KEY'];
 
-const dir = process.argv[2];
+// The capture directory, confined to the working tree so an argument cannot point the scan elsewhere.
+const root = process.cwd();
+const dir = resolve(root, process.argv[2] ?? '');
+const inside = relative(root, dir);
+if (
+  inside === '' ||
+  inside === '..' ||
+  inside.startsWith(`..${sep}`) ||
+  resolve(root, inside) !== dir
+) {
+  process.stdout.write(
+    `refusing to scan ${process.argv[2] ?? '(none)'}: not a directory inside ${root}\n`
+  );
+  process.exit(1);
+}
 // The repository's own public addresses, which the product's docs links print.
 const owner = process.env.GITHUB_REPOSITORY_OWNER ?? '';
 const PUBLIC_PHRASES = owner ? [`${owner}.github.io`, `github.com/${owner}`] : [];
