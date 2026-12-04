@@ -9,8 +9,10 @@ installFoundryEnv();
 const { Recipe } = await import('../src/models/Recipe.js');
 const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES, iterativeStartBlockers } =
+const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { evaluateSystemValidation } = await import('../src/systems/systemValidation.js');
 
 const heatAtTen = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };

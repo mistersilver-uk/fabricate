@@ -17,13 +17,7 @@ import {
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
 import { isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
-import {
-  bareEntries,
-  circumstanceRootCodes,
-  idsRead,
-  readsUnknownStatus,
-  readsUnknownValue,
-} from './expressionReadiness.js';
+import { amountCodes, bareEntries, circumstanceRootCodes } from './expressionReadiness.js';
 
 /** Headless English per code; the manager localizes by `code`. */
 export const ADJUSTMENT_READINESS_MESSAGES = Object.freeze({
@@ -139,12 +133,7 @@ function adjustmentCodes(adjustment, context) {
   const profile = adjustment.target === 'cost' ? 'cost' : 'actionAdjustment';
   const analysis = analyzeIterativeExpression(adjustment.amount, profile);
   return [
-    ...(analysis.ok ? [] : ['iterativeInvalidExpression']),
-    ...(idsRead(analysis).some((id) => !context.libraryCounterIds.has(id))
-      ? ['iterativeUnknownCounter']
-      : []),
-    ...(readsUnknownValue(analysis, context.recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
-    ...(readsUnknownStatus(analysis, context.libraryStatusIds) ? ['iterativeUnknownStatus'] : []),
+    ...amountCodes([analysis], context),
     ...(matchesNothing(adjustment, context) ? ['iterativeAdjustmentMatchesNothing'] : []),
     ...circumstanceRootCodes([analysis], context),
     ...circumstanceRuleCodes(rules, context),

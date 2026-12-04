@@ -10,7 +10,7 @@
   | `draft` | the staged action | — | read for `materials` |
   | `componentOptions` / `currencyUnits` | the choice group's catalogues | `[]` | what an option may name |
   | `currencyEnabled` | boolean | `false` | whether a currency option may be added |
-  | `basis` | `materialBasisOf`'s answer | — | what the marks judge an option against, as readiness does |
+  | `basis` | `worldMaterialBasisOf`'s answer | — | what the marks judge an option against, as readiness does |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this section draws its `materials` one |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this section writes |

@@ -8,8 +8,10 @@ installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES, iterativeStartBlockers } =
+const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 
 const heatAt = (value) => ({ source: 'counter', counterId: 'heat', op: '>=', value });
 const statusRule = (...statusIds) => ({ source: 'status', op: 'in', statusIds });

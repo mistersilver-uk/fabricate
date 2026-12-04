@@ -9,8 +9,10 @@ installFoundryEnv();
 
 const { iterativeStepsOf } = await import('../src/models/iterativeStepConfig.js');
 const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { evaluateIterativeReadiness, iterativeStartBlockers } =
+const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { iterativeTermsEntry } = await import('../src/systems/iterative/iterativeTerms.js');
 const { limitFault, nullNumberFault, preflightAttempt, stepOf } =
   await import('../src/systems/iterative/preflightAttempt.js');

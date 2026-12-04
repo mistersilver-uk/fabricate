@@ -1,6 +1,6 @@
 /**
  * Readiness for Workpiece Statuses and Every-session Effects (`resolution-modes` § Iterative
- * Validation): their library issues, an action's unknown status targets, a status rule's unknown
+ * Validation): their library rows, an action's unknown status targets, a status rule's unknown
  * ids, and which of their critical issues refuse a new start. `iterativeReadiness.js` dispatches here.
  */
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
@@ -70,23 +70,23 @@ function everySessionCodes({ entry, fault }, context, ruleCodes) {
 }
 
 /**
- * The library issues of the statuses and every-session effects, `entityKind` `'status'` or
- * `'everySession'`; `libraryIssue` builds each one and `ruleCodes(rules)` judges a rule list.
+ * The library rows of the statuses and every-session effects, `{ record, code, entityKind }` with
+ * `entityKind` `'status'` or `'everySession'`; `ruleCodes(rules)` judges a rule list.
  */
-export function statusLibraryIssues(system, context, libraryIssue, ruleCodes) {
+export function statusLibraryRows(context, ruleCodes) {
   const { statuses, everySession } = context.library;
-  const issues = (kind, record, codes) =>
-    [...new Set(codes)].map((code) => libraryIssue(system, record, code, kind));
-  const listIssues = (kind, list) =>
-    presentNonArray(list) ? issues(kind, null, ['iterativeInvalidEntry']) : [];
+  const rows = (entityKind, record, codes) =>
+    [...new Set(codes)].map((code) => ({ record, code, entityKind }));
+  const listRows = (kind, list) =>
+    presentNonArray(list) ? rows(kind, null, ['iterativeInvalidEntry']) : [];
   return [
-    ...listIssues('status', statuses),
+    ...listRows('status', statuses),
     ...(Array.isArray(statuses) ? statuses : []).flatMap((status) =>
-      issues('status', status, statusCodes(status, statuses))
+      rows('status', status, statusCodes(status, statuses))
     ),
-    ...listIssues('everySession', everySession),
+    ...listRows('everySession', everySession),
     ...everySessionEntryFaults(Array.isArray(everySession) ? everySession : []).flatMap((row) =>
-      issues('everySession', row.entry, everySessionCodes(row, context, ruleCodes))
+      rows('everySession', row.entry, everySessionCodes(row, context, ruleCodes))
     ),
   ];
 }

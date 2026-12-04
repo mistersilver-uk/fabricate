@@ -3,10 +3,8 @@
  * the issues `evaluateIterativeReadiness` raises: the recipe's own issues, its status, each step's
  * tally, and the pill the library and the editor header draw.
  */
-import {
-  iterativeStartBlockers,
-  needsIterativeSetup,
-} from '../../../../../systems/iterative/iterativeReadiness.js';
+import { needsIterativeSetup } from '../../../../../systems/iterative/iterativeReadiness.js';
+import { iterativeStartBlockers } from '../../../../../systems/iterative/iterativeStartBlockers.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 /**

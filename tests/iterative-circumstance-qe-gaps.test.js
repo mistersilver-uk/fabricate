@@ -14,8 +14,10 @@ const { circumstancesOn, exactRollSpan } =
 const { counterRuleFault, evaluateCounterRule, normalizeCounterRule } =
   await import('../src/systems/iterative/counterRule.js');
 const { iterativeStartRefusal } = await import('../src/systems/iterative/iterativeCraftGate.js');
-const { evaluateIterativeReadiness, iterativeStartBlockers } =
+const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { findAttemptEntry } = await import('../src/systems/iterative/iterativeStepState.js');
 const { circumstanceEntryFault, normalizeCircumstances } =
   await import('../src/systems/normalize/iterativeCircumstances.js');
