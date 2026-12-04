@@ -571,6 +571,8 @@ export default [
       // registry, the loop and the cleanup — is deliberately excluded: it holds no in-page body.
       'scripts/foundry-smoke/pageOps/*.mjs',
       'scripts/foundry-smoke/scenarios/*.mjs',
+      // The parity capture (issue 3187): its seed and row drivers are `page.evaluate` bodies.
+      'scripts/foundry-smoke/parity/*.mjs',
       // Not a `page.evaluate` user: a GM world script, pasted into Foundry and run there, so the
       // whole file is in-page code rather than a body inside it. Same globals, same reason.
       'scripts/foundry/create-mythwright-dnd5e.js',

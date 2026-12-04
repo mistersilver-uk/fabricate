@@ -1,0 +1,160 @@
+/**
+ * How the capture reaches a screen: open and size the manager or the player app, pick a system,
+ * open a crafting section or a recipe tab. Selectors are the product's own hooks.
+ */
+
+export const MANAGER = '#fabricate-crafting-system-manager';
+export const PLAYER_APP = '#fabricate-app';
+const M = '.fabricate-manager';
+
+/** The GM prototype's window, and the player prototype's. */
+export const GM_SIZE = Object.freeze({ width: 1360, height: 900 });
+export const PLAYER_SIZE = Object.freeze({ width: 1240, height: 880 });
+const TALL_HEIGHT = 2400;
+
+/** In-page: move and size the open application whose element is `selector`. */
+async function placeApp({ selector, width, height }) {
+  const app = [...foundry.applications.instances.values()].find((entry) =>
+    entry.element?.matches?.(selector)
+  );
+  if (!app) throw new Error(`no open application matches ${selector}`);
+  await app.setPosition({ left: 20, top: 10, width, height });
+  return true;
+}
+
+/** Size the application `selector` to `size` at a fixed place, in a viewport that holds it. */
+export async function sizeApp(page, selector, size) {
+  await page.setViewportSize({ width: 1920, height: Math.max(1080, size.height + 40) });
+  await page.evaluate(placeApp, { selector, ...size });
+  await page.waitForTimeout(400);
+}
+
+/** A writer of the window's whole height as a PNG, restoring its size afterwards. */
+export function tallShot(page, selector, size) {
+  return async (path) => {
+    await sizeApp(page, selector, { width: size.width, height: TALL_HEIGHT });
+    await page.locator(selector).first().screenshot({ path, timeout: 20_000 });
+    await sizeApp(page, selector, size);
+  };
+}
+
+/** Open the manager if it is not open, sized to the GM prototype's window. */
+export async function openManager(page) {
+  if ((await page.locator(MANAGER).count()) === 0) {
+    await page.evaluate(async () => {
+      (await game.fabricate.api.loadCraftingSystemManagerAppClass()).show();
+    });
+    await page.locator(M).first().waitFor({ state: 'visible', timeout: 15_000 });
+  }
+  await sizeApp(page, MANAGER, GM_SIZE);
+}
+
+/** Select the system named `name` in the manager, from wherever the manager stands. */
+export async function selectSystem(page, systemId, name) {
+  await openManager(page);
+  const back = page.locator(`${M} .manager-scope-return`).first();
+  if ((await back.count()) > 0 && !(await back.isDisabled().catch(() => true))) {
+    await back.click();
+    await page.waitForTimeout(400);
+  }
+  const search = page.locator(`${M} .manager-main input[type="search"]`).first();
+  if ((await search.count()) > 0) await search.fill(name);
+  const row = page.locator(`${M} .manager-system-row[data-system-id="${systemId}"]`).first();
+  await row.waitFor({ state: 'visible', timeout: 10_000 });
+  await row.locator('.manager-system-identity').click();
+  await page.waitForTimeout(500);
+}
+
+/** Open the Crafting rail group's `subitem` and wait for `view`. */
+export async function craftingSection(page, subitem, view) {
+  const sub = page.locator(`${M} #manager-crafting-nav-${subitem}`).first();
+  if (!(await sub.isVisible().catch(() => false))) {
+    await page.locator(`${M} #manager-nav-crafting`).click();
+  }
+  await sub.waitFor({ state: 'visible', timeout: 5000 });
+  await sub.click();
+  await page.locator(`${M}[data-manager-view="${view}"]`).first().waitFor({ timeout: 10_000 });
+  await page.waitForTimeout(300);
+}
+
+/** Open the recipe named `name` from Crafting › Recipes, on `tab`. */
+export async function recipeTab(page, name, tab) {
+  if ((await page.locator(`${M}[data-manager-view="recipe-edit"]`).count()) === 0) {
+    await craftingSection(page, 'recipes', 'recipes');
+    await page
+      .locator(`${M} .manager-recipe-row:has-text("${name}") [data-recipe-edit]`)
+      .first()
+      .click();
+    await page
+      .locator(`${M}[data-manager-view="recipe-edit"]`)
+      .first()
+      .waitFor({ timeout: 10_000 });
+  }
+  await page.locator(`${M} [data-recipe-tab-button="${tab}"]`).first().click();
+  await page
+    .locator(`${M} [data-recipe-tab="${tab}"], ${M} #recipe-panel-${tab}`)
+    .first()
+    .waitFor({ timeout: 10_000 });
+  await page.waitForTimeout(300);
+}
+
+/** Leave any recipe editor or dialog, answering a discard prompt with Discard. */
+export async function leaveEditors(page) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const discard = page.locator('.application.dialog button:has-text("Discard")');
+    if ((await discard.count()) === 0) break;
+    await discard
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  }
+}
+
+/** Open the player app on `tab` for `actorId`, sized to the player prototype's window. */
+export async function openPlayerApp(page, actorId, tab) {
+  await page.evaluate(
+    async ({ actorId, tab }) => {
+      await game.fabricate.setSelectedGatheringActorId(actorId);
+      await game.fabricate.api.getFabricateAppClass().show(tab);
+    },
+    { actorId, tab }
+  );
+  await page.locator(PLAYER_APP).first().waitFor({ state: 'visible', timeout: 15_000 });
+  await sizeApp(page, PLAYER_APP, PLAYER_SIZE);
+}
+
+/** Select the Journal's workpiece `runId` (in progress or finished) and wait for its body. */
+export async function selectWorkpiece(page, runId) {
+  const card = page
+    .locator(
+      `${PLAYER_APP} [data-run-id="${runId}"], ${PLAYER_APP} [data-history-run-id="${runId}"]`
+    )
+    .first();
+  // The Journal's lists page a few cards at a time and keep their page: back to the first page,
+  // then forward until the card shows.
+  const previous = page.locator(
+    `${PLAYER_APP} [data-pagination-prev]:enabled, ${PLAYER_APP} button[aria-label*="revious"]:enabled`
+  );
+  for (let turn = 0; turn < 12 && (await previous.count()) > 0; turn += 1) {
+    await previous
+      .first()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  for (let turn = 0; turn < 6 && !(await card.isVisible().catch(() => false)); turn += 1) {
+    const next = page.locator(
+      `${PLAYER_APP} [data-pagination-next]:enabled, ${PLAYER_APP} button[aria-label*="ext"]:enabled`
+    );
+    if ((await next.count()) === 0) break;
+    await next
+      .first()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(400);
+  }
+  await card.waitFor({ state: 'visible', timeout: 15_000 });
+  await card.click();
+  await page.waitForTimeout(500);
+}

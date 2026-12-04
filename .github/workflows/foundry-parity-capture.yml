@@ -1,0 +1,95 @@
+name: "Foundry Parity Capture"
+
+# Captures Fabricate's iterative screens inside Foundry V14 for the prototype parity audit
+# (scripts/foundry-smoke/parity/). Dispatch only: dispatching needs write access, which is why the
+# branch's code may read the Foundry secrets. The prototype is never needed here.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: foundry-parity-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      FOUNDRY_USERNAME: ${{ secrets.FOUNDRY_USERNAME }}
+      FOUNDRY_PASSWORD: ${{ secrets.FOUNDRY_PASSWORD }}
+      FOUNDRY_LICENSE_KEY: ${{ secrets.FOUNDRY_LICENSE_KEY }}
+      FOUNDRY_TELEMETRY: "false"
+      FOUNDRY_ADMIN_KEY: fabricate-test-admin
+      FOUNDRY_URL: http://localhost:30100
+      FOUNDRY_HOST_PORT: "30100"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Require Foundry credentials
+        run: |
+          if [ -z "$FOUNDRY_USERNAME" ] || [ -z "$FOUNDRY_PASSWORD" ]; then
+            echo "::error::Foundry credentials are unset; the capture cannot run."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Cache Playwright Chromium
+        id: cache-playwright
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        run: npm run test:foundry:install
+
+      - run: npm run build
+
+      - name: Cache Foundry binary
+        uses: actions/cache@v5
+        with:
+          path: .foundry-e2e/cache
+          key: foundry-binary-${{ runner.os }}-${{ hashFiles('docker-compose.foundry.yml') }}
+
+      - name: Cache dnd5e system
+        uses: actions/cache@v5
+        with:
+          path: .foundry-e2e/systems
+          key: foundry-systems-${{ runner.os }}-${{ hashFiles('scripts/foundry-fetch-systems.mjs') }}
+
+      - name: Start Foundry
+        run: node scripts/foundry-test-up.mjs
+
+      - name: Capture the matrix rows
+        timeout-minutes: 50
+        run: node scripts/foundry-smoke/parity/capture.mjs
+
+      - name: Stop Foundry
+        if: always()
+        run: node scripts/foundry-test-down.mjs --clean
+
+      - name: Scan the capture for secrets
+        id: scan
+        if: always()
+        run: node scripts/foundry-smoke/parity/scan.mjs
+
+      # Never uploads a capture the scan did not pass.
+      - name: Upload the capture
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: foundry-parity-capture-${{ github.run_number }}
+          path: test-results/parity/
+          retention-days: 7
+          if-no-files-found: error

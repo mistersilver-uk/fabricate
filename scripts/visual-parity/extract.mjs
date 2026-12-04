@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 import { installRuntime } from './lib/page-runtime.js';
+import { openPrototypePage } from './lib/prototype-page.js';
 import { DEFAULT_PROPERTY_GROUPS, sharedEdges, validateSpec } from './lib/schema.js';
 
 function argument(name, fallback = null) {
@@ -40,20 +41,10 @@ async function main() {
   );
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({
-    viewport: spec.prototype.viewport,
-    deviceScaleFactor: 1,
-  });
   const measured = {};
   const alignments = {};
   try {
-    await page.goto(pathToFileURL(resolve(process.cwd(), spec.prototype.path)).href, {
-      waitUntil: 'load',
-    });
-    if (spec.prototype.readySelector) {
-      await page.waitForSelector(spec.prototype.readySelector, { timeout: 60_000 });
-    }
-    await page.waitForTimeout(spec.prototype.settleMs ?? 1500);
+    const page = await openPrototypePage(browser, spec.prototype);
     await installRuntime(page);
 
     // A region is measured on the screen it says it is measured on, which is not always the
