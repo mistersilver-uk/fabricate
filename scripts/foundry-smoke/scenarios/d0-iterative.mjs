@@ -27,7 +27,7 @@ import {
   softClick,
 } from '../pageOps/pageLifecycle.mjs';
 
-const STUDIO = Object.freeze({
+export const STUDIO = Object.freeze({
   name: 'Smoke Iterative Studio',
   ingot: 'Smoke Studio Ingot',
   ready: 'Smoke Studio Blade',
@@ -447,7 +447,7 @@ async function captureSwitchOut(ctx, studio) {
 }
 
 /** Remove the studio, its workpiece, its item and the crafter's copy, so phase E never lists it. */
-async function removeStudio(page, studio) {
+export async function removeStudio(page, studio) {
   await page.evaluate(async ({ systemId, recipeIds, itemIds, ingotUuid }) => {
     const settle = (work) =>
       Promise.resolve()
@@ -477,7 +477,7 @@ async function removeStudio(page, studio) {
 }
 
 /** Nothing of the studio is left for phase E: no system, recipe, world item, copy or run. */
-async function assertStudioGone(page, studio) {
+export async function assertStudioGone(page, studio) {
   const left = await page.evaluate(({ systemId, recipeIds, itemIds, ingotUuid }) => {
     const runs = game.fabricate.getCraftingRunManager();
     const copies = [...game.actors].flatMap((actor) =>

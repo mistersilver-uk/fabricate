@@ -41,7 +41,7 @@ import {
   startIterativeCraft,
 } from './phase-e-iterative-supply-rest.mjs';
 
-const FORGE = Object.freeze({
+export const FORGE = Object.freeze({
   name: 'Smoke Iterative Forge',
   ingotName: 'Smoke Iterative Ingot',
   coalName: 'Smoke Iterative Coal',
@@ -449,8 +449,12 @@ async function proveMaterials(ctx, player, staged, forge) {
   return { wallMs };
 }
 
-/** The player's own client: the workpiece's action cards in the Journal, then its Crafting detail. */
-async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, recipeId }) {
+/**
+ * The player's own client: the workpiece's action cards in the Journal, then its Crafting detail.
+ * A profile that takes no screenshots returns before touching the player's client.
+ */
+export async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, recipeId }) {
+  if (!ctx.profile.RUN_SCREENSHOT_PHASES) return;
   const { screenshot } = ctx;
   const page = player.clientPage;
   const app = page.locator('#fabricate-app');
@@ -520,9 +524,7 @@ async function provePlayerAttempts(ctx, staged, forge) {
     }
     assertListing(await readListing(player.clientPage, { ...staged, crafterId }), gm);
     await proveStale(ctx, player, staged, preAttempt.runRevision);
-    if (ctx.profile.RUN_SCREENSHOT_PHASES) {
-      await capturePlayerWorkpiece(ctx, player, { ...staged, crafterId, recipeId: forge.recipeId });
-    }
+    await capturePlayerWorkpiece(ctx, player, { ...staged, crafterId, recipeId: forge.recipeId });
     await runStep(ctx, 'iterative-attempts-materials', () =>
       proveMaterials(ctx, player, staged, forge)
     );
