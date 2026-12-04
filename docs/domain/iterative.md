@@ -102,7 +102,7 @@ A system-defined counter change applied after each Crafting Session that does no
 
 #### Session Supply
 
-The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, GM grants or both, as the system's live policy sets.
+The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, by GM adjustments to a character's supply, or both, as the system's live policy sets.
 
 [Notes](terms.md#session-supply)
 
@@ -144,6 +144,7 @@ A rule that does not parse holds nothing and blocks.
 
 The `ResultGroup.producedWhen` routing lines that select which result groups an iterative step produces when it ends in success or failure.
 Its lines are OR'd, each line's Counter Rules are AND'd, and a line with no rules always matches.
+A line's rules may read any of the five Counter Rule sources: a Counter, the session count, the previous Crafting Action, the Workpiece Statuses or the Circumstance.
 
 [Notes](terms.md#produced-when)
 

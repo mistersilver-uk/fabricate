@@ -963,6 +963,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 ## Session Supply
 
 A Session Supply is the number of Crafting Sessions one character may still spend in one crafting system, stored on the actor per system and replenished by game time, GM adjustments or both, as the system's policy says.
+The Sessions screen's source label "GM grants" names the GM-adjustment source.
 The policy is `CraftingSystem.iterative.sessionSupply`, `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored, and an absent policy reads as `mode: 'none'`, which means no limit.
 `mode` is `none`, `time`, `gm` or `both`, `unit` is `hours` or `days`, and the defaults are `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
 A policy with a present field outside its range is kept whole as authored, because coercing it would hand out sessions the GM never granted.
@@ -1088,7 +1089,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 ## Produced When
 
 `producedWhen` is `[{ end: 'success' | 'failure', rules: CounterRule[] }]` on a recipe or step result group, and it is the iterative routing basis.
-A line's rules are **Counter Rules**.
+A line's rules are **Counter Rules** of any of the five sources, `counter`, `sessionCount`, `previousAction`, `status` and `circumstance`, the last two being list rules `{ source, op: 'in' | 'notIn', statusIds | circumstanceIds }` whose absent `op` reads `in`.
 It is normalized on recipe and step groups only, salvage and gathering normalizers drop it, and it is emitted only when it holds a line.
 In iterative mode the reserved `role: 'failure'` group is selected only by its `producedWhen`, never by its role.
 A line that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`.
@@ -1130,7 +1131,7 @@ The Iterative Macro Facts are `context.iterative` of the Property Macro Contract
 `counters` holds the step's final counter values, `terminal` is how the step ended, and `check` is the terminal attempt's logged check, cloned whole, `null` when that action rolls no check and carrying a `null` value on a landed check.
 They carry no Workpiece Status, Circumstance, recipe value or Action Adjustment; recipe values reach a macro through `context.recipe`.
 Each Result Macro and essence property macro call receives its own copy, so a macro cannot change the run or another macro's view, and facts that cannot be copied skip that one macro with a console warning while the award goes on.
-The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a finite `terminal.attempt`, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
+The facts are read from actor flags the owning player can write, so they are bounded first: at most 64 counters whose id matches `[\w-]+` and is no prototype key and whose value is finite, a string `terminal.kind`, a `terminal.attempt` that is a finite number or a numeric string read as its number, and `0` otherwise, a string or `null` `terminal.resultGroupId`, and a `check` over 16,384 serialised characters reads `null`.
 They remain player input, so a macro looks a counter up by an id it knows and never builds a returned path from a counter id.
 
 Canonical mapping: `iterativeMacroFacts` (`src/systems/iterative/iterativeMacroContext.js`), read by `iterativeTerminalOperation.js`, `iterativeRestSettlement.js` and `awardChoiceSettle.js`; `iterativeMember` (`src/systems/propertyMacroContext.js`)
