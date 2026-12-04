@@ -51,9 +51,6 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
 /** The fewest reached rows a green run may have. */
 export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHABLE).length;
 
-const STOKE = [{ materialId: 'stokeFuel', optionId: 'stokeFuel1' }];
-const NORMALISE = [{ materialId: 'normaliseFuel', optionId: 'normaliseFuel1' }];
-
 const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
 const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
 
@@ -309,7 +306,7 @@ export const ROWS = Object.freeze([
         actorId: c.ids.actorId,
         runId: c.runs.longsword,
         systemId: c.ids.systemId,
-        steps: [['normalise', NORMALISE]],
+        steps: [['normalise|stoke']],
       });
       await pressAction(c.player, 'hammer');
       await c.player.waitForTimeout(1500);
@@ -346,16 +343,10 @@ export const ROWS = Object.freeze([
         actorId: c.ids.actorId,
         runId: c.runs.succeed,
         systemId: c.ids.systemId,
-        steps: [
-          ['stoke', STOKE],
-          ['power'],
-          ['power'],
-          ['stoke', STOKE],
-          ['power'],
-          ['power'],
-          ['stoke', STOKE],
-          ['power'],
-        ],
+        steps: Array.from({ length: 16 }, (_, index) => [
+          index % 3 === 0 ? 'stoke|normalise' : 'power|hammer|normalise|stoke',
+        ]),
+        untilRefused: true,
       });
       return await journal(c, c.runs.succeed);
     },

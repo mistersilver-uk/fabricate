@@ -271,35 +271,51 @@ export async function startRun({ actorId, recipeId }) {
 }
 
 /**
- * Take each `[actionId, materialChoices?, fraction?]` of `steps` on the run, topping the actor's
- * Session Supply up by one before each; answers the run's last revision and whether it ended.
+ * Take each `[actionIds, materialChoices?, fraction?]` of `steps` on the run, topping the actor's
+ * Session Supply up by one first. `actionIds` may name alternatives (`'power|hammer|normalise'`),
+ * tried in order while the last refuses as unaffordable. With `untilRefused`, the first other
+ * refusal ends the walk instead of failing it, which is how a drive stops once its step has ended.
  */
-export async function takeSteps({ actorId, runId, systemId, steps }) {
+export async function takeSteps({ actorId, runId, systemId, steps, untilRefused = false }) {
   CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
   const log = [];
-  for (const [actionId, materialChoices, fraction] of steps) {
-    await game.fabricate
-      .adjustCraftingSessions({ systemId, adjustments: [{ actorId, delta: 1 }] })
-      .catch(() => null);
-    CONFIG.Dice.randomUniform = () => fraction ?? 0.6;
-    const reply = await game.fabricate.takeCraftingAction({
-      actorId,
-      runId,
-      actionId,
-      ...(materialChoices && { materialChoices }),
-      interactive: false,
-    });
-    CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
-    log.push({ actionId, success: reply?.success, reason: reply?.reason ?? reply?.message });
+  const stokeFuel = [{ materialId: 'stokeFuel', optionId: 'stokeFuel1' }];
+  const normaliseFuel = [{ materialId: 'normaliseFuel', optionId: 'normaliseFuel1' }];
+  const materialsOf = (actionId, given) =>
+    given ?? { stoke: stokeFuel, normalise: normaliseFuel }[actionId] ?? null;
+  let stopped = null;
+  for (const [actionIds, materialChoices, fraction] of steps) {
+    let reply = null;
+    for (const actionId of actionIds.split('|')) {
+      await game.fabricate
+        .adjustCraftingSessions({ systemId, adjustments: [{ actorId, delta: 1 }] })
+        .catch(() => null);
+      const materials = materialsOf(actionId, materialChoices);
+      CONFIG.Dice.randomUniform = () => fraction ?? 0.6;
+      reply = await game.fabricate.takeCraftingAction({
+        actorId,
+        runId,
+        actionId,
+        ...(materials && { materialChoices: materials }),
+        interactive: false,
+      });
+      CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+      log.push({ actionId, success: reply?.success, reason: reply?.reason ?? reply?.message });
+      if (reply?.success === true || reply?.reason !== 'cost-unaffordable') break;
+    }
     if (reply?.success !== true) {
+      if (untilRefused) {
+        stopped = reply?.reason ?? reply?.message ?? 'refused';
+        break;
+      }
       throw new Error(
-        `${actionId} refused: ${reply?.reason ?? reply?.message} (${JSON.stringify(log)})`
+        `${actionIds} refused: ${reply?.reason ?? reply?.message} (${JSON.stringify(log)})`
       );
     }
   }
   const actor = game.actors.get(actorId);
   const run = game.fabricate.getCraftingRunManager().getActiveRun(actor, runId);
-  return { log, revision: run?.runRevision ?? null, active: Boolean(run) };
+  return { log, stopped, revision: run?.runRevision ?? null, active: Boolean(run) };
 }
 
 /** The run's live counters and terminal state, as the GM reads them. */

@@ -1,0 +1,171 @@
+/**
+ * The Foundry parity capture's verdict rules (issue #3187): the manifest that makes a capture run
+ * green, the replay rect guard, the secret scan, and the row table against the posted matrix.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  RECT_TOLERANCE_PX,
+  leakedSecrets,
+  manifestProblems,
+  rectDrift,
+} from '../scripts/foundry-smoke/parity/manifest.mjs';
+
+const reached = (id) => ({ id, status: 'reached', png: `${id}.png`, mhtml: `${id}.mhtml` });
+const base = (overrides = {}) => ({
+  rowIds: ['A', 'B', 'C'],
+  matrixIds: ['A', 'B', 'C'],
+  expectedUnreachable: ['C'],
+  entries: [
+    reached('A'),
+    reached('B'),
+    { id: 'C', status: 'unreachable', reason: 'no such state exists in the product' },
+  ],
+  minimumReached: 2,
+  ...overrides,
+});
+
+describe('manifestProblems', () => {
+  it('passes a complete manifest whose only unreached row is expected', () => {
+    assert.deepEqual(manifestProblems(base()), []);
+  });
+
+  it('fails a row recorded twice', () => {
+    const problems = manifestProblems(base({ entries: [...base().entries, reached('A')] }));
+    assert.ok(problems.some((line) => line.includes('row A appears 2 times')));
+  });
+
+  it('fails a row missing from the manifest', () => {
+    const problems = manifestProblems(base({ entries: base().entries.slice(1) }));
+    assert.ok(problems.some((line) => line.includes('row A is missing')));
+  });
+
+  it('fails a matrix row with no driver and a driver outside the matrix', () => {
+    const problems = manifestProblems(base({ matrixIds: ['A', 'B', 'D'] }));
+    assert.ok(problems.includes('matrix row D has no driver'));
+    assert.ok(problems.includes('driver C is not a matrix row'));
+  });
+
+  it('fails the same count of different ids', () => {
+    const problems = manifestProblems(base({ rowIds: ['A', 'B', 'X'] }));
+    assert.ok(problems.some((line) => line.includes('X')));
+  });
+
+  it('fails a manifest entry naming no row', () => {
+    const problems = manifestProblems(base({ entries: [...base().entries, reached('Z')] }));
+    assert.ok(problems.includes('manifest entry Z names no row'));
+  });
+
+  it('fails an unreachable row nobody expected', () => {
+    const problems = manifestProblems(base({ expectedUnreachable: [] }));
+    assert.ok(
+      problems.some((line) => line.includes('row C was unreachable without being expected'))
+    );
+  });
+
+  it('fails an expected unreachable row with no stated reason', () => {
+    const entries = [reached('A'), reached('B'), { id: 'C', status: 'unreachable', reason: ' ' }];
+    const problems = manifestProblems(base({ entries }));
+    assert.ok(problems.includes('row C is unreachable with no stated reason'));
+  });
+
+  it('passes an expected unreachable row that was reached after all', () => {
+    const entries = [reached('A'), reached('B'), reached('C')];
+    assert.deepEqual(manifestProblems(base({ entries })), []);
+  });
+
+  it('fails a row that threw', () => {
+    const entries = [
+      reached('A'),
+      { id: 'B', status: 'threw', error: 'timeout' },
+      base().entries[2],
+    ];
+    const problems = manifestProblems(base({ entries, minimumReached: 1 }));
+    assert.deepEqual(problems, ['row B threw: timeout']);
+  });
+
+  it('fails a reached row whose PNG or MHTML is not on disk', () => {
+    const problems = manifestProblems(base({ exists: (file) => file !== 'B.mhtml' }));
+    assert.deepEqual(problems, ['row B was reached but lacks its PNG or MHTML']);
+  });
+
+  it('passes at the minimum reached count and fails one under it', () => {
+    assert.deepEqual(manifestProblems(base({ minimumReached: 2 })), []);
+    const problems = manifestProblems(base({ minimumReached: 3 }));
+    assert.deepEqual(problems, ['only 2 rows were reached; the run needs at least 3']);
+  });
+});
+
+describe('rectDrift', () => {
+  const rect = { left: 20, top: 10, width: 1360, height: 900 };
+
+  it('passes an identical rect', () => {
+    assert.equal(rectDrift(rect, { ...rect }), null);
+  });
+
+  for (const edge of ['left', 'top', 'width', 'height']) {
+    it(`fails ${edge} just over the tolerance and passes it at the tolerance`, () => {
+      assert.match(
+        rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX + 0.01 }),
+        new RegExp(`^${edge} captured`)
+      );
+      assert.equal(rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX }), null);
+    });
+  }
+
+  it('fails a missing or NaN rect', () => {
+    assert.ok(rectDrift(rect, null));
+    assert.ok(rectDrift(rect, { ...rect, width: NaN }));
+    assert.ok(rectDrift({ left: 0, top: 0 }, { left: 0, top: 0 }));
+  });
+});
+
+describe('leakedSecrets', () => {
+  it('names each secret whose value is in the text', () => {
+    const text = 'license ABCD-EFGH-1234 and user parity-user';
+    const secrets = {
+      FOUNDRY_LICENSE_KEY: 'ABCD-EFGH-1234',
+      FOUNDRY_USERNAME: 'parity-user',
+      FOUNDRY_PASSWORD: 'hunter22',
+    };
+    assert.deepEqual(leakedSecrets(text, secrets), ['FOUNDRY_LICENSE_KEY', 'FOUNDRY_USERNAME']);
+  });
+
+  it('never matches an empty or unset secret', () => {
+    assert.deepEqual(
+      leakedSecrets('anything at all', { FOUNDRY_PASSWORD: '', FOUNDRY_USERNAME: undefined }),
+      []
+    );
+  });
+});
+
+describe('the row table', () => {
+  it('walks exactly the posted matrix, and expects only matrix rows to be unreachable', async () => {
+    const { EXPECTED_UNREACHABLE, MATRIX_IDS, MINIMUM_REACHED, ROWS } =
+      await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const posted = [
+      ...Array.from({ length: 15 }, (_, i) => `G${String(i + 1).padStart(2, '0')}`),
+      ...'abcdefghij'.split('').map((letter) => `G16${letter}`),
+      ...Array.from({ length: 25 }, (_, i) => `G${String(i + 17).padStart(2, '0')}`),
+      'P01',
+      'P02',
+      'P03',
+      'P04',
+      'P05a',
+      'P05b',
+      'P05c',
+      ...Array.from({ length: 9 }, (_, i) => `P${String(i + 6).padStart(2, '0')}`),
+      'C01',
+      'C02',
+      'C03',
+    ];
+    assert.deepEqual([...MATRIX_IDS], posted);
+    assert.deepEqual(
+      ROWS.map((row) => row.id).toSorted((a, b) => a.localeCompare(b)),
+      [...posted].toSorted((a, b) => a.localeCompare(b))
+    );
+    for (const id of Object.keys(EXPECTED_UNREACHABLE)) assert.ok(posted.includes(id), id);
+    assert.equal(MINIMUM_REACHED, posted.length - Object.keys(EXPECTED_UNREACHABLE).length);
+  });
+});

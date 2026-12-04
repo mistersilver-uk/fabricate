@@ -13,6 +13,8 @@ import {
   observableKeys,
 } from './lib/inventory.js';
 import { installRuntime } from './lib/page-runtime.js';
+import { openPrototypePage } from './lib/prototype-page.js';
+import { buildReport, writeReport } from './lib/report.js';
 import { validateSpec } from './lib/schema.js';
 import { openLiveSubject, subjectProblems } from './lib/subject.js';
 
@@ -82,7 +84,9 @@ function describe(inventory) {
 async function main() {
   const specPath = argument('spec');
   if (!specPath) {
-    process.stderr.write('usage: inventory.mjs --spec <spec.mjs> [--screen <name>] [--dump]\n');
+    process.stderr.write(
+      'usage: inventory.mjs --spec <spec.mjs> [--screen <name>] [--dump] [--json <file>]\n'
+    );
     return 2;
   }
   const spec = await import(pathToFileURL(resolve(process.cwd(), specPath)).href);
@@ -113,17 +117,7 @@ async function main() {
   const observed = new Set();
   let subject = null;
   try {
-    const prototypePage = await browser.newPage({
-      viewport: spec.prototype.viewport,
-      deviceScaleFactor: 1,
-    });
-    await prototypePage.goto(pathToFileURL(resolve(process.cwd(), spec.prototype.path)).href, {
-      waitUntil: 'load',
-    });
-    if (spec.prototype.readySelector) {
-      await prototypePage.waitForSelector(spec.prototype.readySelector, { timeout: 60_000 });
-    }
-    await prototypePage.waitForTimeout(spec.prototype.settleMs ?? 1500);
+    const prototypePage = await openPrototypePage(browser, spec.prototype);
     await installRuntime(prototypePage);
 
     // The same live subject the computed-style pass measures, booted by the same machinery.
@@ -198,6 +192,7 @@ async function main() {
   // would have observed, so a stale exemption there is unprovable rather than absent.
   const stale = only ? [] : inventoryExemptionProblems(exemptions, observed);
 
+  writeReport(argument('json'), buildReport('inventory', { stale, failures, extras, notes }));
   if (stale.length > 0) process.stdout.write(`\nGATE PROBLEMS\n  ${stale.join('\n  ')}\n`);
   if (failures.length > 0) {
     process.stdout.write(`\nSTRUCTURAL DRIFT (${failures.length})\n  ${failures.join('\n  ')}\n`);

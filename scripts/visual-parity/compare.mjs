@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 import { installRuntime } from './lib/page-runtime.js';
+import { buildReport, writeReport } from './lib/report.js';
 import {
   EDGE_TOLERANCE_PX,
   MINIMUM_REASON_LENGTH,
@@ -97,7 +98,7 @@ async function main() {
   const assertLocators = flag('assert-locators');
   if (!specPath || (!fixturePath && !assertLocators)) {
     process.stderr.write(
-      'usage: compare.mjs --spec <spec.mjs> --fixture <fixture.json> [--screen <name>]\n' +
+      'usage: compare.mjs --spec <spec.mjs> --fixture <fixture.json> [--screen <name>] [--json <file>]\n' +
         '       compare.mjs --spec <spec.mjs> --assert-locators\n'
     );
     return 2;
@@ -333,7 +334,12 @@ async function main() {
     await browser.close();
   }
 
+  const jsonPath = argument('json');
   if (assertLocators) {
+    writeReport(
+      jsonPath,
+      buildReport('assert-locators', { failures, resolved, excused, unresolved })
+    );
     // Non-vacuity is part of the report.
     process.stdout.write(
       `locator guard: ${resolved.length} resolved, ${excused.length} unreachable ` +
@@ -361,6 +367,7 @@ async function main() {
     return unresolved.length + failures.length > 0 ? 1 : 0;
   }
 
+  writeReport(jsonPath, buildReport('compare', { failures, drift, rounding, notes }));
   const byScreenCount = {};
   for (const region of Object.values(fixture.regions)) {
     byScreenCount[region.screen] = (byScreenCount[region.screen] ?? 0) + 1;

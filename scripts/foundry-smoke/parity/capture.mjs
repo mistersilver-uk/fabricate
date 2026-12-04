@@ -59,8 +59,6 @@ const KIT = [
   ['hammer', 1],
   ['anvil', 1],
 ];
-const STOKE = [{ materialId: 'stokeFuel', optionId: 'stokeFuel1' }];
-const NORMALISE = [{ materialId: 'normaliseFuel', optionId: 'normaliseFuel1' }];
 
 const log = (message) => process.stdout.write(`${message}\n`);
 
@@ -177,26 +175,46 @@ async function seedBrokenRecipes(page, ids) {
 /** Akra's workpieces at the states the Journal rows read. */
 async function seedRuns(page, ids, extra) {
   const start = (recipeId) => page.evaluate(startRun, { actorId: ids.actorId, recipeId });
-  const take = (runId, steps, systemId = ids.systemId) =>
-    page.evaluate(takeSteps, { actorId: ids.actorId, runId, systemId, steps });
+  const take = async (runId, steps, systemId = ids.systemId, untilRefused = false) => {
+    const result = await page.evaluate(takeSteps, {
+      actorId: ids.actorId,
+      runId,
+      systemId,
+      steps,
+      untilRefused,
+    });
+    log(`  drove ${runId}: ${JSON.stringify(result)}`);
+    return result;
+  };
   const longsword = await start(ids.recipeIds.longsword);
   const runs = { longsword };
   await take(runs.longsword, [
     ['hammer'],
-    ['stoke', STOKE],
-    ['hammer'],
-    ['power'],
-    ['stoke', STOKE],
-    ['hammer'],
-    ['normalise', NORMALISE],
-    ['hammer'],
+    ['stoke'],
+    ['hammer|normalise'],
+    ['power|hammer|normalise'],
+    ['stoke'],
+    ['hammer|normalise'],
+    ['normalise|hammer'],
+    ['hammer|normalise|stoke'],
   ]);
   runs.ward = await start(extra.wardRecipeId);
   await take(runs.ward, [['chant'], ['chant', null, 0.1], ['anchor']], extra.ritualId);
   runs.spear = await start(ids.recipeIds.spear);
-  await take(runs.spear, [['stoke', STOKE], ['power'], ['power'], ['stoke', STOKE], ['power']]);
+  const STRIKE = 'power|hammer|normalise|stoke';
+  await take(
+    runs.spear,
+    [['stoke'], [STRIKE], [STRIKE], ['stoke|normalise'], [STRIKE], [STRIKE], [STRIKE], [STRIKE]],
+    ids.systemId,
+    true
+  );
   runs.horseshoes = await start(ids.recipeIds.horseshoes);
-  await take(runs.horseshoes, [['stoke', STOKE], ['power'], ['power']]);
+  await take(
+    runs.horseshoes,
+    [['stoke'], [STRIKE], [STRIKE], [STRIKE], [STRIKE], [STRIKE]],
+    ids.systemId,
+    true
+  );
   runs.fail = await start(ids.recipeIds.horseshoes);
   runs.succeed = await start(ids.recipeIds.longsword);
   runs.cancel = await start(ids.recipeIds.longsword);
