@@ -5,6 +5,7 @@
  * rendered copy and ids only: the ledger of a result comes from the reloaded session row. A press
  * sends the material choices its card shows, and a resend the first press's (issue 3070).
  */
+import { isTerminalRunStatus, normalizeRevision } from '../../../systems/runLifecycleState.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { iterativeFocusTarget } from '../../presenters/iterative/iterativeFocusTarget.js';
 import { materialChoices } from '../../presenters/iterative/iterativeMaterials.js';
@@ -28,15 +29,8 @@ import { attemptCountOf, createAttemptMemory, rowsOf } from './iterativeAttemptM
 import { createIterativeMaterialPicks } from './iterativeMaterialPicks.svelte.js';
 
 const ID_LIMIT = 64;
-const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 /** The stored notices that outrank a boundary's verdict; the rest sit beneath it. */
 const ABOVE_VERDICT = ['stale', 'refusal', 'check', 'error'];
-
-/** A revision as the command carries it: a non-negative safe integer, else 0. */
-export function normalizeRevision(value) {
-  const revision = Number(value);
-  return Number.isSafeInteger(revision) && revision >= 0 ? revision : 0;
-}
 
 /** The reply's check, as the result notice's reason names it. */
 function classifyReply(reply) {
@@ -170,7 +164,7 @@ class IterativeAttemptStore {
   /** The one notice this workpiece shows: the highest-ranked state it is in, or `null`. */
   noticeFor = (run) => {
     const key = this.#o.runKeyOf(run);
-    if (!run?.iterative || TERMINAL.has(run.status) || !this.#active(key)) return null;
+    if (!run?.iterative || isTerminalRunStatus(run.status) || !this.#active(key)) return null;
     const stored = this.#memory.noteOf(key);
     const localize = this.#localize;
     const verdict = run.iterative.boundary?.verdict;

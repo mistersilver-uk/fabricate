@@ -441,6 +441,7 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeRefusals.js',
+  'src/systems/runLifecycleState.js',
   'src/ui/svelte/stores/journalLegacyCommands.js',
   'src/ui/presenters/iterative/iterativeFocusTarget.js',
   'src/ui/presenters/iterative/iterativeMaterials.js',

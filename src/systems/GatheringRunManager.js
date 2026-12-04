@@ -21,6 +21,7 @@ import {
   buildNewRunLifecycleFields,
   getRunLifecycleContract,
   incrementRunRevision,
+  isTerminalRunStatus,
   persistCompletionMode,
   persistPausedRun,
   persistResumedRun,
@@ -33,7 +34,6 @@ const FLAG_KEY = 'gatheringRuns';
 const HISTORY_LIMIT = 50;
 
 const ACTIVE_STATUSES = new Set(['inProgress', 'waitingTime']);
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 
 export class GatheringRunManagerError extends Error {
   constructor(message, code) {
@@ -183,7 +183,7 @@ export class GatheringRunManager {
     this._assertRunReferences(runData);
     const lifecycleFields = buildNewRunLifecycleFields(runData);
     this._assertNoActiveTaskRun(actor, runData.taskId);
-    if (!TERMINAL_STATUSES.has(status)) {
+    if (!isTerminalRunStatus(status)) {
       throw new GatheringRunManagerError(
         `Invalid terminal gathering run status "${status}"`,
         'INVALID_STATUS'
@@ -240,7 +240,7 @@ export class GatheringRunManager {
   async completeRun(actor, run, status = 'succeeded', payload = {}, options = {}) {
     this._assertActor(actor);
     if (!run?.id) return null;
-    if (!TERMINAL_STATUSES.has(status)) {
+    if (!isTerminalRunStatus(status)) {
       throw new GatheringRunManagerError(
         `Invalid terminal gathering run status "${status}"`,
         'INVALID_STATUS'
@@ -540,7 +540,7 @@ export class GatheringRunManager {
 
   _normalizeRun(record = {}, { actor = null, terminal = false } = {}) {
     if (!record || typeof record !== 'object') return null;
-    if (!terminal && TERMINAL_STATUSES.has(record.status)) return null;
+    if (!terminal && isTerminalRunStatus(record.status)) return null;
 
     const identity = normalizeRunIdentity(record, actor);
     if (!identity) return null;
@@ -550,7 +550,7 @@ export class GatheringRunManager {
     }
 
     const status = normalizeStatus(record.status, terminal);
-    if (terminal && !TERMINAL_STATUSES.has(status)) return null;
+    if (terminal && !isTerminalRunStatus(status)) return null;
     if (!terminal && !ACTIVE_STATUSES.has(status)) return null;
 
     const run = {
@@ -797,7 +797,7 @@ function normalizeRunItems(items) {
 
 function normalizeStatus(status, terminal) {
   if (terminal) {
-    return TERMINAL_STATUSES.has(status) ? status : null;
+    return isTerminalRunStatus(status) ? status : null;
   }
   return ACTIVE_STATUSES.has(status) ? status : 'inProgress';
 }
