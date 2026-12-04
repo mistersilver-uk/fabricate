@@ -7,12 +7,24 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import {
+  checkDisplayForCard,
+  rollTotalForCard,
+  tierStepForCard,
+} from '../src/systems/craftCardFields.js';
+import { withIterativeOperations } from '../src/systems/iterative/iterativeJournalOperation.js';
 import { terminalAwardEffects } from '../src/systems/iterative/iterativeTerminalOperation.js';
 import {
   describeIterativeAttemptCheck,
   iterativeEnginePort,
 } from '../src/systems/iterativeEnginePort.js';
 import { engineWithStationPresence } from '../src/systems/stationPresence.js';
+
+import {
+  COOLING,
+  COOLING_READY_AT,
+  iterativeCommandWorld,
+} from './helpers/iterativeCommandWorld.js';
 
 /** An engine whose every named member records its receiver and arguments and answers a sentinel. */
 function fakeEngine(members) {
@@ -387,4 +399,95 @@ describe('the lazy award effect', () => {
     assert.equal(seen[0].deferRewards, true);
     assert.deepStrictEqual(seen[0].macro, { iterative: { members: [] } });
   });
+});
+
+describe('the checked card', () => {
+  const run = async (checkResult) => {
+    const posted = [];
+    const port = {
+      awards: { effectSeams: () => ({}), createResultItems: () => ({}) },
+      chat: {
+        postCraftCard: async (args) => {
+          posted.push(args);
+        },
+      },
+    };
+    const facts = {
+      actor: { id: 'actor' },
+      runId: 'run-1',
+      stepIndex: 0,
+      recipe: { id: 'recipe' },
+      prepared: { executionRecipe: { id: 'view' } },
+      step: { resultGroups: [] },
+      selectedSet: { id: 'set' },
+      terminal: { kind: 'success', resultGroupId: null },
+      success: true,
+      checkResult,
+      macroIterative: null,
+      recipeVisibility: null,
+    };
+    const effects = terminalAwardEffects(port, { consumedItems: [], toolPairs: [] }, facts);
+    await effects.at(-1).apply({});
+    return posted;
+  };
+
+  it('states the roll, the tier step and the check display of a checked end', async () => {
+    const checkResult = {
+      success: true,
+      value: 15,
+      data: { outcomeId: 'hit', tierStepApplied: 2 },
+    };
+    const [card] = await run(checkResult);
+    assert.equal(card.rollValue, 15);
+    assert.equal(card.tierStep, 2);
+    assert.ok(card.check, 'the display is stated');
+    assert.deepStrictEqual(card.check, checkDisplayForCard(checkResult));
+    assert.equal(card.rollValue, rollTotalForCard(checkResult));
+    assert.equal(card.tierStep, tierStepForCard(checkResult));
+  });
+
+  it('states none of them for an end with no check', async () => {
+    const [card] = await run(null);
+    assert.deepStrictEqual([card.rollValue, card.tierStep, card.check], [null, null, null]);
+  });
+});
+
+describe('the default port factory', () => {
+  const command = (world, extra) => ({
+    actor: world.actor,
+    run: world.run(),
+    expectedRevision: world.revision(),
+    executionGrant: 'grant',
+    requestId: 'request-1',
+    payload: {},
+    ...extra,
+  });
+  const operations = (world, options) =>
+    withIterativeOperations(
+      {},
+      { fabricate: world.fabricate, resolveSourceActors: async () => [world.actor], ...options }
+    );
+
+  for (const [name, options] of [
+    ['no enginePort', {}],
+    ['a null enginePort', { enginePort: null }],
+  ]) {
+    it(`takes and settles through the real port with ${name}`, async () => {
+      const world = iterativeCommandWorld({ steps: 1, rest: COOLING });
+      assert.equal((await world.start()).success, true);
+      world.engine.versionedRunAuthority = {
+        consumeExecutionGrant: async () => ({ operationId: 'operation-1' }),
+      };
+      const ops = operations(world, options);
+      const take = (actionId, attemptId) =>
+        ops.takeAction(command(world, { payload: { actionId, attemptId } }));
+      assert.equal((await take('blast', 'fallback-1')).success, true);
+      const goal = await take('stoke', 'fallback-2');
+      assert.equal(goal.iterative.stepEnd.kind, 'success', JSON.stringify(goal));
+      world.setWorldTime(COOLING_READY_AT);
+      const settled = await ops.settleRest(command(world, { requestId: 'request-2' }));
+      assert.equal(settled.success, true, JSON.stringify(settled));
+      assert.equal(world.recipeUses, 1);
+    });
+  }
 });
