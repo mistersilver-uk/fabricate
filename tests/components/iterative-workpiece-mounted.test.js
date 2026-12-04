@@ -25,7 +25,7 @@ import {
   workpieceLocalize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
+import { normalizedMarkup } from '../helpers/markupBaseline.js';
 import { primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
   RUN_DETAIL_COMPILED_MODULES,
@@ -40,11 +40,6 @@ import {
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const ACTION_CARD_BASELINE = resolve(import.meta.dirname, '../fixtures/actionCardBaseline.json');
-const OFF_WORKPIECE_BASELINE = resolve(
-  import.meta.dirname,
-  '../fixtures/circumstancesOffWorkpieceBaseline.json'
-);
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -968,7 +963,140 @@ describe('The action card’s Preview materials (issue 3070)', () => {
   afterEach(() => cardHarness.remount());
   after(() => cardHarness.teardown());
 
-  it('draws every card of a piece with no supply or rest as it drew before them', async () => {
+  const HAMMER = {
+    action: 'hammer',
+    state: 'ready',
+    note: 'rolls',
+    label: 'Hammer',
+    name: 'Hammer',
+    meta: 'Draw the metal out.',
+    noteText: 'Rolls the crafting check',
+    chips: ['Integrity −2', 'Heat −10'],
+    badge: true,
+    disabled: false,
+  };
+  const STOKE = {
+    action: 'stoke',
+    state: 'ready',
+    note: 'hazard',
+    label: 'Stoke the forge',
+    name: 'Stoke the forge',
+    meta: 'Feed the fire.',
+    noteText: 'Heat 40 is at or above 30: also Integrity −1',
+    chips: ['Integrity −1'],
+    badge: false,
+    disabled: false,
+  };
+  const CARDS = {
+    ready: HAMMER,
+    busy: {
+      ...HAMMER,
+      state: 'busy',
+      note: 'working',
+      label: `${K('Card.Busy')}:{"action":"Hammer"}`,
+      noteText: 'Working session 2… waiting for the save',
+    },
+    disabled: { ...STOKE, state: 'disabled', disabled: true },
+    materials: { ...STOKE, chips: ['Integrity −1', 'Uses Coal ×1'] },
+    'all-hammer': HAMMER,
+    'all-planish': {
+      action: 'planish',
+      state: 'ready',
+      note: 'cost',
+      label: 'Planish',
+      name: 'Planish',
+      meta: 'Even the surface with light blows.',
+      noteText: 'Needs 50 Heat; the piece has 40',
+      chips: ['Heat −50'],
+      badge: true,
+      disabled: false,
+    },
+    'all-stoke': STOKE,
+    'all-normalise': {
+      action: 'normalise',
+      state: 'ready',
+      note: 'needs',
+      label: 'Normalise',
+      name: 'Normalise',
+      meta: 'Relax the stress in the steel.',
+      noteText: 'Needs Shape ≥ 40',
+      chips: ['Heat −30'],
+      badge: false,
+      disabled: false,
+    },
+    'all-fitHilt': {
+      action: 'fitHilt',
+      state: 'ready',
+      note: 'setup',
+      label: 'Fit the hilt',
+      name: 'Fit the hilt',
+      meta: 'Seat the hilt on the tang.',
+      noteText: 'Ask your GM to review this action',
+      chips: [],
+      badge: false,
+      disabled: false,
+    },
+  };
+  const SUPPLY_OR_REST = /^data-iterative-.*(supply|rest)/;
+  /** A card as its open button reads it: described by its meta, its note and its costs. */
+  function readCard(root) {
+    const card = query(root, '[data-iterative-action]');
+    const open = query(card, 'button');
+    assert.equal(open.getAttribute('type'), 'button');
+    const described = open
+      .getAttribute('aria-describedby')
+      .split(/\s+/)
+      .map((id) => query(root, `[id="${id}"]`));
+    assert.equal(described.length, 3);
+    assert.ok(described.every(Boolean), 'every described id exists');
+    const [meta, note, costs] = described;
+    const icon = query(card, '[data-medallion] i');
+    assert.equal(icon.getAttribute('aria-hidden'), 'true', 'the medallion icon is silent');
+    const name = query(open, '[title]');
+    assert.equal(name.getAttribute('title'), name.textContent.trim());
+    for (const node of [card, ...all(card, '*')]) {
+      for (const { name: hook } of node.attributes) assert.doesNotMatch(hook, SUPPLY_OR_REST);
+    }
+    return {
+      nodes: { card, open, icon, note: note.firstElementChild, chips: all(costs, '.manager-chip') },
+      found: {
+        action: card.dataset.iterativeAction,
+        state: card.dataset.iterativeCardState,
+        note: card.dataset.iterativeCardNote,
+        label: open.getAttribute('aria-label'),
+        name: name.textContent.trim(),
+        meta: meta.textContent.trim(),
+        noteText: note.textContent.trim(),
+        chips: all(costs, '.manager-chip').map((chip) => chip.textContent.trim()),
+        badge: open.textContent.includes(K('Card.CheckTag')),
+        disabled: open.hasAttribute('disabled'),
+      },
+    };
+  }
+  const chip = (nodes, label) => nodes.chips.find((node) => node.textContent.trim() === label);
+  const TONES = {
+    ready: (nodes) => assert.ok(nodes.note.classList.contains('is-muted'), 'a muted note'),
+    busy: (nodes, readyIcon) => {
+      assert.ok(nodes.note.classList.contains('is-info'), 'an info note');
+      assert.ok(nodes.card.classList.contains('is-busy'));
+      assert.equal(nodes.open.getAttribute('aria-busy'), 'true');
+      assert.equal(nodes.open.getAttribute('aria-disabled'), 'true');
+      assert.notEqual(nodes.icon.className, readyIcon, 'the busy glyph replaces the action’s');
+    },
+    materials: (nodes) =>
+      assert.ok(chip(nodes, 'Uses Coal ×1').hasAttribute('data-iterative-preview-uses')),
+    'all-stoke': (nodes) => {
+      assert.ok(nodes.note.classList.contains('is-danger'), 'a danger note');
+      const hazard = chip(nodes, 'Integrity −1').classList;
+      assert.ok(hazard.contains('is-danger') && hazard.contains('is-lit'), 'a lit danger chip');
+    },
+    'all-planish': (nodes) => {
+      const short = chip(nodes, 'Heat −50').classList;
+      assert.ok(short.contains('is-danger') && !short.contains('is-lit'), 'an unlit danger chip');
+    },
+  };
+
+  it('draws every card of a piece with no supply or rest by its hooks, copy, costs and badge', async () => {
     const cards = workpieceModel('iterative-cards').iterative.cards;
     const hammer = cards.find((entry) => entry.actionId === 'hammer');
     const stoke = cards.find((entry) => entry.actionId === 'stoke');
@@ -985,12 +1113,15 @@ describe('The action card’s Preview materials (issue 3070)', () => {
         cards.map((entry) => [`all-${entry.actionId}`, { card: entry, state: 'ready' }])
       ),
     };
-    const found = {};
+    assert.deepEqual(Object.keys(states), Object.keys(CARDS), 'the piece has every card');
+    let readyIcon = '';
     for (const [name, props] of Object.entries(states)) {
-      found[name] = normalizedMarkup(await cardHarness.mount(props));
+      const { nodes, found } = readCard(await cardHarness.mount(props));
+      assert.deepEqual(found, CARDS[name], name);
+      if (name === 'ready') readyIcon = nodes.icon.className;
+      TONES[name]?.(nodes, readyIcon);
       cardHarness.remount();
     }
-    assertMatchesBaseline(ACTION_CARD_BASELINE, found);
   });
 
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
@@ -1496,6 +1627,40 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     assert.match(banner(root).textContent, /Status\.restOver:\{"label":"Tempering"\}/);
   });
 
+  /** The notice, ledger, counters and sessions a Workpiece with no circumstances draws. */
+  function assertOffWorkpiece(root, workpiece) {
+    const notice = query(workpiece, '[data-iterative-notice]');
+    assert.equal(notice.getAttribute('role'), 'status');
+    assert.equal(notice.getAttribute('aria-live'), 'polite');
+    assert.deepEqual(
+      [query(notice, '.fab-notice-title'), query(notice, '.fab-notice-detail')].map((node) =>
+        node.textContent.trim()
+      ),
+      ['Session 1 · Hammer · Success (14)', 'Saved. The workpiece below shows the new state.']
+    );
+    assert.ok(Boolean(query(notice, '[data-iterative-ledger]')), 'the ledger is drawn');
+    const named = (node, name) =>
+      node
+        .getAttribute(name)
+        .split(/\s+/)
+        .map((id) => query(root, `[id="${id}"]`)?.textContent.trim());
+    assert.deepEqual(
+      all(workpiece, '[role="meter"]').map((meter) => [
+        ...named(meter, 'aria-labelledby'),
+        ...['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].map((name) =>
+          meter.getAttribute(name)
+        ),
+      ]),
+      [
+        ['Shape', '0', '100', '20', '20 of 100, Done at 60'],
+        ['Integrity', '0', '12', '12', '12 of 12, Breaks at 0'],
+        ['Heat', '0', '100', '60', '60 of 100, Max 100'],
+      ]
+    );
+    const sessions = query(workpiece, '[data-iterative-sessions] table');
+    assert.deepEqual(named(sessions, 'aria-labelledby'), [K('Sessions.Heading'), '1']);
+  }
+
   it('draws an off system’s Workpiece, its ledger and its sessions as before circumstances', async () => {
     const off = (run) => {
       run.termsSnapshot.iterative.circumstances = {
@@ -1522,11 +1687,16 @@ describe('The Workpiece circumstance (issue 3090)', () => {
         localize: workpieceLocalize,
       });
       const root = await mountAt(run, WORKPIECE_NOW, journalFor(run, { notice }));
-      found[name] = normalizedMarkup(query(root, '[data-workpiece]'));
+      const workpiece = query(root, '[data-workpiece]');
+      found[name] = normalizedMarkup(workpiece);
+      for (const node of all(workpiece, '*')) {
+        for (const { name: hook } of node.attributes) assert.doesNotMatch(hook, /circumstance/);
+      }
+      assert.doesNotMatch(workpiece.textContent, /Circumstance/, name);
+      if (name === 'absent') assertOffWorkpiece(root, workpiece);
       harness.remount();
     }
-    assert.ok(found.absent.includes('data-iterative-ledger'), 'the ledger is drawn');
-    assertMatchesBaseline(OFF_WORKPIECE_BASELINE, found);
+    assert.equal(found.off, found.absent, 'an off system draws as one with no circumstances');
   });
 
   it('draws no banner while circumstances are off, and the step card as before', async () => {
