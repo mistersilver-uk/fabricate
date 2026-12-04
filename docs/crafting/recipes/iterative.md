@@ -335,6 +335,8 @@ The **Session supply**, **Circumstances**, **Every session**, **Statuses**, **Ad
   Winding the clock back never takes sessions away.
 - A summary line under the card restates the choice in words.
 
+{% include screenshot.html case="manager-iterative-sessions-time" caption="Sessions, with the Game time source." %}
+
 A system whose session settings cannot be read shows only a notice that says so.
 The settings are kept as they were saved, so no character can spend a session.
 **Reset to defaults** is the way out.
@@ -447,6 +449,8 @@ With none, the card says every cost and effect is exactly what its action says.
 - Rows move up or down and are removed at once, with no confirmation.
 - The card notes that increases and decreases apply before multipliers, whatever the order.
 
+{% include screenshot.html case="manager-iterative-modifiers" caption="The Adjustments card, with each adjustment's From, While and amount." %}
+
 ### Recipe Values
 
 A recipe value is a number that each recipe sets for itself, such as a target quality.
@@ -484,6 +488,8 @@ Both link to the Sessions screen with **Open sessions**.
 An Iterative system has one crafting check for the whole system.
 Set it up in **Checks** > **Crafting**, which shows the routed check editor described in [Check and difficulty](#check-and-difficulty).
 See [Crafting Checks]({% link checks/crafting.md %}) for how checks work.
+
+{% include screenshot.html case="manager-iterative-checks-crafting" caption="The Crafting check settings for an Iterative system." %}
 
 An action that rolls the check cannot be taken while the check has no roll formula.
 The action editor then says that the system has no crafting check set up and points you to Checks, or to choosing **No check**.
@@ -798,6 +804,8 @@ After a rest, it still reads the check, because the hand-over carries no roll.
 While **Property macros** is off, the block is hidden, links are kept and no macro runs.
 Script authors can find the whole macro context in [CraftingEngine]({% link api/crafting-engine.md %}#pipeline-steps).
 
+{% include screenshot.html case="manager-recipe-edit-iterative-results-macros" caption="A result set with a linked Result macro." %}
+
 ---
 
 ## Checking a Recipe
@@ -813,6 +821,8 @@ The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
 An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
 The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's Validation tab, and none of them hides the system from players.
+
+{% include screenshot.html case="manager-recipe-edit-iterative-validation" caption="The Validation tab, with the blocking issues of an unfinished recipe." %}
 
 While recipes in the system still need iterative setup, the Recipes library shows a warning above its filters.
 It reads **{n} recipes need iterative setup.** and explains that recipes which came across in a mode switch kept their ingredients, tools, time and result sets.
