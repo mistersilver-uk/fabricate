@@ -204,6 +204,24 @@ const failAfterHeld = (page, register) =>
     throw new Error('after the held copies');
   });
 
+test('a tracked held copy already gone is skipped, and the strict batch deletes the rest', async () => {
+  const world = createSmokeWorld();
+  const { error } = await seedIn(world, (page, register) =>
+    seedWithRollback(page, register, async (track) => {
+      await seedForgeOn(page, FORGE_SPEC, track);
+      world.crafter.items.delete('held-1');
+      throw new Error('after the held copies');
+    })
+  );
+  assert.equal(error.message, 'after the held copies');
+  assert.deepEqual(world.holdings(), EMPTY);
+  const deletes = world.worldOps().filter((entry) => entry.op === 'actor.deleteEmbeddedDocuments');
+  assert.deepEqual(
+    deletes.map((entry) => entry.args[1]),
+    [['held-2']]
+  );
+});
+
 const DELETES = [
   'actor.deleteEmbeddedDocuments',
   'rm.deleteRecipe',
