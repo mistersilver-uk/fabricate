@@ -674,11 +674,11 @@ test('the authority state boots without a ledger, and no other iterative state d
         if (journalCaseState === 'iterative-authority') {
           assert.equal(ledgers.length, 0, `${journalCaseState} starts without a ledger`);
           assert.equal(availability.available, false, journalCaseState);
+          assert.equal(availability.reason, 'ledger-unsettled', journalCaseState);
           const runId = ITERATIVE_SCENARIOS[journalCaseState].runId;
+          const runs = game.fabricate.craftingRunManager;
           assert.ok(
-            game.actors.contents.some((actor) =>
-              JSON.stringify(actor.flags?.fabricate ?? {}).includes(`"${runId}"`)
-            ),
+            game.actors.contents.some((actor) => runs.getActiveRun(actor, runId)?.id === runId),
             `${journalCaseState} still carries its run on an actor`
           );
         } else {
