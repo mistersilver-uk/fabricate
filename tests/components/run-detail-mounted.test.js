@@ -1376,8 +1376,8 @@ describe('RunDetail mounted behavior', () => {
       steps: [
         { ...base.steps[0], status: 'succeeded' },
         { ...base.steps[1], status: 'succeeded' },
-        { ...base.steps[1], index: 2, status: 'pending' }
-      ]
+        { ...base.steps[1], index: 2, status: 'pending' },
+      ],
     });
     const target = await harness.mount({ run, now: 0, services: services() });
     const bars = [...target.querySelectorAll(':scope [data-run-progress] [role="progressbar"]')];
