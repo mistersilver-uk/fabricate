@@ -209,7 +209,6 @@ const RAW_MODULES = [
   'src/ui/presenters/iterative/sessionCheckKind.js',
   // The iterative Validation rows' mapper and their words (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js',
-  'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
   'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
   'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',

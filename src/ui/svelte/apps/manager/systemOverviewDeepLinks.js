@@ -2,9 +2,32 @@
  * Where a Validation issue deep-links: its group (an issue `kind`, or the `entityKind` of a
  * library entity) maps to the view it opens and the open helper that selects the record there.
  * `sessions` and `statuses` open the Sessions screen, which holds each. A group with no entry, a
- * `system` blocker among them, has no link.
+ * `system` blocker among them, has no link. `overviewIssueGroup(issue)` names the group the
+ * Validation tab lists an issue under.
  */
-import { overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
+
+/** The Validation group of each library entity kind that has its own; the table is append-only. */
+const LIBRARY_ENTITY_GROUPS = Object.freeze({
+  counter: 'counter',
+  action: 'action',
+  actionAdjustment: 'statuses',
+  recipeValue: 'statuses',
+  status: 'statuses',
+  everySession: 'sessions',
+  circumstance: 'sessions',
+});
+
+/**
+ * The Validation group of `issue`: `sessions` for the unreadable supply policy, the group of its
+ * library entity in `LIBRARY_ENTITY_GROUPS`, else its `kind`.
+ */
+export function overviewIssueGroup(issue) {
+  if (issue?.kind === 'system' && issue.code === 'iterativeSessionSupplyInvalid') return 'sessions';
+  const entityKind = issue?.entityKind;
+  const libraryEntity =
+    issue?.kind === 'system' && Object.hasOwn(LIBRARY_ENTITY_GROUPS, entityKind);
+  return libraryEntity ? LIBRARY_ENTITY_GROUPS[entityKind] : issue?.kind;
+}
 
 /**
  * @param {object} open The root's open helpers, each taking the record id.

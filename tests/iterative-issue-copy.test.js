@@ -9,16 +9,12 @@ import {
   ITERATIVE_READINESS_MESSAGES,
 } from '../src/systems/iterative/iterativeReadiness.js';
 import * as faultCopy from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
-import { faultSentence as fieldFaultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
-import {
-  ITERATIVE_ISSUE_KEYS,
-  ITERATIVE_ISSUE_NAMED_KEYS,
-  iterativeIssueSentence,
-  overviewIssueGroup,
-} from '../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js';
+import * as fieldFaults from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
+import { overviewIssueGroup } from '../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js';
 
 import { FIELD_GOLDEN, NAME_GOLDEN } from './helpers/faultCopyGolden.js';
 
+const { ITERATIVE_ISSUE_KEYS, ITERATIVE_ISSUE_NAMED_KEYS, iterativeIssueSentence } = faultCopy;
 const LANG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../lang/en.json'), 'utf8'));
 
 const lookup = (key) => key.split('.').reduce((node, part) => node?.[part], LANG);
@@ -212,9 +208,8 @@ test('a named key that resolves to a non-string reads the unnamed message', () =
   );
 });
 
-test('each material mark reads its lang sentence, its place and its subject (issue 3070)', async () => {
-  const { faultSentence } =
-    await import('../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js');
+test('each material mark reads its lang sentence, its place and its subject (issue 3070)', () => {
+  const { faultSentence } = faultCopy;
   const shipped = (key, fallback) => {
     assert.equal(lookup(key), fallback, `${key} reads differently in lang/en.json`);
     return lookup(key);
@@ -254,11 +249,8 @@ test('overviewIssueGroup reads only its own table, so an inherited name is a pla
 const UNREADABLE = 'This setting cannot be read. Choose it again.';
 const read = (fault) => faultCopy.faultSentence(fault, (_key, fallback) => fallback);
 
-test('the facades export the very functions of the fault copy module', () => {
-  assert.equal(ITERATIVE_ISSUE_KEYS, faultCopy.ITERATIVE_ISSUE_KEYS);
-  assert.equal(ITERATIVE_ISSUE_NAMED_KEYS, faultCopy.ITERATIVE_ISSUE_NAMED_KEYS);
-  assert.equal(iterativeIssueSentence, faultCopy.iterativeIssueSentence);
-  assert.equal(fieldFaultSentence, faultCopy.faultSentence);
+test('the field faults module re-exports no fault copy', () => {
+  assert.ok(!Object.hasOwn(fieldFaults, 'faultSentence'));
 });
 
 const UNREADABLE_CODES = new Set(['iterativeInvalidEntry', 'iterativeNoCounters', 'nonsense']);

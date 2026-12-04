@@ -3,8 +3,8 @@
  * where `code` is the readiness code Validation reports for it and `field` names the field a mark
  * is drawn under when it belongs to no single row. Nothing here re-judges: C2's fault helpers and
  * C3's expression analysis do, so a mark and the readiness issue cannot disagree on what parses.
- * `faultSentence(fault, text)` is the one copy for every mark, and `expressionFaults` takes any C3
- * profile, `start` included, so recipe authoring reuses both unchanged.
+ * `iterativeFaultCopy.js` `faultSentence(fault, text)` words every mark, and `expressionFaults`
+ * takes any C3 profile, `start` included, so recipe authoring reuses both unchanged.
  */
 import { namesCheckFact } from '../../../../../systems/iterative/attemptLibrary.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
@@ -236,5 +236,3 @@ export function actionLevelFaults(action) {
   }
   return marks.map((mark) => ({ code: 'iterativeInvalidEntry', ...mark }));
 }
-
-export { faultSentence } from './iterativeFaultCopy.js';

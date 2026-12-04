@@ -28,7 +28,7 @@ const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { startRuleLibraryRows } = await import('../src/systems/iterative/startRuleReadiness.js');
 const { overviewIssueGroup } =
-  await import('../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js');
+  await import('../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js');
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 

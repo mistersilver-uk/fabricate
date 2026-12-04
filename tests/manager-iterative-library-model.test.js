@@ -22,10 +22,10 @@ import {
   costFaults,
   effectFaults,
   expressionFaults,
-  faultSentence,
   listEntryFaults,
   ruleFault,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
+import { faultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
 import {
   actionIssueCounts,
   actionUses,

@@ -15,7 +15,7 @@ const { iterativeStartBlockers } =
 const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
 const { iterativeTermsSubset } = await import('../src/systems/iterative/iterativeTerms.js');
 const { overviewIssueGroup } =
-  await import('../src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js');
+  await import('../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js');
 
 const HEAT_AT_TEN = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
 const GOOD_ONLY = { source: 'circumstance', op: 'in', circumstanceIds: ['good'] };

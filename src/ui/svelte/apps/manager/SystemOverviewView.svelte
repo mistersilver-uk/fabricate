@@ -15,7 +15,8 @@
   import { localize } from '../../util/foundryBridge.js';
   import { labelled } from './iterative/counterRuleSources.js';
   import { everySessionName } from './iterative/everySessionName.js';
-  import { iterativeIssueSentence, overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from './iterative/iterativeFaultCopy.js';
+  import { overviewIssueGroup } from './systemOverviewDeepLinks.js';
 
   let {
     // `{ issues, counts, blocksSystem }` from `evaluateSystemValidation`.

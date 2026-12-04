@@ -39,7 +39,7 @@
   import FaultLine from '../FaultLine.svelte';
   import IterativeWord from '../IterativeWord.svelte';
   import { expressionFaults } from '../iterativeFieldFaults.js';
-  import { iterativeIssueSentence } from '../iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from '../iterativeFaultCopy.js';
   import {
     ALL_COUNTERS,
     fromOfOption,

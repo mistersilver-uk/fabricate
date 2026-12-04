@@ -18,7 +18,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import { localizeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
   import { fill } from '../../../../../utils/fillPlaceholders.js';
-  import { iterativeIssueSentence } from '../iterative/iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from '../iterative/iterativeFaultCopy.js';
   import {
     countRecipeReadiness,
     evaluateRecipeReadiness,

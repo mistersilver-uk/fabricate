@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { faultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
+import { faultSentence } from '../src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js';
 
 import { FIELD_GOLDEN } from './helpers/faultCopyGolden.js';
 

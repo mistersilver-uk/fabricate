@@ -35,7 +35,7 @@
   import { startRuleFault } from '../../../../../systems/normalize/iterativeStartRules.js';
   import FaultLine from '../iterative/FaultLine.svelte';
   import { expressionFaults } from '../iterative/iterativeFieldFaults.js';
-  import { iterativeIssueSentence } from '../iterative/iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from '../iterative/iterativeFaultCopy.js';
   import { capSeed, patchedStartRule, withoutStartRule } from './startRuleEdits.js';
 
   let {
