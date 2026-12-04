@@ -576,6 +576,7 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   'src/ui/svelte/util/formatDuration.js',
   'src/ui/presenters/worldTimeLabel.js',
   'src/systems/foundryCalendar.js',
+  'src/ui/presenters/runStageAnchor.js',
   'src/ui/svelte/apps/journal/journalRunStatus.js',
   'src/ui/svelte/apps/journal/historyPresentation.js',
   // Issue 1773: a reward row's glyph, and the award face's rows.

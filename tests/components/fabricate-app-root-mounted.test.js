@@ -120,6 +120,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/gathering/gatheringBlockedReasons.js',
     'src/ui/svelte/apps/gathering/scopedSelection.js',
     'src/ui/svelte/apps/gathering/selectionDefault.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
     'src/ui/svelte/apps/journal/runStateNotice.js',

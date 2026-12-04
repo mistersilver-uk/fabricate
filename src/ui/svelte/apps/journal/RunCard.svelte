@@ -18,6 +18,7 @@
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
+  import { runStageAnchor } from '../../../presenters/runStageAnchor.js';
 
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
@@ -101,8 +102,11 @@
   const showsStageRail = $derived((workpiece !== null || !hasGate) && stages.length > 1);
   // What the tracks draw, in one number for the `data-run-progress` hook: the stage rail reports
   // completed stages over total and a gated run keeps its clock fraction (issue 1648, UX2-5).
+  const closed = $derived(['succeeded', 'failed', 'cancelled'].includes(run?.derivedStatus));
   const currentStageIndex = $derived(
-    Math.max(0, Number(workpiece ? workpiece.current : run?.stepIndex) || 0)
+    !workpiece && closed
+      ? runStageAnchor(run)
+      : Math.max(0, Number(workpiece ? workpiece.current : run?.stepIndex) || 0)
   );
   const railPercent = $derived(workpiece ? Math.round(workpiece.percent ?? 0) : progressPercent);
   const filledStages = $derived(
