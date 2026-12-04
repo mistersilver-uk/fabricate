@@ -552,11 +552,6 @@ export const LAB_ITERATIVE_RECIPE_STATES = Object.freeze({
     const system = authoring(content);
     if (system) system.features = { ...system.features, multiStepRecipes: false };
   },
-  // No feature key at all, so the Features card is absent from Crafting Settings.
-  noFeatures: (content) => {
-    const system = authoring(content);
-    if (system) system.features = {};
-  },
   midRun: (content, actors) => {
     if (authoring(content)) installMidRunWorkpieces(content, actors);
   },

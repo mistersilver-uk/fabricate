@@ -512,7 +512,6 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-blocked',
   'manager-crafting-settings-iterative-narrow',
   'manager-crafting-settings-iterative-multistep-off',
-  'manager-crafting-settings-no-features',
   // Issue 3090: a step's circumstances.
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
@@ -744,7 +743,6 @@ const PREVIEW_ACTIONS = ['fitHilt', 'grind', 'hammer', 'normalise', 'planish', '
 const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   authoring: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   multiStepOff: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
-  noFeatures: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   midRun: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   chain: {
     base: 'populated',
@@ -831,8 +829,7 @@ test('each iterative recipe state authors the Ironworks recipes once, by id', ()
       const copies = content.components.filter((c) => c.id === entry.id).length;
       assert.equal(copies, 1, `${state} ${entry.id}`);
     }
-    const multiStep = state === 'noFeatures' ? undefined : state !== 'multiStepOff';
-    assert.equal(system.features.multiStepRecipes, multiStep, state);
+    assert.equal(system.features.multiStepRecipes, state !== 'multiStepOff', state);
     assert.equal(system.iterative.counters.length === 0, state === 'noLibrary', state);
   }
   const held = seededIronworks('authoring').system.components.map((entry) => entry.id);

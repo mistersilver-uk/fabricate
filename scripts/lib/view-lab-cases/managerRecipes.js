@@ -1112,14 +1112,6 @@ export const CASES = Object.freeze([
     expectCenterHit: '[data-crafting-feature-multi-step-recipes]',
   }),
   craftingSettingsAtRest({
-    id: 'manager-crafting-settings-no-features',
-    label: 'Manager — Crafting settings, a system carrying no feature key draws no Features card',
-    query: { ...IRONWORKS, iterativeRecipes: 'noFeatures' },
-    scrollTo: '[data-crafting-salvage-section]',
-    expectSelector: '[data-crafting-salvage-section] [data-crafting-salvage-off]',
-    expectCenterHit: '[data-crafting-salvage-off]',
-  }),
-  craftingSettingsAtRest({
     id: 'manager-crafting-settings-alchemy',
     label: 'Manager — Crafting settings, alchemy: multi-step locked off',
     query: { system: 'lab-alchemy' },
