@@ -88,7 +88,8 @@ const MATERIAL_READS = Object.freeze({
  * The listing for `active` and `history` runs. `hidden` names the recipes the viewer may not see,
  * `missing` the ones that no longer resolve, `toolMissing` gives every stage one Tool the actor
  * lacks, `edit(system)` changes Ironworks before the build, and `iterative` names the lab state
- * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given.
+ * Ironworks is seeded in; a material state reads the actor's stock and the `reads` given, and
+ * `units` is the currency ladder the recipe manager answers (none by default).
  */
 export function workpieceListing({
   active = [],
@@ -103,6 +104,7 @@ export function workpieceListing({
   edit = () => {},
   iterative = 'workpiece',
   reads = {},
+  units = null,
 } = {}) {
   const { content, system } = workpieceContent(iterative);
   edit(system);
@@ -114,6 +116,7 @@ export function workpieceListing({
     craftingRunManager: { getActiveRuns: () => active, getRunHistory: () => history },
     recipeManager: {
       getRecipe: (id) => recipes.find((recipe) => recipe.id === id) ?? null,
+      ...(units && { _resolveNormalizedCurrencyUnits: () => units }),
       ingredientMatchesItem: (_recipe, option, item) =>
         item?.componentId === option?.match?.componentId,
       ...(toolMissing && {
