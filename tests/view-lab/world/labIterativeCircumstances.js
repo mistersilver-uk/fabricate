@@ -176,3 +176,12 @@ export function workpieceCircumstances(edits = {}) {
 export const ROLLED_FOLLOWER = Object.freeze({
   good: { next: follows('poor', false, { min: 31, max: 60 }) },
 });
+
+/** Good with a long mixed-case name and a description holding one long unbroken word. */
+export const LONG_GOOD = Object.freeze({
+  good: {
+    label: 'Gloriously Well-Tempered By The Forge’s Own Ember',
+    description:
+      'Radiant Blacksmith’s Glow: Supercalifragilisticexpialidocious_Anvil_Resonance_Hotspot.',
+  },
+});

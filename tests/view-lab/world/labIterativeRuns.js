@@ -35,7 +35,7 @@ import { scriptedRollDie } from '../../helpers/scriptedRollDie.js';
 import { stockComponent } from './labActors.js';
 import { component, LAB_SYSTEM_IDS, recipe, simpleSet } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
-import { ROLLED_FOLLOWER, workpieceCircumstances } from './labIterativeCircumstances.js';
+import { LONG_GOOD, ROLLED_FOLLOWER, workpieceCircumstances } from './labIterativeCircumstances.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_PREREQUISITE_IDS } from './labIterativeRequirements.js';
 import { GLASSWORKS, GLASSWORKS_POLICY, seedSupplyEntries } from './labIterativeSupply.js';
@@ -768,6 +768,15 @@ const CIRCUMSTANCE_SCENARIOS = {
   'iterative-circumstance-rolled': {
     runId: 'iw-run-longsword',
     build: (c) => only(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'normal')),
+  },
+  'iterative-circumstance-narrow': {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(
+        inCircumstance(longsword(c, 'iw-run-longsword', READY), 'good', {
+          block: workpieceCircumstances(LONG_GOOD),
+        })
+      ),
   },
   'iterative-circumstance-ended': {
     runId: 'iw-run-boundary',

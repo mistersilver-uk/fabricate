@@ -16,6 +16,7 @@ import {
   recipeTab,
   selectSystem,
   selectWorkpiece,
+  showEveryRun,
 } from './nav.mjs';
 import { takeSteps, tieredCheck } from './world.mjs';
 
@@ -148,12 +149,7 @@ async function journal(c, runId) {
   await c.awaitGm();
   await openPlayerApp(c.player, c.ids.actorId, 'journal');
   await c.player.locator(`${PLAYER_APP} [data-journal-state]`).first().waitFor({ timeout: 15_000 });
-  // The Active list pages four at a time; show them all so every workpiece's card is reachable.
-  const pageSize = c.player
-    .locator(`${PLAYER_APP} button`)
-    .filter({ hasText: /^\s*12\s*$/ })
-    .first();
-  if (await pageSize.isVisible().catch(() => false)) await pageSize.click();
+  await showEveryRun(c.player);
   if (runId) await selectWorkpiece(c.player, runId);
   return pl(c.player);
 }

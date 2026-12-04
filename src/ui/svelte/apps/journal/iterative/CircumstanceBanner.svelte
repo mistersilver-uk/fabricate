@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Circumstance a workpiece's session is worked in (issue 3090, D-5): one InfoStrip naming
-  this session's circumstance in its tint, its description and what follows, or the ended or
-  resting step on its badge. Drawn only while the run's circumstances are on with one listed.
+  The Circumstance a workpiece's session is worked in (issue 3090, D-5): one `Well` naming this
+  session's circumstance on a `Chip` in its tint, then its description and what follows, or the ended
+  or resting step on its chip. Drawn only while the run's circumstances are on with one listed.
 
   Props:
   | prop | values | default | contract |
@@ -12,7 +12,8 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import InfoStrip from '../../../components/InfoStrip.svelte';
+  import Chip from '../../../components/Chip.svelte';
+  import Well from '../../../components/Well.svelte';
   import { circumstanceBanner } from '../../../../presenters/iterative/iterativeCircumstance.js';
 
   let { iterative, rest = null } = $props();
@@ -21,14 +22,35 @@
 </script>
 
 {#if banner}
-  <InfoStrip
+  <Well
     label={banner.label}
-    ariaLabel={banner.ariaLabel}
-    badge={banner.badge}
-    note={banner.note}
-    facts={banner.facts}
+    role="group"
+    aria-label={banner.ariaLabel || banner.label}
     data-iterative-circumstance={banner.id ?? undefined}
     data-iterative-circumstance-state={banner.state}
     data-iterative-circumstance-next={banner.next ?? undefined}
-  />
+  >
+    <div class="circumstance-body">
+      <Chip tone={banner.badge.tone} tint={banner.badge.tint}>{banner.badge.label}</Chip>
+      {#if banner.note}<p class="circumstance-line">{banner.note}</p>{/if}
+      {#if banner.follow}<p class="circumstance-line">{banner.follow}</p>{/if}
+    </div>
+  </Well>
 {/if}
+
+<style>
+  .circumstance-body {
+    display: grid;
+    gap: var(--fab-space-2);
+    justify-items: start;
+    min-width: 0;
+  }
+  .circumstance-line {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--fab-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+</style>

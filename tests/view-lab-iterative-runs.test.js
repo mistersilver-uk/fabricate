@@ -103,6 +103,7 @@ const MATRIX_STATES = Object.freeze([
   'circumstance-working',
   'circumstance-follow',
   'circumstance-rolled',
+  'circumstance-narrow',
   'circumstance-ended',
   'circumstance-resting',
   'circumstance-due',
