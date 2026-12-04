@@ -3,8 +3,8 @@
  * reads against, a tone, one caption and the route thresholds it decides. A counter hidden from
  * this viewer is left out entirely; a GM sees it marked instead.
  */
-import { effectiveBounds } from '../../../systems/iterative/attemptLibrary.js';
 import { evaluateCounterRule } from '../../../systems/iterative/counterRule.js';
+import { effectiveBounds } from '../../../systems/iterative/stepTerms.js';
 import { iterativeNumber } from '../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -119,12 +119,14 @@ const carriesInto = (laterViews, counterId) =>
 
 /** One counter's reading on the described step. */
 function counterView(row, context) {
-  const { library, step, groups, facts, labels, localize, hidden } = context;
+  const { stepTerms, step, groups, facts, labels, localize, hidden } = context;
   const { counterId } = row;
   const value = Number(row.value);
-  const meta = arrayOrEmpty(library.counters).find((entry) => entry?.id === counterId);
-  const instance = arrayOrEmpty(library.instances).find((entry) => entry?.counterId === counterId);
-  const { min, max } = effectiveBounds(counterId, library);
+  const meta = arrayOrEmpty(stepTerms.counters).find((entry) => entry?.id === counterId);
+  const instance = arrayOrEmpty(stepTerms.instances).find(
+    (entry) => entry?.counterId === counterId
+  );
+  const { min, max } = effectiveBounds(meta, instance);
   const read = {
     value,
     max,

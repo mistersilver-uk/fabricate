@@ -187,7 +187,7 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js',
   'src/ui/svelte/apps/manager/checks/readonlyBandPicture.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js',
-  'src/systems/iterative/attemptLibrary.js',
+  'src/systems/iterative/stepTerms.js',
   'src/systems/iterative/expression.js',
   'src/systems/expressionReader.js',
   'src/systems/normalize/iterativeLibrary.js',

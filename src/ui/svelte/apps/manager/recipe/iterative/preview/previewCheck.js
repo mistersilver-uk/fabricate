@@ -184,8 +184,8 @@ export async function decideDryRunCheck(
   const inspected = inspectDryRunAction(dryRun, actionId);
   if (inspected.refusal) return inspected;
   if (inspected.action.check !== 'roll') return { check: null, checkResult: null };
-  if (iterativeCheckOff(inspected.library.check)) {
-    const check = landedCheckSummary(inspected.library.check, dryRun.terms.craftingCheck?.routed);
+  if (iterativeCheckOff(inspected.stepTerms.check)) {
+    const check = landedCheckSummary(inspected.stepTerms.check, dryRun.terms.craftingCheck?.routed);
     return check ? { check, checkResult: { mode: 'landed' } } : rollUnavailable();
   }
   if (!previewCheckUsable(plan)) return rollUnavailable();

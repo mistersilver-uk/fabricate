@@ -113,7 +113,7 @@ function go({
   const inputs = deepFreeze({
     state: state({ values, ...stateExtra }),
     action: action(act),
-    library: library({
+    stepTerms: library({
       stepIndex: 1,
       statuses: structuredClone(STATUSES),
       step: step(stepExtra),
@@ -137,7 +137,7 @@ const session = (extra = {}) => ({
   stateExtra: { circumstanceId: 'normal', ...extra.stateExtra },
 });
 
-/** One recipe-valued library: Recipe Values, a step value, bounded instances with a target, a status, circumstances. */
+/** One recipe-valued stepTerms: Recipe Values, a step value, bounded instances with a target, a status, circumstances. */
 const ROOTED = () => ({
   recipeValues: [
     { id: 'power', label: 'Power', defaultValue: 100 },
@@ -455,7 +455,7 @@ const CASES = {
     const inputs = deepFreeze({
       state: state({ circumstanceId: 'normal' }),
       action: action(),
-      library: library({ stepIndex: 1, circumstances: table() }),
+      stepTerms: library({ stepIndex: 1, circumstances: table() }),
       rollData: { power: 3 },
       check: null,
     });
@@ -736,7 +736,7 @@ const TABLE = {
                 effect('e', 'heat', 'add', '1', { combine: 'all', value: { op, value: 5 } }),
               ],
             }),
-            library: library(),
+            stepTerms: library(),
             check: rolled(value),
           }).length
       );
@@ -752,7 +752,7 @@ const TABLE = {
                 effect('e', 'heat', 'add', '1', { combine: 'all', value: { op: '>=', value } }),
               ],
             }),
-            library: library(),
+            stepTerms: library(),
             check: rolled(checked),
           }).length
       );
@@ -761,7 +761,7 @@ const TABLE = {
       applyingEffects({
         state: state(),
         action: action({ effects: [effect('e', 'heat', 'add', '1', when)] }),
-        library: library(),
+        stepTerms: library(),
         check,
       }).length;
     return {
@@ -800,7 +800,7 @@ const TABLE = {
               }),
             ],
           }),
-          library: library(),
+          stepTerms: library(),
         }).length,
       ]);
     }

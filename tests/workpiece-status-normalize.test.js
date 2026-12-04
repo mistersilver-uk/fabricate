@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { evaluateCounterRule } from '../src/systems/iterative/counterRule.js';
 import {
   ITERATIVE_TERMS_EXTENSION_KEYS,
   iterativeTermsEntry,
 } from '../src/systems/iterative/iterativeTerms.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { everySessionFault } from '../src/systems/normalize/everySessionEffects.js';
 import {
   counterRuleFault,
@@ -286,11 +286,11 @@ describe('the terms and the attempt library', () => {
   });
 
   it('exposes both lists to an attempt, [] when absent and a non-array as it stands', () => {
-    const library = buildAttemptLibrary(normalized(KEYS), recipe);
-    assert.deepEqual(library.statuses, KEYS.statuses);
-    assert.deepEqual(library.everySession, normalized(KEYS).everySession);
-    assert.deepEqual(buildAttemptLibrary(normalized({}), recipe).everySession, []);
-    assert.equal(buildAttemptLibrary({ everySession: 'x' }, recipe).everySession, 'x');
+    const stepTerms = buildStepTerms(normalized(KEYS), recipe);
+    assert.deepEqual(stepTerms.statuses, KEYS.statuses);
+    assert.deepEqual(stepTerms.everySession, normalized(KEYS).everySession);
+    assert.deepEqual(buildStepTerms(normalized({}), recipe).everySession, []);
+    assert.equal(buildStepTerms({ everySession: 'x' }, recipe).everySession, 'x');
   });
 });
 

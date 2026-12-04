@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import {
   evaluateIterativeExpression,
   refusingRollDie,
@@ -14,6 +13,7 @@ import {
 import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 import {
   createDryRun,
@@ -340,7 +340,7 @@ describe('the dry run', () => {
         new Set([
           'state',
           'action',
-          'library',
+          'stepTerms',
           'rollData',
           'prerequisiteRollData',
           'check',
@@ -365,15 +365,15 @@ describe('the dry run', () => {
     const run = { termsSnapshot: dry.terms, steps: [] };
     let state = prepareIterativeStepStart({ run, stepIndex: 0, actor: IDRIN, rollDie }).state;
     assert.deepEqual(dry.state, state);
-    const library = buildAttemptLibrary(dry.terms.iterative, dry.terms.recipe, 0);
+    const stepTerms = buildStepTerms(dry.terms.iterative, dry.terms.recipe, 0);
     for (const [n, actionId] of [...SCRIPT, ...SCRIPT].entries()) {
       dry = takeDryRunAction(dry, actionId, checkOf(actionId));
-      const action = library.actions.find((entry) => entry.id === actionId);
+      const action = stepTerms.actions.find((entry) => entry.id === actionId);
       const check = checkOf(actionId);
       const outcome = resolveAttempt({
         state,
         action,
-        library,
+        stepTerms,
         rollData: IDRIN.rollData,
         check,
         rollDie,

@@ -1168,6 +1168,13 @@ describe('iterativeStartOutOfBounds', () => {
     assert.deepEqual(codesWith('heat', { start: 10 }), []);
   });
 
+  it('judges the first of two counters sharing an id', () => {
+    const twins = [COUNTERS[0], { id: 'heat', label: 'Heat again', limit: 'none' }];
+    assert.ok(codesWith('heat', { start: 1 }, twins).includes(RAISED[0]));
+    const reversed = [twins[1], twins[0]];
+    assert.ok(!codesWith('heat', { start: 1 }, reversed).includes(RAISED[0]));
+  });
+
   it('prefers the instance bound over the counter bound under perRecipe', () => {
     assert.deepEqual(codesWith('heat', { start: 6, min: 7 }), RAISED);
     assert.deepEqual(codesWith('heat', { start: 12, max: 20 }), []);
@@ -1367,6 +1374,19 @@ describe('counter and action addresses (#3038)', () => {
     const edit = reads('1d4 + @max.slag + @max.rust', 'slag', 'rust');
     const issue = only(edit, 'iterativeExpressionBoundUnset');
     assert.deepEqual([issue.counterId, issue.counterName], ['rust', 'Rust']);
+  });
+
+  it('reads the first of two Counter Instances sharing an id for its bound', () => {
+    const duplicated =
+      (...instances) =>
+      (context) => {
+        reads('@max.rust')(context);
+        context.recipe.iterative.counters.push(...instances);
+      };
+    const bounded = { counterId: 'rust', max: 9 };
+    const unbounded = { counterId: 'rust' };
+    assert.deepEqual(raised(duplicated(bounded, unbounded), 'iterativeExpressionBoundUnset'), []);
+    assert.equal(raised(duplicated(unbounded, bounded), 'iterativeExpressionBoundUnset').length, 1);
   });
 
   it('carries no address on the issues that name no counter or action', () => {

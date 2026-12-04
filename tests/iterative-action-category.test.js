@@ -204,7 +204,7 @@ describe('one fixture, one answer across the engine', () => {
         ...action({ id: 'work', categories: ['fire'] }),
         costs: [cost('burn', 'fuel', '2')],
       },
-      library: library({ actionAdjustments: sys.iterative.actionAdjustments }),
+      stepTerms: library({ actionAdjustments: sys.iterative.actionAdjustments }),
     });
     const result = resolveAttempt({ ...input, check: null, rollDie: () => 1 });
     assert.equal(result.ok, true, JSON.stringify(result));

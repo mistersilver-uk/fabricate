@@ -8,17 +8,17 @@ import {
   adjustAmount,
   effectAdjustmentKind,
 } from '../../../systems/iterative/actionAdjustments.js';
-import {
-  combineHolds,
-  namesCheckFact,
-  rootsFor,
-  stateFacts,
-} from '../../../systems/iterative/attemptLibrary.js';
 import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
 import { evaluateCounterRule } from '../../../systems/iterative/counterRule.js';
 import { evaluateIterativeExpression } from '../../../systems/iterative/expression.js';
 import { preflightAttempt, stepOf } from '../../../systems/iterative/preflightAttempt.js';
+import {
+  combineHolds,
+  namesCheckFact,
+  rootsFor,
+  stateFacts,
+} from '../../../systems/iterative/stepTerms.js';
 import { iterativeNumber } from '../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -68,9 +68,9 @@ export function deltaText(op, counter, amount, localize) {
 }
 
 /** The library actions the step allows, in library order. */
-export function allowedActions(library) {
-  const { mode, actionIds } = stepOf(library).actions;
-  const actions = arrayOrEmpty(library?.actions);
+export function allowedActions(stepTerms) {
+  const { mode, actionIds } = stepOf(stepTerms).actions;
+  const actions = arrayOrEmpty(stepTerms?.actions);
   return mode === 'only' ? actions.filter((action) => actionIds.includes(action?.id)) : actions;
 }
 
@@ -87,12 +87,12 @@ const pricingView = (action) => ({
 
 /** Each cost the attempt pays, priced by preflight, the hidden ones only counted. */
 function costChips({ action, context, setupFault }) {
-  const { state, library, rollData, prerequisiteRollData, labels, localize } = context;
+  const { state, stepTerms, rollData, prerequisiteRollData, labels, localize } = context;
   if (setupFault) return { chips: [], hiddenCost: false };
   const priced = preflightAttempt({
     state: { ...state, terminal: null },
     action: pricingView(action),
-    library,
+    stepTerms,
     rollData,
     prerequisiteRollData,
   });
@@ -126,23 +126,23 @@ function isHazard(entry, { facts, locked }) {
  * A hazard's amount as the attempt applies it: a die-free amount an Action Adjustment changes reads
  * its adjusted value, as a cost chip does; any other reads as authored.
  */
-function hazardAmount(entry, action, { state, library, rollData }) {
+function hazardAmount(entry, action, { state, stepTerms, rollData }) {
   const kind = effectAdjustmentKind(entry.op);
   if (!kind) return entry.amount;
   const before = stateFacts(state);
-  const roots = rootsFor(library, before);
+  const roots = rootsFor(stepTerms, before);
   const outcome = evaluateIterativeExpression(entry.amount, { profile: 'effect', roots, rollData });
   if (!outcome.ok) return entry.amount;
-  const ctx = { action, library, before, roots, rollData, check: null };
+  const ctx = { action, stepTerms, before, roots, rollData, check: null };
   const adjusted = adjustAmount(ctx, { kind, counterId: entry.target.counterId }, outcome.value);
   return adjusted.ok && adjusted.adjustmentIds.length > 0 ? adjusted.value : entry.amount;
 }
 
 /** The effects that apply whatever the check gives, none naming a counter this viewer may not see. */
 function hazardsOf(action, context) {
-  const { state, library, labels, localize } = context;
+  const { state, stepTerms, labels, localize } = context;
   const facts = stateFacts(state);
-  const locked = new Set(arrayOrEmpty(stepOf(library).lockedCounterIds));
+  const locked = new Set(arrayOrEmpty(stepOf(stepTerms).lockedCounterIds));
   const visible = (entry) =>
     labels.counter(entry?.target?.counterId) &&
     entry.when.rules.every((rule) => !ruleCounterId(rule) || labels.counter(rule.counterId));
@@ -194,10 +194,10 @@ function unmetRequirements(action, { state, labels, localize }) {
  * The Character Prerequisites a `prerequisite-unmet` refusal names, as "{a} and {b}" from the run's
  * definitions, or `''` when it names one they do not resolve.
  */
-function unmetPrerequisites(preflight, { library, localize }) {
+function unmetPrerequisites(preflight, { stepTerms, localize }) {
   if (preflight.reason !== 'prerequisite-unmet') return '';
   const names = new Map(
-    arrayOrEmpty(library?.prerequisites).map((entry) => [String(entry?.id), entry?.name])
+    arrayOrEmpty(stepTerms?.prerequisites).map((entry) => [String(entry?.id), entry?.name])
   );
   const words = arrayOrEmpty(preflight.detail?.prerequisiteIds).map((id) => names.get(String(id)));
   if (words.length === 0 || words.some((word) => typeof word !== 'string' || !word)) return '';
@@ -248,8 +248,8 @@ function materialsNote(materials, context) {
 }
 
 /** Whether the action rolls: it asks for a check and the library's, the run's terms', is on. */
-const rollsCheck = (action, library) =>
-  action.check === 'roll' && !iterativeCheckOff(library?.check);
+const rollsCheck = (action, stepTerms) =>
+  action.check === 'roll' && !iterativeCheckOff(stepTerms?.check);
 
 /** The card's note code, its words and their ink, the first of the card's rules that applies. */
 function noteOf({ action, preflight, hazards, materials, context }) {
@@ -278,7 +278,7 @@ function noteOf({ action, preflight, hazards, materials, context }) {
   if (materials.refusal) return { note: 'setup', text: localize(K.setup), tone: 'muted' };
   const hazard = hazardNote(hazards, context);
   if (hazard) return { note: 'hazard', text: hazard, tone: 'danger' };
-  if (!rollsCheck(action, context.library)) {
+  if (!rollsCheck(action, context.stepTerms)) {
     return { note: 'none', text: localize(K.noCheck), tone: 'muted' };
   }
   const check = localize(K.checkName);
@@ -313,7 +313,7 @@ function cardOf(action, context, options) {
   const preflight = preflightAttempt({
     state: context.state,
     action,
-    library: context.library,
+    stepTerms: context.stepTerms,
     rollData: context.rollData,
     prerequisiteRollData: context.prerequisiteRollData,
   });
@@ -328,7 +328,7 @@ function cardOf(action, context, options) {
     name: action.label ?? action.id,
     icon: action.icon ?? '',
     description: action.description ?? '',
-    check: rollsCheck(action, context.library),
+    check: rollsCheck(action, context.stepTerms),
     enabled: context.takeAction && !refusal,
     reason: refusal?.reason ?? null,
     note: note.note,
@@ -369,5 +369,5 @@ function cardOf(action, context, options) {
  */
 export function cardViews(context, options = {}) {
   if (!context.state) return [];
-  return allowedActions(context.library).map((action) => cardOf(action, context, options));
+  return allowedActions(context.stepTerms).map((action) => cardOf(action, context, options));
 }

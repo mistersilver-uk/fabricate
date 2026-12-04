@@ -11,7 +11,6 @@ import {
 } from '../../../../../../../models/iterativeStepConfig.js';
 import { Recipe } from '../../../../../../../models/Recipe.js';
 import { actorRollData } from '../../../../../../../systems/checkTarget.js';
-import { buildAttemptLibrary } from '../../../../../../../systems/iterative/attemptLibrary.js';
 import {
   chooseMaterialOptions,
   materialsOf,
@@ -33,6 +32,7 @@ import { appendAttemptEntry } from '../../../../../../../systems/iterative/itera
 import { materialAvailable } from '../../../../../../../systems/iterative/materialBasis.js';
 import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import { resolveAttempt } from '../../../../../../../systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../../../../../../../systems/iterative/stepTerms.js';
 import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
@@ -262,10 +262,10 @@ export function dryRunReadyState({ terms, steps, stepIndex, actor }) {
 export function dryRunCircumstances(dryRun) {
   if (dryRun.phase !== 'running') return [];
   const { terms, stepIndex } = dryRun;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
-  if (!circumstancesOn(library)) return [];
-  const allowed = new Set(allowedCircumstanceIds(library));
-  return arrayOrEmpty(library.circumstances.list).filter((entry) => allowed.has(entry?.id));
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
+  if (!circumstancesOn(stepTerms)) return [];
+  const allowed = new Set(allowedCircumstanceIds(stepTerms));
+  return arrayOrEmpty(stepTerms.circumstances.list).filter((entry) => allowed.has(entry?.id));
 }
 
 /**
@@ -286,14 +286,14 @@ export function setDryRunCircumstance(dryRun, id) {
 export function inspectDryRunAction(dryRun, actionId) {
   if (dryRun.phase === 'ready') return { refusal: dryRunRefusal('step-not-started') };
   const { terms, stepIndex, state, actor } = dryRun;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
-  const action = library.actions.find((entry) => entry?.id === actionId);
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
+  const action = stepTerms.actions.find((entry) => entry?.id === actionId);
   if (!action) return { refusal: dryRunRefusal('action-not-found', { actionId }) };
   const rollData = cloneRollData(actor);
   const prerequisiteRollData = actorRollData(actor);
-  const preflight = preflightAttempt({ state, action, library, rollData, prerequisiteRollData });
+  const preflight = preflightAttempt({ state, action, stepTerms, rollData, prerequisiteRollData });
   if (!preflight.ok) return { refusal: dryRunRefusal(preflight.reason, preflight.detail) };
-  return { action, library, rollData, prerequisiteRollData };
+  return { action, stepTerms, rollData, prerequisiteRollData };
 }
 
 /** Ends the step, keeping the resolver's deciding `rules` so the notice names the rule as judged. */
@@ -335,9 +335,9 @@ export function takeDryRunAction(
 ) {
   const inspected = inspectDryRunAction(dryRun, actionId);
   if (inspected.refusal) return refuseDryRun(dryRun, inspected.refusal);
-  const { action, library, rollData, prerequisiteRollData } = inspected;
+  const { action, stepTerms, rollData, prerequisiteRollData } = inspected;
   const { state, rollDie, stepIndex } = dryRun;
-  const input = { state, action, library, rollData, prerequisiteRollData, check, rollDie };
+  const input = { state, action, stepTerms, rollData, prerequisiteRollData, check, rollDie };
   const outcome = resolve(input);
   if (!outcome.ok) return refuseDryRun(dryRun, dryRunRefusal(outcome.reason, outcome.detail));
   const requestCount = dryRun.requestCount + 1;

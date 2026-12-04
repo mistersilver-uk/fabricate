@@ -62,7 +62,7 @@ function runAttempts(count, start = createStarted()) {
     const resolved = resolveAttempt({
       state: current,
       action: { ...STOKE, usesSession },
-      library: library({ step: { ...library().step, success: [] } }),
+      stepTerms: library({ step: { ...library().step, success: [] } }),
       check: null,
       rollDie: () => 1,
     });
@@ -77,7 +77,7 @@ function runAttempts(count, start = createStarted()) {
 
 function createStarted() {
   const die = scriptedRollDie([], { fill: 1 });
-  const started = resolveStartedWith({ library: library(), rollDie: die.rollDie });
+  const started = resolveStartedWith({ stepTerms: library(), rollDie: die.rollDie });
   return createIterativeStepState(started);
 }
 
@@ -89,7 +89,7 @@ describe('createIterativeStepState', () => {
     const lib = library({
       instances: [{ counterId: 'heat', start: 0, startFormula: '1d6', visible: true }],
     });
-    const started = resolveStartedWith({ library: lib, rollDie: die.rollDie });
+    const started = resolveStartedWith({ stepTerms: lib, rollDie: die.rollDie });
     const created = createIterativeStepState(started);
     assert.deepEqual(Object.keys(created), STATE_KEYS);
     assert.deepEqual(created.counters, [{ counterId: 'heat', value: 3 }]);
@@ -752,7 +752,7 @@ describe('a landed attempt in the log', () => {
     const resolved = resolveAttempt({
       state: createStarted(),
       action: { ...STOKE, id: 'hammer', check: 'roll' },
-      library: library({
+      stepTerms: library({
         check: { enabled: false, landingOutcomeId: null },
         step: { ...library().step, success: [] },
       }),
@@ -780,7 +780,7 @@ describe('a landed attempt in the log', () => {
     const resolved = resolveAttempt({
       state: createStarted(),
       action: { ...STOKE, check: 'roll' },
-      library: library({ step: { ...library().step, success: [] } }),
+      stepTerms: library({ step: { ...library().step, success: [] } }),
       check: { success: false, outcomeId: 'miss', value: 4 },
       rollDie: () => 1,
     });

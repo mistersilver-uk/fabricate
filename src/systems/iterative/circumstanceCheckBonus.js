@@ -12,8 +12,8 @@ const SOURCE = 'circumstance';
  * The scalar `circumstance` contribution, placed as a Tool bonus is and labelled `Circumstance`;
  * none while off or for a bonus of 0.
  */
-export function circumstanceCheckContributions(library, state) {
-  const checkBonus = currentCircumstance(library, state?.circumstanceId)?.checkBonus;
+export function circumstanceCheckContributions(stepTerms, state) {
+  const checkBonus = currentCircumstance(stepTerms, state?.circumstanceId)?.checkBonus;
   if (!Number.isSafeInteger(checkBonus) || checkBonus === 0) return [];
   return [{ source: SOURCE, label: CIRCUMSTANCE_TERM_LABEL, form: 'scalar', value: checkBonus }];
 }

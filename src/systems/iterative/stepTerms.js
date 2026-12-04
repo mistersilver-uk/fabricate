@@ -1,7 +1,7 @@
 /**
- * The data one Iterative Attempt reads, gathered once: the system's counters and actions, the
- * recipe's Counter Instances, and one step's configuration and result groups. Everything here is
- * a pure function over that data and never mutates it.
+ * Step Terms: the data one Iterative Attempt reads, gathered once: the system's counters and
+ * actions, the recipe's Counter Instances, and one step's configuration and result groups.
+ * Everything here is a pure function over that data and never mutates it.
  */
 import { iterativeStepsOf } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
@@ -12,12 +12,11 @@ const finiteOrNull = (value) =>
 
 /**
  * The bounds a counter is held to: `global` uses the counter's own, `perRecipe` uses the Counter
- * Instance's over the counter's, and `none` is unbounded. An unbounded side is `null`.
+ * Instance's over the counter's, and `none` is unbounded. An unbounded side is `null`. A missing
+ * counter is unbounded, and a missing instance leaves a `perRecipe` counter at its own bounds.
  * @returns {{ min: number | null, max: number | null }}
  */
-export function effectiveBounds(counterId, library) {
-  const counter = arrayOrEmpty(library?.counters).find((entry) => entry?.id === counterId);
-  const instance = arrayOrEmpty(library?.instances).find((entry) => entry?.counterId === counterId);
+export function effectiveBounds(counter, instance) {
   if (counter?.limit === 'global') {
     return { min: finiteOrNull(counter.min), max: finiteOrNull(counter.max) };
   }
@@ -28,6 +27,15 @@ export function effectiveBounds(counterId, library) {
     };
   }
   return { min: null, max: null };
+}
+
+/** The bounds of `counterId` in `stepTerms`: its first counter and first Counter Instance. */
+export function counterBounds(counterId, stepTerms) {
+  const counter = arrayOrEmpty(stepTerms?.counters).find((entry) => entry?.id === counterId);
+  const instance = arrayOrEmpty(stepTerms?.instances).find(
+    (entry) => entry?.counterId === counterId
+  );
+  return effectiveBounds(counter, instance);
 }
 
 /** `value` held to `bounds`; an unbounded side is not applied. */
@@ -44,7 +52,7 @@ export function clampToBounds(value, { min, max }) {
  * `step: null` and no groups. `statuses` and `everySession` are `[]` when absent, and a present
  * non-array is kept so phase 1 can refuse it; `circumstances` is the system's block, or `null`.
  */
-export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) {
+export function buildStepTerms(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
   return {
     version: systemIterative?.version ?? ITERATIVE_LIBRARY_VERSION,
@@ -68,23 +76,23 @@ export function buildAttemptLibrary(systemIterative, recipeLike, stepIndex = 0) 
  * Every counter, action and circumstance id with its label, for the run to keep when the library
  * later changes.
  */
-export function iterativeLabels(library) {
+export function iterativeLabels(stepTerms) {
   const labelled = (entries) =>
     arrayOrEmpty(entries).map((entry) => ({ id: entry?.id, label: entry?.label }));
   return {
-    counters: labelled(library?.counters),
-    actions: labelled(library?.actions),
-    circumstances: labelled(library?.circumstances?.list),
+    counters: labelled(stepTerms?.counters),
+    actions: labelled(stepTerms?.actions),
+    circumstances: labelled(stepTerms?.circumstances?.list),
   };
 }
 
 /** Each Recipe Value's number at this step: the step's own value, else the value's default. */
-function recipeValueRoots(library) {
+function recipeValueRoots(stepTerms) {
   const stepValues = new Map(
-    arrayOrEmpty(library?.step?.values).map((entry) => [entry?.recipeValueId, entry?.value])
+    arrayOrEmpty(stepTerms?.step?.values).map((entry) => [entry?.recipeValueId, entry?.value])
   );
   return new Map(
-    arrayOrEmpty(library?.recipeValues).map((entry) => [
+    arrayOrEmpty(stepTerms?.recipeValues).map((entry) => [
       entry?.id,
       stepValues.has(entry?.id) ? stepValues.get(entry?.id) : entry?.defaultValue,
     ])
@@ -92,18 +100,18 @@ function recipeValueRoots(library) {
 }
 
 /** Every library status's stacks: its held stacks while active, 0 otherwise. */
-const statusRoots = (library, statuses) =>
+const statusRoots = (stepTerms, statuses) =>
   new Map(
-    arrayOrEmpty(library?.statuses).map((entry) => [
+    arrayOrEmpty(stepTerms?.statuses).map((entry) => [
       entry?.id,
       statuses?.get(entry?.id)?.stacks ?? 0,
     ])
   );
 
 /** 1 for `circumstanceId` and 0 for every other listed circumstance, on or off. */
-const circumstanceRoots = (library, circumstanceId) =>
+const circumstanceRoots = (stepTerms, circumstanceId) =>
   new Map(
-    arrayOrEmpty(library?.circumstances?.list).map((entry) => [
+    arrayOrEmpty(stepTerms?.circumstances?.list).map((entry) => [
       entry?.id,
       entry?.id === circumstanceId ? 1 : 0,
     ])
@@ -115,14 +123,14 @@ const circumstanceRoots = (library, circumstanceId) =>
  * every status reads 0.
  */
 export function expressionRoots(
-  library,
+  stepTerms,
   { counters, sessionCount, checkValue, statuses, circumstanceId }
 ) {
-  const instances = arrayOrEmpty(library?.instances);
+  const instances = arrayOrEmpty(stepTerms?.instances);
   const side = (name) =>
     new Map(
       instances.flatMap(({ counterId }) => {
-        const bound = effectiveBounds(counterId, library)[name];
+        const bound = counterBounds(counterId, stepTerms)[name];
         return bound === null ? [] : [[counterId, bound]];
       })
     );
@@ -132,17 +140,17 @@ export function expressionRoots(
     min: side('min'),
     max: side('max'),
     target: new Map(targets.map((entry) => [entry.counterId, entry.target])),
-    recipe: recipeValueRoots(library),
-    statuses: statusRoots(library, statuses),
-    circumstance: circumstanceRoots(library, circumstanceId ?? null),
+    recipe: recipeValueRoots(stepTerms),
+    statuses: statusRoots(stepTerms, statuses),
+    circumstance: circumstanceRoots(stepTerms, circumstanceId ?? null),
     sessionCount,
     checkValue,
   };
 }
 
 /** The roots an expression reads over rule `facts`; `checkValue` is the check's value, `null` for none. */
-export const rootsFor = (library, facts, checkValue = null) =>
-  expressionRoots(library, {
+export const rootsFor = (stepTerms, facts, checkValue = null) =>
+  expressionRoots(stepTerms, {
     counters: facts.counters,
     sessionCount: facts.sessionCount,
     checkValue,

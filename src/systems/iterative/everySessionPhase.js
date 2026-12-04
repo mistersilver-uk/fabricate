@@ -9,9 +9,9 @@ import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { presentNonArray } from '../normalize/iterativeLibrary.js';
 
-import { combineHolds, rootsFor } from './attemptLibrary.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression, sum } from './expression.js';
+import { combineHolds, rootsFor } from './stepTerms.js';
 
 const entryFault = ({ entry, fault }) =>
   fault ?? arrayOrEmpty(entry.when?.rules).map(counterRuleFault).find(Boolean) ?? null;
@@ -57,10 +57,10 @@ function applyRow(draft, { id, target, op }, { value, dice }) {
  */
 export function everySessionPhase(ctx, facts) {
   if (ctx.ended !== null || !ctx.action.usesSession) return null;
-  const snapshot = snapshotOf(ctx.library, facts);
+  const snapshot = snapshotOf(ctx.stepTerms, facts);
   const locked = new Set(arrayOrEmpty(ctx.step.lockedCounterIds));
-  const tracked = new Set(arrayOrEmpty(ctx.library.instances).map((entry) => entry?.counterId));
-  for (const entry of arrayOrEmpty(ctx.library.everySession)) {
+  const tracked = new Set(arrayOrEmpty(ctx.stepTerms.instances).map((entry) => entry?.counterId));
+  for (const entry of arrayOrEmpty(ctx.stepTerms.everySession)) {
     const { counterId } = entry.target;
     if (locked.has(counterId) || !tracked.has(counterId)) continue;
     const rules = arrayOrEmpty(entry.when?.rules);

@@ -9,8 +9,8 @@
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
-import { buildAttemptLibrary, iterativeLabels } from './attemptLibrary.js';
 import { ITERATIVE_STEP_STATE_VERSION } from './preflightAttempt.js';
+import { buildStepTerms, iterativeLabels } from './stepTerms.js';
 
 export const ITERATIVE_LOG_LIMIT = 25;
 export const ITERATIVE_ARCHIVE_LOG_LIMIT = 10;
@@ -205,7 +205,7 @@ export function pendingRestOf(run) {
 export function archiveRunTerms(run) {
   const terms = run?.termsSnapshot;
   const labels = terms?.iterative
-    ? iterativeLabels(buildAttemptLibrary(terms.iterative, terms.recipe))
+    ? iterativeLabels(buildStepTerms(terms.iterative, terms.recipe))
     : null;
   for (const step of arrayOrEmpty(run?.steps)) {
     const read = readIterativeStepState(step?.iterative);

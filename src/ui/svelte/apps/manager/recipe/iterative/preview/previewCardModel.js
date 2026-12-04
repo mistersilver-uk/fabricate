@@ -73,12 +73,12 @@ function noteOf(card, ctx) {
  * would apply at that tier (every authored effect with no check).
  */
 function tierReading(action, check, ctx) {
-  const { state, library, rollData, prerequisiteRollData, labels, localize } = ctx;
+  const { state, stepTerms, rollData, prerequisiteRollData, labels, localize } = ctx;
   // A card reads counter deltas only, so it never advances the circumstance and draws no die for it.
   const input = {
     state,
     action,
-    library,
+    stepTerms,
     rollData,
     prerequisiteRollData,
     check,
@@ -91,9 +91,9 @@ function tierReading(action, check, ctx) {
     const effects =
       check === null
         ? arrayOrEmpty(action.effects)
-        : applyingEffects({ state, action, library, check });
+        : applyingEffects({ state, action, stepTerms, check });
     const statusLabel = (id) =>
-      arrayOrEmpty(library.statuses).find((status) => status.id === id)?.label ?? id;
+      arrayOrEmpty(stepTerms.statuses).find((status) => status.id === id)?.label ?? id;
     const summaries = effects.map((effect) =>
       effectSummary(
         effect,
@@ -151,7 +151,7 @@ function effectOf(action, ctx, { cases: rolled, keyed }) {
     ctx.localize(K.tier, { tier: reading.tier, changes: reading.text })
   );
   const detail = rolls ? perTier.join('\n') : readings[0].text;
-  const choosing = rolls && !iterativeCheckOff(ctx.library?.check);
+  const choosing = rolls && !iterativeCheckOff(ctx.stepTerms?.check);
   const choices = choosing ? readings.map(({ id, tier, text }) => ({ id, name: tier, text })) : [];
   return { line: effectLine(readings, perTier, ctx, keyed), detail, choices };
 }
@@ -172,7 +172,7 @@ function usesOf(action, { names, localize }) {
 }
 
 function previewCard(card, ctx, shared) {
-  const action = ctx.library.actions.find((entry) => entry?.id === card.actionId);
+  const action = ctx.stepTerms.actions.find((entry) => entry?.id === card.actionId);
   const { localize } = ctx;
   const note = noteOf(card, ctx);
   const { choices, ...effect } = effectOf(action, ctx, shared.get(action.id));
@@ -202,9 +202,9 @@ function previewCard(card, ctx, shared) {
 /** The cases a rolling `action` reads: its own plan's choosable tiers, or the one Landing Outcome while the check is off. */
 function checkCases(ctx, action) {
   if (action.check !== 'roll') return [];
-  if (iterativeCheckOff(ctx.library?.check)) {
+  if (iterativeCheckOff(ctx.stepTerms?.check)) {
     const routed = ctx.terms?.craftingCheck?.routed ?? null;
-    const landed = landedCheckSummary(ctx.library.check, routed);
+    const landed = landedCheckSummary(ctx.stepTerms.check, routed);
     const tier = outcomeNames(ctx.terms.craftingCheck).get(landed?.outcomeId) || landed?.outcomeId;
     return landed ? [{ id: landed.outcomeId, tier, check: landed }] : [];
   }
@@ -220,8 +220,8 @@ function checkCases(ctx, action) {
  * The plan of each rolling action the step allows, as its own difficulty rolls it. Choose mode is
  * offered while any one of them has a choosable tier, so `others` gates that offer.
  */
-export const rollingPlans = ({ library, planFor }) =>
-  allowedActions(library)
+export const rollingPlans = ({ stepTerms, planFor }) =>
+  allowedActions(stepTerms)
     .filter((action) => action.check === 'roll')
     .map((action) => planFor(action));
 
@@ -230,8 +230,8 @@ export const rollingPlans = ({ library, planFor }) =>
  * rolling action's choosable tiers are non-empty and identical, compared as ordered `id:name`.
  */
 function sharedTierNames(ctx, shared) {
-  if (iterativeCheckOff(ctx.library?.check)) return [];
-  const lists = allowedActions(ctx.library)
+  if (iterativeCheckOff(ctx.stepTerms?.check)) return [];
+  const lists = allowedActions(ctx.stepTerms)
     .filter((action) => action.check === 'roll')
     .map((action) => shared.get(action.id).cases);
   const identity = (cases) => cases.map(({ id, tier }) => `${id}:${tier}`).join('|');
@@ -259,14 +259,14 @@ export function previewCards(ctx) {
       )
     : [];
   const shared = new Map(
-    allowedActions(ctx.library).map((action) => [action.id, { cases: checkCases(ctx, action) }])
+    allowedActions(ctx.stepTerms).map((action) => [action.id, { cases: checkCases(ctx, action) }])
   );
   const tiers = sharedTierNames(ctx, shared);
   for (const entry of shared.values()) entry.keyed = tiers.length > 0;
   const fxKey = tiers.length > 0 ? ctx.localize(K.fxKey, { tiers: tiers.join(' / ') }) : '';
   return {
     cards: views.map((card) => previewCard(card, context, shared)),
-    allowed: allowedActions(ctx.library).length,
+    allowed: allowedActions(ctx.stepTerms).length,
     fxKey,
   };
 }

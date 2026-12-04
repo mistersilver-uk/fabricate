@@ -1,13 +1,10 @@
 /**
  * The reads every Preview model shares (`ui-entity-editors` § Iterative Recipe Preview): the
- * dry run's step, library, shown state and the readers each model draws its words from.
+ * dry run's step, Step Terms, shown state and the readers each model draws its words from.
  */
 import { iterativeStepsOf } from '../../../../../../../models/iterativeStepConfig.js';
-import {
-  buildAttemptLibrary,
-  stateFacts,
-} from '../../../../../../../systems/iterative/attemptLibrary.js';
 import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
+import { buildStepTerms, stateFacts } from '../../../../../../../systems/iterative/stepTerms.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { labelReader } from '../../../../../../presenters/iterative/iterativeLabels.js';
 import { materialNames } from '../../../../../../presenters/iterative/iterativeMaterialStock.js';
@@ -80,13 +77,13 @@ export function rowReader({ system, currencyUnits, taughtName, localize }) {
 }
 
 /**
- * What the three models read of `dryRun`: its terms, step, library and shown `state` (the dry
+ * What the three models read of `dryRun`: its terms, step, Step Terms and shown `state` (the dry
  * start's on the ready face), the GM's `labels`, the material `names` and the row `reader`.
  * `system`, `currencyUnits()` and `taughtName(recipeId)` feed the reader; `localize(key, data)` words it.
  */
 export function previewReads({ dryRun, system, currencyUnits, taughtName, localize }) {
   const { terms, stepIndex } = dryRun;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
   const stepCount = iterativeStepsOf(terms.recipe).length;
   const state = dryRun.phase === 'ready' ? dryRunReadyState(dryRun) : dryRun.state;
   const { counters, actions, statuses, circumstances, everySession, actionAdjustments } =
@@ -107,8 +104,8 @@ export function previewReads({ dryRun, system, currencyUnits, taughtName, locali
   return Object.freeze({
     terms,
     stepIndex,
-    library,
-    step: stepOf(library),
+    stepTerms,
+    step: stepOf(stepTerms),
     stepCount,
     multi: stepCount > 1,
     finalStep: stepIndex >= stepCount - 1,

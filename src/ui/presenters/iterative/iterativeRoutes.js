@@ -3,8 +3,8 @@
  * starts" on a step with a later one, then what failure leaves. While the step is worked, the tier
  * the rules select now is the reached one; once it has ended, none is.
  */
-import { stateFacts } from '../../../systems/iterative/attemptLibrary.js';
 import { selectProducedGroup } from '../../../systems/iterative/routing.js';
+import { stateFacts } from '../../../systems/iterative/stepTerms.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { ruleText } from './iterativeRuleText.js';

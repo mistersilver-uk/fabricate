@@ -51,9 +51,9 @@ export function claimedRun(port, { actor, runId, expectedRevision }) {
 }
 
 /** Whether the grant's prepared check is this action's own: one for a roll, none otherwise. */
-function checkMatches({ action, library }, trusted) {
+function checkMatches({ action, stepTerms }, trusted) {
   const prepared = trusted?.preparedActionId;
-  if (action.check !== 'roll' || iterativeCheckOff(library.check)) return !prepared;
+  if (action.check !== 'roll' || iterativeCheckOff(stepTerms.check)) return !prepared;
   return prepared === action.id && Boolean(trusted?.resolvedCheckResult);
 }
 
@@ -61,12 +61,12 @@ function checkMatches({ action, library }, trusted) {
  * `{ check }`: `null` for an action with no check, the Landing Outcome while the terms' check is
  * off, else the rolled summary; or the `roll-unavailable` refusal of a landing that resolves none.
  */
-function attemptCheck({ action, library }, run, trusted) {
+function attemptCheck({ action, stepTerms }, run, trusted) {
   if (action.check !== 'roll') return { check: null };
-  if (!iterativeCheckOff(library.check)) {
+  if (!iterativeCheckOff(stepTerms.check)) {
     return { check: iterativeCheckSummary(trusted.resolvedCheckResult) };
   }
-  const check = landedCheckSummary(library.check, run.termsSnapshot.craftingCheck?.routed);
+  const check = landedCheckSummary(stepTerms.check, run.termsSnapshot.craftingCheck?.routed);
   return check ? { check } : { refusal: refusalReply(ITERATIVE_ATTEMPT_REFUSALS.rollUnavailable) };
 }
 
@@ -79,8 +79,8 @@ function latchToolBreak(port, { next, entry, recipe, trusted, checked }) {
 }
 
 /** `next` resting from the inspection's `now` when it meets its step's goal and the step has a rest. */
-function restingAtGoal(port, next, { library, now }) {
-  const rest = library.step?.rest;
+function restingAtGoal(port, next, { stepTerms, now }) {
+  const rest = stepTerms.step?.rest;
   if (next.terminal?.kind !== 'success' || !rest) return next;
   const readyAt = now + port.clock.toSeconds(rest.time);
   return { ...next, rest: { readyAt } };

@@ -6,9 +6,9 @@
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterativeCircumstances.js';
 
-import { rootsFor } from './attemptLibrary.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 import { expressionRefusal } from './preflightAttempt.js';
+import { rootsFor } from './stepTerms.js';
 
 /** Rolls of the Circumstance Roll one advance may draw before it keeps the current circumstance. */
 export const CIRCUMSTANCE_REROLL_LIMIT = 20;
@@ -111,10 +111,10 @@ class DrawRefusal {
  * or `null`.
  */
 export function advanceCircumstance(ctx) {
-  const { library, draft, before } = ctx;
-  const current = currentCircumstance(library, before.circumstanceId);
+  const { stepTerms, draft, before } = ctx;
+  const current = currentCircumstance(stepTerms, before.circumstanceId);
   if (!current || !ctx.advance || ctx.ended !== null || !ctx.action.usesSession) return null;
-  const roots = rootsFor(library, {
+  const roots = rootsFor(stepTerms, {
     counters: draft.counters,
     sessionCount: draft.sessionCount,
     statuses: ctx.nextStatuses,
@@ -128,10 +128,10 @@ export function advanceCircumstance(ctx) {
     rolls.push({ kind, total: outcome.value });
     return outcome.value;
   };
-  const allowed = allowedCircumstanceIds(library);
+  const allowed = allowedCircumstanceIds(stepTerms);
   try {
     const followed = follow(current, allowed, draw);
-    ctx.circumstanceNextId = followed?.nextId ?? rollFor(library, current, allowed, draw);
+    ctx.circumstanceNextId = followed?.nextId ?? rollFor(stepTerms, current, allowed, draw);
   } catch (error) {
     if (error instanceof DrawRefusal) return error.refusal;
     throw error;
@@ -145,7 +145,7 @@ export function advanceCircumstance(ctx) {
  * entry record, `null` while off or none is in force. `checkBonus` is the bonus the check applied.
  */
 export function circumstanceRecord(ctx) {
-  const current = currentCircumstance(ctx.library, ctx.before.circumstanceId);
+  const current = currentCircumstance(ctx.stepTerms, ctx.before.circumstanceId);
   const nextId = ctx.circumstanceNextId;
   if (!current) return { circumstanceId: ctx.before.circumstanceId, circumstance: null };
   return {

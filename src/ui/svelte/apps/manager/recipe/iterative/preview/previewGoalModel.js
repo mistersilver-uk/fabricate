@@ -4,8 +4,8 @@
  * named fields of one dry run's `previewReads`.
  */
 import { authoredStepGroups } from '../../../../../../../models/iterativeStepConfig.js';
-import { effectiveBounds } from '../../../../../../../systems/iterative/attemptLibrary.js';
 import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import { counterBounds } from '../../../../../../../systems/iterative/stepTerms.js';
 import { iterativeNumber } from '../../../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
@@ -237,11 +237,11 @@ function boundText(value, emptyKey, localize) {
 
 /** One row per Counter Instance: its value (unresolved before a formula start), bounds and audience. */
 function countersOf(ctx) {
-  const { library, step, facts, dryRun, multi, localize, labels } = ctx;
-  const hidden = hiddenCounterIds({ instances: library.instances, step, gm: false });
-  const rows = arrayOrEmpty(library.instances).map((instance) => {
+  const { stepTerms, step, facts, dryRun, multi, localize, labels } = ctx;
+  const hidden = hiddenCounterIds({ instances: stepTerms.instances, step, gm: false });
+  const rows = arrayOrEmpty(stepTerms.instances).map((instance) => {
     const { counterId } = instance;
-    const { min, max } = effectiveBounds(counterId, library);
+    const { min, max } = counterBounds(counterId, stepTerms);
     const resolved = facts.counters.has(counterId);
     let value = DASH;
     if (resolved) value = String(facts.counters.get(counterId));
@@ -268,7 +268,7 @@ function countersOf(ctx) {
  */
 export function previewGoalModel({
   dryRun,
-  library,
+  stepTerms,
   step,
   stepCount,
   multi,
@@ -285,7 +285,7 @@ export function previewGoalModel({
     dryRun,
     terms,
     stepIndex,
-    library,
+    stepTerms,
     step,
     stepCount,
     multi,

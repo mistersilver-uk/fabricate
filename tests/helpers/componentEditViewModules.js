@@ -31,7 +31,7 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/systems/iterative/actionAdjustments.js',
   'src/systems/iterative/actionDifficulty.js',
   'src/systems/iterative/adjustmentReadiness.js',
-  'src/systems/iterative/attemptLibrary.js',
+  'src/systems/iterative/stepTerms.js',
   'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/checkLanding.js',
   'src/systems/iterative/circumstanceAdvance.js',

@@ -26,7 +26,7 @@ export function iterativePreviewModel({
 }) {
   const reads = previewReads({ dryRun, system, currencyUnits, taughtName, localize });
   const {
-    library,
+    stepTerms,
     step,
     stepCount,
     multi,
@@ -40,7 +40,7 @@ export function iterativePreviewModel({
   } = reads;
   const goal = previewGoalModel({
     dryRun,
-    library,
+    stepTerms,
     step,
     stepCount,
     multi,
@@ -54,7 +54,7 @@ export function iterativePreviewModel({
   });
   const start = previewStartModel({
     dryRun,
-    library,
+    stepTerms,
     multi,
     labels,
     counterLabels,
@@ -67,7 +67,7 @@ export function iterativePreviewModel({
   const results = previewResultsModel({
     dryRun,
     system,
-    library,
+    stepTerms,
     step,
     multi,
     finalStep,

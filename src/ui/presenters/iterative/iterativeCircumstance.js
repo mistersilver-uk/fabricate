@@ -93,12 +93,12 @@ export function circumstanceBanner(view, rest, localize) {
 }
 
 /** What follows `current` on this step: always or on a roll, or the roll when the step skips it. */
-function followOf(current, library) {
+function followOf(current, stepTerms) {
   const next = current.next;
-  if (!isPlainObject(next) || !allowedCircumstanceIds(library).includes(next.circumstanceId)) {
+  if (!isPlainObject(next) || !allowedCircumstanceIds(stepTerms).includes(next.circumstanceId)) {
     return { kind: 'roll' };
   }
-  const label = currentCircumstance(library, next.circumstanceId)?.label || next.circumstanceId;
+  const label = currentCircumstance(stepTerms, next.circumstanceId)?.label || next.circumstanceId;
   if (next.always !== false) return { kind: 'always', label };
   return { kind: 'rolled', label, roll: next.roll, range: next.range };
 }
@@ -107,20 +107,20 @@ function followOf(current, library) {
  * The banner's view of the focus step, `{ ended, current, follow }`, or `null` while the run's
  * circumstances are off or none is listed; `current` is `null` when the state names none.
  */
-export function circumstanceOf(library, state, ended) {
+export function circumstanceOf(stepTerms, state, ended) {
   if (
     !state ||
-    !circumstancesOn(library) ||
-    arrayOrEmpty(library.circumstances.list).length === 0
+    !circumstancesOn(stepTerms) ||
+    arrayOrEmpty(stepTerms.circumstances.list).length === 0
   ) {
     return null;
   }
-  const entry = currentCircumstance(library, state.circumstanceId);
+  const entry = currentCircumstance(stepTerms, state.circumstanceId);
   const current = entry && {
     id: entry.id,
     label: entry.label || entry.id,
     tint: entry.tint ?? null,
     description: typeof entry.description === 'string' ? entry.description : '',
   };
-  return { ended, current, follow: entry && !ended ? followOf(entry, library) : null };
+  return { ended, current, follow: entry && !ended ? followOf(entry, stepTerms) : null };
 }

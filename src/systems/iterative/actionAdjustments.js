@@ -10,9 +10,9 @@ import {
   fromMatchesAction,
 } from '../normalize/iterativeAdjustments.js';
 
-import { combineHolds } from './attemptLibrary.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
+import { combineHolds } from './stepTerms.js';
 
 const OPS = Object.freeze({
   add: (value, amount) => value + amount,
@@ -57,13 +57,13 @@ const readsAbsentCheck = (adjustment, profile, check) =>
 /**
  * `amount` after every matching adjustment: adds and subtracts in authored order, then multiplies,
  * floored at 0 once one applied. A cost reads the `cost` profile, an effect `actionAdjustment`.
- * `ctx` holds the attempt's `action`, `library`, `before` facts, `roots`, `rollData` and `check`.
+ * `ctx` holds the attempt's `action`, `stepTerms`, `before` facts, `roots`, `rollData` and `check`.
  * @returns {{ ok: true, value: number, adjustmentIds: string[] }
  *   | { ok: false, entryId: string, reason: string }}
  */
 export function adjustAmount(ctx, { kind, counterId }, amount) {
   const profile = kind === 'cost' ? 'cost' : 'actionAdjustment';
-  const applying = arrayOrEmpty(ctx.library?.actionAdjustments).filter(
+  const applying = arrayOrEmpty(ctx.stepTerms?.actionAdjustments).filter(
     (adjustment) =>
       matches(adjustment, { kind, counterId }, ctx) &&
       !readsAbsentCheck(adjustment, profile, ctx.check)

@@ -3,7 +3,7 @@
  * bounds the runtime clamps it to, and its faults, judged as `evaluateIterativeReadiness` judges
  * them so a row and Validation agree. A fault names the readiness `code` and the `control` it marks.
  */
-import { effectiveBounds } from '../../../../../../systems/iterative/attemptLibrary.js';
+import { effectiveBounds } from '../../../../../../systems/iterative/stepTerms.js';
 import { arrayOrEmpty, isPlainObject } from '../../../../../../utils/scalars.js';
 import { expressionFaults } from '../../iterative/iterativeFieldFaults.js';
 
@@ -49,7 +49,10 @@ export function counterInstanceRows(instances, counters) {
     const counterId = String(instance?.counterId ?? '');
     const key = seen.has(counterId) ? `${counterId}#${index}` : counterId;
     seen.add(counterId);
-    const bounds = effectiveBounds(counterId, { counters: library, instances: [instance] });
+    const bounds = effectiveBounds(
+      library.find((entry) => entry?.id === counterId),
+      instance?.counterId === counterId ? instance : null
+    );
     const formula = typeof instance?.startFormula === 'string' ? instance.startFormula : '';
     return {
       key,

@@ -55,10 +55,10 @@ const SINGLE_HOMES = {
   restReading: [REST],
   // formatDuration's `plural(count, unit)` is a different function.
   plural: [REST, 'src/ui/svelte/util/formatDuration.js'],
-  // attemptLibrary's local `labelled` keeps a missing label unfilled.
+  // stepTerms's local `labelled` keeps a missing label unfilled.
   labelled: [
     'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
-    'src/systems/iterative/attemptLibrary.js',
+    'src/systems/iterative/stepTerms.js',
   ],
 };
 

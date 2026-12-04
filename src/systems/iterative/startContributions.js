@@ -6,7 +6,6 @@
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import { startRuleFault } from '../normalize/iterativeStartRules.js';
 
-import { clampToBounds, effectiveBounds, rootsFor } from './attemptLibrary.js';
 import { evaluateIterativeExpression } from './expression.js';
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
@@ -14,6 +13,7 @@ import {
   refuse,
 } from './iterativeRefusals.js';
 import { expressionRefusal } from './preflightAttempt.js';
+import { clampToBounds, counterBounds, rootsFor } from './stepTerms.js';
 
 const ruleFault = (entryId) =>
   refuse(ITERATIVE_ATTEMPT_REFUSALS.invalidEntry, { entryId, kind: 'startRule' });
@@ -68,9 +68,9 @@ function counterContributions(counterId, sources, context) {
 }
 
 /** `row` with its contributions added and the value held to bounds once more. */
-function contributedRow(row, contributions, library) {
+function contributedRow(row, contributions, stepTerms) {
   const raw = contributions.reduce((total, entry) => total + entry.delta, row.value);
-  const value = clampToBounds(raw, effectiveBounds(row.counterId, library));
+  const value = clampToBounds(raw, counterBounds(row.counterId, stepTerms));
   return { ...row, value, clamped: row.clamped || value !== raw, contributions };
 }
 
@@ -79,19 +79,22 @@ function contributedRow(row, contributions, library) {
  * Instance at a time in authored order, so each instance's dice follow every start formula's.
  * `consumed` is `[{ componentId, units, override }]`; a refusal leaves nothing applied.
  */
-export function withContributions(built, { library, consumed, componentRules, rollData, rollDie }) {
+export function withContributions(
+  built,
+  { stepTerms, consumed, componentRules, rollData, rollDie }
+) {
   const { sources, refusal } = ruleSources(consumed, componentRules);
   if (refusal) return refusal;
-  const roots = rootsFor(library, { counters: new Map(), sessionCount: 0 });
+  const roots = rootsFor(stepTerms, { counters: new Map(), sessionCount: 0 });
   const context = { roots, rollData, rollDie };
   const startedWith = [...built.startedWith];
-  for (const { counterId } of arrayOrEmpty(library?.instances)) {
+  for (const { counterId } of arrayOrEmpty(stepTerms?.instances)) {
     const index = startedWith.findIndex((row) => row?.counterId === counterId);
     if (index === -1) continue;
     const made = counterContributions(counterId, sources, context);
     if (!made.ok) return made;
     if (made.rows.length > 0)
-      startedWith[index] = contributedRow(startedWith[index], made.rows, library);
+      startedWith[index] = contributedRow(startedWith[index], made.rows, stepTerms);
   }
   const values = new Map(startedWith.map((row) => [row.counterId, row.value]));
   const counters = built.counters.map((entry) =>

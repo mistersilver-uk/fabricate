@@ -90,7 +90,7 @@ function build(edit = () => {}) {
     iterative: { counters: world.instances, step: world.step },
     resultGroups: world.resultGroups,
   };
-  const attemptLibrary = {
+  const stepTerms = {
     version: ITERATIVE_LIBRARY_VERSION,
     counters: world.counters,
     instances: world.instances,
@@ -98,7 +98,7 @@ function build(edit = () => {}) {
     resultGroups: iterativeStepsOf(recipe)[0].resultGroups,
     ...(world.adjustments.length > 0 && { actionAdjustments: world.adjustments }),
   };
-  return { world, system, recipe, attemptLibrary };
+  return { world, system, recipe, stepTerms };
 }
 
 const issuesOf = (edit) => {
@@ -108,8 +108,8 @@ const issuesOf = (edit) => {
 const codesOf = (edit) => issuesOf(edit).map((issue) => issue.code);
 
 const refusalOf = (edit) => {
-  const { world, attemptLibrary } = build(edit);
-  return preflightAttempt({ state: state(), action: world.action, library: attemptLibrary });
+  const { world, stepTerms } = build(edit);
+  return preflightAttempt({ state: state(), action: world.action, stepTerms });
 };
 const detailOf = (edit) => {
   const result = refusalOf(edit);
@@ -371,9 +371,9 @@ describe('readiness collapse and detail shapes', () => {
   });
 
   it('an action with no id reports entryId null', () => {
-    const { world, attemptLibrary } = build();
+    const { world, stepTerms } = build();
     const action = { ...world.action, id: undefined, check: 'sometimes' };
-    const result = preflightAttempt({ state: state(), action, library: attemptLibrary });
+    const result = preflightAttempt({ state: state(), action, stepTerms });
     assert.deepEqual(result.detail, { entryId: null, kind: 'action' });
   });
 
@@ -386,9 +386,9 @@ describe('readiness collapse and detail shapes', () => {
   });
 
   it('a null adjustment entry reports entryId null', () => {
-    const { world, attemptLibrary } = build();
-    const library = { ...attemptLibrary, actionAdjustments: [null] };
-    const result = preflightAttempt({ state: state(), action: world.action, library });
+    const { world, stepTerms } = build();
+    const library = { ...stepTerms, actionAdjustments: [null] };
+    const result = preflightAttempt({ state: state(), action: world.action, stepTerms: library });
     assert.deepEqual(result.detail, { entryId: null, kind: 'actionAdjustment' });
   });
 
@@ -474,10 +474,10 @@ describe('step config and circumstance allow-list', () => {
   });
 
   it('preflight with no step stays valid', () => {
-    const { world, attemptLibrary } = build();
-    const { step: _step, ...library } = attemptLibrary;
+    const { world, stepTerms } = build();
+    const { step: _step, ...library } = stepTerms;
     const action = { ...world.action };
-    assert.equal(preflightAttempt({ state: state(), action, library }).ok, true);
+    assert.equal(preflightAttempt({ state: state(), action, stepTerms: library }).ok, true);
   });
 });
 

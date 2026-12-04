@@ -65,14 +65,14 @@ const rowFault = (row) =>
  * A library `statuses` that is not a list holds no Workpiece Status.
  * `rules` are every rule list the attempt reads; a Crafting Session adds the every-session ones.
  */
-export function statusFault({ state, action, library }, rules) {
+export function statusFault({ state, action, stepTerms }, rules) {
   if (presentNonArray(state?.statuses)) return { entryId: null, kind: 'state' };
   const badRow = arrayOrEmpty(state?.statuses).find(rowFault);
   if (badRow !== undefined) {
     return { entryId: isPlainObject(badRow) ? (badRow.statusId ?? null) : null, kind: 'state' };
   }
   const known = new Set(
-    arrayOrEmpty(library?.statuses)
+    arrayOrEmpty(stepTerms?.statuses)
       .filter((entry) => workpieceStatusFault(entry) === null)
       .map((entry) => entry.id)
   );
@@ -80,7 +80,7 @@ export function statusFault({ state, action, library }, rules) {
     ...actionStatusIds(action),
     ...statusIdsOf(rules),
     ...arrayOrEmpty(state?.statuses).map((row) => row.statusId),
-    ...(action?.usesSession ? everySessionStatusIds(library) : []),
+    ...(action?.usesSession ? everySessionStatusIds(stepTerms) : []),
   ];
   const unknown = named.find((id) => !known.has(id));
   return unknown === undefined ? null : { entryId: unknown, kind: 'status' };
@@ -112,7 +112,7 @@ function applyStatus(ctx, statusId, remaining) {
   const next = held
     ? {
         remaining: longer(held.remaining, remaining),
-        stacks: Math.min(held.stacks + 1, maxStacksOf(ctx.library, statusId)),
+        stacks: Math.min(held.stacks + 1, maxStacksOf(ctx.stepTerms, statusId)),
       }
     : { remaining, stacks: 1 };
   ctx.draft.statuses.set(statusId, next);

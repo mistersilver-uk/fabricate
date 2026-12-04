@@ -5,9 +5,9 @@
  */
 import { authoredStepGroups } from '../../../models/iterativeStepConfig.js';
 import { activeCheckEvaluation, actorRollData } from '../../../systems/checkTarget.js';
-import { buildAttemptLibrary, stateFacts } from '../../../systems/iterative/attemptLibrary.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
 import { pendingRestOf } from '../../../systems/iterative/iterativeStepState.js';
+import { buildStepTerms, stateFacts } from '../../../systems/iterative/stepTerms.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { durationToSeconds } from '../runJournalActions.js';
 
@@ -161,10 +161,10 @@ const trackOf = (ctx) => ({
 });
 
 /** The live sessions: each row's check read through the actions that roll, privately when redacted. */
-function sessionsOf({ state, library, labels, localize, terms, names, redacted }) {
-  const off = iterativeCheckOff(library.check);
+function sessionsOf({ state, stepTerms, labels, localize, terms, names, redacted }) {
+  const off = iterativeCheckOff(stepTerms.check);
   const rolls = new Map(
-    library.actions.map((action) => [action?.id, !off && action?.check === 'roll'])
+    stepTerms.actions.map((action) => [action?.id, !off && action?.check === 'roll'])
   );
   return sessionRows(state, {
     labels,
@@ -180,7 +180,7 @@ function sessionsOf({ state, library, labels, localize, terms, names, redacted }
 /** The live workpiece: counters, cards, routes and sessions of the focus step. */
 function livePresentation(ctx) {
   const { localize, focusStepIndex: focus, views, redacted, model, state } = ctx;
-  const library = buildAttemptLibrary(ctx.terms.iterative, ctx.recipeLike, focus);
+  const stepTerms = buildStepTerms(ctx.terms.iterative, ctx.recipeLike, focus);
   const hiddenIds = ctx.hiddenOf(focus);
   const labels = ctx.labelsOf(focus);
   const ended = ctx.boundary || state?.terminal != null;
@@ -188,7 +188,7 @@ function livePresentation(ctx) {
   const counters = state
     ? counterViews({
         state,
-        library,
+        stepTerms,
         step: views[focus]?.iterative ?? null,
         groups,
         laterViews: redacted ? [] : views.slice(focus + 1),
@@ -226,7 +226,7 @@ function livePresentation(ctx) {
     materials,
     rest,
     state,
-    library,
+    stepTerms,
     rollData: actorRollData(ctx.actor),
     actorName: ctx.actor?.name ?? '',
     labels,
@@ -255,13 +255,13 @@ function livePresentation(ctx) {
     supply,
     statuses:
       ended || !state ? null : workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize),
-    circumstance: circumstanceOf(library, state, ended),
+    circumstance: circumstanceOf(stepTerms, state, ended),
     materialJudge: materials?.judge ?? null,
     usedMaterials: usedAny(state),
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
     counterLabels: visibleCounterLabels(ctx.terms.iterative?.counters, labels),
     routes,
-    sessions: sessionsOf({ ...ctx, library, labels }),
+    sessions: sessionsOf({ ...ctx, stepTerms, labels }),
     progress,
     goal,
     derivedStatus: readyStatus(
