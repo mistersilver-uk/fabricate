@@ -470,6 +470,13 @@ describe('The Workpiece view', () => {
       assert.ok(!query(root, gone), `${gone} is not drawn`);
     assert.ok(all(root, '[data-iterative-action]').length > 0, 'the cards stay');
     assert.ok(all(root, '[data-iterative-counter]').length > 0, 'the counters stay');
+    assert.deepEqual(
+      all(root, '[data-iterative-session-check]').map((chip) =>
+        chip.getAttribute('data-iterative-session-check')
+      ),
+      ['private'],
+      'a privately rolled session reads private'
+    );
     harness.remount();
     // A redacted run of several steps keeps its progress but draws no browser either.
     const steps = await mount(workpieceModel('iterative-resume', { hidden: ['iw-r-longsword'] }));
