@@ -386,3 +386,27 @@ describe('leakedSecrets, serialised forms', () => {
     assert.deepEqual(leakedSecrets(String.raw`{"k":"qu\"oted"}`, { A: 'qu"oted' }), ['A']);
   });
 });
+
+describe('fontFaceRules', () => {
+  it('declares each defined face with its sources, and drops what a sheet cannot hold', async () => {
+    const { fontFaceRules } = await import('../scripts/foundry-smoke/parity/bundle.mjs');
+    const rules = fontFaceRules({
+      'Roboto Slab': {
+        fonts: [
+          { urls: ['fonts/roboto-slab/a.woff2', 'fonts/roboto-slab/a.ttf'], weight: 700 },
+          { urls: [] },
+          { urls: [''], weight: 400 },
+        ],
+      },
+      Amiri: { fonts: [{ urls: ['fonts/amiri/a.woff2'], style: 'italic', weight: '400;}x{' }] },
+      Editor: { editor: true },
+    }).split('\n');
+    assert.deepEqual(rules, [
+      '@font-face { font-family: "Roboto Slab"; src: url("fonts/roboto-slab/a.woff2"), ' +
+        'url("fonts/roboto-slab/a.ttf"); font-weight: 700; font-style: normal; }',
+      '@font-face { font-family: "Amiri"; src: url("fonts/amiri/a.woff2"); ' +
+        'font-weight: 400; font-style: italic; }',
+    ]);
+    assert.equal(fontFaceRules(undefined), '');
+  });
+});

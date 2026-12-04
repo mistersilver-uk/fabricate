@@ -8,8 +8,47 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
 
-/** In-page: the document as static markup, and every same-origin URL it still needs. */
-export function serializePage() {
+/** The CSS keywords and numbers a font-weight or font-style descriptor may hold; else a default. */
+const descriptor = (value, fallback) =>
+  /^[\w\s.-]+$/.test(String(value ?? '')) ? String(value) : fallback;
+
+/**
+ * `@font-face` rules for Foundry's font definitions (`CONFIG.fontDefinitions` and the `core.fonts`
+ * setting). Foundry loads those through the FontFace API, so no sheet declares them and a static
+ * snapshot would draw their text in a fallback face.
+ */
+export function fontFaceRules(definitions) {
+  const rules = [];
+  for (const [family, definition] of Object.entries(definitions ?? {})) {
+    for (const font of definition?.fonts ?? []) {
+      const urls = (font?.urls ?? []).filter((url) => typeof url === 'string' && url.length > 0);
+      if (urls.length === 0) continue;
+      const src = urls.map((url) => `url(${JSON.stringify(url)})`).join(', ');
+      rules.push(
+        `@font-face { font-family: ${JSON.stringify(family)}; src: ${src}; ` +
+          `font-weight: ${descriptor(font.weight, '400')}; font-style: ${descriptor(font.style, 'normal')}; }`
+      );
+    }
+  }
+  return rules.join('\n');
+}
+
+/** In-page: Foundry's font definitions, core and world, as `fontFaceRules` reads them. */
+export function fontDefinitions() {
+  let world;
+  try {
+    world = globalThis.game?.settings?.get?.('core', 'fonts');
+  } catch {
+    world = undefined;
+  }
+  return { ...globalThis.CONFIG?.fontDefinitions, ...world };
+}
+
+/**
+ * In-page: the document as static markup, and every same-origin URL it still needs. `fontRules`
+ * declares the faces no sheet does; they go first, so a sheet's own face of a family still wins.
+ */
+export function serializePage(fontRules = '') {
   const urls = new Set();
   const absolute = (value, base) => {
     try {
@@ -71,6 +110,7 @@ export function serializePage() {
     });
   for (const sheet of document.adoptedStyleSheets ?? [])
     sheets.push(sheetText(sheet, document.baseURI));
+  if (fontRules) sheets.unshift(rewrite(fontRules, document.baseURI));
 
   const clone = document.documentElement.cloneNode(true);
   for (const node of clone.querySelectorAll(
@@ -118,7 +158,8 @@ export function assetPath(href, origin) {
  * file name, the assets that could not be fetched and the sheets that could not be read.
  */
 export async function writeBundle({ page, id, outDir, saved }) {
-  const { html, urls, origin, unreadable } = await page.evaluate(serializePage);
+  const fontRules = fontFaceRules(await page.evaluate(fontDefinitions));
+  const { html, urls, origin, unreadable } = await page.evaluate(serializePage, fontRules);
   const file = `${id}.html`;
   await writeFile(join(outDir, file), html);
   const missing = [];

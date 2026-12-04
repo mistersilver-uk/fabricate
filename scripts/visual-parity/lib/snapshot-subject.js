@@ -46,8 +46,17 @@ export async function serveCapture(page, dir, origin) {
 export async function openCapturedRow(page, row, origin) {
   await page.setViewportSize(row.viewport);
   await page.goto(`${origin}${PAGE_PREFIX}${encodeURIComponent(row.html)}`, { waitUntil: 'load' });
-  await page.evaluate(() => globalThis.document.fonts.ready);
-  // Every face the live page had loaded must load here too, or the replay measures a fallback.
+  // Foundry loads its fonts eagerly; a static page loads a face only once text uses it, so ask for
+  // each one the live page had. Every one must then load, or the replay measures a fallback.
+  await page.evaluate(async (faces) => {
+    const { fonts } = globalThis.document;
+    await Promise.all(
+      faces.map((family) =>
+        fonts.load(`16px ${/^["']/.test(family) ? family : JSON.stringify(family)}`).catch(() => [])
+      )
+    );
+    await fonts.ready;
+  }, row.fontsLoaded ?? []);
   const lost = await page.evaluate((faces) => {
     const loaded = new Set(
       [...globalThis.document.fonts]
