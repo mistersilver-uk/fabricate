@@ -16,6 +16,7 @@ import { deflateSync } from 'node:zlib';
 
 import { REMOVED_NOTE_KIND, captureManifest } from '../scripts/lib/primitiveLabCapture.js';
 import { addressKey } from '../scripts/lib/primitiveLabUnits.js';
+import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 // CODE POINT, not `localeCompare`: a recipe-id list compared by equality must order identically
 // on every machine, and `localeCompare` is locale-dependent.
@@ -28,6 +29,8 @@ import {
 import { alternativesOf } from './helpers/patternAlternatives.js';
 
 import {
+  SCREENSHOT_BODY_MAX,
+  buildCappedScreenshotBlock,
   buildScreenshotMarkdown,
   cleanPrScreenshotEvidence,
   collectScreenshotEvidence,
@@ -64,6 +67,13 @@ import {
   workflowRun,
   writeGateCliInputs,
 } from './helpers/screenshot-gate-fakes.js';
+import {
+  CAPPED_BASE_URL,
+  compactListGroups,
+  embeddedCaseIds,
+  realCaseIds,
+  uploadedFrames,
+} from './helpers/screenshot-capped-frames.js';
 
 // A `resolveDefaultBase`-shaped git runner: `rev-parse --verify --quiet <ref>` returns
 // status 0 only for a ref in `verifiable`, else status 1. Shared so the fallback-order
@@ -3221,5 +3231,166 @@ describe('publishing design-library frames (issue 2413)', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('capping the screenshot block (issue 3195)', () => {
+  const PR = 3195;
+  const HEAD = 'f'.repeat(40);
+  const AUTHOR_BODY = '## Description\n\nA broad import refactor.';
+  const INDEX_URL = `${CAPPED_BASE_URL}/pr-screenshots/${PR}/${HEAD}/index.html`;
+  const RUN_URL = 'https://github.com/mistersilver-uk/fabricate/actions/runs/47257930821';
+  const IDS = realCaseIds(1200);
+  const FRAMES = uploadedFrames({ prNumber: PR, headSha: HEAD, ids: IDS });
+  const PRIMARY = [IDS[1199], IDS[700], IDS[3]];
+
+  const capped = (overrides = {}) => buildCappedScreenshotBlock({
+    prNumber: PR,
+    uploaded: FRAMES,
+    currentBody: AUTHOR_BODY,
+    primaryCases: PRIMARY,
+    indexUrl: INDEX_URL,
+    runUrl: RUN_URL,
+    ...overrides,
+  });
+
+  it('keeps a 1,200-frame body at or under the budget, with the counts line', () => {
+    assert.equal(SCREENSHOT_BODY_MAX, 60_000);
+    const result = capped();
+    assert.ok(result.body.length <= SCREENSHOT_BODY_MAX, `body is ${result.body.length} chars`);
+    assert.equal(result.total, 1200);
+    assert.ok(result.embedded >= 1 && result.embedded < 1200, `embedded ${result.embedded}`);
+    assert.equal(result.listDropped, false);
+    const counts = `Embedded ${result.embedded} of 1200 frames to keep this body under 60,000 characters; `
+      + `the other ${1200 - result.embedded} are listed below and shown in the [full set](${INDEX_URL}) `
+      + `([capture run](${RUN_URL})).`;
+    assert.ok(result.body.includes(`## Screenshots\n\n${counts}\n\n`), result.body.slice(0, 600));
+  });
+
+  it('accounts for every frame exactly once, embedded or in the compact list', () => {
+    const { body, embedded } = capped();
+    const shown = embeddedCaseIds(body, PR);
+    const groups = compactListGroups(body);
+    const listed = groups.flatMap((group) => group.ids);
+    assert.equal(shown.length, embedded);
+    assert.equal(shown.length + listed.length, IDS.length);
+    assert.deepEqual([...shown, ...listed].sort(byCodePoint), [...IDS].sort(byCodePoint));
+    for (const group of groups) assert.equal(group.count, group.ids.length, group.group);
+    const listBlock = body.slice(body.indexOf('**Only in the linked set**'));
+    assert.doesNotMatch(listBlock.slice(0, listBlock.indexOf(BLOCK_END)), /!\[|<img/i);
+  });
+
+  it('groups the compact list by case file', () => {
+    const groups = compactListGroups(capped().body);
+    assert.ok(groups.length > 1);
+    assert.ok(groups.every((group) => /^[a-z][A-Za-z]+$/.test(group.group)), groups.map((g) => g.group).join());
+  });
+
+  it('embeds the primary cases first, then the rest in their given order', () => {
+    const shown = embeddedCaseIds(capped().body, PR);
+    const primaryInGivenOrder = IDS.filter((id) => PRIMARY.includes(id));
+    assert.deepEqual(shown.slice(0, PRIMARY.length), primaryInGivenOrder);
+    const rest = IDS.filter((id) => !PRIMARY.includes(id));
+    assert.deepEqual(shown.slice(PRIMARY.length), rest.slice(0, shown.length - PRIMARY.length));
+  });
+
+  it('omits the capture-run link when no run URL is given', () => {
+    const { body } = capped({ runUrl: undefined });
+    assert.match(body, /shown in the \[full set\]\([^)]+\)\./);
+    assert.doesNotMatch(body, /capture run/);
+  });
+
+  it('always embeds at least one frame, dropping the compact list for a huge author body', () => {
+    for (const size of [58_000, 70_000]) {
+      const result = capped({ currentBody: `## Description\n\n${'x'.repeat(size)}` });
+      assert.equal(result.listDropped, true, `author body of ${size}`);
+      assert.ok(result.embedded >= 1);
+      assert.equal(embeddedCaseIds(result.body, PR).length, result.embedded);
+      assert.deepEqual(compactListGroups(result.body), []);
+      assert.match(result.body, /Embedded \d+ of 1200 frames .*\[full set\]/);
+    }
+  });
+
+  it('leaves an under-budget body byte-identical to the uncapped block, whatever the primary cases', () => {
+    const few = FRAMES.slice(0, 5);
+    const result = capped({ uploaded: few, primaryCases: [few[4].viewId] });
+    assert.equal(result.body, upsertScreenshotsBlock(AUTHOR_BODY, buildScreenshotMarkdown(PR, few)));
+    assert.equal(result.embedded, 5);
+    assert.doesNotMatch(result.body, /Embedded \d+ of/);
+  });
+
+  async function publishMany({ count = 1200, putObject, labelForId, edits = [] } = {}) {
+    const root = mkdtempSync(join(tmpdir(), 'fabricate-capped-publish-'));
+    const dir = join(root, 'apps');
+    mkdirSync(dir, { recursive: true });
+    for (const id of IDS.slice(0, count)) writeFileSync(join(dir, `${id}.png`), 'p');
+    const puts = [];
+    const runGh = (args) => {
+      if (args[0] === 'auth') return { status: 0, stdout: 'ok', stderr: '' };
+      if (args[1] === 'view') return { status: 0, stdout: AUTHOR_BODY, stderr: '' };
+      if (args[1] === 'edit') {
+        edits.push(readFileSync(args[args.indexOf('--body-file') + 1], 'utf8'));
+        return { status: 0, stdout: '', stderr: '' };
+      }
+      return { status: 1, stdout: '', stderr: `unexpected ${args.join(' ')}` };
+    };
+    try {
+      const result = await publishScreenshotEvidence({
+        prNumber: PR,
+        headSha: HEAD,
+        root,
+        dir: 'apps',
+        runGh,
+        labelForId,
+        primaryCases: PRIMARY,
+        runUrl: RUN_URL,
+        config: { bucket: 'b', baseUrl: CAPPED_BASE_URL, prefix: 'pr-screenshots' },
+        putObject: putObject ?? (async (object) => { puts.push(object); }),
+      });
+      return { result, puts, edits };
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('puts an escaped index of every frame after the frames, and links it', async () => {
+    const evil = 'Evil <script>alert("x")</script> & \'quote\'';
+    const { result, puts, edits } = await publishMany({
+      labelForId: (id) => (id === IDS[0] ? evil : labelForCaseId(id)),
+    });
+    assert.equal(puts.length, 1201);
+    const index = puts.at(-1);
+    assert.equal(index.key, `pr-screenshots/${PR}/${HEAD}/index.html`);
+    assert.equal(index.contentType, 'text/html');
+    const html = String(index.body);
+    for (const id of IDS) assert.ok(html.includes(`/${id}.png"`), `index lacks ${id}`);
+    assert.ok(!html.includes('<script>'), 'the label is escaped');
+    assert.ok(html.includes('Evil &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;quote&#39;'));
+    assert.equal(edits.length, 1);
+    assert.ok(edits[0].length <= SCREENSHOT_BODY_MAX);
+    assert.ok(edits[0].includes(`[full set](${INDEX_URL})`));
+    assert.equal(result.cap.total, 1200);
+    assert.equal(result.cap.embedded, embeddedCaseIds(edits[0], PR).length);
+  });
+
+  it('puts no index for an under-budget publish', async () => {
+    const { puts, result } = await publishMany({ count: 3 });
+    assert.equal(puts.length, 3);
+    assert.ok(puts.every((put) => put.key.endsWith('.png')));
+    assert.deepEqual(result.cap, { embedded: 3, total: 3, listDropped: false });
+  });
+
+  it('rejects the publish, editing no body, when the index put fails', async () => {
+    const edits = [];
+    await assert.rejects(
+      () => publishMany({
+        edits,
+        putObject: async ({ key }) => {
+          if (key.endsWith('/index.html')) throw new Error('index refused');
+        },
+      }),
+      /index refused/
+    );
+    assert.deepEqual(edits, []);
   });
 });
