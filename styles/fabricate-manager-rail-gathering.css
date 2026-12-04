@@ -1526,7 +1526,6 @@
   gap: var(--fab-space-3);
   min-height: 0;
   min-width: 0;
-  padding: var(--fab-space-4);
   overflow: hidden;
 }
 

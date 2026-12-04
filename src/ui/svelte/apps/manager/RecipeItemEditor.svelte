@@ -591,7 +591,6 @@
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--fab-space-4);
   }
 
   .manager-recipe-item-editor-panel {
