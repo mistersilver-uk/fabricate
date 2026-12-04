@@ -97,9 +97,10 @@ export function journalAwardChoiceCases() {
       // Default visibility: `reward-craft` hides the three-step pattern blade from the player.
       query: { tab: 'journal', journalCaseState: 'award-choice-ended-early' },
       // The rail marks the failed step the run ended on, not the first one, in its failed state.
+      // The rail sits beside the card's open button, so the match is on the whole list row.
       expectSelector:
-        '[data-journal-list="active"] [data-run-id="lab-v1-award-choice-early"]' +
-        ':has([data-run-attention="reward"])' +
+        '[data-journal-list="active"] [data-list-row]' +
+        ':has([data-run-id="lab-v1-award-choice-early"]):has([data-run-attention="reward"])' +
         ':has([data-stage-bars-stage="1"] [aria-current="step"])',
     }),
     owedCase({
