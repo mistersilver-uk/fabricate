@@ -648,8 +648,9 @@ export const CASES = Object.freeze([
     state: 'invalid',
     steps: ['Crafting', { selector: '#manager-crafting-nav-validation' }],
     expectView: 'iterative-validation',
+    // The report's action group, under a rail that badges Validation with its blocking issues.
     expectSelector:
-      '[data-manager-view="iterative-validation"] [data-system-overview] [data-system-overview-group="action"]',
+      '[data-manager-view="iterative-validation"]:has([data-crafting-nav-issues="validation"]) [data-system-overview] [data-system-overview-group="action"]',
     expectCenterHit:
       '[data-overview-issue="iterativeUnknownCounter"] [data-overview-link="action"]',
     expectScrollable: '.manager-system-overview-main',
@@ -658,6 +659,8 @@ export const CASES = Object.freeze([
     sourceMatches: [
       ...OVERVIEW_SOURCES,
       /^src\/ui\/svelte\/apps\/manager\/crafting\/craftingNav\.js$/,
+      // Its header, trail and absent buttons are the shell's header units.
+      /^src\/ui\/svelte\/apps\/manager\/(?:(CraftingSystemManagerRoot|ManagerHeaderActions|ManagerHeaderCraftingActions|ManagerHeaderGatheringActions|ManagerPageHeader)\.svelte|headerBreadcrumbs\.js)$/,
     ],
   }),
   iterativeCase({
