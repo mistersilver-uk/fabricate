@@ -596,7 +596,8 @@ function createCraftingJournalOperations(fabricate, getService) {
 
 export function createJournalCommandsForFabricate(
   fabricate,
-  authority = createJournalAuthorityForFabricate(fabricate)
+  authority = createJournalAuthorityForFabricate(fabricate),
+  { iterativeEnginePort: enginePort } = {}
 ) {
   let service = null;
   service = createJournalRunCommandService({
@@ -608,6 +609,7 @@ export function createJournalCommandsForFabricate(
           {
             fabricate,
             resolveSourceActors: resolveJournalSourceActors,
+            enginePort,
           }
         )
       ),

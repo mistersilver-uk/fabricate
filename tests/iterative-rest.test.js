@@ -66,11 +66,16 @@ describe('a step whose goal is met with a rest', () => {
   it('uses the Tools after the attempt is recorded and holds what they did', async () => {
     const world = await restingWorld({ tools: ['tongs'] });
     const applied = [];
-    const apply = world.engine._applyToolBreakage.bind(world.engine);
-    world.engine._applyToolBreakage = async (...args) => {
-      applied.push(args[2]);
-      return apply(...args);
-    };
+    world.overridePort({
+      breakage: {
+        apply:
+          (real) =>
+          async (...args) => {
+            applied.push(args[2]);
+            return real(...args);
+          },
+      },
+    });
     await toTheGoal(world);
     assert.deepEqual(effectIds(world), ['record-attempt', 'apply-tools', 'hold-rest']);
     assert.equal(applied.length, 1, 'the Tools are used once, at the goal');

@@ -1,6 +1,6 @@
 /**
  * Pins every refusal the iterative runtime mints: its code, its reply shape and which keys the
- * reply holds, so the refusals can move to one home without a wire byte changing. Each engine-shaped
+ * reply holds, so the refusals can move to one home without a wire byte changing. Each port-shaped
  * stub is one helper per leg, and every expectation is a literal.
  */
 import assert from 'node:assert/strict';
@@ -59,9 +59,9 @@ const worldOf = async (options = {}) => {
   return world;
 };
 
-/** The one engine seam the world-backed legs share: every grant attests as `trusted`. */
+/** The one port seam the world-backed legs share: every grant attests as `trusted`. */
 function grantAs(world, trusted = {}) {
-  world.engine.versionedRunAuthority = { consumeExecutionGrant: async () => trusted };
+  world.overridePort({ executionGrants: { consume: () => async () => trusted } });
 }
 
 function takeRequest(world, extra = {}) {
@@ -82,7 +82,9 @@ function takeRequest(world, extra = {}) {
 /** `takeIterativeAttempt` under a grant attesting `trusted`, settling through `settleJournalled`. */
 function executorLeg(world, { trusted = {}, settleJournalled = () => 'settled', ...extra } = {}) {
   grantAs(world, trusted);
-  return takeIterativeAttempt(world.engine, takeRequest(world, extra), { settleJournalled });
+  return takeIterativeAttempt(world.port(world.engine), takeRequest(world, extra), {
+    settleJournalled,
+  });
 }
 
 const withDiceAction = () => {
@@ -149,7 +151,7 @@ describe('the executor leg', () => {
     const seen = [];
     const reply = await executorLeg(world, {
       actionId: 'stoke',
-      settleJournalled: (_engine, request) => {
+      settleJournalled: (_port, request) => {
         seen.push(Object.keys(request).includes('next'));
         return { success: true, settled: true };
       },
@@ -206,10 +208,10 @@ describe('the executor leg', () => {
 
 describe('the claim leg', () => {
   it('answers a missing run as inactive with a lifecycle-refused refusal', () => {
-    const engine = {
-      _craftingRunManager: () => ({ invalidateCache() {}, getActiveRun: () => null }),
+    const port = {
+      runs: { manager: () => ({ invalidateCache() {}, getActiveRun: () => null }) },
     };
-    const claimed = claimedRun(engine, { actor: { id: 'a' }, runId: 'r', expectedRevision: 1 });
+    const claimed = claimedRun(port, { actor: { id: 'a' }, runId: 'r', expectedRevision: 1 });
     assert.deepStrictEqual(claimed, {
       refusal: { success: false, reason: 'lifecycle-refused', message: 'The run is not active.' },
       inactive: true,
@@ -218,8 +220,8 @@ describe('the claim leg', () => {
 });
 
 describe('every refusal a throw before a plan answers', () => {
-  const grantEngine = () => ({ _consumeVersionedGrant: async () => ({}) });
-  const drive = (error) => underConsumedGrant(grantEngine(), {}, 'takeAction', thrower(error));
+  const grantPort = () => ({ executionGrants: { consume: async () => ({}) } });
+  const drive = (error) => underConsumedGrant(grantPort(), {}, 'takeAction', thrower(error));
 
   const LIFECYCLE = [
     'RUN_PAUSED',
@@ -364,13 +366,13 @@ describe('the Session Supply refusals', () => {
   });
 
   it('answers each thrown spend refusal as its reason through the grant', async () => {
-    const engine = { _consumeVersionedGrant: async () => ({}) };
+    const port = { executionGrants: { consume: async () => ({}) } };
     const empty = spendFlagPatch(() => gm(), spend);
     const unavailable = spendFlagPatch(() => unreadable(), spend);
-    const emptyReply = await underConsumedGrant(engine, {}, 'takeAction', async () =>
+    const emptyReply = await underConsumedGrant(port, {}, 'takeAction', async () =>
       empty(flagActor({ available: 0, accruedThrough: null }))
     );
-    const unavailableReply = await underConsumedGrant(engine, {}, 'takeAction', async () =>
+    const unavailableReply = await underConsumedGrant(port, {}, 'takeAction', async () =>
       unavailable(flagActor(undefined))
     );
     assert.deepStrictEqual(emptyReply, { success: false, reason: 'session-supply-empty' });
@@ -450,17 +452,19 @@ describe('the Action Material refusals', () => {
     });
   });
 
-  /** The engine `resolveAttemptMaterials` reads: no source covers, no currency is configured. */
-  const materialsEngine = () => ({
-    _currencySeams: () => ({}),
-    _getRecipeSystem: () => ({}),
-    _resolveCraftSelection: () => ({
-      missingGroups: [{ group: { id: 'fuel' }, have: 0 }],
-      currencySpends: [],
-    }),
+  /** The port `resolveAttemptMaterials` reads: no source covers, no currency is configured. */
+  const materialsPort = () => ({
+    materials: {
+      currencySeams: () => ({}),
+      select: () => ({
+        missingGroups: [{ group: { id: 'fuel' }, have: 0 }],
+        currencySpends: [],
+      }),
+    },
+    recipes: { system: () => ({}) },
   });
   const resolveLeg = (materialChoices) =>
-    resolveAttemptMaterials(materialsEngine(), {
+    resolveAttemptMaterials(materialsPort(), {
       action: work([fuel]),
       materialChoices,
       componentSourceActors: [],
@@ -523,7 +527,7 @@ describe('the preflight refusals', () => {
 
 describe('the inspection leg', () => {
   const inspect = (world, { run = structuredClone(world.run()), actionId = 'stoke' } = {}) =>
-    inspectIterativeAttempt(world.engine, {
+    inspectIterativeAttempt(world.port(world.engine), {
       actor: world.actor,
       componentSourceActors: [world.actor],
       run,
@@ -557,7 +561,7 @@ describe('the inspection leg', () => {
 
   it('refuses a step whose time has not elapsed as step-time-pending', async () => {
     const world = await worldOf();
-    world.engine._versionedGateReady = () => false;
+    world.overridePort({ runs: { gateReady: () => () => false } });
     assert.deepStrictEqual(await inspect(world), {
       refusal: { success: false, reason: 'step-time-pending', detail: {} },
     });
@@ -572,7 +576,7 @@ describe('the inspection leg', () => {
 
   it('refuses Tools that cannot be reconstructed as tools-unavailable', async () => {
     const world = await worldOf();
-    world.engine._reconstructStartedVersionedStage = async () => ({ valid: false });
+    world.overridePort({ runs: { reconstructStage: () => async () => ({ valid: false }) } });
     assert.deepStrictEqual(await inspect(world), {
       refusal: { success: false, reason: 'tools-unavailable', detail: {} },
     });
@@ -607,7 +611,7 @@ describe('the describe leg', () => {
   const describeLeg = (world, { actionId = 'stoke', expectedRevision } = {}) => {
     grantAs(world);
     return () =>
-      describeIterativeAttemptCheck(world.engine, {
+      describeIterativeAttemptCheck(world.port(world.engine), {
         actor: world.actor,
         componentSourceActors: [world.actor],
         runId: world.runId,
@@ -672,7 +676,7 @@ describe('the describe leg', () => {
 
   it('replies to an empty inspection detail with an empty detail', async () => {
     const world = await worldOf();
-    world.engine._reconstructStartedVersionedStage = async () => ({ valid: false });
+    world.overridePort({ runs: { reconstructStage: () => async () => ({ valid: false }) } });
     const reply = await flat(describeLeg(world));
     assert.deepStrictEqual(reply, { success: false, reason: 'tools-unavailable', detail: {} });
   });
@@ -776,7 +780,7 @@ describe('the rest leg', () => {
   };
   const settleLeg = (world, extra = {}) => {
     grantAs(world);
-    return settleRestedStep(world.engine, takeRequest(world, extra));
+    return settleRestedStep(world.port(world.engine), takeRequest(world, extra));
   };
 
   it('refuses a rest that has not begun, or a run that is not active, as rest-not-pending', async () => {
@@ -944,7 +948,7 @@ describe('the settling leg', () => {
     world.vetoWrites(world.actor.items.find((item) => item.componentId === 'coal'));
     grantAs(world, { operationId: 'direct-1' });
     const reply = await takeIterativeAttempt(
-      world.engine,
+      world.port(world.engine),
       takeRequest(world, { materialChoices: undefined }),
       { settleJournalled: settleJournalledAttempt }
     );
@@ -1013,7 +1017,7 @@ describe('the detail a refusal forwards', () => {
     const world = await worldOf();
     const run = structuredClone(world.run());
     run.steps[0].iterative.counters.find((row) => row.counterId === 'fuel').value = 2;
-    const reply = await inspectIterativeAttempt(world.engine, {
+    const reply = await inspectIterativeAttempt(world.port(world.engine), {
       actor: world.actor,
       componentSourceActors: [world.actor],
       run,
@@ -1040,7 +1044,7 @@ describe('the detail a refusal forwards', () => {
     ];
     const world = await worldOf({ library, currency: true });
     world.engine.actorPropertyCoinSpender.check = () => ({ valid: false, message: 'Vetoed.' });
-    const reply = await inspectIterativeAttempt(world.engine, {
+    const reply = await inspectIterativeAttempt(world.port(world.engine), {
       actor: world.actor,
       componentSourceActors: [world.actor],
       run: structuredClone(world.run()),

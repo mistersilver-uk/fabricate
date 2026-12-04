@@ -102,6 +102,7 @@ test('the Prettier exclusions are pinned, so a new one is a visible edit', () =>
     '*.md',
     '.github/',
     'openspec/',
+    'tests/fixtures/iterative-engine-port-pin.json',
     'docs/',
     'styles/fabricate.css',
     'styles/fabricate-*.css',

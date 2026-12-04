@@ -8,7 +8,6 @@ import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
 import { getRunLifecycleContract, normalizeRevision } from '../runLifecycleState.js';
 import { recipeWithDifficulty, resolveRunRecipe } from '../runTerms.js';
-import { describeVersionedCheck } from '../versionedCheckDescriptor.js';
 
 import { resolveActionDifficulty } from './actionDifficulty.js';
 import { buildAttemptLibrary } from './attemptLibrary.js';
@@ -30,13 +29,13 @@ import { preflightAttempt } from './resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
 
 /** The run's current step: its recipe view, state and selected set, or the refusal it starts with. */
-function currentStep(engine, run) {
+function currentStep(port, run) {
   if (!run?.termsSnapshot?.iterative) {
     return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
   }
-  const recipe = resolveRunRecipe(run, engine.recipeManager);
+  const recipe = resolveRunRecipe(run, port.recipes.manager());
   const stepIndex = Number(run.currentStepIndex);
-  const step = engine._executionSteps(recipe)[stepIndex];
+  const step = port.recipes.steps(recipe)[stepIndex];
   const record = run.steps?.[stepIndex];
   const read = readIterativeStepState(record?.iterative);
   if (!step || !read) {
@@ -51,13 +50,13 @@ function currentStep(engine, run) {
       }),
     };
   }
-  if (!engine._versionedGateReady(run)) {
+  if (!port.runs.gateReady(run)) {
     return {
       refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.stepTimePending, { detail: {} }),
     };
   }
   const selectedId = record.selectionPlan?.selectedIngredientSetId;
-  const selectedSet = engine._selectedIngredientSet(step, selectedId);
+  const selectedSet = port.recipes.selectedSet(step, selectedId);
   return { recipe, stepIndex, step, selectedSet, state: read.state };
 }
 
@@ -73,13 +72,10 @@ const BEFORE_SUPPLY = new Set([
  * `spend: null` for a free action or a system with no limit, else its refusal. `readPolicy` reads
  * the system's live policy again, for the single run write.
  */
-function inspectSupply(engine, { actor, run, recipe, action, now }) {
+function inspectSupply(port, { actor, run, recipe, action, now }) {
   if (action.usesSession === false) return { spend: null };
-  const runManager = engine._craftingRunManager();
   const readPolicy = () =>
-    readSupplyPolicy(engine._getRecipeSystem(recipe)?.iterative, (time) =>
-      runManager.durationToSeconds(time)
-    );
+    readSupplyPolicy(port.recipes.system(recipe)?.iterative, (time) => port.clock.toSeconds(time));
   const policy = readPolicy();
   const spend = {
     policy,
@@ -99,10 +95,10 @@ function inspectSupply(engine, { actor, run, recipe, action, now }) {
  * time `now` every later write of the attempt uses, and the session `spend` it owes.
  */
 export async function inspectIterativeAttempt(
-  engine,
+  port,
   { actor, componentSourceActors, run, actionId, materialChoices }
 ) {
-  const current = currentStep(engine, run);
+  const current = currentStep(port, run);
   if (current.refusal) return current;
   const { recipe, stepIndex, step, selectedSet, state } = current;
   const terms = run.termsSnapshot;
@@ -113,7 +109,7 @@ export async function inspectIterativeAttempt(
     return { refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.actionNotFound, { detail }) };
   }
   const stage = { run, actor, componentSourceActors, recipe, step, stepIndex, selectedSet };
-  const prepared = await engine._reconstructStartedVersionedStage(stage);
+  const prepared = await port.runs.reconstructStage(stage);
   if (!prepared.valid) {
     return {
       refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.toolsUnavailable, { detail: {} }),
@@ -124,8 +120,8 @@ export async function inspectIterativeAttempt(
   if (!preflight.ok && BEFORE_SUPPLY.has(preflight.reason)) {
     return { refusal: refusalReply(preflight.reason, { detail: preflight.detail }) };
   }
-  const now = engine._craftingRunManager()._nowWorldTime();
-  const supply = inspectSupply(engine, { actor, run, recipe, action, now });
+  const now = port.clock.now();
+  const supply = inspectSupply(port, { actor, run, recipe, action, now });
   if (supply.refusal) return supply;
   if (!preflight.ok) {
     return { refusal: refusalReply(preflight.reason, { detail: preflight.detail }) };
@@ -136,7 +132,7 @@ export async function inspectIterativeAttempt(
   if (materialsOf(action).length === 0 && !(materialChoices?.length > 0)) {
     return { ...inspected, materials: null };
   }
-  const materials = await resolveAttemptMaterials(engine, {
+  const materials = await resolveAttemptMaterials(port, {
     action,
     materialChoices,
     componentSourceActors,
@@ -166,8 +162,8 @@ export function iterativeCheckSummary(resolvedCheckResult) {
  * The active run a describe reads, refusing one that cannot take an attempt now; `{ stale }` when
  * an `expectedRevision` is given and the live run has moved past it.
  */
-function describableRun(engine, actor, runId, expectedRevision) {
-  const runManager = engine._craftingRunManager();
+function describableRun(port, actor, runId, expectedRevision) {
+  const runManager = port.runs.manager();
   runManager?.invalidateCache?.(actor?.id);
   const run = runManager?.getActiveRun?.(actor, runId) ?? null;
   const moved = (live) =>
@@ -196,7 +192,7 @@ function difficultyRecipe(run, { recipe, action }) {
  * the routed descriptor, at the action's difficulty with the circumstance's bonus, naming `actionId`.
  */
 export async function describeIterativeAttemptCheck(
-  engine,
+  port,
   {
     actor,
     componentSourceActors,
@@ -208,19 +204,19 @@ export async function describeIterativeAttemptCheck(
     expectedRevision,
   }
 ) {
-  await engine._consumeVersionedGrant(preparationGrant, {
+  await port.executionGrants.consume(preparationGrant, {
     operation: 'describeCheck',
     actor,
     runId,
     expectedRevision: null,
     requestId,
   });
-  const { run, stale } = describableRun(engine, actor, runId, expectedRevision);
+  const { run, stale } = describableRun(port, actor, runId, expectedRevision);
   if (!run) {
     const detail = { currentRevision: stale };
     return { required: false, blocked: ITERATIVE_RUN_REFUSALS.staleRun, detail };
   }
-  const inspected = await inspectIterativeAttempt(engine, {
+  const inspected = await inspectIterativeAttempt(port, {
     actor,
     componentSourceActors,
     run,
@@ -234,7 +230,7 @@ export async function describeIterativeAttemptCheck(
   }
   const { action, library, state, step, stepIndex, selectedSet, tools } = inspected;
   if (action.check !== 'roll' || iterativeCheckOff(library.check)) return { required: false };
-  const descriptor = await describeVersionedCheck(engine, {
+  const descriptor = await port.check.describe({
     actor,
     componentSourceActors,
     recipe: difficultyRecipe(run, inspected),

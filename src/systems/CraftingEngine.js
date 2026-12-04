@@ -114,10 +114,10 @@ import {
   readStoredStackQuantity,
   setStackQuantity,
 } from './itemStackQuantity.js';
-import { describeIterativeAttemptCheck } from './iterative/iterativeAttemptCheck.js';
 import { iterativeStartRefusal } from './iterative/iterativeCraftGate.js';
 import { iterativeStartInputs } from './iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from './iterative/iterativeStepStart.js';
+import { describeIterativeAttemptCheck } from './iterativeEnginePort.js';
 import { pairPlannedTools } from './plannedToolPairs.js';
 import { planFirstFitDrain, pooledItemOrder } from './pooledAllocation.js';
 import { buildPropertyMacroContext, iterativeMember } from './propertyMacroContext.js';

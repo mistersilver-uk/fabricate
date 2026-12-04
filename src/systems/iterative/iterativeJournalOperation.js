@@ -3,6 +3,7 @@
  * `answerReplay`, which answers a replayed Attempt id from the run's attempt log before any
  * revision test or authorization, changing nothing; and `settleRest`, a GM sender's only.
  */
+import { iterativeEnginePort } from '../iterativeEnginePort.js';
 import { withSecretAttemptCheck } from '../journalRunReply.js';
 import { ACTION_MATERIAL_LIMIT } from '../normalize/iterativeLibrary.js';
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
@@ -113,16 +114,21 @@ async function runRequest(fabricate, resolveSourceActors, { actor, run, payload,
 
 /**
  * `operations` with the iterative crafting legs added. `resolveSourceActors(run, payload, actor)`
- * answers the run's component source actors, or `null` when one cannot be resolved.
+ * answers the run's component source actors, or `null` when one cannot be resolved. `enginePort`
+ * composes the runtime's port over an engine for each call, `iterativeEnginePort` unless given.
  */
-export function withIterativeOperations(operations, { fabricate, resolveSourceActors }) {
+export function withIterativeOperations(
+  operations,
+  { fabricate, resolveSourceActors, enginePort }
+) {
+  const composePort = enginePort ?? iterativeEnginePort;
   return {
     ...operations,
     authorize: (context) => authorizeIterative(operations.authorize, context),
     answerReplay: (context) => answerReplay(fabricate, resolveSourceActors, context),
     settleRest: async (command) => {
       const request = await runRequest(fabricate, resolveSourceActors, command);
-      return request.refusal ?? settleRestedStep(fabricate.craftingEngine, request);
+      return request.refusal ?? settleRestedStep(composePort(fabricate.craftingEngine), request);
     },
     takeAction: async (command) => {
       const request = await runRequest(fabricate, resolveSourceActors, command);
@@ -131,7 +137,7 @@ export function withIterativeOperations(operations, { fabricate, resolveSourceAc
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       if (!engine) return refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation);
       return takeIterativeAttempt(
-        engine,
+        composePort(engine),
         {
           ...request,
           actionId: payload.actionId,
