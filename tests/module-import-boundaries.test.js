@@ -18,7 +18,7 @@ import { repoRoot } from './helpers/sourceScan.js';
 
 const MODEL_DIR = 'src/ui/model';
 const MANAGER = 'src/systems/CraftingSystemManager.js';
-const MODELS_DIR = 'src/models';
+const DOMAIN_MODELS_DIR = 'src/models';
 const ITERATIVE_TREE = 'src/systems/iterative/';
 const NORMALIZE_DIR = 'src/systems/normalize';
 const SVELTE_TREE = 'src/ui/svelte/';
@@ -224,7 +224,7 @@ test('the iterative crafting face reads neither the character libraries nor the 
 });
 
 test('no src/models module imports src/systems/iterative', () => {
-  const models = listJsFiles(MODELS_DIR);
+  const models = listJsFiles(DOMAIN_MODELS_DIR);
   assert.ok(models.length > 0, 'the models directory lists no files');
   assert.ok(
     live.importsOf('src/models/iterativeStepConfig.js').length > 0,
@@ -369,7 +369,7 @@ test('each predicate flags one injected forbidden edge and passes the clean grap
     ]);
   }
 
-  const modelFile = `${MODELS_DIR}/b.js`;
+  const modelFile = `${DOMAIN_MODELS_DIR}/b.js`;
   const iterativeFile = `${ITERATIVE_TREE}routing.js`;
   const cleanLayers = syntheticGraph({
     [modelFile]: [components],

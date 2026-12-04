@@ -7,7 +7,7 @@ import { chooseSelectOption, managerCase } from './caseFactories.js';
 
 /** The one claim every case in this file makes: the whole `iterative/` directory. */
 const ITERATIVE_SOURCES =
-  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|SessionModes|RecipeIssues)\.js$)/;
+  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|RecipeIssues)\.js$)/;
 
 const COUNTERS_STEPS = ['Crafting', { selector: '#manager-crafting-nav-counters' }];
 const ACTIONS_STEPS = ['Crafting', { selector: '#manager-crafting-nav-actions' }];

@@ -196,7 +196,7 @@ const CRAFTING_SETTINGS_MATCHES = [
 const singleLabelFrame = (matches) => (id, label) => ({ id, label, smokeLabels: [id], matches });
 const craftingSettingsFrame = singleLabelFrame(CRAFTING_SETTINGS_MATCHES);
 const iterativeLibraryFrame = singleLabelFrame([
-  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|SessionModes|RecipeIssues)\.js$)/,
+  /^src\/ui\/(?:svelte\/apps\/manager\/iterative\/|model\/iterative(?:LibraryNames|RecipeIssues)\.js$)/,
 ]);
 const iterativeRecipeEditFrame = singleLabelFrame([/^src\/ui\/svelte\/apps\/manager\/recipe\/iterative\//]);
 
