@@ -24,6 +24,7 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 
 const ADVANTAGE_FORGE = Object.freeze({
   name: 'Smoke Advantage Forge',
@@ -130,7 +131,12 @@ export async function runAdvantageChatCards(ctx) {
   await clearStandingPrompts(ctx.page).catch(() => {});
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, ADVANTAGE_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      ADVANTAGE_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-advantage-seed',
@@ -139,8 +145,5 @@ export async function runAdvantageChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   for (const entry of ADVANTAGE_CHAT_CARD_CASES) await runAdvantageCase(ctx, forge, entry);
 }

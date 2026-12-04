@@ -1,0 +1,62 @@
+/**
+ * The reward-kind forge seed (issue 3173): a throw at any create after the gp ladder rolls back
+ * every document it made, with every id it made already registered.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { seedRewardForge } from '../scripts/foundry-smoke/scenarios/phase-e-reward-kind-cards.mjs';
+
+import { REWARD_FORGE } from './helpers/smokeForgeGoldenCases.js';
+import {
+  EMPTY,
+  createShortReplyWorld,
+  createSmokeWorld,
+  createdIds,
+  registered,
+  seedFailingAt,
+  seedIn,
+} from './helpers/smokeForgeWorld.js';
+
+const seed = (page, register) => seedRewardForge(page, 'crafter', REWARD_FORGE, register);
+
+for (const [op, nth] of [
+  ['Item.createDocuments', 1],
+  ['csm.createSystem', 1],
+  ['csm.addItemFromUuid', 1],
+  ['csm.updateSystem', 1],
+  ['rm.createRecipe', 1],
+  ['rm.createRecipe', 3],
+  ['fabricate.grantRecipeKnowledge', 2],
+  ['actor.createEmbeddedDocuments', 1],
+]) {
+  test(`a reward forge failing at ${op} #${nth} rolls back whole`, async () => {
+    const { world, cleanup, error } = await seedFailingAt(seed, op, nth);
+    assert.equal(error?.message, `${op} #${nth} failed`);
+    assert.deepEqual(world.holdings(), EMPTY);
+    assert.deepEqual(registered(cleanup), createdIds(world));
+  });
+}
+
+test('a reply holding no token fails, leaving nothing behind', async () => {
+  const world = createShortReplyWorld();
+  const { cleanup, error } = await seedIn(world, seed);
+  assert.match(error.message, /no world item Smoke Reward Token was made/);
+  assert.equal(cleanup.executionSystemIds, undefined);
+  assert.deepEqual(world.holdings(), EMPTY);
+});
+
+test('the seed registers its token, system and four recipes in creation order', async () => {
+  const world = createSmokeWorld();
+  const { cleanup, value } = await seedIn(world, seed);
+  assert.deepEqual(registered(cleanup), {
+    executionItemIds: ['item-1'],
+    executionSystemIds: ['system-1'],
+    recipeIds: ['recipe-1', 'recipe-2', 'recipe-3', 'recipe-4'],
+  });
+  assert.deepEqual(value.paths.versioned, {
+    recipeId: 'recipe-2',
+    recipeName: 'Smoke versioned reward',
+    loreId: 'recipe-1',
+  });
+});

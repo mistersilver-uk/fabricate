@@ -21,6 +21,7 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 
 const COUNT_FORGE = Object.freeze({
   name: 'Smoke Counting Forge',
@@ -252,7 +253,12 @@ export async function runCountChatCards(ctx) {
   await dismissStandingPrompts(ctx.page);
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, COUNT_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      COUNT_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-count-seed',
@@ -261,9 +267,6 @@ export async function runCountChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   for (const entry of COUNT_CHAT_CARD_CASES) await runCountCase(ctx, forge, entry);
   await runBoughtCase(ctx, forge);
 }

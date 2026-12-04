@@ -21,7 +21,15 @@ import {
 import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
 
 import { GOLDEN_CASES, RECIPE_NAMES, sharedForge } from './helpers/smokeForgeGoldenCases.js';
-import { createSmokeWorld, createStubPage, loggingRegister } from './helpers/smokeForgeWorld.js';
+import {
+  EMPTY,
+  createSmokeWorld,
+  createStubPage,
+  createdIds,
+  loggingRegister,
+  registered,
+  seedIn,
+} from './helpers/smokeForgeWorld.js';
 
 const GOLDENS = JSON.parse(
   readFileSync(new URL('fixtures/smokeForgeSeeds.golden.json', import.meta.url), 'utf8')
@@ -108,40 +116,6 @@ const RECIPE_SPEC = Object.freeze({
   description: 'A bar.',
   recipeBlock: {},
 });
-const EMPTY = Object.freeze({ items: [], held: [], systems: [], recipes: [], components: [] });
-
-/** Runs `seed(page, register)` on `world`, answering its cleanup and its value or error. */
-async function seedIn(world, seed) {
-  const cleanup = {};
-  const register = loggingRegister(world, cleanupRegister(cleanup));
-  const page = createStubPage(world);
-  const outcome = await seed(page, register).then(
-    (value) => ({ value }),
-    (error) => ({ error })
-  );
-  return { cleanup, ...outcome };
-}
-
-/** The ids every create the world answered without throwing made, by cleanup list. */
-function createdIds(world) {
-  const lists = { executionItemIds: [], executionSystemIds: [], recipeIds: [] };
-  for (const entry of world.worldOps()) {
-    if (entry.threw) continue;
-    if (entry.op === 'Item.createDocuments') {
-      lists.executionItemIds.push(...entry.result.map(({ id }) => id));
-    }
-    if (entry.op === 'csm.createSystem') lists.executionSystemIds.push(entry.result.id);
-    if (entry.op === 'rm.createRecipe') lists.recipeIds.push(entry.result.id);
-  }
-  return lists;
-}
-
-const registered = (cleanup) => ({
-  executionItemIds: cleanup.executionItemIds ?? [],
-  executionSystemIds: cleanup.executionSystemIds ?? [],
-  recipeIds: cleanup.recipeIds ?? [],
-});
-
 const seedOwnForge = (page, register) => seedForge(page, FORGE_SPEC, register);
 
 const OWN_FORGE_FAILURES = [

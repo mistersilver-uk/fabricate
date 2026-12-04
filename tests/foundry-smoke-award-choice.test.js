@@ -1,7 +1,8 @@
 /**
  * The award-choice smoke's settled reads (issue 3025): a poll returns only once every condition
  * its step asserts holds, a negative check holds across its dwell, and the charm ledger fails a
- * stack stored at 0 or less and a pre-step stack that is gone or fell.
+ * stack stored at 0 or less and a pre-step stack that is gone or fell. Its seed rolls back on a
+ * throw (issue 3173).
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -12,9 +13,20 @@ import {
   pickFault,
   readSettled,
   replayFault,
+  seedAwardForge,
   settlePick,
   stageFault,
 } from '../scripts/foundry-smoke/scenarios/phase-e-award-choice.mjs';
+
+import { AWARD_FORGE } from './helpers/smokeForgeGoldenCases.js';
+import {
+  EMPTY,
+  createShortReplyWorld,
+  createdIds,
+  registered,
+  seedFailingAt,
+  seedIn,
+} from './helpers/smokeForgeWorld.js';
 
 const ARGS = Object.freeze({ crafterId: 'a1', recipeId: 'r', loreId: 'l', charmName: 'Charm' });
 const DRAW = { alternativeId: 'high', roll: { formula: '1d1+9', total: 10 } };
@@ -292,5 +304,33 @@ describe('the charm ledger', () => {
     const before = { charmStacks: [stack('c1', 1), stack('c2', 2)] };
     const read = { charmStacks: [stack('c1', 1), stack('c2', 3)] };
     assert.equal(ledgerFault(before, read), null);
+  });
+});
+
+describe('seedAwardForge rollback', () => {
+  const seed = (page, register) => seedAwardForge(page, 'crafter', AWARD_FORGE, register);
+  for (const [op, nth] of [
+    ['Item.createDocuments', 1],
+    ['csm.createSystem', 1],
+    ['csm.addItemFromUuid', 2],
+    ['csm.updateSystem', 1],
+    ['rm.createRecipe', 1],
+    ['rm.createRecipe', 2],
+    ['fabricate.grantRecipeKnowledge', 1],
+    ['actor.createEmbeddedDocuments', 1],
+  ]) {
+    it(`a throw at ${op} #${nth} rolls back every document the seed made`, async () => {
+      const { world, cleanup, error } = await seedFailingAt(seed, op, nth);
+      assert.equal(error?.message, `${op} #${nth} failed`);
+      assert.deepEqual(world.holdings(), EMPTY);
+      assert.deepEqual(registered(cleanup), createdIds(world));
+    });
+  }
+
+  it('a batch reply short of the charm fails naming it, and the token is rolled back', async () => {
+    const world = createShortReplyWorld();
+    const { error } = await seedIn(world, seed);
+    assert.match(error.message, /expected one created Smoke Award Charm, found 0/);
+    assert.deepEqual(world.holdings(), EMPTY);
   });
 });

@@ -5,6 +5,8 @@
  * result; `failAt(op, nth, { afterLanding })` makes the nth call of `op` throw.
  */
 
+import { cleanupRegister } from '../../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
+
 const META_OPS = new Set(['evaluate:start', 'evaluate:end', 'register', 'onPrior']);
 
 class FakeCollection extends Map {
@@ -289,4 +291,65 @@ export function loggingRegister(world, inner = () => {}) {
     world.ops.push({ op: 'register', kind, ids: [...list] });
     inner(kind, list);
   };
+}
+
+export const EMPTY = Object.freeze({
+  items: [],
+  held: [],
+  systems: [],
+  recipes: [],
+  components: [],
+});
+
+/**
+ * Runs `seed(page, register)` on `world`, `register` logging into `world.ops` and appending to a
+ * fresh cleanup; answers that cleanup and the seed's value or error.
+ */
+export async function seedIn(world, seed) {
+  const cleanup = {};
+  const register = loggingRegister(world, cleanupRegister(cleanup));
+  const page = createStubPage(world);
+  const outcome = await seed(page, register).then(
+    (value) => ({ value }),
+    (error) => ({ error })
+  );
+  return { cleanup, ...outcome };
+}
+
+/** The ids every create the world answered without throwing made, by cleanup list. */
+export function createdIds(world) {
+  const lists = { executionItemIds: [], executionSystemIds: [], recipeIds: [] };
+  for (const entry of world.worldOps()) {
+    if (entry.threw) continue;
+    if (entry.op === 'Item.createDocuments') {
+      lists.executionItemIds.push(...entry.result.map(({ id }) => id));
+    }
+    if (entry.op === 'csm.createSystem') lists.executionSystemIds.push(entry.result.id);
+    if (entry.op === 'rm.createRecipe') lists.recipeIds.push(entry.result.id);
+  }
+  return lists;
+}
+
+export const registered = (cleanup) => ({
+  executionItemIds: cleanup.executionItemIds ?? [],
+  executionSystemIds: cleanup.executionSystemIds ?? [],
+  recipeIds: cleanup.recipeIds ?? [],
+});
+
+/** A world whose item batches lose their last document, which Foundry then never made. */
+export function createShortReplyWorld() {
+  const world = createSmokeWorld({
+    reorder: (created) => {
+      world.items.delete(created.at(-1).id);
+      return created.slice(0, -1);
+    },
+  });
+  return world;
+}
+
+/** `seed` on a fresh world whose call `nth` of `op` throws; answers the world and `seedIn`'s outcome. */
+export async function seedFailingAt(seed, op, nth = 1) {
+  const world = createSmokeWorld();
+  world.failAt(op, nth);
+  return { world, ...(await seedIn(world, seed)) };
 }

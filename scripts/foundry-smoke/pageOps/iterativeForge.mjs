@@ -274,6 +274,16 @@ export async function createRecipe(page, data, track) {
   return recipeId;
 }
 
+/** Grants the actor knowledge of the recipe. */
+export async function grantKnowledge(page, { actorId, recipeId }) {
+  await page.evaluate(
+    async (request) => {
+      await game.fabricate.grantRecipeKnowledge(request);
+    },
+    { actorId, recipeId }
+  );
+}
+
 /** The crafter's copy of a world item, its source kept in `flags.core.sourceId`. */
 export function heldCopy({ name, type, img, uuid }) {
   return { name, type, img, flags: { core: { sourceId: uuid } } };

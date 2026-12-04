@@ -24,6 +24,7 @@ import {
   withinTime,
   writeCaseCheck,
 } from '../pageOps/chatCardCrafts.mjs';
+import { cleanupRegister } from '../pageOps/iterativeForge.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
 import { showItemsDirectoryAction } from '../pageOps/sidebarTabs.mjs';
 
@@ -194,7 +195,12 @@ export async function runUnderChatCards(ctx) {
   await dismissStandingPrompts(ctx.page);
   let forge;
   try {
-    forge = await seedChatCardForge(ctx.page, cleanup.crafterId, UNDER_FORGE);
+    forge = await seedChatCardForge(
+      ctx.page,
+      cleanup.crafterId,
+      UNDER_FORGE,
+      cleanupRegister(cleanup)
+    );
   } catch (error) {
     ctx.results.steps.push({
       step: 'chat-craft-card-under-seed',
@@ -203,9 +209,6 @@ export async function runUnderChatCards(ctx) {
     });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [...(cleanup.recipeIds || []), forge.recipeId];
   const characterValue = await readCharacterValue(ctx.page, cleanup.crafterId);
   for (const entry of UNDER_CHAT_CARD_CASES) {
     if (entry.id === 'misconfigured') await runMisconfiguredCase(ctx, forge, entry);

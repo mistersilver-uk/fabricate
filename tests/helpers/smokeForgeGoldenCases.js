@@ -11,11 +11,28 @@ import { seedRewardForge } from '../../scripts/foundry-smoke/scenarios/phase-e-r
 
 export const CRAFTER_ID = 'crafter';
 
-const CHAT_FORGE = Object.freeze({
+export const CHAT_FORGE = Object.freeze({
   name: 'Smoke Chat Forge',
   description: 'A chat card forge.',
   tokenName: 'Smoke Chat Token',
   charmName: 'Smoke Chat Charm',
+  crafts: 2,
+});
+
+export const CHAT_ROUTED_FORGE = Object.freeze({
+  ...CHAT_FORGE,
+  group: 'Regular',
+  outcomeIds: ['under-regular'],
+  crafts: 3,
+});
+export const AWARD_FORGE = Object.freeze({
+  name: 'Smoke Award Forge',
+  tokenName: 'Smoke Award Token',
+  charmName: 'Smoke Award Charm',
+});
+export const REWARD_FORGE = Object.freeze({
+  name: 'Smoke Reward Forge',
+  tokenName: 'Smoke Reward Token',
   crafts: 2,
 });
 
@@ -52,24 +69,12 @@ export const GOLDEN_CASES = Object.freeze({
     await seedAttemptsForge(page, CRAFTER_ID, register),
   circumstanceForge: async (page, _world, register) =>
     await seedCircumstanceForge(page, CRAFTER_ID, register),
-  chatCardForge: async (page) => await seedChatCardForge(page, CRAFTER_ID, CHAT_FORGE),
-  chatCardForgeRouted: async (page) =>
-    await seedChatCardForge(page, CRAFTER_ID, {
-      ...CHAT_FORGE,
-      group: 'Regular',
-      outcomeIds: ['under-regular'],
-      crafts: 3,
-    }),
-  awardForge: async (page) =>
-    await seedAwardForge(page, CRAFTER_ID, {
-      name: 'Smoke Award Forge',
-      tokenName: 'Smoke Award Token',
-      charmName: 'Smoke Award Charm',
-    }),
-  rewardForge: async (page) =>
-    await seedRewardForge(page, CRAFTER_ID, {
-      name: 'Smoke Reward Forge',
-      tokenName: 'Smoke Reward Token',
-      crafts: 2,
-    }),
+  chatCardForge: async (page, _world, register) =>
+    await seedChatCardForge(page, CRAFTER_ID, CHAT_FORGE, register),
+  chatCardForgeRouted: async (page, _world, register) =>
+    await seedChatCardForge(page, CRAFTER_ID, CHAT_ROUTED_FORGE, register),
+  awardForge: async (page, _world, register) =>
+    await seedAwardForge(page, CRAFTER_ID, AWARD_FORGE, register),
+  rewardForge: async (page, _world, register) =>
+    await seedRewardForge(page, CRAFTER_ID, REWARD_FORGE, register),
 });

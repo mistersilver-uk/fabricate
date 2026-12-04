@@ -12,6 +12,19 @@ import {
   readBackAllRolls,
   withinTime,
 } from '../pageOps/chatCardCrafts.mjs';
+import {
+  addComponent,
+  cleanupRegister,
+  createRecipe,
+  createSystem,
+  createWorldItem,
+  giveHeld,
+  grantKnowledge,
+  heldCopy,
+  patchSystem,
+  recipeData,
+  seedWithRollback,
+} from '../pageOps/iterativeForge.mjs';
 import { closeOpenApplications } from '../pageOps/pageLifecycle.mjs';
 
 const REWARD_FORGE = Object.freeze({
@@ -38,11 +51,11 @@ async function runStep(ctx, step, body) {
 
 /**
  * The world's currency config, the crafter's gp and learned recipes as they stand, then a gp unit
- * on `system.currency.gp` and a knowledge-visibility forge whose two recipes each pay and teach.
+ * on `system.currency.gp`; answers that snapshot, so the walk can restore it.
  */
-export async function seedRewardForge(page, crafterId, forge) {
+async function writeGpLadder(page, crafterId) {
   return await page.evaluate(
-    async ({ crafterId, forge, gpPath, fixed, formula }) => {
+    async ({ crafterId, gpPath }) => {
       const crafter = game.actors.get(crafterId);
       const snapshot = {
         currency: foundry.utils.deepClone(game.settings.get('fabricate', 'currencyConfig') ?? {}),
@@ -79,79 +92,86 @@ export async function seedRewardForge(page, crafterId, forge) {
         ],
       });
       await game.fabricate.getCurrencyConfigStore?.()?.load?.();
-
-      const csm = game.fabricate.getCraftingSystemManager();
-      const rm = game.fabricate.getRecipeManager();
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const [token] = await Item.createDocuments([
-        {
-          name: forge.tokenName,
-          type: types.includes('loot') ? 'loot' : types[0] || 'loot',
-          img: 'icons/commodities/gems/gem-fragments-red.webp',
-        },
-      ]);
-      const system = await csm.createSystem({
-        name: forge.name,
-        description: 'Issue 1773: currency and knowledge rewards.',
-      });
-      const tokenId = (await csm.addItemFromUuid(system.id, token.uuid)).item.id;
-      const created = await csm.getSystem(system.id);
-      await csm.updateSystem(system.id, {
-        resolutionMode: 'simple',
-        visibilityMode: 'knowledge',
-        requirements: { ...created.requirements, currency: { enabled: true } },
-        craftingCheck: { ...created.craftingCheck, enabled: false },
-      });
-      const spend = [
-        {
-          ingredientGroups: [
-            {
-              name: 'Token',
-              options: [{ quantity: 1, match: { type: 'component', componentId: tokenId } }],
-            },
-          ],
-        },
-      ];
-      const recipeFor = (name, results) =>
-        rm.createRecipe({
-          name,
-          description: 'Issue 1773 smoke.',
-          craftingSystemId: system.id,
-          img: token.img,
-          ingredientSets: spend,
-          resultGroups: [{ name: 'Rewards', results }],
-        });
-      const paths = {};
-      for (const path of ['versioned', 'unversioned']) {
-        const lore = await recipeFor(`Smoke ${path} lore`, [{ componentId: tokenId, quantity: 1 }]);
-        const recipe = await recipeFor(`Smoke ${path} reward`, [
-          { id: `${path}-fixed`, kind: 'currency', unit: 'gp', quantity: fixed },
-          {
-            id: `${path}-rolled`,
-            kind: 'currency',
-            unit: 'gp',
-            quantity: 1,
-            quantityFormula: formula,
-          },
-          { id: `${path}-lore`, kind: 'knowledge', recipeId: lore.id, quantity: 1 },
-        ]);
-        // The crafter knows the paying recipe, so only the taught one is new to them.
-        await game.fabricate.grantRecipeKnowledge({ actorId: crafterId, recipeId: recipe.id });
-        paths[path] = { recipeId: recipe.id, recipeName: recipe.name, loreId: lore.id };
-      }
-      await crafter.createEmbeddedDocuments(
-        'Item',
-        Array.from({ length: forge.crafts }, () => ({
-          name: token.name,
-          type: token.type,
-          img: token.img,
-          flags: { core: { sourceId: token.uuid } },
-        }))
-      );
-      return { snapshot, systemId: system.id, itemIds: [token.id], paths };
+      return snapshot;
     },
-    { crafterId, forge, gpPath: GP_PATH, fixed: FIXED_GP, formula: ROLLED_FORMULA }
+    { crafterId, gpPath: GP_PATH }
   );
+}
+
+/** The forge's settings: simple, knowledge-visible, currency on, no check. */
+const REWARD_SYSTEM_PATCH = Object.freeze({
+  pick: ['requirements', 'craftingCheck'],
+  apply: (current) => ({
+    resolutionMode: 'simple',
+    visibilityMode: 'knowledge',
+    requirements: { ...current.requirements, currency: { enabled: true } },
+    craftingCheck: { ...current.craftingCheck, enabled: false },
+  }),
+});
+
+/** A path's paying recipe: fixed gp, rolled gp, and its lore taught. */
+function pathRewards(path, loreId) {
+  return [
+    { id: `${path}-fixed`, kind: 'currency', unit: 'gp', quantity: FIXED_GP },
+    {
+      id: `${path}-rolled`,
+      kind: 'currency',
+      unit: 'gp',
+      quantity: 1,
+      quantityFormula: ROLLED_FORMULA,
+    },
+    { id: `${path}-lore`, kind: 'knowledge', recipeId: loreId, quantity: 1 },
+  ];
+}
+
+/**
+ * The gp ladder and a knowledge-visibility forge whose two recipes each pay and teach, each id
+ * registered as it is made and rolled back on a throw.
+ */
+export async function seedRewardForge(page, crafterId, forge, register) {
+  const snapshot = await writeGpLadder(page, crafterId);
+  return await seedWithRollback(page, register, async (track) => {
+    const token = await createWorldItem(
+      page,
+      { name: forge.tokenName, img: 'icons/commodities/gems/gem-fragments-red.webp' },
+      track
+    );
+    const systemId = await createSystem(
+      page,
+      { name: forge.name, description: 'Issue 1773: currency and knowledge rewards.' },
+      track
+    );
+    const tokenId = await addComponent(page, systemId, token.uuid);
+    await patchSystem(page, systemId, REWARD_SYSTEM_PATCH);
+    const recipeFor = (name, results) => {
+      const data = recipeData({
+        name,
+        description: 'Issue 1773 smoke.',
+        systemId,
+        img: token.img,
+        ingredientName: 'Token',
+        ingredientComponentId: tokenId,
+        result: { name: 'Rewards', componentId: tokenId },
+      });
+      return createRecipe(
+        page,
+        results ? { ...data, resultGroups: [{ name: 'Rewards', results }] } : data,
+        track
+      );
+    };
+    const paths = {};
+    for (const path of ['versioned', 'unversioned']) {
+      const loreId = await recipeFor(`Smoke ${path} lore`, null);
+      const recipeName = `Smoke ${path} reward`;
+      const recipeId = await recipeFor(recipeName, pathRewards(path, loreId));
+      // The crafter knows the paying recipe, so only the taught one is new to them.
+      await grantKnowledge(page, { actorId: crafterId, recipeId });
+      paths[path] = { recipeId, recipeName, loreId };
+    }
+    const copies = Array.from({ length: forge.crafts }, () => heldCopy(token));
+    await giveHeld(page, crafterId, copies, track);
+    return { snapshot, systemId, itemIds: [token.id], paths };
+  });
 }
 
 /** Craft through the unversioned engine and resolve with the messages it created. */
@@ -375,17 +395,15 @@ export async function runRewardKindCards(ctx) {
   await closeOpenApplications(page).catch(() => {});
   let forge;
   try {
-    forge = { ...REWARD_FORGE, ...(await seedRewardForge(page, cleanup.crafterId, REWARD_FORGE)) };
+    const register = cleanupRegister(cleanup);
+    forge = {
+      ...REWARD_FORGE,
+      ...(await seedRewardForge(page, cleanup.crafterId, REWARD_FORGE, register)),
+    };
   } catch (error) {
     ctx.results.steps.push({ step: 'reward-kinds-seed', passed: false, error: error.message });
     return;
   }
-  cleanup.executionSystemIds = [...(cleanup.executionSystemIds || []), forge.systemId];
-  cleanup.executionItemIds = [...(cleanup.executionItemIds || []), ...forge.itemIds];
-  cleanup.recipeIds = [
-    ...(cleanup.recipeIds || []),
-    ...Object.values(forge.paths).flatMap(({ recipeId, loreId }) => [recipeId, loreId]),
-  ];
   try {
     await runStep(ctx, 'reward-kinds-crafter', async () => {
       const { actor } = forge.snapshot;

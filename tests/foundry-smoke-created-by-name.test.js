@@ -166,12 +166,14 @@ for (const [order, reply] of [
   ['reversed order', REVERSED],
 ]) {
   test(`the chat card forge wires the token and charm from a reply in ${order}`, async () => {
-    const world = await inWorld(reply, () => seedChatCardForge(page, 'crafter-id', FORGE));
+    const world = await inWorld(reply, () =>
+      seedChatCardForge(page, 'crafter-id', FORGE, () => {})
+    );
     assert.deepEqual(forgeWiring(world, FORGE.charmName), EXPECTED_FORGE);
   });
 
   test(`the award forge wires the token and charm from a reply in ${order}`, async () => {
-    const world = await inWorld(reply, () => seedAwardForge(page, 'crafter-id', FORGE));
+    const world = await inWorld(reply, () => seedAwardForge(page, 'crafter-id', FORGE, () => {}));
     assert.deepEqual(forgeWiring(world, 'Smoke award choice'), EXPECTED_FORGE);
   });
 
@@ -233,7 +235,7 @@ test('a seed whose reply lost a document fails naming it', async () => {
   await assert.rejects(
     inWorld(
       (created) => created.filter((item) => item.name !== FORGE.charmName),
-      () => seedChatCardForge(page, 'crafter-id', FORGE)
+      () => seedChatCardForge(page, 'crafter-id', FORGE, () => {})
     ),
     /expected one created Smoke Charm, found 0/
   );
@@ -243,7 +245,7 @@ test('a seed whose reply repeats a document fails naming the count', async () =>
   await assert.rejects(
     inWorld(
       (created) => [...created, created[0]],
-      () => seedAwardForge(page, 'crafter-id', FORGE)
+      () => seedAwardForge(page, 'crafter-id', FORGE, () => {})
     ),
     /expected one created Smoke Token, found 2/
   );
