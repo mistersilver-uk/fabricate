@@ -117,7 +117,9 @@ function readColumn() {
       const card = el.closest('.fabricate-card').getBoundingClientRect();
       return { buttons: el.querySelectorAll('button').length, inside: rect.right <= card.right };
     }),
-    toggles: doc.querySelectorAll('[data-crafting-features-section] .fabricate-toggle-card').length,
+    toggles: doc
+      .querySelector('[data-crafting-features-section]')
+      .querySelectorAll(':scope .fabricate-toggle-card').length,
     legend: {
       width: legend.getBoundingClientRect().width,
       clip: style(legend).clipPath,
