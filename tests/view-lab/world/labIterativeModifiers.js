@@ -49,6 +49,15 @@ function modifiers(library) {
 /** The Sessions screen's Modifiers and Recipe values states. */
 export const LAB_MODIFIER_STATES = Object.freeze({
   modifiers,
+  // Steady hands stores its category as `fire`, which the picker reads as the listed Fire.
+  modifierFromFolded: (library) => {
+    const held = modifiers(library);
+    const folded = (entry) =>
+      entry.id === 'steadyHands'
+        ? { ...entry, from: { kind: 'category', category: 'fire' } }
+        : entry;
+    return { ...held, actionAdjustments: held.actionAdjustments.map(folded) };
+  },
   // No Modifier and no recipe value, so both cards draw their empty line.
   modifiersEmpty: (library) => ({ ...library, actionAdjustments: [], recipeValues: [] }),
   // Forge bonus's amount does not parse, and Broken tithe's change is unknown, kept as authored.

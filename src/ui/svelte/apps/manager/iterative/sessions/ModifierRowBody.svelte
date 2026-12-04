@@ -43,7 +43,7 @@
   import {
     ALL_COUNTERS,
     fromOfOption,
-    fromOptionId,
+    fromSelectedId,
     modifierCounterOptions,
     modifierFromGroups,
     modifierFromLabel,
@@ -106,7 +106,7 @@
   const fromOptions = $derived(
     modifierFromOptions({ categories, actions, from: entry.from }, text)
   );
-  const fromId = $derived(fromOptionId(entry.from));
+  const fromId = $derived(fromSelectedId(fromOptions, entry.from));
   const fromLabel = $derived(modifierFromLabel(fromOptions, fromId, text));
   const sentence = $derived(unreadable ? null : modifierSentence(entry, { counters, actions }));
   const when = $derived(entry.when ?? {});

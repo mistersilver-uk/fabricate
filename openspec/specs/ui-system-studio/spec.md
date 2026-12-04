@@ -1661,6 +1661,9 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Modifiers card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Modifiers"; an empty list says every cost and effect is exactly what its action says.
   Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
+  A Modifier's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.
+  A stored category that matches none is still listed, as stored.
+  Nothing is written until the user picks.
   "All counters" is written as no counter, never a stand-in id.
   The row restates itself as one sentence and holds While rules with All or Any; with no rule it says it always applies, which is not a fault.
   The controls and the sentence both say "all counters" and "all actions".

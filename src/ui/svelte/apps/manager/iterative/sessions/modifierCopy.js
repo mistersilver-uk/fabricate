@@ -3,6 +3,7 @@
  * options with "All actions" first, and its summary as a `RuleSentence` fragment tree. Every key is
  * a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
+import { actionCategoryKey } from '../../../../../../systems/iterative/actionCategory.js';
 import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
 
 /** The op choices, in the order the sentence reads them. */
@@ -82,7 +83,24 @@ export function modifierFromLabel(options, id, text) {
   return options.find((option) => option.id === id)?.label ?? '';
 }
 
-/** Every "from" choice, each with its group and a hook, keeping a stored one the library lacks. */
+/** The listed category option a stored category `from` names, ignoring case and surrounding space. */
+const foldedCategory = (options, from) =>
+  from?.kind === 'category'
+    ? options.find(
+        (entry) =>
+          entry.group === 'categories' &&
+          actionCategoryKey(entry.label) === actionCategoryKey(from.category)
+      )
+    : undefined;
+
+/** The popover id the stored `from` selects: the listed category it folds to, else its own id. */
+export const fromSelectedId = (options, from) =>
+  foldedCategory(options, from)?.id ?? fromOptionId(from);
+
+/**
+ * Every "from" choice, each with its group and a hook, keeping a stored one the library lacks; a
+ * stored category that folds to a listed one is that one, never a second row.
+ */
 export function modifierFromOptions({ categories, actions, from }, text) {
   const option = (id, label, group) => ({ id, label, group, dataId: id });
   const options = [
@@ -95,7 +113,7 @@ export function modifierFromOptions({ categories, actions, from }, text) {
     ...actions.map((action) => option(`action:${action.id}`, action.label, 'actions')),
   ];
   const stored = fromOptionId(from);
-  if (options.some((entry) => entry.id === stored)) return options;
+  if (foldedCategory(options, from) || options.some((entry) => entry.id === stored)) return options;
   const group = from?.kind === 'category' ? 'categories' : 'actions';
   return [...options, option(stored, from?.category ?? from?.actionId ?? stored, group)];
 }

@@ -393,6 +393,29 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'all' });
   });
 
+  it('reads a stored category in another case as the listed one, offered once and selected', async () => {
+    const folded = { kind: 'category', category: 'fire' };
+    const [halve, ...rest] = LIBRARY.actionAdjustments;
+    await open({
+      library: { ...LIBRARY, actionAdjustments: [{ ...halve, from: folded }, ...rest] },
+    });
+    assert.equal(ctx.calls.updates.length, 0, 'mounting writes nothing');
+    const trigger = `${MODIFIER('halve')} [data-iterative-modifier-from]`;
+    assert.match($(trigger).textContent, /Fire/);
+    assert.doesNotMatch($(trigger).textContent, /fire/);
+    await press(trigger);
+    const fire = $$(
+      '.fabricate-picker-popover [data-popover-group="categories"] [role="option"]'
+    ).filter((row) => /fire/i.test(row.textContent));
+    assert.deepEqual(
+      fire.map((row) => row.getAttribute('data-popover-option')),
+      ['category:Fire']
+    );
+    assert.equal(fire[0].getAttribute('aria-selected'), 'true');
+    await press('.fabricate-picker-popover [data-popover-option="category:Fire"]');
+    assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'category', category: 'Fire' });
+  });
+
   it('writes the amount as typed, offers recipe values, and marks one that does not parse', async () => {
     await open();
     const tokens = $$(`${MODIFIER('bonus')} .fab-expr-input-token`).map((token) =>
@@ -637,7 +660,7 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
         Object.hasOwn(LAB_MODIFIER_STATES, viewCase.query?.iterative ?? '') &&
         viewCase.query?.dialog !== 'open'
     );
-    it('covers the cards’ nine frames', () => assert.equal(CARD_CASES.length, 9));
+    it('covers the cards’ ten frames', () => assert.equal(CARD_CASES.length, 10));
     for (const viewCase of CARD_CASES) {
       it(viewCase.id, async () => {
         await open({ library: LAB_MODIFIER_STATES[viewCase.query.iterative](IRONWORKS) });

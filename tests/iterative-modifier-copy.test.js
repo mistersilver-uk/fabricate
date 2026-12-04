@@ -9,6 +9,7 @@ import test from 'node:test';
 import {
   fromOfOption,
   fromOptionId,
+  fromSelectedId,
   modifierFromLabel,
   modifierFromOptions,
 } from '../src/ui/svelte/apps/manager/iterative/sessions/modifierCopy.js';
@@ -73,4 +74,32 @@ test('the trigger reads "all actions" for all, else the chosen row label, else e
   assert.equal(modifierFromLabel(options, 'category:Water', text), 'Water');
   assert.equal(modifierFromLabel(options, 'action:strike', text), 'Strike');
   assert.equal(modifierFromLabel(options, 'category:Nope', text), '');
+});
+
+test('a stored category that folds to a listed one is offered once, selected, and named as listed', () => {
+  for (const category of ['fire', ' fire ', 'FIRE']) {
+    const from = { kind: 'category', category };
+    const options = optionsFor(from);
+    const fire = options.filter(
+      ({ group, label }) => group === 'categories' && /fire/i.test(label)
+    );
+    assert.deepEqual(
+      fire.map(({ id }) => id),
+      ['category:Fire'],
+      JSON.stringify(category)
+    );
+    assert.equal(fromSelectedId(options, from), 'category:Fire');
+    assert.equal(modifierFromLabel(options, fromSelectedId(options, from), text), 'Fire');
+  }
+});
+
+test('fromSelectedId keeps the stored id for an action, all, and an unlisted category', () => {
+  for (const from of [
+    { kind: 'all' },
+    { kind: 'action', actionId: 'strike' },
+    { kind: 'action', actionId: 'ghost' },
+    { kind: 'category', category: 'Earth' },
+  ]) {
+    assert.equal(fromSelectedId(optionsFor(from), from), fromOptionId(from));
+  }
 });
