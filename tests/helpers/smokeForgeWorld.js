@@ -76,8 +76,12 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
       throw new Error(`${op} #${nth} failed`);
     }
     const result = perform();
-    ops.push({ op, args: structuredClone(args), result: structuredClone(result ?? null) });
-    if (fault) throw new Error(`${op} #${nth} failed after landing`);
+    const entry = { op, args: structuredClone(args), result: structuredClone(result ?? null) };
+    ops.push(entry);
+    if (fault) {
+      entry.threw = 'after landing';
+      throw new Error(`${op} #${nth} failed after landing`);
+    }
     return result;
   };
   const method =
