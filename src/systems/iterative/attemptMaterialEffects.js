@@ -18,6 +18,7 @@ import {
   materialUse,
 } from './attemptMaterials.js';
 import { materialAvailable, materialBasisOf } from './iterativeReadiness.js';
+import { refusalReply } from './iterativeRefusals.js';
 
 const isCurrency = (option) => option.match.type === 'currency';
 
@@ -83,8 +84,6 @@ async function currencyShort(engine, context, { picks, spends, cover }) {
   return materialShort(short.material, (option) => cover(short.material, option, earlier).held);
 }
 
-const refusal = ({ reason, detail }) => ({ refusal: { success: false, reason, detail } });
-
 /**
  * The attempt's materials as `{ selection: { plan, currencySpends }, used }`, or the `{ refusal }`
  * that spends nothing. One selection decides each material in authored order, so materials naming
@@ -103,14 +102,16 @@ export async function resolveAttemptMaterials(
     available: availableOf(engine, recipe),
     cover,
   });
-  if (!chosen.ok) return refusal(chosen);
+  if (!chosen.ok) {
+    return { refusal: refusalReply(chosen.reason, { detail: chosen.detail }) };
+  }
   const { plan, currencySpends } = selectionOf(engine, context, chosen.picks);
   const short = await currencyShort(engine, context, {
     picks: chosen.picks,
     spends: currencySpends,
     cover,
   });
-  if (short) return refusal(short);
+  if (short) return { refusal: refusalReply(short.reason, { detail: short.detail }) };
   return { selection: { plan, currencySpends }, used: materialUse(chosen.picks) };
 }
 

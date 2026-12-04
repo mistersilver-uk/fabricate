@@ -21,13 +21,10 @@ const { action, atLeast, cost, deepFreeze, effect, instance, library, logEntry, 
 const { buildAttemptLibrary, iterativeLabels } =
   await import('../src/systems/iterative/attemptLibrary.js');
 const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');
-const {
-  ATTEMPT_PHASES,
-  ITERATIVE_ATTEMPT_REFUSALS,
-  endingRules,
-  preflightAttempt,
-  resolveAttempt,
-} = await import('../src/systems/iterative/resolveAttempt.js');
+const { ATTEMPT_PHASES, endingRules, preflightAttempt, resolveAttempt } =
+  await import('../src/systems/iterative/resolveAttempt.js');
+const { ITERATIVE_ATTEMPT_REFUSALS } =
+  await import('../src/systems/iterative/iterativeRefusals.js');
 const { ITERATIVE_LIBRARY_VERSION, iterativeEntryFault } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { ITERATIVE_STEP_STATE_VERSION } =

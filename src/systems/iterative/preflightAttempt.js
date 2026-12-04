@@ -25,24 +25,10 @@ import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisi
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
 import { statusFault } from './workpieceStatusPhase.js';
 
 export const ITERATIVE_STEP_STATE_VERSION = 4;
-
-/** Every reason an attempt, or the start of a step, can be refused. */
-export const ITERATIVE_ATTEMPT_REFUSALS = Object.freeze({
-  versionUnsupported: 'version-unsupported',
-  stepEnded: 'step-ended',
-  invalidEntry: 'invalid-entry',
-  actionNotAllowed: 'action-not-allowed',
-  unknownCounter: 'unknown-counter',
-  prerequisiteUnmet: 'prerequisite-unmet',
-  actionUnavailable: 'action-unavailable',
-  costUnaffordable: 'cost-unaffordable',
-  expressionInvalid: 'expression-invalid',
-  rollUnavailable: 'roll-unavailable',
-  checkMismatch: 'check-mismatch',
-});
 
 const REASON = ITERATIVE_ATTEMPT_REFUSALS;
 
@@ -54,12 +40,9 @@ const EMPTY_STEP = Object.freeze({
   failure: Object.freeze([]),
 });
 
-/** A refusal; it changes nothing, and `detail` names what was refused. */
-export const refuse = (reason, detail = {}) => ({ ok: false, reason, detail });
-
 /** An evaluator failure as a refusal: a die that cannot answer on its own, the rest as an invalid expression. */
 export function expressionRefusal(entryId, reason) {
-  return reason === 'roll-unavailable'
+  return reason === REASON.rollUnavailable
     ? refuse(REASON.rollUnavailable, { entryId })
     : refuse(REASON.expressionInvalid, { entryId, expressionReason: reason });
 }

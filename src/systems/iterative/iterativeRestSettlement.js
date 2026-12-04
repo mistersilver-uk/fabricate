@@ -11,6 +11,7 @@ import { versionedTransitionResult } from '../versionedCommandResults.js';
 
 import { claimedRun, underConsumedGrant } from './IterativeAttemptExecutor.js';
 import { iterativeMacroFacts } from './iterativeMacroContext.js';
+import { ITERATIVE_REST_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { pendingRestOf } from './iterativeStepState.js';
 import { settlementState, terminalAwardEffects } from './iterativeTerminalOperation.js';
 
@@ -21,8 +22,6 @@ export const REST_LANE = Object.freeze({
   otherJournal: 'awardChoiceJournal',
   terminalAdmitted: false,
 });
-
-const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
 /**
  * The resting step's settlement facts, rebuilt from the run without validating its Tools: the
@@ -64,15 +63,19 @@ function restOperation(engine, request, { pending, rested }) {
   };
 }
 
+const notPending = () => refusalReply(ITERATIVE_REST_REFUSALS.notPending);
+
 async function settleUnderClaim(engine, request) {
   const claimed = claimedRun(engine, request);
-  if (claimed.refusal) return claimed.inactive ? failure('rest-not-pending') : claimed.refusal;
+  if (claimed.refusal) return claimed.inactive ? notPending() : claimed.refusal;
   const { run } = claimed;
   const pending = pendingRestOf(run);
-  if (!pending) return failure('rest-not-pending');
+  if (!pending) return notPending();
   const { readyAt } = pending;
   const now = engine._craftingRunManager()._nowWorldTime();
-  if (now < readyAt) return failure('rest-not-due', { detail: { readyAt } });
+  if (now < readyAt) {
+    return refusalReply(ITERATIVE_REST_REFUSALS.notDue, { detail: { readyAt } });
+  }
   const rested = restedStep(engine, run, pending);
   const executor = new CraftingLifecycleExecutor({
     runManager: engine._craftingRunManager(),

@@ -8,11 +8,10 @@ import { actorRollData } from '../checkTarget.js';
 
 import { buildAttemptLibrary } from './attemptLibrary.js';
 import { stepStartCircumstanceId } from './circumstanceAdvance.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { createIterativeStepState, readIterativeStepState } from './iterativeStepState.js';
-import { ITERATIVE_ATTEMPT_REFUSALS, resolveStartedWith } from './resolveAttempt.js';
+import { resolveStartedWith } from './resolveAttempt.js';
 import { withContributions } from './startContributions.js';
-
-const refusal = (reason, detail = {}) => ({ refusal: { success: false, reason, detail } });
 
 /**
  * A later step's start: the previous step's final counters and statuses verbatim, recorded as
@@ -36,12 +35,18 @@ function carriedStart(previous, library) {
 function builtStart({ run, stepIndex, library, rollData, rollDie }) {
   if (stepIndex > 0) {
     const previous = readIterativeStepState(run.steps?.[stepIndex - 1]?.iterative);
-    if (!previous) return refusal(ITERATIVE_ATTEMPT_REFUSALS.invalidEntry, { kind: 'state' });
-    if (!previous.supported) return refusal(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported);
+    if (!previous) {
+      const detail = { kind: 'state' };
+      return { refusal: refusalReply(ITERATIVE_ATTEMPT_REFUSALS.invalidEntry, { detail }) };
+    }
+    if (!previous.supported) {
+      const refusal = refusalReply(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported, { detail: {} });
+      return { refusal };
+    }
     return { state: carriedStart(previous.state, library) };
   }
   const started = resolveStartedWith({ library, rollData, rollDie });
-  if (!started.ok) return refusal(started.reason, started.detail);
+  if (!started.ok) return { refusal: refusalReply(started.reason, { detail: started.detail }) };
   const circumstanceId = stepStartCircumstanceId(library);
   return { state: createIterativeStepState({ ...started, circumstanceId }) };
 }
@@ -62,6 +67,8 @@ export function prepareIterativeStepStart({ run, stepIndex, actor, rollDie, cons
   const { componentRules } = terms.iterative;
   const context = { library, consumed, componentRules, rollData, rollDie };
   const contributed = withContributions(built.state, context);
-  if (!contributed.ok) return refusal(contributed.reason, contributed.detail);
+  if (!contributed.ok) {
+    return { refusal: refusalReply(contributed.reason, { detail: contributed.detail }) };
+  }
   return { state: contributed.state };
 }

@@ -16,9 +16,9 @@ import { effectiveToolBreakageAuthority } from '../toolBreakageAuthority.js';
 import { versionedTransitionResult } from '../versionedCommandResults.js';
 
 import { materialEffects } from './attemptMaterialEffects.js';
-import { ITERATIVE_MATERIAL_REFUSALS } from './attemptMaterials.js';
 import { ITERATIVE_LANE } from './IterativeAttemptExecutor.js';
 import { iterativeMacroFacts } from './iterativeMacroContext.js';
+import { ITERATIVE_MATERIAL_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { recordAttemptOnRun } from './iterativeStepState.js';
 import { spendFlagPatch } from './sessionSupply.js';
 
@@ -306,8 +306,7 @@ export async function settleJournalledAttempt(engine, request) {
     });
   } catch (error) {
     if (!isDefiniteEffectRefusal(error)) throw error;
-    const detail = { message: error.message };
-    return { success: false, reason: ITERATIVE_MATERIAL_REFUSALS.short, detail };
+    return refusalReply(ITERATIVE_MATERIAL_REFUSALS.short, { detail: { message: error.message } });
   }
   return {
     ...versionedTransitionResult(execution.run, execution.outcome),

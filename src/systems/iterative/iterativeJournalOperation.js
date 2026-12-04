@@ -10,13 +10,12 @@ import { engineWithStationPresence } from '../stationPresence.js';
 
 import { isIterativeId } from './counterRule.js';
 import { takeIterativeAttempt } from './IterativeAttemptExecutor.js';
+import { ITERATIVE_RUN_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { settleRestedStep } from './iterativeRestSettlement.js';
 import { findAttemptEntry } from './iterativeStepState.js';
 import { settleJournalledAttempt } from './iterativeTerminalOperation.js';
 
 export const ATTEMPT_ID_MAX_LENGTH = 64;
-
-const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
 const validAttemptId = (value) =>
   typeof value === 'string' && value.length > 0 && value.length <= ATTEMPT_ID_MAX_LENGTH;
@@ -74,7 +73,7 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
   const found = findAttemptEntry(run, request.payload?.attemptId);
   if (!found) return null;
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
-    return failure('recoveryRequired');
+    return refusalReply(ITERATIVE_RUN_REFUSALS.recoveryRequired);
   }
   const iterative = { ...found, replayed: true };
   const secret =
@@ -93,13 +92,14 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
 /** Only a GM sender may settle a rest; every other command keeps the crafting authorization. */
 function authorizeIterative(authorize, context) {
   if (context.request?.action !== 'settleRest') return authorize?.(context);
-  return context.sender?.isGM === true || failure('gm-required');
+  return context.sender?.isGM === true || refusalReply(ITERATIVE_RUN_REFUSALS.gmRequired);
 }
 
 /** The run's request facts under the claim, or the refusal when a source actor cannot resolve. */
 async function runRequest(fabricate, resolveSourceActors, { actor, run, payload, ...command }) {
   const componentSourceActors = await resolveSourceActors(run, payload, actor);
-  if (!componentSourceActors) return { refusal: failure('source-actor-not-found') };
+  if (!componentSourceActors)
+    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.sourceActorNotFound) };
   return {
     actor,
     componentSourceActors,
@@ -129,7 +129,7 @@ export function withIterativeOperations(operations, { fabricate, resolveSourceAc
       if (request.refusal) return request.refusal;
       const { payload } = command;
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
-      if (!engine) return failure('unsupported-operation');
+      if (!engine) return refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation);
       return takeIterativeAttempt(
         engine,
         {

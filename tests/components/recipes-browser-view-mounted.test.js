@@ -86,6 +86,7 @@ const RECIPE_RAW_MODULES = [
   'src/systems/iterative/iterativeReadinessMessages.js',
   'src/systems/iterative/circumstanceAdvance.js',
   'src/systems/iterative/preflightAttempt.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/systems/iterative/actionAdjustments.js',
   'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/characterPrerequisites.js',
