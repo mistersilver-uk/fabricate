@@ -94,7 +94,8 @@ export function journalAwardChoiceCases() {
     owedCase({
       id: 'player-journal-list-award-pending-ended-early',
       label: 'Player Journal — an archived run that failed on step two, still owing a pick',
-      query: { ...OWED, journalCaseState: 'award-choice-ended-early' },
+      // Default visibility: `reward-craft` hides the three-step pattern blade from the player.
+      query: { tab: 'journal', journalCaseState: 'award-choice-ended-early' },
       // The rail marks the failed step the run ended on, not the first one, in its failed state.
       expectSelector:
         '[data-journal-list="active"] [data-run-id="lab-v1-award-choice-early"]' +
