@@ -152,24 +152,22 @@ function parsedMaterialOptions(action) {
 }
 
 /**
- * The action's material issues as `{ code, severity }`: `iterativeUnknownMaterial`, and
- * `iterativeMaterialCurrencyOff`, critical only when every option of one material is currency.
+ * The action's material rows, `{ record, code, entityKind, severity }`: `iterativeUnknownMaterial`,
+ * and `iterativeMaterialCurrencyOff`, critical only when every option of one material is currency.
  */
-function materialIssues(action, { materialBasis }) {
+function materialRows(action, { materialBasis }) {
   const materials = parsedMaterialOptions(action);
   if (materials.length === 0) return [];
-  const issues = [];
+  const row = (code, severity) => ({ record: action, code, entityKind: 'action', severity });
+  const rows = [];
   if (materials.flat().some((option) => unknownMaterialOption(option, materialBasis))) {
-    issues.push({ code: 'iterativeUnknownMaterial', severity: 'critical' });
+    rows.push(row('iterativeUnknownMaterial', 'critical'));
   }
   if (!materialBasis.currencyEnabled && materials.flat().some(isCurrencyOption)) {
     const blocking = materials.some((options) => options.every(isCurrencyOption));
-    issues.push({
-      code: 'iterativeMaterialCurrencyOff',
-      severity: blocking ? 'critical' : 'warning',
-    });
+    rows.push(row('iterativeMaterialCurrencyOff', blocking ? 'critical' : 'warning'));
   }
-  return issues;
+  return rows;
 }
 
 /** One issue per code, in first-raised order. */
@@ -217,8 +215,11 @@ const componentNames = (system, references) => {
   );
 };
 
+/** Every library issue, each row `{ record, code, entityKind, severity? }` built alike. */
 function libraryIssues(system, context, references) {
   const { library } = context;
+  const issueOf = ({ record, code, entityKind, severity }) =>
+    libraryIssue(system, record, code, entityKind, severity);
   return [
     ...(supplyPolicyOf(library).readable
       ? []
@@ -239,23 +240,17 @@ function libraryIssues(system, context, references) {
       ...uniqueCodes(actionCodes(action, context)).map((code) =>
         libraryIssue(system, action, code, 'action')
       ),
-      ...materialIssues(action, context).map(({ code, severity }) =>
-        libraryIssue(system, action, code, 'action', severity)
-      ),
+      ...materialRows(action, context).map(issueOf),
     ]),
     ...[
       ...adjustments.adjustmentLibraryRows(context),
       ...startRules.startRuleLibraryRows(library, () => componentNames(system, references)),
-    ].map(({ record, code, entityKind }) => libraryIssue(system, record, code, entityKind)),
-    ...statuses.statusLibraryIssues(system, context, libraryIssue, (rules) => [
-      ...libraryRuleCodes(rules, context),
-      ...circumstances.circumstanceRuleCodes(rules, context),
-    ]),
-    ...circumstances
-      .circumstanceLibraryRows(library)
-      .map(({ record, code, severity }) =>
-        libraryIssue(system, record, code, 'circumstance', severity)
-      ),
+      ...statuses.statusLibraryRows(context, (rules) => [
+        ...libraryRuleCodes(rules, context),
+        ...circumstances.circumstanceRuleCodes(rules, context),
+      ]),
+      ...circumstances.circumstanceLibraryRows(library),
+    ].map(issueOf),
   ];
 }
 

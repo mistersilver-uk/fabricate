@@ -47,7 +47,7 @@ const ROLL_INVALID = 'iterativeCircumstanceRollInvalid';
 export const circumstanceIdsOf = (library) =>
   new Set(arrayOrEmpty(library?.circumstances?.list).map((entry) => entry?.id));
 
-const row = (record, code) => ({ record, code });
+const row = (record, code) => ({ record, code, entityKind: 'circumstance' });
 const lo = (range) => range.min ?? -Infinity;
 const hi = (range) => range.max ?? Infinity;
 const inverted = (range) => isPlainObject(range) && lo(range) > hi(range);
@@ -164,8 +164,8 @@ function listedRows(block, list, values) {
 }
 
 /**
- * The library rows, `{ record, code, severity? }`, `record` the circumstance or `null` for the
- * block. `iterativeCircumstancesInvalid` is a warning while the block is explicitly off.
+ * The library rows, `{ record, code, entityKind, severity? }`, `record` the circumstance or `null`
+ * for the block. `iterativeCircumstancesInvalid` is a warning while the block is explicitly off.
  */
 export function circumstanceLibraryRows(library) {
   const block = library?.circumstances;
