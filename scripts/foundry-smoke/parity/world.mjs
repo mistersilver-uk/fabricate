@@ -182,14 +182,17 @@ export async function seedOtherSystems({ actorId }) {
     await rm.updateRecipe(wardRecipe.id, { enabled: true }, { notify: false });
   }
   const actor = game.actors.get(actorId);
-  const stack = (item, quantity) => ({
-    ...item.toObject(),
-    _id: undefined,
-    folder: undefined,
-    system: { ...item.toObject().system, quantity },
-    flags: { core: { sourceId: item.uuid } },
-    _stats: { compendiumSource: item.uuid },
-  });
+  const stack = (item, quantity) => {
+    const data = item.toObject();
+    delete data._id;
+    delete data.folder;
+    return {
+      ...data,
+      system: { ...data.system, quantity },
+      flags: { core: { sourceId: item.uuid } },
+      _stats: { compendiumSource: item.uuid },
+    };
+  };
   await actor.createEmbeddedDocuments('Item', [stack(ritualItems[0], 3), stack(ritualItems[1], 6)]);
 
   // The switch-in system: routed by check, two plain recipes, a library ready for Iterative.
@@ -293,14 +296,17 @@ export async function takeSteps({ actorId, runId, systemId, steps, untilRefused 
       const materials = materialsOf(actionId, materialChoices);
       // Foundry rolls `ceil((1 - u) * faces)`, so a small `u` rolls high.
       CONFIG.Dice.randomUniform = () => fraction ?? 0.2;
-      reply = await game.fabricate.takeCraftingAction({
-        actorId,
-        runId,
-        actionId,
-        ...(materials && { materialChoices: materials }),
-        interactive: false,
-      });
-      CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+      try {
+        reply = await game.fabricate.takeCraftingAction({
+          actorId,
+          runId,
+          actionId,
+          ...(materials && { materialChoices: materials }),
+          interactive: false,
+        });
+      } finally {
+        CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+      }
       log.push({ actionId, success: reply?.success, reason: reply?.reason ?? reply?.message });
       if (reply?.success === true || reply?.reason !== 'cost-unaffordable') break;
     }

@@ -113,12 +113,12 @@ export async function writeBundle({ page, id, outDir, saved }) {
   for (const href of urls) {
     const path = assetPath(href, origin);
     if (!path || saved.has(path)) continue;
-    saved.add(path);
     const response = await page.request.get(href).catch(() => null);
     if (!response?.ok()) {
       missing.push(href);
       continue;
     }
+    saved.add(path);
     await mkdir(dirname(join(outDir, path)), { recursive: true });
     await writeFile(join(outDir, path), await response.body());
   }

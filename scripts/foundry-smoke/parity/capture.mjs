@@ -28,7 +28,7 @@ import {
 } from '../pageOps/joinedClient.mjs';
 import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
 
-import { manifestProblems } from './manifest.mjs';
+import { captureProblems, recordRowFailure } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
 import {
@@ -260,6 +260,10 @@ async function restoreAfter(page, row, after) {
   }
 }
 
+/** The theme rows a row also records, by id. */
+const themedIdsOf = (rowId) =>
+  THEMED_ROWS.includes(rowId) ? ALTERNATIVE_THEMES.map((theme) => `${rowId}@${theme}`) : [];
+
 /** Answer any dialog a previous row left standing: Discard an unsaved prompt, else No. */
 async function clearDialogs(page) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -370,11 +374,12 @@ async function main() {
     };
     for (const row of ROWS) {
       if (Date.now() - startedAt > WALK_BUDGET_MS) {
-        entries.push({
-          id: row.id,
-          status: 'threw',
-          error: 'not walked: the capture ran out of time',
-        });
+        recordRowFailure(
+          entries,
+          row.id,
+          'not walked: the capture ran out of time',
+          themedIdsOf(row.id)
+        );
         continue;
       }
       log(`row ${row.id}`);
@@ -415,22 +420,7 @@ async function main() {
         if (shown.after) await restoreAfter(page, row, shown.after);
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
-        const recorded = entries.find((entry) => entry.id === row.id);
-        if (recorded) {
-          // The record is in; only its restore failed, which a later row may feel.
-          recorded.status = 'threw';
-          recorded.error = `restore failed after recording: ${error.message}`;
-        } else {
-          entries.push({ id: row.id, status: 'threw', error: error.message });
-        }
-        if (THEMED_ROWS.includes(row.id)) {
-          for (const theme of ALTERNATIVE_THEMES) {
-            const id = `${row.id}@${theme}`;
-            if (entries.every((entry) => entry.id !== id)) {
-              entries.push({ id, status: 'threw', error: `${row.id} threw first` });
-            }
-          }
-        }
+        recordRowFailure(entries, row.id, error.message, themedIdsOf(row.id));
         await failureEvidence(page, join(OUT, `${row.id}.failure-gm.png`));
         await failureEvidence(player.clientPage, join(OUT, `${row.id}.failure-player.png`));
         log(`  player app runs: ${await listedRuns(player.clientPage)}`);
@@ -445,17 +435,15 @@ async function main() {
     await browser.close().catch(() => {});
   }
 
-  const problems = [
-    ...fatal.map((message) => `the capture stopped: ${message}`),
-    ...manifestProblems({
-      rowIds: ROW_IDS,
-      matrixIds: MATRIX_IDS,
-      expectedUnreachable: Object.keys(EXPECTED_UNREACHABLE),
-      entries,
-      minimumReached: MINIMUM_REACHED,
-      exists: (file) => existsSync(join(OUT, file)),
-    }),
-  ];
+  const problems = captureProblems({
+    fatal,
+    rowIds: ROW_IDS,
+    matrixIds: MATRIX_IDS,
+    expectedUnreachable: Object.keys(EXPECTED_UNREACHABLE),
+    entries,
+    minimumReached: MINIMUM_REACHED,
+    exists: (file) => existsSync(join(OUT, file)),
+  });
   await writeFile(
     join(OUT, 'manifest.json'),
     `${JSON.stringify({ foundryUrlPath: '/game', entries, problems }, null, 2)}\n`

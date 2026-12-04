@@ -310,15 +310,18 @@ export const ROWS = Object.freeze([
         CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
         CONFIG.Dice.randomUniform = () => 0.95;
       });
-      await pressAction(c.player, 'hammer');
-      await answerRollPrompt(c.player);
-      await c.player
-        .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
-        .first()
-        .waitFor({ timeout: 30_000 });
-      await c.player.evaluate(() => {
-        CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
-      });
+      try {
+        await pressAction(c.player, 'hammer');
+        await answerRollPrompt(c.player);
+        await c.player
+          .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
+          .first()
+          .waitFor({ timeout: 30_000 });
+      } finally {
+        await c.player.evaluate(() => {
+          CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+        });
+      }
       return shown;
     },
   },
@@ -330,7 +333,7 @@ export const ROWS = Object.freeze([
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       await interceptWrites(c.player, 'hold');
-      await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'hammer'));
+      await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'normalise'));
       await c.player.waitForTimeout(800);
       return {
         ...shown,
@@ -353,9 +356,16 @@ export const ROWS = Object.freeze([
       });
       await pressAction(c.player, 'normalise');
       await c.player.waitForTimeout(1500);
+      const notice = await c.player
+        .locator(`${PLAYER_APP} [data-iterative-notice]`)
+        .first()
+        .evaluate((node) => node.dataset.iterativeNotice, null, { timeout: 2000 })
+        .catch(() => null);
       return {
         ...shown,
-        note: 'The GM took Normalise while this window was open, then Hammer was pressed.',
+        note:
+          'The GM took an action while this window was open, then Normalise was pressed; the ' +
+          `window then showed the notice "${notice ?? 'none'}".`,
       };
     },
   },
@@ -419,13 +429,17 @@ export const ROWS = Object.freeze([
             });
             CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
             CONFIG.Dice.randomUniform = () => step[2];
-            const reply = await game.fabricate.takeCraftingAction({
-              actorId: args.actorId,
-              runId: args.runId,
-              actionId: step[0],
-              interactive: false,
-            });
-            CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+            let reply;
+            try {
+              reply = await game.fabricate.takeCraftingAction({
+                actorId: args.actorId,
+                runId: args.runId,
+                actionId: step[0],
+                interactive: false,
+              });
+            } finally {
+              CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
+            }
             if (reply?.success !== true) return reply?.reason ?? reply?.message ?? 'refused';
           }
           return false;

@@ -49,7 +49,8 @@ describe('manifestProblems', () => {
 
   it('fails the same count of different ids', () => {
     const problems = manifestProblems(base({ rowIds: ['A', 'B', 'X'] }));
-    assert.ok(problems.some((line) => line.includes('X')));
+    assert.ok(problems.includes('matrix row C has no driver'));
+    assert.ok(problems.includes('driver X is not a matrix row'));
   });
 
   it('fails a manifest entry naming no row', () => {
@@ -111,6 +112,12 @@ describe('rectDrift', () => {
         new RegExp(`^${edge} captured`)
       );
       assert.equal(rectDrift(rect, { ...rect, [edge]: rect[edge] + RECT_TOLERANCE_PX }), null);
+      assert.match(
+        rectDrift(rect, { ...rect, [edge]: rect[edge] - RECT_TOLERANCE_PX - 0.01 }),
+        new RegExp(`^${edge} captured`)
+      );
+      assert.equal(rectDrift(rect, { ...rect, [edge]: rect[edge] - RECT_TOLERANCE_PX }), null);
+      assert.ok(rectDrift(rect, { ...rect, [edge]: undefined }));
     });
   }
 
@@ -223,5 +230,112 @@ describe('leakedSecrets with public phrases', () => {
     assert.deepEqual(leaked('https://owner-name.github.io and owner-name', secrets, phrases), [
       'FOUNDRY_USERNAME',
     ]);
+  });
+});
+
+describe('manifestProblems, the remaining edges', () => {
+  it('fails a reached row whose PNG is gone, or that names no files at all', () => {
+    assert.deepEqual(manifestProblems(base({ exists: (file) => file !== 'A.png' })), [
+      'row A was reached but lacks its PNG or page bundle',
+    ]);
+    const entries = [{ id: 'A', status: 'reached' }, reached('B'), base().entries[2]];
+    assert.deepEqual(manifestProblems(base({ entries })), [
+      'row A was reached but lacks its PNG or page bundle',
+    ]);
+  });
+
+  it('holds an unreachable reason to twenty characters once trimmed', () => {
+    const at = (reason) => [reached('A'), reached('B'), { id: 'C', status: 'unreachable', reason }];
+    const stated = 'row C is unreachable with no stated reason';
+    for (const short of ['n/a', 'x'.repeat(19), `  ${'x'.repeat(19)}  `, undefined]) {
+      assert.ok(manifestProblems(base({ entries: at(short) })).includes(stated), String(short));
+    }
+    assert.deepEqual(manifestProblems(base({ entries: at('x'.repeat(20)) })), []);
+  });
+
+  it('counts a themed row like any other', () => {
+    const rowIds = ['A', 'A@dark'];
+    const entries = [reached('A'), reached('A@dark')];
+    const ok = { rowIds, matrixIds: rowIds, expectedUnreachable: [], entries, minimumReached: 2 };
+    assert.deepEqual(manifestProblems(ok), []);
+    assert.ok(
+      manifestProblems({ ...ok, entries: [reached('A')] }).includes(
+        'row A@dark is missing from the manifest'
+      )
+    );
+  });
+});
+
+describe('recordRowFailure and captureProblems', () => {
+  it('enters a thrown row and each of its theme rows not yet recorded', async () => {
+    const { recordRowFailure } = await import('../scripts/foundry-smoke/parity/manifest.mjs');
+    const entries = [reached('A@dark')];
+    recordRowFailure(entries, 'A', 'timeout', ['A@dark', 'A@light']);
+    assert.deepEqual(entries, [
+      reached('A@dark'),
+      { id: 'A', status: 'threw', error: 'timeout' },
+      { id: 'A@light', status: 'threw', error: 'A threw first' },
+    ]);
+  });
+
+  it('flips a recorded row to thrown when only its restore failed', async () => {
+    const { recordRowFailure } = await import('../scripts/foundry-smoke/parity/manifest.mjs');
+    const entries = recordRowFailure([reached('A')], 'A', 'navigated');
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].status, 'threw');
+    assert.equal(entries[0].error, 'restore failed after recording: navigated');
+  });
+
+  it('puts a stop that ended the walk ahead of the manifest problems', async () => {
+    const { captureProblems } = await import('../scripts/foundry-smoke/parity/manifest.mjs');
+    const problems = captureProblems({ fatal: ['boot failed'], ...base({ minimumReached: 3 }) });
+    assert.deepEqual(problems, [
+      'the capture stopped: boot failed',
+      'only 2 rows were reached; the run needs at least 3',
+    ]);
+  });
+});
+
+describe('leakedSecrets, the short-value and phrase edges', () => {
+  it('skips a value under six characters and an empty phrase, and cuts only the matching phrase', () => {
+    assert.deepEqual(leakedSecrets('abc abcde', { A: 'abc', B: 'abcde' }), []);
+    assert.deepEqual(leakedSecrets('abcdef', { A: 'abcdef' }, ['']), ['A']);
+    const text = 'https://other.github.io and secret-value';
+    const phrases = ['secret-value.github.io', 'other.github.io'];
+    assert.deepEqual(leakedSecrets(text, { A: 'secret-value' }, phrases), ['A']);
+  });
+});
+
+describe('servedFile, the remaining ways out', () => {
+  it('refuses the bundle root itself, a linked directory, and undecodable paths', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
+    const base2 = mkdtempSync(join(tmpdir(), 'parity-'));
+    const bundle = join(base2, 'dir');
+    mkdirSync(bundle);
+    mkdirSync(join(base2, 'outside'));
+    writeFileSync(join(base2, 'outside', 'x.txt'), 'x');
+    symlinkSync(join(base2, 'outside'), join(bundle, 'linkdir'));
+    assert.equal(servedFile(bundle, '/'), null);
+    assert.equal(servedFile(bundle, '/linkdir/x.txt'), null);
+    assert.equal(servedFile(bundle, '/%zz'), null);
+    assert.equal(servedFile(bundle, '/a%00b'), null);
+  });
+});
+
+describe('writeReport', () => {
+  it('writes the report only when a path is given', async () => {
+    const { mkdtempSync, readFileSync, readdirSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { buildReport, writeReport } = await import('../scripts/visual-parity/lib/report.js');
+    const dir = mkdtempSync(join(tmpdir(), 'parity-report-'));
+    const report = buildReport('inventory', { failures: ['x'] });
+    writeReport(undefined, report);
+    assert.deepEqual(readdirSync(dir), []);
+    writeReport(join(dir, 'r.json'), report);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')), report);
   });
 });

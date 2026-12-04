@@ -1,5 +1,5 @@
 /**
- * The parity capture's verdict rules, kept pure so `tests/foundry-parity-manifest.test.js` can redden
+ * The parity capture's verdict rules, kept pure so `tests/foundry-parity-capture.test.js` can redden
  * them: which manifest makes a run green, and when a replayed window no longer matches its capture.
  */
 
@@ -87,4 +87,33 @@ export function leakedSecrets(text, secrets, publicPhrases = []) {
     .filter(([, value]) => typeof value === 'string' && value.length >= 6)
     .filter(([, value]) => searched.includes(value))
     .map(([name]) => name);
+}
+
+/**
+ * Record that `rowId` failed with `message` into `entries`: a row already recorded keeps its entry,
+ * flipped to threw (only its restore failed), and each of its `themedIds` not yet recorded is
+ * entered as thrown with it, so a failed row never leaves its theme rows missing.
+ */
+export function recordRowFailure(entries, rowId, message, themedIds = []) {
+  const recorded = entries.find((entry) => entry.id === rowId);
+  if (recorded) {
+    recorded.status = 'threw';
+    recorded.error = `restore failed after recording: ${message}`;
+  } else {
+    entries.push({ id: rowId, status: 'threw', error: message });
+  }
+  for (const id of themedIds) {
+    if (entries.every((entry) => entry.id !== id)) {
+      entries.push({ id, status: 'threw', error: `${rowId} threw first` });
+    }
+  }
+  return entries;
+}
+
+/** Every problem of a finished capture: a stop that ended the walk early, then the manifest's. */
+export function captureProblems({ fatal = [], ...manifest }) {
+  return [
+    ...fatal.map((message) => `the capture stopped: ${message}`),
+    ...manifestProblems(manifest),
+  ];
 }
