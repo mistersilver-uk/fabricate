@@ -6,12 +6,12 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
+import {
+  attemptRows,
+  everySessionChips,
+} from '../../src/ui/presenters/iterative/iterativeAttempts.js';
 import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
-import {
-  everySessionChips,
-  sessionRows,
-} from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   statusChangeSentences,
   workpieceStatusChips,
@@ -68,7 +68,7 @@ const entry = (extra = {}) => ({
   statusChanges: [],
   ...extra,
 });
-const rowOf = (extra) => sessionRows({ log: [entry(extra)] }, context)[0];
+const rowOf = (extra) => attemptRows({ log: [entry(extra)] }, context)[0];
 
 describe('the statuses row', () => {
   test('is not drawn when the terms define no status', () => {
@@ -245,7 +245,7 @@ describe('the lab’s status runs', () => {
   });
 
   test('read a resolved stoke’s every-session totals and its status sentence', () => {
-    const [stoked] = live('iterative-statuses-then').sessions;
+    const [stoked] = live('iterative-statuses-then').attempts;
     assert.equal(stoked.changedText, 'Heat +25, Integrity −1 · then Heat −3, Integrity −2');
     assert.deepEqual(stoked.statusSentences, ['Roaring is active for the next 2 sessions.']);
   });

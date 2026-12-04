@@ -277,7 +277,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -299,7 +299,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -821,7 +821,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -843,7 +843,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [],
+      "attempts": [],
       "progress": {
         "stages": [
           {
@@ -1233,7 +1233,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -1255,7 +1255,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -1587,7 +1587,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -1609,7 +1609,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -2142,7 +2142,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -2164,7 +2164,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -2610,7 +2610,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-edge-fine",
             "name": "Fine edge",
@@ -2675,7 +2675,7 @@
         ],
         "reachedId": "iw-edge-fine"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -3121,7 +3121,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-edge-fine",
             "name": "Fine edge",
@@ -3186,7 +3186,7 @@
         ],
         "reachedId": "iw-edge-plain"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -3649,7 +3649,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-spear-fine",
             "name": "Spearhead",
@@ -3691,7 +3691,7 @@
         ],
         "reachedId": "iw-spear-fine"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -4092,7 +4092,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -4114,7 +4114,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -4636,7 +4636,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -4658,7 +4658,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -5180,7 +5180,7 @@
         "heat": "Heat"
       },
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -5584,7 +5584,7 @@
         "qzxHidden": "Qzx-Hidden-Fit"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -5606,7 +5606,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -6144,7 +6144,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-temper-fine",
             "name": "Tempered blank",
@@ -6185,7 +6185,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -6648,7 +6648,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-temper-fine",
             "name": "Tempered blank",
@@ -6689,7 +6689,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -7136,7 +7136,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-temper-fine",
             "name": "Tempered blank",
@@ -7177,7 +7177,7 @@
         ],
         "reachedId": "iw-temper-fine"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -7643,7 +7643,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -7665,7 +7665,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -8199,7 +8199,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -8221,7 +8221,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -8760,7 +8760,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -8782,7 +8782,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -9315,7 +9315,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -9337,7 +9337,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -9879,7 +9879,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -9901,7 +9901,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -10366,7 +10366,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-temper-fine",
             "name": "Tempered blank",
@@ -10407,7 +10407,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -10894,7 +10894,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -10916,7 +10916,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -11356,7 +11356,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -11378,7 +11378,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -11951,7 +11951,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -11973,7 +11973,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -12506,7 +12506,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -12528,7 +12528,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -13014,7 +13014,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -13036,7 +13036,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -13476,7 +13476,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -13498,7 +13498,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -13949,7 +13949,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -13971,7 +13971,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -14417,7 +14417,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-edge-fine",
             "name": "Fine edge",
@@ -14482,7 +14482,7 @@
         ],
         "reachedId": "iw-edge-fine"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -14922,7 +14922,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -14944,7 +14944,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -15470,7 +15470,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -15492,7 +15492,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -15928,7 +15928,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -15950,7 +15950,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -16382,7 +16382,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -16404,7 +16404,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -16836,7 +16836,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -16858,7 +16858,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -17287,7 +17287,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -17309,7 +17309,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -17734,7 +17734,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -17756,7 +17756,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -18192,7 +18192,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -18214,7 +18214,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -18650,7 +18650,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -18672,7 +18672,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -19132,7 +19132,7 @@
         "qzxHidden": "Qzx-Hidden-Fit"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -19154,7 +19154,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -19680,7 +19680,7 @@
         "heat": "Heat"
       },
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -20076,7 +20076,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iw-temper-fine",
             "name": "Tempered blank",
@@ -20117,7 +20117,7 @@
         ],
         "reachedId": null
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 1,
           "sessionNumber": 1,
@@ -20564,7 +20564,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -20586,7 +20586,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 3,
           "sessionNumber": 3,
@@ -21108,7 +21108,7 @@
         "heat": "Heat"
       },
       "routes": {
-        "tiers": [
+        "rows": [
           {
             "id": "iterative-next-step",
             "name": "Step 2 starts",
@@ -21130,7 +21130,7 @@
         ],
         "reachedId": "iterative-next-step"
       },
-      "sessions": [
+      "attempts": [
         {
           "attempt": 10,
           "sessionNumber": 10,
@@ -21723,7 +21723,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": null,
@@ -21934,7 +21934,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": 2,
@@ -22189,7 +22189,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": 2,
@@ -22467,7 +22467,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": 2,
@@ -22651,7 +22651,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": 2,
@@ -22883,7 +22883,7 @@
       "nextSession": null,
       "counterLabels": {},
       "routes": null,
-      "sessions": [
+      "attempts": [
         {
           "attempt": 2,
           "sessionNumber": 2,

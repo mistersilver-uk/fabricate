@@ -38,6 +38,7 @@ installFoundryUtilsEnv();
 /** The facade's keys as they stood before the split, each present on every face even when null. */
 const sorted = (list) => [...list].sort((a, b) => (a < b ? -1 : 1));
 const MODEL_KEYS = sorted([
+  'attempts',
   'cards',
   'checks',
   'circumstance',
@@ -53,7 +54,6 @@ const MODEL_KEYS = sorted([
   'produced',
   'produces',
   'requirements',
-  'sessions',
   'start',
   'status',
   'stepCount',

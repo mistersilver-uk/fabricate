@@ -221,7 +221,7 @@ describe('A closed iterative record', () => {
     assert.ok(!query(root, '[data-iterative-record] .fab-meter'), 'a record draws no meter');
     assert.equal(
       query(root, '[data-iterative-sessions]').getAttribute('data-iterative-rows'),
-      String(run.iterative.sessions.length)
+      String(run.iterative.attempts.length)
     );
     assert.match(query(root, '[data-player-detail-header]').textContent, /1 session/);
     assertNoLiveParts(root);
@@ -280,7 +280,7 @@ describe('A closed iterative record', () => {
         target.steps[0].iterative.compacted = null;
       },
     });
-    assert.equal(run.iterative.sessions.length, 0, 'the fixture lists no attempt');
+    assert.equal(run.iterative.attempts.length, 0, 'the fixture lists no attempt');
     const root = await mount(run);
     assert.ok(Boolean(query(root, '[data-iterative-record]')), 'the record is drawn');
     assert.ok(!query(root, '[data-iterative-sessions]'), 'no empty table invites a first action');
@@ -322,20 +322,20 @@ describe('A closed iterative record', () => {
 
   it('draws the table for a log compacted to nothing, saying how many are not listed', async () => {
     const run = workpieceModel('iterative-record');
-    const cut = { ...run, iterative: { ...run.iterative, sessions: [], compactedCount: 3 } };
+    const cut = { ...run, iterative: { ...run.iterative, attempts: [], compactedCount: 3 } };
     const table = query(await mount(cut), '[data-iterative-sessions]');
     assert.ok(Boolean(table), 'a compacted-only log still draws its table');
-    assert.match(table.textContent, /Sessions\.EarlierMany/);
+    assert.match(table.textContent, /Attempts\.EarlierMany/);
   });
 
   it('returns the table to its first page on another run', async () => {
     const run = workpieceModel('iterative-record');
-    const sessions = Array.from({ length: 8 }, (_, index) => ({
-      ...run.iterative.sessions[0],
+    const attempts = Array.from({ length: 8 }, (_, index) => ({
+      ...run.iterative.attempts[0],
       attempt: index + 1,
       sessionNumber: index + 1,
     }));
-    const long = { ...run, iterative: { ...run.iterative, sessions } };
+    const long = { ...run, iterative: { ...run.iterative, attempts } };
     const root = await mount(long);
     const rows = () => all(root, '[data-iterative-sessions] tbody tr');
     assert.equal(rows().length, 5, 'five a page');
@@ -366,7 +366,7 @@ describe('A closed iterative record', () => {
       },
     });
     assert.equal(run.iterative.statuses, null);
-    const [stoked] = run.iterative.sessions;
+    const [stoked] = run.iterative.attempts;
     assert.deepEqual(
       stoked.everySessionChips.map((chip) => [chip.label, chip.title]),
       [

@@ -424,13 +424,13 @@ function stepState({ start, values, log = [], compacted = null, statuses = [] },
     startedWith: rowsOf(start ?? values).map(startRow),
   });
   const folded = (compacted?.attempts ?? 0) + log.length;
-  const sessionsOf = (rows) => rows.filter(([actionId]) => !SESSIONLESS.has(actionId)).length;
+  const sessionsSpent = (rows) => rows.filter(([actionId]) => !SESSIONLESS.has(actionId)).length;
   let state = {
     ...base,
     counters: rowsOf(values),
     statuses,
     attemptCount: folded,
-    sessionCount: (compacted?.sessions ?? 0) + sessionsOf(log),
+    sessionCount: (compacted?.sessions ?? 0) + sessionsSpent(log),
     compacted,
   };
   let session = compacted?.sessions ?? 0;

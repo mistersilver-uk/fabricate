@@ -190,7 +190,7 @@ async function readListing(page, { crafterId, runId }) {
         found: Boolean(run),
         iterative: Boolean(run?.iterative),
         takeAction: run?.actions?.takeAction ?? null,
-        sessions: run?.iterative?.sessions?.length ?? null,
+        attempts: run?.iterative?.attempts?.length ?? null,
         runRevision: run?.runRevision ?? null,
       };
     },
@@ -249,13 +249,13 @@ function assertPosted(actionId, reply) {
   if (!posted) throw new Error(`${actionId} posted ${JSON.stringify(reply)}`);
 }
 
-/** The player's listing offers the workpiece, with its three sessions, at the GM's revision. */
+/** The player's listing offers the workpiece, with its three attempts, at the GM's revision. */
 function assertListing(listing, gm) {
   const ok =
     listing.found &&
     listing.iterative &&
     listing.takeAction === true &&
-    listing.sessions === ATTEMPTS.length &&
+    listing.attempts === ATTEMPTS.length &&
     listing.runRevision === gm.runRevision;
   if (!ok) throw new Error(`the player's listing holds ${JSON.stringify(listing)}`);
 }

@@ -266,7 +266,7 @@
       ]
     },
     {
-      "path": "src/ui/svelte/apps/journal/iterative/SessionsTable.svelte",
+      "path": "src/ui/svelte/apps/journal/iterative/AttemptTable.svelte",
       "library": null,
       "status": "target",
       "evidence": "targeted",

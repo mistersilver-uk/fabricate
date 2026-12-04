@@ -294,7 +294,7 @@ describe('what a session used up', () => {
       iterative: 'materials',
       mutate: used([COAL_USED, GOLD_USED]),
     });
-    const [row] = model.iterative.sessions;
+    const [row] = model.iterative.attempts;
     assert.deepEqual(row.used, [
       { materialId: 'fuel', label: 'Coal ×1' },
       { materialId: 'fee', label: '5 gp' },
@@ -304,7 +304,7 @@ describe('what a session used up', () => {
 
   test('a step that used nothing says so', () => {
     const model = workpieceModel('iterative-cards', { iterative: 'materials' });
-    assert.deepEqual(model.iterative.sessions[0].used, []);
+    assert.deepEqual(model.iterative.attempts[0].used, []);
     assert.equal(model.iterative.usedMaterials, false);
   });
 
@@ -330,7 +330,7 @@ describe('what a session used up', () => {
       hidden: ['iw-r-veiled'],
       mutate: used([COAL_USED]),
     });
-    assert.deepEqual(model.iterative.sessions[0].used, []);
+    assert.deepEqual(model.iterative.attempts[0].used, []);
   });
 
   test('a step counts an attempt that used a material, the first or the last of its log', () => {
@@ -342,7 +342,7 @@ describe('what a session used up', () => {
           step.iterative.log.at(at).used = structuredClone([COAL_USED]);
         },
       });
-      assert.ok(model.iterative.sessions.length > 1, 'the step logged several attempts');
+      assert.ok(model.iterative.attempts.length > 1, 'the step logged several attempts');
       assert.equal(model.iterative.usedMaterials, true, `log entry ${at}`);
     }
   });
@@ -360,7 +360,7 @@ describe('what a session used up', () => {
       iterative: 'materials',
       mutate: used([COAL_USED]),
     });
-    assert.deepEqual(model.iterative.sessions[0].used, [{ materialId: 'fuel', label: 'Coal ×1' }]);
+    assert.deepEqual(model.iterative.attempts[0].used, [{ materialId: 'fuel', label: 'Coal ×1' }]);
   });
 });
 

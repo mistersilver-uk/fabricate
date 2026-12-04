@@ -313,12 +313,12 @@ The current step shows its counters, **Results** that say what the step would gi
 A card shows whether the action rolls the check and what it costs, and says why it cannot be taken yet when that is so.
 Choosing a card takes one session, which the GM's client saves before anything changes, and a notice above the workpiece reports the session, the action and its check outcome.
 When the action used up materials, the notice adds a **Used up** row naming each one, such as "Coal ×1" or "5 gp".
-A **Sessions** table below lists every action taken.
+An **Actions taken** table below lists every action taken.
 While the crafting check is off, no action rolls.
-A card says **No check**, and the Sessions table reads **No check** for every session, because each one landed on the success the GM chose.
-Those sessions are not private, even when the run hides its details.
+A card says **No check**, and the Actions taken table reads **No check** for every action, because each one landed on the success the GM chose.
+Those actions are not private, even when the run hides its details.
 The Journal reads the check settings the run started with, so a later change to the system's check does not alter that run.
-While the check is on, a session shows its outcome and value in the table, or reads as private when the run hides it.
+While the check is on, an action shows its outcome and value in the table, or reads as private when the run hides it.
 
 ### Statuses on a workpiece
 
@@ -332,7 +332,7 @@ It is left out when the run's terms define no status, and on a closed record.
 A session's notice ends with a sentence for each status it changed, such as "Roaring is active for the next 2 sessions.", "Roaring is active until it’s removed.", "Sealed was removed." or "Roaring has worn off."
 The notice's result ledger adds a **Then** row when the every-session changes moved a counter.
 It sums those changes per counter you can see, and hovering a chip names the effects behind it.
-In the **Sessions** table, the **Changed** column ends with "· then" and the same changes, such as "Heat +25 · then Heat −5".
+In the **Actions taken** table, the **Changed** column ends with "· then" and the same changes, such as "Heat +25 · then Heat −5".
 
 A card's **Needs** note and the **Crafting** tab's goal text read a status rule in words.
 They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sealed is active" or "None of Roaring, Sealed or Scorched is active".
@@ -350,11 +350,11 @@ An attempt's ledger states the circumstance's check bonus.
 Under a sum or over check it reads "12 + 2 Good = 14", and a penalty reads "16 − 2 Poor = 14".
 Under any other check it reads "Success · 14 · Good +2".
 A check rolled privately, a check that landed without a roll and a bonus of 0 state no bonus.
-The **Sessions** table's check column keeps the outcome and value alone.
+The **Actions taken** table's check column keeps the outcome and value alone.
 
 A session's notice ends with "The next session is {name}." when the session used a circumstance, including when the circumstance stays the same.
 It is left out after a free action and after the session that ends the step.
-In the **Sessions** table, the action reads "{action} · {circumstance}".
+In the **Actions taken** table, the action reads "{action} · {circumstance}".
 
 A card's **Needs** note reads a circumstance rule in words, such as "Needs a session that is Good or Excellent" or "Needs a session that isn’t Poor".
 

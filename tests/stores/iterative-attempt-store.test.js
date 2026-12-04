@@ -109,8 +109,8 @@ function iterativeRun({
       ],
       counterLabels: { heat: 'Heat', fuel: 'Fuel' },
       cards: cards ?? [card('stoke'), card('hammer')],
-      sessions: rows,
-      routes: { tiers: [{ id: 'fine', name: 'Fine', yields: [] }] },
+      attempts: rows,
+      routes: { rows: [{ id: 'fine', name: 'Fine', yields: [] }] },
       progress: {
         stages: [
           { name: 'Forge 1', failure: [] },
@@ -1631,7 +1631,7 @@ describe('the real command service', () => {
     assert.equal(
       journal.iterative.isOtherWindow(
         journal.selectedRun,
-        journal.selectedRun.iterative.sessions[0]
+        journal.selectedRun.iterative.attempts[0]
       ),
       true
     );

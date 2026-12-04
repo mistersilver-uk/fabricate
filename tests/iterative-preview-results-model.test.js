@@ -1,5 +1,5 @@
 /**
- * The Preview results model's slice (issue 3013, D-4): the latest press, the sessions, the end of a step and the Produced rows, read over `previewReads` from dry runs over the forge library.
+ * The Preview results model's slice (issue 3013, D-4): the latest press, the attempts, the end of a step and the Produced rows, read over `previewReads` from dry runs over the forge library.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -41,7 +41,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
       { materialId: 'purse', label: '5 gp' },
     ];
     assert.deepEqual(read.last.ledger.used, chips);
-    assert.deepEqual(read.sessions.rows[0].used, chips);
+    assert.deepEqual(read.attempts.rows[0].used, chips);
   });
 });
 
@@ -312,7 +312,7 @@ describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)
     const { check, circumstance } = read.last.ledger;
     assert.equal(check.ledgerBonus, 2);
     assert.equal(check.ledgerText, 'Hit · 12 + 2 Good = 14');
-    assert.equal(check.text, 'Hit · 14', 'the sessions table keeps the plain reading');
+    assert.equal(check.text, 'Hit · 14', 'the attempt table keeps the plain reading');
     assert.deepEqual(circumstance, { id: 'good', label: 'Good' });
   });
 
@@ -320,7 +320,7 @@ describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)
     const { dryRun, resultsModel } = circumstanceRun(system(circumstanceLibrary()));
     const read = resultsModel(press(setDryRunCircumstance(dryRun, 'poor'), 'stoke', 'stoke'));
     assert.deepEqual(
-      read.sessions.rows.map((row) => [row.circumstance.label, row.nextCircumstance.label]),
+      read.attempts.rows.map((row) => [row.circumstance.label, row.nextCircumstance.label]),
       [
         ['Normal', 'Normal'],
         ['Poor', 'Normal'],

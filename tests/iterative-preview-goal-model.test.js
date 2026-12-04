@@ -332,7 +332,7 @@ describe('the route strip', () => {
     const produces = goalModel(dryRun).produces;
     assert.equal(produces.label, 'Produces');
     assert.deepEqual(
-      produces.tiers.map(({ id, name, yields }) => [
+      produces.rows.map(({ id, name, yields }) => [
         id,
         name,
         yields.map((item) => [item.name, item.quantity]),
@@ -353,16 +353,16 @@ describe('the route strip', () => {
     const { dryRun, goalModel } = preview(twoSteps((json) => (json.steps[0].resultGroups = [])));
     const produces = goalModel(dryRun).produces;
     assert.deepEqual(
-      produces.tiers.map(({ id }) => id),
+      produces.rows.map(({ id }) => id),
       ['iterative-next-step']
     );
     assert.equal(produces.reachedId, null);
-    assert.doesNotMatch(produces.tiers[0].props.title, /now/i, 'nor its title');
+    assert.doesNotMatch(produces.rows[0].props.title, /now/i, 'nor its title');
   });
 
   it('reads a reward by its amount and a choice group by its members', () => {
     const { dryRun, goalModel } = preview(oneStep(() => {}, { rewards: REWARDS }));
-    const ys = goalModel(dryRun).produces.tiers.flatMap((tier) => tier.yields);
+    const ys = goalModel(dryRun).produces.rows.flatMap((row) => row.yields);
     assert.equal(ys.find((item) => item.name === 'Gold').quantity, '10 Gold');
     const group = ys.find((item) => item.name === 'The crafter chooses one of…');
     assert.deepEqual([group.detail, group.quantity], ['1× Blade · 1× Axe', null], 'members once');
@@ -371,7 +371,7 @@ describe('the route strip', () => {
   it('draws no tier when nothing is set to be produced', () => {
     const { dryRun, goalModel } = preview(oneStep((json) => (json.resultGroups = [])));
     const produces = goalModel(dryRun).produces;
-    assert.deepEqual([produces.tiers, produces.empty], [[], 'Nothing is set to be produced.']);
+    assert.deepEqual([produces.rows, produces.empty], [[], 'Nothing is set to be produced.']);
   });
 });
 

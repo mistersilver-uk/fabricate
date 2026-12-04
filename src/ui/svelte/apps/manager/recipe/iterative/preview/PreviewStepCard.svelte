@@ -2,7 +2,7 @@
 <!--
   The Preview's step card: the step's title and status, its goal, what it would produce and what
   it has used up, Start with its note and refusal, the step's counters and statuses, then the
-  running or the ended face, and the step's recent sessions on every face.
+  running or the ended face, and the actions the step has taken on every face.
 
   Props:
   | prop | values | default | contract |
@@ -10,7 +10,7 @@
   | `model` | `iterativePreviewModel` output | required | The dry run as the step card reads it. |
   | `pendingActionId` | string \| `null` | `null` | The action whose Roll is awaited: its card is busy, and every other control is disabled. |
   | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own tier. |
-  | `sessionsScope` | string | `''` | Names the dry run and step the sessions belong to, so their page resets with them. |
+  | `attemptsScope` | string | `''` | Names the dry run and step the attempts belong to, so their page resets with them. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Callbacks:
@@ -36,7 +36,7 @@
   import Notice from '../../../../../components/Notice.svelte';
   import OutcomeLadder from '../../../../../components/OutcomeLadder.svelte';
   import Select from '../../../../../components/Select.svelte';
-  import SessionsTable from '../../../../journal/iterative/SessionsTable.svelte';
+  import AttemptTable from '../../../../journal/iterative/AttemptTable.svelte';
   import WorkpieceStatusRow from '../../../../journal/iterative/WorkpieceStatusRow.svelte';
   import PreviewActionsSection from './PreviewActionsSection.svelte';
   import PreviewEndSection from './PreviewEndSection.svelte';
@@ -45,7 +45,7 @@
     model,
     pendingActionId = null,
     mode = 'roll',
-    sessionsScope = '',
+    attemptsScope = '',
     text,
     onStart = () => {},
     onPress = () => {},
@@ -124,8 +124,8 @@
     <InfoStrip ariaLabel={model.goal.ariaLabel} {facts} />
     <OutcomeLadder
       label={produces.label}
-      hint={produces.tiers.length === 0 ? produces.empty : ''}
-      tiers={produces.tiers}
+      hint={produces.rows.length === 0 ? produces.empty : ''}
+      tiers={produces.rows}
       reachedId={produces.reachedId}
       reachedLabel={produces.reachedLabel}
       emptyTierText={produces.emptyTierText}
@@ -191,17 +191,13 @@
     {#if model.phase === 'ended' && model.end}
       <PreviewEndSection end={model.end} {onNext} />
     {/if}
-    <SessionsTable
-      sessions={model.sessions.rows}
-      compacted={model.sessions.compacted}
-      scope={sessionsScope}
-      heading={text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SessionsHeading',
-        'Recent sessions'
-      )}
+    <AttemptTable
+      attempts={model.attempts.rows}
+      compacted={model.attempts.compacted}
+      scope={attemptsScope}
       empty={text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SessionsEmpty',
-        'No sessions yet.'
+        'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.AttemptsEmpty',
+        'No actions taken yet.'
       )}
     />
   </div>

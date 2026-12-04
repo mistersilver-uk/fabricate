@@ -472,7 +472,7 @@ export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
 export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   ...OUTCOME_LADDER_RAW_MODULES,
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
-  // The route ladder's tiers (issue 3013), and what they read.
+  // The route ladder's rows (issue 3013), and what they read.
   'src/models/iterativeStepConfig.js',
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/checkEvaluation.js',
@@ -521,7 +521,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/workpieceBar.js',
   'src/ui/svelte/apps/journal/iterative/workpieceFocus.js',
   'src/ui/presenters/iterative/workpieceStepCard.js',
-  'src/ui/presenters/iterative/sessionCheckKind.js',
+  'src/ui/presenters/iterative/attemptCheckKind.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   // An action card's material choice (issue 3070).
@@ -554,7 +554,7 @@ export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   // The "Started with" sentence the caption, the started notice and the Preview draw (issue 3088).
   'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',
   'src/ui/svelte/apps/journal/iterative/SessionSupplyStatus.svelte',
-  'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
+  'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStep.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
   // The circumstance banner, one InfoStrip (issue 3090).

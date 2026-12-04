@@ -1246,6 +1246,24 @@
           "restLabel": "{label}"
         },
         "Iterative": {
+          "Attempts": {
+            "Action": "Action",
+            "Changed": "Changed",
+            "Check": "{outcome} · {value}",
+            "CheckColumn": "Check",
+            "Circumstance": "{action} · {circumstance}",
+            "EarlierMany": "{n} earlier actions aren’t listed.",
+            "EarlierOne": "{n} earlier action isn’t listed.",
+            "Empty": "No actions taken yet. Choose an action to take your first.",
+            "Free": "—",
+            "Heading": "Actions taken",
+            "NoPaid": "—",
+            "Nothing": "Nothing",
+            "Number": "#",
+            "OtherWindow": "{action} (other window)",
+            "Paid": "Paid",
+            "Then": "{changed} · then {list}"
+          },
           "Begin": {
             "Busy": "Starting step {index}…",
             "Label": "Start step {index}"
@@ -1440,24 +1458,6 @@
             "StatusNeither": "Neither {first} nor {second} is active",
             "StatusNoneOf": "None of {statuses} is active",
             "StatusNotIn": "{statuses} isn’t active"
-          },
-          "Sessions": {
-            "Action": "Action",
-            "Changed": "Changed",
-            "Check": "{outcome} · {value}",
-            "CheckColumn": "Check",
-            "Circumstance": "{action} · {circumstance}",
-            "EarlierMany": "{n} earlier actions aren’t listed.",
-            "EarlierOne": "{n} earlier action isn’t listed.",
-            "Empty": "No sessions yet. Choose an action to take the first.",
-            "Free": "—",
-            "Heading": "Sessions",
-            "NoPaid": "—",
-            "Nothing": "Nothing",
-            "Number": "#",
-            "OtherWindow": "{action} (other window)",
-            "Paid": "Paid",
-            "Then": "{changed} · then {list}"
           },
           "Statuses": {
             "AppliedFor": "{status} is active for the next {n} sessions.",
@@ -4124,8 +4124,7 @@
               "ResultNoCheck": "{action} rolls no check, so its effects apply every session.",
               "OutcomeChosen": "Outcome chosen: {outcome}",
               "RefusalTitle": "Couldn’t take that action",
-              "SessionsHeading": "Recent sessions",
-              "SessionsEmpty": "No sessions yet.",
+              "AttemptsEmpty": "No actions taken yet.",
               "Circumstance": "Circumstance"
             },
             "RequirementsTitle": "Requirements",

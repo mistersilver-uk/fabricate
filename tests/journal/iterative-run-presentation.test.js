@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { checkReading } from '../../src/ui/presenters/iterative/iterativeAttempts.js';
 import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';
 import {
@@ -15,7 +16,6 @@ import {
   thresholdText,
 } from '../../src/ui/presenters/iterative/iterativeRuleText.js';
 import { iterativeRunFields } from '../../src/ui/presenters/iterative/iterativeRunPresentation.js';
-import { checkReading } from '../../src/ui/presenters/iterative/iterativeSessions.js';
 import {
   iterativeStepEndVerdict,
   iterativeVerdict,
@@ -162,7 +162,7 @@ describe('the focus step, the boundary and the derived status, state by state', 
       assert.equal(entry.stepLabel, stepLabel);
       assert.equal(entry.iterative.routes?.reachedId ?? null, reachedId);
       assert.equal(entry.iterative.cards.map((item) => item.note).join(','), notes);
-      const reached = entry.iterative.routes?.tiers.filter((tier) => tier.id === reachedId) ?? [];
+      const reached = entry.iterative.routes?.rows.filter((route) => route.id === reachedId) ?? [];
       assert.equal(reached.length, reachedId === null ? 0 : 1, 'one reached tier while worked');
     });
   }
@@ -443,11 +443,11 @@ describe('counters, captions and route marks', () => {
   });
 });
 
-describe('routes, sessions, progress and the header', () => {
+describe('routes, attempts, progress and the header', () => {
   test('routes run in authored order: banded, empty-rules, then failure', () => {
-    const { tiers } = model('iterative-routes').iterative.routes;
+    const { rows } = model('iterative-routes').iterative.routes;
     assert.deepEqual(
-      tiers.map(({ id, name, band, fail, title }) => [id, name, band, fail, title]),
+      rows.map(({ id, name, band, fail, title }) => [id, name, band, fail, title]),
       [
         [
           'iw-edge-fine',
@@ -461,15 +461,15 @@ describe('routes, sessions, progress and the header', () => {
       ]
     );
     assert.deepEqual(
-      tiers[0].yields.map(({ name, quantity }) => [name, quantity]),
+      rows[0].yields.map(({ name, quantity }) => [name, quantity]),
       [['Longsword', 1]]
     );
   });
 
   test('a step with no groups routes to the next step, then to nothing', () => {
-    const { tiers } = model('iterative-cards').iterative.routes;
+    const { rows } = model('iterative-cards').iterative.routes;
     assert.deepEqual(
-      tiers.map(({ id, name }) => [id, name]),
+      rows.map(({ id, name }) => [id, name]),
       [
         ['iterative-next-step', 'Step 2 starts'],
         ['iterative-nothing', 'Nothing'],
@@ -477,10 +477,10 @@ describe('routes, sessions, progress and the header', () => {
     );
   });
 
-  test('sessions run newest first, each worded check, paid and changed', () => {
-    const { sessions, compactedCount } = model('iterative-list').iterative;
+  test('attempts run newest first, each worded check, paid and changed', () => {
+    const { attempts, compactedCount } = model('iterative-list').iterative;
     assert.deepEqual(
-      sessions.map((row) => [
+      attempts.map((row) => [
         row.sessionNumber,
         row.action,
         row.check.text,
@@ -817,7 +817,7 @@ describe('statuses and every-session effects (issue 3089)', () => {
   });
 
   test('the sessions name every-session effects and status changes by the terms', () => {
-    const [stoked] = model('iterative-statuses-then', { iterative: 'statuses' }).iterative.sessions;
+    const [stoked] = model('iterative-statuses-then', { iterative: 'statuses' }).iterative.attempts;
     assert.deepEqual(
       stoked.everySessionChips.map((chip) => [chip.counterId, chip.delta]),
       [
@@ -898,7 +898,7 @@ describe('hidden counters (D18) and redaction', () => {
         first.paid.push({ counterId: 'qzxHidden', delta: -7731 });
       },
     });
-    const oldest = entry.iterative.sessions.at(-1);
+    const oldest = entry.iterative.attempts.at(-1);
     assert.deepEqual(
       [oldest.paidText, oldest.changedText],
       ['Integrity −2, Heat −10', 'Shape +10']
@@ -955,7 +955,7 @@ describe('hidden counters (D18) and redaction', () => {
       'the progress keeps the goal’s counter and threshold, which the counter card already shows'
     );
     assert.ok(iterative.cards.length > 0 && iterative.counters.length > 0);
-    assert.equal(iterative.sessions[0].check.text, 'Rolled privately by the GM');
+    assert.equal(iterative.attempts[0].check.text, 'Rolled privately by the GM');
   });
 
   test('a closed record takes its hidden counters from the live recipe, and none when it is gone', () => {
@@ -1156,17 +1156,17 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
   });
 
   test('reads a landed session as No check with no outcome or value, beside a rolled one', () => {
-    const { sessions } = model('iterative-check-off-landed').iterative;
+    const { attempts } = model('iterative-check-off-landed').iterative;
     assert.deepEqual(
-      [sessions[0].check.text, sessions[0].check.outcome, sessions[0].check.value],
+      [attempts[0].check.text, attempts[0].check.outcome, attempts[0].check.value],
       ['No check', null, null]
     );
-    assert.equal(model('iterative-list').iterative.sessions[2].check.text, 'Success · 14');
+    assert.equal(model('iterative-list').iterative.attempts[2].check.text, 'Success · 14');
   });
 
   test('reads a rolling action’s unchecked attempt as no check, not a private roll', () => {
-    const { sessions } = model('iterative-check-off-landed').iterative;
-    assert.equal(sessions[0].check.private, false);
+    const { attempts } = model('iterative-check-off-landed').iterative;
+    assert.equal(attempts[0].check.private, false);
   });
 
   test('reads a rolling action’s attempt logged with no check as No check in a check-off run', () => {
@@ -1175,9 +1175,9 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
       if (node.actionId === 'hammer' && Object.hasOwn(node, 'check')) node.check = null;
       for (const child of Object.values(node)) uncheck(child);
     };
-    const { sessions } = model('iterative-check-off-landed', { mutate: uncheck }).iterative;
-    assert.deepEqual([sessions[0].check.private, sessions[0].check.text], [false, 'No check']);
-    const live = model('iterative-list', { mutate: uncheck }).iterative.sessions;
+    const { attempts } = model('iterative-check-off-landed', { mutate: uncheck }).iterative;
+    assert.deepEqual([attempts[0].check.private, attempts[0].check.text], [false, 'No check']);
+    const live = model('iterative-list', { mutate: uncheck }).iterative.attempts;
     assert.equal(live[2].check.private, true, 'a check-on run still reads it as a private roll');
   });
 
@@ -1210,7 +1210,7 @@ describe('the circumstance in the ledger, the sessions and the notice (issue 309
   const HIT = { success: true, outcomeId: 'success', value: 14 };
   const press = (state, extra = {}) =>
     pressedModel(`iterative-circumstance-${state}`, { actionId: 'hammer', ...extra });
-  const newest = (run) => run.iterative.sessions[0];
+  const newest = (run) => run.iterative.attempts[0];
   const outcomes = new Map([['success', 'Success']]);
   const read = (circumstance, evaluation, check = HIT) =>
     checkReading(check, {
@@ -1291,7 +1291,7 @@ describe('the circumstance in the ledger, the sessions and the notice (issue 309
       );
     };
     const terminal = press('ledger', { check: HIT, mutate: nearDone });
-    const last = terminal.iterative.sessions[0];
+    const last = terminal.iterative.attempts[0];
     assert.equal(terminal.iterative.boundary?.stepIndex, 0, 'the Hammer ended the step');
     assert.equal(last.nextCircumstance, null);
     assert.doesNotMatch(noticeOf(last).detail, /next session/);

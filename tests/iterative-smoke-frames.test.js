@@ -190,7 +190,7 @@ const SOURCES = Object.freeze([
     [
       ...filesIn('src/ui/svelte/apps/journal/iterative'),
       'src/ui/presenters/iterative/workpieceStepCard.js',
-      'src/ui/presenters/iterative/sessionCheckKind.js',
+      'src/ui/presenters/iterative/attemptCheckKind.js',
     ],
     ['player-journal-iterative-cards'],
   ],

@@ -10,7 +10,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | `sessionRows`, the browse state, the Save state and the handlers |
+  | `route` | the `iterativeRouteModel` instance | — | `supplyRows`, the browse state, the Save state and the handlers |
   | `limited` | boolean | `false` | `false` under No limit: every control that changes a count is off |
   | `editable` | boolean | `false` | the mode lets the GM grant and no Save is in flight or awaiting its Retry |
   | `note` | string | `''` | the mode's sentence after the table's hint |
@@ -41,7 +41,7 @@
 
   const say = (key, fallback, values = {}) => interpolate(text(key, fallback), values);
   const browse = $derived(route.sessionsBrowse);
-  const all = $derived(route.sessionRows);
+  const all = $derived(route.supplyRows);
   const searching = $derived(String(browse.searchTerm ?? '').trim() !== '');
   const shown = $derived(searchSessionRows(all, browse.searchTerm));
   const paged = $derived(

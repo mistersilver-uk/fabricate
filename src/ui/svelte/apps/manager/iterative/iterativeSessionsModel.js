@@ -34,7 +34,7 @@ export function effectiveSessions(row, policy, now) {
 }
 
 /** Each roster row with `effective`, its unsaved `delta`, the `count` drawn and `dirty`. */
-export function sessionRows(roster, policy, deltas = {}) {
+export function supplyRows(roster, policy, deltas = {}) {
   return roster.rows.map((row) => {
     const effective = effectiveSessions(row, policy, roster.now);
     const delta = deltas[row.actorId] ?? 0;

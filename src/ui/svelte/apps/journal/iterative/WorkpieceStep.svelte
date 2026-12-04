@@ -25,7 +25,7 @@
   import CircumstanceBanner from './CircumstanceBanner.svelte';
   import CounterSection from './CounterSection.svelte';
   import WorkpieceStatusRow from './WorkpieceStatusRow.svelte';
-  import { routeLadderTiers } from '../../../../presenters/iterative/iterativeRoutes.js';
+  import { routeLadderRows } from '../../../../presenters/iterative/iterativeRoutes.js';
   import { journalYield } from '../../../../presenters/iterative/workpieceStepCard.js';
   import { quantityText } from '../runDetailPresentation.js';
   import {
@@ -75,8 +75,8 @@
   const supplied = $derived(
     iterative.nextSession != null && !iterative.rest ? supplyCaption(supply, localize) : null
   );
-  const tiers = $derived(
-    routeLadderTiers(iterative.routes, (item) => journalYield(item, localize, STEP_FORMATS))
+  const routeRows = $derived(
+    routeLadderRows(iterative.routes, (item) => journalYield(item, localize, STEP_FORMATS))
   );
 </script>
 
@@ -87,9 +87,9 @@
     hint={iterative.restHint ?? ''}
     started={iterative.startedLine ?? null}
   >
-    {#if !iterative.redacted && tiers.length > 0}
+    {#if !iterative.redacted && routeRows.length > 0}
       <OutcomeLadder
-        {tiers}
+        tiers={routeRows}
         reachedId={iterative.routes.reachedId}
         reachedLabel={localize(K.now)}
         label={localize(K.results)}

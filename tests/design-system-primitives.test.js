@@ -1854,7 +1854,7 @@ test('(e) exactly seven shared member rows live outside the primitive directory'
       'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte',
       'src/ui/svelte/apps/crafting/detail/ProgressiveStageBand.svelte',
       'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
-      'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
+      'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
       'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
     ],
     'the design-system spec names this set; a promotion or a new shared row outside ' +

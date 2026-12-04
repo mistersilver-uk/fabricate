@@ -939,8 +939,8 @@ The dice in a start value or an effect come from the Preview's own generator, so
 [Adjustments](#prerequisites-and-adjustments) apply to simulated sessions as they do in play.
 
 **Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
-**Recent sessions** lists the step's sessions, newest first and five to a page.
-Each session in the list shows the circumstance it was worked in.
+**Actions taken** lists the step's actions, newest first and five to a page.
+Each action in the list shows the circumstance it was worked in.
 
 ### Materials in the Preview
 
@@ -1010,7 +1010,7 @@ The **Journal** opens the workpiece.
   An action with materials also shows what it uses up and what the character holds, and a player can pick which option to use.
 - Active [statuses](#statuses), when the system defines any.
 - The session's [circumstance](#circumstances) in a banner that says what comes next, and its check bonus in each attempt's ledger.
-- **Sessions**, a table of each action taken, what it paid and changed, and the check it rolled.
+- **Actions taken**, a table of each action taken, what it paid and changed, and the check it rolled.
 
 When the system limits sessions, a chip in the Journal shows how many a player has left, and a player with none cannot take any action except a free one.
 A card reads "No sessions left to spend", and it is available again when a session arrives.

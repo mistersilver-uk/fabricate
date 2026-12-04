@@ -11,9 +11,9 @@ import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
 import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import {
-  NEXT_STEP_TIER,
-  NOTHING_TIER,
-  routeLadderTiers,
+  NEXT_STEP_ROUTE,
+  NOTHING_ROUTE,
+  routeLadderRows,
   routeViews,
 } from '../../../../../../presenters/iterative/iterativeRoutes.js';
 import {
@@ -170,7 +170,7 @@ function ladderYield(item, localize) {
 
 /**
  * C7's route strip over the shown state, labelled "Produces": a set that produces nothing is not a
- * tier, and the next step's start is never the one marked Now, as `proto:2631` draws them.
+ * route row, and the next step's start is never the one marked Now, as `proto:2631` draws them.
  */
 function producesOf(ctx) {
   const { dryRun, stepIndex, finalStep, state, labels, localize, reader } = ctx;
@@ -185,12 +185,12 @@ function producesOf(ctx) {
       mapResult: reader.one,
     });
   const marked = view(dryRun.phase === 'ended');
-  // Read unmarked, so neither the tier nor its title says the next step's start is Now.
-  const routes = marked.reachedId === NEXT_STEP_TIER ? view(true) : marked;
+  // Read unmarked, so neither the route nor its title says the next step's start is Now.
+  const routes = marked.reachedId === NEXT_STEP_ROUTE ? view(true) : marked;
   return {
     label: localize(K.produces),
-    tiers: routeLadderTiers(routes, (item) => ladderYield(item, localize)).filter(
-      (tier) => tier.id !== NOTHING_TIER
+    rows: routeLadderRows(routes, (item) => ladderYield(item, localize)).filter(
+      (row) => row.id !== NOTHING_ROUTE
     ),
     reachedId: routes.reachedId,
     reachedLabel: localize(K.now),

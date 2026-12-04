@@ -303,7 +303,7 @@ const ALLOWLIST = Object.freeze([
   [
     'a composition of the DataTable and Chip members, shared by the live workpiece and its closed ' +
       'record rather than offered as a vocabulary member',
-    { 'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte': 1 },
+    { 'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte': 1 },
   ],
   [
     "a composition of the Select and Stepper members, shared by the action's difficulty field and " +

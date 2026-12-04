@@ -306,7 +306,7 @@ describe('the golden covers each presented field', () => {
       'startedLine',
       'nextSession',
       'counterLabels',
-      'sessions',
+      'attempts',
       'cards',
     ])
       assert.ok(present(field), gap(field));

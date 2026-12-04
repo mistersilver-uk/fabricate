@@ -17,6 +17,10 @@ import {
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import {
+  deltaChips,
+  outcomeNames,
+} from '../../../../../../presenters/iterative/iterativeAttempts.js';
+import {
   allowedActions,
   cardViews,
 } from '../../../../../../presenters/iterative/iterativeCards.js';
@@ -26,10 +30,6 @@ import {
   withoutUnspent,
 } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import { commaText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
-import {
-  deltaChips,
-  outcomeNames,
-} from '../../../../../../presenters/iterative/iterativeSessions.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';

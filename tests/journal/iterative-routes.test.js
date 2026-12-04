@@ -1,13 +1,13 @@
-/** `routeLadderTiers`, the ladder tiers the Workpiece view and the recipe Preview both draw (issue 3013). */
+/** `routeLadderRows`, the ladder rows the Workpiece view and the recipe Preview both draw (issue 3013). */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { routeLadderTiers } from '../../src/ui/presenters/iterative/iterativeRoutes.js';
+import { routeLadderRows } from '../../src/ui/presenters/iterative/iterativeRoutes.js';
 
-describe('routeLadderTiers', () => {
+describe('routeLadderRows', () => {
   const routes = Object.freeze({
     reachedId: 'fine',
-    tiers: [
+    rows: [
       {
         id: 'fine',
         name: 'Fine',
@@ -24,9 +24,9 @@ describe('routeLadderTiers', () => {
     ],
   });
 
-  it('draws each route tier as a ladder tier, each yield through yieldOf', () => {
+  it('draws each route row as a ladder row, each yield through yieldOf', () => {
     assert.deepEqual(
-      routeLadderTiers(routes, (item) => `drawn ${item.id}`),
+      routeLadderRows(routes, (item) => `drawn ${item.id}`),
       [
         {
           id: 'fine',
@@ -48,13 +48,13 @@ describe('routeLadderTiers', () => {
     );
   });
 
-  it('reads no routes as no tiers', () => {
+  it('reads no routes as no rows', () => {
     assert.deepEqual(
-      routeLadderTiers(null, () => 'drawn'),
+      routeLadderRows(null, () => 'drawn'),
       []
     );
     assert.deepEqual(
-      routeLadderTiers({}, () => 'drawn'),
+      routeLadderRows({}, () => 'drawn'),
       []
     );
   });
