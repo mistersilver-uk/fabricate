@@ -35,5 +35,5 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownDifficultyTier:
     'An action difficulty names a difficulty tier that does not exist.',
   iterativeDifficultyInvalidForKind:
-    'An action difficulty’s custom adjustment isn’t valid for how the check adjusts its target.',
+    'An action difficulty’s custom difficulty adjustment isn’t valid for how the check adjusts its target.',
 });

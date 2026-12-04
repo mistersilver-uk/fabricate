@@ -641,7 +641,7 @@ export const CASES = Object.freeze([
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-modifier',
     steps: script('modifier'),
-    label: 'Manager — Recipe edit iterative preview, a Modifier applied to a session',
+    label: 'Manager — Recipe edit iterative preview, an Action Adjustment applied to a session',
     recipeId: 'iw-r-longsword',
     recipes: 'previewModifier',
     expectSelector: `${PREVIEW}[data-iterative-preview-phase="running"] [data-iterative-preview-last="result"] [data-iterative-ledger-adjusted]`,

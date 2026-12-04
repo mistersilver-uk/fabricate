@@ -365,9 +365,9 @@ See [Iterative Mode]({% link crafting/recipes/iterative.md %}#what-players-see) 
 
 {% include screenshot.html case="player-journal-iterative-cards-docs" caption="A workpiece in the Journal, with a card for each action." %}
 
-### Requirements, contributions and Modifiers
+### Requirements, contributions and Adjustments
 
-An action can require [Character Prerequisites]({% link crafting/recipes/iterative.md %}#prerequisites-and-modifiers).
+An action can require [Character Prerequisites]({% link crafting/recipes/iterative.md %}#prerequisites-and-adjustments).
 A card for an action your character does not meet reads "Needs {names}", for example "Needs Steady hand", and cannot be taken.
 It keeps its cost chips.
 A card with several unmet requirements names each of them.
@@ -388,9 +388,9 @@ A contribution to a counter you cannot see is not shown.
 A component that the system has since deleted reads "Unknown Component".
 When a step starts, its notice repeats the same sentence as "Step {index} starts with {counters}."
 
-When a Modifier changed what an action cost or moved, the attempt's ledger names it after the amount, such as "−1 (Bellows)" beside the counter it changed.
-Several Modifiers on one cost are listed in the order they were applied.
-A Modifier on a counter you cannot see is not named.
+When an Adjustment changed what an action cost or moved, the attempt's ledger names it after the amount, such as "−1 (Bellows)" beside the counter it changed.
+Several Adjustments on one cost are listed in the order they were applied.
+An Adjustment on a counter you cannot see is not named.
 The Preview's **Last session** shows the same sentences and ledger.
 
 ### Sessions to spend

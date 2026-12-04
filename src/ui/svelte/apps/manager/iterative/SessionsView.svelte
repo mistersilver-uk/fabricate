@@ -2,7 +2,7 @@
 <!--
   The Sessions screen: the Session supply card holding the starting count, the source switch, the
   Game time well and the Character sessions table, then the Circumstances, Every session, Statuses,
-  Modifiers and Recipe values cards. Every
+  Adjustments and Recipe values cards. Every
   control writes as it changes through the library section, so the screen draws no header buttons;
   the table keeps its own Discard and Save. Mounted into the iterative route's `<main>`, which gives
   it one scrolling row.
@@ -42,7 +42,7 @@
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
-  import ModifiersSection from './sessions/ModifiersSection.svelte';
+  import ActionAdjustmentsSection from './sessions/ActionAdjustmentsSection.svelte';
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
@@ -322,7 +322,7 @@
       onReorder={route.reorderStatuses}
       onDelete={route.deleteStatus}
     />
-    <ModifiersSection
+    <ActionAdjustmentsSection
       entries={route.actionAdjustments}
       counters={route.counters}
       actions={route.actions}
@@ -331,10 +331,10 @@
       circumstances={route.circumstances}
       system={route.system}
       {text}
-      onAdd={route.addModifier}
-      onUpdate={route.updateModifier}
-      onReorder={route.reorderModifiers}
-      onDelete={route.deleteModifier}
+      onAdd={route.addActionAdjustment}
+      onUpdate={route.updateActionAdjustment}
+      onReorder={route.reorderActionAdjustments}
+      onDelete={route.deleteActionAdjustment}
     />
     <RecipeValuesSection
       values={route.recipeValues}

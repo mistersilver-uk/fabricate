@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of LibraryListCard and ModifierRowBody for the Sessions screen's Modifiers card rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of LibraryListCard and ActionAdjustmentRowBody for the Sessions screen's Adjustments card rather than offered as a vocabulary member -->
 <!--
-  The Modifiers card of the Sessions screen: the system's Action Adjustments as an ordered list of
+  The Adjustments card of the Sessions screen: the system's Action Adjustments as an ordered list of
   always-open rows, with the adder and the empty state. Edits apply as they are made through the
   route, so the card has no Save.
 
@@ -9,19 +9,19 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `entries` | the library's Action Adjustments | `[]` | the ordered list |
-  | `counters` / `actions` / `statuses` / `recipeValues` | the library's lists | `[]` | what a Modifier may name |
-  | `circumstances` | the circumstances block | `null` | what a Modifier's rules may name |
+  | `counters` / `actions` / `statuses` / `recipeValues` | the library's lists | `[]` | what an Action Adjustment may name |
+  | `circumstances` | the circumstances block | `null` | what an Action Adjustment's rules may name |
   | `system` | the selected system | `null` | read for each row's readiness marks |
   | `onAdd()` | async function → new id or falsy | — | the add |
-  | `onUpdate(id, patch)` | function | no-op | writes a Modifier |
-  | `onReorder(from, to)` | function | no-op | moves a Modifier |
-  | `onDelete(id)` | async function → boolean | — | deletes a Modifier |
+  | `onUpdate(id, patch)` | function | no-op | writes an Action Adjustment |
+  | `onReorder(from, to)` | function | no-op | moves an Action Adjustment |
+  | `onDelete(id)` | async function → boolean | — | deletes an Action Adjustment |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
   - Rows carry no disclosure: every body is open, because the body is the subject.
-  - Adding a Modifier focuses and selects its name.
-  - Deleting a Modifier asks nothing, because nothing else names it; it is announced and focused by
+  - Adding an Action Adjustment focuses and selects its name.
+  - Deleting an Action Adjustment asks nothing, because nothing else names it; it is announced and focused by
     `LibraryListCard`, which hands focus to the next row's remove control, the previous one's, or
     the adder.
 -->
@@ -32,7 +32,7 @@
   import { labelled } from '../counterRuleSources.js';
   import LibraryListCard from '../LibraryListCard.svelte';
   import { ruleCircumstances } from '../ruleCircumstances.js';
-  import ModifierRowBody from './ModifierRowBody.svelte';
+  import ActionAdjustmentRowBody from './ActionAdjustmentRowBody.svelte';
   import { libraryEntryFaults } from './libraryEntryFaults.js';
 
   let {
@@ -58,19 +58,20 @@
   const circumstanceReads = $derived(ruleCircumstances(circumstanceBlock));
   const marks = $derived(libraryEntryFaults(system, 'actionAdjustment'));
   const nameOf = (entry) =>
-    entry.name || text('FABRICATE.Admin.Manager.Iterative.Modifiers.Unnamed', 'Unnamed modifier');
+    entry.name ||
+    text('FABRICATE.Admin.Manager.Iterative.Adjustments.Unnamed', 'Unnamed adjustment');
 </script>
 
 {#snippet note()}{text(
-    'FABRICATE.Admin.Manager.Iterative.Modifiers.Note',
-    'A modifier changes what actions cost, or how much they move a counter, while its rules hold.'
+    'FABRICATE.Admin.Manager.Iterative.Adjustments.Note',
+    'An adjustment changes what actions cost, or how much they move a counter, while its rules hold.'
   )}
   {text(
-    'FABRICATE.Admin.Manager.Iterative.Modifiers.OrderNote',
+    'FABRICATE.Admin.Manager.Iterative.Adjustments.OrderNote',
     'Increases and decreases apply before multipliers, whatever the order.'
   )}{/snippet}
 {#snippet body(entry)}
-  <ModifierRowBody
+  <ActionAdjustmentRowBody
     {entry}
     {counters}
     {actions}
@@ -86,33 +87,33 @@
 {/snippet}
 
 <LibraryListCard
-  title={text('FABRICATE.Admin.Manager.Iterative.Modifiers.Title', 'Modifiers')}
+  title={text('FABRICATE.Admin.Manager.Iterative.Adjustments.Title', 'Adjustments')}
   {note}
   hooks={{
-    list: 'data-iterative-modifier-list',
-    row: 'data-iterative-modifier',
-    remove: 'data-iterative-modifier-remove',
-    adder: 'data-iterative-add-modifier',
-    empty: 'data-iterative-modifiers-empty',
-    status: 'data-iterative-modifiers-status',
-    name: 'data-iterative-modifier-name',
+    list: 'data-iterative-adjustment-list',
+    row: 'data-iterative-adjustment',
+    remove: 'data-iterative-adjustment-remove',
+    adder: 'data-iterative-add-adjustment',
+    empty: 'data-iterative-adjustments-empty',
+    status: 'data-iterative-adjustments-status',
+    name: 'data-iterative-adjustment-name',
   }}
   items={entries}
   itemLabel={nameOf}
   alwaysOpen
   reorderable
   emptyHint={text(
-    'FABRICATE.Admin.Manager.Iterative.Modifiers.Empty',
-    'No modifiers yet. Every cost and effect is exactly what its action says.'
+    'FABRICATE.Admin.Manager.Iterative.Adjustments.Empty',
+    'No adjustments yet. Every cost and effect is exactly what its action says.'
   )}
   {body}
-  adderLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.Add', 'Add modifier')}
+  adderLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.Add', 'Add adjustment')}
   {onAdd}
   {onReorder}
   onRemove={(entry) => onDelete(entry.id)}
   deletedText={(name) =>
-    interpolate(text('FABRICATE.Admin.Manager.Iterative.Modifiers.Deleted', '{name} deleted.'), {
+    interpolate(text('FABRICATE.Admin.Manager.Iterative.Adjustments.Deleted', '{name} deleted.'), {
       name,
     })}
-  data-iterative-modifiers-card=""
+  data-iterative-adjustments-card=""
 />

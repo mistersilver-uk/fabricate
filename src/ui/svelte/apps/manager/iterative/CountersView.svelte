@@ -8,7 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `counters` / `actions` / `recipes` | the library's lists and the system's recipes | `[]` | rows, and where each Counter is used |
-  | `library` / `components` | the iterative library, and `{ id, name }` components | `null` / `[]` | its Modifiers and Starting Counter Rules join a Counter's uses |
+  | `library` / `components` | the iterative library, and `{ id, name }` components | `null` / `[]` | its Action Adjustments and Starting Counter Rules join a Counter's uses |
   | `systemName` / `selectedSystemId` | strings | `''` | the duplicate-name sentence, and the system switch that resets the search |
   | `unsupported` | boolean | `false` | a library newer than this build: a blocking Notice, no list |
   | `expandedId` / `focusNameId` | Counter ids | `''` | the open row, and the row whose Name takes focus once |

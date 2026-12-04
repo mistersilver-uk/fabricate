@@ -560,7 +560,7 @@ While a requirement is unmet and not treated as met, step 1 cannot be started an
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
 Each step start then applies the Starting Counter Rules of what that step consumes, counting each ingredient's first component option at its quantity as available; a tag option contributes nothing, and an earlier step's contributions persist only through the counters it carried.
 Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
-Modifiers apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Modifier that applied, as the player journal's ledger does.
+Action Adjustments apply to a simulated Iterative Attempt as they do to a workpiece's, and the latest session's ledger names each Action Adjustment that applied, as the player journal's ledger does.
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
 A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
 A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.

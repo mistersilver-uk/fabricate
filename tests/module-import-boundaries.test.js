@@ -74,7 +74,7 @@ const APP_FREE_STORES = Object.freeze(
   [
     'adminIterativeLibrarySection',
     'adminCircumstancesSection',
-    'adminModifiersSection',
+    'adminActionAdjustmentsSection',
     'adminWorkpieceStatusesSection',
     'recipeIterativeStatus',
   ].map((name) => `src/ui/svelte/stores/${name}.js`)

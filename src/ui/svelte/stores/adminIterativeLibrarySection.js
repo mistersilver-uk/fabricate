@@ -23,9 +23,9 @@ import {
   uniqueLibraryLabel,
 } from '../../model/iterativeLibraryNames.js';
 
+import { actionAdjustmentWriters } from './adminActionAdjustmentsSection.js';
 import { circumstancesWriters } from './adminCircumstancesSection.js';
 import { componentRulesWriters } from './adminComponentRulesSection.js';
-import { modifiersWriters } from './adminModifiersSection.js';
 import { createSessionSupplySection } from './adminSessionSupplySection.js';
 import { idsOf, isUnset } from './adminStoreInternals.js';
 import {
@@ -276,7 +276,7 @@ export function createIterativeLibrarySection({
     deleteCounter: (id) => commit((library) => withoutEntry(library, 'counters', id)),
     ...sessionsLibraryWriters(commit, localized),
     ...circumstancesWriters(commit, localized),
-    ...modifiersWriters(commit, localized),
+    ...actionAdjustmentWriters(commit, localized),
     ...componentRulesWriters(commit),
     newActionDraft: blankAction,
     /** Inserts or replaces the action; a draft with no id gets one from its label. Answers its id. */

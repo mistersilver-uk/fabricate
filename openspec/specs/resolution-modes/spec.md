@@ -1206,7 +1206,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Action Adjustments
 
-- An Action Adjustment (GM label "Modifier") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds (matched as below), or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
+- An Action Adjustment (GM label "Adjustment") applies to a cost or to a counter effect's amount when all hold: its `target` is the amount's kind (`cost`, an `add` effect's `increase` or a `subtract` effect's `reduction`); its `counterId` is `null` or the amount's counter; its `from` is `all`, a category the action holds (matched as below), or the action's id; and its `when` rules hold against the step state as it stood when the attempt began.
 - A category `from` matches an action category that is the same name ignoring letter case and surrounding space, as the Crafting Action editor groups categories.
   So `Fire` matches `fire` and ` Fire `, but not `Fireball`.
   The match folds only when comparing, and never rewrites the stored `from` or the action's `categories`.
@@ -1334,13 +1334,13 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeMultiStepOff`: the recipe has explicit steps while `features.multiStepRecipes` is off.
   - `iterativeUnknownStatus`: a status rule in a step's success or failure rules or a `producedWhen` line names no library status.
   - `iterativeUnknownCounter` and `iterativeExpressionBoundUnset` also judge the amount of each Every-session Effect that parses and whose target the recipe tracks: a reserved root naming no Counter Instance, or a bound or target left unset, raises them as recipe issues.
-  - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off; a Modifier's While rule raises it on the Modifier (`entityKind: 'actionAdjustment'`).
+  - `iterativeUnknownCircumstance`: a step's `circumstances` list or a circumstance rule names an id the circumstance list does not hold, on or off; an Action Adjustment's While rule raises it on the Action Adjustment (`entityKind: 'actionAdjustment'`).
   - `iterativeStepNoCircumstance`: while circumstances are on, a step after the first has an `only` list naming no listed circumstance.
   - `iterativeInvalidEntry` also fires for a step `circumstances` kept as authored, or whose `mode` is outside its enum.
 - Two recipe-scoped codes are warnings with no `blocks`:
   - `iterativeSuccessLineOnFailureGroup`: an `end: 'success'` line on the `role: 'failure'` group.
   - `iterativeFinalStepProducesNothing`: no final-step group has an `end: 'success'` line.
-  - `iterativeCircumstanceRuleWhileOff`: a step, `producedWhen`, Modifier While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Modifier for a While rule.
+  - `iterativeCircumstanceRuleWhileOff`: a step, `producedWhen`, Action Adjustment While or action rule reads circumstances while they are off; it is raised on the action for an availability or effect rule, and on the Action Adjustment for a While rule.
 - Each recipe-scoped issue carries `stepId` and `stepIndex`: the id and zero-based position in `recipe.steps` of the explicit step whose configuration or result groups raise it.
   Both are `null` on a recipe with no explicit steps and on a recipe-wide issue.
   - The step-scoped codes are `iterativeNoSuccessRule`, `iterativeSuccessLineOnFailureGroup`, and a step's `iterativeInvalidEntry`, `iterativeUnknownAction`, `iterativeNoAllowedActions`, `iterativeUnknownCounter`, `iterativeInvalidRule`, `iterativeUnknownCircumstance` (from a step list or rule), `iterativeStepNoCircumstance` and `iterativeCircumstanceRuleWhileOff`.
@@ -1397,7 +1397,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   - `iterativeUnknownCircumstance`: an action's cost or effect amount, an Every-session Effect's amount, or an Action Adjustment's amount, reads `@circumstance.<id>` of an id the circumstance list does not hold, on the action, the effect or the adjustment; and `iterativeCircumstanceRuleWhileOff`, a warning, when such an amount reads `@circumstance` while circumstances are off.
   - While circumstances are on, the circumstance roll and each rolled follower's roll are judged on every recipe as its expressions are: a reserved root naming no Counter Instance raises `iterativeUnknownCounter`, and a bound or target left unset `iterativeExpressionBoundUnset`.
     The run's terms snapshot carries the library counters those rolls read.
-- Action Adjustments (GM label "Modifiers"), Recipe Values, Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
+- Action Adjustments (GM label "Adjustments"), Recipe Values, Character Prerequisites and Starting Counter Rules (`data-models` CraftingSystem 37) raise:
   - `iterativeUnknownPrerequisite`: an action's or a recipe's `prerequisiteIds` names an id the live Character Prerequisite union (`resolveCharacterPrerequisiteLibrary`) lacks, on the action or the recipe.
     It is judged only when a character library store resolves; a recipe whose `prerequisiteIds` is present and not a list raises `iterativeInvalidEntry`.
   - `iterativeInvalidAdjustment`: an adjustment, or a rule of its `when`, kept as authored, with `entityKind: 'actionAdjustment'`.
@@ -1417,7 +1417,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
   An active workpiece reads its terms snapshot, so no circumstance issue reaches it.
   An active workpiece keeps its free actions while the policy is unreadable.
   A critical Every-session Effect issue refuses every new start of the system's recipes when it is `iterativeInvalidEntry`, `iterativeInvalidRule`, `iterativeInvalidExpression`, `iterativeExplodeUnbounded`, `iterativeUnknownRecipeValue`, `iterativeUnknownStatus` or `iterativeUnknownCircumstance`; its `iterativeUnknownCounter` stays critical but refuses no start, because the effect is skipped for a counter the recipe does not track.
-  A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps or `producedWhen` lines, a While rule of a Modifier it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
+  A critical status issue refuses a start only when an action the recipe's steps allow, a rule of its steps or `producedWhen` lines, a While rule of an Action Adjustment it carries, or an Every-session Effect applies, removes, tests or reads that status, and any status at all for a `statuses` kept as authored.
   `iterativeStatusNameInvalid` refuses nothing.
   `iterativeStartBlockers(issues, recipe, system)` answers exactly those issues, where a step allows every action unless its `actions.mode` is `'only'`.
   The refusal is `{ success: false, reason: 'iterative-not-ready', detail: { code, message } }` from the first blocker, with no top-level `message`, so the localized reason sentence shows.

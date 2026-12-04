@@ -1,5 +1,5 @@
 /**
- * Action Adjustments (`resolution-modes` § Action Adjustments), the GM's "Modifiers": system rules
+ * Action Adjustments (`resolution-modes` § Action Adjustments), the GM's "Adjustments": system rules
  * that change the cost, increase or reduction a matching action makes to a counter while their
  * rules hold against the attempt's starting state. Pure; an amount no adjustment matches passes
  * through unchanged.

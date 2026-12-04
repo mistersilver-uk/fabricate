@@ -424,7 +424,7 @@ function sessionRulesCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeStatusNameInvalid"]',
+        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeStatusNameInvalid"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -510,7 +510,7 @@ function circumstancesCases() {
       state: 'circumstancesOn',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Three circumstances and Ironworks' one Modifier.
+      // Three circumstances and Ironworks' one Action Adjustment.
       expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("4")',
     }),
     iterativeCase({
@@ -626,9 +626,9 @@ function difficultyCases() {
   ];
 }
 
-const MODIFIER = (id) => `[data-iterative-modifier="${id}"]`;
+const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
 const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
-const MODIFIERS_CARD = { selector: '[data-iterative-modifiers-card]', scroll: true };
+const MODIFIERS_CARD = { selector: '[data-iterative-adjustments-card]', scroll: true };
 const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
 /** The action editor's Character prerequisites (issue 3088), over `labIterativeRequirements.js`. */
@@ -692,7 +692,7 @@ function prerequisiteCases() {
   ];
 }
 
-/** The Modifiers and Recipe values cards (issue 3088), over the Ironworks states in `labIterativeModifiers.js`. */
+/** The Adjustments and Recipe values cards (issue 3088), over the Ironworks states in `labIterativeModifiers.js`. */
 function modifiersCases() {
   const card = ({ id, label, state = 'modifiers', steps = [], ...entry }) =>
     iterativeCase({
@@ -706,54 +706,54 @@ function modifiersCases() {
   return [
     card({
       id: 'modifiers',
-      label: 'Modifiers, populated',
+      label: 'Adjustments, populated',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('forgeBonus')} [data-rule-sentence]`,
     }),
     card({
       id: 'modifiers-empty',
-      label: 'Modifiers, empty',
+      label: 'Adjustments, empty',
       state: 'modifiersEmpty',
       steps: [MODIFIERS_CARD],
-      expectSelector: '[data-iterative-modifiers-empty]',
+      expectSelector: '[data-iterative-adjustments-empty]',
     }),
     card({
       id: 'modifier-from',
-      label: 'a Modifier’s actions picker open',
+      label: 'an Action Adjustment’s actions picker open',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]` },
       ],
       expectSelector: '[data-popover-group="categories"]',
     }),
     card({
       id: 'modifier-from-folded',
-      label: 'a Modifier’s actions picker open over a category stored in another case',
+      label: 'an Action Adjustment’s actions picker open over a category stored in another case',
       state: 'modifierFromFolded',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]` },
       ],
       expectSelector: '[data-popover-option="category:Fire"][aria-selected="true"]',
     }),
     card({
       id: 'modifier-invalid',
-      label: 'a Modifier amount that does not parse',
+      label: 'an Action Adjustment amount that does not parse',
       state: 'modifierInvalid',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('forgeBonus')} .manager-iterative-fault`,
     }),
     card({
       id: 'modifier-always',
-      label: 'a Modifier with no While rule',
+      label: 'an Action Adjustment with no While rule',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-always]`, scroll: true },
       ],
-      expectSelector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`,
+      expectSelector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-always]`,
     }),
     card({
       id: 'modifier-matches-nothing',
-      label: 'a Modifier that matches nothing',
+      label: 'an Action Adjustment that matches nothing',
       state: 'modifierMatchesNothing',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('slagTithe')} [data-issue-code="iterativeAdjustmentMatchesNothing"]`,
@@ -792,21 +792,21 @@ function modifiersCases() {
     }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count-modifiers',
-      label: 'Manager — Iterative rail, the Sessions count with Modifiers and recipe values',
+      label: 'Manager — Iterative rail, the Sessions count with Adjustments and recipe values',
       state: 'modifiers',
       steps: ['Crafting'],
       expectView: 'recipes',
-      // Two Modifiers; the two recipe values do not count.
+      // Two Action Adjustments; the two recipe values do not count.
       expectSelector: '[id="manager-crafting-nav-sessions"] .manager-nav-count:text-is("2")',
     }),
     iterativeCase({
       id: 'manager-iterative-validation-modifiers',
-      label: 'Manager — System edit validation tab, an unreadable Modifier',
+      label: 'Manager — System edit validation tab, an unreadable Action Adjustment',
       state: 'modifierInvalid',
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeInvalidAdjustment"]',
+        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeInvalidAdjustment"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -1199,7 +1199,7 @@ export const CASES = Object.freeze([
   ...difficultyCases(),
   // Issue 3090: the Circumstances card (`labIterativeCircumstances.js`).
   ...circumstancesCases(),
-  // Issue 3088: the Modifiers and Recipe values cards (`labIterativeModifiers.js`).
+  // Issue 3088: the Adjustments and Recipe values cards (`labIterativeModifiers.js`).
   ...modifiersCases(),
   // Issue 3088: the action editor's Character prerequisites (`labIterativeRequirements.js`).
   ...prerequisiteCases(),

@@ -42,11 +42,11 @@ async function deleteStagedAction({ staged, section, services, text, uses }) {
   return true;
 }
 
-/** The Sessions screen's writes to statuses, every-session effects, circumstances, Modifiers and Recipe Values, over the library section. */
+/** The Sessions screen's writes to statuses, every-session effects, circumstances, Action Adjustments and Recipe Values, over the library section. */
 function sessionsLibraryHandlers({ section, services, text, library, recipes }) {
   return {
     ...circumstancesHandlers({ section, services, text, library, recipes }),
-    ...modifiersHandlers({ section, services, text, library, recipes }),
+    ...actionAdjustmentHandlers({ section, services, text, library, recipes }),
     addStatus: () => section()?.addStatus(),
     updateStatus: (id, patch) => section()?.updateStatus(id, patch) ?? false,
     reorderStatuses: (from, to) => section()?.reorderStatuses(from, to) ?? false,
@@ -67,13 +67,13 @@ function sessionsLibraryHandlers({ section, services, text, library, recipes }) 
   };
 }
 
-/** The Modifiers and Recipe values cards' writes; a recipe value's delete confirms with its uses. */
-function modifiersHandlers({ section, services, text, library, recipes }) {
+/** The Adjustments and Recipe values cards' writes; a recipe value's delete confirms with its uses. */
+function actionAdjustmentHandlers({ section, services, text, library, recipes }) {
   return {
-    addModifier: () => section()?.addModifier(),
-    updateModifier: (id, patch) => section()?.updateModifier(id, patch) ?? false,
-    reorderModifiers: (from, to) => section()?.reorderModifiers(from, to) ?? false,
-    deleteModifier: (id) => section()?.deleteModifier(id) ?? false,
+    addActionAdjustment: () => section()?.addActionAdjustment(),
+    updateActionAdjustment: (id, patch) => section()?.updateActionAdjustment(id, patch) ?? false,
+    reorderActionAdjustments: (from, to) => section()?.reorderActionAdjustments(from, to) ?? false,
+    deleteActionAdjustment: (id) => section()?.deleteActionAdjustment(id) ?? false,
     addRecipeValue: () => section()?.addRecipeValue(),
     updateRecipeValue: (id, patch) => section()?.updateRecipeValue(id, patch) ?? false,
     reorderRecipeValues: (from, to) => section()?.reorderRecipeValues(from, to) ?? false,

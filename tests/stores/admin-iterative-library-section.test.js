@@ -944,7 +944,7 @@ describe('the iterative library section: Every session (#3089)', () => {
   });
 });
 
-describe('the iterative library section: Modifiers (#3088)', () => {
+describe('the iterative library section: Action Adjustments (#3088)', () => {
   const halve = {
     id: 'halve',
     name: 'Halve',
@@ -957,10 +957,10 @@ describe('the iterative library section: Modifiers (#3088)', () => {
   };
   const WITH_MODIFIERS = { ...LIBRARY, actionAdjustments: [halve] };
 
-  it('adds an unnamed Modifier that changes nothing until edited, with an id from the kind', async () => {
+  it('adds an unnamed Action Adjustment that changes nothing until edited, with an id from the kind', async () => {
     const { section, calls } = harness();
-    assert.equal(await section.addModifier(), 'actionAdjustment');
-    assert.equal(await section.addModifier(), 'actionAdjustment2');
+    assert.equal(await section.addActionAdjustment(), 'actionAdjustment');
+    assert.equal(await section.addActionAdjustment(), 'actionAdjustment2');
     assert.deepEqual(lastWrite(calls).actionAdjustments[0], {
       id: 'actionAdjustment',
       name: '',
@@ -988,7 +988,7 @@ describe('the iterative library section: Modifiers (#3088)', () => {
       amount: '1 + @recipe.quality',
       when,
     };
-    assert.equal(await section.updateModifier('halve', patch), true);
+    assert.equal(await section.updateActionAdjustment('halve', patch), true);
     assert.deepEqual(calls.updates[0], [
       'sys',
       {
@@ -999,7 +999,9 @@ describe('the iterative library section: Modifiers (#3088)', () => {
       },
     ]);
     assert.equal(
-      await section.updateModifier('halve', { from: { kind: 'category', category: ' Fire ' } }),
+      await section.updateActionAdjustment('halve', {
+        from: { kind: 'category', category: ' Fire ' },
+      }),
       true
     );
     assert.deepEqual(lastWrite(calls).actionAdjustments[0].from, {
@@ -1010,10 +1012,14 @@ describe('the iterative library section: Modifiers (#3088)', () => {
 
   it('writes every counter as null, and refuses a counter the library lacks such as "any"', async () => {
     const { section, calls } = harness({ iterative: WITH_MODIFIERS });
-    assert.equal(await section.updateModifier('halve', { counterId: null }), true);
+    assert.equal(await section.updateActionAdjustment('halve', { counterId: null }), true);
     assert.equal(lastWrite(calls).actionAdjustments[0].counterId, null);
     for (const counterId of ['any', 'ghost', '', undefined]) {
-      assert.equal(await section.updateModifier('halve', { counterId }), false, String(counterId));
+      assert.equal(
+        await section.updateActionAdjustment('halve', { counterId }),
+        false,
+        String(counterId)
+      );
     }
     assert.equal(calls.updates.length, 1, 'no refused value reaches commit');
   });
@@ -1031,27 +1037,31 @@ describe('the iterative library section: Modifiers (#3088)', () => {
       { when: { combine: 'all' } },
     ];
     for (const patch of refused) {
-      assert.equal(await section.updateModifier('halve', patch), false, JSON.stringify(patch));
+      assert.equal(
+        await section.updateActionAdjustment('halve', patch),
+        false,
+        JSON.stringify(patch)
+      );
     }
-    assert.equal(await section.updateModifier('ghost', { name: 'x' }), false);
+    assert.equal(await section.updateActionAdjustment('ghost', { name: 'x' }), false);
     assert.deepEqual(calls.updates, []);
   });
 
   it('reorders and deletes, and refuses a list held as authored', async () => {
     const { section, calls } = harness({ iterative: WITH_MODIFIERS });
-    await section.addModifier();
-    assert.equal(await section.reorderModifiers(1, 0), true);
+    await section.addActionAdjustment();
+    assert.equal(await section.reorderActionAdjustments(1, 0), true);
     assert.deepEqual(
       lastWrite(calls).actionAdjustments.map((entry) => entry.id),
       ['actionAdjustment', 'halve']
     );
-    assert.equal(await section.deleteModifier('halve'), true);
+    assert.equal(await section.deleteActionAdjustment('halve'), true);
     assert.deepEqual(
       lastWrite(calls).actionAdjustments.map((entry) => entry.id),
       ['actionAdjustment']
     );
     const kept = harness({ iterative: { ...LIBRARY, actionAdjustments: 'kept' } });
-    assert.equal(await kept.section.addModifier(), false);
+    assert.equal(await kept.section.addActionAdjustment(), false);
     assert.deepEqual(kept.calls.updates, []);
   });
 });

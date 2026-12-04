@@ -55,6 +55,14 @@ It is an attempt cost, never refunded, unlike an ingredient, which a step consum
 
 [Notes](terms.md#action-material)
 
+#### Action Adjustment
+
+A system-defined rule in `CraftingSystem.iterative.actionAdjustments[]` that adds to, takes from or multiplies the cost, increase or reduction of the Crafting Actions it matches, while its While rules hold at the start of the Iterative Attempt.
+GM copy calls it an "Adjustment".
+Distinct from a **Check Modifier**, a **Difficulty Adjustment** and a Session Supply adjustment.
+
+[Notes](terms.md#action-adjustment)
+
 #### Iterative Step State
 
 The working state of one started iterative step, `run.steps[i].iterative`: its counter values, attempt and session counts, start values, bounded attempt log, step end and the Circumstance its next Crafting Session is worked in.

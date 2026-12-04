@@ -462,7 +462,7 @@ CraftingSystem = {
     // The Session Supply policy, emitted only when authored; absent reads as mode "none".
     sessionSupply?: { mode: "none" | "time" | "gm" | "both", start: number, every: number,
                       unit: "hours" | "days", bankLimited: boolean, bankLimit: number },
-    // Action Adjustments (GM label "Modifiers"), emitted only when non-empty.
+    // Action Adjustments (GM label "Adjustments"), emitted only when non-empty.
     actionAdjustments?: [{ id, name, op: "add" | "subtract" | "multiply",
       target: "cost" | "increase" | "reduction", counterId: string | null, // null: every counter
       from: { kind: "all" } | { kind: "category", category } | { kind: "action", actionId },

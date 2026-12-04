@@ -93,14 +93,14 @@ export function statusLibraryRows(context, ruleCodes) {
 
 /**
  * Every status the recipe can reach: through its allowed actions, its step rules, the While rules
- * and amounts of the Modifiers it carries, or any every-session entry.
+ * and amounts of the Action Adjustments it carries, or any every-session entry.
  */
 function statusIdsReached(recipe, library) {
   const steps = iterativeStepsOf(recipe).flatMap((view) => statusIdsOf(stepCounterRules(view)));
   const everySession = everySessionStatusIds(library);
   const { actions } = iterativeTermsSubset(recipe, library);
   const carried = carriedAdjustmentIds(library, actions);
-  const modifiers = arrayOrEmpty(library?.actionAdjustments).flatMap((entry) =>
+  const adjustments = arrayOrEmpty(library?.actionAdjustments).flatMap((entry) =>
     carried.has(entry?.id)
       ? [
           ...statusIdsOf(entry?.when?.rules),
@@ -108,7 +108,7 @@ function statusIdsReached(recipe, library) {
         ]
       : []
   );
-  return new Set([...actions.flatMap(actionStatusIds), ...steps, ...modifiers, ...everySession]);
+  return new Set([...actions.flatMap(actionStatusIds), ...steps, ...adjustments, ...everySession]);
 }
 
 /**

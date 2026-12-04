@@ -6,7 +6,7 @@
 import { evaluateIterativeReadiness } from '../../../../../../systems/iterative/iterativeReadiness.js';
 
 /**
- * The marks of the entries whose issues carry `entityKind` (such as a Modifier or a Recipe Value),
+ * The marks of the entries whose issues carry `entityKind` (such as an Action Adjustment or a Recipe Value),
  * keyed by entry id; empty for a system that is not iterative.
  * @returns {Map<string, {code: string, severity: string, message: string}[]>}
  */

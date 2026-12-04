@@ -481,7 +481,7 @@ describe('Modifier, start-rule and Recipe Value uses: dedupe, bad records, label
     });
     assert.equal(confirmed, true);
     assert.ok(content.includes('Stoke is named in 1 place:'), content);
-    assert.ok(content.includes('<li>Thrift · modifier</li>'), content);
+    assert.ok(content.includes('<li>Thrift · adjustment</li>'), content);
     assert.ok(!content.includes('No recipe step or rule names'), content);
   });
 });

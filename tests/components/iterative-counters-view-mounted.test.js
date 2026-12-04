@@ -409,7 +409,7 @@ describe('the Counters screen (issue 3009)', () => {
     await settle();
     const { content } = calls.dialogs[0];
     assert.ok(content.includes('Slag is used in 2 places:'), content);
-    assert.ok(content.includes('<li>Thrift &lt;i&gt; · modifier</li>'), content);
+    assert.ok(content.includes('<li>Thrift &lt;i&gt; · adjustment</li>'), content);
     assert.ok(content.includes('<li>Iron ore · starting counters</li>'), content);
     assert.equal(calls.updates.length, 0);
   });

@@ -1,5 +1,5 @@
 /**
- * The library changes behind the Sessions screen's Modifiers and Recipe values cards, for
+ * The library changes behind the Sessions screen's Adjustments and Recipe values cards, for
  * `adminIterativeLibrarySection.js` to commit. Each takes the library clone and answers
  * `{ library, value }`, or `null` to refuse: a list held as authored that is not an array, an
  * unknown id, a value outside its enum, a counter or action the library lacks, a recipe value name
@@ -77,7 +77,7 @@ function patchedEntryOf(library, key, id, patch) {
   };
 }
 
-/** The library with an unnamed Modifier adding 0 to every cost, so it changes nothing until edited; its `value` is its id. */
+/** The library with an unnamed Action Adjustment adding 0 to every cost, so it changes nothing until edited; its `value` is its id. */
 export function addedAdjustment(library) {
   const list = listOf(library, 'actionAdjustments');
   if (!list) return null;
@@ -94,7 +94,7 @@ export function addedAdjustment(library) {
   return { library: { ...library, actionAdjustments: [...list, entry] }, value: entry.id };
 }
 
-/** Writes `patch` (`name`, `op`, `target`, `counterId`, `from`, `amount`, `when`) onto Modifier `id`. */
+/** Writes `patch` (`name`, `op`, `target`, `counterId`, `from`, `amount`, `when`) onto Action Adjustment `id`. */
 export const updatedAdjustment = (library, id, patch) =>
   patchedEntryOf(library, 'actionAdjustments', id, (_list, entry) =>
     patchedAdjustment(library, entry, patch)
@@ -132,16 +132,18 @@ export const updatedRecipeValue = (library, id, patch) =>
     patchedRecipeValue(list, entry, patch)
   );
 
-/** The Modifiers and Recipe values writers over the section's `commit`, with `localized(key, fallback)` for a new name. */
-export function modifiersWriters(commit, localized) {
+/** The Action Adjustments and Recipe Values writers over the section's `commit`, with `localized(key, fallback)` for a new name. */
+export function actionAdjustmentWriters(commit, localized) {
   return {
-    /** Adds an unnamed Modifier that changes nothing; answers its id. */
-    addModifier: () => commit(addedAdjustment),
-    updateModifier: (id, patch) => commit((library) => updatedAdjustment(library, id, patch ?? {})),
-    reorderModifiers: (from, to) =>
+    /** Adds an unnamed Action Adjustment that changes nothing; answers its id. */
+    addActionAdjustment: () => commit(addedAdjustment),
+    updateActionAdjustment: (id, patch) =>
+      commit((library) => updatedAdjustment(library, id, patch ?? {})),
+    reorderActionAdjustments: (from, to) =>
       commit((library) => reorderedEntries(library, 'actionAdjustments', from, to)),
-    /** Removes the Modifier; nothing else names it, so nothing asks first. */
-    deleteModifier: (id) => commit((library) => withoutEntry(library, 'actionAdjustments', id)),
+    /** Removes the Action Adjustment; nothing else names it, so nothing asks first. */
+    deleteActionAdjustment: (id) =>
+      commit((library) => withoutEntry(library, 'actionAdjustments', id)),
     /** Adds a Recipe Value under a placeholder name, defaulting to 0; answers its id. */
     addRecipeValue: () =>
       commit((library) =>

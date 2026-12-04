@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { shippedString } from './helpers/manager/managerLocalization.js';
 
 installFoundryEnv();
 
@@ -25,6 +26,10 @@ const { resolveAttemptMaterials } =
   await import('../src/systems/iterative/attemptMaterialEffects.js');
 const { cardMaterialJudge } =
   await import('../src/ui/presenters/iterative/iterativeMaterialStock.js');
+const { ADJUSTMENT_READINESS_MESSAGES } =
+  await import('../src/systems/iterative/adjustmentReadiness.js');
+const { ITERATIVE_READINESS_MESSAGES } =
+  await import('../src/systems/iterative/iterativeReadinessMessages.js');
 
 /** The basis builder whose fallbacks the (b) cases pin. */
 const basisOf = worldMaterialBasisOf;
@@ -679,7 +684,7 @@ describe('when the world currency ladder is read', () => {
 
 const MESSAGES = {
   iterativeAdjustmentMatchesNothing:
-    'A modifier names a counter, action or category that no action has.',
+    'An adjustment names a counter, action or category that no action has.',
   iterativeCheckFactWithoutCheck: 'An action with no check reads a check result in an effect.',
   iterativeCheckLandingUnknown:
     'The crafting check is turned off, but the outcome a rolling action lands on can’t be found.',
@@ -690,8 +695,10 @@ const MESSAGES = {
   iterativeCircumstanceStartMissing: 'No starting circumstance is chosen.',
   iterativeCircumstancesEmpty: 'Circumstances are on, but none are set up.',
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
+  iterativeDifficultyInvalidForKind:
+    'An action difficulty’s custom difficulty adjustment isn’t valid for how the check adjusts its target.',
   iterativeExplodeUnbounded: 'An exploding die in an expression can never stop.',
-  iterativeInvalidAdjustment: 'A modifier can’t be read, so no new workpiece can start.',
+  iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
   iterativeInvalidEntry: 'An iterative setting cannot be read.',
   iterativeInvalidExpression: 'An amount or start formula cannot be read as an expression here.',
   iterativeInvalidRecipeValue: 'A recipe value’s name or default can’t be read.',
@@ -707,6 +714,33 @@ const MESSAGES = {
   iterativeUnknownRecipeValue: 'An amount reads a recipe value that doesn’t exist.',
   iterativeUnknownStatus: 'A status reference names a status that does not exist.',
 };
+
+/** The Action Adjustment sentences #3161 re-worded, each the same headless and in `en.json`. */
+const REWORDED = [
+  ['iterativeInvalidAdjustment', 'IssueIterativeInvalidAdjustment', ADJUSTMENT_READINESS_MESSAGES],
+  [
+    'iterativeAdjustmentMatchesNothing',
+    'IssueIterativeAdjustmentMatchesNothing',
+    ADJUSTMENT_READINESS_MESSAGES,
+  ],
+  [
+    'iterativeDifficultyInvalidForKind',
+    'IssueIterativeDifficultyInvalidForKind',
+    ITERATIVE_READINESS_MESSAGES,
+  ],
+];
+
+describe('the re-worded adjustment issue sentences (#3161)', () => {
+  for (const [code, langKey, headless] of REWORDED) {
+    it(`${code} reads its sentence headless and in en.json`, () => {
+      assert.equal(headless[code], MESSAGES[code]);
+      assert.equal(
+        shippedString(`FABRICATE.Admin.Manager.SystemOverview.${langKey}`),
+        MESSAGES[code]
+      );
+    });
+  }
+});
 
 /** A library issue as `evaluateIterativeReadiness` builds it. */
 const lib = (entityKind, entityId, entityName, severity, code) => ({

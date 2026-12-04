@@ -400,8 +400,8 @@ const CIRCUMSTANCE_CASES = [
 ];
 
 /**
- * The prerequisite note and refusal, a step start's contributions and a Modifier's ledger note
- * (issue 3088, D-10), each its own run state over the `workpiece` world.
+ * The prerequisite note and refusal, a step start's contributions and an Action Adjustment's
+ * ledger note (issue 3088, D-10), each its own run state over the `workpiece` world.
  */
 const STARTED_PART = '[data-iterative-started-with] [data-start-part="heat"]';
 const REQUIREMENT_CASES = [
