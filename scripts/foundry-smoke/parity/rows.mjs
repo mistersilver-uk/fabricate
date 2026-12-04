@@ -198,7 +198,9 @@ async function answerRollPrompt(page) {
 
 async function pressAction(page, actionId) {
   await page
-    .locator(`${PLAYER_APP} [data-workpiece] [data-iterative-action="${actionId}"] button`)
+    .locator(
+      `${PLAYER_APP} [data-workpiece] [data-iterative-action="${actionId}"] button.fabricate-list-row-open`
+    )
     .first()
     .click({ timeout: 10_000 });
 }
@@ -707,9 +709,12 @@ export const ROWS = Object.freeze([
   recipeRow('G33', 'preview', async (c) => {
     await c.gm.locator(`${M} [data-iterative-preview-start]`).first().click({ timeout: 10_000 });
     await c.gm.waitForTimeout(600);
-    for (const label of ['Normalise', 'Hammer']) {
+    // The cards sit beside the actions heading, each tagged with its action id.
+    for (const actionId of ['normalise', 'hammer']) {
       await c.gm
-        .locator(`${M} [data-iterative-preview-actions] button[aria-label="Take ${label}"]`)
+        .locator(
+          `${M} .iterative-preview-cards [data-iterative-action="${actionId}"] button.fabricate-list-row-open`
+        )
         .first()
         .click({ timeout: 10_000 });
       await c.gm.waitForTimeout(500);
