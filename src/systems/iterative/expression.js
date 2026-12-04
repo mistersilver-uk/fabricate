@@ -94,6 +94,11 @@ const REASONS = Object.freeze([
 
 export const sum = (values) => values.reduce((total, value) => total + value, 0);
 
+/** A die that refuses every draw, so any roll term evaluates as roll-unavailable. */
+export function refusingRollDie() {
+  throw new Error('This die draws nothing');
+}
+
 /** One face from the injected die, or `'roll-unavailable'` for a throw or a value off the die. */
 function drawFace(rollDie, faces) {
   let face;

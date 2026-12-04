@@ -7,7 +7,10 @@ import { describe, it, mock } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
-import { evaluateIterativeExpression } from '../src/systems/iterative/expression.js';
+import {
+  evaluateIterativeExpression,
+  refusingRollDie,
+} from '../src/systems/iterative/expression.js';
 import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
@@ -30,7 +33,6 @@ import {
 import {
   createPreviewRollDie,
   newPreviewSeed,
-  refusingRollDie,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewDice.js';
 
 import { atLeast, deepFreeze } from './helpers/iterativeAttemptFixtures.js';
@@ -240,7 +242,7 @@ describe('createPreviewRollDie', () => {
     assert.throws(() => refusingRollDie(6));
   });
 
-  // Its thrown message is never observable: `drawFace` swallows every throw as roll-unavailable.
+  // The shared die's message differs from every copy it replaced; `drawFace` swallows any throw.
   it('refusingRollDie makes a roll term roll-unavailable and leaves a die-free amount whole', () => {
     const evaluate = (expression) =>
       evaluateIterativeExpression(expression, {

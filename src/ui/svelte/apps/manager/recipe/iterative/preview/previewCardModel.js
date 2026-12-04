@@ -9,6 +9,7 @@ import {
   iterativeCheckOff,
   landedCheckSummary,
 } from '../../../../../../../systems/iterative/checkLanding.js';
+import { refusingRollDie } from '../../../../../../../systems/iterative/expression.js';
 import {
   applyingEffects,
   resolveAttempt,
@@ -34,7 +35,6 @@ import { formatSigned } from '../../../checks/checksCopy.js';
 import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';
 
 import { choosablePreviewOutcomes, chosenCheckSummary } from './previewCheck.js';
-import { refusingRollDie } from './previewDice.js';
 
 const K = Object.freeze({
   take: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Take',

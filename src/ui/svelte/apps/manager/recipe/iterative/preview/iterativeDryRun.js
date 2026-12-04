@@ -22,6 +22,7 @@ import {
   allowedCircumstanceIds,
   circumstancesOn,
 } from '../../../../../../../systems/iterative/circumstanceAdvance.js';
+import { refusingRollDie } from '../../../../../../../systems/iterative/expression.js';
 import {
   iterativeStartBlocker,
   iterativeStartRefusal,
@@ -36,7 +37,7 @@ import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 
-import { createPreviewRollDie, refusingRollDie } from './previewDice.js';
+import { createPreviewRollDie } from './previewDice.js';
 
 /** A refusal in the Journal command reply's shape, which the refusal copy reads. */
 export const dryRunRefusal = (reason, detail = {}) => ({ success: false, reason, detail });
