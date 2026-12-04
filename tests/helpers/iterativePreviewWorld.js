@@ -18,7 +18,7 @@ import { previewReads } from '../../src/ui/svelte/apps/manager/recipe/iterative/
 import { previewResultsModel } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewResultsModel.js';
 import { previewStartModel } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js';
 
-import { atLeast } from './iterativeAttemptFixtures.js';
+import { atLeast, craftingAction } from './iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './iterativeCommandWorld.js';
 import { createLangBackedI18n } from './langBackedI18n.js';
 import { repoRoot } from './sourceScan.js';
@@ -38,17 +38,8 @@ export const effect = (id, counterId, amount, when = { combine: 'all' }, op = 'a
   amount,
 });
 
-export const action = (id, extra = {}) => ({
-  id,
-  label: id[0].toUpperCase() + id.slice(1),
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
+export const action = (id, extra = {}) =>
+  craftingAction(id, id[0].toUpperCase() + id.slice(1), extra);
 
 /** Forge's library and an `edge` counter, with the actions each card line reads. */
 export function library() {

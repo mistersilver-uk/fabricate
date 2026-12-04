@@ -10,6 +10,7 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
+import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -23,17 +24,8 @@ const coin = (id, unit = 'gp', amount = 5) => ({
   quantity: 1,
   match: { type: 'currency', unit, amount },
 });
-const action = (id, label, materials = null) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...(materials && { materials }),
-});
+const action = (id, label, materials = null) =>
+  craftingAction(id, label, materials ? { materials } : {});
 const LIBRARY = Object.freeze({
   version: 2,
   counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],

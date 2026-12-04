@@ -15,6 +15,7 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { craftingAction } from '../helpers/iterativeAttemptFixtures.js';
 import { chooseSelectOption, selectOptionValues } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -40,16 +41,7 @@ const applies = (id, statusId, op = 'apply') => ({
   op,
   amount: op === 'apply' ? '2' : '',
 });
-const action = (id, label, effects = []) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects,
-});
+const action = (id, label, effects = []) => craftingAction(id, label, { effects });
 const LIBRARY = Object.freeze({
   version: ITERATIVE_LIBRARY_VERSION,
   counters: [counter('heat', 'Heat'), counter('integrity', 'Integrity')],

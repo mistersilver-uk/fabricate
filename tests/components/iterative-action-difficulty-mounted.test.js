@@ -15,6 +15,7 @@ import {
 } from '../../src/ui/svelte/apps/manager/checks/checkBandModel.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
+import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 
@@ -24,17 +25,6 @@ const CARD = 'src/ui/svelte/apps/manager/recipe/iterative/IterativeActionDifficu
 const PICK = '[data-iterative-difficulty-select]';
 const CUSTOM = 'input[data-iterative-difficulty-custom]';
 
-const action = (id, label, extra = {}) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
 const LIBRARY = Object.freeze({
   version: 2,
   counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
