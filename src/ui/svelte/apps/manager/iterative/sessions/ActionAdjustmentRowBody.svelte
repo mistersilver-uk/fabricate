@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Modifier on the Sessions screen rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of Field, Select, SearchablePopover, ActionExpressionField, RuleSentence and CounterRuleList for one Action Adjustment on the Sessions screen rather than offered as a vocabulary member -->
 <!--
-  The always-open body of one Modifier (an Action Adjustment) on the Sessions screen: its name, the
+  The always-open body of one Action Adjustment on the Sessions screen: its name, the
   effect sentence (change, what, counter, the actions it applies to, amount), its summary and its
   While rules. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
 
@@ -13,14 +13,14 @@
   | `categories` | string[] | `[]` | the action categories "from" offers |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | as `CounterRuleList` takes them; the amount offers them as tokens only while on |
   | `recipeValues` | `{ id, label }[]` | `[]` | each offered to the amount as `@recipe.<id>` |
-  | `marks` | `{ code, severity }[]` | `[]` | this Modifier's readiness marks |
+  | `marks` | `{ code, severity }[]` | `[]` | this Action Adjustment's readiness marks |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onUpdate(patch)` | function | no-op | writes one key; answers `false` when refused |
 
   Invariants:
   - "All counters" is written as `counterId: null`.
   - An empty While is said once, as the rule list's empty line, and is not a fault.
-  - A Modifier that cannot be read states no summary, so no sentence guesses its change.
+  - An Action Adjustment that cannot be read states no summary, so no sentence guesses its change.
   - The name and amount show what was typed until the library echoes it back, so a write in
     flight never rewinds them; a refused write gives them back to the library.
 -->
@@ -44,14 +44,14 @@
     ALL_COUNTERS,
     fromOfOption,
     fromSelectedId,
-    modifierCounterOptions,
-    modifierFromGroups,
-    modifierFromLabel,
-    modifierFromOptions,
-    modifierOpOptions,
-    modifierSentence,
-    modifierTargetOptions,
-  } from './modifierCopy.js';
+    actionAdjustmentCounterOptions,
+    actionAdjustmentFromGroups,
+    actionAdjustmentFromLabel,
+    actionAdjustmentFromOptions,
+    actionAdjustmentOpOptions,
+    actionAdjustmentSentence,
+    actionAdjustmentTargetOptions,
+  } from './actionAdjustmentCopy.js';
 
   let {
     entry,
@@ -104,11 +104,13 @@
         )
   );
   const fromOptions = $derived(
-    modifierFromOptions({ categories, actions, from: entry.from }, text)
+    actionAdjustmentFromOptions({ categories, actions, from: entry.from }, text)
   );
   const fromId = $derived(fromSelectedId(fromOptions, entry.from));
-  const fromLabel = $derived(modifierFromLabel(fromOptions, fromId, text));
-  const sentence = $derived(unreadable ? null : modifierSentence(entry, { counters, actions }));
+  const fromLabel = $derived(actionAdjustmentFromLabel(fromOptions, fromId, text));
+  const sentence = $derived(
+    unreadable ? null : actionAdjustmentSentence(entry, { counters, actions })
+  );
   const when = $derived(entry.when ?? {});
   const rules = $derived(arrayOrEmpty(when.rules));
 
@@ -121,15 +123,15 @@
   }
 </script>
 
-<div class="manager-iterative-modifier-body" data-iterative-modifier-body={entry.id}>
+<div class="manager-iterative-adjustment-body" data-iterative-adjustment-body={entry.id}>
   <Field as="label">
-    <span>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.Name', 'Name')}</span>
+    <span>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Name', 'Name')}</span>
     <input
       type="text"
-      data-iterative-modifier-name={entry.id}
+      data-iterative-adjustment-name={entry.id}
       placeholder={text(
-        'FABRICATE.Admin.Manager.Iterative.Modifiers.NamePlaceholder',
-        'Modifier name'
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.NamePlaceholder',
+        'Adjustment name'
       )}
       value={typedName ?? entry.name ?? ''}
       oninput={(event) => (typedName = event.currentTarget.value)}
@@ -137,70 +139,75 @@
     />
   </Field>
 
-  <div class="manager-iterative-modifier-head">
-    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.Effect', 'Effect')}</Kicker>
+  <div class="manager-iterative-adjustment-head">
+    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Effect', 'Effect')}</Kicker>
   </div>
-  <div class="manager-iterative-modifier-line" data-iterative-modifier-effect>
+  <div class="manager-iterative-adjustment-line" data-iterative-adjustment-effect>
     <Select
       size="inline"
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.OpLabel', 'Change')}
+      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.OpLabel', 'Change')}
       value={entry.op ?? null}
-      options={modifierOpOptions(text)}
+      options={actionAdjustmentOpOptions(text)}
       invalid={unreadable}
       ariaDescribedBy={unreadable ? rowFaultId : ''}
-      triggerProps={{ 'data-iterative-modifier-op': '' }}
+      triggerProps={{ 'data-iterative-adjustment-op': '' }}
       onChange={(op) => onUpdate({ op })}
     />
-    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.The', 'the')}</IterativeWord>
+    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.The', 'the')}</IterativeWord
+    >
     <Select
       size="inline"
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.TargetLabel', 'What it changes')}
+      ariaLabel={text(
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.TargetLabel',
+        'What it changes'
+      )}
       value={entry.target ?? null}
-      options={modifierTargetOptions(text)}
-      triggerProps={{ 'data-iterative-modifier-target': '' }}
+      options={actionAdjustmentTargetOptions(text)}
+      triggerProps={{ 'data-iterative-adjustment-target': '' }}
       onChange={(target) => onUpdate({ target })}
     />
-    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.Of', 'of')}</IterativeWord>
+    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.Of', 'of')}</IterativeWord>
     <Select
       size="inline"
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.CounterLabel', 'Counter')}
+      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.CounterLabel', 'Counter')}
       value={entry.counterId ?? ALL_COUNTERS}
-      options={modifierCounterOptions(counters, entry.counterId, text)}
-      triggerProps={{ 'data-iterative-modifier-counter': '' }}
+      options={actionAdjustmentCounterOptions(counters, entry.counterId, text)}
+      triggerProps={{ 'data-iterative-adjustment-counter': '' }}
       onChange={(counterId) =>
         onUpdate({ counterId: counterId === ALL_COUNTERS ? null : counterId })}
     />
-    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.From', 'from')}</IterativeWord
+    <IterativeWord
+      >{text('FABRICATE.Admin.Manager.Iterative.Adjustments.From', 'from')}</IterativeWord
     >
     <SearchablePopover
       value={fromId}
       options={fromOptions}
-      optionGroups={modifierFromGroups(text)}
+      optionGroups={actionAdjustmentFromGroups(text)}
       triggerButton={{ role: 'neutral', size: '28' }}
       triggerLabel={fromLabel}
-      triggerProps={{ 'data-iterative-modifier-from': '' }}
+      triggerProps={{ 'data-iterative-adjustment-from': '' }}
       ariaLabel={interpolate(
         text(
-          'FABRICATE.Admin.Manager.Iterative.Modifiers.FromNamed',
+          'FABRICATE.Admin.Manager.Iterative.Adjustments.FromNamed',
           'Actions it applies to: {value}'
         ),
         { value: fromLabel }
       )}
       panelLabel={text(
-        'FABRICATE.Admin.Manager.Iterative.Modifiers.FromLabel',
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.FromLabel',
         'Actions it applies to'
       )}
       searchLabel={text(
-        'FABRICATE.Admin.Manager.Iterative.Modifiers.FromSearch',
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.FromSearch',
         'Search actions and categories'
       )}
       searchPlaceholder={text(
-        'FABRICATE.Admin.Manager.Iterative.Modifiers.FromSearch',
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.FromSearch',
         'Search actions and categories'
       )}
       onSelect={(id) => onUpdate({ from: fromOfOption(id) })}
     />
-    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.By', 'by')}</IterativeWord>
+    <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.By', 'by')}</IterativeWord>
     <ActionExpressionField
       value={typedAmount ?? String(entry.amount ?? '')}
       {profile}
@@ -208,8 +215,11 @@
       circumstances={circumstancesOn ? (circumstances ?? []) : []}
       {recipeValues}
       faults={amountFaults}
-      kind="modifier"
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.AmountLabel', 'Modifier amount')}
+      kind="adjustment"
+      ariaLabel={text(
+        'FABRICATE.Admin.Manager.Iterative.Adjustments.AmountLabel',
+        'Adjustment amount'
+      )}
       {text}
       onChange={(amount) => {
         typedAmount = amount;
@@ -224,12 +234,12 @@
     {text}
   />
   {#if sentence}
-    <RuleSentence class="manager-iterative-modifier-summary" {sentence} data-rule-sentence />
+    <RuleSentence class="manager-iterative-adjustment-summary" {sentence} data-rule-sentence />
   {/if}
 
-  <div class="manager-iterative-modifier-when">
-    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Modifiers.While', 'While')}</Kicker>
-    <div data-iterative-modifier-always={rules.length === 0 ? '' : undefined}>
+  <div class="manager-iterative-adjustment-when">
+    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.Adjustments.While', 'While')}</Kicker>
+    <div data-iterative-adjustment-always={rules.length === 0 ? '' : undefined}>
       <CounterRuleList
         {rules}
         combine={when.combine ?? 'all'}
@@ -239,12 +249,12 @@
         {circumstances}
         {circumstancesOn}
         emptyText={text(
-          'FABRICATE.Admin.Manager.Iterative.Modifiers.Always',
+          'FABRICATE.Admin.Manager.Iterative.Adjustments.Always',
           'No rule yet, so it always applies.'
         )}
-        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Modifiers.While', 'While')}
+        ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Adjustments.While', 'While')}
         {text}
-        data-iterative-modifier-rules
+        data-iterative-adjustment-rules
         onChange={writeWhen}
       />
     </div>
@@ -252,25 +262,25 @@
 </div>
 
 <style>
-  .manager-iterative-modifier-body,
-  .manager-iterative-modifier-when {
+  .manager-iterative-adjustment-body,
+  .manager-iterative-adjustment-when {
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
   }
 
-  .manager-iterative-modifier-body {
+  .manager-iterative-adjustment-body {
     gap: var(--fab-space-3);
   }
 
-  .manager-iterative-modifier-line {
+  .manager-iterative-adjustment-line {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--fab-space-2);
   }
 
-  .manager-iterative-modifier-body :global(.manager-iterative-modifier-summary) {
+  .manager-iterative-adjustment-body :global(.manager-iterative-adjustment-summary) {
     color: var(--fab-text-secondary);
     font-size: 0.72rem;
     line-height: 1.5;

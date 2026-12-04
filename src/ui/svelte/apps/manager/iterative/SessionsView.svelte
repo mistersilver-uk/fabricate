@@ -42,7 +42,7 @@
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import WorkpieceStatusesSection from './WorkpieceStatusesSection.svelte';
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
-  import ModifiersSection from './sessions/ModifiersSection.svelte';
+  import ActionAdjustmentsSection from './sessions/ActionAdjustmentsSection.svelte';
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
   import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
@@ -322,7 +322,7 @@
       onReorder={route.reorderStatuses}
       onDelete={route.deleteStatus}
     />
-    <ModifiersSection
+    <ActionAdjustmentsSection
       entries={route.actionAdjustments}
       counters={route.counters}
       actions={route.actions}

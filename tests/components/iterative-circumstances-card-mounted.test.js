@@ -604,7 +604,7 @@ describe('the Sessions screen: Circumstances (issue 3090)', () => {
         'Tap · cost',
         'Warm · effect',
         'Bless · effect',
-        'Luck · modifier',
+        'Luck · adjustment',
         'Drift · every session',
         'Circumstance roll',
         'Poor · roll for next session',

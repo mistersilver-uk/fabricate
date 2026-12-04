@@ -23,9 +23,9 @@ import { amountCodes, bareEntries, circumstanceRootCodes } from './expressionRea
 export const ADJUSTMENT_READINESS_MESSAGES = Object.freeze({
   iterativeUnknownPrerequisite:
     'An action or recipe needs a character prerequisite that no longer exists.',
-  iterativeInvalidAdjustment: 'A modifier can’t be read, so no new workpiece can start.',
+  iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
   iterativeAdjustmentMatchesNothing:
-    'A modifier names a counter, action or category that no action has.',
+    'An adjustment names a counter, action or category that no action has.',
   iterativeInvalidRecipeValue: 'A recipe value’s name or default can’t be read.',
   iterativeUnknownRecipeValue: 'An amount reads a recipe value that doesn’t exist.',
   iterativeStepValueUnused: 'A step sets a recipe value that doesn’t exist.',

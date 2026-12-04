@@ -4,7 +4,7 @@
      every-session effects then changed when they changed a counter (issue 3089), and last what it
      used up when it used any (issue 3070), read from its projected session row, so no counter
      hidden from this viewer is named. Its check states the circumstance's bonus (issue 3090), and a
-     delta an Action Adjustment moved names its Modifiers, "{delta} ({modifier})". A Notice's
+     delta an Action Adjustment moved names its Action Adjustments, "{delta} ({adjustments})". A Notice's
      evidence. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -31,7 +31,7 @@
         density="row"
         {tone}
         mono
-        data-iterative-ledger-adjusted={chip.modifier ? chip.counterId : undefined}
+        data-iterative-ledger-adjusted={chip.adjustments ? chip.counterId : undefined}
         >{chip.ledgerLabel ?? chip.label}</Chip
       >
     {:else}<Chip density="row" tone="info" mono>{localize(K.nothing)}</Chip>{/each}

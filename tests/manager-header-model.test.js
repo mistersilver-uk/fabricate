@@ -758,7 +758,7 @@ describe('headerModel', () => {
         text: (key, fallback) => fallback,
       }).subtitle;
     const expected =
-      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and modifiers that actions share.';
+      'What changes between sessions in Ironworks: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.';
     assert.equal(lede({ enabled: true, list: [] }), expected);
     assert.equal(
       lede({ enabled: false, list: [] }),
@@ -776,7 +776,7 @@ describe('headerModel', () => {
       }).subtitle;
     const shipped = (key) => shippedString(key);
     for (const subtitle of [lede((_key, fallback) => fallback), lede(shipped)]) {
-      assert.match(subtitle, /, and statuses and modifiers that actions share\.$/);
+      assert.match(subtitle, /, and statuses and adjustments that actions share\.$/);
       assert.ok(!subtitle.includes('modifiers that actions share, and'), subtitle);
       assert.ok(!subtitle.includes('statuses that actions share,'), subtitle);
     }

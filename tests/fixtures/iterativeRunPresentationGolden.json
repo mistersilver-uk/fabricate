@@ -323,14 +323,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -366,14 +366,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -405,14 +405,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -422,7 +422,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -1281,14 +1281,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -1633,14 +1633,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -1676,14 +1676,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -1715,14 +1715,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -1732,7 +1732,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -2188,14 +2188,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -2205,7 +2205,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -2699,14 +2699,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -2716,7 +2716,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -3210,14 +3210,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -3227,7 +3227,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -3715,14 +3715,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -3732,7 +3732,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -4138,14 +4138,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -4181,14 +4181,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -4220,14 +4220,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -4237,7 +4237,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -4682,14 +4682,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -4725,14 +4725,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -4764,14 +4764,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -4781,7 +4781,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -5204,14 +5204,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -5221,7 +5221,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -5630,14 +5630,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -5673,14 +5673,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -5712,14 +5712,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -5729,7 +5729,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -6209,14 +6209,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -6226,7 +6226,7 @@
               "counterId": "shape",
               "delta": 60,
               "label": "Shape +60",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +60"
             }
           ],
@@ -6713,14 +6713,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -6730,7 +6730,7 @@
               "counterId": "shape",
               "delta": 60,
               "label": "Shape +60",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +60"
             }
           ],
@@ -7201,14 +7201,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -7218,7 +7218,7 @@
               "counterId": "shape",
               "delta": 30,
               "label": "Shape +30",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +30"
             }
           ],
@@ -7689,14 +7689,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -7732,14 +7732,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -7771,14 +7771,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -7788,7 +7788,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -8245,14 +8245,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -8288,14 +8288,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -8327,14 +8327,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -8344,7 +8344,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -8806,14 +8806,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -8849,14 +8849,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -8888,14 +8888,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -8905,7 +8905,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -9361,14 +9361,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -9404,14 +9404,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -9443,14 +9443,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -9460,7 +9460,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -9925,14 +9925,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -9942,7 +9942,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -10431,14 +10431,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -10448,7 +10448,7 @@
               "counterId": "shape",
               "delta": 60,
               "label": "Shape +60",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +60"
             }
           ],
@@ -10940,14 +10940,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -10957,7 +10957,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -11402,14 +11402,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -11445,14 +11445,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -11484,14 +11484,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -11501,7 +11501,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -11999,14 +11999,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -12554,14 +12554,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -13060,14 +13060,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -13077,7 +13077,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -13522,14 +13522,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -13539,7 +13539,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -13995,14 +13995,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -14012,7 +14012,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -14506,14 +14506,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -14523,7 +14523,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -14968,14 +14968,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -15011,14 +15011,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -15050,14 +15050,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -15067,7 +15067,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -15518,14 +15518,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -15976,14 +15976,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -16430,14 +16430,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -16884,14 +16884,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -17335,14 +17335,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -17782,14 +17782,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -18240,14 +18240,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -18698,14 +18698,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -19178,14 +19178,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -19221,14 +19221,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -19260,14 +19260,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -19277,7 +19277,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -19704,14 +19704,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -19721,7 +19721,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -20141,14 +20141,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -20158,7 +20158,7 @@
               "counterId": "shape",
               "delta": 60,
               "label": "Shape +60",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +60"
             }
           ],
@@ -20610,14 +20610,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -20653,14 +20653,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -20692,14 +20692,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -20709,7 +20709,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -21154,14 +21154,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21195,14 +21195,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21212,7 +21212,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -21246,14 +21246,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -21285,14 +21285,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21302,7 +21302,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -21334,14 +21334,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21377,14 +21377,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -21416,14 +21416,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21457,14 +21457,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21474,7 +21474,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -21749,7 +21749,7 @@
               "counterId": "finish",
               "delta": 15,
               "label": "Finish +15",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Finish +15"
             }
           ],
@@ -21783,14 +21783,14 @@
               "counterId": "heat",
               "delta": 25,
               "label": "Heat +25",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat +25"
             },
             {
               "counterId": "integrity",
               "delta": -1,
               "label": "Integrity −1",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −1"
             }
           ],
@@ -21958,14 +21958,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -21975,7 +21975,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22007,14 +22007,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22024,7 +22024,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22213,14 +22213,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22230,7 +22230,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22262,14 +22262,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22279,7 +22279,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22491,14 +22491,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22508,7 +22508,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22540,14 +22540,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22557,7 +22557,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22907,14 +22907,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22924,7 +22924,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],
@@ -22956,14 +22956,14 @@
               "counterId": "integrity",
               "delta": -2,
               "label": "Integrity −2",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Integrity −2"
             },
             {
               "counterId": "heat",
               "delta": -10,
               "label": "Heat −10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Heat −10"
             }
           ],
@@ -22973,7 +22973,7 @@
               "counterId": "shape",
               "delta": 10,
               "label": "Shape +10",
-              "modifier": null,
+              "adjustments": null,
               "ledgerLabel": "Shape +10"
             }
           ],

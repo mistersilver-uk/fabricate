@@ -10,16 +10,16 @@ import {
   fromOfOption,
   fromOptionId,
   fromSelectedId,
-  modifierFromLabel,
-  modifierFromOptions,
-} from '../src/ui/svelte/apps/manager/iterative/sessions/modifierCopy.js';
+  actionAdjustmentFromLabel,
+  actionAdjustmentFromOptions,
+} from '../src/ui/svelte/apps/manager/iterative/sessions/actionAdjustmentCopy.js';
 
 const text = (_key, fallback) => fallback;
 const LIBRARY = Object.freeze({
   categories: ['Fire', 'Water'],
   actions: [{ id: 'strike', label: 'Strike' }],
 });
-const optionsFor = (from) => modifierFromOptions({ ...LIBRARY, from }, text);
+const optionsFor = (from) => actionAdjustmentFromOptions({ ...LIBRARY, from }, text);
 const idsOf = (options) => options.map(({ id, group }) => `${group}:${id}`);
 
 test('a stored from reads as its popover id, and an id writes that from back', () => {
@@ -70,10 +70,10 @@ test('a stored action or category the library lacks is appended under its group,
 
 test('the trigger reads "all actions" for all, else the chosen row label, else empty', () => {
   const options = optionsFor({ kind: 'all' });
-  assert.equal(modifierFromLabel(options, 'all', text), 'all actions');
-  assert.equal(modifierFromLabel(options, 'category:Water', text), 'Water');
-  assert.equal(modifierFromLabel(options, 'action:strike', text), 'Strike');
-  assert.equal(modifierFromLabel(options, 'category:Nope', text), '');
+  assert.equal(actionAdjustmentFromLabel(options, 'all', text), 'all actions');
+  assert.equal(actionAdjustmentFromLabel(options, 'category:Water', text), 'Water');
+  assert.equal(actionAdjustmentFromLabel(options, 'action:strike', text), 'Strike');
+  assert.equal(actionAdjustmentFromLabel(options, 'category:Nope', text), '');
 });
 
 test('a stored category that folds to a listed one is offered once, selected, and named as listed', () => {
@@ -89,7 +89,7 @@ test('a stored category that folds to a listed one is offered once, selected, an
       JSON.stringify(category)
     );
     assert.equal(fromSelectedId(options, from), 'category:Fire');
-    assert.equal(modifierFromLabel(options, fromSelectedId(options, from), text), 'Fire');
+    assert.equal(actionAdjustmentFromLabel(options, fromSelectedId(options, from), text), 'Fire');
   }
 });
 

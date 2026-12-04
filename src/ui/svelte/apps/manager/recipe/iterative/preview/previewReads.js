@@ -88,7 +88,7 @@ export function previewReads({ dryRun, system, currencyUnits, taughtName, locali
   const state = dryRun.phase === 'ready' ? dryRunReadyState(dryRun) : dryRun.state;
   const { counters, actions, statuses, circumstances, everySession, actionAdjustments } =
     terms.iterative ?? {};
-  // The Modifiers too, so the shared ledger can name each one an attempt applied.
+  // The Action Adjustments too, so the shared ledger can name each one an attempt applied.
   const vocabulary = {
     counters,
     actions,

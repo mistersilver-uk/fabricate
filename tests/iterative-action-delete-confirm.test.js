@@ -74,7 +74,7 @@ describe('confirmActionDelete', () => {
     const { confirmed, content } = await confirmContent(uses);
     assert.equal(confirmed, true);
     assert.ok(content.includes('Hammer is named in 1 place:'), content);
-    assert.ok(content.includes('<li>Thrift · modifier</li>'), content);
+    assert.ok(content.includes('<li>Thrift · adjustment</li>'), content);
   });
 
   it('confirms an action no recipe overrides with the unused sentence', async () => {

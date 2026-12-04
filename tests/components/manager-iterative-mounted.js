@@ -184,7 +184,7 @@ export function registerIterativeCases() {
     assert.equal(countOf('sessions'), '1', 'one Modifier, and no recipe value');
     craftingSubitem('Sessions').click();
     await settle();
-    assert.ok(Boolean(target.querySelector('[data-iterative-modifier="thrift"]')));
+    assert.ok(Boolean(target.querySelector('[data-iterative-adjustment="thrift"]')));
     assert.deepEqual(
       [...target.querySelectorAll('[data-iterative-recipe-value]')].map(
         (row) => row.dataset.iterativeRecipeValue

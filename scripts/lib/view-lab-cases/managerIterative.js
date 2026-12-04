@@ -626,9 +626,9 @@ function difficultyCases() {
   ];
 }
 
-const MODIFIER = (id) => `[data-iterative-modifier="${id}"]`;
+const MODIFIER = (id) => `[data-iterative-adjustment="${id}"]`;
 const RECIPE_VALUE = (id) => `[data-iterative-recipe-value="${id}"]`;
-const MODIFIERS_CARD = { selector: '[data-iterative-modifiers-card]', scroll: true };
+const MODIFIERS_CARD = { selector: '[data-iterative-adjustments-card]', scroll: true };
 const RECIPE_VALUES_CARD = { selector: '[data-iterative-recipe-values-card]', scroll: true };
 
 /** The action editor's Character prerequisites (issue 3088), over `labIterativeRequirements.js`. */
@@ -715,14 +715,14 @@ function modifiersCases() {
       label: 'Modifiers, empty',
       state: 'modifiersEmpty',
       steps: [MODIFIERS_CARD],
-      expectSelector: '[data-iterative-modifiers-empty]',
+      expectSelector: '[data-iterative-adjustments-empty]',
     }),
     card({
       id: 'modifier-from',
       label: 'a Modifier’s actions picker open',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]` },
       ],
       expectSelector: '[data-popover-group="categories"]',
     }),
@@ -731,14 +731,14 @@ function modifiersCases() {
       label: 'a Modifier’s actions picker open over a category stored in another case',
       state: 'modifierFromFolded',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-from]` },
       ],
       expectSelector: '[data-popover-option="category:Fire"][aria-selected="true"]',
     }),
     card({
       id: 'modifier-invalid',
-      label: 'a Modifier amount that does not parse',
+      label: 'an Action Adjustment amount that does not parse',
       state: 'modifierInvalid',
       steps: [MODIFIERS_CARD],
       expectSelector: `${MODIFIER('forgeBonus')} .manager-iterative-fault`,
@@ -747,9 +747,9 @@ function modifiersCases() {
       id: 'modifier-always',
       label: 'a Modifier with no While rule',
       steps: [
-        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-always]`, scroll: true },
       ],
-      expectSelector: `${MODIFIER('steadyHands')} [data-iterative-modifier-always]`,
+      expectSelector: `${MODIFIER('steadyHands')} [data-iterative-adjustment-always]`,
     }),
     card({
       id: 'modifier-matches-nothing',

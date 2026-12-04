@@ -88,8 +88,8 @@ const sessionsClauses = (text) => ({
     'effects after every session'
   ),
   statuses: text(
-    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseStatusesModifiers',
-    'statuses and modifiers that actions share'
+    'FABRICATE.Admin.Manager.Iterative.Sessions.ClauseStatusesAdjustments',
+    'statuses and adjustments that actions share'
   ),
 });
 

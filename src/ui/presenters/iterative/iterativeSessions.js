@@ -4,7 +4,7 @@
  * rolled privately reads as such, and a private run names no material. Every-session changes sum
  * per counter on a THEN line, the statuses an attempt changed read as sentences, and each names the
  * Circumstance it was worked in and the one it left for the next session. A paid or changed delta
- * an Action Adjustment moved names its Modifiers.
+ * an Action Adjustment moved names its Action Adjustments.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -185,7 +185,7 @@ function namedCircumstance(id, labels) {
 
 /**
  * The Action Adjustments an entry applied, one row per kind and counter this viewer may see, each
- * naming its Modifiers in application order: `{ kind: 'cost' | 'effect', counterId, modifier }`.
+ * naming its Action Adjustments in application order: `{ kind: 'cost' | 'effect', counterId, adjustments }`.
  */
 function appliedAdjustments(entry, { labels, localize }) {
   const named = new Map();
@@ -205,24 +205,24 @@ function appliedAdjustments(entry, { labels, localize }) {
     .map(({ kind, counterId, names }) => ({
       kind,
       counterId,
-      modifier: commaText(names, localize),
+      adjustments: commaText(names, localize),
     }));
 }
 
 /**
- * `chips` with the `modifier` an adjustment of `kind` gave each one's counter, and `ledgerLabel`,
- * which only the ledger reads: "{delta} ({modifier})", else the label.
+ * `chips` with the `adjustments` of `kind` that moved each one's counter, and `ledgerLabel`, which
+ * only the ledger reads: "{delta} ({adjustments})", else the label.
  */
-function withModifiers(chips, { adjustments, kind, localize }) {
+function withAdjustments(chips, { adjustments, kind, localize }) {
   const of = new Map(
-    adjustments.filter((row) => row.kind === kind).map((row) => [row.counterId, row.modifier])
+    adjustments.filter((row) => row.kind === kind).map((row) => [row.counterId, row.adjustments])
   );
   return chips.map((chip) => {
-    const modifier = of.get(chip.counterId) ?? null;
-    const ledgerLabel = modifier
-      ? localize(K.adjusted, { delta: chip.label, modifier })
+    const named = of.get(chip.counterId) ?? null;
+    const ledgerLabel = named
+      ? localize(K.adjusted, { delta: chip.label, adjustments: named })
       : chip.label;
-    return { ...chip, modifier, ledgerLabel };
+    return { ...chip, adjustments: named, ledgerLabel };
   });
 }
 
@@ -231,12 +231,12 @@ function sessionRow(entry, context) {
   const worked = entry.circumstance ?? null;
   const circumstance = namedCircumstance(worked?.id, labels);
   const adjustments = appliedAdjustments(entry, context);
-  const paid = withModifiers(deltaChips(entry.paid, context), {
+  const paid = withAdjustments(deltaChips(entry.paid, context), {
     adjustments,
     kind: 'cost',
     localize,
   });
-  const changed = withModifiers(deltaChips(entry.changed, context), {
+  const changed = withAdjustments(deltaChips(entry.changed, context), {
     adjustments,
     kind: 'effect',
     localize,

@@ -20,7 +20,7 @@ const SYSTEM_START_BLOCKERS = new Set([
 /**
  * The critical issues that refuse a new start of `recipe`: its own recipe-scoped ones, those on an
  * action one of its steps allows, on a counter its Counter Instances use or the terms subset
- * of `system` carries, or on a Modifier whose `from` matches such an action, the status and
+ * of `system` carries, or on an Action Adjustment whose `from` matches such an action, the status and
  * every-session ones `statusStartBlocks` names, every circumstance one, and the system-wide
  * {@link SYSTEM_START_BLOCKERS}.
  */

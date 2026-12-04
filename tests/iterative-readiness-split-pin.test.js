@@ -679,7 +679,7 @@ describe('when the world currency ladder is read', () => {
 
 const MESSAGES = {
   iterativeAdjustmentMatchesNothing:
-    'A modifier names a counter, action or category that no action has.',
+    'An adjustment names a counter, action or category that no action has.',
   iterativeCheckFactWithoutCheck: 'An action with no check reads a check result in an effect.',
   iterativeCheckLandingUnknown:
     'The crafting check is turned off, but the outcome a rolling action lands on can’t be found.',
@@ -691,7 +691,7 @@ const MESSAGES = {
   iterativeCircumstancesEmpty: 'Circumstances are on, but none are set up.',
   iterativeCircumstancesInvalid: 'This system’s circumstance settings can’t be read.',
   iterativeExplodeUnbounded: 'An exploding die in an expression can never stop.',
-  iterativeInvalidAdjustment: 'A modifier can’t be read, so no new workpiece can start.',
+  iterativeInvalidAdjustment: 'An adjustment can’t be read, so no new workpiece can start.',
   iterativeInvalidEntry: 'An iterative setting cannot be read.',
   iterativeInvalidExpression: 'An amount or start formula cannot be read as an expression here.',
   iterativeInvalidRecipeValue: 'A recipe value’s name or default can’t be read.',
