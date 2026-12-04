@@ -70,7 +70,7 @@ const RAW_MODULES = [
   // Shared duration formatter consumed by the step accordion + duration editor.
   'src/ui/svelte/util/recipeDuration.js',
   // Shared currency label/icon helpers consumed by the ingredient option editor.
-  'src/ui/svelte/util/recipeCurrency.js',
+  'src/ui/presenters/recipeCurrency.js',
   'src/models/Recipe.js',
   'src/models/Ingredient.js',
   // Recipe, Ingredient and IngredientSet all filter their payloads through the shared
@@ -347,14 +347,14 @@ const RAW_MODULES = [
   'src/ui/presenters/countEvidenceRows.js',
   'src/ui/presenters/countDiceTiles.js',
   'src/ui/presenters/htmlEscape.js',
-  'src/ui/svelte/util/worldTimeLabel.js',
+  'src/ui/presenters/worldTimeLabel.js',
   'src/ui/svelte/apps/manager/recipe/recipeEditTabs.js',
   // The Access and Requirements tabs' shared sub-line, and the prerequisite picks (issue 3088).
   'src/ui/svelte/apps/manager/recipe/controllerSubline.js',
   'src/ui/svelte/apps/manager/iterative/prerequisitePicks.js',
   'src/ui/svelte/util/craftingArtResolution.js',
   'src/ui/svelte/util/essenceTint.js',
-  'src/ui/svelte/util/journalRunReasons.js',
+  'src/ui/presenters/journalRunReasons.js',
   'src/ui/svelte/util/rollPromptOrigin.js',
   'src/ui/theme.js',
   'src/utils/MacroExecutor.js',

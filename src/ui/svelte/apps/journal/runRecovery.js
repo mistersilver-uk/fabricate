@@ -8,7 +8,7 @@
  * than it does. Retaining the claim stays correct; this supplies the missing door.
  */
 import { choiceDialog } from '../../util/foundryBridge.js';
-import { journalRefusalMessage } from '../../util/journalRunReasons.js';
+import { journalRefusalMessage } from '../../../presenters/journalRunReasons.js';
 
 import { retainedClaimDetail } from './runStateNotice.js';
 

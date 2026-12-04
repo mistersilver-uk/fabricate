@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { measureImporters } from '../../scripts/lib/componentImporters.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
-import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/svelte/util/journalRunReasons.js';
+import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/presenters/journalRunReasons.js';
 import { calledName, parseModule, walkNodes } from '../helpers/moduleAst.js';
 import { importsModule, parseComponent } from '../helpers/svelteStructureContract.js';
 

@@ -175,7 +175,7 @@ export function journalLifecycleCases() {
   const redactedStageSources = [
     /^src\/ui\/presenters\/runJournalRedactedStage\.js$/,
     /^src\/ui\/svelte\/apps\/journal\/runStateNotice\.js$/,
-    /^src\/ui\/svelte\/util\/journalRunReasons\.js$/,
+    /^src\/ui\/presenters\/journalRunReasons\.js$/,
   ];
   const selectRivets = [
     { selector: '[data-journal-search] input', fill: 'Forge Iron Rivets' },

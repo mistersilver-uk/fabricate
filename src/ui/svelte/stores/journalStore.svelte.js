@@ -5,7 +5,7 @@ import {
   isResolvedFailureOutcome,
   journalRedactedRefusal,
   resolvedFailureMessage,
-} from '../util/journalRunReasons.js';
+} from '../../presenters/journalRunReasons.js';
 
 import { createPageWindow } from './browseListing.svelte.js';
 import { createIterativeAttemptStore, normalizeRevision } from './iterativeAttempt.svelte.js';

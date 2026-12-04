@@ -98,9 +98,9 @@ describe('GatheringView mounted behavior', () => {
 
     // Issue 1648: the authority-refusal wording GatheringView reads. A module the
     // compiled tree imports but the temp tree lacks CANCELS this suite.
-    const reasonsDestination = join(tempRoot, 'src/ui/svelte/util/journalRunReasons.js');
+    const reasonsDestination = join(tempRoot, 'src/ui/presenters/journalRunReasons.js');
     mkdirSync(dirname(reasonsDestination), { recursive: true });
-    writeFileSync(reasonsDestination, readFileSync(resolve(repoRoot, 'src/ui/svelte/util/journalRunReasons.js'), 'utf8'));
+    writeFileSync(reasonsDestination, readFileSync(resolve(repoRoot, 'src/ui/presenters/journalRunReasons.js'), 'utf8'));
 
     // The retained-claim release a refused Attempt offers a GM, and its notice wording.
     for (const modulePath of [

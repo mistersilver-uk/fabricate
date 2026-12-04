@@ -4,7 +4,7 @@
  * counter this viewer may not see is never named, so such a refusal falls back to the mapped line.
  * The `gm` audience says how to mend a setup fault instead of asking the GM.
  */
-import { journalRefusalMessage } from '../../svelte/util/journalRunReasons.js';
+import { journalRefusalMessage } from '../journalRunReasons.js';
 import { journalCommandRefusal, spentDiceNotice } from '../additionalDicePrompt.js';
 
 import { materialNeeds } from './iterativeMaterials.js';

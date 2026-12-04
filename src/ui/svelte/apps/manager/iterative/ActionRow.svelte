@@ -20,7 +20,7 @@
   import Kicker from '../../../components/Kicker.svelte';
   import ListRow from '../../../components/ListRow.svelte';
   import { formatList } from '../../../util/foundryBridge.js';
-  import { formatCurrencyRequirement } from '../../../util/recipeCurrency.js';
+  import { formatCurrencyRequirement } from '../../../../presenters/recipeCurrency.js';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
   import { interpolate } from '../checks/checksCopy.js';
 

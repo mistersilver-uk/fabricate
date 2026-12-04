@@ -1,6 +1,6 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';

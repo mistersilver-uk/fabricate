@@ -36,7 +36,7 @@
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
   import WorldClockChip from '../components/WorldClockChip.svelte';
-  import { worldTimeLabel } from '../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../presenters/worldTimeLabel.js';
   import { buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,

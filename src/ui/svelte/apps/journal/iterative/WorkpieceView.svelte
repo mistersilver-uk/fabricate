@@ -14,7 +14,7 @@
   import StageNav from '../../../components/StageNav.svelte';
   import SessionsTable from './SessionsTable.svelte';
   import WorkpieceStep from './WorkpieceStep.svelte';
-  import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
   import { focusSettled } from './workpieceFocus.js';
   import {
     frozenFacts,

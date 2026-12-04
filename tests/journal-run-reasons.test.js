@@ -20,7 +20,7 @@ import {
   journalRefusalMessage,
   journalRunReasonMessage,
   resolvedFailureMessage,
-} from '../src/ui/svelte/util/journalRunReasons.js';
+} from '../src/ui/presenters/journalRunReasons.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 

@@ -145,7 +145,7 @@ const harness = createMountedComponentHarness({
     // Issue 2008: the player stores and GatheringView word additional-dice notices through it.
     ...ADDITIONAL_DICE_NOTICE_RAW_MODULES,
     // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
-    'src/ui/svelte/util/journalRunReasons.js',
+    'src/ui/presenters/journalRunReasons.js',
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/gatheringConditionIcons.js',
     'src/ui/svelte/util/gatheringFormat.js',
@@ -159,7 +159,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/crafting/detail/essenceOvershoot.js',
     'src/ui/svelte/util/sceneImages.js',
     'src/ui/svelte/apps/gathering/linkedSceneImage.js',
-    'src/ui/svelte/util/worldTimeLabel.js',
+    'src/ui/presenters/worldTimeLabel.js',
     'src/utils/checkModifierPicks.js',
     // The player complication projection (issue 1286). Reached TWICE from this tree:
     'src/utils/complicationPlan.js',

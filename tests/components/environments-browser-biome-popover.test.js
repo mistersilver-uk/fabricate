@@ -66,7 +66,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/environment/timeOfDayBandModel.js',
     'src/systems/normalize/gatheringConditionOptions.js',
     'src/utils/scalars.js',
-    'src/ui/svelte/util/worldTimeLabel.js',
+    'src/ui/presenters/worldTimeLabel.js',
     'src/ui/svelte/util/rangeBarGeometry.js',
     'src/ui/svelte/util/rangeBarText.js',
   ],

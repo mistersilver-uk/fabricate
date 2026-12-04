@@ -3,7 +3,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import { formatAuthoredDuration, formatDurationHMS } from '../../util/formatDuration.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';

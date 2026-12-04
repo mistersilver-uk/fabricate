@@ -17,7 +17,7 @@
   import ListRow from '../../components/ListRow.svelte';
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
 
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 

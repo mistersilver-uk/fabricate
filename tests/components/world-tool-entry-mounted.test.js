@@ -61,7 +61,7 @@ const harness = createMountedComponentHarness({
     // behind it joins this closure: the add-new essence offer and the currency display/store
     // conversion its rows read.
     'src/ui/model/essenceValidation.js',
-    'src/ui/svelte/util/recipeCurrency.js',
+    'src/ui/presenters/recipeCurrency.js',
     // And `SearchablePopover`'s own three, which arrive with it.
     'src/ui/svelte/actions/dismissOnOutsideClick.js',
     'src/ui/svelte/actions/portal.js',

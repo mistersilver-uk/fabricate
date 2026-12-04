@@ -14,7 +14,7 @@
      nothing is added. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
   import Chip from '../../../components/Chip.svelte';
   import ChoiceOptionList from '../../../components/ChoiceOptionList.svelte';
   import ListRow from '../../../components/ListRow.svelte';

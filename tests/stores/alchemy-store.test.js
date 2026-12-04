@@ -166,7 +166,7 @@ describe('alchemyStore', () => {
     compiler.copyPlain('src/utils/alchemySignatureKey.js');
     // Issue 1648: the authority-refusal wording the brew path now falls back to. A
     // dependency the store imports but the compiler does not copy CANCELS this suite.
-    compiler.copyPlain('src/ui/svelte/util/journalRunReasons.js');
+    compiler.copyPlain('src/ui/presenters/journalRunReasons.js');
     // Issue 2008: the additional-dice notice a brew raises, and its import closure.
     for (const module of [
       'src/ui/presenters/additionalDicePrompt.js',

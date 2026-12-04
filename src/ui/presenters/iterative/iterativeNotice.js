@@ -3,7 +3,7 @@
  * pane in, as a descriptor of already-localized copy `{ kind, reason, tone, icon, title, detail }`.
  * A result's ledger is the projected session row, so a hidden counter never reaches any copy.
  */
-import { journalRunReasonMessage } from '../../svelte/util/journalRunReasons.js';
+import { journalRunReasonMessage } from '../journalRunReasons.js';
 import { spentDiceNotice } from '../additionalDicePrompt.js';
 
 import { iterativeRefusalCopy } from './iterativeRefusalCopy.js';

@@ -55,7 +55,7 @@ import {
   isResolvedFailureOutcome,
   journalRefusalMessage,
   resolvedFailureMessage,
-} from '../util/journalRunReasons.js';
+} from '../../presenters/journalRunReasons.js';
 import {
   CLOSED_SLOT_ID,
   buildRequirementSlots,

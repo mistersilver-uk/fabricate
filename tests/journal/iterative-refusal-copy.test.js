@@ -11,7 +11,7 @@ import {
   ITERATIVE_MATERIAL_REFUSALS,
 } from '../../src/systems/iterative/iterativeRefusals.js';
 import { iterativeRefusalCopy } from '../../src/ui/presenters/iterative/iterativeRefusalCopy.js';
-import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/svelte/util/journalRunReasons.js';
+import { JOURNAL_RUN_REASON_KEYS } from '../../src/ui/presenters/journalRunReasons.js';
 import {
   installWorkpieceEnv,
   workpieceLocalize as localize,

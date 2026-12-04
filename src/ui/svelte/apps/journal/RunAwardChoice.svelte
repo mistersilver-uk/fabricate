@@ -24,7 +24,7 @@
   import Notice from '../../components/Notice.svelte';
   import RequirementChooser from '../../components/RequirementChooser.svelte';
   import { localize } from '../../util/foundryBridge.js';
-  import { journalRunReasonMessage } from '../../util/journalRunReasons.js';
+  import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import {
     awardPip,
     awardSlot,
