@@ -4,6 +4,7 @@ import { beforeEach, describe, it } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
+import { resolveStartedWith } from '../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,
   archiveRunTerms,
@@ -16,7 +17,7 @@ import {
 } from '../src/systems/iterative/iterativeStepState.js';
 import { iterativeTermsEntry } from '../src/systems/iterative/iterativeTerms.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
-import { resolveAttempt, resolveStartedWith } from '../src/systems/iterative/resolveAttempt.js';
+import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { fromMatchesAction } from '../src/systems/normalize/iterativeAdjustments.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';

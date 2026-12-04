@@ -6,7 +6,6 @@
  * the summary in.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
-import { ITERATIVE_LIBRARY_VERSION } from '../normalize/iterativeLibrary.js';
 
 import { adjustAmount, effectAdjustmentKind, recordAdjustments } from './actionAdjustments.js';
 import {
@@ -23,13 +22,7 @@ import { comparisonHolds, evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
-import {
-  expressionRefusal,
-  limitFault,
-  nullNumberFault,
-  preflightAttempt,
-  stepOf,
-} from './preflightAttempt.js';
+import { expressionRefusal, preflightAttempt, stepOf } from './preflightAttempt.js';
 import { selectProducedGroup } from './routing.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
@@ -338,56 +331,4 @@ export function resolveAttempt({ check = null, advance = true, ...input }) {
     if (refusal) return refusal;
   }
   return buildResult(ctx);
-}
-
-/** A Counter Instance's start: the formula's value and dice totals, or the plain `start`, then clamped. */
-function startRow(entry, { library, roots, rollData, rollDie }) {
-  const counterId = entry.counterId;
-  let formulaValue = null;
-  let rolls = [];
-  if (entry.startFormula) {
-    const outcome = evaluateIterativeExpression(entry.startFormula, {
-      profile: 'start',
-      roots,
-      rollData,
-      rollDie,
-    });
-    if (!outcome.ok) return expressionRefusal(counterId, outcome.reason);
-    formulaValue = outcome.value;
-    rolls = outcome.dice.map((term) => term.value);
-  }
-  const raw = formulaValue ?? entry.start;
-  if (!Number.isFinite(raw))
-    return refuse(REASON.invalidEntry, { entryId: counterId, kind: 'instance' });
-  const value = clampToBounds(raw, effectiveBounds(counterId, library));
-  return {
-    ok: true,
-    startedWith: { counterId, value, formulaValue, rolls, clamped: value !== raw },
-  };
-}
-
-/**
- * Resolves every Counter Instance's start value once, in authored order, drawing each formula's
- * dice left to right. `startedWith` is what the run records beside the values.
- * @returns {{ ok: true, counters: { counterId: string, value: number }[], startedWith: object[] }
- *   | { ok: false, reason: string, detail: object }}
- */
-export function resolveStartedWith({ library, rollData = {}, rollDie }) {
-  if (Number(library?.version) > ITERATIVE_LIBRARY_VERSION) {
-    return refuse(REASON.versionUnsupported, { libraryVersion: library.version });
-  }
-  const invalid = nullNumberFault(library) ?? limitFault(library);
-  if (invalid) return refuse(REASON.invalidEntry, invalid);
-  const roots = rootsFor(library, { counters: new Map(), sessionCount: 0 });
-  const startedWith = [];
-  for (const entry of arrayOrEmpty(library?.instances)) {
-    const row = startRow(entry, { library, roots, rollData, rollDie });
-    if (!row.ok) return row;
-    startedWith.push(row.startedWith);
-  }
-  return {
-    ok: true,
-    counters: startedWith.map(({ counterId, value }) => ({ counterId, value })),
-    startedWith,
-  };
 }
