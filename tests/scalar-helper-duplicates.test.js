@@ -1,4 +1,7 @@
-/** Every name `src/utils/scalars.js` owns is declared only there, and no retired name anywhere. */
+/**
+ * Every name `src/utils/scalars.js` owns is declared only there, no retired name anywhere, and each
+ * iterative helper issue 3169 merged keeps its single home with no same-named redeclaration.
+ */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { parseModule, walkNodes } from './helpers/moduleAst.js';
+import { sourceAstEntriesUnder } from './helpers/parsedSource.js';
 import { collectSources, repoRoot } from './helpers/sourceScan.js';
 import { parseComponent } from './helpers/svelteStructureContract.js';
 
@@ -37,33 +41,122 @@ const CONSOLIDATED = {
 /** Names no longer declared under `src/`: a hub re-publishes some as aliases, and a private copy like `_isPlainObject` is imported from its shared equivalent instead. */
 const RETIRED = ['_isPlainObject', 'normalizeList', 'numberOrNullStrict', 'trimmed'];
 
+const RUN_LIFECYCLE = 'src/systems/runLifecycleState.js';
+const RECIPE_PATCH = 'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipePatch.js';
+const EXPRESSION = 'src/systems/iterative/expression.js';
+const REST = 'src/ui/presenters/iterative/iterativeRest.js';
+
+/** The iterative helpers merged to one home (issue 3169); a second name is a different rule. */
+const SINGLE_HOMES = {
+  normalizeRevision: [RUN_LIFECYCLE],
+  isTerminalRunStatus: [RUN_LIFECYCLE],
+  refusingRollDie: [EXPRESSION],
+  iterativePatch: [RECIPE_PATCH],
+  combineOptions: ['src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js'],
+  restReading: [REST],
+  // formatDuration's `plural(count, unit)` is a different function.
+  plural: [REST, 'src/ui/svelte/util/formatDuration.js'],
+  // attemptLibrary's local `labelled` keeps a missing label unfilled.
+  labelled: [
+    'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
+    'src/systems/iterative/attemptLibrary.js',
+  ],
+};
+
 const REPOSITORY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Every function declaration in `ast`, the parse of `file`, as `{ name, site: 'file:line' }`. */
+function declarationsIn(ast, file) {
+  const found = [];
+  for (const node of walkNodes(ast)) {
+    let name = null;
+    if (node.type === 'FunctionDeclaration' && node.id?.name) name = node.id.name;
+    if (
+      node.type === 'VariableDeclarator' &&
+      node.id?.type === 'Identifier' &&
+      (node.init?.type === 'ArrowFunctionExpression' || node.init?.type === 'FunctionExpression')
+    ) {
+      name = node.id.name;
+    }
+    if (name) found.push({ name, site: `${file}:${node.loc?.start?.line ?? 0}` });
+  }
+  return found;
+}
+
+/**
+ * Over `declarations` (`name -> sites`), each site `allowed` does not list as `name: site`, and each
+ * allowed file that declares nothing as `name: file not declared at all`.
+ */
+function offendersOf(declarations, allowed) {
+  const offenders = [];
+  for (const [name, homes] of Object.entries(allowed)) {
+    const sites = [...(declarations.get(name) ?? [])].sort(byCodePoint);
+    const files = new Set(sites.map((site) => site.slice(0, site.lastIndexOf(':'))));
+    for (const site of sites) {
+      if (!homes.some((file) => site.startsWith(`${file}:`))) offenders.push(`${name}: ${site}`);
+    }
+    for (const file of homes) {
+      if (!files.has(file)) offenders.push(`${name}: ${file} not declared at all`);
+    }
+  }
+  return offenders;
+}
+
+/** Every `src/` file as `[file, ast]`; `.svelte` is in scope, because a component copy is a copy (issue 1050). */
+const sourceAsts = () => sourceAstEntriesUnder('src');
 
 /** Every function declaration of `names` under `src/`, as `name -> ['file:line', …]`. */
 function declarationsOf(names) {
   const wanted = new Set(names);
   const found = new Map();
-  // `.svelte` is in scope, because a component copy is a copy (issue 1050).
-  for (const file of Object.keys(collectSources(`${repoRoot}/src`))) {
-    const source = readFileSync(path.join(REPOSITORY_ROOT, file), 'utf8');
-    const ast = file.endsWith('.svelte') ? parseComponent(source) : parseModule(source);
-    for (const node of walkNodes(ast)) {
-      let name = null;
-      if (node.type === 'FunctionDeclaration' && node.id?.name) name = node.id.name;
-      if (
-        node.type === 'VariableDeclarator' &&
-        node.id?.type === 'Identifier' &&
-        (node.init?.type === 'ArrowFunctionExpression' || node.init?.type === 'FunctionExpression')
-      ) {
-        name = node.id.name;
-      }
-      if (!name || !wanted.has(name)) continue;
+  for (const [file, ast] of sourceAsts()) {
+    for (const { name, site } of declarationsIn(ast, file)) {
+      if (!wanted.has(name)) continue;
       if (!found.has(name)) found.set(name, []);
-      found.get(name).push(`${file}:${node.loc?.start?.line ?? 0}`);
+      found.get(name).push(site);
     }
   }
   return found;
 }
+
+/** The `file:line` of every node under `src/` that `matches`, outside the `allowed` files. */
+function sitesWhere(matches, allowed, within = 'src/') {
+  const sites = [];
+  for (const [file, ast] of sourceAsts()) {
+    if (!file.startsWith(within) || allowed.includes(file)) continue;
+    for (const node of walkNodes(ast)) {
+      if (matches(node)) sites.push(`${file}:${node.loc?.start?.line ?? 0}`);
+    }
+  }
+  return sites.sort(byCodePoint);
+}
+
+const stringsOf = (node) =>
+  node?.type === 'ArrayExpression' ? node.elements.map((element) => element?.value) : [];
+
+/** `new Set(['succeeded', 'failed', 'cancelled'])`, the terminal run statuses. */
+const isTerminalSet = (node) =>
+  node.type === 'NewExpression' &&
+  node.callee?.name === 'Set' &&
+  stringsOf(node.arguments?.[0]).join() === 'succeeded,failed,cancelled';
+
+/** `… ?? { counters: [] }`, the absent recipe iterative block. */
+const isCountersFallback = (node) =>
+  node.type === 'LogicalExpression' &&
+  node.operator === '??' &&
+  node.right?.type === 'ObjectExpression' &&
+  node.right.properties.length === 1 &&
+  node.right.properties[0].key?.name === 'counters' &&
+  stringsOf(node.right.properties[0].value).length === 0 &&
+  node.right.properties[0].value?.type === 'ArrayExpression';
+
+/** `rollDie: <identifier>` naming any die but the shared refusing one. */
+const isPrivateDie = (node) =>
+  node.type === 'Property' &&
+  !node.shorthand &&
+  node.key?.name === 'rollDie' &&
+  node.value?.type === 'Identifier' &&
+  node.value.name !== 'refusingRollDie';
 
 test('the scan sees a real corpus', () => {
   // A throwing parse or a `collectSources` that stopped recursing passes every assertion over nothing.
@@ -168,4 +261,41 @@ test('the gate can actually fail', () => {
     (node) => node.type === 'VariableDeclarator' && node.init?.type === 'ArrowFunctionExpression'
   );
   assert.equal(arrows.length, 1, 'an arrow-function copy must be seen too, not only a declaration');
+});
+
+test('each merged iterative helper keeps its one home, with no same-named redeclaration', () => {
+  assert.deepEqual(
+    offendersOf(declarationsOf(Object.keys(SINGLE_HOMES)), SINGLE_HOMES),
+    [],
+    'import the merged helper from its home rather than declaring it again (issue 3169)'
+  );
+});
+
+test('the terminal run statuses, the absent iterative block and the refusing die have no copy', () => {
+  assert.deepEqual(sitesWhere(isTerminalSet, [RUN_LIFECYCLE]), [], 'use isTerminalRunStatus');
+  assert.deepEqual(
+    sitesWhere(isCountersFallback, [RECIPE_PATCH], 'src/ui/'),
+    [],
+    'stage the write with iterativePatch'
+  );
+  assert.deepEqual(sitesWhere(isPrivateDie, [EXPRESSION]), [], 'pass refusingRollDie');
+});
+
+test('the single-home gate and its structural checks can fail', () => {
+  const homes = { plural: [REST] };
+  const copy = declarationsIn(parseModule('export const plural = (c, one) => one;\n'), 'src/x.js');
+  const declarations = new Map([['plural', [`${REST}:4`, ...copy.map(({ site }) => site)]]]);
+  assert.deepEqual(offendersOf(declarations, homes), ['plural: src/x.js:1']);
+  assert.deepEqual(offendersOf(new Map(), homes), [`plural: ${REST} not declared at all`]);
+
+  const nodes = (source) => [...walkNodes(parseModule(source))];
+  assert.ok(nodes("const T = new Set(['succeeded', 'failed', 'cancelled']);").some(isTerminalSet));
+  assert.ok(nodes('const i = recipe?.iterative ?? { counters: [] };').some(isCountersFallback));
+  assert.ok(!nodes('const i = recipe?.iterative ?? { counters: [1] };').some(isCountersFallback));
+  assert.ok(nodes('run({ rollDie: refuseRoll });').some(isPrivateDie));
+  assert.ok(!nodes('run({ rollDie: refusingRollDie, other: rollDie });').some(isPrivateDie));
+  assert.ok(
+    !nodes('run({ rollDie });').some(isPrivateDie),
+    'a shorthand forwards a die it was given'
+  );
 });
