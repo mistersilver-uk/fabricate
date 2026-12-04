@@ -7,7 +7,6 @@
  */
 import { cloneJson } from '../../utils/scalars.js';
 import { checkDisplayForCard, rollTotalForCard, tierStepForCard } from '../craftCardFields.js';
-import { CraftingLifecycleExecutor } from '../CraftingLifecycleExecutor.js';
 import { craftingStepHistoryEvidence } from '../craftingStepHistoryEvidence.js';
 import { stageAwardHistory, versionedAwardEffects } from '../resultKindAward.js';
 import { isDefiniteEffectRefusal, mapConsumedIngredientRef } from '../runHistoryEvidence.js';
@@ -49,7 +48,7 @@ function recordAttemptEffect(port, { actor, runId, stepIndex, next, checked, ent
     apply: async ({ trusted }) => {
       const current = port.runs.fresh(actor, runId);
       recordAttemptOnRun(current, stepIndex, next, { checked });
-      const saved = await port.runs.manager().updateRun(actor, current, {
+      const saved = await port.runs.update(actor, current, {
         expectedRevision: current.runRevision,
         executionOperationId: trusted.operationId,
         flagPatch: spend && spendFlagPatch(() => spend.policy, spend, { floor: true }),
@@ -89,7 +88,7 @@ function holdRestEffect(port, state, { actor, runId, stepIndex }) {
       const record = current.steps[stepIndex];
       record.usedTools = cloneJson(state.usedTools);
       record.toolPairs = state.toolPairs.map(snapshotVersionedToolPair);
-      const saved = await port.runs.manager().updateRun(actor, current, {
+      const saved = await port.runs.update(actor, current, {
         expectedRevision: current.runRevision,
         executionOperationId: trusted.operationId,
       });
@@ -154,10 +153,9 @@ function finalizeEffect(port, state, { actor, runId, stepIndex, selectedSet, suc
         expectedRevision: current.runRevision,
         executionOperationId: trusted.operationId,
       };
-      const runManager = port.runs.manager();
       const completed = success
-        ? await runManager.completeStepSuccess(actor, current, stepIndex, payload, options)
-        : await runManager.completeStepFailure(
+        ? await port.runs.completeStepSuccess(actor, current, stepIndex, payload, options)
+        : await port.runs.completeStepFailure(
             actor,
             current,
             stepIndex,
@@ -287,13 +285,9 @@ function journalledOperation(port, request) {
  */
 export async function settleJournalledAttempt(port, request) {
   const { actor, runId, expectedRevision, requestId, trusted } = request;
-  const executor = new CraftingLifecycleExecutor({
-    runManager: port.runs.manager(),
-    consumeExecutionGrant: () => trusted,
-  });
   let execution;
   try {
-    execution = await executor.execute({
+    execution = await port.runs.execute(() => trusted, {
       actor,
       runId,
       expectedRevision,

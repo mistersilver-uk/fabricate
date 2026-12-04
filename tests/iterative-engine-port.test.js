@@ -44,7 +44,6 @@ const sentinels = (count) => Array.from({ length: count }, (_, index) => ({ posi
 /** One engine member per facet method: its port path, member, and argument count. */
 const MIRRORED = [
   ['executionGrants.consume', '_consumeVersionedGrant', 2],
-  ['runs.manager', '_craftingRunManager', 0],
   ['runs.fresh', '_freshVersionedRun', 2],
   ['runs.gateReady', '_versionedGateReady', 1],
   ['runs.reconstructStage', '_reconstructStartedVersionedStage', 1],
@@ -64,12 +63,23 @@ const MIRRORED = [
   ['journal.hydrate', '_hydrateVersionedStageState', 2],
 ];
 
+/** One run-manager member per facet method: its port path, member, and argument count. */
+const MANAGER_MIRRORED = [
+  ['clock.now', 'nowWorldTime', 0],
+  ['clock.toSeconds', 'durationToSeconds', 1],
+  ['runs.invalidate', 'invalidateCache', 1],
+  ['runs.active', 'getActiveRun', 2],
+  ['runs.update', 'updateRun', 3],
+  ['runs.completeStepSuccess', 'completeStepSuccess', 5],
+  ['runs.completeStepFailure', 'completeStepFailure', 6],
+];
+
 /** Every facet method with its own contract case below. */
 const COVERED = new Set([
   ...MIRRORED.map(([path]) => path),
-  'clock.now',
-  'clock.toSeconds',
-  'recipes.manager',
+  ...MANAGER_MIRRORED.map(([path]) => path),
+  'runs.execute',
+  'recipes.forRun',
   'awards.createResultItems',
   'check.dieRoller',
   'check.describe',
@@ -123,8 +133,8 @@ describe('the port shape', () => {
 
   it('throws at the first use of a missing engine, as the raw engine did', () => {
     const missing = iterativeEnginePort(undefined);
-    assert.throws(() => missing.runs.manager(), TypeError);
-    assert.throws(() => missing.recipes.manager(), TypeError);
+    assert.throws(() => missing.runs.update('actor', 'run', {}), TypeError);
+    assert.throws(() => missing.recipes.forRun({ recipeId: 'recipe' }), TypeError);
   });
 });
 
@@ -154,71 +164,154 @@ describe('a mirrored facet method', () => {
 
   it('calls on the station view it was composed over, never the engine beneath it', () => {
     const recipeManager = { resolveToolStates: () => [], name: 'plain' };
-    const engine = fakeEngine(['_getRecipeSystem', '_craftingRunManager']);
+    const engine = fakeEngine(['_getRecipeSystem', '_freshVersionedRun']);
     engine.recipeManager = recipeManager;
     const station = { systemId: 'forge', toolIds: ['tool-tongs'] };
     const view = engineWithStationPresence(engine, station);
     assert.notStrictEqual(view, engine);
     const port = iterativeEnginePort(view);
     port.recipes.system('recipe');
-    port.runs.manager();
+    port.runs.fresh('actor', 'run-1');
+    assert.equal(engine.calls.length, 2);
     assert.ok(engine.calls.every((call) => call.receiver === view));
-    assert.strictEqual(port.recipes.manager(), view.recipeManager);
-    assert.notStrictEqual(port.recipes.manager(), recipeManager);
   });
 });
 
-describe('recipes.manager', () => {
-  it('reads engine.recipeManager when it is called, not when the port is composed', () => {
+describe('recipes.forRun', () => {
+  const termless = { recipeId: 'recipe-1' };
+  const recipesNamed = (name) => ({
+    name,
+    resolveToolStates: () => [],
+    getRecipe(id) {
+      return { id, from: this.name };
+    },
+  });
+
+  it('resolves on engine.recipeManager as it is when called, not when the port is composed', () => {
     const engine = fakeEngine([]);
     const port = iterativeEnginePort(engine);
-    const later = { name: 'later' };
-    engine.recipeManager = later;
-    assert.strictEqual(port.recipes.manager(), later);
+    engine.recipeManager = recipesNamed('later');
+    assert.deepStrictEqual(port.recipes.forRun(termless), { id: 'recipe-1', from: 'later' });
+  });
+
+  it('resolves on the station view’s recipeManager, and answers null without one', () => {
+    const engine = fakeEngine([]);
+    engine.recipeManager = recipesNamed('plain');
+    const view = engineWithStationPresence(engine, { systemId: 'forge', toolIds: ['tool-tongs'] });
+    assert.notStrictEqual(view.recipeManager, engine.recipeManager);
+    view.recipeManager.name = 'station';
+    assert.deepStrictEqual(iterativeEnginePort(view).recipes.forRun(termless), {
+      id: 'recipe-1',
+      from: 'station',
+    });
+    engine.recipeManager = null;
+    assert.strictEqual(iterativeEnginePort(engine).recipes.forRun(termless), null);
   });
 });
 
-describe('the clock', () => {
-  function engineWith(manager) {
-    const engine = fakeEngine(['_craftingRunManager']);
+describe('a run-manager facet method', () => {
+  /** A run manager whose every mirrored member records its receiver and arguments. */
+  function fakeManager(name) {
+    const manager = { name, calls: [] };
+    for (const [, member] of MANAGER_MIRRORED) {
+      manager[member] = function recorded(...args) {
+        manager.calls.push({ member, receiver: this, args });
+        return `${member}:${name}`;
+      };
+    }
+    return manager;
+  }
+
+  /** An engine resolving `managers` in turn, the last one again, recording each receiver. */
+  function engineWith(...managers) {
+    const engine = fakeEngine([]);
     engine._craftingRunManager = function resolve() {
       engine.calls.push({ member: '_craftingRunManager', receiver: this, args: [] });
-      return manager;
+      return managers[Math.min(engine.calls.length, managers.length) - 1];
     };
     return engine;
   }
 
-  it('reads world time from the run manager the engine resolves, on that manager', () => {
+  for (const [path, member, count] of MANAGER_MIRRORED) {
+    it(`${path} calls ${member} on the manager its engine resolves, resolved again per call`, () => {
+      const [first, second] = [fakeManager('first'), fakeManager('second')];
+      const engine = engineWith(first, second);
+      const args = sentinels(count);
+      const method = at(iterativeEnginePort(engine), path);
+      assert.equal(method(...args), `${member}:first`);
+      assert.deepStrictEqual(
+        engine.calls.map((call) => call.receiver),
+        [engine]
+      );
+      assert.equal(first.calls.length, 1);
+      const [call] = first.calls;
+      assert.equal(call.member, member);
+      assert.strictEqual(call.receiver, first);
+      assert.equal(call.args.length, count);
+      for (const [index, arg] of args.entries()) assert.strictEqual(call.args[index], arg);
+      assert.equal(method(...args), `${member}:second`);
+      assert.equal(engine.calls.length, 2);
+      assert.deepStrictEqual([first.calls.length, second.calls.length], [1, 1]);
+    });
+
+    it(`${path} resolves the manager on the station view it was composed over`, () => {
+      const manager = fakeManager('only');
+      const engine = engineWith(manager);
+      engine.recipeManager = { resolveToolStates: () => [] };
+      const view = engineWithStationPresence(engine, { systemId: 'forge', toolIds: ['t'] });
+      assert.notStrictEqual(view, engine);
+      at(iterativeEnginePort(view), path)(...sentinels(count));
+      assert.strictEqual(engine.calls[0].receiver, view);
+      assert.strictEqual(manager.calls[0].receiver, manager);
+    });
+  }
+
+  it('runs.execute runs a lifecycle executor over the resolved manager, after one grant', async () => {
     const manager = {
-      _nowWorldTime() {
-        return this === manager ? 4242 : -1;
+      getRun(...args) {
+        manager.seen = { receiver: this, args };
+        return null;
       },
     };
     const engine = engineWith(manager);
-    assert.equal(iterativeEnginePort(engine).clock.now(), 4242);
-    assert.strictEqual(engine.calls[0].receiver, engine);
-  });
-
-  it('converts a duration on the run manager, resolved again by every call', () => {
-    const manager = {
-      factor: 60,
-      durationToSeconds(time) {
-        return this.factor * time.minutes;
-      },
+    let grants = 0;
+    const consume = async () => {
+      grants += 1;
+      return { operationId: 'op' };
     };
-    const engine = engineWith(manager);
-    const { clock } = iterativeEnginePort(engine);
-    assert.equal(clock.toSeconds({ minutes: 2 }), 120);
-    assert.equal(clock.toSeconds({ minutes: 3 }), 180);
-    assert.equal(engine.calls.length, 2);
+    const request = { actor: { id: 'a' }, runId: 'run-1', requestId: 'r', executionGrant: null };
+    await assert.rejects(iterativeEnginePort(engine).runs.execute(consume, request), {
+      code: 'RUN_NOT_FOUND',
+    });
+    assert.equal(grants, 1);
+    assert.strictEqual(manager.seen.receiver, manager);
+    assert.deepStrictEqual(manager.seen.args, [request.actor, 'run-1']);
   });
 
-  it('answers a null manager as the raw read did: `runs.manager()` gives null, the clock throws', () => {
-    const engine = engineWith(null);
-    const port = iterativeEnginePort(engine);
-    assert.strictEqual(port.runs.manager(), null);
+  it('answers a null manager as the raw reads did', async () => {
+    const port = iterativeEnginePort(engineWith(null));
+    assert.strictEqual(port.runs.invalidate('a'), undefined);
+    assert.strictEqual(port.runs.active('actor', 'run-1'), undefined);
+    assert.throws(() => port.runs.update('actor', 'run', {}), TypeError);
+    assert.throws(() => port.runs.completeStepSuccess('actor', 'run', 0, {}, {}), TypeError);
+    assert.throws(() => port.runs.completeStepFailure('actor', 'run', 0, 'r', {}, {}), TypeError);
     assert.throws(() => port.clock.now(), TypeError);
     assert.throws(() => port.clock.toSeconds({ minutes: 1 }), TypeError);
+    let grants = 0;
+    const consume = async () => {
+      grants += 1;
+      return { operationId: 'op' };
+    };
+    await assert.rejects(port.runs.execute(consume, { runId: 'run-1' }), {
+      code: 'RUN_NOT_FOUND',
+    });
+    assert.equal(grants, 1);
+  });
+
+  it('answers undefined from invalidate and active on a manager lacking their member', () => {
+    const port = iterativeEnginePort(engineWith({ name: 'bare' }));
+    assert.strictEqual(port.runs.invalidate('a'), undefined);
+    assert.strictEqual(port.runs.active('actor', 'run-1'), undefined);
   });
 });
 

@@ -7,7 +7,7 @@
 import { actorRollData } from '../checkTarget.js';
 import { CraftingLifecycleExecutionError } from '../CraftingLifecycleExecutor.js';
 import { getRunLifecycleContract, normalizeRevision } from '../runLifecycleState.js';
-import { recipeWithDifficulty, resolveRunRecipe } from '../runTerms.js';
+import { recipeWithDifficulty } from '../runTerms.js';
 
 import { resolveActionDifficulty } from './actionDifficulty.js';
 import { buildAttemptLibrary } from './attemptLibrary.js';
@@ -33,7 +33,7 @@ function currentStep(port, run) {
   if (!run?.termsSnapshot?.iterative) {
     return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
   }
-  const recipe = resolveRunRecipe(run, port.recipes.manager());
+  const recipe = port.recipes.forRun(run);
   const stepIndex = Number(run.currentStepIndex);
   const step = port.recipes.steps(recipe)[stepIndex];
   const record = run.steps?.[stepIndex];
@@ -163,9 +163,8 @@ export function iterativeCheckSummary(resolvedCheckResult) {
  * an `expectedRevision` is given and the live run has moved past it.
  */
 function describableRun(port, actor, runId, expectedRevision) {
-  const runManager = port.runs.manager();
-  runManager?.invalidateCache?.(actor?.id);
-  const run = runManager?.getActiveRun?.(actor, runId) ?? null;
+  port.runs.invalidate(actor?.id);
+  const run = port.runs.active(actor, runId) ?? null;
   const moved = (live) =>
     expectedRevision !== undefined &&
     normalizeRevision(live.runRevision) !== normalizeRevision(expectedRevision);

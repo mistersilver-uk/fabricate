@@ -4,8 +4,6 @@
  * selected, completes the step, records recipe use and posts the card, with no roll on it.
  */
 import { arrayOrEmpty, cloneJson } from '../../utils/scalars.js';
-import { CraftingLifecycleExecutor } from '../CraftingLifecycleExecutor.js';
-import { resolveRunRecipe } from '../runTerms.js';
 import { rehydrateVersionedToolPair, startedConsumptionState } from '../startedConsumptionState.js';
 import { versionedTransitionResult } from '../versionedCommandResults.js';
 
@@ -28,7 +26,7 @@ export const REST_LANE = Object.freeze({
  * started consumption, and the Tools the goal used as `hold-rest` recorded them.
  */
 function restedStep(port, run, pending) {
-  const recipe = resolveRunRecipe(run, port.recipes.manager());
+  const recipe = port.recipes.forRun(run);
   const { stepIndex } = pending;
   const step = port.recipes.steps(recipe)[stepIndex];
   const record = run.steps[stepIndex];
@@ -77,11 +75,7 @@ async function settleUnderClaim(port, request) {
     return refusalReply(ITERATIVE_REST_REFUSALS.notDue, { detail: { readyAt } });
   }
   const rested = restedStep(port, run, pending);
-  const executor = new CraftingLifecycleExecutor({
-    runManager: port.runs.manager(),
-    consumeExecutionGrant: () => request.trusted,
-  });
-  const execution = await executor.execute({
+  const execution = await port.runs.execute(() => request.trusted, {
     actor: request.actor,
     runId: request.runId,
     expectedRevision: request.expectedRevision,

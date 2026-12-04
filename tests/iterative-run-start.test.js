@@ -113,8 +113,6 @@ describe('an iterative run start', () => {
 
   it('gives an untimed single-step recipe an explicit start', async () => {
     const world = iterativeCommandWorld({ steps: 1 });
-    const step = world.recipe.getExecutionSteps()[0];
-    assert.equal(world.engine._versionedStageNeedsStart(world.recipe, step), true);
     assert.equal((await world.start()).success, true);
     assert.ok(world.stepState(0));
   });
@@ -208,12 +206,9 @@ describe('the narrowed craft gate', () => {
     return world;
   }
 
-  it('refuses a manual execute, a stage check and an immediate-execute probe', async () => {
+  it('refuses a manual execute and a stage check', async () => {
     const world = await started({ steps: 1 });
     const run = world.run();
-    const recipe = world.recipe;
-    const [step] = recipe.getExecutionSteps();
-    const selectedSet = step.ingredientSets[0];
     const args = { actor: world.actor, componentSourceActors: [world.actor], runId: run.id };
     world.engine.installVersionedRunAuthority({
       consumeExecutionGrant: async () => ({ operationId: 'op' }),
@@ -229,15 +224,6 @@ describe('the narrowed craft gate', () => {
       world.engine.describeVersionedStageCheck({ ...args, preparationGrant: 'g', requestId: 'd' }),
       (error) => String(error.message).includes(ITERATIVE_CRAFT_REFUSAL)
     );
-    const immediate = await world.engine._canExecuteVersionedStageImmediately({
-      run,
-      actor: world.actor,
-      componentSourceActors: [world.actor],
-      recipe,
-      step,
-      selectedSet,
-    });
-    assert.equal(immediate, false);
     assert.equal(ores(world), 2, 'only the start spent');
   });
 

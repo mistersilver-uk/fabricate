@@ -681,7 +681,7 @@ function worldSessionAdjustments(world) {
           readSupplyPolicy(world.systems.getSystem(systemId)?.iterative, (time) =>
             runManager.durationToSeconds(time)
           ),
-        now: () => runManager._nowWorldTime(),
+        now: () => runManager.nowWorldTime(),
       }),
   });
 }

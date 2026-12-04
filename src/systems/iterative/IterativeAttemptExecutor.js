@@ -33,9 +33,8 @@ export const ITERATIVE_LANE = Object.freeze({
 
 /** The run under the claim, or the refusal that keeps it unchanged, `inactive` for no active run. */
 export function claimedRun(port, { actor, runId, expectedRevision }) {
-  const runManager = port.runs.manager();
-  runManager?.invalidateCache?.(actor?.id);
-  const run = runManager?.getActiveRun?.(actor, runId) ?? null;
+  port.runs.invalidate(actor?.id);
+  const run = port.runs.active(actor, runId) ?? null;
   if (!run) {
     return {
       refusal: refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused, {
@@ -90,11 +89,10 @@ function restingAtGoal(port, next, { library, now }) {
 /** The one run write of a material-free non-terminal attempt, its session spent in it. */
 async function persistAttempt(port, { actor, run, inspected, next, checked, expectedRevision }) {
   recordAttemptOnRun(run, inspected.stepIndex, next, { checked });
-  const runManager = port.runs.manager();
   const { spend } = inspected;
   const flagPatch = spend ? spendFlagPatch(spend.readPolicy, spend) : undefined;
   const outcome = await applyGuardedRunMutation(() =>
-    runManager.updateRun(actor, run, { expectedRevision, flagPatch })
+    port.runs.update(actor, run, { expectedRevision, flagPatch })
   );
   if (outcome.refused)
     return prePlanRefusal(outcome.refused) ?? refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused);

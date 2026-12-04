@@ -86,7 +86,7 @@ export function createIterativeRestScan({ requestSettleRest, isActiveGM }) {
 
   return async function processIterativeRests({ actors, runManager, worldTime } = {}) {
     if (!isActiveGM()) return [];
-    const now = worldTime ?? runManager?._nowWorldTime?.();
+    const now = worldTime ?? runManager?.nowWorldTime?.();
     const requests = [];
     for (const actor of actors ?? []) {
       runManager?.invalidateCache?.(actor?.id);
