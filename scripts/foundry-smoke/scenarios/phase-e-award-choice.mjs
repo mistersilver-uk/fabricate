@@ -20,6 +20,7 @@ import {
   heldCopy,
   patchSystem,
   recipeData,
+  restoreLearnedRecipes,
   seedWithRollback,
   writeGpLadder,
 } from '../pageOps/iterativeForge.mjs';
@@ -182,6 +183,7 @@ export async function seedAwardForge(page, crafterId, forge, register) {
       { ...choice, resultGroups: rewardGroups({ charmId, loreId }) },
       track
     );
+    onRollback(() => restoreLearnedRecipes(page, crafterId, snapshot.learned));
     // The crafter knows the recipe it crafts, so only the taught one is new.
     await grantKnowledge(page, { actorId: crafterId, recipeId });
     await giveHeld(page, crafterId, [heldCopy(token)], track);

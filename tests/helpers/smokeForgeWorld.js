@@ -27,6 +27,15 @@ function getProperty(object, path) {
   return path.split('.').reduce((value, key) => value?.[key], object);
 }
 
+/** Foundry's dotted write, a `-=` last segment deleting that key. */
+function setProperty(object, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  const parent = keys.reduce((node, key) => (node[key] ??= {}), object);
+  if (last.startsWith('-=')) delete parent[last.slice(2)];
+  else parent[last] = value;
+}
+
 function defaultSystem(id, { name, description }) {
   return {
     id,
@@ -98,8 +107,18 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
     flags: { fabricate: { fabricate: { learnedRecipes: ['known'] } } },
     items: new FakeCollection(),
     getFlag(scope, key) {
-      return getProperty(this.flags?.[scope], key);
+      const value = getProperty(this.flags?.[scope], key);
+      ops.push({ op: 'read.actor.getFlag', args: [scope, key] });
+      return value;
     },
+    setFlag: method('actor.setFlag', (scope, key, value) => {
+      setProperty(crafter.flags, `${scope}.${key}`, structuredClone(value));
+      return { id: crafter.id };
+    }),
+    update: method('actor.update', (changes) => {
+      for (const [path, value] of Object.entries(changes)) setProperty(crafter, path, value);
+      return { id: crafter.id };
+    }),
     testUserPermission: () => true,
     createEmbeddedDocuments: method('actor.createEmbeddedDocuments', (_type, data) =>
       data.map((entry) => {
@@ -185,9 +204,12 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
       getCraftingSystemManager: () => csm,
       getRecipeManager: () => rm,
       getCurrencyConfigStore: () => ({ load: method('currencyStore.load', () => true) }),
-      grantRecipeKnowledge: method('fabricate.grantRecipeKnowledge', (request) => ({
-        granted: request.recipeId,
-      })),
+      grantRecipeKnowledge: method('fabricate.grantRecipeKnowledge', (request) => {
+        const learned = getProperty(crafter.flags, 'fabricate.fabricate.learnedRecipes');
+        const next = { ...learned, [request.recipeId]: { granted: true } };
+        setProperty(crafter.flags, 'fabricate.fabricate.learnedRecipes', next);
+        return { granted: request.recipeId };
+      }),
     },
   };
   const Item = {
@@ -226,8 +248,8 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
     failAt(op, nth = 1, { afterLanding = false } = {}) {
       faults.push({ op, nth, afterLanding });
     },
-    /** The world calls alone, without the evaluate spans, registrations and `onPrior` marks. */
-    worldOps: () => ops.filter((entry) => !META_OPS.has(entry.op)),
+    /** The world calls alone, without the evaluate spans, registrations, `onPrior` marks and flag reads. */
+    worldOps: () => ops.filter((entry) => !META_OPS.has(entry.op) && !entry.op.startsWith('read.')),
     /** Every document the world still holds, by kind. */
     holdings: () => ({
       items: [...items.keys()],
@@ -366,29 +388,51 @@ export function spanOf(world, op) {
 }
 
 /**
- * The currency config rollback cases a gp-ladder seed must pass: after a later failure, or a
- * ladder write that lands and then throws, the prior config is back and the error is the
- * original; the prior is read in an evaluate before the write's.
+ * Rollback cases for state a seed writes outside its documents: for each `[op, nth, options]`
+ * failure, `seed` rethrows the original error, `read(world)` answers what it did before the seed,
+ * and the prior was read (`readOp`) in an evaluate before the first write (`writeOp`).
  */
-export function currencyRollbackCases(seed) {
-  const failures = [
-    ['csm.createSystem', 1, {}],
-    ['actor.createEmbeddedDocuments', 1, {}],
-    ['settings.set', 1, { afterLanding: true }],
-  ];
-  return failures.map(([op, nth, options]) => ({
+function stateRollbackCases(seed, { failures, read, readOp, writeOp, check = () => {} }) {
+  return failures.map(([op, nth, options = {}]) => ({
     name: `a failure at ${op} #${nth}${options.afterLanding ? ' after landing' : ''}`,
     async run(assert) {
       const world = createSmokeWorld();
-      const prior = structuredClone(world.settings.get('fabricate.currencyConfig'));
+      const prior = structuredClone(read(world));
       world.failAt(op, nth, options);
       const { error } = await seedIn(world, seed);
       assert.match(error.message, new RegExp(`^${op} #${nth} failed`));
-      assert.deepEqual(world.settings.get('fabricate.currencyConfig'), prior);
-      const reads = spanOf(world, 'settings.get');
-      assert.ok(reads !== null && reads < spanOf(world, 'settings.set'), 'read before the write');
+      assert.deepEqual(read(world), prior);
+      const reads = spanOf(world, readOp);
+      assert.ok(reads !== null && reads < spanOf(world, writeOp), 'read before the write');
+      check(assert, world);
+    },
+  }));
+}
+
+/** The gp-ladder seeds' currency config, restored after a later failure or a landed write. */
+export function currencyRollbackCases(seed) {
+  return stateRollbackCases(seed, {
+    failures: [
+      ['csm.createSystem', 1],
+      ['actor.createEmbeddedDocuments', 1],
+      ['settings.set', 1, { afterLanding: true }],
+    ],
+    read: (world) => world.settings.get('fabricate.currencyConfig'),
+    readOp: 'settings.get',
+    writeOp: 'settings.set',
+    check: (assert, world) => {
       const ops = world.worldOps().map((entry) => entry.op);
       assert.equal(ops.at(-1), 'currencyStore.load', 'the store reloads the restored config');
     },
-  }));
+  });
+}
+
+/** The crafter's learned recipes, restored after a failure that follows a knowledge grant. */
+export function learnedRollbackCases(seed, failures) {
+  return stateRollbackCases(seed, {
+    failures,
+    read: (world) => world.crafter.flags.fabricate.fabricate.learnedRecipes,
+    readOp: 'read.actor.getFlag',
+    writeOp: 'fabricate.grantRecipeKnowledge',
+  });
 }

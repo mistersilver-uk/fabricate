@@ -321,6 +321,25 @@ export async function grantKnowledge(page, { actorId, recipeId }) {
   );
 }
 
+/** Writes the actor's learned-recipes flag back to `learned`, deleting it when that is null. */
+export async function restoreLearnedRecipes(page, actorId, learned) {
+  await page.evaluate(
+    async ({ actorId, learned }) => {
+      const actor = game.actors.get(actorId);
+      // A dotted `unsetFlag` key can silently no-op on V14, so the delete is the forced form.
+      const Forced = foundry.data?.operators?.ForcedDeletion;
+      const parent = 'flags.fabricate.fabricate';
+      await actor.update(
+        Forced
+          ? { [`${parent}.learnedRecipes`]: new Forced() }
+          : { [`${parent}.-=learnedRecipes`]: null }
+      );
+      if (learned) await actor.setFlag('fabricate', 'fabricate.learnedRecipes', learned);
+    },
+    { actorId, learned }
+  );
+}
+
 /** The crafter's copy of a world item, its source kept in `flags.core.sourceId`. */
 export function heldCopy({ name, type, img, uuid }) {
   return { name, type, img, flags: { core: { sourceId: uuid } } };

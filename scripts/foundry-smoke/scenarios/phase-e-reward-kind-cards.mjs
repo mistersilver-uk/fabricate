@@ -23,6 +23,7 @@ import {
   heldCopy,
   patchSystem,
   recipeData,
+  restoreLearnedRecipes,
   seedWithRollback,
   writeGpLadder,
 } from '../pageOps/iterativeForge.mjs';
@@ -146,6 +147,7 @@ export async function seedRewardForge(page, crafterId, forge, register) {
       );
     };
     const paths = {};
+    onRollback(() => restoreLearnedRecipes(page, crafterId, snapshot.learned));
     for (const path of ['versioned', 'unversioned']) {
       const loreId = await recipeFor(`Smoke ${path} lore`, null);
       const recipeName = `Smoke ${path} reward`;

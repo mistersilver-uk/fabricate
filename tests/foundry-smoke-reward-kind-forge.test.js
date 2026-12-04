@@ -1,7 +1,7 @@
 /**
  * The reward-kind forge seed (issue 3173): a throw at any create after the gp ladder rolls back
  * every document it made, with every id it made already registered, and writes the prior currency
- * config back.
+ * config and the crafter's learned recipes back.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -15,6 +15,7 @@ import {
   createSmokeWorld,
   createdIds,
   currencyRollbackCases,
+  learnedRollbackCases,
   registered,
   seedFailingAt,
   seedIn,
@@ -65,4 +66,14 @@ test('the seed registers its token, system and four recipes in creation order', 
 
 for (const { name, run } of currencyRollbackCases(seed)) {
   test(`${name} restores the prior currency config and rethrows`, () => run(assert));
+}
+
+const AFTER_GRANT = [
+  ['fabricate.grantRecipeKnowledge', 2],
+  ['actor.createEmbeddedDocuments', 1],
+  ['fabricate.grantRecipeKnowledge', 1, { afterLanding: true }],
+];
+
+for (const { name, run } of learnedRollbackCases(seed, AFTER_GRANT)) {
+  test(`${name} restores the prior learned recipes and rethrows`, () => run(assert));
 }

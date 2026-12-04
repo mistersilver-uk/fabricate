@@ -24,6 +24,7 @@ import {
   createShortReplyWorld,
   createdIds,
   currencyRollbackCases,
+  learnedRollbackCases,
   registered,
   seedFailingAt,
   seedIn,
@@ -330,6 +331,14 @@ describe('seedAwardForge rollback', () => {
 
   for (const { name, run } of currencyRollbackCases(seed)) {
     it(`${name} restores the prior currency config and rethrows`, () => run(assert));
+  }
+
+  const afterGrant = [
+    ['actor.createEmbeddedDocuments', 1],
+    ['fabricate.grantRecipeKnowledge', 1, { afterLanding: true }],
+  ];
+  for (const { name, run } of learnedRollbackCases(seed, afterGrant)) {
+    it(`${name} restores the prior learned recipes and rethrows`, () => run(assert));
   }
 
   it('a batch reply short of the charm fails naming it, and the token is rolled back', async () => {
