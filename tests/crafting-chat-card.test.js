@@ -1490,9 +1490,9 @@ test('chat cards: a host system face loses to the card root, title and numeric f
   assert.equal(faces.statValue.numeric, 'tabular-nums', 'the stat value aligns its digits');
 });
 
-test('chat cards: the system rule would win if the card sheet were not layered above it', async () => {
+test('chat cards: an unlayered host rule reaches the card root', async () => {
   // The same host rule, unlayered, beats the card root: so the layered case above proves the
-  // module layer's position, not a selector that never reached the card.
+  // host selector reaches the card and the card sheet is layered above it.
   const faces = await chatFacesFor({
     systemCss: SYSTEM_FONT_CSS.replace('@layer system {', '@media all {'),
     rootCss: ':root{--font-body:Signika,sans-serif}',

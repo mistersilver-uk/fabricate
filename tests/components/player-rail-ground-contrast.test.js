@@ -4,8 +4,9 @@
  * and `ActorSelectTopBar.svelte`, so a new layer between the rail or bar and the shell needs a
  * matching edit here; `declaredToken` fails unless each selector declares exactly one background,
  * and that a palette token.
- * (b) and (c) are non-regression gates, green on main. (a) does not prove the ring's 2px width or
- * its runtime paint; `fabricate-app-root-mounted.test.js` covers those.
+ * (b) and (c) gate by value; on main the whole file fails at ground resolution, because the old
+ * rail ground was translucent. (a) does not pin the rail to `--fab-bg-1`, nor prove the ring's 2px
+ * width or runtime paint; `fabricate-app-root-mounted.test.js` covers those.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
