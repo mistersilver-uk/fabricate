@@ -17,9 +17,9 @@ That gap is how a whole studio shipped with the wrong card treatment, the wrong 
 
 ```sh
 node scripts/visual-parity/extract.mjs --spec <spec.mjs> --out <fixture.json>
-node scripts/visual-parity/compare.mjs --spec <spec.mjs> --fixture <fixture.json> [--screen <name>]
+node scripts/visual-parity/compare.mjs --spec <spec.mjs> --fixture <fixture.json> [--screen <name>] [--json <file>]
 node scripts/visual-parity/compare.mjs --spec <spec.mjs> --assert-locators
-node scripts/visual-parity/inventory.mjs --spec <spec.mjs> [--screen <name>] [--dump]
+node scripts/visual-parity/inventory.mjs --spec <spec.mjs> [--screen <name>] [--dump] [--json <file>]
 ```
 
 `extract` drives the prototype in real Chromium and records `getComputedStyle` per named region.
@@ -32,6 +32,25 @@ They answer different questions, and neither can answer the other's.
 Both boot ONE live subject through the same machinery (`lib/subject.js`, `lib/view-lab.js`), so there is no second implementation of "render the app and drive it to a screen" for one of them to fall behind.
 
 Put the spec and the fixture under `tmp/` (gitignored), beside the prototype.
+
+## Measuring Fabricate inside Foundry
+
+The View Lab cannot see Foundry's core CSS, the game system's sheet, window chrome, font loading or a real world's data, so a screen can pass against the lab and still render wrong in Foundry.
+The Foundry parity capture closes that gap without putting a prototype in CI.
+
+1. Dispatch `.github/workflows/foundry-parity-capture.yml` on the branch.
+   It boots Foundry V14 with dnd5e, seeds a world (`scripts/foundry-smoke/parity/seed.mjs`), walks every row of `scripts/foundry-smoke/parity/rows.mjs`, and uploads one PNG, one tall PNG and one MHTML snapshot per row with a `manifest.json`.
+   The run fails when a row throws, a row is unreachable without being on the expected list, or the manifest misses a row.
+2. Download the artifact into `tmp/`.
+3. Give the spec `subject: snapshotSubject({ dir, rowOf })` from `lib/snapshot-subject.js`.
+   Each screen replays its row's MHTML with JavaScript off at the recorded viewport, and the replay fails when the window is not where Foundry drew it.
+4. Serve a Design Canvas prototype with `prototype: { serveDir, entry, readySelector, readyState: 'attached' }`, since a `.dc.html` page fetches itself and cannot load from `file://`.
+5. Run `extract`, `compare --json <file>` and `inventory --json <file>` as usual.
+
+An MHTML snapshot keeps markup, linked and inline stylesheets and loaded fonts.
+It drops constructed stylesheets, shadow-root content, scroll offsets and hover or focus state, so the capture mirrors form values into markup before each snapshot and records the focused element and any open dialog in the manifest.
+Two rows also record live computed styles (`<row>.probe.json`): check the replay against them before trusting a run.
+The capture runs on V14 only.
 
 ## Computed styles, never screenshots
 
@@ -162,7 +181,7 @@ A spec is an ES module exporting:
 
 | Export | What it is |
 |--------|------------|
-| `prototype` | `{ path, viewport, readySelector, settleMs }` for the prototype document. |
+| `prototype` | `{ path, viewport, readySelector, settleMs }` for the prototype document, or `serveDir` and `entry` in place of `path` for a served bundle. |
 | `screens` | The **closed set** of screen names. |
 | `navigate(page, screen)` | Drives the prototype to that screen. |
 | `regions` | `{ name, screen, measuredOn?, groups, locator, effectiveBackground? }` per region. |

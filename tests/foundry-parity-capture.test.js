@@ -169,3 +169,43 @@ describe('the row table', () => {
     assert.equal(MINIMUM_REACHED, posted.length - Object.keys(EXPECTED_UNREACHABLE).length);
   });
 });
+
+describe('servedFile', () => {
+  it('serves a file inside the bundle and refuses every way out of it', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
+    const base = mkdtempSync(join(tmpdir(), 'parity-'));
+    const bundle = join(base, 'dir');
+    mkdirSync(bundle);
+    mkdirSync(join(base, 'dir-evil'));
+    writeFileSync(join(bundle, 'Page One.dc.html'), 'page');
+    writeFileSync(join(base, 'secret.txt'), 'secret');
+    writeFileSync(join(base, 'dir-evil', 'x.txt'), 'evil');
+    symlinkSync(join(base, 'secret.txt'), join(bundle, 'link.txt'));
+    assert.equal(servedFile(bundle, '/Page%20One.dc.html'), join(bundle, 'Page One.dc.html'));
+    assert.equal(servedFile(bundle, '/../secret.txt'), null);
+    assert.equal(servedFile(bundle, '/%2e%2e/secret.txt'), null);
+    assert.equal(servedFile(bundle, '/../dir-evil/x.txt'), null);
+    assert.equal(servedFile(bundle, '/link.txt'), null);
+    assert.equal(servedFile(bundle, '/missing.html'), null);
+  });
+});
+
+describe('buildReport', () => {
+  it('copies each list and counts it, so a reader can check nothing was dropped', async () => {
+    const { buildReport } = await import('../scripts/visual-parity/lib/report.js');
+    const drift = ['[a] x.color: subject red !== prototype blue'];
+    const report = buildReport('compare', { failures: [], drift, rounding: [], notes: ['n'] });
+    assert.deepEqual(report, {
+      pass: 'compare',
+      counts: { failures: 0, drift: 1, rounding: 0, notes: 1 },
+      failures: [],
+      drift,
+      rounding: [],
+      notes: ['n'],
+    });
+    assert.notEqual(report.drift, drift);
+  });
+});
