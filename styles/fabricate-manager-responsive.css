@@ -320,10 +320,6 @@
     flex-wrap: wrap;
   }
 
-  .fabricate-manager .manager-gathering-task-edit-view {
-    padding: var(--fab-space-3);
-  }
-
   .fabricate-manager .manager-task-card-header {
     align-items: stretch;
     flex-direction: column;

@@ -1726,6 +1726,7 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
   padding-right: var(--fab-space-3);
 }
 
@@ -1734,7 +1735,33 @@
   flex: none;
   overflow: hidden;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
   padding-right: var(--fab-space-3);
+}
+
+/* THE EDITOR GUTTER, shared by the recipe, recipe-item and gathering-task editors: the pane draws no inset, so the strip's rule spans it, and the strip, notice and panel each inset by one gutter. */
+.fabricate-manager :is(.manager-recipe-edit-main, .manager-recipe-item-editor-body, .manager-gathering-task-edit-view) {
+  --fab-manager-editor-gutter: var(--fab-space-4);
+
+  padding: 0;
+}
+
+.fabricate-manager
+  :is(.manager-recipe-edit-main, .manager-recipe-item-editor-body, .manager-gathering-task-edit-view)
+  :is(.manager-editor-tabs, .manager-editor-notice-position, .manager-editor-tab-panel) {
+  padding-inline: var(--fab-manager-editor-gutter);
+}
+
+.fabricate-manager
+  :is(.manager-recipe-edit-main, .manager-recipe-item-editor-body, .manager-gathering-task-edit-view)
+  .manager-editor-tab-panel {
+  padding-bottom: var(--fab-manager-editor-gutter);
+}
+
+@container fabricate-manager (max-width: 680px) {
+  .fabricate-manager :is(.manager-recipe-edit-main, .manager-recipe-item-editor-body, .manager-gathering-task-edit-view) {
+    --fab-manager-editor-gutter: var(--fab-space-3);
+  }
 }
 
 /* Recipe editor header identity block (issue 643): medallion + name + the "<category> · <mode>" subline. */

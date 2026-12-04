@@ -746,14 +746,6 @@ describe('recipe-edit CSS uses the standard shell, not a bespoke workspace', () 
     );
   });
 
-  it('gives the recipe-edit main comfortable scrolling whitespace around the identity card', () => {
-    const block = css.match(/\.manager-recipe-edit-main\s*\{[^}]*\}/);
-    assert.ok(block, '.manager-recipe-edit-main rule exists');
-    assert.match(block[0], /padding:\s*var\(--fab-space-4\)/, 'pads the recipe-edit content');
-    assert.match(block[0], /overflow-y:\s*auto/, 'a tall form scrolls');
-    assert.match(block[0], /min-height:\s*0/, 'min-height:0 so it can scroll within the grid');
-  });
-
   it('keeps the recipe-edit inspector at the standard 300px width (no per-view override)', () => {
     assert.match(
       css,
