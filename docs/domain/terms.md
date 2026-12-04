@@ -821,6 +821,23 @@ Canonical mapping: `CraftingSystem.iterative.actions[].materials`, `ACTION_MATER
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/import-export/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
+## Action Adjustment
+
+An Action Adjustment is `{ id, name, op, target, counterId, from, amount, when }` in `CraftingSystem.iterative.actionAdjustments`, emitted only when the list holds an entry, and the GM-facing screens call it an "Adjustment".
+`op` is `add`, `subtract` or `multiply`, and `target` is the `cost` of an action, or the `increase` or `reduction` an effect makes to a counter.
+`counterId` is one Counter or, when null, every Counter.
+`from` is `{ kind: 'all' }`, `{ kind: 'category', category }` or `{ kind: 'action', actionId }`, and a category matches ignoring case and surrounding space.
+`amount` is an iterative expression, and `when` is `{ combine, rules }` over Counter Rules that read the step as the attempt began, so no rule means it always applies.
+Adjustments apply in authored order, the adds and subtracts first and then the multiplies, and an amount an adjustment changed is floored at zero.
+An effect that sets a counter, a status effect and an every-session effect are never adjusted, and an amount that reads `@check` is skipped when the action has no check value.
+Each Attempt Entry records the ids of the adjustments that changed each cost or effect, and the Journal ledger names them after the amount.
+An adjustment that does not parse is kept with only its known keys, raises the start-blocking `iterativeInvalidAdjustment` and holds nothing; one that matches no action raises the warning `iterativeAdjustmentMatchesNothing`.
+It is distinct from a **Check Modifier**, which adds a term to a check's roll, from a **Difficulty Adjustment**, which changes a check's target and never an amount, and from a Session Supply adjustment, which changes how many sessions a character holds; GM copy calls only an Action Adjustment an "Adjustments".
+
+Canonical mapping: `CraftingSystem.iterative.actionAdjustments`, `actionAdjustmentsEntry`, `actionAdjustmentFault` and `fromMatchesAction` in `src/systems/normalize/iterativeAdjustments.js`, `adjustAmount`, `adjustmentFault` and `recordAdjustments` in `src/systems/iterative/actionAdjustments.js`, `adjustmentReadiness.js`, `actionAdjustmentWriters` in `src/ui/svelte/stores/adminActionAdjustmentsSection.js`, `ActionAdjustmentsSection.svelte`, `ActionAdjustmentRowBody.svelte` and `actionAdjustmentCopy.js` in `src/ui/svelte/apps/manager/iterative/sessions/`, `FABRICATE.Admin.Manager.Iterative.Adjustments.*` in `lang/en.json`
+
+Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md
+
 ## Iterative Step State
 
 It is `{ version, counters, statuses, attemptCount, sessionCount, startedWith, log, compacted, labels, toolBreakOwed, terminal, rest, circumstanceId }`, present only on a started step of an iterative run.
@@ -981,6 +998,7 @@ A character with no stored anchor reads the **derived anchor**, the earliest `st
 Under `gm`, a write keeps the later of the stored anchor and the current world time.
 **Adjustment.** An adjustment is a signed whole-number delta, which a positive one adds and a negative one removes, and the result is floored at zero and never capped by the bank limit.
 The word "grant" survives only in the refusal reasons and the `gm` mode name.
+A Session Supply adjustment is distinct from an **Action Adjustment**; GM copy calls only the latter "Adjustments".
 A frozen anchor under `time` has no GM remedy, and that remedy is the existing issue 894.
 The policy is read live, so a changed `every` or `unit` re-reads the elapsed time under the new period.
 **What the player sees.** The journal draws one chip per crafting system that holds one of the character's active iterative runs, and it states the pool whatever the Active list's filter.

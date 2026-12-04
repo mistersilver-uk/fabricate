@@ -189,7 +189,7 @@ Deleting an action asks first and names each recipe step and rule that uses it.
 Workpieces already in progress keep the version of the action they started with.
 An action with a blocking issue still saves, but players cannot take it until you fix it.
 
-### Prerequisites and Modifiers
+### Prerequisites and Adjustments
 
 An action can name [Character Prerequisites]({% link world/rules/character-prerequisites.md %}).
 A character must meet every one of them to take the action.
@@ -199,26 +199,26 @@ The notice says nothing was spent and the session was not counted.
 The same check runs before Fabricate looks at the character's remaining sessions.
 A prerequisite that the system no longer defines counts as unmet.
 
-A Modifier changes the amount an action costs, or the amount an effect adds to a counter or takes from it.
+An Adjustment changes the amount an action costs, or the amount an effect adds to a counter or takes from it.
 It can apply to every action or only to chosen ones, and to one counter or to all of them.
 It can have **While** rules over counters, the session number, the previous action and the active statuses, and those rules read the workpiece as the session began.
-Modifiers are applied in the order they were authored, with the ones that add or take away first and then the ones that multiply.
-An amount that a Modifier has changed never falls below zero.
-A Modifier never changes an effect that sets a counter, a status effect or an every-session effect.
-A Modifier whose amount reads the check total is skipped when the action rolls no check or the check is off.
-Each session records which Modifiers changed which cost or effect.
+Adjustments are applied in the order they were authored, with the ones that add or take away first and then the ones that multiply.
+An amount that an Adjustment has changed never falls below zero.
+An Adjustment never changes an effect that sets a counter, a status effect or an every-session effect.
+An Adjustment whose amount reads the check total is skipped when the action rolls no check or the check is off.
+Each session records which Adjustments changed which cost or effect.
 
-A Modifier or a prerequisite list that cannot be read, including a rule that does not make sense, refuses the action, and the notice says the action’s setup can’t be read and asks the player to ask the GM to review it.
+An Adjustment or a prerequisite list that cannot be read, including a rule that does not make sense, refuses the action, and the notice says the action’s setup can’t be read and asks the player to ask the GM to review it.
 Nothing is spent and the session is not counted.
 
-On an action card, a cost shows what it will cost after Modifiers.
+On an action card, a cost shows what it will cost after Adjustments.
 A hazard, an effect that applies whatever the check gives, also shows its changed amount, unless the amount rolls dice.
 A hazard that rolls dice shows the amount as you wrote it, because the dice are not rolled until the session.
 The Preview shows the same cards and the same refusals, judged against the character you picked.
 A card whose prerequisites are unmet says so and keeps its cost chips.
 A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the piece has {value}", as the Journal does, and names a counter the players do not see.
 
-You author Modifiers on the **Modifiers** card of the Sessions screen, described under [Modifiers](#modifiers).
+You author Adjustments on the **Adjustments** card of the Sessions screen, described under [Adjustments](#adjustments).
 You choose an action's prerequisites in the action editor, under **How it is taken**.
 The **Character** group there lists them, and **Choose prerequisites** opens a picker over the world's Character Prerequisites, where each option shows its rule.
 **Manage prerequisites** opens the world's prerequisite library.
@@ -320,8 +320,8 @@ With refunds on, the cancel confirmation of a step that used a material adds "Ma
 
 Each action a character completes uses one session, on any workpiece in the system.
 A free action does not.
-Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses and modifiers that actions share.
-The **Session supply**, **Circumstances**, **Every session**, **Statuses**, **Modifiers** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
+Open **Crafting** > **Sessions** to set where characters get sessions, what changes between sessions, the circumstance each session is worked in and the statuses and adjustments that actions share.
+The **Session supply**, **Circumstances**, **Every session**, **Statuses**, **Adjustments** and **Recipe values** cards save each change as you make it, so the screen has no header buttons.
 
 - **Session supply** is **No limit**, **Game time**, **GM grants** or **Both**.
   With **No limit**, characters can complete as many sessions as they like.
@@ -424,25 +424,25 @@ A rule list offers **Active status** as a source, next to counters, the session 
 Choose the statuses and whether the active status **includes** or **doesn’t include** them.
 Both an action's availability rules and an effect's **Applies when** rules can use it.
 
-### Modifiers
+### Adjustments
 
-The **Modifiers** card lists the system's Modifiers, which [Prerequisites and Modifiers](#prerequisites-and-modifiers) explains.
+The **Adjustments** card lists the system's Adjustments, which [Prerequisites and Adjustments](#prerequisites-and-adjustments) explains.
 It sits after **Statuses**.
 Every change saves as you make it.
 With none, the card says every cost and effect is exactly what its action says.
 
-- **Add modifier** appends an unnamed Modifier that adds 0 to every cost, so it changes nothing until you edit it.
+- **Add adjustment** appends an unnamed Adjustment that adds 0 to every cost, so it changes nothing until you edit it.
 - Each row has a name and these choices.
   **Change** is **Increase**, **Decrease** or **Multiply**.
   **What it changes** is the cost, the increase or the reduction.
   **Counter** is one counter or all counters.
   **Actions it applies to** is all actions, one action or an action category, picked from a searchable list grouped as All actions, then categories, then actions.
-  **Modifier amount** is a number or a formula.
+  **Adjustment amount** is a number or a formula.
   A category matches regardless of letter case and surrounding space, so `Fire` matches `fire` and ` Fire ` but not `Fireball`.
 - **While** holds optional rules, and you choose whether all of them or any one must hold.
-  With no rule the Modifier always applies, and that is not a fault.
+  With no rule the Adjustment always applies, and that is not a fault.
 - Each row restates itself as a sentence, for example "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds."
-  A Modifier that cannot be read states no sentence and is marked on its row.
+  An Adjustment that cannot be read states no sentence and is marked on its row.
   One that matches no action is marked too.
 - Rows move up or down and are removed at once, with no confirmation.
 - The card notes that increases and decreases apply before multipliers, whatever the order.
@@ -471,9 +471,9 @@ A start formula offers `@recipe` and not counters or the session count.
 
 ### Validation and the Rail
 
-The **Sessions** item in the Crafting menu counts every-session effects, statuses and Modifiers, plus circumstances while the Circumstances switch is on.
+The **Sessions** item in the Crafting menu counts every-session effects, statuses and Adjustments, plus circumstances while the Circumstances switch is on.
 Recipe values are not counted.
-A status, Modifier or recipe value issue is listed under **Statuses and modifiers** in the system's Validation tab.
+A status, adjustment or recipe value issue is listed under **Statuses, adjustments and values** in the system's Validation tab.
 An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
 
@@ -812,7 +812,7 @@ A recipe in an Iterative system carries one of three statuses in the recipe edit
 The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
 An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
-The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses and modifiers** in the system's Validation tab, and none of them hides the system from players.
+The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's Validation tab, and none of them hides the system from players.
 
 While recipes in the system still need iterative setup, the Recipes library shows a warning above its filters.
 It reads **{n} recipes need iterative setup.** and explains that recipes which came across in a mode switch kept their ingredients, tools, time and result sets.
@@ -936,7 +936,7 @@ See [Circumstances](#circumstances) for how the next circumstance is chosen and 
 
 The dice in a start value or an effect come from the Preview's own generator, so a dry run never changes Foundry's dice.
 
-[Modifiers](#prerequisites-and-modifiers) apply to simulated sessions as they do in play.
+[Adjustments](#prerequisites-and-adjustments) apply to simulated sessions as they do in play.
 
 **Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
 **Recent sessions** lists the step's sessions, newest first and five to a page.
