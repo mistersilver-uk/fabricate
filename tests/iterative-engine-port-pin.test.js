@@ -36,6 +36,24 @@ function scrub(value) {
   );
 }
 
+/** Start-time subtrees every run records alike; the first scenario alone keeps them in full. */
+const STATIC_SNAPSHOTS = new Set([
+  'selectedRequirementSnapshot',
+  'presentationSnapshot',
+  'resolutionSnapshot',
+]);
+const FULL_FLAG_SCENARIO = 'a material-free non-terminal attempt';
+
+function withoutStaticSnapshots(value) {
+  if (Array.isArray(value)) return value.map(withoutStaticSnapshots);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !STATIC_SNAPSHOTS.has(key))
+      .map(([key, entry]) => [key, withoutStaticSnapshots(entry)])
+  );
+}
+
 const macroCall = ({ uuid, context, iterative }) => ({
   uuid,
   iterative,
@@ -53,12 +71,12 @@ function journalEffects(world) {
 }
 
 /** One scenario's observation: the replies, the run flag and everything the world recorded. */
-function observe(world, replies) {
+function observe(name, world, replies) {
   return scrub(
     JSON.parse(
       JSON.stringify({
         replies,
-        flag: world.flag(),
+        flag: name === FULL_FLAG_SCENARIO ? world.flag() : withoutStaticSnapshots(world.flag()),
         updates: world.actor.updates,
         created: world.actor.created,
         holdings: world.holdings(),
@@ -160,6 +178,19 @@ function bumpOnDescribe(world) {
     const trusted = await consume(grant, binding);
     if (binding.operation === 'describeCheck') await world.bumpRevision();
     return trusted;
+  };
+}
+
+/** The purse takes the first credit and refuses the second, as a module veto would. */
+function vetoSecondCredit(actor) {
+  const update = actor.update.bind(actor);
+  let credits = 0;
+  actor.update = async (changes) => {
+    if (Object.keys(changes).some((path) => path.startsWith('system.currency'))) {
+      credits += 1;
+      if (credits > 1) throw new Error('vetoed');
+    }
+    return update(changes);
   };
 }
 
@@ -310,6 +341,72 @@ const SCENARIOS = {
     return { world, replies: stepEnd(await takeAll(world, ['blast', 'stoke']), 'success') };
   },
 
+  async 'a failed second credit retains the first as an effect-prefix receipt'() {
+    const gold = { id: 'fee', kind: 'currency', unit: 'gp', quantity: 2, label: 'Fee' };
+    const second = { id: 'tip', kind: 'currency', unit: 'sp', quantity: 1, label: 'Tip' };
+    const recipe = forgeRecipe({ steps: 1, rewards: [gold, second] });
+    const world = await started(iterativeCommandWorld({ recipe, currency: true }));
+    vetoSecondCredit(world.actor);
+    const replies = await takeAll(world, ['blast', 'stoke']);
+    return { world, replies };
+  },
+
+  async 'a failed second credit at a settled rest retains the first receipt'() {
+    const gold = { id: 'fee', kind: 'currency', unit: 'gp', quantity: 2, label: 'Fee' };
+    const second = { id: 'tip', kind: 'currency', unit: 'sp', quantity: 1, label: 'Tip' };
+    const recipe = forgeRecipe({ steps: 1, rewards: [gold, second], rest: COOLING });
+    const world = await started(iterativeCommandWorld({ recipe, currency: true }));
+    vetoSecondCredit(world.actor);
+    const replies = await takeAll(world, ['blast', 'stoke']);
+    world.setWorldTime(READY_AT);
+    replies.push(await world.settle());
+    return { world, replies };
+  },
+
+  async 'a precomputed essence and its snapshot outrank a recompute at the award'() {
+    const world = macroWorld({ steps: 1 });
+    world.system.features.essences = true;
+    world.system.essenceDefinitions = [makeEssence({ id: 'fire', propertyMacroUuid: CAPTURE })];
+    const ore = world.system.components.find((component) => component.id === 'ore');
+    ore.essences = { fire: 2 };
+    await started(world);
+    ore.essences = { fire: 7 };
+    world.system.essenceDefinitions[0].enabled = false;
+    const replies = stepEnd(await takeAll(world, ['blast', 'stoke']), 'success');
+    const seen = world.seen.filter((call) => call.context.essence);
+    assert.deepStrictEqual(
+      seen.map((call) => call.context.essenceQuantity),
+      [2]
+    );
+    return { world, replies };
+  },
+
+  async 'a terminal success through a roll action posts a card with its roll and tier'() {
+    const world = await started(iterativeCommandWorld({ steps: 1, routed: RELATIVE_ROUTED_CHECK }));
+    world.nextTotal = 15;
+    const replies = [await world.take('blast', { attemptId: 'blast' })];
+    const described = await world.sendAs('gm', 'takeAction', {
+      actionId: 'hammer',
+      attemptId: 'final',
+    });
+    assert.equal(described.checkRequired, true, JSON.stringify(described));
+    replies.push(
+      described,
+      await world.sendAs('gm', 'takeAction', {
+        actionId: 'hammer',
+        attemptId: 'final',
+        prepareToken: described.prepareToken,
+        rollDecision: {},
+      })
+    );
+    assert.equal(
+      replies.at(-1).iterative?.stepEnd?.kind,
+      'success',
+      JSON.stringify(replies.at(-1))
+    );
+    return { world, replies };
+  },
+
   async 'a recipe with a macro runs it at the award'() {
     const world = await started(macroWorld({ steps: 1 }));
     return { world, replies: stepEnd(await takeAll(world, ['blast', 'stoke']), 'success') };
@@ -433,7 +530,7 @@ describe('the iterative runtime, observed through the command service', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
     it(name, async () => {
       const { world, replies } = await scenario();
-      assert.deepStrictEqual(observe(world, replies), FIXTURE[name]);
+      assert.deepStrictEqual(observe(name, world, replies), FIXTURE[name]);
     });
   }
 
