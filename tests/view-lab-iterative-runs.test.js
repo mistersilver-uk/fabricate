@@ -23,6 +23,7 @@ import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
+import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
 import { buildDocumentIndex, buildLabActors } from './view-lab/world/labActors.js';
@@ -655,14 +656,41 @@ test('each scripted check is the one its state names, and only a rolled action r
   });
 });
 
-test('the authority state starts without a ledger, and no other iterative state does', async () => {
-  const { readFileSync } = await import('node:fs');
-  const source = readFileSync(new URL('view-lab/world/labWorld.js', import.meta.url), 'utf8');
-  assert.match(
-    source,
-    /\['authority-unavailable', 'iterative-authority'\]\.includes\(journalCaseState\)/
-  );
-  assert.match(source, /seedWorkpieceJourney\(content, actors, iterative, journalCaseState\)/);
+test('the authority state boots without a ledger, and no other iterative state does', async () => {
+  await withFabricateLifecycleReplay(async ({ loadModule }) => {
+    const { buildLabWorld } = await loadModule('/tests/view-lab/world/labWorld.js');
+    const states = Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS).filter((key) =>
+      key.startsWith('iterative-')
+    );
+    assert.ok(states.includes('iterative-authority'), 'the loop covers the authority state');
+    for (const journalCaseState of states) {
+      const world = await buildLabWorld({ iterative: 'workpiece', journalCaseState });
+      try {
+        const { game } = globalThis;
+        const ledgers = game.journal.contents.filter(
+          (entry) => entry?.flags?.fabricate?.journalRunAuthorityLedger
+        );
+        const availability = game.fabricate.getJournalRunAuthorityAvailability();
+        if (journalCaseState === 'iterative-authority') {
+          assert.equal(ledgers.length, 0, `${journalCaseState} starts without a ledger`);
+          assert.equal(availability.available, false, journalCaseState);
+          const runId = ITERATIVE_SCENARIOS[journalCaseState].runId;
+          assert.ok(
+            game.actors.contents.some((actor) =>
+              JSON.stringify(actor.flags?.fabricate ?? {}).includes(`"${runId}"`)
+            ),
+            `${journalCaseState} still carries its run on an actor`
+          );
+        } else {
+          assert.equal(ledgers.length, 1, `${journalCaseState} starts with one ledger`);
+          assert.equal(availability.available, true, journalCaseState);
+          assert.equal(availability.reason, null, `${journalCaseState} reports no reason`);
+        }
+      } finally {
+        world.shim.restore();
+      }
+    }
+  });
 });
 
 test('the workpiece check routes every face of its d20 to one tier, as the Checks Studio writes it', () => {
