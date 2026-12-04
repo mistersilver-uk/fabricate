@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): a composition of the Chip and Button members, shared by the System Overview Validation tab and Crafting › Validation rather than offered as a vocabulary member -->
 <!--
   GM system-overview view. Renders the pure `evaluateSystemValidation` report
   (computed in the admin store from the selected system's recipes / environments

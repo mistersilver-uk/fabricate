@@ -4318,7 +4318,7 @@
           />
         </section>
       </main>
-    {:else if currentView === 'iterative-validation' && selectedSystem}
+    {:else if activeCraftingTab === 'validation' && selectedSystem}
       <SystemOverviewView
         report={systemValidationReport}
         system={selectedSystem}

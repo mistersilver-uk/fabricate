@@ -850,7 +850,6 @@ const UNDOCUMENTED_ROWS = [
   // Issue 2511's single-caller stage body; `<SortableList>`'s read-only unit specifies its parent.
   'src/ui/svelte/apps/manager/StageComplicationList.svelte',
   'src/ui/svelte/apps/manager/SubjectModifierPicker.svelte',
-  'src/ui/svelte/apps/manager/SystemOverviewView.svelte',
   // Promoted at issue 1392 and the ORDINARY kind of growth: a member of the set that no
   // `library.html` specimen names.
   'src/ui/svelte/apps/manager/VocabularyPanel.svelte',
