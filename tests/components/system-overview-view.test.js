@@ -359,7 +359,7 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('lists Modifier and Recipe Value issues as Statuses and modifiers, after Sessions (#3018)', async () => {
+  it('lists Action Adjustment and Recipe Value issues as Statuses, adjustments and values, after Sessions (#3018)', async () => {
     const target = await harness.mount({
       report: {
         ...iterativeReport,
@@ -374,18 +374,41 @@ describe('SystemOverviewView (mounted)', () => {
     const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
       group.getAttribute('data-system-overview-group')
     );
-    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statuses', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statuses"]');
-    assert.match(statuses.textContent, /Statuses and modifiers/);
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
+    const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
+    assert.match(statuses.textContent, /Statuses, adjustments and values/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidAdjustment"]'));
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeInvalidRecipeValue"]'));
     const links = [...statuses.querySelectorAll('[data-overview-link]')];
     assert.equal(links.length, 2, 'each opens the Sessions screen, which holds both (#3088)');
     for (const link of links) {
-      assert.equal(link.getAttribute('data-overview-link'), 'statuses');
+      assert.equal(link.getAttribute('data-overview-link'), 'statusesAdjustmentsAndValues');
       assert.match(link.textContent, /Open sessions/);
     }
     harness.remount();
+  });
+
+  it('heads the group "Statuses, adjustments and values" from en.json and its fallback alike (#3161)', async () => {
+    const report = {
+      ...iterativeReport,
+      issues: [...iterativeReport.issues, libraryIssue('recipeValue', 'temper', 'iterativeInvalidRecipeValue')]
+    };
+    const heading = async () => {
+      const target = await harness.mount({ report });
+      const group = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
+      const text = group.querySelector('.manager-card-title').firstChild.textContent.trim();
+      harness.remount();
+      return text;
+    };
+    const fallback = await heading();
+    const original = globalThis.game.i18n.localize;
+    globalThis.game.i18n.localize = shippedString;
+    try {
+      assert.equal(await heading(), 'Statuses, adjustments and values');
+    } finally {
+      globalThis.game.i18n.localize = original;
+    }
+    assert.equal(fallback, 'Statuses, adjustments and values');
   });
 
   it("reaches the lab's Modifiers Validation case selector from its library's readiness report (#3088)", async () => {
@@ -409,13 +432,13 @@ describe('SystemOverviewView (mounted)', () => {
     });
     assert.ok(target.querySelector(lab.expectSelector), `the case selector ${lab.expectSelector} matches a rendered row`);
     assert.match(
-      target.querySelector('[data-system-overview-group="statuses"]').textContent,
-      /Statuses and modifiers/
+      target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]').textContent,
+      /Statuses, adjustments and values/
     );
     harness.remount();
   });
 
-  it('lists status issues as Statuses and modifiers and every-session ones under Sessions (#3016)', async () => {
+  it('lists status issues as Statuses, adjustments and values and every-session ones under Sessions (#3016)', async () => {
     const target = await harness.mount({
       report: {
         ...iterativeReport,
@@ -429,9 +452,9 @@ describe('SystemOverviewView (mounted)', () => {
     const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
       group.getAttribute('data-system-overview-group')
     );
-    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statuses', 'recipe']);
-    const statuses = target.querySelector('[data-system-overview-group="statuses"]');
-    assert.match(statuses.textContent, /Statuses and modifiers/);
+    assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
+    const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
+    assert.match(statuses.textContent, /Statuses, adjustments and values/);
     assert.ok(statuses.querySelector('[data-overview-issue="iterativeStatusNameInvalid"]'));
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeInvalidExpression"]'));

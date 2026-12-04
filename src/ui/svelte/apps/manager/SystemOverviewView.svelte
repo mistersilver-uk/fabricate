@@ -51,7 +51,7 @@
     'counter',
     'action',
     'sessions',
-    'statuses',
+    'statusesAdjustmentsAndValues',
     'recipe',
     'environment',
     'task',
@@ -64,7 +64,10 @@
     counter: ['GroupCounter', 'Counters'],
     action: ['GroupAction', 'Actions'],
     sessions: ['GroupSessions', 'Sessions'],
-    statuses: ['GroupStatuses', 'Statuses and modifiers'],
+    statusesAdjustmentsAndValues: [
+      'GroupStatusesAdjustmentsAndValues',
+      'Statuses, adjustments and values',
+    ],
     recipe: ['GroupRecipe', 'Recipes'],
     environment: ['GroupEnvironment', 'Gathering environments'],
     task: ['GroupTask', 'Gathering tasks'],
@@ -78,7 +81,7 @@
     counter: ['LinkCounter', 'Open counter'],
     action: ['LinkAction', 'Open action'],
     sessions: ['LinkSessions', 'Open sessions'],
-    statuses: ['LinkSessions', 'Open sessions'],
+    statusesAdjustmentsAndValues: ['LinkSessions', 'Open sessions'],
     recipe: ['LinkRecipe', 'Open recipe'],
     environment: ['LinkEnvironment', 'Open environment'],
     task: ['LinkTask', 'Open gathering task'],
@@ -255,7 +258,7 @@
   // and salvage issues resolve via their own `entityId`. The `system` kind is
   // the overview itself, so it has no per-row deep link.
   // Sessions-screen groups link only the entities that screen edits row by row.
-  const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statuses']);
+  const SESSIONS_LINK_GROUPS = new Set(['sessions', 'statusesAdjustmentsAndValues']);
   const SESSIONS_LINK_ENTITIES = new Set([
     'status',
     'everySession',

@@ -3289,7 +3289,7 @@
           "IssueIterativeUnknownActionNamed": "{action} is not a crafting action in this system.",
           "IssueIterativeCheckUnavailableNamed": "{action} rolls a check, but the routed crafting check has no roll formula.",
           "GroupSessions": "Sessions",
-          "GroupStatuses": "Statuses and modifiers"
+          "GroupStatusesAdjustmentsAndValues": "Statuses, adjustments and values"
         },
         "Nav": {
           "ComponentRules": "Component Rules",

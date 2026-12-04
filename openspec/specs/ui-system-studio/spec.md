@@ -695,9 +695,9 @@ Issues are grouped by their `kind` —
 `system` (system blockers), `recipe`, `environment`, `task`, `event`, and `salvage` —
 except that a `system` issue whose `entityKind` is `counter` or `action` is grouped as `Counters` or `Actions`,
 `iterativeSessionSupplyInvalid` as `Sessions` with no link,
-a status, Modifier or Recipe Value issue as `Statuses and modifiers`, and an every-session or circumstance issue as `Sessions`.
-Only status, every-session, Modifier and Recipe Value rows link to the Sessions screen.
-The order is system blockers, Counters, Actions, Sessions, Statuses and modifiers, then the rest, so the system blockers surface first.
+a status, Action Adjustment or Recipe Value issue as `Statuses, adjustments and values`, and an every-session or circumstance issue as `Sessions`.
+Only status, every-session, Action Adjustment and Recipe Value rows link to the Sessions screen.
+The order is system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values`, then the rest, so the system blockers surface first.
 Each issue renders one row carrying a severity chip
 (`.manager-chip.is-danger` for `critical`, `.manager-chip.is-warning` for `warning`, `.manager-chip.is-neutral` for `info`),
 the offending entity's name, and the issue message.
@@ -1627,8 +1627,8 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, a Modifiers card and, last, a Recipe values card, for the selected iterative system.
-Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and modifiers that actions share.", circumstances ranked second among its clauses.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card and, last, a Recipe values card, for the selected iterative system.
+Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
 - The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
 - The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
@@ -1658,24 +1658,24 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 - The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
 - The first row with a blocking issue stands open on arrival, and a range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
-- The Modifiers card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Modifiers"; an empty list says every cost and effect is exactly what its action says.
+- The Adjustments card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
   Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
   "From" is a searchable picker grouped as All actions first, then categories, then actions.
-  A Modifier's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.
+  An Action Adjustment's stored "From" category that names a listed action category, ignoring letter case and surrounding space, is shown as that category: the picker lists it once, under Categories, and the trigger reads its name.
   A stored category that matches none is still listed, as stored.
   Nothing is written until the user picks.
   "All counters" is written as no counter, never a stand-in id.
   The row restates itself as one sentence and holds While rules with All or Any; with no rule it says it always applies, which is not a fault.
   The controls and the sentence both say "all counters" and "all actions".
-  A Modifier that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
+  An Action Adjustment that cannot be read, or that matches no action, is marked on its row as Validation reports it, and one that cannot be read states no sentence.
   The card notes that increases and decreases apply before multipliers, whatever the order.
-  "Add modifier" appends an unnamed Modifier adding 0 to every cost, which changes nothing until edited, and focuses its name.
+  "Add adjustment" appends an unnamed Action Adjustment adding 0 to every cost, which changes nothing until edited, and focuses its name.
 - The Recipe values card lists the numbers each recipe step may set, each with its name, its default and the `@recipe.<id>` token amounts read it by; "Add recipe value" appends "New value" defaulting to 0 and focuses and selects its name.
   A duplicate or empty name is shown as an error and not written, and a rename keeps the id.
   A row shows one mark at a time: its name error, else "Set a number for the default." for a default that is not a number, else its Validation mark.
   Deleting a recipe value asks first, naming every amount that reads it, every step that sets it and every start formula that reads it, and says those amounts block new workpieces until changed while workpieces in progress keep the values they started with.
 - An amount offers as tokens only the roots its field may read, so a starting value never offers `@counter` or `@sessionCount`, and an amount that reads recipe values offers each as `@recipe.<id>`.
-- Every card writes as it is made, and none of the Circumstances, Every session, Statuses, Modifiers or Recipe values cards draws for a library made by a newer version of Fabricate.
+- Every card writes as it is made, and none of the Circumstances, Every session, Statuses, Adjustments or Recipe values cards draws for a library made by a newer version of Fabricate.
 
 ## Action Editor
 

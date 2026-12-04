@@ -424,7 +424,7 @@ function sessionRulesCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeStatusNameInvalid"]',
+        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeStatusNameInvalid"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
@@ -806,7 +806,7 @@ function modifiersCases() {
       steps: VALIDATION_STEPS,
       expectView: 'system-edit',
       expectSelector:
-        '[data-system-overview-group="statuses"] [data-overview-issue="iterativeInvalidAdjustment"]',
+        '[data-system-overview-group="statusesAdjustmentsAndValues"] [data-overview-issue="iterativeInvalidAdjustment"]',
       sourceMatches: OVERVIEW_SOURCES,
     }),
   ];
