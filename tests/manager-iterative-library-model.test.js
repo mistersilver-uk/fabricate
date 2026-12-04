@@ -656,7 +656,7 @@ describe('the field marks of the Crafting Action editor', () => {
   const context = {
     counterIds: new Set(['heat']),
     actionIds: new Set(['strike']),
-    tierIds: new Set(['hit']),
+    libraryOutcomeIds: new Set(['hit']),
   };
   const text = (_key, fallback) => fallback;
   const codes = (faults) => faults.map((fault) => fault.code);

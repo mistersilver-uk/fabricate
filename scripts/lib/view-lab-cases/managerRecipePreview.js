@@ -46,20 +46,20 @@ const NEXT = `${PREVIEW} [data-iterative-preview-next]`;
 const CARD = (actionId) =>
   `${PREVIEW} [data-iterative-action="${actionId}"] .fabricate-list-row-open`;
 const MODE = (mode) => `${PREVIEW} [data-iterative-preview-mode-option="${mode}"]`;
-/** A tier button of the open chooser, which is portaled out of the Preview (issue 3144). */
-const TIER = (tier) => `.fabricate-popover [data-iterative-preview-tier="${tier}"]`;
+/** An outcome button of the open chooser, which is portaled out of the Preview (issue 3144). */
+const OUTCOME = (outcome) => `.fabricate-popover [data-iterative-preview-outcome="${outcome}"]`;
 const CHOOSER_BODY = '.fabricate-popover-body';
-const FIRST_TIER = `${CHOOSER_BODY} > :first-child`;
-const LAST_TIER = `${CHOOSER_BODY} > :nth-last-child(2)`;
+const FIRST_OUTCOME = `${CHOOSER_BODY} > :first-child`;
+const LAST_OUTCOME = `${CHOOSER_BODY} > :nth-last-child(2)`;
 const CANCEL = `${CHOOSER_BODY} > :last-child`;
 /**
- * The dialog inside the app window, every tier inside the dialog, and the last tier and Cancel
+ * The dialog inside the app window, every outcome inside the dialog, and the last outcome and Cancel
  * inside its body, so the body never scrolls (containment is geometric: a clipped control fails).
  */
-const chooserFits = (tiers) => [
+const chooserFits = (outcomes) => [
   { container: '.fabricate-manager', target: '.fabricate-popover' },
-  ...tiers.map((tier) => ({ container: '.fabricate-popover', target: TIER(tier) })),
-  { container: CHOOSER_BODY, target: LAST_TIER },
+  ...outcomes.map((outcome) => ({ container: '.fabricate-popover', target: OUTCOME(outcome) })),
+  { container: CHOOSER_BODY, target: LAST_OUTCOME },
   { container: CHOOSER_BODY, target: CANCEL },
 ];
 const NARROW = Object.freeze({ width: 880, height: 1000 });
@@ -128,13 +128,13 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('requirements-later-step')]: [HIT, HIT, 'next'],
 });
 
-/** One press's clicks: its mode when that changes, its card, then the tier it asks for. */
+/** One press's clicks: its mode when that changes, its card, then the outcome it asks for. */
 function pressSteps({ action, outcome }, mode) {
   const wanted = outcome ? 'choose' : 'roll';
   return [
     ...(wanted === mode ? [] : [{ selector: MODE(wanted) }]),
     { selector: CARD(action) },
-    ...(outcome ? [{ selector: TIER(outcome) }] : []),
+    ...(outcome ? [{ selector: OUTCOME(outcome) }] : []),
   ];
 }
 
@@ -263,7 +263,7 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, action cards',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START }],
-    // The key line stands because Hammer and Planish take the same tiers.
+    // The key line stands because Hammer and Planish take the same outcomes.
     expectSelector: `${PREVIEW}:has(.iterative-preview-fx-key) [data-iterative-action="planish"][data-iterative-card-state="disabled"]`,
     expectCenterHit: [CARD('hammer'), CARD('stoke')],
   }),
@@ -309,45 +309,45 @@ export const CASES = Object.freeze([
   // Issue 3144: Choose asks on each click, so these frames hold the dialog open on a card.
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-choose-tiers',
-    label: 'Manager — Recipe edit iterative preview, the tier chooser open on Hammer',
+    label: 'Manager — Recipe edit iterative preview, the outcome chooser open on Hammer',
     recipeId: 'iw-r-longsword',
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
-    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('success')}`,
-    expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
+    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${OUTCOME('success')}`,
+    expectCenterHit: [FIRST_OUTCOME, LAST_OUTCOME, CANCEL],
     expectContained: chooserFits(['failure', 'success', 'greatSuccess']),
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-choose-own-tier',
     label:
-      'Manager — Recipe edit iterative preview, the chooser lists the pressed action’s own tiers',
+      'Manager — Recipe edit iterative preview, the chooser lists the pressed action’s own outcomes',
     recipeId: 'iw-r-hinge',
     iterative: 'checkPerActionTiers',
     recipes: null,
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('strike') }],
-    // Strike takes Short, which Stoke and Set the pin cannot, so the cards name their own tiers.
-    expectSelector: `.fabricate-manager:not(:has(.iterative-preview-fx-key)) ${TIER('short')}`,
-    expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
+    // Strike takes Short, which Stoke and Set the pin cannot, so the cards name their own outcomes.
+    expectSelector: `.fabricate-manager:not(:has(.iterative-preview-fx-key)) ${OUTCOME('short')}`,
+    expectCenterHit: [FIRST_OUTCOME, LAST_OUTCOME, CANCEL],
     expectContained: chooserFits(['short', 'pass', 'great']),
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-many-tiers',
-    label: 'Manager — Recipe edit iterative preview, five tiers in the chooser',
+    label: 'Manager — Recipe edit iterative preview, five outcomes in the chooser',
     recipeId: 'iw-r-longsword',
     recipes: 'previewManyTiers',
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
-    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('masterwork')}`,
-    expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
+    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${OUTCOME('masterwork')}`,
+    expectCenterHit: [FIRST_OUTCOME, LAST_OUTCOME, CANCEL],
     expectContained: chooserFits(['botch', 'failure', 'success', 'greatSuccess', 'masterwork']),
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-many-tiers-narrow',
-    label: 'Manager — Recipe edit iterative preview, five tiers in the chooser at 880',
+    label: 'Manager — Recipe edit iterative preview, five outcomes in the chooser at 880',
     recipeId: 'iw-r-longsword',
     recipes: 'previewManyTiers',
     position: NARROW,
     steps: [{ selector: START }, { selector: MODE('choose') }, { selector: CARD('hammer') }],
-    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${TIER('botch')}`,
-    expectCenterHit: [FIRST_TIER, LAST_TIER, CANCEL],
+    expectSelector: `.fabricate-manager:has(${PREVIEW}[data-iterative-preview-mode="choose"]) ${OUTCOME('botch')}`,
+    expectCenterHit: [FIRST_OUTCOME, LAST_OUTCOME, CANCEL],
     expectContained: chooserFits(['botch', 'failure', 'success', 'greatSuccess', 'masterwork']),
   }),
   previewCase({

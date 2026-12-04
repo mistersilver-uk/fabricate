@@ -224,7 +224,7 @@ describe('the Preview press scripts', () => {
     const START = /\[data-iterative-preview-start\]$/;
     const NEXT = /\[data-iterative-preview-next\]$/;
     const MODE = /\[data-iterative-preview-mode-option="(\w+)"\]$/;
-    const TIER = /\.fabricate-popover \[data-iterative-preview-tier="(\w+)"\]$/;
+    const TIER = /\.fabricate-popover \[data-iterative-preview-outcome="(\w+)"\]$/;
     const CARD = /\[data-iterative-action="(\w+)"\] \.fabricate-list-row-open$/;
     for (const viewCase of pressCases()) {
       const decoded = [];

@@ -50,7 +50,7 @@ const RAW_MODULES = [
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/apps/manager/component/startRuleEdits.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
-  // `Popover`'s placement, focus and anchor modules, under the Preview's tier chooser (issue 3144).
+  // `Popover`'s placement, focus and anchor modules, under the Preview's outcome chooser (issue 3144).
   'src/ui/svelte/actions/followAnchor.js',
   'src/ui/svelte/actions/popoverFocus.js',
   'src/ui/svelte/actions/watchFocusable.js',
@@ -503,8 +503,8 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewActionsSection.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewEndSection.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewStepCard.svelte',
-  // The step card's per-click tier chooser and the popover it draws (issue 3144).
-  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewTierChooser.svelte',
+  // The step card's per-click outcome chooser and the popover it draws (issue 3144).
+  'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewOutcomeChooser.svelte',
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewLatestAttempt.svelte',
   'src/ui/svelte/apps/journal/iterative/StartedSentence.svelte',

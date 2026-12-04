@@ -8,7 +8,7 @@ import { normalizeIterativeCheck } from '../normalize/iterativeCheck.js';
 /** Whether an iterative `check` switch, a library's or the run's accepted terms', is off. */
 export const iterativeCheckOff = (check) => normalizeIterativeCheck(check).enabled === false;
 
-/** The least demanding ranked success tier, else the first authored one, else `null`. */
+/** The least demanding ranked success outcome, else the first authored one, else `null`. */
 function leastDemandingSuccess(routed, successIds) {
   const type = routed.type === 'fixed' ? 'fixed' : 'relative';
   const order = routedOutcomeOrder({ ...routed, type, evaluation: activeCheckEvaluation(routed) });
@@ -22,15 +22,15 @@ function landingOutcomeId(check, routed, successIds) {
 }
 
 /**
- * `{ success: true, outcomeId, value: null, landed: true }` on the named success tier, else the
- * least demanding one when none is named; `null` for an unknown id or no success tier.
+ * `{ success: true, outcomeId, value: null, landed: true }` on the named success outcome, else the
+ * least demanding one when none is named; `null` for an unknown id or no success outcome.
  */
 export function landedCheckSummary(check, routed) {
   if (!routed) return null;
   const successIds = new Set(
     routedOutcomeTierOptions(routed)
-      .filter((tier) => tier.success)
-      .map((tier) => tier.id)
+      .filter((outcome) => outcome.success)
+      .map((outcome) => outcome.id)
   );
   const outcomeId = landingOutcomeId(check, routed, successIds);
   return outcomeId === null ? null : { success: true, outcomeId, value: null, landed: true };

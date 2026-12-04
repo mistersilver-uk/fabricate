@@ -569,13 +569,13 @@ A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
 An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
-In Choose mode, pressing a checked action's card asks which of that action's choosable tiers the press takes, each tier stating what it changes.
-Picking a tier takes the action at it, and dismissing the question takes nothing.
-An action with exactly one choosable tier takes it without asking.
+In Choose mode, pressing a checked action's card asks which of that action's choosable outcomes the press takes, each outcome stating what it changes.
+Picking an outcome takes the action at it, and dismissing the question takes nothing.
+An action with exactly one choosable outcome takes it without asking.
 The choice holds for that press alone, and the next press asks again.
 Every outcome tier choosable for an action can be chosen for it, whether or not another action can take it.
-The key to the cards' per-tier amounts names the tiers only when every rolling action on the step has the same tiers in the same order.
-Without it, a card names each tier in its own line.
+The key to the cards' per-outcome amounts names the outcomes only when every rolling action on the step has the same outcomes in the same order.
+Without it, a card names each outcome in its own line.
 A roll states the difficulty it was measured against, resolved as the run resolves it: the recipe's override, else the action's own pick, else the recipe's Check tier, else the check's default.
 While the crafting check is off, the setup and the latest session say that every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
 A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
@@ -586,7 +586,7 @@ Actions taken lists the step's Iterative Attempts newest first, five per page.
 In a system with statuses, the active statuses follow the Counters table on every face, as the Workpiece draws them, and the log's Changed appends "· then …"; before a step starts, its rules read the statuses it carries and the circumstance it would start in.
 While circumstances are on, the running step card's head offers a Circumstance picker that sets the circumstance of the next session, each option described as players see it, and the pick changes only the dry run.
 The dry run advances circumstances as a workpiece does, after each Crafting Session, and the action cards draw no die for it.
-A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen tier stands at its band value.
+A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen outcome stands at its band value.
 Actions taken names the circumstance each Iterative Attempt was taken in.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
 The rule is the one the crafting session judged when the attempt was made: a status that runs out at the end of that same session still counts as active for that judgement.

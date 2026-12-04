@@ -14,7 +14,7 @@ import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/EffectBody.svelte';
 const text = (_key, fallback) => fallback;
-const TIERS = [
+const OUTCOMES = [
   { id: 'miss', name: 'Miss' },
   { id: 'hit', name: 'Hit' },
 ];
@@ -43,7 +43,7 @@ async function open(effect, props = {}) {
     props: {
       effect: structuredClone(effect),
       rolls: true,
-      tiers: TIERS,
+      outcomes: OUTCOMES,
       counters: [{ id: 'heat', label: 'Heat' }],
       text,
       change: (update) => update(held),
@@ -111,11 +111,11 @@ describe('EffectBody forwards its controls to change', () => {
 
   it('leaves checkOutcomeIds absent once the last tier is unticked', async () => {
     await open(base({ combine: 'all', checkOutcomeIds: ['hit'] }));
-    $('[data-iterative-effect-tier="hit"]').click();
+    $('[data-iterative-effect-outcome="hit"]').click();
     await settle();
     assert.deepStrictEqual(held.when, { combine: 'all' });
     await open(held);
-    $('[data-iterative-effect-tier="miss"]').click();
+    $('[data-iterative-effect-outcome="miss"]').click();
     await settle();
     assert.deepStrictEqual(held.when, { combine: 'all', checkOutcomeIds: ['miss'] });
   });

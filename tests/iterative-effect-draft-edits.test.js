@@ -11,7 +11,7 @@ import {
   setEffectOp,
   setEffectWhen,
   successWhen,
-  toggledTiers,
+  toggledOutcomes,
 } from '../src/ui/svelte/apps/manager/iterative/effectDraftEdits.js';
 
 const text = (_key, fallback) => fallback;
@@ -117,10 +117,10 @@ test('setEffectAmount stores a blank status duration as an empty string, a count
   );
 });
 
-test('toggledTiers adds a tick and removes an untick', () => {
-  assert.deepEqual(toggledTiers(['a'], 'b', true), ['a', 'b']);
-  assert.deepEqual(toggledTiers(['a', 'b'], 'a', false), ['b']);
-  assert.deepEqual(toggledTiers(['a'], 'a', false), []);
+test('toggledOutcomes adds a tick and removes an untick', () => {
+  assert.deepEqual(toggledOutcomes(['a'], 'b', true), ['a', 'b']);
+  assert.deepEqual(toggledOutcomes(['a', 'b'], 'a', false), ['b']);
+  assert.deepEqual(toggledOutcomes(['a'], 'a', false), []);
 });
 
 test('successWhen maps Either to undefined and Succeeded or Failed to a boolean', () => {

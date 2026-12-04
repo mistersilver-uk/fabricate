@@ -7,10 +7,10 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `effect` | the staged effect | — | read, and written only through `change` |
-  | `rolls` | boolean | `false` | whether the action rolls the check; without it tiers, success and the value compare are hidden and the workpiece rules stay |
+  | `rolls` | boolean | `false` | whether the action rolls the check; without it outcomes, success and the value compare are hidden and the workpiece rules stay |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters it may change and rules may read, the actions a rule may name, and the statuses it may apply or remove and a rule may name |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on; the amount offers them as tokens only while on |
-  | `tiers` | `{ id, name }[]` | `[]` | the routed check's outcomes, worst first |
+  | `outcomes` | `{ id, name }[]` | `[]` | the routed check's outcomes, worst first |
   | `faults` | `{ code, reason? }[]` | `[]` | this effect's marks, drawn only while `open` |
   | `open` | boolean | `false` | marks live in the row while the effect is collapsed, so each shows once |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -57,7 +57,7 @@
     setEffectOp,
     setEffectWhen,
     successWhen,
-    toggledTiers,
+    toggledOutcomes,
   } from './effectDraftEdits.js';
 
   let {
@@ -68,7 +68,7 @@
     statuses = [],
     circumstances = null,
     circumstancesOn = false,
-    tiers = [],
+    outcomes = [],
     faults = [],
     open = false,
     text = (_key, fallback) => fallback,
@@ -100,7 +100,7 @@
     effectTargetOptions({ counters, statuses, value: target.value }, text)
   );
   const setWhen = (key, value) => change(setEffectWhen(key, value));
-  const toggleTier = (id, on) => setWhen('checkOutcomeIds', toggledTiers(ticked, id, on));
+  const toggleOutcome = (id, on) => setWhen('checkOutcomeIds', toggledOutcomes(ticked, id, on));
   const setSuccess = (next) => setWhen('success', successWhen(next));
 </script>
 
@@ -140,16 +140,16 @@
             'Outcome is any of'
           )}</IterativeWord
         >
-        {#each tiers as tier, position (tier.id)}
+        {#each outcomes as outcome, position (outcome.id)}
           <SelectionCheckbox
-            checked={ticked.includes(tier.id)}
-            ariaLabel={tier.name}
-            data-iterative-effect-tier={tier.id}
-            onChange={(on) => toggleTier(tier.id, on)}
+            checked={ticked.includes(outcome.id)}
+            ariaLabel={outcome.name}
+            data-iterative-effect-outcome={outcome.id}
+            onChange={(on) => toggleOutcome(outcome.id, on)}
           >
             {#snippet label()}
-              <Chip tone={BAND_CHIP_TONES[bandToneFor(position, tiers.length)] ?? 'neutral'}
-                >{tier.name}</Chip
+              <Chip tone={BAND_CHIP_TONES[bandToneFor(position, outcomes.length)] ?? 'neutral'}
+                >{outcome.name}</Chip
               >
             {/snippet}
           </SelectionCheckbox>

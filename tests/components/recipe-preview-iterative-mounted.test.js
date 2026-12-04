@@ -1177,10 +1177,10 @@ async function running(id, { world, ...extra } = {}) {
 }
 
 const tierButtons = () => [
-  ...document.querySelectorAll('.fabricate-popover [data-iterative-preview-tier]'),
+  ...document.querySelectorAll('.fabricate-popover [data-iterative-preview-outcome]'),
 ];
 const tierButton = (id) =>
-  document.querySelector(`.fabricate-popover [data-iterative-preview-tier="${id}"]`);
+  document.querySelector(`.fabricate-popover [data-iterative-preview-outcome="${id}"]`);
 const chooser = () => document.querySelector('.fabricate-popover');
 
 /** Checks the radio inside the segment hooked `attr="value"`. */
@@ -1189,7 +1189,7 @@ async function segment(attr, value) {
 }
 
 /**
- * Presses `actionId`; with an `outcome`, in Choose mode, through the card's tier chooser (a
+ * Presses `actionId`; with an `outcome`, in Choose mode, through the card's outcome chooser (a
  * single-tier card takes its tier with no chooser).
  */
 async function press(actionId, outcome = null) {
@@ -1277,7 +1277,7 @@ describe('the running face', () => {
     await click(openButton('hammer'), 'the hammer card');
     assert.ok(Boolean(document.querySelector(CASE('many-tiers'))));
     assert.deepEqual(
-      tierButtons().map((button) => button.getAttribute('data-iterative-preview-tier')),
+      tierButtons().map((button) => button.getAttribute('data-iterative-preview-outcome')),
       ['masterwork', 'greatSuccess', 'success', 'failure', 'botch']
     );
   });
@@ -2821,7 +2821,7 @@ describe('choosing the outcome on each click', () => {
   /** Heavy Hinge over the count check: `strike` takes three tiers, `stoke` two and `pin` one. */
   const hinge = () => ironworks('checkPerActionTiers', null);
   const TIERS = ['great', 'pass', 'short'];
-  const idsOf = () => tierButtons().map((entry) => entry.dataset.iterativePreviewTier);
+  const idsOf = () => tierButtons().map((entry) => entry.dataset.iterativePreviewOutcome);
 
   async function chooseRun({ edit, ...extra } = {}) {
     const { controller } = countedController(extra);
@@ -3137,7 +3137,7 @@ describe('the step card’s chooser over a hand-edited model', () => {
     await settle();
     await click(openButton('strike'), 'the strike card');
     assert.deepEqual(
-      tierButtons().map((entry) => entry.dataset.iterativePreviewTier),
+      tierButtons().map((entry) => entry.dataset.iterativePreviewOutcome),
       ['great', 'pass', 'short']
     );
     live.set(
@@ -3154,7 +3154,7 @@ describe('the step card’s chooser over a hand-edited model', () => {
     );
     await settle();
     assert.deepEqual(
-      tierButtons().map((entry) => entry.dataset.iterativePreviewTier),
+      tierButtons().map((entry) => entry.dataset.iterativePreviewOutcome),
       ['great', 'pass'],
       'the list follows the card’s choices'
     );

@@ -11,8 +11,8 @@
   | `draft` | the staged action | — | read for `effects` and `check` |
   | `counters` / `actions` / `statuses` | `{ id, label }[]` | `[]` | the counters and statuses an effect changes, and the actions a rule may name |
   | `circumstances` / `circumstancesOn` | `{ id, label }[]` / boolean | `null` / `false` | every circumstance a rule may name, and whether they are on |
-  | `tiers` | `{ id, name }[]` | `[]` | the routed check's outcomes |
-  | `context` | `{ counterIds, tierIds }` | — | what an effect's marks are judged against |
+  | `outcomes` | `{ id, name }[]` | `[]` | the routed check's outcomes |
+  | `context` | `{ counterIds, libraryOutcomeIds }` | — | what an effect's marks are judged against |
   | `faults` | `{ code, reason?, field }[]` | `[]` | the action-level marks; this card draws its `effects` one |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `edit(change)` | function | no-op | runs `change(draft)`, the only way this card writes |
@@ -45,7 +45,7 @@
     statuses = [],
     circumstances = null,
     circumstancesOn = false,
-    tiers = [],
+    outcomes = [],
     context,
     faults = [],
     text = (_key, fallback) => fallback,
@@ -218,7 +218,7 @@
           {statuses}
           {circumstances}
           {circumstancesOn}
-          {tiers}
+          {outcomes}
           {text}
           open={openId === effect.id}
           faults={faultsOf(effect)}

@@ -1,6 +1,6 @@
 /**
  * The crafting check a dry run's press decides: the Checks Studio's outcome-preview plan over the
- * terms' routed check, rolled through the shipped runner, which posts nothing, or a chosen tier
+ * terms' routed check, rolled through the shipped runner, which posts nothing, or a chosen outcome
  * taken at its band's value. A press is inspected before any runner call.
  */
 import { deriveCheckRoll } from '../../../../../../../systems/checkRoll.js';
@@ -76,7 +76,7 @@ export function previewCheckPlan({
 /** The circumstance bonus the plan's roll applies, 0 with none. */
 const planCircumstanceBonus = (plan) => plan?.circumstanceContribution?.value ?? 0;
 
-/** Whether the plan has a tier to land on and a roll `runCheckPreview` would make. */
+/** Whether the plan has an outcome to land on and a roll `runCheckPreview` would make. */
 export function previewCheckUsable(plan) {
   return previewRolls(plan) && routedOutcomeTierOptions(plan.args).length > 0;
 }
@@ -86,7 +86,7 @@ const settledTargetDelta = ({ formula, actor, args, evaluation }) =>
   deriveCheckRoll(formula, actor, args.craftingModifier ?? null, undefined, evaluation).placement
     .targetDelta;
 
-function tierBands(plan) {
+function outcomeBands(plan) {
   const { evaluation, args, dc } = plan;
   const outcomes = args.type === 'fixed' ? args.fixedOutcomes : args.relativeOutcomes;
   if (evaluation.product === 'count') {
@@ -109,15 +109,15 @@ function tierBands(plan) {
   });
 }
 
-/** A band's first value, or its last when it is open-ended below, so a tier reads a total a roll can make. */
+/** A band's first value, or its last when it is open-ended below, so an outcome reads a total a roll can make. */
 const bandValue = (band) => (band.low === null ? band.to : band.from);
 
 /**
- * A chosen tier's summary at its band's value (`bandValue`), or `null` with no band. A chosen
- * tier stands at that value, so it applies no circumstance bonus.
+ * A chosen outcome's summary at its band's value (`bandValue`), or `null` with no band. A chosen
+ * outcome stands at that value, so it applies no circumstance bonus.
  */
 export function chosenCheckSummary(plan, outcomeId) {
-  const band = tierBands(plan).find(
+  const band = outcomeBands(plan).find(
     (entry) => entry.id === outcomeId && Number.isFinite(bandValue(entry))
   );
   if (!band) return null;
@@ -129,10 +129,12 @@ export function chosenCheckSummary(plan, outcomeId) {
   };
 }
 
-/** The routed tiers `plan` can take: each one that has a band, so a chosen press of it lands. */
+/** The routed outcomes `plan` can take: each one that has a band, so a chosen press of it lands. */
 export function choosablePreviewOutcomes(plan) {
   if (!previewCheckUsable(plan)) return [];
-  return routedOutcomeTierOptions(plan.args).filter((tier) => chosenCheckSummary(plan, tier.id));
+  return routedOutcomeTierOptions(plan.args).filter((outcome) =>
+    chosenCheckSummary(plan, outcome.id)
+  );
 }
 
 /**

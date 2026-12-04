@@ -112,13 +112,13 @@ const libraryRuleCodes = (rules, context) =>
   }).map((entry) => entry.code);
 
 function actionCodes(action, context) {
-  const { libraryCounterIds, tierIds } = context;
+  const { libraryCounterIds, libraryOutcomeIds } = context;
   const effects = arrayOrEmpty(action.effects);
   const targets = [
     ...arrayOrEmpty(action.costs).map((cost) => cost?.counterId),
     ...effects.map((effect) => effect?.target?.counterId),
   ];
-  const outcomeIds = effects.flatMap((effect) => arrayOrEmpty(effect?.when?.checkOutcomeIds));
+  const namedOutcomeIds = effects.flatMap((effect) => arrayOrEmpty(effect?.when?.checkOutcomeIds));
   const rules = actionCounterRules(action);
   return [
     ...(actionEnumFault(action) === null &&
@@ -129,7 +129,9 @@ function actionCodes(action, context) {
     ...(targets.some((id) => typeof id === 'string' && !libraryCounterIds.has(id))
       ? ['iterativeUnknownCounter']
       : []),
-    ...(outcomeIds.some((id) => !tierIds.has(id)) ? ['iterativeUnknownCheckOutcome'] : []),
+    ...(namedOutcomeIds.some((id) => !libraryOutcomeIds.has(id))
+      ? ['iterativeUnknownCheckOutcome']
+      : []),
     ...libraryRuleCodes(rules, context),
     ...libraryExpressionCodes(action, context),
     ...(action.check === 'roll'
@@ -470,7 +472,7 @@ function readinessContext(system, references, recipes) {
     actionsById: new Map(arrayOrEmpty(library.actions).map((action) => [action.id, action])),
     libraryCounterIds: new Set(counters.map((counter) => counter.id)),
     libraryActionIds: new Set(arrayOrEmpty(library.actions).map((action) => action.id)),
-    tierIds: new Set(routedOutcomeTierOptions(routed).map((tier) => tier.id)),
+    libraryOutcomeIds: new Set(routedOutcomeTierOptions(routed).map((outcome) => outcome.id)),
     routedCheckActive: hasActiveCheck(routed),
     routed,
     check: normalizeIterativeCheck(library.check),

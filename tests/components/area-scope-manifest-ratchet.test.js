@@ -40,7 +40,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
-  // Issue 3144: shared by the published seam and the recipe Preview's tier chooser.
+  // Issue 3144: shared by the published seam and the recipe Preview's outcome chooser.
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/EmptyState.svelte',
   'src/ui/svelte/components/Modal.svelte',
