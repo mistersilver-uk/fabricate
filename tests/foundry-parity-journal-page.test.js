@@ -69,7 +69,12 @@ describe('the parity Journal pins its Active list to one page', () => {
 
   it('presses it to size 12, after which no Active next page remains', async () => {
     const chosen = [];
-    const paged = await journal({ pageSize: 4, onPageSizeChange: (size) => chosen.push(size) });
+    const paged = await journal({
+      pageSize: 4,
+      onPageSizeChange: (size) => {
+        chosen.push(size);
+      },
+    });
     assert.equal(paged.querySelectorAll(dom(ACTIVE_NEXT)).length, 1, 'size 4 pages ten runs');
     assert.equal(paged.querySelectorAll(ACTIVE_SIZE_CHECKED).length, 0);
     choosePageSize(paged, ACTIVE_LIST, 12);
