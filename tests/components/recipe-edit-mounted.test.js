@@ -300,6 +300,9 @@ const RAW_MODULES = [
   'src/ui/presenters/iterative/iterativeRoutes.js',
   'src/ui/presenters/iterative/iterativeRuleText.js',
   'src/ui/presenters/iterative/iterativeRunPresentation.js',
+  'src/ui/presenters/iterative/iterativeRunContext.js',
+  'src/ui/presenters/iterative/iterativeStages.js',
+  'src/ui/presenters/iterative/iterativeCircumstance.js',
   'src/ui/presenters/iterative/iterativeRunRead.js',
   'src/ui/presenters/iterative/iterativeSessions.js',
   // Issue 3088: a step start's contributions, named in "Started with".
