@@ -3,11 +3,16 @@
  * as authored ("1 day 18 hours"), its name as authored (never lowercased) and the readings of the
  * authored rest and of the rest a step is pending. Pure: `localize` is injected.
  */
-import { normalizeStepIterative, REST_TIME_UNITS } from '../../../models/iterativeStepConfig.js';
+import {
+  authoredStepGroups,
+  normalizeStepIterative,
+  REST_TIME_UNITS,
+} from '../../../models/iterativeStepConfig.js';
 
 const K = Object.freeze({
   resting: 'FABRICATE.App.Journal.Status.resting',
   value: 'FABRICATE.App.Journal.Iterative.Step.RestValue',
+  restHint: 'FABRICATE.App.Journal.Iterative.Workpiece.RestHint',
 });
 
 /** Each rest unit's singular and plural words, keyed as `REST_TIME_UNITS` names them. */
@@ -56,3 +61,44 @@ export function authoredRest(step, localize) {
 
 /** "1 day (Tempering)", the Then rests fact's value. */
 export const restFactText = (rest, localize) => localize(K.value, rest);
+
+/**
+ * The rest the focus step is pending, `{ readyAt, label, description, duration, set }`, or `null`;
+ * `pending` is the run's pending rest. A viewer the recipe is hidden from reads no description and no set.
+ */
+export function pendingRest({ pending, focusStepIndex, step, recipeLike, redacted, localize }) {
+  if (!pending || pending.stepIndex !== focusStepIndex) return null;
+  const authored = normalizeStepIterative(step)?.rest;
+  const group = authoredStepGroups(recipeLike, focusStepIndex).find(
+    (entry) => entry?.id === pending.terminal.resultGroupId
+  );
+  return {
+    readyAt: pending.readyAt,
+    label: restLabel(authored, localize),
+    description: redacted ? '' : (authored?.description ?? ''),
+    duration: authored ? restDuration(authored.time, localize) : '',
+    set: redacted ? '' : (group?.name ?? ''),
+  };
+}
+
+/**
+ * The focus step's rest: the one it is `rest`ing now, and the `restHint` a worked step carries
+ * when its goal ends in a rest, "When Heat reaches 60, the piece rests 1 day (Tempering) ...".
+ */
+export function restFields({
+  pending,
+  focusStepIndex,
+  step,
+  recipeLike,
+  redacted,
+  localize,
+  goal,
+  ended,
+}) {
+  const rest = pendingRest({ pending, focusStepIndex, step, recipeLike, redacted, localize });
+  const ahead = ended || redacted || !goal ? null : authoredRest(step, localize);
+  const restHint = ahead
+    ? localize(K.restHint, { counter: goal.label, n: goal.value, ...ahead })
+    : '';
+  return { rest, restHint };
+}

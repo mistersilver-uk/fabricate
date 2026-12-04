@@ -4,6 +4,13 @@
  * resting steps carry their state on the badge, never a kicker, so an authored rest name is shown as
  * authored. Pure: `localize` is injected.
  */
+import {
+  allowedCircumstanceIds,
+  circumstancesOn,
+  currentCircumstance,
+} from '../../../systems/iterative/circumstanceAdvance.js';
+import { arrayOrEmpty, isPlainObject } from '../../../utils/scalars.js';
+
 import { thresholdText } from './iterativeRuleText.js';
 
 const K = Object.freeze({
@@ -93,4 +100,37 @@ export function circumstanceBanner(view, now, localize, when = '') {
     badge,
     note: NOTES[state] ? localize(NOTES[state]) : '',
   };
+}
+
+/** What follows `current` on this step: always or on a roll, or the roll when the step skips it. */
+function followOf(current, library) {
+  const next = current.next;
+  if (!isPlainObject(next) || !allowedCircumstanceIds(library).includes(next.circumstanceId)) {
+    return { kind: 'roll' };
+  }
+  const label = currentCircumstance(library, next.circumstanceId)?.label || next.circumstanceId;
+  if (next.always !== false) return { kind: 'always', label };
+  return { kind: 'rolled', label, roll: next.roll, range: next.range };
+}
+
+/**
+ * The banner's view of the focus step, `{ ended, current, follow }`, or `null` while the run's
+ * circumstances are off or none is listed; `current` is `null` when the state names none.
+ */
+export function circumstanceOf(library, state, ended) {
+  if (
+    !state ||
+    !circumstancesOn(library) ||
+    arrayOrEmpty(library.circumstances.list).length === 0
+  ) {
+    return null;
+  }
+  const entry = currentCircumstance(library, state.circumstanceId);
+  const current = entry && {
+    id: entry.id,
+    label: entry.label || entry.id,
+    tint: entry.tint ?? null,
+    description: typeof entry.description === 'string' ? entry.description : '',
+  };
+  return { ended, current, follow: entry && !ended ? followOf(entry, library) : null };
 }

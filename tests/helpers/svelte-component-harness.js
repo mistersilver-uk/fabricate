@@ -474,6 +474,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
+  'src/systems/iterative/circumstanceAdvance.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
