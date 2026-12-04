@@ -8,6 +8,14 @@ import { spawnSync } from 'node:child_process';
 // The refusal diagnostic lives beside `evaluateSmokeOutcome` in the lib, not here (issue #1019).
 import { explainSmokeSummaryRefusal } from './lib/foundrySmokeSignal.js';
 import { replaceManagedBlocks } from './lib/screenshotBlock.js';
+import {
+  SCREENSHOT_BODY_MAX,
+  buildScreenshotIndexHtml,
+  compactListMarkdown,
+  countsLine,
+  largestFittingPrefix,
+  orderPrimaryFirst,
+} from './lib/screenshotBodyBudget.js';
 // The `check` gate's composed decision — await the capture run for this head, then match what it
 // published — lives in the lib for the same two reasons, plus a third: it is a leaf that imports
 // nothing from this file.
@@ -1538,6 +1546,35 @@ function frameMarkdown(prNumber, alt, caption, url) {
   return caption ? `${image}\n\n> ${caption}` : image;
 }
 
+export { SCREENSHOT_BODY_MAX };
+
+/**
+ * The PR body with the managed block capped at {@link SCREENSHOT_BODY_MAX} (issue 3195): every frame
+ * when they fit, else the largest primary-first prefix (at least one frame) with a counts line and a
+ * compact list of the rest, the list dropped only when one frame and it cannot fit together.
+ */
+export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl } = {}) {
+  const total = uploaded.length;
+  const bodyOf = (head, frames, tail) => upsertScreenshotsBlock(
+    currentBody,
+    [head, buildScreenshotMarkdown(prNumber, frames), tail, librarySection].filter(Boolean).join('\n\n'),
+  );
+  const full = bodyOf('', uploaded, '');
+  if (full.length <= SCREENSHOT_BODY_MAX || total < 2) return { body: full, embedded: total, total, listDropped: false };
+
+  const ordered = orderPrimaryFirst(uploaded, primaryCases);
+  const cappedAt = (embedded, listed) => bodyOf(
+    countsLine({ embedded, total, indexUrl, runUrl, listed }),
+    ordered.slice(0, embedded),
+    listed ? compactListMarkdown(ordered.slice(embedded)) : '',
+  );
+  const fits = listed => embedded => cappedAt(embedded, listed).length <= SCREENSHOT_BODY_MAX;
+  const listedK = largestFittingPrefix(total - 1, fits(true));
+  if (listedK > 0) return { body: cappedAt(listedK, true), embedded: listedK, total, listDropped: false };
+  const embedded = Math.max(1, largestFittingPrefix(total - 1, fits(false)));
+  return { body: cappedAt(embedded, false), embedded, total, listDropped: true };
+}
+
 export function upsertScreenshotsBlock(body = '', blockMarkdown = '') {
   const text = String(body || '');
   // Include a `## Screenshots` heading so an auto-published body satisfies the
@@ -1830,6 +1867,12 @@ function buildLibrarySection(prNumber, { uploaded = [], notCaptured = [] } = {})
   return parts.join('\n\n');
 }
 
+/** Puts `<prScope>/index.html` listing every frame; a failed put throws, as a frame's does. */
+async function putScreenshotIndex({ cfg, put, prScope }, prNumber, uploaded) {
+  const body = buildScreenshotIndexHtml({ title: `PR #${prNumber} screenshots`, baseUrl: cfg.baseUrl, frames: uploaded });
+  await put({ bucket: cfg.bucket, key: `${prScope}/index.html`, body, contentType: 'text/html' });
+}
+
 function defaultGhRunner(args, { input } = {}) {
   const result = spawnSync('gh', args, { cwd: ROOT, encoding: 'utf8', input });
   if (result.error) {
@@ -1852,6 +1895,8 @@ export async function publishScreenshotEvidence({
   labelForId,
   libraryDir,
   libraryTargets = '',
+  primaryCases = [],
+  runUrl,
 } = {}) {
   const normalizedPrNumber = requirePrNumber(prNumber, 'publish');
   const destinationRoot = resolve(root, dir || `tmp/pr-screenshots/${normalizedPrNumber}`);
@@ -1886,11 +1931,19 @@ export async function publishScreenshotEvidence({
     throw new Error(`Failed to read PR #${normalizedPrNumber} body: ${view.stderr || 'unknown error'}`);
   }
   const currentBody = String(view.stdout || '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
-  const blockMarkdown = [
-    buildScreenshotMarkdown(normalizedPrNumber, uploaded),
-    hasLibrary ? buildLibrarySection(normalizedPrNumber, libraryResult) : '',
-  ].filter(Boolean).join('\n\n');
-  const newBody = upsertScreenshotsBlock(currentBody, blockMarkdown);
+  const destination = uploaded.length > 0
+    ? await s3Destination({ prNumber: normalizedPrNumber, headSha, root, config, putObject })
+    : null;
+  const { body: newBody, embedded, total, listDropped } = buildCappedScreenshotBlock({
+    prNumber: normalizedPrNumber,
+    uploaded,
+    currentBody,
+    librarySection: hasLibrary ? buildLibrarySection(normalizedPrNumber, libraryResult) : '',
+    primaryCases,
+    indexUrl: destination && `${destination.cfg.baseUrl}/${destination.prScope}/index.html`,
+    runUrl,
+  });
+  if (embedded < total) await putScreenshotIndex(destination, normalizedPrNumber, uploaded);
 
   // Never inside the output directory, which a library-only run does not have.
   const bodyFile = join(mkdtempSync(join(tmpdir(), 'fabricate-pr-body-')), 'pr-body.md');
@@ -1900,7 +1953,7 @@ export async function publishScreenshotEvidence({
     throw new Error(`Failed to update PR #${normalizedPrNumber} body: ${edit.stderr || 'unknown error'}`);
   }
 
-  return { skipped: false, uploaded, library: libraryResult, destinationRoot, bodyFile };
+  return { skipped: false, uploaded, library: libraryResult, destinationRoot, bodyFile, cap: { embedded, total, listDropped } };
 }
 
 function listImages(dir) {
@@ -2107,6 +2160,9 @@ function reportPublished(result, prNumber) {
   for (const entry of result.library.notCaptured) console.log(`Library not captured: ${libraryLogLine(entry)}`);
   const libraryCount = result.library.uploaded.length;
   const librarySuffix = libraryCount > 0 ? ` and ${libraryCount} library frame${libraryCount === 1 ? '' : 's'}` : '';
+  const { embedded, total, listDropped } = result.cap;
+  if (embedded < total) console.log(`Embedded ${embedded} of ${total} frames in the body; the rest are in the linked index.`);
+  if (listDropped) console.log('::warning::The PR body cannot also hold the compact list of the other frames; the linked index lists them.');
   console.log(`Updated PR #${normalizeOptionalPrNumber(prNumber)} body with ${result.uploaded.length} screenshot${result.uploaded.length === 1 ? '' : 's'}${librarySuffix}.`);
 }
 
@@ -2247,6 +2303,8 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
       headSha: args.headSha,
       libraryDir: args.libraryDir,
       libraryTargets: args.libraryTargets,
+      primaryCases: String(args.primaryCases ?? '').split(',').map(id => id.trim()).filter(Boolean),
+      runUrl: args.runUrl || undefined,
     });
     reportPublished(result, args.pr);
     return;
