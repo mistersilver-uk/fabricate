@@ -23,6 +23,7 @@ const harness = createMountedComponentHarness({
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
     'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
+    'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
     'src/ui/svelte/apps/manager/iterative/everySessionName.js',
     'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',

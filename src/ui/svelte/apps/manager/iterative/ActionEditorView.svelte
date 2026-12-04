@@ -31,25 +31,22 @@
   import ActionIdentitySection from './ActionIdentitySection.svelte';
   import ActionTakenSection from './ActionTakenSection.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
+  import { labelled, ruleContext } from './counterRuleSources.js';
   import { actionLevelFaults } from './iterativeFieldFaults.js';
   import { ruleCircumstances } from './ruleCircumstances.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();
 
   const draft = $derived(route.actionDraft);
-  const counters = $derived(route.counters.map(({ id, label }) => ({ id, label: label || id })));
-  const actions = $derived(route.actions.map(({ id, label }) => ({ id, label: label || id })));
-  const statuses = $derived(route.statuses.map(({ id, label }) => ({ id, label: label || id })));
+  const counters = $derived(labelled(route.counters));
+  const actions = $derived(labelled(route.actions));
+  const statuses = $derived(labelled(route.statuses));
   const circumstanceReads = $derived(ruleCircumstances(route.circumstances));
   const circumstances = $derived(circumstanceReads.list);
   const circumstancesOn = $derived(circumstanceReads.on);
   const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
-    counterIds: new Set(counters.map((counter) => counter.id)),
-    actionIds: new Set(actions.map((action) => action.id)),
-    statusIds: new Set(statuses.map((status) => status.id)),
-    circumstanceIds: new Set(circumstances.map((entry) => entry.id)),
-    circumstancesOn,
+    ...ruleContext({ counterSources: counters, actions, statuses, circumstances, circumstancesOn }),
     tierIds: new Set(tiers.map((tier) => tier.id)),
   });
   const faults = $derived(draft ? actionLevelFaults(draft) : []);

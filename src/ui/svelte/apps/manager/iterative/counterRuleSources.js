@@ -19,6 +19,10 @@ export const RULE_GLYPHS = Object.freeze({
 export const ruleList = (rules) =>
   arrayOrEmpty(rules).map((rule) => (isPlainObject(rule) ? rule : {}));
 
+/** `{ id, label }` per entry, an unlabelled one named by its id; anything but a list reads as none. */
+export const labelled = (list) =>
+  arrayOrEmpty(list).map(({ id, label }) => ({ id, label: label || id }));
+
 /** The ids `ruleFault` judges against; a `null` statuses or circumstances list judges none. */
 export const ruleContext = ({
   counterSources,

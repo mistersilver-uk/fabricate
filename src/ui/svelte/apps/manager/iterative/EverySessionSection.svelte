@@ -27,6 +27,7 @@
 <script>
   import { interpolate } from '../checks/checksCopy.js';
 
+  import { labelled } from './counterRuleSources.js';
   import EverySessionBody from './EverySessionBody.svelte';
   import { everySessionName } from './everySessionName.js';
   import LibraryListCard from './LibraryListCard.svelte';
@@ -45,7 +46,6 @@
     onDelete,
   } = $props();
 
-  const labelled = (list) => list.map(({ id, label }) => ({ id, label: label || id }));
   const counters = $derived(labelled(counterList));
   const actions = $derived(labelled(actionList));
   const statuses = $derived(labelled(statusList));

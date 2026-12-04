@@ -35,6 +35,7 @@
 
   import ActionExpressionField from '../ActionExpressionField.svelte';
   import CounterRuleList from '../CounterRuleList.svelte';
+  import { ruleContext } from '../counterRuleSources.js';
   import FaultLine from '../FaultLine.svelte';
   import IterativeWord from '../IterativeWord.svelte';
   import { expressionFaults } from '../iterativeFieldFaults.js';
@@ -90,13 +91,17 @@
   const amountFaults = $derived(
     unreadable || typeof entry.amount !== 'string'
       ? []
-      : expressionFaults(entry.amount, profile, {
-          counterIds: new Set(counters.map((counter) => counter.id)),
-          circumstanceIds: circumstances
-            ? new Set(circumstances.map((item) => item.id))
-            : undefined,
-          circumstancesOn,
-        })
+      : expressionFaults(
+          entry.amount,
+          profile,
+          ruleContext({
+            counterSources: counters,
+            actions,
+            statuses: null,
+            circumstances,
+            circumstancesOn,
+          })
+        )
   );
   const fromOptions = $derived(
     modifierFromOptions({ categories, actions, from: entry.from }, text)

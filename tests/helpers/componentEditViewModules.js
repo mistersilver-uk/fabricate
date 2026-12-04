@@ -67,6 +67,7 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/systems/toolBreakageAuthority.js',
   'src/toolBreakageRuntime.js',
   'src/ui/svelte/apps/manager/component/startRuleEdits.js',
+  'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js',
   'src/ui/svelte/apps/manager/iterative/iterativeIssueCopy.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',

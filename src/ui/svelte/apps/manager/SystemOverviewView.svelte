@@ -13,6 +13,7 @@
   import Chip from '../../components/Chip.svelte';
   import Button from '../../components/Button.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import { labelled } from './iterative/counterRuleSources.js';
   import { everySessionName } from './iterative/everySessionName.js';
   import { iterativeIssueSentence, overviewIssueGroup } from './iterative/iterativeIssueCopy.js';
 
@@ -40,10 +41,7 @@
     const list = Array.isArray(library?.everySession) ? library.everySession : [];
     const entry = list.find((candidate) => candidate?.id === issue.entityId);
     if (!entry) return issue.entityName;
-    const counters = (Array.isArray(library?.counters) ? library.counters : []).map(
-      ({ id, label }) => ({ id, label: label || id })
-    );
-    return everySessionName(entry, counters, text);
+    return everySessionName(entry, labelled(library?.counters), text);
   }
 
   // Stable group order so the system blockers surface first, then the library, then per-entity gaps.
