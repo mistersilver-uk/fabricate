@@ -243,6 +243,23 @@ function withinRowBudget(promise, what) {
   return Promise.race([promise, expiry]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Run a row's restore once its record is in. A GM document that navigates under the write (seen
+ * after a library rewrite) is waited for and the restore retried, so later rows see the seed.
+ */
+async function restoreAfter(page, row, after) {
+  try {
+    await withinRowBudget(after(), `${row.id} restore`);
+  } catch (error) {
+    if (!/context was destroyed/.test(error.message)) throw error;
+    log(`  ${row.id}: the page navigated during the restore; retrying it`);
+    await page.waitForFunction(() => globalThis.game?.fabricate?.ready === true, null, {
+      timeout: 120_000,
+    });
+    await withinRowBudget(after(), `${row.id} restore retry`);
+  }
+}
+
 /** Answer any dialog a previous row left standing: Discard an unsaved prompt, else No. */
 async function clearDialogs(page) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -395,10 +412,17 @@ async function main() {
             }
           }
         }
-        if (shown.after) await withinRowBudget(shown.after(), `${row.id} restore`);
+        if (shown.after) await restoreAfter(page, row, shown.after);
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
-        entries.push({ id: row.id, status: 'threw', error: error.message });
+        const recorded = entries.find((entry) => entry.id === row.id);
+        if (recorded) {
+          // The record is in; only its restore failed, which a later row may feel.
+          recorded.status = 'threw';
+          recorded.error = `restore failed after recording: ${error.message}`;
+        } else {
+          entries.push({ id: row.id, status: 'threw', error: error.message });
+        }
         if (THEMED_ROWS.includes(row.id)) {
           for (const theme of ALTERNATIVE_THEMES) {
             const id = `${row.id}@${theme}`;

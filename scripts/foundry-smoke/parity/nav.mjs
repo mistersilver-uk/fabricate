@@ -101,9 +101,7 @@ export async function recipeTab(page, name, tab) {
 /** Leave any recipe editor or dialog, answering a discard prompt with Discard. */
 export async function leaveEditors(page) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const discard = page.locator(
-      '.application.dialog button[data-action="yes"], button:has-text("Discard")'
-    );
+    const discard = page.locator('.application.dialog button:has-text("Discard")');
     if ((await discard.count()) === 0) break;
     await discard
       .first()
