@@ -6,9 +6,9 @@
 import { activeCheckEvaluation } from '../../../../../../../systems/checkTarget.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import {
+  attemptRows,
   outcomeLabel,
   outcomeNames,
-  attemptRows,
 } from '../../../../../../presenters/iterative/iterativeAttempts.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import { formatSigned } from '../../../checks/checksCopy.js';

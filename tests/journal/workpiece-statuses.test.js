@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import {
-  everySessionChips,
   attemptRows,
+  everySessionChips,
 } from '../../src/ui/presenters/iterative/iterativeAttempts.js';
 import { labelReader } from '../../src/ui/presenters/iterative/iterativeLabels.js';
 import { resultNotice } from '../../src/ui/presenters/iterative/iterativeNotice.js';

@@ -203,7 +203,7 @@ Every one of these readings follows the run's accepted terms, never the live swi
 
 ##### The Workpiece view
 
-An active iterative run's detail MUST show, in order: its header, which adds the focus step ("Step N of M") and its next session ("Session N next") or its session count; one notice, or "Each session’s result shows here." while none applies; per-step progress, with the goal the focus step works toward while it is worked; the step browser, when there is more than one step; the viewed step's card; Sessions; This run; and guidance.
+An active iterative run's detail MUST show, in order: its header, which adds the focus step ("Step N of M") and its next session ("Session N next") or its session count; one notice, or "Each session’s result shows here." while none applies; per-step progress, with the goal the focus step works toward while it is worked; the step browser, when there is more than one step; the viewed step's card; Actions taken; This run; and guidance.
 The live step's card shows the counters the viewer may see, each against its scale with its route thresholds marked and one caption; the step's results in authored order, with the one the rules select now marked "Now" and none once the step ends; and one card per allowed Crafting Action.
 The workpiece caption states what the step started with, how many counters are hidden, and whether the values are saved or saving.
 A counter the step start's consumption moved reads "{counter} {value} ({parts})" in "Started with", each part "{component} {±delta}" named from the components the step consumed, and is its own node; a contribution to a counter hidden from the viewer is never shown.
