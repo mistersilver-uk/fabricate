@@ -5310,7 +5310,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div>
         <h5>Card API</h5>
         <ul>
-          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 56 importing files: 55 components render 105 tags, 17 of them <code>flush</code>, and the published-component module imports it.
+          <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>InspectorCard.svelte</code>&rsquo;s <code>$props()</code>, at 55 importing files: 54 components render 104 tags, 17 of them <code>flush</code>, and the published-component module imports it.
             It was extracted from 80 hand-written card sections across 20 components, and draws both card units above: radius 11, padding <code>--fab-space-4</code>, a 1px <code>--fab-border</code> edge on <code>--fab-bg-2</code>.</li>
           <li><b>flush</b> boolean, default <code>false</code> &mdash; padding 0, for a card whose head and body inset themselves, the second unit above.
             It emits <code>is-flush</code> and is unpublished: the published card takes <code>children</code>, <code>tone</code> and the head below, never <code>flush</code>.</li>
@@ -5335,10 +5335,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; drawn in the third unit above and as the collapsible card&rsquo;s body in the second, and shipped as <code>components/Well.svelte</code>, read here from its <code>$props()</code>; its props and geometry are this specimen&rsquo;s.
             It is the only level below &lt;Card&gt;: a third container is not in this vocabulary.
-            Two independent callers draw it: the Checks Studio&rsquo;s option group and the roll prompt&rsquo;s additional-dice control, which takes this fill where the prototype paints that well a step lighter.</li>
+            Its callers include the Checks Studio&rsquo;s option group, the manager rail&rsquo;s crafting-system scope card, the essences inspector&rsquo;s shared-definition note and the roll prompt&rsquo;s additional-dice control, which takes this fill where the prototype paints that well a step lighter.</li>
           <li><b>Props:</b> <b>label</b> the optional kicker at its head, which is what the specimen draws &middot; <b>children</b> the body &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-well</code>, on the card&rsquo;s own terms.
             It takes no radius, padding or fill prop: one nested level means one geometry &mdash; a 1px <code>--fab-border</code> frame, radius 9 and <code>--fab-space-3</code> padding on <code>--fab-bg-1</code> &mdash; and a well that could be re-shaped by a caller would be the drift this pair exists to end.</li>
-          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code> &mdash; <b>recorded deviation</b>, for the published seam alone: the card&rsquo;s four tone ramps, drawn as the card draws them and outranking the modal fill, with the label in <code>--fab-text-secondary</code>, because the kicker&rsquo;s muted ink falls under 4.5:1 on every toned fill.
+          <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code> &mdash; <b>recorded deviation</b>, for the published seam and the essences inspector&rsquo;s shared-definition note, which passes <code>info</code>: the card&rsquo;s four tone ramps, drawn as the card draws them and outranking the modal fill, with the label in <code>--fab-text-secondary</code>, because the kicker&rsquo;s muted ink falls under 4.5:1 on every toned fill.
             A status tint, not a re-shaping: the geometry stays the one above.</li>
           <li><b>Rest spread</b> &mdash; written last on the element it renders, carrying every <code>data-*</code> hook, <code>id</code>, <code>role</code> and <code>aria-*</code>, as the card&rsquo;s does.
             A bare <code>data-*</code> on a component tag is spelled with an empty string.</li>
@@ -5533,12 +5533,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="unit" style="width:250px">
         <span class="cap">sidebar 220 &mdash; expanded</span>
         <div style="width:220px;background:var(--fab-bg-1);border:1px solid var(--fab-border);border-radius:9px;padding:var(--fab-space-3);display:grid;gap:var(--fab-space-2)">
-          <div class="k-well" style="padding:9px;display:grid;gap:5px;margin-bottom:6px">
+          <span class="k-kicker" style="margin:0 0 0 var(--fab-space-1)">GM management</span>
+          <div class="k-well" style="display:grid;gap:5px;margin-bottom:6px">
             <span class="k-kicker">Crafting system</span>
             <div class="k-field inline">Karrun Forgecraft<svg class="i chev"><use href="#i-cd"/></svg></div>
             <span class="k-hint" style="color:var(--fab-accent)">&larr; All crafting systems</span>
           </div>
-          <span class="k-kicker" style="margin:0 0 0 9px">GM management</span>
           <div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:var(--fab-space-2);align-items:center;min-height:34px;padding:var(--fab-space-2);border:1px solid transparent;border-radius:9px">
             <svg class="i" style="width:12px;height:12px;justify-self:center;color:var(--fab-text-muted)"><use href="#i-grid"/></svg>
             <span style="font-size:12.5px;font-weight:500;color:var(--fab-text-muted)">System Overview</span>
