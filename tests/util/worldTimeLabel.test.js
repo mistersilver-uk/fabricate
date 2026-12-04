@@ -70,7 +70,7 @@ test('worldTimeAt words a moment through the services calendar, and nothing with
   const whenOf = worldTimeAt(services, localize);
   assert.equal(whenOf(500), worldTimeLabel({ day: 4, hour: 9, minute: 30 }, { localize }));
   assert.deepEqual(asked, [500]);
-  assert.equal(whenOf(Number.NaN), '', 'a moment that is not finite asks no calendar');
+  assert.equal(whenOf(NaN), '', 'a moment that is not finite asks no calendar');
   assert.deepEqual(asked, [500]);
   assert.equal(worldTimeAt(null, localize)(500), '');
   assert.equal(worldTimeAt({ getWorldTimeComponents: () => null }, localize)(500), '');

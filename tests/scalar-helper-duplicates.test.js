@@ -93,7 +93,7 @@ function offendersOf(declarations, allowed) {
     const sites = [...(declarations.get(name) ?? [])].sort(byCodePoint);
     const files = new Set(sites.map((site) => site.slice(0, site.lastIndexOf(':'))));
     for (const site of sites) {
-      if (!homes.some((file) => site.startsWith(`${file}:`))) offenders.push(`${name}: ${site}`);
+      if (homes.every((file) => !site.startsWith(`${file}:`))) offenders.push(`${name}: ${site}`);
     }
     for (const file of homes) {
       if (!files.has(file)) offenders.push(`${name}: ${file} not declared at all`);
@@ -138,7 +138,7 @@ const stringsOf = (node) =>
 const isTerminalSet = (node) =>
   node.type === 'NewExpression' &&
   node.callee?.name === 'Set' &&
-  stringsOf(node.arguments?.[0]).join() === 'succeeded,failed,cancelled';
+  stringsOf(node.arguments?.[0]).join(',') === 'succeeded,failed,cancelled';
 
 /** `… ?? { counters: [] }`, the absent recipe iterative block. */
 const isCountersFallback = (node) =>

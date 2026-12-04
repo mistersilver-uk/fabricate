@@ -27,7 +27,7 @@ test('the bar withholds cancel while the rest is pending, and returns it from th
   assert.equal(barAt(READY_AT - 1).cancel, null, 'below the ready moment');
   assert.notEqual(barAt(READY_AT).cancel, null, 'at the ready moment');
   assert.notEqual(barAt(READY_AT + 1).cancel, null, 'past it');
-  assert.equal(barAt(Number.NaN).cancel, null, 'a world time that cannot be read is not due');
+  assert.equal(barAt(NaN).cancel, null, 'a world time that cannot be read is not due');
   assert.notEqual(barAt(0, restingRun(null)).cancel, null, 'no rest, so cancel');
 });
 
@@ -41,7 +41,7 @@ test('no rest reads as no reading', () => {
 
 test('a rest is due from its ready moment on, and never at a world time that is not finite', () => {
   assert.deepEqual(
-    [READY_AT - 1, READY_AT, READY_AT + 1, Number.NaN, Infinity].map((now) => restDue(REST, now)),
+    [READY_AT - 1, READY_AT, READY_AT + 1, NaN, Infinity].map((now) => restDue(REST, now)),
     [false, true, true, false, false]
   );
 });
@@ -66,7 +66,7 @@ test('a pending rest names its moment, and a due one says it is over, the label 
     assert.equal(reading.when, 'Day 5', 'the moment is worded even once due');
   }
   assert.deepEqual(asked, [READY_AT, READY_AT, READY_AT], 'whenOf is asked once a reading');
-  const unread = restReading(REST, { now: Number.NaN, whenOf, localize });
+  const unread = restReading(REST, { now: NaN, whenOf, localize });
   assert.equal(unread.due, false);
 });
 
@@ -98,5 +98,5 @@ test('a rest with no authored name still reads "Resting"', () => {
 
 test('plural picks one only for exactly 1', () => {
   assert.equal(plural(1, 'a', 'b'), 'a');
-  for (const count of [0, 2, '1', Number.NaN]) assert.equal(plural(count, 'a', 'b'), 'b');
+  for (const count of [0, 2, '1', NaN]) assert.equal(plural(count, 'a', 'b'), 'b');
 });

@@ -3273,7 +3273,7 @@ test('a rejected batched fizzle write that raced the record re-reads it before t
 });
 
 test('a stored revision normalises to a non-negative safe integer, else 0', () => {
-  const cases = [[-1, 0], [1.5, 0], ['3', 3], [Number.NaN, 0], [2 ** 60, 0], [null, 0]];
+  const cases = [[-1, 0], [1.5, 0], ['3', 3], [NaN, 0], [2 ** 60, 0], [null, 0]];
   assert.deepEqual(cases.map(([given]) => normalizeRevision(given)), cases.map(([, want]) => want));
 });
 

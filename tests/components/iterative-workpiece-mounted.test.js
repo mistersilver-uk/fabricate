@@ -251,7 +251,7 @@ describe('The Workpiece view', () => {
     assert.match(card(root, 'hammer').textContent, new RegExp(K('Card.Waiting')));
     assert.ok(
       card(root, 'hammer').textContent.includes(
-        `${K('Card.Waiting')}:{"time":"FABRICATE.App.Journal.Time.DayWithClock:{\\"day\\":4,\\"time\\":\\"04:05\\"}"}`
+        String.raw`${K('Card.Waiting')}:{"time":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":4,\"time\":\"04:05\"}"}`
       ),
       card(root, 'hammer').textContent
     );
@@ -1637,8 +1637,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
   });
 
   // The ready moment as the calendar words it, interpolated into each rest sentence.
-  const MOMENT =
-    '"when":"FABRICATE.App.Journal.Time.DayWithClock:{\\"day\\":5,\\"time\\":\\"09:30\\"}"';
+  const MOMENT = String.raw`"when":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":5,\"time\":\"09:30\"}"`;
   const restingTag = (root) => query(root, '[data-iterative-step-tag="resting"]');
 
   it('words the ready moment through the calendar in the tag, every card and the badge', async () => {
