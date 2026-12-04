@@ -432,6 +432,17 @@ const CASES = {
       },
       lib: { everySession: [every('s1', 'ember', 'add', '4')] },
     }),
+  'ended at reclamp does not advance the circumstance': () =>
+    go(
+      session({
+        stateExtra: { statuses: [held('molten', 3)] },
+        stepExtra: {
+          success: [atLeast('heat', 99)],
+          failure: [{ source: 'counter', counterId: 'ember', op: '>=', value: 8 }],
+        },
+        lib: CIRC({ everySession: [every('s1', 'ember', 'add', '4')] }),
+      })
+    ),
   'preflight refusal': () => go({ act: { costs: [cost('c1', 'ember', 9)] } }),
   'check mismatch refusal': () => go({ act: { check: 'roll' } }),
   'effect expression refusal': () =>
@@ -674,6 +685,25 @@ const START = {
       }),
       consumed: [{ componentId: 'ore', units: 2, override: null }],
       script: [3, 4, 2],
+    }),
+  'start contributions draw dice on both instances in authored order': () =>
+    prepare({
+      terms: termsOf({
+        lib: {
+          instances: instances({ heat: { startFormula: '1d6' }, ember: { startFormula: '1d6' } }),
+        },
+        rules: [
+          {
+            componentId: 'ore',
+            rules: [
+              { id: 'r1', counterId: 'heat', op: 'add', amount: '1d4', per: 'unit' },
+              { id: 'r2', counterId: 'ember', op: 'add', amount: '1d8', per: 'unit' },
+            ],
+          },
+        ],
+      }),
+      consumed: [{ componentId: 'ore', units: 2, override: null }],
+      script: [3, 4, 2, 5],
     }),
 };
 
@@ -2203,6 +2233,43 @@ const WANT = {
     },
     requested: [],
   },
+  'ended at reclamp does not advance the circumstance': {
+    result: {
+      ok: true,
+      next: {
+        version: 4,
+        counters: [
+          { counterId: 'heat', value: 2 },
+          { counterId: 'ember', value: 9 },
+          { counterId: 'fuel', value: 3 },
+        ],
+        statuses: [{ statusId: 'molten', remaining: 2, stacks: 1 }],
+        attemptCount: 1,
+        sessionCount: 1,
+        startedWith: [],
+        log: [],
+        compacted: null,
+        labels: null,
+        toolBreakOwed: null,
+        terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+        circumstanceId: 'normal',
+      },
+      entry: {
+        attempt: 1,
+        sessionNumber: 1,
+        actionId: 'work',
+        check: null,
+        rolls: [],
+        paid: [],
+        changed: [],
+        everySession: [{ everySessionId: 's1', counterId: 'ember', delta: 4, rolled: null }],
+        statusChanges: [],
+        circumstance: { id: 'normal', checkBonus: 0, rolls: [], nextId: null },
+      },
+      terminal: { kind: 'failure', attempt: 1, resultGroupId: 'g-slag' },
+    },
+    requested: [],
+  },
   'preflight refusal': {
     result: {
       ok: false,
@@ -2644,6 +2711,64 @@ const WANT = {
       },
     },
     requested: [6, 6, 4],
+  },
+  'start contributions draw dice on both instances in authored order': {
+    result: {
+      state: {
+        version: 4,
+        counters: [
+          { counterId: 'heat', value: 7 },
+          { counterId: 'ember', value: 14 },
+        ],
+        statuses: [],
+        attemptCount: 0,
+        sessionCount: 0,
+        startedWith: [
+          {
+            counterId: 'heat',
+            value: 7,
+            formulaValue: 3,
+            rolls: [3],
+            clamped: false,
+            contributions: [
+              {
+                componentId: 'ore',
+                ruleId: 'r1',
+                source: 'component',
+                units: 2,
+                delta: 4,
+                rolls: [2],
+              },
+            ],
+          },
+          {
+            counterId: 'ember',
+            value: 14,
+            formulaValue: 4,
+            rolls: [4],
+            clamped: false,
+            contributions: [
+              {
+                componentId: 'ore',
+                ruleId: 'r2',
+                source: 'component',
+                units: 2,
+                delta: 10,
+                rolls: [5],
+              },
+            ],
+          },
+        ],
+        log: [],
+        compacted: null,
+        labels: null,
+        toolBreakOwed: null,
+        terminal: null,
+        rest: null,
+        circumstanceId: null,
+      },
+    },
+    requested: [6, 6, 4, 8],
   },
   'ending rules': {
     success: {
