@@ -33,11 +33,13 @@ export function serializePage() {
       'CSSContainerRule',
       'CSSScopeRule',
     ].includes(rule.constructor.name);
+  const unreadable = [];
   const sheetText = (sheet, base) => {
     let rules;
     try {
       rules = [...sheet.cssRules];
     } catch {
+      unreadable.push(sheet.href ?? 'an inline sheet');
       return '';
     }
     return rules.map((rule) => ruleText(rule, sheet.href ?? base)).join('\n');
@@ -48,6 +50,7 @@ export function serializePage() {
       const media = rule.media?.mediaText;
       const layer = rule.layerName;
       let text = inner;
+      if (rule.supportsText) text = `@supports ${rule.supportsText}{${text}}`;
       if (media) text = `@media ${media}{${text}}`;
       if (layer !== null && layer !== undefined)
         text = `@layer${layer ? ` ${layer}` : ''}{${text}}`;
@@ -59,11 +62,13 @@ export function serializePage() {
     }
     return rewrite(rule.cssText, base);
   }
-  const sheets = [...document.styleSheets].map((sheet) => {
-    const media = sheet.media?.mediaText;
-    const text = sheetText(sheet, document.baseURI);
-    return media && media !== 'all' ? `@media ${media}{${text}}` : text;
-  });
+  const sheets = [...document.styleSheets]
+    .filter((sheet) => !sheet.disabled)
+    .map((sheet) => {
+      const media = sheet.media?.mediaText;
+      const text = sheetText(sheet, document.baseURI);
+      return media && media !== 'all' ? `@media ${media}{${text}}` : text;
+    });
   for (const sheet of document.adoptedStyleSheets ?? [])
     sheets.push(sheetText(sheet, document.baseURI));
 
@@ -90,6 +95,7 @@ export function serializePage() {
   return {
     html: `<!DOCTYPE html>\n${clone.outerHTML}`,
     urls: [...urls].filter((href) => href.startsWith(location.origin)),
+    unreadable,
     origin: location.origin,
   };
 }
@@ -97,16 +103,22 @@ export function serializePage() {
 /** Where an asset's URL lives under `assets/`, or `null` for one that would leave it. */
 export function assetPath(href, origin) {
   if (!href.startsWith(`${origin}/`)) return null;
-  const path = normalize(decodeURIComponent(new URL(href).pathname)).replace(/^[/\\]+/, '');
+  let decoded;
+  try {
+    decoded = decodeURIComponent(new URL(href).pathname);
+  } catch {
+    return null;
+  }
+  const path = normalize(decoded).replace(/^[/\\]+/, '');
   return path.startsWith('..') || path.length === 0 ? null : join('assets', path);
 }
 
 /**
  * Write `page` as `<outDir>/<id>.html` and fetch each asset not already saved. Answers the html
- * file name and the assets that could not be fetched.
+ * file name, the assets that could not be fetched and the sheets that could not be read.
  */
 export async function writeBundle({ page, id, outDir, saved }) {
-  const { html, urls, origin } = await page.evaluate(serializePage);
+  const { html, urls, origin, unreadable } = await page.evaluate(serializePage);
   const file = `${id}.html`;
   await writeFile(join(outDir, file), html);
   const missing = [];
@@ -122,5 +134,5 @@ export async function writeBundle({ page, id, outDir, saved }) {
     await mkdir(dirname(join(outDir, path)), { recursive: true });
     await writeFile(join(outDir, path), await response.body());
   }
-  return { file, missing };
+  return { file, missing, unreadable };
 }

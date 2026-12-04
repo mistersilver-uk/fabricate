@@ -76,7 +76,7 @@ async function rewriteLibrary(c, edit) {
   try {
     await restoreLibrary(c.gm, c.ids.systemId, edited);
   } catch (error) {
-    // Seen once: the GM document navigated under the write. Wait for it to be ready, then retry.
+    // The GM document can navigate under a library write: wait for it to be ready, then retry.
     if (!/context was destroyed/.test(error.message)) throw error;
     await c.gm.waitForFunction(() => globalThis.game?.fabricate?.ready === true, null, {
       timeout: 120_000,
@@ -104,6 +104,27 @@ async function setRoutedCheck(page, systemId, routed, library = null) {
     },
     { systemId, routed, library }
   );
+}
+
+/** Wait for the selector that makes a row the state it is named for, or throw. */
+async function expectState(page, selector, what) {
+  await page
+    .locator(selector)
+    .first()
+    .waitFor({ state: 'attached', timeout: 10_000 })
+    .catch(() => {
+      throw new Error(`the row never showed ${what} (${selector})`);
+    });
+}
+
+/** Expect `selector`; when it never shows, run `restore` before the row throws. */
+async function expectOrRestore(page, selector, what, restore) {
+  try {
+    await expectState(page, selector, what);
+  } catch (error) {
+    await restore();
+    throw error;
+  }
 }
 
 async function openHammer(c) {
@@ -217,12 +238,12 @@ const checkRow = (id) => ({
       : c.library;
     await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
     const shown = await openHammer(c);
-    await c.gm
-      .locator(`${M} [data-iterative-check-facts], ${M} [data-iterative-check-missing]`)
-      .first()
-      .scrollIntoViewIfNeeded({ timeout: 5000 })
-      .catch(() => {});
-    return { ...shown, after: () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK, c.library) };
+    const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK, c.library);
+    if (!variant.off) {
+      await expectOrRestore(c.gm, `${M} [data-iterative-check-facts]`, 'the check facts', restore);
+      await c.gm.locator(`${M} [data-iterative-check-facts]`).first().scrollIntoViewIfNeeded();
+    }
+    return { ...shown, after: restore };
   },
 });
 
@@ -277,7 +298,8 @@ export const ROWS = Object.freeze([
         .scrollIntoViewIfNeeded();
       return {
         ...shown,
-        note: 'Scrolled to the sessions table; the page bundle keeps no scroll offset.',
+        note: 'PNG only: scrolled to the sessions table, which the page bundle cannot keep.',
+        pngOnly: true,
       };
     },
   },
@@ -334,7 +356,12 @@ export const ROWS = Object.freeze([
       const shown = await journal(c, c.runs.longsword);
       await interceptWrites(c.player, 'hold');
       await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'normalise'));
-      await c.player.waitForTimeout(800);
+      await expectOrRestore(
+        c.player,
+        `${PLAYER_APP} [data-iterative-card-state="busy"]`,
+        'a card waiting for its save',
+        () => restoreWrites(c.player).then(() => c.reloadPlayer())
+      );
       return {
         ...shown,
         // A held write leaves the window's saving state behind it, so the client is reloaded.
@@ -377,7 +404,16 @@ export const ROWS = Object.freeze([
       await interceptWrites(c.player, 'reject');
       await pressAction(c.player, 'normalise');
       await c.player.waitForTimeout(1500);
-      return { ...shown, after: () => restoreWrites(c.player) };
+      const notice = await c.player
+        .locator(`${PLAYER_APP} [data-iterative-notice]`)
+        .first()
+        .evaluate((node) => node.dataset.iterativeNotice, null, { timeout: 2000 })
+        .catch(() => null);
+      return {
+        ...shown,
+        note: `Normalise was pressed with the write made to throw; the window showed the notice "${notice ?? 'none'}".`,
+        after: () => restoreWrites(c.player),
+      };
     },
   },
   {
@@ -583,7 +619,8 @@ export const ROWS = Object.freeze([
       await table.scrollIntoViewIfNeeded({ timeout: 10_000 });
       return {
         ...gm(c.gm),
-        note: 'Crafting › Sessions, scrolled to the per-character supply table.',
+        note: 'PNG only: Crafting › Sessions scrolled to the per-character supply table.',
+        pngOnly: true,
       };
     },
   },
@@ -674,10 +711,10 @@ export const ROWS = Object.freeze([
       await c.gm
         .locator(`${M} [data-iterative-preview-actions] button:has-text("${label}")`)
         .first()
-        .click({ timeout: 5000 })
-        .catch(() => {});
+        .click({ timeout: 5000 });
       await c.gm.waitForTimeout(500);
     }
+    await c.gm.locator(`${M} [data-iterative-preview-last]`).first().waitFor({ timeout: 10_000 });
   }),
   recipeRow('G34', 'preview', async (c) => {
     await c.gm
@@ -691,8 +728,8 @@ export const ROWS = Object.freeze([
   brokenRecipeRow('G37', 'empty'),
   brokenRecipeRow('G38', 'bounds'),
   brokenRecipeRow('G39', 'missing'),
-  { id: 'G22', app: 'gm', drive: () => ({ unreachable: EXPECTED_UNREACHABLE.G22 }) },
-  { id: 'G23', app: 'gm', drive: () => ({ unreachable: EXPECTED_UNREACHABLE.G23 }) },
+  { id: 'G22', app: 'gm', drive: (c) => noCraftingValidation(c, 'G22') },
+  { id: 'G23', app: 'gm', drive: (c) => noCraftingValidation(c, 'G23') },
   {
     id: 'G40',
     app: 'gm',
@@ -812,7 +849,14 @@ export const ROWS = Object.freeze([
       }));
       await forge(c);
       await craftingSection(c.gm, 'counters', 'iterative-counters');
-      return { ...gm(c.gm), after: () => restoreLibrary(c.gm, c.ids.systemId, c.library) };
+      const restore = () => restoreLibrary(c.gm, c.ids.systemId, c.library);
+      await expectOrRestore(
+        c.gm,
+        `${M} [data-iterative-duplicate-chip]`,
+        'the duplicate-name chip',
+        restore
+      );
+      return { ...gm(c.gm), after: restore };
     },
   },
   {
@@ -847,6 +891,12 @@ export const ROWS = Object.freeze([
       }));
       await forge(c);
       await craftingSection(c.gm, 'actions', 'iterative-actions');
+      await expectOrRestore(
+        c.gm,
+        `${M} [data-iterative-action="smelt"] [data-iterative-blocking-chip]`,
+        'the blocking chip on the faulty action',
+        () => restoreLibrary(c.gm, c.ids.systemId, c.library)
+      );
       return gm(c.gm);
     },
   },
@@ -862,6 +912,12 @@ export const ROWS = Object.freeze([
         .locator(`${M}[data-manager-view="iterative-action-edit"]`)
         .first()
         .waitFor({ timeout: 10_000 });
+      await expectOrRestore(
+        c.gm,
+        `${M} [data-issue-code="iterativeUnknownCounter"]`,
+        'the unknown-counter fault',
+        () => restoreLibrary(c.gm, c.ids.systemId, c.library)
+      );
       return gm(c.gm);
     },
   },
@@ -879,7 +935,14 @@ export const ROWS = Object.freeze([
         .locator(`${M}[data-manager-view="iterative-action-edit"]`)
         .first()
         .waitFor({ timeout: 10_000 });
-      return { ...gm(c.gm), after: () => restoreLibrary(c.gm, c.ids.systemId, c.library) };
+      const restore = () => restoreLibrary(c.gm, c.ids.systemId, c.library);
+      await expectOrRestore(
+        c.gm,
+        `${M} [data-issue-code="iterativeInvalidExpression"]`,
+        'the malformed-expression fault',
+        restore
+      );
+      return { ...gm(c.gm), after: restore };
     },
   },
   {
@@ -888,11 +951,28 @@ export const ROWS = Object.freeze([
     async drive(c) {
       await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
       const shown = await openHammer(c);
-      return { ...shown, after: () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK) };
+      const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
+      await expectOrRestore(
+        c.gm,
+        `${M} [data-iterative-check-missing]`,
+        'the check-missing notice',
+        restore
+      );
+      return { ...shown, after: restore };
     },
   },
   ...Object.keys(CHECK_VARIANTS).map((id) => checkRow(id)),
 ]);
+
+/** Unreachable only while the Crafting rail group holds no Validation entry; otherwise it throws. */
+async function noCraftingValidation(c, id) {
+  await forge(c);
+  await craftingSection(c.gm, 'recipes', 'recipes');
+  if ((await c.gm.locator(`${M} #manager-crafting-nav-validation`).count()) > 0) {
+    throw new Error(`${id}: the Crafting rail now has a Validation entry; drive it instead`);
+  }
+  return { unreachable: EXPECTED_UNREACHABLE[id] };
+}
 
 /** The GM's chat sidebar, opened on the log, showing its newest cards. */
 async function chatLog(c, note) {

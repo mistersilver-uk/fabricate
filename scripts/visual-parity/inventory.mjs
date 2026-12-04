@@ -99,6 +99,10 @@ async function main() {
     ...inventoryCoverageProblems(spec),
   ];
   if (problems.length > 0) {
+    writeReport(
+      argument('json'),
+      buildReport('inventory', { stale: problems, failures: [], extras: [], notes: [] })
+    );
     process.stdout.write(`GATE PROBLEMS\n  ${problems.join('\n  ')}\n`);
     return 1;
   }

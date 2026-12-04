@@ -172,6 +172,10 @@ async function main() {
     ),
   ];
   if (failures.length > 0) {
+    writeReport(
+      argument('json'),
+      buildReport(assertLocators ? 'assert-locators' : 'compare', { failures })
+    );
     process.stdout.write(`GATE PROBLEMS\n  ${failures.join('\n  ')}\n`);
     return 1;
   }

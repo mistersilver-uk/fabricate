@@ -77,15 +77,28 @@ export function rectDrift(captured, replayed, tolerance = RECT_TOLERANCE_PX) {
  * The secrets found in a text: every non-empty secret value that occurs in it, by name. An empty or
  * very short value is skipped, since it would match every file.
  */
+/** A secret shorter than this is not sought, since it would match every file; the scan says so. */
+export const MINIMUM_SECRET_LENGTH = 6;
+
 export function leakedSecrets(text, secrets, publicPhrases = []) {
   // A public phrase (the repository's own Pages or GitHub URL) may contain a secret's value by
   // coincidence; it is cut out before the search, so only a value outside it counts.
   const searched = publicPhrases
     .filter((phrase) => typeof phrase === 'string' && phrase.length > 0)
     .reduce((rest, phrase) => rest.split(phrase).join(' '), text);
+  // Each value is also sought in the forms HTML and JSON serialisation write it in.
+  const forms = (value) => [
+    value,
+    value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;'),
+    JSON.stringify(value).slice(1, -1),
+  ];
   return Object.entries(secrets)
-    .filter(([, value]) => typeof value === 'string' && value.length >= 6)
-    .filter(([, value]) => searched.includes(value))
+    .filter(([, value]) => typeof value === 'string' && value.length >= MINIMUM_SECRET_LENGTH)
+    .filter(([, value]) => forms(value).some((form) => searched.includes(form)))
     .map(([name]) => name);
 }
 

@@ -9,13 +9,16 @@ export const PROTOTYPE_ORIGIN = 'https://prototype.parity';
 /**
  * The file a request path names inside `dir`, or `null` when it would leave `dir` — by `..`, by a
  * sibling directory sharing `dir`'s prefix, or through a symbolic link that points outside it.
+ * A `decoded` path is taken as it is, so a literal `%` in a file name is not decoded twice.
  */
-export function servedFile(dir, requestPath) {
+export function servedFile(dir, requestPath, { decoded = false } = {}) {
   let root;
   let file;
   try {
     root = realpathSync(dir);
-    file = realpathSync(resolve(root, `.${decodeURIComponent(requestPath)}`));
+    file = realpathSync(
+      resolve(root, `.${decoded ? requestPath : decodeURIComponent(requestPath)}`)
+    );
   } catch {
     return null;
   }

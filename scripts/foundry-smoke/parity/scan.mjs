@@ -6,7 +6,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { leakedSecrets } from './manifest.mjs';
+import { MINIMUM_SECRET_LENGTH, leakedSecrets } from './manifest.mjs';
 
 const SECRET_NAMES = ['FOUNDRY_USERNAME', 'FOUNDRY_PASSWORD', 'FOUNDRY_LICENSE_KEY'];
 
@@ -24,7 +24,8 @@ try {
 }
 for (const file of files) {
   if (!(await stat(join(dir, file))).isFile()) continue;
-  const text = await readFile(join(dir, file), 'latin1');
+  // Read as UTF-8, so a non-ASCII value is compared as the page wrote it.
+  const text = await readFile(join(dir, file), 'utf8');
   const cleaned = PUBLIC_PHRASES.reduce((rest, phrase) => rest.split(phrase).join(' '), text);
   for (const name of leakedSecrets(text, secrets, PUBLIC_PHRASES)) {
     // Where it sits, with the value itself masked, so a false match can be told from a leak.
@@ -39,5 +40,11 @@ for (const file of files) {
 if (hits.length > 0) {
   process.stdout.write(`SECRET FOUND\n  ${hits.join('\n  ')}\n`);
   process.exit(1);
+}
+const skipped = Object.entries(secrets)
+  .filter(([, value]) => value.length > 0 && value.length < MINIMUM_SECRET_LENGTH)
+  .map(([name]) => name);
+if (skipped.length > 0) {
+  process.stdout.write(`secret scan: ${skipped.join(', ')} too short to seek, not sought\n`);
 }
 process.stdout.write(`secret scan: ${files.length} files clean\n`);

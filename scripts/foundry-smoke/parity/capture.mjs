@@ -244,8 +244,8 @@ function withinRowBudget(promise, what) {
 }
 
 /**
- * Run a row's restore once its record is in. A GM document that navigates under the write (seen
- * after a library rewrite) is waited for and the restore retried, so later rows see the seed.
+ * Run a row's restore once its record is in. A GM document that navigates under the write is
+ * waited for and the restore retried, so later rows see the seed.
  */
 async function restoreAfter(page, row, after) {
   try {
@@ -402,6 +402,7 @@ async function main() {
             tall: shown.size === null ? null : tallShot(shown.page, shown.root, shown.size),
             probeRow: PROBE_ROWS.has(id),
             note: shown.note ?? null,
+            pngOnly: shown.pngOnly === true,
           });
         entries.push(await withinRowBudget(record(row.id), `${row.id} record`));
         if (THEMED_ROWS.includes(row.id)) {

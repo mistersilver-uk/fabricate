@@ -3,7 +3,7 @@
  * green, the replay rect guard, the secret scan, and the row table against the posted matrix.
  */
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 
 import {
   RECT_TOLERANCE_PX,
@@ -11,6 +11,15 @@ import {
   manifestProblems,
   rectDrift,
 } from '../scripts/foundry-smoke/parity/manifest.mjs';
+
+/** Temporary directories the file-system cases make, removed when the suite ends. */
+const made = [];
+after(async () => {
+  const { rmSync } = await import('node:fs');
+  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+});
+/** Symbolic links need privileges Windows does not grant by default. */
+const linkable = process.platform !== 'win32';
 
 const reached = (id) => ({ id, status: 'reached', png: `${id}.png`, html: `${id}.html` });
 const base = (overrides = {}) => ({
@@ -181,26 +190,31 @@ describe('the row table', () => {
 });
 
 describe('servedFile', () => {
-  it('serves a file inside the bundle and refuses every way out of it', async () => {
-    const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
-    const base = mkdtempSync(join(tmpdir(), 'parity-'));
-    const bundle = join(base, 'dir');
-    mkdirSync(bundle);
-    mkdirSync(join(base, 'dir-evil'));
-    writeFileSync(join(bundle, 'Page One.dc.html'), 'page');
-    writeFileSync(join(base, 'secret.txt'), 'secret');
-    writeFileSync(join(base, 'dir-evil', 'x.txt'), 'evil');
-    symlinkSync(join(base, 'secret.txt'), join(bundle, 'link.txt'));
-    assert.equal(servedFile(bundle, '/Page%20One.dc.html'), join(bundle, 'Page One.dc.html'));
-    assert.equal(servedFile(bundle, '/../secret.txt'), null);
-    assert.equal(servedFile(bundle, '/%2e%2e/secret.txt'), null);
-    assert.equal(servedFile(bundle, '/../dir-evil/x.txt'), null);
-    assert.equal(servedFile(bundle, '/link.txt'), null);
-    assert.equal(servedFile(bundle, '/missing.html'), null);
-  });
+  it(
+    'serves a file inside the bundle and refuses every way out of it',
+    { skip: !linkable },
+    async () => {
+      const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
+      const { join } = await import('node:path');
+      const { tmpdir } = await import('node:os');
+      const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
+      const base = mkdtempSync(join(tmpdir(), 'parity-'));
+      made.push(base);
+      const bundle = join(base, 'dir');
+      mkdirSync(bundle);
+      mkdirSync(join(base, 'dir-evil'));
+      writeFileSync(join(bundle, 'Page One.dc.html'), 'page');
+      writeFileSync(join(base, 'secret.txt'), 'secret');
+      writeFileSync(join(base, 'dir-evil', 'x.txt'), 'evil');
+      symlinkSync(join(base, 'secret.txt'), join(bundle, 'link.txt'));
+      assert.equal(servedFile(bundle, '/Page%20One.dc.html'), join(bundle, 'Page One.dc.html'));
+      assert.equal(servedFile(bundle, '/../secret.txt'), null);
+      assert.equal(servedFile(bundle, '/%2e%2e/secret.txt'), null);
+      assert.equal(servedFile(bundle, '/../dir-evil/x.txt'), null);
+      assert.equal(servedFile(bundle, '/link.txt'), null);
+      assert.equal(servedFile(bundle, '/missing.html'), null);
+    }
+  );
 });
 
 describe('buildReport', () => {
@@ -307,22 +321,27 @@ describe('leakedSecrets, the short-value and phrase edges', () => {
 });
 
 describe('servedFile, the remaining ways out', () => {
-  it('refuses the bundle root itself, a linked directory, and undecodable paths', async () => {
-    const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
-    const base2 = mkdtempSync(join(tmpdir(), 'parity-'));
-    const bundle = join(base2, 'dir');
-    mkdirSync(bundle);
-    mkdirSync(join(base2, 'outside'));
-    writeFileSync(join(base2, 'outside', 'x.txt'), 'x');
-    symlinkSync(join(base2, 'outside'), join(bundle, 'linkdir'));
-    assert.equal(servedFile(bundle, '/'), null);
-    assert.equal(servedFile(bundle, '/linkdir/x.txt'), null);
-    assert.equal(servedFile(bundle, '/%zz'), null);
-    assert.equal(servedFile(bundle, '/a%00b'), null);
-  });
+  it(
+    'refuses the bundle root itself, a linked directory, and undecodable paths',
+    { skip: !linkable },
+    async () => {
+      const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } = await import('node:fs');
+      const { join } = await import('node:path');
+      const { tmpdir } = await import('node:os');
+      const { servedFile } = await import('../scripts/visual-parity/lib/prototype-page.js');
+      const base2 = mkdtempSync(join(tmpdir(), 'parity-'));
+      made.push(base2);
+      const bundle = join(base2, 'dir');
+      mkdirSync(bundle);
+      mkdirSync(join(base2, 'outside'));
+      writeFileSync(join(base2, 'outside', 'x.txt'), 'x');
+      symlinkSync(join(base2, 'outside'), join(bundle, 'linkdir'));
+      assert.equal(servedFile(bundle, '/'), null);
+      assert.equal(servedFile(bundle, '/linkdir/x.txt'), null);
+      assert.equal(servedFile(bundle, '/%zz'), null);
+      assert.equal(servedFile(bundle, '/a%00b'), null);
+    }
+  );
 });
 
 describe('writeReport', () => {
@@ -332,10 +351,38 @@ describe('writeReport', () => {
     const { tmpdir } = await import('node:os');
     const { buildReport, writeReport } = await import('../scripts/visual-parity/lib/report.js');
     const dir = mkdtempSync(join(tmpdir(), 'parity-report-'));
+    made.push(dir);
     const report = buildReport('inventory', { failures: ['x'] });
     writeReport(undefined, report);
     assert.deepEqual(readdirSync(dir), []);
     writeReport(join(dir, 'r.json'), report);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')), report);
+  });
+});
+
+describe('assetPath', () => {
+  it('keeps a same-origin asset under assets/ and refuses everything else', async () => {
+    const { assetPath } = await import('../scripts/foundry-smoke/parity/bundle.mjs');
+    const origin = 'http://localhost:30100';
+    const { join } = await import('node:path');
+    assert.equal(
+      assetPath(`${origin}/fonts/a b.woff2?v=1`, origin),
+      join('assets', 'fonts', 'a b.woff2')
+    );
+    // The URL parser resolves encoded dot segments itself, so this one stays inside assets/.
+    assert.equal(assetPath(`${origin}/%2e%2e/secret`, origin), join('assets', 'secret'));
+    assert.equal(assetPath(`${origin}/a/%2e%2e/%2e%2e/secret`, origin), join('assets', 'secret'));
+    // An encoded slash survives the parser and is decoded here; normalising from the root clamps it.
+    assert.equal(assetPath(`${origin}/a%2f..%2f..%2fsecret`, origin), join('assets', 'secret'));
+    assert.equal(assetPath(`${origin}/%zz`, origin), null);
+    assert.equal(assetPath(`${origin}/`, origin), null);
+    assert.equal(assetPath('http://elsewhere/fonts/a.woff2', origin), null);
+  });
+});
+
+describe('leakedSecrets, serialised forms', () => {
+  it('finds a value written HTML- or JSON-escaped', () => {
+    assert.deepEqual(leakedSecrets('user ab&amp;cd&lt;ef', { A: 'ab&cd<ef' }), ['A']);
+    assert.deepEqual(leakedSecrets(String.raw`{"k":"qu\"oted"}`, { A: 'qu"oted' }), ['A']);
   });
 });

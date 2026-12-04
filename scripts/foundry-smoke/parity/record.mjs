@@ -20,7 +20,9 @@ async function settleAndMirror(root) {
     element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))
   );
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  for (const input of document.querySelectorAll('input')) {
+  for (const input of document.querySelectorAll(
+    'input:not([type="password"]):not([type="hidden"])'
+  )) {
     input.setAttribute('value', input.value);
     if (input.checked) input.setAttribute('checked', '');
     else input.removeAttribute('checked');
@@ -91,6 +93,7 @@ export async function recordRow({
   tall,
   probeRow = false,
   note = null,
+  pngOnly = false,
 }) {
   await page.bringToFront();
   const facts = await page.evaluate(settleAndMirror, root);
@@ -134,5 +137,8 @@ export async function recordRow({
     missingAssets: bundle.missing,
     probe: probeFile,
     note,
+    pngOnly,
+    fontsLoaded: [...new Set(facts.fonts)].sort((a, b) => a.localeCompare(b)),
+    unreadableSheets: bundle.unreadable,
   };
 }

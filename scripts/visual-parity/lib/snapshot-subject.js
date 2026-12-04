@@ -37,7 +37,7 @@ export async function serveCapture(page, dir, origin) {
         : route.abort();
     }
     const asset = assetPath(href, origin);
-    const file = asset ? servedFile(root, `/${asset}`) : null;
+    const file = asset ? servedFile(root, `/${asset}`, { decoded: true }) : null;
     return file ? route.fulfill({ path: file }) : route.abort();
   });
 }
@@ -47,6 +47,20 @@ export async function openCapturedRow(page, row, origin) {
   await page.setViewportSize(row.viewport);
   await page.goto(`${origin}${PAGE_PREFIX}${encodeURIComponent(row.html)}`, { waitUntil: 'load' });
   await page.evaluate(() => globalThis.document.fonts.ready);
+  // Every face the live page had loaded must load here too, or the replay measures a fallback.
+  const lost = await page.evaluate((faces) => {
+    const loaded = new Set(
+      [...globalThis.document.fonts]
+        .filter((face) => face.status === 'loaded')
+        .map((face) => face.family)
+    );
+    return faces.filter((family) => !loaded.has(family));
+  }, row.fontsLoaded ?? []);
+  if (lost.length > 0) {
+    throw new Error(
+      `row ${row.id}: the replay did not load ${lost.join(', ')}, which the live page had`
+    );
+  }
   return await page.evaluate((root) => {
     const box = globalThis.document.querySelector(root)?.getBoundingClientRect();
     return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
