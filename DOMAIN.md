@@ -24,6 +24,7 @@
 | `addSystemModifier` / `seedSystemModifierPresets` / `_saveSystemModifierLibrary` / `seedCharacterPrerequisitePresetsForSystem` / `_persistSystemCharacterPrerequisites` / `GatheringRichStateService._systemModifierLibrary` | drop the `System` / `ForSystem` qualifier — `addModifier`, `seedModifierPresets`, `saveModifierLibrary`, `seedCharacterPrerequisitePresets`, `persistCharacterPrerequisites`, `_modifierLibrary` | Both libraries are world-scoped and take no `systemId`, so the qualifier asserts an ownership the code no longer has, and the rename waits for the change that moves both editors to a World route, so the same call sites churn once |
 | `settle*` for a craft-pipeline failure-outcome or announcement function name | `resolve*` for a failure outcome, `publish*` for the announcement side | `settle*` is reserved by the currency domain's `settled` and by **History Settlement**, whose field the phantom-run discard guard reads, so failure functions take `resolve*` (`resolveCheckFailure`, `resolveModeValidationFailure`, after `_resolveAlchemySimpleFailure`) and the announcement takes `publish*` (`publishCraftSuccess`, `publishCheckFailure`), the verb `recipes-and-steps/spec.md` uses for a step's results |
 | prototype "condition" / `@condition` | **Circumstance** / `@circumstance` | A bare _condition_ already names the gathering **Global Current Condition** and **System Current Condition** and a Check Breakage trigger's `condition` |
+| `Modifier` in GM copy and code for an iterative action's cost or effect amount changer (`CraftingSystem.iterative.actionAdjustments`) | **Action Adjustment**, called an "Adjustment" in GM copy and code | **Check Modifier** already names a Modifier Library entry that adds a term to a check's roll, and **Difficulty Adjustment** changes a check's target, so a bare _modifier_ for something that changes an iterative action's cost or effect amount, and never a check, reads as either |
 
 ## Ubiquitous Language
 
@@ -919,6 +920,7 @@ Svelte UI state boundary for the dedicated player gathering app.
 
 A named, GM-authored entry in the world's ONE **Modifier Library** (`{id, label, expression, isRollExpression, icon?, min?, max?}`) whose `expression` is a roll-data fragment (e.g. `@abilities.med.mod`) resolved against the crafter.
 Its selected, bounded benefit is placed according to the check evaluation while retaining whether the contribution was scalar or rolling.
+Distinct from an **Action Adjustment**.
 
 [Notes](docs/domain/terms.md#check-modifier)
 
@@ -1377,6 +1379,7 @@ Where a check's pre-modifier target comes from: `fixed` keeps the activity's DC,
 #### Difficulty Adjustment
 
 The one added amount or multiplier (`target.adjustmentKind`) that a character-value target applies before flooring: the recipe tier's, component's or task's non-null override, else the evaluation's `target.baseAdjustment`.
+Distinct from an **Action Adjustment**, which changes an iterative action's cost or effect amount, never a check's target.
 
 [Notes](docs/domain/terms.md#difficulty-adjustment)
 
