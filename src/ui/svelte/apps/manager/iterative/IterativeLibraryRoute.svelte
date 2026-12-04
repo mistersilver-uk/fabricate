@@ -35,12 +35,13 @@
     'iterative-actions': ['FABRICATE.Admin.Manager.Iterative.ActionsTitle', 'Actions'],
     'iterative-action-edit': ['FABRICATE.Admin.Manager.Iterative.ActionEditTitle', 'Edit action'],
     'iterative-sessions': ['FABRICATE.Admin.Manager.Iterative.Sessions.Title', 'Sessions'],
+    'iterative-validation': ['FABRICATE.Admin.Manager.Nav.Validation', 'Validation'],
   };
   const label = $derived(text(...(LABELS[currentView] ?? LABELS['iterative-counters'])));
 </script>
 
 {#if currentView === 'iterative-validation'}
-  <SystemOverviewView report={validationReport} {system} {onSelectIssue} />
+  <SystemOverviewView report={validationReport} {system} {onSelectIssue} {label} />
 {:else}
   <main
     class="manager-main"

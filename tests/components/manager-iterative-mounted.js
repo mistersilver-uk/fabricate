@@ -273,7 +273,13 @@ export function registerIterativeCases() {
       },
     });
     assert.equal(managerView(), 'iterative-validation');
-    assert.ok(Boolean(target.querySelector('[data-system-overview]')), 'the report renders');
+    const report = target.querySelector('[data-system-overview]');
+    assert.ok(Boolean(report), 'the report renders');
+    assert.equal(
+      report.getAttribute('aria-label'),
+      'Validation',
+      'its landmark is named Validation'
+    );
     assert.ok(Boolean(target.querySelector('[data-system-overview-blocker]')), 'the blocker note');
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
     assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Nav.Validation'));
@@ -290,6 +296,50 @@ export function registerIterativeCases() {
       .closest('.manager-nav-group')
       .querySelector('.manager-nav-toggle');
     assert.equal(toggle.disabled, true, 'the Crafting group is locked open');
+  });
+
+  it('names a Validation row from the library and deep-links it to its record', async () => {
+    const issue = (entityKind, entityId, code) => ({
+      kind: 'system',
+      entityKind,
+      entityId,
+      entityName: entityId,
+      severity: 'critical',
+      blocks: 'enable',
+      code,
+      message: 'Broken.',
+    });
+    const everySession = {
+      id: 'cool',
+      description: 'The forge cools',
+      when: { combine: 'all' },
+      target: { kind: 'counter', counterId: 'heat' },
+      op: 'subtract',
+      amount: '1',
+    };
+    const issues = [
+      issue('action', 'stoke', 'iterativeUnknownCounter'),
+      issue('everySession', 'cool', 'iterativeUnknownCounter'),
+    ];
+    await openIterativeRoute(
+      'Validation',
+      iterative(
+        { ...LIBRARY, everySession: [everySession] },
+        {
+          systemValidation: {
+            issues,
+            counts: { critical: 2, warning: 0, info: 0, blockers: 0 },
+            blocksSystem: false,
+          },
+        }
+      )
+    );
+    const entities = [...target.querySelectorAll('.manager-system-overview-entity')].map((cell) =>
+      cell.textContent.trim()
+    );
+    assert.ok(entities.includes('The forge cools'), `the library names it: ${entities.join(', ')}`);
+    await press('[data-overview-link="action"]');
+    assert.equal(managerView(), 'iterative-action-edit');
   });
 
   it('redirects Validation when the GM moves to a system that is not iterative', async () => {

@@ -310,8 +310,9 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte': 1 },
   ],
   [
-    'a composition of the Chip and Button members, shared by the System Overview Validation tab ' +
-      'and Crafting › Validation rather than offered as a vocabulary member',
+    'the system validation report, shared by the System Overview Validation tab and Crafting › ' +
+      'Validation; it converges onto `EditorValidationSurface` (#3205 slice 3) rather than being ' +
+      'offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/SystemOverviewView.svelte': 1 },
   ],
   [
