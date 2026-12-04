@@ -1,11 +1,9 @@
 /**
  * Checks › Crafting for an iterative system (issue 3087), mounted over the real Checks route model
- * and iterative library section, and the routed, simple and progressive screens held against the
- * markup recorded before the iterative branch joined them.
+ * and iterative library section, and the routed, simple and progressive screens' regions, roles,
+ * hooks and copy, which the iterative branch must leave untouched.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -18,7 +16,7 @@ import {
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { installFixedFaceRoll } from '../helpers/fixedFaceRoll.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
+import { normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   chooseSelectOption,
   selectOptionLabels,
@@ -28,7 +26,6 @@ import {
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
-const repoRoot = resolve(import.meta.dirname, '../..');
 const VIEW = 'src/ui/svelte/apps/manager/checks/ChecksView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/checks/checksRouteModel.svelte.js';
 
@@ -320,6 +317,383 @@ const sectionIds = () =>
     (button) => button.dataset.checksSectionButton
   );
 
+const ON_REGIONS = ['callout', 'sections', 'difficulty', 'panel', 'activation', 'help'];
+const OFF_REGIONS = ['sections', 'panel', 'off', 'activation', 'help'];
+const PLAIN_REGIONS = ['sections', 'panel', 'activation', 'help'];
+/** The regions each screen draws; every other region is absent. */
+const PRESENT = Object.freeze({
+  'routed:roll': ['callout', 'sections', 'tiers', 'difficulty', 'panel', 'activation', 'help'],
+  'routed:outcomes': ['sections', 'bands', 'panel', 'activation', 'help'],
+  'routed:triggers': PLAIN_REGIONS,
+  'routed:modifiers': PLAIN_REGIONS,
+  'simple:roll': ON_REGIONS,
+  'simple:on-failure': PLAIN_REGIONS,
+  'progressive:roll': ['callout', 'sections', 'panel', 'help'],
+  'progressive:outcomes': ['sections', 'panel', 'help'],
+  'salvageOn:roll': ON_REGIONS,
+  'gatheringOn:roll': ON_REGIONS,
+  'simpleOff:roll': OFF_REGIONS,
+  'ingredientsOff:roll': OFF_REGIONS,
+  'alchemyOff:roll': ['sections', 'panel', 'off', 'help'],
+  'salvageOff:roll': OFF_REGIONS,
+  'gatheringOff:roll': OFF_REGIONS,
+});
+
+const ROLL_ROLES = { tablist: 1, tab: 5, radiogroup: 4, group: 2, spinbutton: 1 };
+const OFF_ROLES = { tablist: 1, tab: 1 };
+const ROLES = Object.freeze({
+  'routed:roll': { ...ROLL_ROLES, list: 1, img: 1 },
+  'routed:outcomes': {
+    tablist: 1,
+    tab: 5,
+    combobox: 1,
+    group: 1,
+    slider: 2,
+    list: 1,
+    listitem: 3,
+    spinbutton: 3,
+    radiogroup: 3,
+    img: 1,
+  },
+  'routed:triggers': { tablist: 1, tab: 5, img: 1 },
+  'routed:modifiers': { tablist: 1, tab: 5, note: 1, img: 1 },
+  'simple:roll': ROLL_ROLES,
+  'simple:on-failure': { tablist: 1, tab: 5 },
+  'progressive:roll': { ...ROLL_ROLES, radiogroup: 3 },
+  'progressive:outcomes': { tablist: 1, tab: 5 },
+  'salvageOn:roll': ROLL_ROLES,
+  'gatheringOn:roll': ROLL_ROLES,
+  'simpleOff:roll': OFF_ROLES,
+  'ingredientsOff:roll': OFF_ROLES,
+  'alchemyOff:roll': OFF_ROLES,
+  'salvageOff:roll': OFF_ROLES,
+  'gatheringOff:roll': OFF_ROLES,
+});
+
+const EDITORS = Object.freeze([
+  'data-crafting-check-editor',
+  'data-simple-check-editor',
+  'data-progressive-check-editor',
+  'data-check-triggers',
+  'data-crafting-modifier-catalogue',
+  'data-failure-result-policy',
+  'data-award-mode',
+  'data-outcome-band-strip',
+  'data-preview-against',
+  'data-check-prompt-options',
+]);
+/** The panel editors each screen draws; every other editor is absent. */
+const EDITORS_DRAWN = Object.freeze({
+  'routed:roll': ['data-crafting-check-editor', 'data-check-prompt-options'],
+  'routed:outcomes': [
+    'data-crafting-check-editor',
+    'data-outcome-band-strip',
+    'data-preview-against',
+  ],
+  'routed:triggers': ['data-crafting-check-editor', 'data-check-triggers'],
+  'routed:modifiers': ['data-crafting-check-editor', 'data-crafting-modifier-catalogue'],
+  'simple:roll': ['data-simple-check-editor', 'data-check-prompt-options'],
+  'simple:on-failure': ['data-simple-check-editor', 'data-failure-result-policy'],
+  'progressive:roll': ['data-progressive-check-editor', 'data-check-prompt-options'],
+  'progressive:outcomes': ['data-progressive-check-editor', 'data-award-mode'],
+  'salvageOn:roll': ['data-simple-check-editor', 'data-check-prompt-options'],
+  'gatheringOn:roll': ['data-crafting-check-editor', 'data-check-prompt-options'],
+  'simpleOff:roll': [],
+  'ingredientsOff:roll': [],
+  'alchemyOff:roll': [],
+  'salvageOff:roll': [],
+  'gatheringOff:roll': [],
+});
+
+const ON_SCREENS = Object.keys(PRESENT).filter((key) => !PRESENT[key].includes('off'));
+const OFF_SCREENS = Object.keys(PRESENT).filter((key) => PRESENT[key].includes('off'));
+const activityOf = (key) => /^(salvage|gathering)/.exec(key)?.[1] ?? 'crafting';
+
+/** Mounts each listed screen once and hands every listed `<screen>:<section>` to `check`. */
+async function visit(keys, check) {
+  for (const [name, { props, sections }] of Object.entries(NON_ITERATIVE)) {
+    const wanted = sections.filter((section) => keys.includes(`${name}:${section}`));
+    if (wanted.length === 0) continue;
+    await mountView({ activity: 'crafting', ...props });
+    for (const section of sections) {
+      if (section !== 'roll') await openSection(section);
+      if (wanted.includes(section)) await check(`${name}:${section}`, section);
+    }
+    unmountView();
+  }
+}
+
+/** The region nodes no other region holds. */
+function regionRoots() {
+  const nodes = [...new Set(Object.values(REGIONS).map($).filter(Boolean))];
+  return nodes.filter((node) => nodes.every((other) => other === node || !other.contains(node)));
+}
+
+function roleCounts(roots) {
+  const counts = {};
+  for (const root of roots) {
+    for (const node of [root, ...root.querySelectorAll('[role]')]) {
+      const role = node.getAttribute('role');
+      if (role) counts[role] = (counts[role] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+const ITERATIVE_COPY = /session|Landing Outcome|The crafting check is off/i;
+function assertNoIterativeLeak(root, label) {
+  for (const node of root.querySelectorAll('*')) {
+    for (const { name } of node.attributes) {
+      assert.ok(!name.startsWith('data-iterative-'), `${label} draws ${name}`);
+    }
+  }
+  assert.ok(!root.querySelector('[data-tier-usage]'), `${label} draws a tier usage`);
+  assert.doesNotMatch(root.textContent, ITERATIVE_COPY, `${label} draws iterative copy`);
+}
+
+const text = (node) => node?.textContent.trim();
+const attr = (name) => (node) => node.getAttribute(name);
+const attrs = (scope, selector, name) => [...scope.querySelectorAll(selector)].map(attr(name));
+/** Every id in `node`'s `name` list, found inside `scope`. */
+function referenced(node, name, scope = target) {
+  const ids = node.getAttribute(name)?.split(/\s+/).filter(Boolean) ?? [];
+  assert.ok(ids.length > 0, `${name} names an id`);
+  return ids.map((id) => {
+    const found = scope.querySelector(`[id="${id}"]`);
+    assert.ok(Boolean(found), `${name} "${id}" resolves`);
+    return found;
+  });
+}
+const checkedRadios = (scope) =>
+  [...scope.querySelectorAll('input[type="radio"]')]
+    .filter((radio) => radio.checked)
+    .map((radio) => [radio.name.replace(/^c\d+-/, ''), radio.value]);
+const assertAriaHidden = (node, label) =>
+  assert.ok(Boolean(node.closest('[aria-hidden="true"]')), `${label} is aria-hidden`);
+
+const ROUTED_FACTS = [
+  ['check', 'Required'],
+  ['outcomes', '3 tiers'],
+  ['results', 'Bound to tiers'],
+];
+const SIMPLE_FACTS = [
+  ['check', 'Optional'],
+  ['outcomes', 'Pass or fail'],
+  ['results', 'One result set'],
+];
+const CALLOUTS = Object.freeze({
+  'routed:roll': ['crafting:routedByCheck', 'Routed by check', ROUTED_FACTS],
+  'simple:roll': ['crafting:simple', 'Simple', SIMPLE_FACTS],
+  'progressive:roll': [
+    'crafting:progressive',
+    'Progressive',
+    [
+      ['check', 'Required'],
+      ['outcomes', 'An ordered list'],
+      ['results', 'Spent down the list'],
+    ],
+  ],
+  'salvageOn:roll': ['salvage:simple', 'Simple', SIMPLE_FACTS],
+  'gatheringOn:roll': ['gathering:routed', 'Routed by check', ROUTED_FACTS],
+});
+
+const SECTIONS = Object.freeze([
+  ['roll', 'The roll'],
+  ['outcomes', 'Outcomes'],
+  ['triggers', 'Triggers'],
+  ['modifiers', 'Modifiers'],
+  ['on-failure', 'On failure'],
+]);
+const COUNTS_OUTCOMES = /^(routed|gatheringOn):/;
+
+const option = (value, title, description) => ({ value, title, description });
+const TARGET_FIELDSET = [
+  'What the roll is measured against',
+  [
+    option(
+      'fixed',
+      'Fixed difficulty',
+      'The same number for every character, set here and per recipe tier.'
+    ),
+    option(
+      'attribute',
+      'Character value',
+      'Read from the crafting character. Difficulty adjusts it rather than replacing it.'
+    ),
+  ],
+];
+const dcModeFieldset = (subject) => [
+  'How the number is set',
+  [
+    option(
+      'static',
+      'Static',
+      `A fixed DC for every ${subject}, with optional named difficulty tiers.`
+    ),
+    option(
+      'dynamic',
+      'Dynamic',
+      `A macro computes the DC from the ingredients, the ${subject} and the actor.`
+    ),
+  ],
+];
+const DIFFICULTY = Object.freeze({
+  'routed:roll': [TARGET_FIELDSET, dcModeFieldset('recipe')],
+  'simple:roll': [TARGET_FIELDSET, dcModeFieldset('recipe')],
+  'salvageOn:roll': [TARGET_FIELDSET],
+  'gatheringOn:roll': [TARGET_FIELDSET, dcModeFieldset('gathering task')],
+});
+
+const ROLL_TOGGLES = [
+  ['Offer a situational bonus', 'true'],
+  ['Also offer disadvantage', 'true'],
+];
+const AXES = [
+  ['check-evaluation-product', 'sum'],
+  ['check-evaluation-direction', 'over'],
+  ['advantage-mode', 'keep'],
+];
+const AXIS_GROUPS = ['What the roll produces', 'Which way is better', 'Advantage and disadvantage'];
+const DIFFICULTY_CHECKED = [
+  ['check-target-source', 'fixed'],
+  ['check-dc-mode', 'static'],
+  ['check-threshold-mode', 'meet'],
+];
+const ROLL_PANEL = {
+  groups: [...AXIS_GROUPS, 'Comparison'],
+  legends: [TARGET_FIELDSET[0], 'How the number is set'],
+  toggles: ROLL_TOGGLES,
+  checked: [...AXES, ...DIFFICULTY_CHECKED],
+};
+/** Each drawn panel's radiogroup names, fieldset legends, toggles and checked radios. */
+const PANELS = Object.freeze({
+  'routed:roll': ROLL_PANEL,
+  'routed:outcomes': {
+    groups: ['Success', 'Success', 'Success'],
+    legends: ['Check type'],
+    toggles: [],
+    checked: [
+      ['crafting-check-type', 'relative'],
+      ['outcome-success-failure', 'failure'],
+      ['outcome-success-success', 'success'],
+      ['outcome-success-great', 'success'],
+    ],
+  },
+  'routed:triggers': { groups: [], legends: [], toggles: [], checked: [] },
+  'routed:modifiers': {
+    groups: [],
+    legends: ['How they combine'],
+    toggles: [],
+    checked: [['check-modifier-policy-crafting', 'addAll']],
+  },
+  'simple:roll': ROLL_PANEL,
+  'simple:on-failure': {
+    groups: [],
+    legends: ['Produce a result on a failed check'],
+    toggles: [
+      ['Consume ingredients on a failed check', 'true'],
+      ['Break tools on a failed check', 'false'],
+    ],
+    checked: [['checks-crafting-failure-result-policy', 'perRecord']],
+  },
+  'progressive:roll': { groups: AXIS_GROUPS, legends: [], toggles: ROLL_TOGGLES, checked: AXES },
+  'progressive:outcomes': {
+    groups: [],
+    legends: ['Award mode'],
+    toggles: [],
+    checked: [['crafting-progressive-award-mode', 'equal']],
+  },
+  'salvageOn:roll': {
+    ...ROLL_PANEL,
+    legends: [TARGET_FIELDSET[0]],
+    checked: [...AXES, ['check-target-source', 'fixed'], ['check-threshold-mode', 'meet']],
+  },
+  'gatheringOn:roll': ROLL_PANEL,
+});
+
+const ATTEMPT_FORMULA =
+  'Rolled once per attempt. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.';
+const FORMULA_DESCRIPTIONS = Object.freeze({
+  'routed:roll': ATTEMPT_FORMULA,
+  'simple:roll': ATTEMPT_FORMULA,
+  'progressive:roll':
+    'Resolves to a numeric value, not a pass or fail. Modifiers from the Modifiers tab are applied by the check; they never appear in the formula.',
+  'salvageOn:roll': ATTEMPT_FORMULA,
+  'gatheringOn:roll': ATTEMPT_FORMULA,
+});
+
+const ROLL_LEDE =
+  'How this system turns an attempt into a result — the formula that is rolled and the difficulty it is measured against. Any modifier set on the Modifiers section is added to this roll automatically; it does not appear in the formula.';
+const PANE_LEDES = Object.freeze({
+  'routed:roll': ROLL_LEDE,
+  'routed:outcomes':
+    'What each result of the roll produces. A record binds its result sets to the tiers set here.',
+  'routed:triggers':
+    'Conditions that override what the roll would otherwise produce. Each one watches a die group, the roll total or the applied modifier.',
+  'routed:modifiers':
+    'Named character values that are added to the roll automatically, whenever the crafter has them. Nothing needs to be written into the formula.',
+  'simple:roll': ROLL_LEDE,
+  'simple:on-failure': 'What a failed check costs the character.',
+  'progressive:roll': ROLL_LEDE,
+  'progressive:outcomes': 'How the rolled value is spent down an ordered list of results.',
+  'salvageOn:roll': ROLL_LEDE,
+  'gatheringOn:roll': ROLL_LEDE,
+});
+
+const LOCKED = /^routed:/;
+const TOGGLED_ON = ['simple:roll', 'simple:on-failure', 'salvageOn:roll', 'gatheringOn:roll'];
+const TOGGLED_OFF = [
+  'simpleOff:roll',
+  'ingredientsOff:roll',
+  'salvageOff:roll',
+  'gatheringOff:roll',
+];
+const SIMPLE_OFF_HEADING = 'This activity needs no check';
+const SIMPLE_OFF_BODY =
+  'This system can roll a check here, but it is switched off. Every attempt that meets its requirements succeeds outright — no formula, no DC, no failure policy.';
+const DOCS = 'https://mistersilver-uk.github.io/fabricate';
+const STEPPER = ['FABRICATE.Common.Stepper.Decrease', 'FABRICATE.Common.Stepper.Increase'];
+const stepperNames = (input) =>
+  [
+    input.parentElement.querySelector('[data-stepper-decrement]'),
+    input.parentElement.querySelector('[data-stepper-increment]'),
+  ].map(attr('aria-label'));
+const toggles = (scope) =>
+  [...scope.querySelectorAll('button[aria-pressed]')].map((toggle) => [
+    toggle.getAttribute('aria-label'),
+    toggle.getAttribute('aria-pressed'),
+  ]);
+/** Each radio card's value, and its title and description read through its own aria links. */
+function radioCards(fieldset) {
+  return [...fieldset.querySelectorAll('input[type="radio"]')].map((radio) => {
+    const card = radio.closest('label');
+    const [title] = referenced(radio, 'aria-labelledby', card);
+    const [description] = referenced(radio, 'aria-describedby', card);
+    return option(radio.value, text(title), text(description));
+  });
+}
+const fieldsets = (scope) =>
+  [...scope.querySelectorAll('fieldset')].map((fieldset) => [
+    text(fieldset.querySelector('legend')),
+    radioCards(fieldset),
+  ]);
+/** A deep copy of `node` with every text node emptied: its shape and attributes alone. */
+function withoutText(node) {
+  const copy = node.cloneNode(true);
+  const empty = (parent) => {
+    for (const child of parent.childNodes) {
+      if (child.nodeType === 3) child.textContent = '';
+      else empty(child);
+    }
+  };
+  empty(copy);
+  return copy;
+}
+const offCopy = (pane) => [
+  text(pane.querySelector('h3')),
+  text(pane.querySelector(':scope h3 + p')),
+];
+
 describe('Checks › Crafting, iterative (issue 3087)', () => {
   before(async () => {
     View = await managerComponent(VIEW);
@@ -333,20 +707,429 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
 
   after(disposeManagerSuite);
 
-  it('draws every routed, simple and progressive screen and off pane as recorded before it', async () => {
-    const found = {};
-    for (const [name, { props, sections }] of Object.entries(NON_ITERATIVE)) {
-      await mountView({ activity: 'crafting', ...props });
-      for (const section of sections) {
-        if (section !== 'roll') await openSection(section);
-        found[`${name}:${section}`] = regionMarkup();
+  it('draws each routed, simple and progressive screen and off pane with its regions, roles and editors, and none of the iterative branch', async () => {
+    const seen = [];
+    await visit(Object.keys(PRESENT), (key) => {
+      seen.push(key);
+      const drawn = Object.keys(REGIONS).filter((name) => $(REGIONS[name]));
+      assert.deepEqual(drawn, PRESENT[key], `${key} regions`);
+      assertNoIterativeLeak(target, key);
+      const roots = regionRoots();
+      assert.deepEqual(roleCounts(roots), ROLES[key], `${key} roles`);
+      const editors = EDITORS.filter((hook) =>
+        roots.some((root) => root.matches(`[${hook}]`) || root.querySelector(`[${hook}]`))
+      );
+      assert.deepEqual(editors, EDITORS_DRAWN[key], `${key} editors`);
+    });
+    assert.deepEqual(seen, Object.keys(PRESENT), 'every screen is visited');
+  });
+
+  it('names each mode in its callout, with its facts and silent icons', async () => {
+    await visit(Object.keys(CALLOUTS), (key) => {
+      const [mode, title, facts] = CALLOUTS[key];
+      const callout = $(REGIONS.callout);
+      assert.equal(callout.dataset.checksModeCallout, mode);
+      assert.equal(text(callout.querySelector('[data-checks-mode-callout-title]')), title, key);
+      const drawnFacts = [...callout.querySelectorAll('[data-checks-mode-fact]')].map((fact) => [
+        fact.dataset.checksModeFact,
+        text(fact.querySelector('b')),
+      ]);
+      assert.deepEqual(drawnFacts, facts, key);
+      for (const icon of callout.querySelectorAll('i')) assertAriaHidden(icon, `${key} icon`);
+    });
+  });
+
+  it('strips the sections as tabs in each screen’s order, the open one selected and roving', async () => {
+    await visit(Object.keys(PRESENT), (key, section) => {
+      const strip = $(REGIONS.sections);
+      assert.equal(strip.getAttribute('role'), 'tablist');
+      assert.equal(strip.getAttribute('aria-label'), 'Checks sections');
+      const order = OFF_SCREENS.includes(key) ? SECTIONS.slice(0, 1) : SECTIONS;
+      const tabs = [...strip.querySelectorAll('[data-checks-section-button]')];
+      assert.deepEqual(
+        tabs.map((tab) => [tab.dataset.checksSectionButton, text(tab.querySelector('span'))]),
+        order,
+        key
+      );
+      for (const tab of tabs) {
+        const id = tab.dataset.checksSectionButton;
+        const open = id === section;
+        assert.equal(tab.getAttribute('role'), 'tab');
+        assert.equal(tab.id, `checks-section-${id}`);
+        assert.equal(tab.getAttribute('aria-selected'), String(open), `${key} ${id}`);
+        assert.equal(tab.getAttribute('aria-controls'), open ? `checks-panel-${id}` : null);
+        assert.equal(tab.getAttribute('tabindex'), open ? '0' : '-1', `${key} ${id} roves`);
       }
-      unmountView();
-    }
-    assertMatchesBaseline(
-      resolve(repoRoot, 'tests/fixtures/checksNonIterativeBaseline.json'),
-      found
+      const outcomes = strip.querySelector('[data-checks-section-button="outcomes"]');
+      const counted = COUNTS_OUTCOMES.test(key);
+      assert.equal(
+        outcomes?.getAttribute('aria-label') ?? null,
+        counted ? 'Outcomes, 3 outcomes' : null
+      );
+      assert.equal(
+        text(strip.querySelector('[data-checks-section-count="outcomes"]')),
+        counted ? '3' : undefined
+      );
+    });
+  });
+
+  it('lists the recipe difficulty tiers as named, stepped and reorderable rows', async () => {
+    await visit(['routed:roll'], () => {
+      const tiers = $(REGIONS.tiers);
+      assert.equal(text(tiers.querySelector('h3')), 'Recipe difficulty tiers');
+      assert.equal(
+        text(tiers.querySelector(':scope h3 + p')),
+        'A recipe picks one of these; its DC anchors the outcome bands on the Outcomes section.'
+      );
+      const list = tiers.querySelector('[role="list"]');
+      assert.equal(list.getAttribute('aria-label'), 'Recipe difficulty tiers');
+      const rows = [...list.querySelectorAll('[data-tier-row]')];
+      assert.deepEqual(
+        rows.map((row) => [
+          row.dataset.tierRow,
+          text(row.querySelector('[data-sortable-ordinal]')),
+        ]),
+        [
+          ['delicate', '1'],
+          ['rough', '2'],
+        ]
+      );
+      for (const [index, row] of rows.entries()) {
+        const tier = ['Delicate', 'Rough'][index];
+        assert.equal(row.querySelector('[data-tier-name]').getAttribute('aria-label'), 'Name');
+        const dc = row.querySelector('[data-tier-dc]');
+        assert.equal(dc.getAttribute('aria-label'), 'DC');
+        assert.deepEqual(stepperNames(dc), STEPPER);
+        const unit = [...row.querySelectorAll('span')].find((span) => text(span) === 'DC');
+        assert.equal(unit.getAttribute('aria-hidden'), 'true', 'the DC unit is silent');
+        assert.equal(
+          row.querySelector('[data-sortable-grip]').getAttribute('aria-label'),
+          `Reorder ${tier} — use the up and down arrow keys`
+        );
+        const up = row.querySelector('[data-sortable-move="up"]');
+        const down = row.querySelector('[data-sortable-move="down"]');
+        assert.equal(up.getAttribute('aria-label'), `Move ${tier} up`);
+        assert.equal(down.getAttribute('aria-label'), `Move ${tier} down`);
+        assert.equal(
+          row.querySelector('[data-remove-tier]').getAttribute('aria-label'),
+          `Remove ${tier}`
+        );
+        assert.equal(up.disabled, index === 0, `${tier} up`);
+        assert.equal(down.disabled, index === rows.length - 1, `${tier} down`);
+      }
+      assert.equal(text(tiers.querySelector('[data-add-tier]')), 'Add difficulty tier');
+      assert.ok(Boolean(tiers.querySelector('[aria-live="polite"]')), 'a polite status');
+    });
+  });
+
+  it('sets the difficulty in radio-card fieldsets, a Base DC stepper and a Comparison radiogroup', async () => {
+    await visit(Object.keys(DIFFICULTY), (key) => {
+      const card = $(REGIONS.difficulty);
+      assert.equal(text(card.querySelector('h3')), 'Difficulty');
+      assert.equal(
+        text(card.querySelector(':scope h3 + p')),
+        'The number the roll is measured against, and where that number comes from.'
+      );
+      assert.deepEqual(fieldsets(card), DIFFICULTY[key], key);
+      const checked = checkedRadios(card).map(([, value]) => value);
+      assert.deepEqual(checked, [...DIFFICULTY[key].map(([, [first]]) => first.value), 'meet']);
+      const base = card.querySelector('[data-check-dc]');
+      assert.equal(base.getAttribute('aria-label'), 'Base DC');
+      assert.deepEqual(stepperNames(base), STEPPER);
+      const comparison = card.querySelector('[role="radiogroup"][aria-label="Comparison"]');
+      assert.deepEqual(
+        [...comparison.querySelectorAll('label')].map((label) => [
+          label.querySelector('input').value,
+          text(label),
+        ]),
+        [
+          ['meet', 'Meet or exceed'],
+          ['exceed', 'Strictly exceed'],
+        ]
+      );
+    });
+  });
+
+  it('draws the outcome bands as a previewed strip of two sliders over a list of tiers', async () => {
+    await visit(['routed:outcomes'], () => {
+      const bands = $(REGIONS.bands);
+      assert.equal(text(bands.querySelector('h3')), 'Outcome bands');
+      assert.equal(
+        text(bands.querySelector(':scope h3 + p')),
+        'Transition points between the tiers below. Anything under the first band or over the last clamps into the end band.'
+      );
+      const preview = bands.querySelector(':scope [data-preview-against] [role="combobox"]');
+      assert.equal(preview.getAttribute('aria-haspopup'), 'listbox');
+      assert.equal(preview.getAttribute('aria-expanded'), 'false');
+      assert.deepEqual(referenced(preview, 'aria-labelledby').map(text), ['Preview against']);
+      assert.equal(text(preview), 'Default · DC 12');
+      const strip = bands.querySelector('[data-band-strip-track]');
+      assert.equal(strip.getAttribute('role'), 'group');
+      assert.equal(strip.getAttribute('aria-label'), 'Outcome bands — Default');
+      assert.deepEqual(
+        [...strip.querySelectorAll('[data-band-strip-band]')].map((band) => [
+          band.dataset.bandStripBand,
+          text(band),
+        ]),
+        [
+          ['failure', 'Failure'],
+          ['success', 'Success'],
+          ['great', 'Great Success'],
+        ]
+      );
+      const SLIDER = [
+        'aria-label',
+        'aria-valuenow',
+        'aria-valuemin',
+        'aria-valuemax',
+        'aria-valuetext',
+      ];
+      const sliders = [...bands.querySelectorAll('[role="slider"]')];
+      assert.deepEqual(
+        sliders.map((slider) => SLIDER.map((name) => slider.getAttribute(name))),
+        [
+          [
+            'Threshold between Failure and Success',
+            '12',
+            '-86',
+            '21',
+            '12 — DC +0 against Default',
+          ],
+          [
+            'Threshold between Success and Great Success',
+            '22',
+            '13',
+            '31',
+            '22 — DC +10 against Default',
+          ],
+        ]
+      );
+      for (const slider of sliders) {
+        assert.equal(slider.getAttribute('tabindex'), '0');
+        assert.equal(slider.getAttribute('aria-orientation'), 'horizontal');
+        assertAriaHidden(slider.querySelector('.fab-band-strip-grip'), 'the grip');
+      }
+      assertAriaHidden(bands.querySelector('.fab-band-strip-ticks'), 'the ticks');
+      assert.equal(
+        text(bands.querySelector('[data-outcome-band-strip-hint]')),
+        'Drag or arrow-key a band edge to move its threshold, or type the numbers below. The numbers are the authority.'
+      );
+      const list = bands.querySelector('[role="list"]');
+      assert.equal(list.getAttribute('aria-label'), 'Outcome tiers');
+      const rows = [...list.querySelectorAll('[role="listitem"]')];
+      const drawn = rows.map((row) => {
+        const dc = row.querySelector('[role="spinbutton"]');
+        const success = row.querySelector('[role="radiogroup"]');
+        assert.equal(row.querySelector('[data-outcome-name]').getAttribute('aria-label'), 'Name');
+        assert.deepEqual(stepperNames(dc), STEPPER);
+        assert.equal(success.getAttribute('aria-label'), 'Success');
+        assert.ok(Boolean(row.querySelector('[data-remove-outcome]')), 'a remove button');
+        assertAriaHidden(row.querySelector('[data-outcome-swatch]'), 'the swatch');
+        return [
+          row.dataset.outcomeRow,
+          dc.getAttribute('aria-label'),
+          dc.getAttribute('aria-valuenow'),
+          dc.getAttribute('aria-valuetext'),
+          checkedRadios(success).map(([, value]) => value),
+        ];
+      });
+      assert.deepEqual(drawn, [
+        ['failure', 'DC ±', '-99', '−99', ['failure']],
+        ['success', 'DC ±', '0', '0', ['success']],
+        ['great', 'DC ±', '10', '+10', ['success']],
+      ]);
+    });
+  });
+
+  it('labels every panel control: legends, radio cards, radiogroups, toggles, steppers and icons', async () => {
+    await visit(ON_SCREENS, (key, section) => {
+      const panel = $(REGIONS.panel);
+      const { checksPanel, checksEvaluationProduct, checksEvaluationDirection } = panel.dataset;
+      const { checksTargetSource, checksAdjustmentKind } = panel.dataset;
+      assert.deepEqual(
+        [
+          checksPanel,
+          checksEvaluationProduct,
+          checksEvaluationDirection,
+          checksTargetSource,
+          checksAdjustmentKind,
+        ],
+        [activityOf(key), 'sum', 'over', 'fixed', 'add']
+      );
+      const expected = PANELS[key];
+      assert.deepEqual(
+        fieldsets(panel).map(([legend]) => legend),
+        expected.legends,
+        key
+      );
+      assert.deepEqual(attrs(panel, '[role="radiogroup"]', 'aria-label'), expected.groups, key);
+      assert.deepEqual(toggles(panel), expected.toggles, key);
+      assert.deepEqual(checkedRadios(panel), expected.checked, key);
+      for (const toggle of panel.querySelectorAll('[aria-pressed]')) {
+        assert.equal(toggle.tagName, 'BUTTON');
+        assert.ok(
+          toggle.parentElement.textContent.includes(toggle.getAttribute('aria-label')),
+          `${key}: the toggle is named for its setting`
+        );
+      }
+      for (const input of panel.querySelectorAll('[data-stepper-input]')) {
+        assert.ok(input.getAttribute('aria-label'), `${key}: a stepper is named`);
+        if (input.getAttribute('role') !== 'spinbutton') continue;
+        assert.ok(
+          input.hasAttribute('aria-valuenow'),
+          `${key}: ${input.getAttribute('aria-label')}`
+        );
+        assert.ok(
+          input.hasAttribute('aria-valuetext'),
+          `${key}: ${input.getAttribute('aria-label')}`
+        );
+      }
+      for (const icon of panel.querySelectorAll('i')) assertAriaHidden(icon, `${key} icon`);
+      assert.equal(text($(`[data-checks-pane-head="${section}"] p`)), PANE_LEDES[key], key);
+    });
+  });
+
+  it('draws the roll’s formula, its axes, its terms and the roll prompt’s options', async () => {
+    await visit(Object.keys(FORMULA_DESCRIPTIONS), (key) => {
+      const panel = $(REGIONS.panel);
+      const card = panel.querySelector('[data-roll-formula-card]');
+      assert.equal(text(card.querySelector('h3')), 'Formula');
+      assert.equal(text(card.querySelector(':scope h3 + p')), FORMULA_DESCRIPTIONS[key], key);
+      const formula = panel.querySelector('[data-check-roll-formula]');
+      assert.equal(formula.getAttribute('aria-label'), 'Formula');
+      const [average] = referenced(formula, 'aria-describedby');
+      assert.ok(average.hasAttribute('data-check-formula-average'), 'it reads the average');
+      assert.equal(
+        panel.querySelector('[data-check-product]').getAttribute('aria-label'),
+        'What the roll produces'
+      );
+      assert.equal(
+        panel.querySelector('[data-check-direction]').getAttribute('aria-label'),
+        'Which way is better'
+      );
+      assert.ok(
+        Boolean(panel.querySelector('[role="group"][aria-label="Add a term to this formula"]'))
+      );
+      const prompt = panel.querySelector('[data-check-prompt-options]');
+      assert.equal(prompt.getAttribute('role'), 'group');
+      assert.deepEqual(referenced(prompt, 'aria-labelledby').map(text), ['In the roll prompt']);
+      assert.equal(
+        prompt.querySelector('[data-check-advantage-mode]').getAttribute('aria-label'),
+        'Advantage and disadvantage'
+      );
+      const dice = prompt.querySelector('[role="spinbutton"]');
+      assert.deepEqual(
+        ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].map(
+          (name) => dice.getAttribute(name)
+        ),
+        ['Dice rolled for d20', '1', '4', '1', '2d20']
+      );
+      assert.deepEqual(stepperNames(dice), [
+        'Decrease dice rolled with advantage',
+        'Increase dice rolled with advantage',
+      ]);
+      assert.equal(dice.parentElement.querySelector('[data-stepper-decrement]').disabled, true);
+      assert.equal(dice.parentElement.querySelector('[data-stepper-increment]').disabled, false);
+      assert.deepEqual(toggles(prompt), ROLL_TOGGLES);
+    });
+  });
+
+  it('offers the check types, the modifier policies, the failure policies and the trigger route', async () => {
+    const cards = (scope) =>
+      fieldsets(scope).flatMap(([, options]) => options.map(({ value }) => value));
+    const SECTION_CHECKS = {
+      'routed:outcomes': (panel) => {
+        const types = cards(panel.querySelector('[data-check-type-card]'));
+        assert.deepEqual(types, ['relative', 'fixed']);
+      },
+      'routed:modifiers': (panel) => {
+        assert.deepEqual(cards(panel), ['addAll', 'highest', 'bySubject', 'playerPicks']);
+        assert.equal(
+          text(panel.querySelector('[role="note"]')),
+          'These are defined once for the whole world, in system settings — this check only decides which of them apply and how.'
+        );
+      },
+      'simple:on-failure': (panel) => {
+        assert.deepEqual(cards(panel), ['never', 'perRecord', 'always']);
+        const [, breakTools] = panel.querySelectorAll('button[aria-pressed]');
+        assert.deepEqual(referenced(breakTools, 'aria-describedby').map(text), [
+          'Required tools break when the crafting check fails. Off by default.',
+        ]);
+      },
+      'routed:triggers': (panel) => {
+        const route = panel.querySelector('[data-check-triggers]');
+        assert.equal(route.getAttribute('tabindex'), '-1');
+        assert.equal(route.dataset.validationTarget, 'checks-triggers');
+      },
+    };
+    await visit(Object.keys(SECTION_CHECKS), (key) => SECTION_CHECKS[key]($(REGIONS.panel)));
+  });
+
+  it('collapses an off check to the shared off pane, with its copy and a turn-on button', async () => {
+    await visit(OFF_SCREENS, (key) => {
+      const off = $(REGIONS.off);
+      assert.ok(!off.hasAttribute('data-iterative-check-off'), key);
+      assert.equal(off.dataset.checksPanel, activityOf(key));
+      assert.equal(text(off.querySelector('h3')), SIMPLE_OFF_HEADING);
+      assert.equal(text(off.querySelector(':scope h3 + p')), SIMPLE_OFF_BODY);
+      const turnOn = off.querySelector('[data-checks-turn-on]');
+      assert.equal(turnOn.tagName, 'BUTTON', `${key} offers to turn the check on`);
+      assert.equal(turnOn.getAttribute('type'), 'button');
+      assert.equal(text(turnOn), 'Turn this check on');
+      assertAriaHidden(turnOn.querySelector('i'), 'the power icon');
+      assertAriaHidden(off.querySelector(':scope [data-checks-off-empty] i'), 'the dice icon');
+    });
+  });
+
+  it('locks the check on where the mode requires it, and offers a pressed toggle elsewhere', async () => {
+    await visit(
+      Object.keys(PRESENT).filter((key) => PRESENT[key].includes('activation')),
+      (key) => {
+        const card = $(REGIONS.activation);
+        assert.equal(card.dataset.checksActive, activityOf(key));
+        if (LOCKED.test(key)) {
+          const lock = card.querySelector('[data-checks-active-locked="on"]');
+          assert.equal(lock.getAttribute('role'), 'img');
+          assert.equal(
+            lock.getAttribute('aria-label'),
+            'Check is on — locked by the resolution mode'
+          );
+          assert.equal(
+            text(card.querySelector('[data-checks-active-required]')),
+            'The current resolution mode requires this check, so it cannot be turned off here.'
+          );
+          assertAriaHidden(lock.querySelector('.fa-lock'), 'the lock');
+          assertAriaHidden(lock.querySelector('.manager-status-toggle-track'), 'the track');
+          assert.ok(!card.querySelector('[data-checks-active-toggle]'), key);
+          return;
+        }
+        const on = TOGGLED_ON.includes(key);
+        assert.ok(on || TOGGLED_OFF.includes(key), key);
+        const toggle = card.querySelector('[data-checks-active-toggle]');
+        assert.equal(toggle.tagName, 'BUTTON');
+        assert.equal(toggle.getAttribute('aria-pressed'), String(on), key);
+        assert.equal(text(toggle), on ? 'Check is on' : 'Check is off');
+        assert.equal(
+          text(card.querySelector('p')),
+          'Turn this check on to require a roll for the activity, or off to resolve it without one.'
+        );
+      }
     );
+  });
+
+  it('links each activity’s checks documentation and the quickstart in a new tab', async () => {
+    await visit(Object.keys(PRESENT), (key) => {
+      const links = [...$(REGIONS.help).querySelectorAll('a')].map((link) => [
+        link.getAttribute('href'),
+        link.getAttribute('target'),
+        link.getAttribute('rel'),
+        text(link),
+      ]);
+      assert.deepEqual(links, [
+        [`${DOCS}/checks/${activityOf(key)}`, '_blank', 'noreferrer', 'Documentation'],
+        [`${DOCS}/help/quickstart`, '_blank', 'noreferrer', 'Quickstart'],
+      ]);
+    });
   });
 
   it('keeps a routed check’s attempt words and its result-set readout', async () => {
@@ -649,25 +1432,22 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
 
   it('draws its off state through the one shared off pane, differing only in copy and its hook', async () => {
     await open({ check: { enabled: false, landingOutcomeId: null } });
-    const iterativeOff = normalizedMarkup({ innerHTML: $('[data-checks-off]').outerHTML });
+    const iterative = $(REGIONS.off);
+    const iterativeShape = withoutText(iterative);
+    iterativeShape.removeAttribute('data-iterative-check-off');
+    const iterativeCopy = offCopy(iterative);
     unmountView();
-    await mountView({
-      activity: 'crafting',
-      resolutionMode: 'simple',
-      craftingCheckSimple: SIMPLE,
-      activation: OFF('crafting', 'simple'),
-    });
-    const shared = normalizedMarkup({ innerHTML: $('[data-checks-off]').outerHTML })
-      .replace(
-        'data-checks-panel="crafting">',
-        'data-checks-panel="crafting" data-iterative-check-off="">'
-      )
-      .replace('This activity needs no check', 'The crafting check is off')
-      .replace(
-        /This system can roll a check here[^<]*/,
-        'The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.'
-      );
-    assert.equal(iterativeOff, shared);
+    await mountView({ activity: 'crafting', ...NON_ITERATIVE.simpleOff.props });
+    const simple = $(REGIONS.off);
+    assert.equal(
+      normalizedMarkup({ innerHTML: iterativeShape.outerHTML }),
+      normalizedMarkup({ innerHTML: withoutText(simple).outerHTML })
+    );
+    assert.deepEqual(iterativeCopy, [
+      'The crafting check is off',
+      'The check is off, so every session succeeds. Difficulty tiers and outcome tiers are kept for when you turn it back on.',
+    ]);
+    assert.deepEqual(offCopy(simple), [SIMPLE_OFF_HEADING, SIMPLE_OFF_BODY]);
   });
 
   // The off pane's staged landing, the switch and one Save over the library and routed slots.
@@ -753,13 +1533,16 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(route.checksDirty, false);
   });
 
-  it('an iterative crafting system leaves its salvage and gathering off panes as recorded', async () => {
-    const baseline = JSON.parse(
-      readFileSync(resolve(repoRoot, 'tests/fixtures/checksNonIterativeBaseline.json'), 'utf8')
-    );
+  it('an iterative crafting system draws its salvage and gathering screens as their own modes do', async () => {
     for (const name of ['salvageOn', 'gatheringOn', 'salvageOff', 'gatheringOff']) {
-      await mountView({ ...NON_ITERATIVE[name].props, resolutionMode: 'iterative' });
-      assert.deepEqual(regionMarkup(), baseline[`${name}:roll`], `${name} drew iterative copy`);
+      const { props } = NON_ITERATIVE[name];
+      await mountView({ ...props, resolutionMode: 'iterative' });
+      assertNoIterativeLeak(target, `${name} under an iterative system`);
+      const underIterative = regionMarkup();
+      unmountView();
+      await mountView(props);
+      assertNoIterativeLeak(target, name);
+      assert.deepEqual(underIterative, regionMarkup(), `${name} drew iterative copy`);
       unmountView();
     }
   });
