@@ -36,7 +36,15 @@ const WARNING = Object.freeze({
   applyLabel: 'Switch to Iterative',
   blocked: '',
 });
-const settings = Object.freeze({
+const ROUTED = Object.freeze({
+  type: 'fixed',
+  rollFormula: '1d20 + 3',
+  fixedOutcomes: [
+    { id: 'hit', name: 'Hit', success: true, start: 10 },
+    { id: 'crit', name: 'Crit', success: true, start: 20 },
+  ],
+});
+const SETTINGS = Object.freeze({
   mode: 'simple',
   saved: 'simple',
   saving: false,
@@ -44,15 +52,30 @@ const settings = Object.freeze({
   runCount: 0,
   recipes: [],
   routedCheck: null,
-  warning: WARNING,
+  warning: null,
 });
-const system = Object.freeze({
+const SYSTEM = Object.freeze({
   id: 'sys1',
   name: 'Mythwright',
   resolutionMode: 'simple',
   salvageResolutionMode: 'progressive',
   visibilityMode: 'knowledge',
   features: { salvage: true },
+});
+/** The two states measured: a staged switch, and a saved Iterative system with its check and every feature. */
+const STATES = Object.freeze({
+  staged: {
+    settings: { ...SETTINGS, mode: 'iterative', warning: WARNING },
+    system: SYSTEM,
+  },
+  saved: {
+    settings: { ...SETTINGS, mode: 'iterative', saved: 'iterative', routedCheck: ROUTED },
+    system: {
+      ...SYSTEM,
+      resolutionMode: 'iterative',
+      features: { multiStepRecipes: true, salvage: true, propertyMacros: true },
+    },
+  },
 });
 
 /** The column's measurements, read in the browser. */
@@ -88,7 +111,13 @@ function readColumn() {
     gaps: rects.slice(1).map((rect, i) => `${rect.top - rects[i].bottom}px`),
     optionFill: style(option).backgroundColor,
     optionEdge: style(option).borderTopWidth,
-    warningFill: style(warning).backgroundColor,
+    warningFill: warning && style(warning).backgroundColor,
+    trailing: [...doc.querySelectorAll('.fab-card-trailing')].map((el) => {
+      const rect = el.getBoundingClientRect();
+      const card = el.closest('.fabricate-card').getBoundingClientRect();
+      return { buttons: el.querySelectorAll('button').length, inside: rect.right <= card.right };
+    }),
+    toggles: doc.querySelectorAll('[data-crafting-features-section] .fabricate-toggle-card').length,
     legend: {
       width: legend.getBoundingClientRect().width,
       clip: style(legend).clipPath,
@@ -104,29 +133,36 @@ describe('Crafting Settings sections draw the shared card', () => {
   before(async () => {
     const scoped = collectScopedCss({ repoRoot, compiledModules });
     await harness.setup();
-    let markup;
+    const markup = {};
     try {
-      markup = (await harness.mount({ selectedSystem: system, settings })).innerHTML;
+      for (const [state, props] of Object.entries(STATES)) {
+        markup[state] = (
+          await harness.mount({ selectedSystem: props.system, settings: props.settings })
+        ).innerHTML;
+        harness.remount();
+      }
     } finally {
       harness.teardown();
     }
     browser = await borrowBrowser();
-    for (const [name, hostWidth] of [
-      ['wide', 1280],
-      ['narrow', 880],
-    ]) {
-      const page = await browser.newPage();
-      await page.setContent(
-        managerShellPage({
-          fabricateCss: readStylesheet(),
-          view: 'crafting-settings',
-          productMarkup: markup,
-          scopedCss: scoped.css,
-          hostWidth,
-          hostHeight: 1000,
-        })
-      );
-      measured[name] = await page.evaluate(readColumn);
+    for (const state of Object.keys(STATES)) {
+      for (const [width, hostWidth] of [
+        ['wide', 1280],
+        ['narrow', 880],
+      ]) {
+        const page = await browser.newPage();
+        await page.setContent(
+          managerShellPage({
+            fabricateCss: readStylesheet(),
+            view: 'crafting-settings',
+            productMarkup: markup[state],
+            scopedCss: scoped.css,
+            hostWidth,
+            hostHeight: 1000,
+          })
+        );
+        measured[`${state}-${width}`] = await page.evaluate(readColumn);
+      }
     }
   });
 
@@ -134,9 +170,30 @@ describe('Crafting Settings sections draw the shared card', () => {
     await browser?.close();
   });
 
-  it('measures the five section cards and the warning', () => {
-    assert.ok(measured.wide.cards.length >= 5, `${measured.wide.cards.length} cards`);
-    assert.ok(measured.wide.warningFill, 'the warning drew');
+  const sectionCards = (read) => read.cards.filter((card) => card.fill === read.bg2).length;
+
+  it('draws four section cards and the warning card apart from them while a switch is staged', () => {
+    for (const name of ['staged-wide', 'staged-narrow']) {
+      const read = measured[name];
+      assert.equal(read.cards.length, 5, `${name}: four sections and the warning`);
+      assert.equal(sectionCards(read), 4, `${name}: four bg-2 section cards`);
+      assert.ok(read.warningFill, `${name}: the warning drew`);
+    }
+  });
+
+  it('draws five section cards, the Check card and its trailing wrap among them, once saved Iterative', () => {
+    for (const name of ['saved-wide', 'saved-narrow']) {
+      const read = measured[name];
+      assert.equal(read.cards.length, 5, name);
+      assert.equal(sectionCards(read), 5, `${name}: five bg-2 section cards`);
+      assert.ok(!read.warningFill, `${name}: no warning`);
+      assert.equal(read.toggles, 3, `${name}: the Features card holds three toggle cards`);
+      assert.deepEqual(
+        read.trailing,
+        [{ buttons: 1, inside: true }],
+        `${name}: Open Checks sits inside the Check card`
+      );
+    }
   });
 
   it('draws every child of the column as a card with a 1px edge, bg-2 on the bg-0 pane', () => {
@@ -147,7 +204,6 @@ describe('Crafting Settings sections draw the shared card', () => {
         assert.ok(card.isCard, `${name}: every child of the column is a card`);
         assert.equal(card.edge, '1px');
       }
-      assert.ok(read.cards.filter((card) => card.fill === read.bg2).length >= 4, name);
     }
   });
 
@@ -158,7 +214,7 @@ describe('Crafting Settings sections draw the shared card', () => {
   });
 
   it('rests an option card on the card’s own bg-2 behind an edge, and tints the warning apart', () => {
-    const read = measured.wide;
+    const read = measured['staged-wide'];
     assert.equal(read.optionFill, read.bg2, 'a radio card rests on bg-2');
     assert.equal(read.optionEdge, '1px', 'its edge, not its fill, sets it apart');
     assert.notEqual(read.warningFill, read.bg2, 'warning fill');
@@ -173,6 +229,8 @@ describe('Crafting Settings sections draw the shared card', () => {
   });
 
   it('does not overflow sideways at 880px', () => {
-    assert.ok(measured.narrow.overflow <= 0, `overflow ${measured.narrow.overflow}`);
+    for (const name of ['staged-narrow', 'saved-narrow']) {
+      assert.ok(measured[name].overflow <= 0, `${name}: overflow ${measured[name].overflow}`);
+    }
   });
 });

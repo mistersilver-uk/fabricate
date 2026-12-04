@@ -47,6 +47,7 @@ manager-crafting-settings-iterative-narrow-features
 manager-crafting-settings-iterative-property-macros
 manager-crafting-settings-iterative-check-missing
 manager-crafting-settings-iterative-multistep-off
+manager-crafting-settings-no-features
 manager-crafting-settings-alchemy
 manager-crafting-settings-salvage-off
 manager-recipe-item-overview

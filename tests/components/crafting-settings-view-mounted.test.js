@@ -256,8 +256,9 @@ describe('CraftingSettingsView (mounted)', () => {
           title
         );
         const leading = one.querySelector(':scope > .fab-card-head .fab-card-leading i.fas');
+        const glyphClasses = glyph.split(' ').filter(Boolean);
         assert.equal(
-          leading?.className.includes(glyph.replace('fas ', '')) ?? false,
+          glyphClasses.length > 0 && glyphClasses.every((one) => leading?.classList.contains(one)),
           Boolean(glyph),
           name
         );
