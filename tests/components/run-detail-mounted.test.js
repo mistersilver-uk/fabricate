@@ -1380,7 +1380,7 @@ describe('RunDetail mounted behavior', () => {
       ]
     });
     const target = await harness.mount({ run, now: 0, services: services() });
-    const bars = [...target.querySelectorAll('[data-run-progress] [role="progressbar"]')];
+    const bars = [...target.querySelectorAll(':scope [data-run-progress] [role="progressbar"]')];
     assert.deepEqual(
       bars.map((bar) => bar.getAttribute('aria-current') === 'step'),
       [true, false, false]

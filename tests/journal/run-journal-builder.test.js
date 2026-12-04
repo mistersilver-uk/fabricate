@@ -518,7 +518,7 @@ test('terminal multi-stage projection preserves the absent execution index for f
 
 const stepsOf = (statuses, extra = {}) =>
   statuses.map((status, index) => ({
-    stepId: `s${index}`, stepName: `Name${index + 1}`, index, status, ...(index === 0 ? extra : {}),
+    stepId: `s${index}`, stepName: `Name${index + 1}`, index, status, ...(index === 0 && extra),
   }));
 
 function labelOf(statuses) {
