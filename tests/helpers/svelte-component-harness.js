@@ -438,6 +438,7 @@ export const OUTCOME_LADDER_RAW_MODULES = Object.freeze([
 export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/sessionSupply.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/ui/svelte/stores/journalLegacyCommands.js',
   'src/ui/presenters/iterative/iterativeFocusTarget.js',
   'src/ui/presenters/iterative/iterativeMaterials.js',
@@ -452,6 +453,7 @@ export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
 // Adjustments and the expression, every-session and status phases they read.
 export const ITERATIVE_PREFLIGHT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/preflightAttempt.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/systems/iterative/actionAdjustments.js',
   'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/expression.js',
@@ -472,6 +474,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
+  'src/systems/iterative/circumstanceAdvance.js',
   'src/systems/iterative/counterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
@@ -494,6 +497,7 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   // The circumstance banner's reading (issue 3090).
   'src/ui/presenters/iterative/iterativeCircumstance.js',
   'src/systems/iterative/sessionSupply.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/config/flags.js',
   // The verdict of a resting step joins the workpiece's own notices.
   'src/ui/presenters/iterative/iterativeNotice.js',

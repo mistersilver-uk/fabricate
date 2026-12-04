@@ -13,9 +13,15 @@ import {
 
 import { iterativeCheckOff, landedCheckSummary } from './checkLanding.js';
 import { inspectIterativeAttempt, iterativeCheckSummary } from './iterativeAttemptCheck.js';
+import {
+  ITERATIVE_ATTEMPT_REFUSALS,
+  ITERATIVE_RUN_REFUSALS,
+  prePlanRefusal,
+  refusalReply,
+} from './iterativeRefusals.js';
 import { appendAttemptEntry, recordAttemptOnRun } from './iterativeStepState.js';
 import { resolveAttempt } from './resolveAttempt.js';
-import { ITERATIVE_SUPPLY_REFUSALS, spendFlagPatch } from './sessionSupply.js';
+import { spendFlagPatch } from './sessionSupply.js';
 
 /** An Iterative Attempt journals into the stage's `executionJournal`, on an active run only. */
 export const ITERATIVE_LANE = Object.freeze({
@@ -25,44 +31,21 @@ export const ITERATIVE_LANE = Object.freeze({
   terminalAdmitted: false,
 });
 
-/** The refusal each code thrown before a plan is written answers; nothing was written for any. */
-const PRE_PLAN_REASONS = new Map([
-  ['STALE_RUN_REVISION', 'stale-run'],
-  ['EXECUTION_IN_PROGRESS', 'executionInProgress'],
-  ['EXECUTION_RECOVERY_REQUIRED', 'recoveryRequired'],
-  ['RUN_PAUSED', 'lifecycle-refused'],
-  ['RUN_NOT_FOUND', 'lifecycle-refused'],
-  ['STALE_RUN_STAGE', 'lifecycle-refused'],
-  ['PLAN_MISMATCH', 'lifecycle-refused'],
-  ['LEGACY_RUN', 'lifecycle-refused'],
-  ['LIFECYCLE_OPERATION_UNAVAILABLE', 'lifecycle-refused'],
-  ['UNSUPPORTED_RUN', 'lifecycle-refused'],
-  ['SESSION_SUPPLY_EMPTY', ITERATIVE_SUPPLY_REFUSALS.empty],
-  ['SESSION_SUPPLY_UNAVAILABLE', ITERATIVE_SUPPLY_REFUSALS.unavailable],
-]);
-
-const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
-
-function prePlanRefusal({ code, message }) {
-  const reason = PRE_PLAN_REASONS.get(code);
-  if (!reason) return null;
-  return reason === 'lifecycle-refused' ? failure(reason, { message }) : failure(reason);
-}
-
 /** The run under the claim, or the refusal that keeps it unchanged, `inactive` for no active run. */
-export function claimedRun(engine, { actor, runId, expectedRevision }) {
-  const runManager = engine._craftingRunManager();
-  runManager?.invalidateCache?.(actor?.id);
-  const run = runManager?.getActiveRun?.(actor, runId) ?? null;
+export function claimedRun(port, { actor, runId, expectedRevision }) {
+  port.runs.invalidate(actor?.id);
+  const run = port.runs.active(actor, runId) ?? null;
   if (!run) {
     return {
-      refusal: failure('lifecycle-refused', { message: 'The run is not active.' }),
+      refusal: refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused, {
+        message: 'The run is not active.',
+      }),
       inactive: true,
     };
   }
   assertRunLifecycleMutation(run, { currentOnly: true, expectedRevision });
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
-    return { refusal: failure('recoveryRequired') };
+    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.recoveryRequired) };
   }
   return { run };
 }
@@ -84,71 +67,69 @@ function attemptCheck({ action, library }, run, trusted) {
     return { check: iterativeCheckSummary(trusted.resolvedCheckResult) };
   }
   const check = landedCheckSummary(library.check, run.termsSnapshot.craftingCheck?.routed);
-  return check ? { check } : { refusal: failure('roll-unavailable') };
+  return check ? { check } : { refusal: refusalReply(ITERATIVE_ATTEMPT_REFUSALS.rollUnavailable) };
 }
 
 /** `next` with `toolBreakOwed` latched by the first checked attempt whose trigger fires. */
-function latchToolBreak(engine, { next, entry, recipe, trusted, checked }) {
+function latchToolBreak(port, { next, entry, recipe, trusted, checked }) {
   if (!checked || next.toolBreakOwed !== null) return next;
-  const system = engine._getRecipeSystem(recipe);
-  const decision = engine._resolveCraftingBreakageDecision(
-    system,
-    recipe,
-    trusted.resolvedCheckResult
-  );
+  const system = port.recipes.system(recipe);
+  const decision = port.breakage.decision(system, recipe, trusted.resolvedCheckResult);
   return decision.forceBreak ? { ...next, toolBreakOwed: { attempt: entry.attempt } } : next;
 }
 
 /** `next` resting from the inspection's `now` when it meets its step's goal and the step has a rest. */
-function restingAtGoal(engine, next, { library, now }) {
+function restingAtGoal(port, next, { library, now }) {
   const rest = library.step?.rest;
   if (next.terminal?.kind !== 'success' || !rest) return next;
-  const readyAt = now + engine._craftingRunManager().durationToSeconds(rest.time);
+  const readyAt = now + port.clock.toSeconds(rest.time);
   return { ...next, rest: { readyAt } };
 }
 
 /** The one run write of a material-free non-terminal attempt, its session spent in it. */
-async function persistAttempt(engine, { actor, run, inspected, next, checked, expectedRevision }) {
+async function persistAttempt(port, { actor, run, inspected, next, checked, expectedRevision }) {
   recordAttemptOnRun(run, inspected.stepIndex, next, { checked });
-  const runManager = engine._craftingRunManager();
   const { spend } = inspected;
   const flagPatch = spend ? spendFlagPatch(spend.readPolicy, spend) : undefined;
   const outcome = await applyGuardedRunMutation(() =>
-    runManager.updateRun(actor, run, { expectedRevision, flagPatch })
+    port.runs.update(actor, run, { expectedRevision, flagPatch })
   );
-  if (outcome.refused) return prePlanRefusal(outcome.refused) ?? failure('lifecycle-refused');
+  if (outcome.refused)
+    return prePlanRefusal(outcome.refused) ?? refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused);
   return outcome.run;
 }
 
-async function resolveAndPersist(engine, request, settleJournalled) {
-  const claimed = claimedRun(engine, request);
+async function resolveAndPersist(port, request, settleJournalled) {
+  const claimed = claimedRun(port, request);
   if (claimed.refusal) return claimed.refusal;
   const { run } = claimed;
-  const inspected = await inspectIterativeAttempt(engine, { ...request, run });
+  const inspected = await inspectIterativeAttempt(port, { ...request, run });
   if (inspected.refusal) return inspected.refusal;
   if (!checkMatches(inspected, request.trusted)) {
-    return failure('check-mismatch', { detail: { actionId: request.actionId } });
+    return refusalReply(ITERATIVE_ATTEMPT_REFUSALS.checkMismatch, {
+      detail: { actionId: request.actionId },
+    });
   }
   const { check, refusal } = attemptCheck(inspected, run, request.trusted);
   if (refusal) return refusal;
-  const resolved = resolveAttempt({ ...inspected, check, rollDie: engine.rollDie });
-  if (!resolved.ok) return failure(resolved.reason, { detail: resolved.detail });
+  const resolved = resolveAttempt({ ...inspected, check, rollDie: port.check.dieRoller() });
+  if (!resolved.ok) return refusalReply(resolved.reason, { detail: resolved.detail });
   const checked = check !== null && check.landed !== true;
   const used = inspected.materials?.used ?? [];
   const entry = { ...resolved.entry, requestId: request.attemptId, used };
   const appended = appendAttemptEntry(resolved.next, entry, request.attemptId);
-  const latched = latchToolBreak(engine, {
+  const latched = latchToolBreak(port, {
     next: appended,
     entry,
     recipe: inspected.recipe,
     trusted: request.trusted,
     checked,
   });
-  const next = restingAtGoal(engine, latched, inspected);
+  const next = restingAtGoal(port, latched, inspected);
   if (resolved.terminal || inspected.materials) {
-    return settleJournalled(engine, { ...request, run, inspected, next, entry, checked });
+    return settleJournalled(port, { ...request, run, inspected, next, entry, checked });
   }
-  const saved = await persistAttempt(engine, { ...request, run, inspected, next, checked });
+  const saved = await persistAttempt(port, { ...request, run, inspected, next, checked });
   if (saved?.success === false) return saved;
   return {
     ...versionedTransitionResult(saved, { success: true }),
@@ -160,11 +141,11 @@ async function resolveAndPersist(engine, request, settleJournalled) {
  * Runs `body({ ...request, trusted })` once `operation`'s execution grant is consumed, answering
  * each code thrown before a plan is written as its refusal.
  */
-export async function underConsumedGrant(engine, request, operation, body) {
+export async function underConsumedGrant(port, request, operation, body) {
   const { actor, runId, expectedRevision, requestId, executionGrant } = request;
   let trusted;
   try {
-    trusted = await engine._consumeVersionedGrant(executionGrant, {
+    trusted = await port.executionGrants.consume(executionGrant, {
       operation,
       actor,
       runId,
@@ -189,8 +170,8 @@ export async function underConsumedGrant(engine, request, operation, body) {
  * attempt answers `success: true` with `iterative: { attempt, stepEnd, rest, replayed: false }`,
  * even when its step failed; `success: false` is a refusal unless it carries `recoveryRequired`.
  */
-export function takeIterativeAttempt(engine, request, { settleJournalled }) {
-  return underConsumedGrant(engine, request, ITERATIVE_LANE.operation, (trustedRequest) =>
-    resolveAndPersist(engine, trustedRequest, settleJournalled)
+export function takeIterativeAttempt(port, request, { settleJournalled }) {
+  return underConsumedGrant(port, request, ITERATIVE_LANE.operation, (trustedRequest) =>
+    resolveAndPersist(port, trustedRequest, settleJournalled)
   );
 }

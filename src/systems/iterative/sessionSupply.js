@@ -17,15 +17,7 @@ import {
   sessionSupplyFault,
 } from '../normalize/iterativeSessionSupply.js';
 
-const failure = (reason, detail = {}) => ({ ok: false, reason, detail });
-
-/** Every reason a spend or an adjustment refuses; nothing is written for any. */
-export const ITERATIVE_SUPPLY_REFUSALS = Object.freeze({
-  empty: failure('session-supply-empty').reason,
-  unavailable: failure('session-supply-unavailable').reason,
-  grantsOff: failure('session-grants-off').reason,
-  grantInvalid: failure('session-grant-invalid').reason,
-});
+import { ITERATIVE_SUPPLY_REFUSALS, refuse, supplyErrorCode } from './iterativeRefusals.js';
 
 const REASON = ITERATIVE_SUPPLY_REFUSALS;
 
@@ -140,13 +132,13 @@ function writtenAnchor(read, accrued, policy, now) {
 
 /** The refusal for a policy or system id no write may name, else `null`. */
 const unwritable = (policy, systemId) =>
-  policy.readable && isWritableFlagKeySegment(systemId) ? null : failure(REASON.unavailable);
+  policy.readable && isWritableFlagKeySegment(systemId) ? null : refuse(REASON.unavailable);
 
 function supplyPatch({ raw, policy, now, systemId, derived }, change) {
   const read = readSupplyEntry(raw, policy);
   const accrued = accrue(read, policy, now, derived);
   const available = change(accrued.available);
-  if (available === null) return failure(REASON.empty);
+  if (available === null) return refuse(REASON.empty);
   const entry = { available, accruedThrough: writtenAnchor(read, accrued, policy, now) };
   return { ok: true, path: `${SESSION_SUPPLY_FLAG_PATH}.${systemId}`, entry };
 }
@@ -167,12 +159,6 @@ export function spendPatch(raw, policy, now, systemId, derived = null, { floor =
 
 const isAdjustment = (delta) =>
   Number.isSafeInteger(delta) && delta !== 0 && Math.abs(delta) <= SESSION_ADJUSTMENT_LIMIT;
-
-/** The error code a run write throws for each spend refusal, before anything is written. */
-const SPEND_ERROR_CODES = Object.freeze({
-  [REASON.empty]: 'SESSION_SUPPLY_EMPTY',
-  [REASON.unavailable]: 'SESSION_SUPPLY_UNAVAILABLE',
-});
 
 /** `{ raw, derived }`: `actor`'s entry for `systemId` and its derived anchor, read from its flags. */
 export function actorSupplyRead(actor, systemId) {
@@ -200,7 +186,7 @@ export function spendFlagPatch(readPolicy, spend, options) {
     if (patch === null) return null;
     if (!patch.ok) {
       const error = new Error(`Fabricate | session supply refused: ${patch.reason}`);
-      throw Object.assign(error, { code: SPEND_ERROR_CODES[patch.reason] });
+      throw Object.assign(error, { code: supplyErrorCode(patch.reason) });
     }
     return { [patch.path]: patch.entry };
   };
@@ -229,8 +215,8 @@ export function supplyDeletionPatch(drops) {
 export function adjustPatch(raw, policy, now, systemId, delta, derived = null) {
   const refusal = unwritable(policy, systemId);
   if (refusal) return refusal;
-  if (!GRANTED_MODES.has(policy.mode)) return failure(REASON.grantsOff);
-  if (!isAdjustment(delta)) return failure(REASON.grantInvalid);
+  if (!GRANTED_MODES.has(policy.mode)) return refuse(REASON.grantsOff);
+  if (!isAdjustment(delta)) return refuse(REASON.grantInvalid);
   return supplyPatch({ raw, policy, now, systemId, derived }, (available) =>
     Math.max(0, available + delta)
   );

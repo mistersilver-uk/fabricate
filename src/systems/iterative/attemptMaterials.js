@@ -6,14 +6,7 @@
 import { IngredientSet } from '../../models/IngredientSet.js';
 import { arrayOrEmpty } from '../../utils/scalars.js';
 
-const failure = (reason, detail = {}) => ({ ok: false, reason, detail });
-
-/** Every reason a material refuses an Iterative Attempt; nothing is spent for any. */
-export const ITERATIVE_MATERIAL_REFUSALS = Object.freeze({
-  short: failure('material-short').reason,
-  choiceInvalid: failure('material-choice-invalid').reason,
-  unavailable: failure('material-unavailable').reason,
-});
+import { ITERATIVE_MATERIAL_REFUSALS, refuse } from './iterativeRefusals.js';
 
 const REASON = ITERATIVE_MATERIAL_REFUSALS;
 const isCurrency = (option) => option?.match?.type === 'currency';
@@ -29,22 +22,22 @@ export function defaultMaterialOption(material, covers) {
 /** `material-short` naming `material`, with what the sources hold toward each of its options. */
 export function materialShort(material, heldOf) {
   const held = material.options.map((option) => ({ optionId: option.id, held: heldOf(option) }));
-  return failure(REASON.short, { materialId: material.id, held });
+  return refuse(REASON.short, { materialId: material.id, held });
 }
 
 /** One material's pick under the precedence, or its refusal. */
 function decideMaterial(material, optionId, { available, cover, picks }) {
   const named = { materialId: material.id, optionId };
   const chosen = optionId === undefined ? null : material.options.find((o) => o.id === optionId);
-  if (optionId !== undefined && !chosen) return failure(REASON.choiceInvalid, named);
+  if (optionId !== undefined && !chosen) return refuse(REASON.choiceInvalid, named);
   const usable = material.options.filter((option) => available(option));
   if (chosen ? !available(chosen) : usable.length === 0) {
-    return failure(REASON.unavailable, chosen ? named : { materialId: material.id });
+    return refuse(REASON.unavailable, chosen ? named : { materialId: material.id });
   }
   const verdicts = new Map(usable.map((option) => [option, cover(material, option, picks)]));
   const covering = defaultMaterialOption(material, (option) => verdicts.get(option)?.covers);
   if (!covering) return materialShort(material, (option) => verdicts.get(option)?.held ?? 0);
-  if (chosen && !verdicts.get(chosen).covers) return failure(REASON.choiceInvalid, named);
+  if (chosen && !verdicts.get(chosen).covers) return refuse(REASON.choiceInvalid, named);
   return { ok: true, option: chosen ?? covering };
 }
 
@@ -60,7 +53,7 @@ export function chooseMaterialOptions(action, choices, { available, cover }) {
   const known = new Set(materials.map((material) => material.id));
   const stray = [...chosen.keys()].find((id) => !known.has(id));
   if (stray !== undefined) {
-    return failure(REASON.choiceInvalid, { materialId: stray, optionId: chosen.get(stray) });
+    return refuse(REASON.choiceInvalid, { materialId: stray, optionId: chosen.get(stray) });
   }
   const picks = [];
   for (const material of materials) {

@@ -3,6 +3,7 @@
  * `answerReplay`, which answers a replayed Attempt id from the run's attempt log before any
  * revision test or authorization, changing nothing; and `settleRest`, a GM sender's only.
  */
+import { iterativeEnginePort } from '../iterativeEnginePort.js';
 import { withSecretAttemptCheck } from '../journalRunReply.js';
 import { ACTION_MATERIAL_LIMIT } from '../normalize/iterativeLibrary.js';
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
@@ -10,13 +11,12 @@ import { engineWithStationPresence } from '../stationPresence.js';
 
 import { isIterativeId } from './counterRule.js';
 import { takeIterativeAttempt } from './IterativeAttemptExecutor.js';
+import { ITERATIVE_RUN_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { settleRestedStep } from './iterativeRestSettlement.js';
 import { findAttemptEntry } from './iterativeStepState.js';
 import { settleJournalledAttempt } from './iterativeTerminalOperation.js';
 
 export const ATTEMPT_ID_MAX_LENGTH = 64;
-
-const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
 const validAttemptId = (value) =>
   typeof value === 'string' && value.length > 0 && value.length <= ATTEMPT_ID_MAX_LENGTH;
@@ -74,7 +74,7 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
   const found = findAttemptEntry(run, request.payload?.attemptId);
   if (!found) return null;
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
-    return failure('recoveryRequired');
+    return refusalReply(ITERATIVE_RUN_REFUSALS.recoveryRequired);
   }
   const iterative = { ...found, replayed: true };
   const secret =
@@ -93,13 +93,14 @@ async function answerReplay(fabricate, resolveSourceActors, { actor, request, se
 /** Only a GM sender may settle a rest; every other command keeps the crafting authorization. */
 function authorizeIterative(authorize, context) {
   if (context.request?.action !== 'settleRest') return authorize?.(context);
-  return context.sender?.isGM === true || failure('gm-required');
+  return context.sender?.isGM === true || refusalReply(ITERATIVE_RUN_REFUSALS.gmRequired);
 }
 
 /** The run's request facts under the claim, or the refusal when a source actor cannot resolve. */
 async function runRequest(fabricate, resolveSourceActors, { actor, run, payload, ...command }) {
   const componentSourceActors = await resolveSourceActors(run, payload, actor);
-  if (!componentSourceActors) return { refusal: failure('source-actor-not-found') };
+  if (!componentSourceActors)
+    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.sourceActorNotFound) };
   return {
     actor,
     componentSourceActors,
@@ -113,25 +114,30 @@ async function runRequest(fabricate, resolveSourceActors, { actor, run, payload,
 
 /**
  * `operations` with the iterative crafting legs added. `resolveSourceActors(run, payload, actor)`
- * answers the run's component source actors, or `null` when one cannot be resolved.
+ * answers the run's component source actors, or `null` when one cannot be resolved. `enginePort`
+ * composes the runtime's port over an engine for each call, `iterativeEnginePort` unless given.
  */
-export function withIterativeOperations(operations, { fabricate, resolveSourceActors }) {
+export function withIterativeOperations(
+  operations,
+  { fabricate, resolveSourceActors, enginePort }
+) {
+  const composePort = enginePort ?? iterativeEnginePort;
   return {
     ...operations,
     authorize: (context) => authorizeIterative(operations.authorize, context),
     answerReplay: (context) => answerReplay(fabricate, resolveSourceActors, context),
     settleRest: async (command) => {
       const request = await runRequest(fabricate, resolveSourceActors, command);
-      return request.refusal ?? settleRestedStep(fabricate.craftingEngine, request);
+      return request.refusal ?? settleRestedStep(composePort(fabricate.craftingEngine), request);
     },
     takeAction: async (command) => {
       const request = await runRequest(fabricate, resolveSourceActors, command);
       if (request.refusal) return request.refusal;
       const { payload } = command;
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
-      if (!engine) return failure('unsupported-operation');
+      if (!engine) return refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation);
       return takeIterativeAttempt(
-        engine,
+        composePort(engine),
         {
           ...request,
           actionId: payload.actionId,

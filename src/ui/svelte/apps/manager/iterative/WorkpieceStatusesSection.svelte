@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of InspectorCard, SortableList, Chip, EmptyState and Button for the Sessions screen's Statuses card rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of LibraryListCard and LibraryRowSummary for the Sessions screen's Statuses card rather than offered as a vocabulary member -->
 <!--
   The Statuses card of the Sessions screen: the system's Workpiece Statuses as an ordered,
   expandable list with the adder and the empty state. Edits apply as they are made through the
@@ -8,39 +8,44 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `route` | the `iterativeRouteModel` instance | — | the statuses, the library and recipes they are used in, and the writes |
+  | `statuses` | the library's Statuses | `[]` | the ordered list |
+  | `library` | the iterative library | — | read for where each status is applied |
+  | `recipes` | the system's recipes | `[]` | read for where each status is used |
+  | `systemName` | string | `''` | named by the duplicate-name sentence |
+  | `onAdd()` | async function → new id or falsy | — | the add |
+  | `onUpdate(id, patch)` | function | no-op | writes a status |
+  | `onReorder(from, to)` | function | no-op | moves a status |
+  | `onDelete(status, uses)` | async function → boolean | — | confirms with `uses`, then deletes |
   | `text` | the shell's localizer | — | `(key, fallback)` |
 
   Invariants:
   - Library order is the order the player's chips, the Preview row and the effect target list use.
   - A persisted duplicate name opens its row, and the row cannot be collapsed while it holds.
-  - A delete confirms with where the status is used, is announced through the card's own live
-    region, which outlives the list when the last row goes, and hands focus to the next row, the
-    previous one, or the adder.
+  - A delete confirms with where the status is used and is announced and focused by `LibraryListCard`.
 -->
 <script>
-  import { tick } from 'svelte';
-
-  import Button from '../../../components/Button.svelte';
-  import EmptyState from '../../../components/EmptyState.svelte';
-  import InspectorCard from '../../../components/InspectorCard.svelte';
-  import SortableList from '../../../components/SortableList.svelte';
   import { interpolate } from '../checks/checksCopy.js';
 
+  import LibraryListCard from './LibraryListCard.svelte';
   import LibraryRowSummary from './LibraryRowSummary.svelte';
   import WorkpieceStatusRowBody from './WorkpieceStatusRowBody.svelte';
   import { duplicateLibraryIds } from './iterativeLibraryModel.js';
-  import { focusAfterLibraryDelete } from './libraryRowFocus.js';
   import { statusAppliedCount, statusUses } from './workpieceStatusModel.js';
 
-  let { route, text = (_key, fallback) => fallback } = $props();
+  let {
+    statuses = [],
+    library = null,
+    recipes = [],
+    systemName = '',
+    text = (_key, fallback) => fallback,
+    onAdd,
+    onUpdate = () => {},
+    onReorder = () => {},
+    onDelete,
+  } = $props();
 
-  let card = $state(null);
-  let announcement = $state('');
   let expandedId = $state('');
-  let focusNameId = $state('');
 
-  const statuses = $derived(route.statuses);
   const duplicates = $derived(duplicateLibraryIds(statuses));
   const openId = $derived(
     statuses.some((status) => status.id === expandedId)
@@ -48,9 +53,10 @@
       : (statuses.find((status) => duplicates.has(status.id))?.id ?? '')
   );
   const nameOf = (status) => status.label || status.id;
+  const title = $derived(text('FABRICATE.Admin.Manager.Iterative.Statuses.Title', 'Statuses'));
 
   function usageText(status) {
-    const count = statusAppliedCount(route.library, status.id);
+    const count = statusAppliedCount(library, status.id);
     if (count === 0) {
       return text(
         'FABRICATE.Admin.Manager.Iterative.StatusUsageNone',
@@ -72,121 +78,64 @@
         count: status.maxStacks,
       }
     );
-
-  async function add() {
-    const id = await route.addStatus();
-    if (!id) return;
-    expandedId = id;
-    focusNameId = id;
-  }
-
-  $effect(() => {
-    const id = focusNameId;
-    if (!id || !statuses.some((status) => status.id === id)) return;
-    tick().then(() => {
-      const input = card?.querySelector(`[data-iterative-status-name="${id}"]`);
-      input?.focus();
-      input?.select();
-      focusNameId = '';
-    });
-  });
-
-  async function remove(status) {
-    const index = statuses.indexOf(status);
-    const uses = statusUses(route.library, route.recipes, status.id);
-    if (!(await route.deleteStatus(status, uses))) return;
-    announcement = '';
-    await tick();
-    announcement = interpolate(
-      text('FABRICATE.Admin.Manager.Iterative.StatusDeleted', '{name} deleted.'),
-      { name: nameOf(status) }
-    );
-    focusAfterLibraryDelete(
-      card,
-      {
-        rowSelector: '[data-iterative-status]',
-        adderSelector: '[data-iterative-add-status]',
-      },
-      index
-    );
-  }
 </script>
 
-<InspectorCard class="manager-iterative-sessions-card" data-iterative-statuses-card="">
-  {#snippet title()}{text('FABRICATE.Admin.Manager.Iterative.Statuses.Title', 'Statuses')}{/snippet}
-  {#snippet note()}{text(
-      'FABRICATE.Admin.Manager.Iterative.Statuses.Lede',
-      'A status lasts a number of sessions. Actions apply or remove it.'
-    )}{/snippet}
-  <div class="manager-iterative-statuses" bind:this={card}>
-    {#if statuses.length === 0}
-      <EmptyState
-        inline
-        hint={text(
-          'FABRICATE.Admin.Manager.Iterative.Statuses.Empty',
-          'No statuses yet. Add one for anything that should last a few sessions, such as a buff.'
-        )}
-        data-iterative-status-list-empty
-      />
-    {/if}
-    <SortableList
-      items={statuses}
-      itemLabel={nameOf}
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.Statuses.Title', 'Statuses')}
-      numbered
-      removable
-      expandable
-      expandedId={openId}
-      onToggle={(id) => (expandedId = id)}
-      onReorder={route.reorderStatuses}
-      onRemove={remove}
-      data-iterative-status-list
-      rowData={(status) => ({ 'data-iterative-status': status.id })}
-      removeData={(status) => ({ 'data-iterative-status-delete': status.id })}
-    >
-      {#snippet row(status)}
-        <LibraryRowSummary
-          label={nameOf(status)}
-          duplicate={duplicates.has(status.id)}
-          duplicateText={text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
-          chip={status.maxStacks > 1 ? stacksText(status) : ''}
-          usage={usageText(status)}
-          kind="status"
-        />
-      {/snippet}
-      {#snippet body(status)}
-        <WorkpieceStatusRowBody
-          {status}
-          {statuses}
-          systemName={route.systemName}
-          {text}
-          onUpdate={(patch) => route.updateStatus(status.id, patch)}
-        />
-      {/snippet}
-      {#snippet footer()}
-        <li class="manager-iterative-status-add">
-          <Button
-            role="dashed"
-            fullWidth
-            icon="fas fa-plus"
-            data-iterative-add-status
-            onclick={add}
-          >
-            {text('FABRICATE.Admin.Manager.Iterative.Statuses.Add', 'Add status')}
-          </Button>
-        </li>
-      {/snippet}
-    </SortableList>
-    <p class="visually-hidden" aria-live="polite" data-iterative-statuses-status>
-      {announcement}
-    </p>
-  </div>
-</InspectorCard>
+{#snippet note()}{text(
+    'FABRICATE.Admin.Manager.Iterative.Statuses.Lede',
+    'A status lasts a number of sessions. Actions apply or remove it.'
+  )}{/snippet}
+{#snippet row(status)}
+  <LibraryRowSummary
+    label={nameOf(status)}
+    duplicate={duplicates.has(status.id)}
+    duplicateText={text('FABRICATE.Admin.Manager.Iterative.DuplicateName', 'Duplicate name')}
+    chip={status.maxStacks > 1 ? stacksText(status) : ''}
+    usage={usageText(status)}
+    kind="status"
+  />
+{/snippet}
+{#snippet body(status)}
+  <WorkpieceStatusRowBody
+    {status}
+    {statuses}
+    {systemName}
+    {text}
+    onUpdate={(patch) => onUpdate(status.id, patch)}
+  />
+{/snippet}
 
-<style>
-  .manager-iterative-statuses {
-    display: grid;
-    gap: var(--fab-space-3);
-    min-width: 0;
-  }
-</style>
+<LibraryListCard
+  {title}
+  {note}
+  hooks={{
+    list: 'data-iterative-status-list',
+    row: 'data-iterative-status',
+    remove: 'data-iterative-status-delete',
+    adder: 'data-iterative-add-status',
+    empty: 'data-iterative-status-list-empty',
+    status: 'data-iterative-statuses-status',
+    name: 'data-iterative-status-name',
+  }}
+  items={statuses}
+  itemLabel={nameOf}
+  numbered
+  expandable
+  reorderable
+  expandedId={openId}
+  onToggle={(id) => (expandedId = id)}
+  emptyHint={text(
+    'FABRICATE.Admin.Manager.Iterative.Statuses.Empty',
+    'No statuses yet. Add one for anything that should last a few sessions, such as a buff.'
+  )}
+  {row}
+  {body}
+  adderLabel={text('FABRICATE.Admin.Manager.Iterative.Statuses.Add', 'Add status')}
+  {onAdd}
+  {onReorder}
+  onRemove={(status) => onDelete(status, statusUses(library, recipes, status.id))}
+  deletedText={(name) =>
+    interpolate(text('FABRICATE.Admin.Manager.Iterative.StatusDeleted', '{name} deleted.'), {
+      name,
+    })}
+  data-iterative-statuses-card=""
+/>

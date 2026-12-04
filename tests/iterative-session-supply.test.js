@@ -11,7 +11,6 @@ const {
   accrue,
   adjustPatch,
   derivedSupplyAnchor,
-  ITERATIVE_SUPPLY_REFUSALS,
   periodSeconds,
   readSupplyEntry,
   readSupplyPolicy,
@@ -20,6 +19,7 @@ const {
   supplyPolicyOf,
   supplyView,
 } = await import('../src/systems/iterative/sessionSupply.js');
+const { ITERATIVE_SUPPLY_REFUSALS } = await import('../src/systems/iterative/iterativeRefusals.js');
 
 const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 

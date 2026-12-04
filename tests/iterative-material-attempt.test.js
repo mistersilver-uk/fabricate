@@ -9,6 +9,7 @@ import { describe, it } from 'node:test';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { takeIterativeAttempt } from '../src/systems/iterative/IterativeAttemptExecutor.js';
 import { settleJournalledAttempt } from '../src/systems/iterative/iterativeTerminalOperation.js';
+import { iterativeEnginePort } from '../src/systems/iterativeEnginePort.js';
 import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 import { SAFE_EXECUTION_EFFECT_KINDS } from '../src/ui/presenters/runJournalEffectKinds.js';
 
@@ -383,7 +384,7 @@ describe('two attempts from one revision', () => {
       consumeExecutionGrant: async () => ({ operationId: `direct-${attemptId}-${++operations}` }),
     };
     return takeIterativeAttempt(
-      world.engine,
+      world.port(world.engine),
       {
         actor: world.actor,
         componentSourceActors: [world.actor],
@@ -404,27 +405,37 @@ describe('two attempts from one revision', () => {
     const revision = world.revision();
     assert.equal((await directTake(world, revision, 'first')).success, true);
     let inspected = 0;
-    const reconstruct = world.engine._reconstructStartedVersionedStage.bind(world.engine);
-    world.engine._reconstructStartedVersionedStage = (stage) => {
-      inspected += 1;
-      return reconstruct(stage);
-    };
+    world.overridePort({
+      runs: {
+        reconstructStage: (real) => (stage) => {
+          inspected += 1;
+          return real(stage);
+        },
+      },
+    });
     const reply = await unchangedBy(world, () => directTake(world, revision, 'second'));
     assert.equal(reply.reason, 'stale-run');
     assert.equal(inspected, 0, 'claimedRun refused it');
+    assert.equal((await directTake(world, world.revision(), 'third')).success, true);
+    assert.equal(inspected, 1, 'the spy is wired: a take under the claim inspects');
   });
 
   it('refuse a move between the claim and the plan at the executor', async () => {
     const world = await materialWorld();
     const revision = world.revision();
-    const reconstruct = world.engine._reconstructStartedVersionedStage.bind(world.engine);
-    world.engine._reconstructStartedVersionedStage = async (stage) => {
-      world.engine._reconstructStartedVersionedStage = reconstruct;
-      await world.bumpRevision();
-      return reconstruct(stage);
-    };
+    let bumped = 0;
+    world.overridePort({
+      runs: {
+        reconstructStage: (real) => async (stage) => {
+          if (bumped === 0) await world.bumpRevision();
+          bumped += 1;
+          return real(stage);
+        },
+      },
+    });
     const before = world.holdings();
     const reply = await directTake(world, revision, 'moved');
+    assert.equal(bumped, 1, 'the run moved once, inside the executor');
     assert.equal(reply.reason, 'stale-run', JSON.stringify(reply));
     assert.deepEqual(world.holdings(), before);
     assert.notEqual(world.run().executionJournal?.status, 'planned');
@@ -666,12 +677,12 @@ describe('materials are never refunded', () => {
   });
 
   it('never folds a consume-materials receipt into the step inputs', () => {
-    const engine = Object.create(CraftingEngine.prototype);
+    const { journal } = iterativeEnginePort(Object.create(CraftingEngine.prototype));
     const state = { consumedItems: [], usedTools: [], resultItems: [], resultRecords: [] };
     const receipt = {
       items: [{ actorUuid: 'Actor.smith', itemUuid: 'Actor.smith.Item.coal-0', quantity: 1 }],
     };
-    engine._hydrateVersionedStageState(state, { 'consume-materials': receipt });
+    journal.hydrate(state, { 'consume-materials': receipt });
     assert.deepEqual(state.consumedItems, []);
   });
 });
@@ -787,7 +798,9 @@ describe('a currency spend that is not confirmed in full', () => {
       materials: [{ id: 'fee', options: [silver()] }],
       currency: true,
     });
-    world.engine._spendCraftCurrencyVersioned = async (_actor, _recipe, spends) => settle(spends);
+    world.overridePort({
+      materials: { spendCurrency: () => async (_actor, _recipe, spends) => settle(spends) },
+    });
     return world;
   }
 

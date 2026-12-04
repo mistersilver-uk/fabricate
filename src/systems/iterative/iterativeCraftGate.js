@@ -8,7 +8,9 @@ import { resolveCharacterPrerequisiteLibrary } from '../characterLibraries.js';
 import { actorRollData } from '../checkTarget.js';
 
 import { unmetRecipePrerequisites } from './attemptPrerequisites.js';
-import { evaluateIterativeReadiness, iterativeStartBlockers } from './iterativeReadiness.js';
+import { evaluateIterativeReadiness } from './iterativeReadiness.js';
+import { ITERATIVE_CRAFT_GATE_REFUSALS, refusalReply } from './iterativeRefusals.js';
+import { iterativeStartBlockers } from './iterativeStartBlockers.js';
 
 export const ITERATIVE_CRAFT_REFUSAL =
   'Iterative recipes are worked one action at a time from the Journal.';
@@ -41,13 +43,15 @@ export function iterativeStartRefusal(
   const blocker = iterativeStartBlocker(system, recipe, references);
   if (blocker) {
     const { code, message } = blocker;
-    return { success: false, reason: 'iterative-not-ready', detail: { code, message } };
+    return refusalReply(ITERATIVE_CRAFT_GATE_REFUSALS.notReady, { detail: { code, message } });
   }
   const definitions = prerequisites ?? resolveCharacterPrerequisiteLibrary(system);
   const rollData = actorRollData(actor);
   const prerequisiteIds = unmetRecipePrerequisites({ recipe, definitions, rollData });
   if (prerequisiteIds.length === 0) return null;
-  return { success: false, reason: 'recipe-prerequisite-unmet', detail: { prerequisiteIds } };
+  return refusalReply(ITERATIVE_CRAFT_GATE_REFUSALS.recipePrerequisiteUnmet, {
+    detail: { prerequisiteIds },
+  });
 }
 
 /**

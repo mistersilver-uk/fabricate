@@ -8,7 +8,7 @@ import { arrayOrEmpty } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { presentNonArray } from '../normalize/iterativeLibrary.js';
 
-import { combineHolds, expressionRoots } from './attemptLibrary.js';
+import { combineHolds, rootsFor } from './attemptLibrary.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression, sum } from './expression.js';
 
@@ -36,14 +36,7 @@ function snapshotOf(library, facts) {
     counters: new Map(facts.counters),
     statuses: new Map(facts.statuses),
   };
-  const roots = expressionRoots(library, {
-    counters: snapshot.counters,
-    sessionCount: snapshot.sessionCount,
-    checkValue: null,
-    statuses: snapshot.statuses,
-    circumstanceId: snapshot.circumstanceId,
-  });
-  return { facts: snapshot, roots };
+  return { facts: snapshot, roots: rootsFor(library, snapshot) };
 }
 
 function applyRow(draft, { id, target, op }, { value, dice }) {

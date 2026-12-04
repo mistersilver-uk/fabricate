@@ -1,4 +1,5 @@
 import { settleCardRolls } from './checkCardRolls.js';
+import { ITERATIVE_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
   describePreparedJournalCheck,
@@ -49,9 +50,7 @@ function currentRevision(run) {
   return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
-export function operationUnavailable() {
-  return failure('unsupported-operation');
-}
+export const operationUnavailable = () => failure(ITERATIVE_RUN_REFUSALS.unsupportedOperation);
 
 /**
  * The refusal every Fabricate edge answers when the journal-run command service is absent, minted
@@ -432,7 +431,7 @@ export function createGatheringJournalRunOperations({
     describeCheck: ({ actor, run, preparationGrant, requestId }) => {
       const runtime = currentEngine();
       if (typeof runtime?.describeVersionedStageCheck !== 'function') {
-        return { required: false, blocked: 'unsupported-operation' };
+        return { required: false, blocked: ITERATIVE_RUN_REFUSALS.unsupportedOperation };
       }
       return runtime.describeVersionedStageCheck({
         actor,
@@ -556,7 +555,7 @@ export function createJournalRunCommandService({
       return failure('owner-required');
     }
     const operation = operations[request.runType];
-    if (!operation) return failure('unsupported-operation');
+    if (!operation) return operationUnavailable();
     const replay = await operation.answerReplay?.({ actor, request, sender });
     if (replay) return { replay };
     const run =
@@ -689,7 +688,7 @@ export function createJournalRunCommandService({
     const { binding, preparedPayload, executionOperation, trustedContext } = prepared;
     const { responseRollHandoff, secretCheck, privateEvaluation } = prepared;
     const method = operation[executionOperation];
-    if (typeof method !== 'function') return failure('unsupported-operation');
+    if (typeof method !== 'function') return operationUnavailable();
     if (!currentRealmIsActiveGm()) return failure('active-gm-required');
     const executionBinding =
       request.action === 'start'

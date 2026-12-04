@@ -5,8 +5,10 @@
  * `stocks`, `purse`, `currencyUnits`, `vetoWrites` and `beforePlan` seat Action Material tests;
  * `supply`, `setSupply`, `beforePersist`, `secondRun` and `adjust` seat Session Supply tests, and
  * `rest`, `setWorldTime`, `settle` and `sendAs` seat Post-goal Rest tests; `described`,
- * `afterDescribe` and `editTerms` seat Action Difficulty and check-off tests.
+ * `afterDescribe` and `editTerms` seat Action Difficulty and check-off tests; `port` and
+ * `overridePort` seat a spy or stand-in on one engine-port method.
  */
+import assert from 'node:assert/strict';
 import { after } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -16,7 +18,9 @@ import { Tool } from '../../src/models/Tool.js';
 import { ActorPropertyCoinSpender } from '../../src/systems/CoinSpenders.js';
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
+import { describeIterativeAttemptCheck } from '../../src/systems/iterative/iterativeAttemptCheck.js';
 import { readSupplyPolicy } from '../../src/systems/iterative/sessionSupply.js';
+import { iterativeEnginePort } from '../../src/systems/iterativeEnginePort.js';
 import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
@@ -31,6 +35,30 @@ import { mergeHistoryFlag } from './journal-fixtures.js';
 import { replicatedAuthorityFixture } from './replicatedJournalAuthority.js';
 import { FakeActor } from './run-manager-fakes.js';
 import { scriptedRollDie } from './scriptedRollDie.js';
+
+/**
+ * `port` with each `overrides[facet][method](real)` answer replacing that method; the stand-in may
+ * delegate to `real`. A facet or method the port lacks fails the test, so an override cannot miss.
+ */
+export function portWith(port, overrides = {}) {
+  const named = Object.entries(overrides);
+  if (named.length === 0) return port;
+  const facets = { ...port };
+  for (const [facet, methods] of named) {
+    const real = port[facet];
+    assert.ok(real, `the port has no ${facet} facet`);
+    facets[facet] = Object.freeze({
+      ...real,
+      ...Object.fromEntries(
+        Object.entries(methods).map(([method, stand]) => {
+          assert.ok(Object.hasOwn(real, method), `the ${facet} facet has no ${method}`);
+          return [method, stand(real[method])];
+        })
+      ),
+    });
+  }
+  return Object.freeze(facets);
+}
 
 const gte = (counterId, value) => ({ source: 'counter', counterId, op: '>=', value });
 
@@ -545,7 +573,16 @@ export function iterativeCommandWorld({
     getRecipeVisibilityService: () => world.visibility,
   };
   world.authority = replicatedAuthorityFixture().authority;
-  world.service = createJournalCommandsForFabricate(world.fabricate, world.authority);
+  world.portOverrides = {};
+  world.port = (engine) => portWith(iterativeEnginePort(engine), world.portOverrides);
+  world.overridePort = (overrides) => {
+    for (const [facet, methods] of Object.entries(overrides)) {
+      world.portOverrides[facet] = { ...world.portOverrides[facet], ...methods };
+    }
+  };
+  world.service = createJournalCommandsForFabricate(world.fabricate, world.authority, {
+    iterativeEnginePort: (engine) => world.port(engine),
+  });
   // Called inside a test, the hook is that test's, so the sink never outlives the world.
   after(() => setJournalWriteProgressSink(null));
   Object.assign(world, worldCommands(world));
@@ -555,17 +592,23 @@ export function iterativeCommandWorld({
 
 /**
  * `world.described` collects a copy of every Iterative Attempt check descriptor, and
- * `afterDescribe(fn)` runs `fn` once, after the next describe and before its take evaluates.
+ * `afterDescribe(fn)` runs `fn` once, after the next describe and before its take evaluates. With
+ * no `portOverrides` the engine's own describe runs, so its body and import stay covered; with
+ * overrides it runs the iterative describe over `world.port(this)`.
  */
 function installDescribeSeams(world) {
-  const describe = world.engine.describeIterativeAttemptCheck.bind(world.engine);
+  const describe = world.engine.describeIterativeAttemptCheck;
   let next = null;
   world.described = [];
   world.afterDescribe = (fn) => {
     next = fn;
   };
-  world.engine.describeIterativeAttemptCheck = async (args) => {
-    const descriptor = await describe(args);
+  // `this` is the receiver the command service calls on, so a station view's describe stays one.
+  world.engine.describeIterativeAttemptCheck = async function describeAndRecord(args) {
+    const overridden = Object.keys(world.portOverrides).length > 0;
+    const descriptor = overridden
+      ? await describeIterativeAttemptCheck(world.port(this), args)
+      : await describe.call(this, args);
     world.described.push(structuredClone(descriptor));
     const hook = next;
     next = null;
@@ -638,7 +681,7 @@ function worldSessionAdjustments(world) {
           readSupplyPolicy(world.systems.getSystem(systemId)?.iterative, (time) =>
             runManager.durationToSeconds(time)
           ),
-        now: () => runManager._nowWorldTime(),
+        now: () => runManager.nowWorldTime(),
       }),
   });
 }

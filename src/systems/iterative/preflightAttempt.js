@@ -20,29 +20,15 @@ import {
 import { attemptCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
-import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
+import { combineHolds, rootsFor, stateFacts } from './attemptLibrary.js';
 import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisites.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
 import { statusFault } from './workpieceStatusPhase.js';
 
 export const ITERATIVE_STEP_STATE_VERSION = 4;
-
-/** Every reason an attempt, or the start of a step, can be refused. */
-export const ITERATIVE_ATTEMPT_REFUSALS = Object.freeze({
-  versionUnsupported: 'version-unsupported',
-  stepEnded: 'step-ended',
-  invalidEntry: 'invalid-entry',
-  actionNotAllowed: 'action-not-allowed',
-  unknownCounter: 'unknown-counter',
-  prerequisiteUnmet: 'prerequisite-unmet',
-  actionUnavailable: 'action-unavailable',
-  costUnaffordable: 'cost-unaffordable',
-  expressionInvalid: 'expression-invalid',
-  rollUnavailable: 'roll-unavailable',
-  checkMismatch: 'check-mismatch',
-});
 
 const REASON = ITERATIVE_ATTEMPT_REFUSALS;
 
@@ -54,12 +40,9 @@ const EMPTY_STEP = Object.freeze({
   failure: Object.freeze([]),
 });
 
-/** A refusal; it changes nothing, and `detail` names what was refused. */
-export const refuse = (reason, detail = {}) => ({ ok: false, reason, detail });
-
 /** An evaluator failure as a refusal: a die that cannot answer on its own, the rest as an invalid expression. */
 export function expressionRefusal(entryId, reason) {
-  return reason === 'roll-unavailable'
+  return reason === REASON.rollUnavailable
     ? refuse(REASON.rollUnavailable, { entryId })
     : refuse(REASON.expressionInvalid, { entryId, expressionReason: reason });
 }
@@ -174,13 +157,7 @@ function unknownCounterId(action, step, library) {
 
 function priceCosts({ action, library, step, before, rollData }) {
   const locked = new Set(arrayOrEmpty(step.lockedCounterIds));
-  const roots = expressionRoots(library, {
-    counters: before.counters,
-    sessionCount: before.sessionCount,
-    checkValue: null,
-    statuses: before.statuses,
-    circumstanceId: before.circumstanceId,
-  });
+  const roots = rootsFor(library, before);
   const priced = [];
   const adjustments = [];
   const adjusting = { action, library, before, roots, rollData, check: null };

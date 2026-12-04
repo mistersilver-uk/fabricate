@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { createSessionAdjustmentsForFabricate } from '../src/bootstrap/sessionAdjustments.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
+import { EVENT_SCENE_SOCKET } from '../src/systems/eventSceneCoordinator.js';
 import { readSupplyPolicy } from '../src/systems/iterative/sessionSupply.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../src/systems/normalize/iterativeLibrary.js';
 import {
@@ -457,5 +459,85 @@ describe('a Retry', () => {
       adjustmentRetry(request, { success: true, results: [] }, () => 'x'),
       null
     );
+  });
+});
+
+describe('the composition root', () => {
+  const NOW = 50_000;
+  const POLICY = { mode: 'both', every: 1, unit: 'hours', bankLimit: 5 };
+
+  /**
+   * One delta submitted, then one relayed by `gm2`, through `createSessionAdjustmentsForFabricate`
+   * over `runManager`, under stand-in `game` and `foundry` globals restored afterwards.
+   */
+  async function composedAdjust(runManager) {
+    const saved = { game: globalThis.game, foundry: globalThis.foundry };
+    const smith = supplyActor('Smith', { available: 0, accruedThrough: NOW - 2 * HOUR });
+    const users = { gm: { id: 'gm', isGM: true }, gm2: { id: 'gm2', isGM: true } };
+    const emitted = [];
+    const game = {
+      time: { worldTime: 0 },
+      user: users.gm,
+      users: { activeGM: users.gm, get: (id) => users[id] ?? null },
+      actors: { get: (id) => (id === smith.id ? smith : null) },
+      socket: {
+        emit: (...args) => {
+          emitted.push(args);
+        },
+      },
+    };
+    Object.assign(globalThis, { game, foundry: { utils: { randomID: () => 'fixed-id' } } });
+    try {
+      const library = {
+        version: ITERATIVE_LIBRARY_VERSION,
+        counters: [],
+        actions: [],
+        sessionSupply: POLICY,
+      };
+      const fabricate = {
+        craftingRunManager: runManager,
+        craftingSystemManager: {
+          getSystem: (id) => (id === 'forge' ? { iterative: library } : null),
+        },
+      };
+      const authority = replicatedAuthorityFixture().authority;
+      const service = createSessionAdjustmentsForFabricate({ fabricate, authority });
+      game.time.worldTime = NOW;
+      const adjustments = [{ actorId: smith.id, delta: 1 }];
+      const answer = await service.submit({ systemId: 'forge', adjustments });
+      const submitted = supplyOf(smith);
+      const relayed = { systemId: 'forge', requestId: 'relayed', sessionId: 'other', adjustments };
+      await service.handleSocketMessage(
+        { kind: SESSION_ADJUST_SOCKET_KIND.REQUEST, ...relayed },
+        'gm2'
+      );
+      return { answer, submitted, relayed: supplyOf(smith), emitted };
+    } finally {
+      Object.assign(globalThis, saved);
+    }
+  }
+
+  it('accrues to the world time it reads at each request, not at composition', async () => {
+    const { answer, submitted, relayed, emitted } = await composedAdjust(new CraftingRunManager());
+    assert.equal(answer.success, true, JSON.stringify(answer));
+    assert.deepEqual(submitted, { available: 3, accruedThrough: NOW });
+    assert.deepEqual(relayed, { available: 4, accruedThrough: NOW });
+    assert.equal(emitted.length, 1);
+    const [event, reply, options] = emitted[0];
+    assert.equal(event, EVENT_SCENE_SOCKET);
+    assert.equal(reply.kind, SESSION_ADJUST_SOCKET_KIND.REPLY);
+    assert.deepEqual(options, { recipients: ['gm2'] });
+  });
+
+  it('reads that world time through the manager’s public nowWorldTime alone', async () => {
+    const real = new CraftingRunManager();
+    const manager = {
+      durationToSeconds: (time) => real.durationToSeconds(time),
+      nowWorldTime: () => real.nowWorldTime(),
+    };
+    const { answer, submitted, relayed } = await composedAdjust(manager);
+    assert.equal(answer.success, true, JSON.stringify(answer));
+    assert.deepEqual(submitted, { available: 3, accruedThrough: NOW });
+    assert.deepEqual(relayed, { available: 4, accruedThrough: NOW });
   });
 });

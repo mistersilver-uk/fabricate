@@ -21,13 +21,10 @@ const { action, atLeast, cost, deepFreeze, effect, instance, library, logEntry, 
 const { buildAttemptLibrary, iterativeLabels } =
   await import('../src/systems/iterative/attemptLibrary.js');
 const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');
-const {
-  ATTEMPT_PHASES,
-  ITERATIVE_ATTEMPT_REFUSALS,
-  endingRules,
-  preflightAttempt,
-  resolveAttempt,
-} = await import('../src/systems/iterative/resolveAttempt.js');
+const { ATTEMPT_PHASES, endingRules, preflightAttempt, resolveAttempt } =
+  await import('../src/systems/iterative/resolveAttempt.js');
+const { ITERATIVE_ATTEMPT_REFUSALS } =
+  await import('../src/systems/iterative/iterativeRefusals.js');
 const { ITERATIVE_LIBRARY_VERSION, iterativeEntryFault } =
   await import('../src/systems/normalize/iterativeLibrary.js');
 const { ITERATIVE_STEP_STATE_VERSION } =
@@ -736,6 +733,94 @@ describe('the terminal phase', () => {
   });
 });
 
+describe('the deciding rules on the returned terminal', () => {
+  const holding = atLeast('heat', 2);
+  const alsoHolding = atLeast('heat', 1);
+  const notHolding = atLeast('heat', 99);
+  const resolveStep = (stepOptions, options = {}) =>
+    succeeds({ ...options, library: { ...options.library, step: step(stepOptions) } });
+
+  it('returns every success rule, in order', () => {
+    const success = [atLeast('heat', 2), atLeast('ember', 5), atLeast('fuel', 1)];
+    assert.deepEqual(resolveStep({ success }).terminal.rules, success);
+  });
+
+  it('returns the first failure rule that holds, and the success rules when both hold', () => {
+    const failure = [notHolding, holding, alsoHolding];
+    const failed = resolveStep({ success: [notHolding], failure }).terminal;
+    assert.deepEqual(failed.rules, [holding]);
+    const success = [atLeast('heat', 2)];
+    const both = resolveStep({ success, failure: [alsoHolding] }).terminal;
+    assert.equal(both.kind, 'success');
+    assert.deepEqual(both.rules, success);
+  });
+
+  it('records the terminal-phase rule when the step ends there', () => {
+    const everySession = [
+      {
+        id: 'chill',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'heat' },
+        op: 'subtract',
+        amount: '5',
+      },
+    ];
+    const { terminal } = resolveStep(
+      { success: [notHolding], failure: [holding, alsoHolding] },
+      { library: { everySession } }
+    );
+    assert.deepEqual(terminal.rules, [holding]);
+  });
+
+  it('takes the rules from the reclamp call when only it ends the step', () => {
+    const everySession = [
+      {
+        id: 'stoke',
+        when: { combine: 'all' },
+        target: { kind: 'counter', counterId: 'ember' },
+        op: 'add',
+        amount: '5',
+      },
+    ];
+    const reaches = atLeast('ember', 10);
+    const { terminal, next } = resolveStep(
+      { success: [notHolding], failure: [reaches] },
+      { library: { everySession } }
+    );
+    assert.equal(terminal.kind, 'failure');
+    assert.deepEqual(terminal.rules, [reaches]);
+    assert.equal(counterValues(next).ember, 10);
+  });
+
+  it('returns clones that share no object with the step or another resolve', () => {
+    const stepOptions = { success: [notHolding], failure: [holding] };
+    const failed = succeeds({ library: { step: step(stepOptions) } });
+    failed.terminal.rules[0].value = -1;
+    assert.deepEqual(stepOptions.failure, [atLeast('heat', 2)]);
+    const second = succeeds({ library: { step: step(stepOptions) } });
+    assert.notEqual(second.terminal.rules[0], failed.terminal.rules[0]);
+    const win = { success: [atLeast('heat', 2)], failure: [] };
+    const won = succeeds({ library: { step: step(win) } });
+    won.terminal.rules[0].value = -1;
+    assert.deepEqual(win.success, [atLeast('heat', 2)]);
+    assert.notEqual(
+      succeeds({ library: { step: step(win) } }).terminal.rules[0],
+      won.terminal.rules[0]
+    );
+  });
+
+  it('returns no terminal when the step does not end', () => {
+    assert.equal(resolveStep({ success: [notHolding] }).terminal, null);
+  });
+
+  it('keeps the rules off the persisted terminal and the entry', () => {
+    const result = resolveStep({ success: [holding] });
+    assert.deepEqual(Object.keys(result.next.terminal), ['kind', 'attempt', 'resultGroupId']);
+    assert.equal(Object.hasOwn(result.entry, 'rules'), false);
+    assert.equal(Object.hasOwn(result.next, 'rules'), false);
+  });
+});
+
 describe('terminal routing in an attempt', () => {
   const finish = (resultGroups, values = { heat: 10 }) =>
     succeeds({ library: resultGroups ? { resultGroups } : {}, state: { values } }).terminal;
@@ -745,13 +830,19 @@ describe('terminal routing in an attempt', () => {
       kind: 'success',
       attempt: 1,
       resultGroupId: 'g-fine',
+      rules: [atLeast('heat', 10)],
     });
     assert.equal(finish(undefined, { heat: 10 }).resultGroupId, 'g-plain');
   });
 
   it('writes an explicit null when no group matches', () => {
     const terminal = finish([{ id: 'g', producedWhen: [{ end: 'failure', rules: [] }] }]);
-    assert.deepEqual(terminal, { kind: 'success', attempt: 1, resultGroupId: null });
+    assert.deepEqual(terminal, {
+      kind: 'success',
+      attempt: 1,
+      resultGroupId: null,
+      rules: [atLeast('heat', 10)],
+    });
     assert.equal(Object.hasOwn(terminal, 'resultGroupId'), true);
   });
 
@@ -864,8 +955,11 @@ describe('the entry and the next state', () => {
       state: { attemptCount: 6, values: { heat: 10 } },
     });
     assert.equal(terminal.attempt, entry.attempt);
-    assert.deepEqual(terminal, next.terminal);
+    const { rules, ...persisted } = terminal;
+    assert.deepEqual(persisted, next.terminal);
     assert.notEqual(terminal, next.terminal);
+    assert.equal(Object.hasOwn(next.terminal, 'rules'), false);
+    assert.deepEqual(rules, [atLeast('heat', 10)]);
   });
 
   it('gives the same outputs for the same inputs and script', () => {

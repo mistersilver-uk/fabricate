@@ -8,8 +8,10 @@ installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { evaluateIterativeReadiness, iterativeStartBlockers } =
+const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
+const { iterativeStartBlockers } =
+  await import('../src/systems/iterative/iterativeStartBlockers.js');
 const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
 const { iterativeTermsSubset } = await import('../src/systems/iterative/iterativeTerms.js');
 const { overviewIssueGroup } =

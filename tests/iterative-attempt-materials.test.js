@@ -5,11 +5,11 @@ import { describe, it } from 'node:test';
 import {
   chooseMaterialOptions,
   defaultMaterialOption,
-  ITERATIVE_MATERIAL_REFUSALS,
   materialIngredientSet,
   materialsOf,
   materialUse,
 } from '../src/systems/iterative/attemptMaterials.js';
+import { ITERATIVE_MATERIAL_REFUSALS } from '../src/systems/iterative/iterativeRefusals.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 

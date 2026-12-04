@@ -144,15 +144,42 @@ const settle = async () => {
   flushSync();
 };
 
-async function open(options = {}, { component = View, props = {} } = {}) {
+/** Builds the context, then mounts `component` over its route with the props `propsOf` reads from it. */
+async function mountOver(options, component, propsOf) {
   ctx = makeContext(options);
   target = document.createElement('div');
   target.className = 'fabricate-manager';
   document.body.appendChild(target);
-  mounted = mount(component, { target, props: { route: ctx.route, text, ...props } });
+  mounted = mount(component, { target, props: propsOf(ctx.route) });
   await settle();
   return ctx;
 }
+
+const open = (options = {}) => mountOver(options, View, (route) => ({ route, text }));
+
+/** The card's narrow props, read live from the real route and bound to its real handlers. */
+function cardProps(route, extra) {
+  const props = {
+    onEnable: route.setCircumstancesEnabled,
+    onUpdateBlock: route.updateCircumstances,
+    onAdd: route.addCircumstance,
+    onUpdate: route.updateCircumstance,
+    onReorder: route.reorderCircumstances,
+    onDelete: route.deleteCircumstance,
+    text,
+    ...extra,
+  };
+  for (const [name, read] of Object.entries({
+    block: () => route.circumstances,
+    library: () => route.library,
+    counters: () => route.counters,
+  })) {
+    Object.defineProperty(props, name, { get: read, enumerable: true });
+  }
+  return props;
+}
+
+const openCard = (options, extra) => mountOver(options, Card, (route) => cardProps(route, extra));
 
 const $ = (selector) => target.querySelector(selector);
 const $$ = (selector) => [...target.querySelectorAll(selector)];
@@ -468,9 +495,9 @@ describe('the Sessions screen: Circumstances (issue 3090)', () => {
         return u;
       }
     }
-    await open(
+    await openCard(
       { circumstances: { ...CIRCUMSTANCES, roll: '1d50 * 2' } },
-      { component: Card, props: { Twister: CountingTwister } }
+      { Twister: CountingTwister }
     );
     assert.deepEqual(built, [CIRCUMSTANCE_ODDS_SEED], 'built once with the seed');
     assert.equal(draws, ODDS_SAMPLES);

@@ -9,8 +9,7 @@ import { join, dirname } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { ITERATIVE_ATTEMPT_REFUSALS } from '../src/systems/iterative/resolveAttempt.js';
-import { ITERATIVE_SUPPLY_REFUSALS } from '../src/systems/iterative/sessionSupply.js';
+import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 import {
@@ -40,6 +39,7 @@ const EDGE_SOURCES = [
   'src/systems/journalPreparedCheck.js',
   'src/ui/SvelteFabricateApp.svelte.js',
   'src/systems/iterative/IterativeAttemptExecutor.js',
+  'src/systems/iterative/iterativeRefusals.js',
   'src/systems/iterative/iterativeAttemptCheck.js',
   'src/systems/iterative/attemptPrerequisites.js',
   'src/systems/iterative/iterativeJournalOperation.js',
@@ -69,10 +69,41 @@ function authoritySources() {
 // and every code the authority returns is kebab-case with at least one hyphen.
 const REASON_LINE = /\breason\b|unavailable\(|failure\(/;
 const REASON_LITERAL = /'([a-z][a-z0-9]*(?:-[a-z0-9]+)+)'/g;
+// The builders and the describe envelope carry a code without the word `reason` on the line.
+const BUILDER_LINE = /\brefusalReply\(|\brefuse\(|\bblocked:/;
+// The evaluator keeps its own reasons, and the refusals home holds the codes.
+const HOME_EXEMPT = new Set(['expression.js', 'iterativeRefusals.js']);
 
-// The resolver's refusals are a frozen map of values, not `reason` lines, so they are unioned in.
+// The iterative codes are frozen groups of values, not `reason` lines, so every group is unioned in,
+// bar the expression vocabulary the Manager UI reads through `expressionReason`.
+const EXPRESSION_VOCABULARIES = ['ITERATIVE_CONTRIBUTION_REFUSALS'];
+const iterativeGroups = Object.entries(ITERATIVE_REFUSALS).filter(
+  ([, value]) => value !== null && typeof value === 'object' && Object.isFrozen(value)
+);
+
+// The lines of an iterative module that spell a refusal code; `TRANSIENT_REST_REFUSALS` keeps the
+// authority's own codes.
+function strayCodeLines(name, text) {
+  const stray = [];
+  let authority = false;
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (name === 'iterativeRestScan.js') {
+      if (line.includes('TRANSIENT_REST_REFUSALS = ')) authority = true;
+      else if (authority && line.includes(')')) authority = false;
+    }
+    if (authority || !(REASON_LINE.test(line) || BUILDER_LINE.test(line))) continue;
+    const camel = /'(recoveryRequired|executionInProgress)'/.test(line);
+    if (camel || [...line.matchAll(REASON_LITERAL)].length > 0) stray.push(`${name}:${index + 1}`);
+  }
+  return stray;
+}
+
 function authorityReasons() {
-  const found = new Set(Object.values(ITERATIVE_ATTEMPT_REFUSALS));
+  const found = new Set(
+    iterativeGroups
+      .filter(([name]) => !EXPRESSION_VOCABULARIES.includes(name))
+      .flatMap(([, group]) => Object.values(group))
+  );
   for (const source of authoritySources()) {
     for (const line of readFileSync(join(ROOT, source), 'utf8').split(/\r?\n/)) {
       if (!REASON_LINE.test(line)) continue;
@@ -105,6 +136,36 @@ describe('journal run reason vocabulary', () => {
     assert.ok(reasons.has('command-timeout'));
     assert.ok(reasons.has('source-owner-required'));
     assert.ok(reasons.has('authority-unavailable'), 'the edge refusal is derived too');
+  });
+
+  it('unions every frozen group the iterative refusals export, bar the named expression vocabulary', () => {
+    const names = iterativeGroups.map(([name]) => name);
+    assert.ok(names.length >= 8, `expected the refusal groups, got ${names.join(', ')}`);
+    const reasons = authorityReasons();
+    for (const [name, group] of iterativeGroups) {
+      const unioned = Object.values(group).every((code) => reasons.has(code));
+      assert.equal(unioned, !EXPRESSION_VOCABULARIES.includes(name), name);
+    }
+    assert.ok(reasons.has('gm-required') && reasons.has('recoveryRequired'));
+  });
+
+  it('flags a code spelled at a builder call or a describe envelope', () => {
+    const flagged = (line) => strayCodeLines('probe.js', line).length;
+    assert.equal(flagged("return refusalReply('x-y');"), 1);
+    assert.equal(flagged("return refuse('recoveryRequired');"), 1);
+    assert.equal(flagged("return { required: false, blocked: 'stale-run' };"), 1);
+    assert.equal(flagged('return refusalReply(RUN.staleRun);'), 0);
+  });
+
+  it('keeps every iterative refusal code in iterativeRefusals.js', () => {
+    const dir = join(ROOT, 'src/systems/iterative');
+    const names = readdirSync(dir).filter((name) => name.endsWith('.js'));
+    assert.ok(names.includes('iterativeRefusals.js') && names.length > 20);
+    const stray = names
+      .filter((name) => !HOME_EXEMPT.has(name))
+      // ratchet-exempt(source-pin): the drift guard for where refusal codes may be written
+      .flatMap((name) => strayCodeLines(name, readFileSync(join(dir, name), 'utf8')));
+    assert.deepEqual(stray, [], 'mint refusal codes in iterativeRefusals.js, not at the site');
   });
 
   it('maps every reason the authority can return', () => {
@@ -233,8 +294,8 @@ describe('journal run reason vocabulary', () => {
       else assert.match(text, /the session wasn’t counted\.$/, reason);
     }
     const refusals = [
-      ...Object.values(ITERATIVE_ATTEMPT_REFUSALS),
-      ...Object.values(ITERATIVE_SUPPLY_REFUSALS),
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_ATTEMPT_REFUSALS),
+      ...Object.values(ITERATIVE_REFUSALS.ITERATIVE_SUPPLY_REFUSALS),
     ];
     for (const reason of refusals) {
       assert.ok(JOURNAL_RUN_REASON_KEYS[reason], `${reason} is mapped`);

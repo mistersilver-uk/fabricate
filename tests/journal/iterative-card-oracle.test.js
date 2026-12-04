@@ -12,9 +12,12 @@ import {
   affordsCurrencySpends,
   buildCurrencyAffordProbe,
 } from '../../src/systems/currencyAffordance.js';
-import { ITERATIVE_MATERIAL_REFUSALS } from '../../src/systems/iterative/attemptMaterials.js';
-import { ITERATIVE_ATTEMPT_REFUSALS } from '../../src/systems/iterative/preflightAttempt.js';
-import { ITERATIVE_SUPPLY_REFUSALS } from '../../src/systems/iterative/sessionSupply.js';
+import {
+  ITERATIVE_ATTEMPT_REFUSALS,
+  ITERATIVE_MATERIAL_REFUSALS,
+  ITERATIVE_SUPPLY_REFUSALS,
+} from '../../src/systems/iterative/iterativeRefusals.js';
+import { iterativeEnginePort } from '../../src/systems/iterativeEnginePort.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { deltaText } from '../../src/ui/presenters/iterative/iterativeCards.js';
 import {
@@ -224,7 +227,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
 
   /** The `idle` card as the player's Journal draws it, reading the run's real sources and purse. */
   function idleCard(world) {
-    const seams = () => world.engine._currencySeams();
+    const seams = () => iterativeEnginePort(world.engine).materials.currencySeams();
     const builder = new RunJournalBuilder({
       craftingRunManager: world.manager,
       recipeManager: {

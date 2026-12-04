@@ -194,3 +194,32 @@ describe('a world-scope rekey', () => {
     assert.ok(moved > 0, 'the premise: the rekey moved at least one material option');
   });
 });
+
+describe('malformed material shapes', () => {
+  const shapes = {
+    actions: (sys) => (sys.iterative.actions = 'x'),
+    materials: (sys) => (sys.iterative.actions[0].materials = {}),
+    options: (sys) => (sys.iterative.actions[0].materials[0].options = null),
+    mixed: (sys) =>
+      (sys.iterative.actions = [
+        { id: 'a', materials: {} },
+        { id: 'b', materials: [null, { id: 'c', options: null }, { id: 'd', options: 'x' }] },
+        null,
+      ]),
+  };
+
+  for (const [name, malform] of Object.entries(shapes)) {
+    it(`neither throws nor changes anything for a malformed ${name}`, () => {
+      const sys = system();
+      malform(sys);
+      const before = structuredClone(sys);
+      const reported = [];
+      rewriteIterativeMaterialReferences(sys, keyedRemapper({ ore: 'ingot' }));
+      reportIterativeMaterialReferences(sys, new Set(), (...args) => {
+        reported.push(args);
+      });
+      assert.deepEqual(sys, before);
+      assert.deepEqual(reported, []);
+    });
+  }
+});

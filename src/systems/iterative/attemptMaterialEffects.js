@@ -17,12 +17,14 @@ import {
   materialShort,
   materialUse,
 } from './attemptMaterials.js';
-import { materialAvailable, materialBasisOf } from './iterativeReadiness.js';
+import { refusalReply } from './iterativeRefusals.js';
+import { materialAvailable } from './materialBasis.js';
+import { worldMaterialBasisOf } from './worldMaterialBasis.js';
 
 const isCurrency = (option) => option.match.type === 'currency';
 
 /** The selection of `picks` alone, every one held by its override, the step's Tools excluded. */
-function selectionOf(engine, context, picks) {
+function selectionOf(port, context, picks) {
   const { action, componentSourceActors, actor, prepared, excludedItems } = context;
   const set = materialIngredientSet(
     { ...action, materials: picks.map(({ material }) => material) },
@@ -31,7 +33,7 @@ function selectionOf(engine, context, picks) {
   const overrides = Object.fromEntries(
     picks.map(({ material, index }) => [material.id, { optionIndex: index }])
   );
-  return engine._resolveCraftSelection(
+  return port.materials.select(
     componentSourceActors,
     set,
     prepared.executionRecipe,
@@ -42,16 +44,16 @@ function selectionOf(engine, context, picks) {
 }
 
 /** Whether the sources and the purse cover `option` once the earlier `picks` have taken theirs. */
-function coverOf(engine, context) {
+function coverOf(port, context) {
   const { actor, prepared } = context;
   return (material, option, picks) => {
     const index = material.options.indexOf(option);
-    const selection = selectionOf(engine, context, [...picks, { material, option, index }]);
+    const selection = selectionOf(port, context, [...picks, { material, option, index }]);
     const missing = arrayOrEmpty(selection.missingGroups).find(
       (entry) => entry?.group?.id === material.id
     );
     if (missing) return { covers: false, held: Number(missing.have) || 0 };
-    const seams = engine._currencySeams();
+    const seams = port.materials.currencySeams();
     const spends = selection.currencySpends;
     if (!affordsCurrencySpends(actor, prepared.executionRecipe, spends, seams)) {
       return { covers: false, held: 0 };
@@ -61,17 +63,17 @@ function coverOf(engine, context) {
 }
 
 /** A currency option is available only while currency is on and its unit is configured. */
-function availableOf(engine, recipe) {
-  const units = engine._currencySeams().getCurrencyConfig?.()?.units;
-  const basis = materialBasisOf(engine._getRecipeSystem(recipe), { currencyUnits: units });
+function availableOf(port, recipe) {
+  const units = port.materials.currencySeams().getCurrencyConfig?.()?.units;
+  const basis = worldMaterialBasisOf(port.recipes.system(recipe), { currencyUnits: units });
   return materialAvailable(basis);
 }
 
 /** `material-short` for the first currency material the spender refuses beside earlier ones. */
-async function currencyShort(engine, context, { picks, spends, cover }) {
+async function currencyShort(port, context, { picks, spends, cover }) {
   if (spends.length === 0) return null;
   const { actor, prepared } = context;
-  const seams = engine._currencySeams();
+  const seams = port.materials.currencySeams();
   const affords = async (list) =>
     (await checkCurrencySpends(actor, prepared.executionRecipe, list, seams)).valid === true;
   if (await affords(spends)) return null;
@@ -83,39 +85,39 @@ async function currencyShort(engine, context, { picks, spends, cover }) {
   return materialShort(short.material, (option) => cover(short.material, option, earlier).held);
 }
 
-const refusal = ({ reason, detail }) => ({ refusal: { success: false, reason, detail } });
-
 /**
  * The attempt's materials as `{ selection: { plan, currencySpends }, used }`, or the `{ refusal }`
  * that spends nothing. One selection decides each material in authored order, so materials naming
  * one component share its pool, and the currency is checked together before anything is written.
  */
 export async function resolveAttemptMaterials(
-  engine,
+  port,
   { action, materialChoices, componentSourceActors, actor, recipe, prepared, tools }
 ) {
   const excludedItems = arrayOrEmpty(tools)
     .map((pair) => pair?.item)
     .filter(Boolean);
   const context = { action, componentSourceActors, actor, prepared, excludedItems };
-  const cover = coverOf(engine, context);
+  const cover = coverOf(port, context);
   const chosen = chooseMaterialOptions(action, materialChoices, {
-    available: availableOf(engine, recipe),
+    available: availableOf(port, recipe),
     cover,
   });
-  if (!chosen.ok) return refusal(chosen);
-  const { plan, currencySpends } = selectionOf(engine, context, chosen.picks);
-  const short = await currencyShort(engine, context, {
+  if (!chosen.ok) {
+    return { refusal: refusalReply(chosen.reason, { detail: chosen.detail }) };
+  }
+  const { plan, currencySpends } = selectionOf(port, context, chosen.picks);
+  const short = await currencyShort(port, context, {
     picks: chosen.picks,
     spends: currencySpends,
     cover,
   });
-  if (short) return refusal(short);
+  if (short) return { refusal: refusalReply(short.reason, { detail: short.detail }) };
   return { selection: { plan, currencySpends }, used: materialUse(chosen.picks) };
 }
 
 /** Uses up the planned Items, confirmed from each Item's persisted state, as JSON refs. */
-function consumeMaterialsEffect(engine, plan) {
+function consumeMaterialsEffect(port, plan) {
   return {
     effectId: 'consume-materials',
     kind: 'consumeIngredients',
@@ -126,7 +128,7 @@ function consumeMaterialsEffect(engine, plan) {
       ingredient: cloneJson(ingredient) ?? null,
     })),
     apply: async () => {
-      const consumed = await engine._consumeIngredients(plan);
+      const consumed = await port.materials.consume(plan);
       return { items: consumed.map(mapConsumedIngredientRef) };
     },
   };
@@ -138,13 +140,13 @@ const wroteNothing = (settlement) =>
   settlement.groups.every((group) => group?.attempted !== true || group?.wroteNothing === true);
 
 /** Spends the planned currency; only a valid settlement covering the whole plan confirms it. */
-function spendMaterialsEffect(engine, { actor, prepared, currencySpends }) {
+function spendMaterialsEffect(port, { actor, prepared, currencySpends }) {
   return {
     effectId: 'spend-materials',
     kind: 'spendCurrency',
     planned: cloneJson(currencySpends),
     apply: async () => {
-      const settlement = await engine._spendCraftCurrencyVersioned(
+      const settlement = await port.materials.spendCurrency(
         actor,
         prepared.executionRecipe,
         currencySpends
@@ -163,12 +165,12 @@ function spendMaterialsEffect(engine, { actor, prepared, currencySpends }) {
  * The effects that use up `selection`, Items before currency, each only when it has something to
  * do. Their ids are not the stage's, so the step's start inputs never absorb them.
  */
-export function materialEffects(engine, { actor, prepared, selection }) {
+export function materialEffects(port, { actor, prepared, selection }) {
   const { plan, currencySpends } = selection;
   return [
-    ...(plan.length > 0 ? [consumeMaterialsEffect(engine, plan)] : []),
+    ...(plan.length > 0 ? [consumeMaterialsEffect(port, plan)] : []),
     ...(currencySpends.length > 0
-      ? [spendMaterialsEffect(engine, { actor, prepared, currencySpends })]
+      ? [spendMaterialsEffect(port, { actor, prepared, currencySpends })]
       : []),
   ];
 }

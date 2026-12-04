@@ -83,6 +83,27 @@ export function circumstanceRootCodes(analyses, { libraryCircumstanceIds, circum
   ];
 }
 
+/**
+ * The codes `analyses` raise as amounts, in order: one fails its profile, explodes forever, or reads
+ * a counter, Recipe Value or status the `known` library ids lack. Any readiness context is `known`.
+ */
+export function amountCodes(analyses, { libraryCounterIds, recipeValueIds, libraryStatusIds }) {
+  const any = (raises, code) => (analyses.some(raises) ? [code] : []);
+  return [
+    ...any((analysis) => !analysis.ok, 'iterativeInvalidExpression'),
+    ...any((analysis) => analysis.explodeUnbounded, 'iterativeExplodeUnbounded'),
+    ...any(
+      (analysis) => idsRead(analysis).some((id) => !libraryCounterIds.has(id)),
+      'iterativeUnknownCounter'
+    ),
+    ...any(
+      (analysis) => readsUnknownValue(analysis, recipeValueIds),
+      'iterativeUnknownRecipeValue'
+    ),
+    ...any((analysis) => readsUnknownStatus(analysis, libraryStatusIds), 'iterativeUnknownStatus'),
+  ];
+}
+
 /** A status effect's amount is a Status Duration, and a blank one lasts until removed. */
 const isStatusEffect = (entry) => entry.target.kind === 'status';
 export const analyzedEffect = (entry) => !isStatusEffect(entry) || entry.amount !== '';
@@ -123,18 +144,8 @@ const everySessionAnalyses = (library, known) =>
  * Value or status, and its circumstance reads.
  */
 export function everySessionExpressionCodes(entry, context) {
-  const { libraryCounterIds, recipeValueIds, libraryStatusIds } = context;
   const analysis = analyzeIterativeExpression(entry.amount, 'everySession');
-  return [
-    ...(analysis.ok ? [] : ['iterativeInvalidExpression']),
-    ...(analysis.explodeUnbounded ? ['iterativeExplodeUnbounded'] : []),
-    ...(idsRead(analysis).some((id) => !libraryCounterIds.has(id))
-      ? ['iterativeUnknownCounter']
-      : []),
-    ...(readsUnknownValue(analysis, recipeValueIds) ? ['iterativeUnknownRecipeValue'] : []),
-    ...(readsUnknownStatus(analysis, libraryStatusIds) ? ['iterativeUnknownStatus'] : []),
-    ...circumstanceRootCodes([analysis], context),
-  ];
+  return [...amountCodes([analysis], context), ...circumstanceRootCodes([analysis], context)];
 }
 
 /**
@@ -143,22 +154,9 @@ export function everySessionExpressionCodes(entry, context) {
  * a check fact read where the action rolls no check, and its circumstance reads.
  */
 export function libraryExpressionCodes(action, context) {
-  const { libraryCounterIds, recipeValueIds, libraryStatusIds } = context;
   const analyses = amountsOf(action);
   return [
-    ...(analyses.some((analysis) => !analysis.ok) ? ['iterativeInvalidExpression'] : []),
-    ...(analyses.some((analysis) => analysis.explodeUnbounded)
-      ? ['iterativeExplodeUnbounded']
-      : []),
-    ...(analyses.some((analysis) => idsRead(analysis).some((id) => !libraryCounterIds.has(id)))
-      ? ['iterativeUnknownCounter']
-      : []),
-    ...(analyses.some((analysis) => readsUnknownValue(analysis, recipeValueIds))
-      ? ['iterativeUnknownRecipeValue']
-      : []),
-    ...(analyses.some((analysis) => readsUnknownStatus(analysis, libraryStatusIds))
-      ? ['iterativeUnknownStatus']
-      : []),
+    ...amountCodes(analyses, context),
     ...(readsCheckWithoutOne(action) ? ['iterativeCheckFactWithoutCheck'] : []),
     ...circumstanceRootCodes(analyses, context),
   ];

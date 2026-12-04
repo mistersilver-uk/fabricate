@@ -82,6 +82,9 @@ const LAB_MOUNT_PATH = 'tests/view-lab/mount.js';
 /** The lab's run-state fixture, as a diff names it. Attributed by run state — see below. */
 const LAB_RUN_STATES_PATH = 'tests/view-lab/world/labRunStates.js';
 
+/** The iterative workbench's runs and controller, as a diff names it. Attributed whole-file. */
+const LAB_ITERATIVE_RUNS_PATH = 'tests/view-lab/world/labIterativeRuns.js';
+
 /** The lab's interactables fixture, as a diff names it. Attributed whole-file — see below. */
 const LAB_CANVAS_STATION_PATH = 'tests/view-lab/labCanvasStation.js';
 const LAB_INTERACTABLES_PATH = 'tests/view-lab/world/labInteractables.js';
@@ -1049,6 +1052,13 @@ const ATTRIBUTED_LAB_INPUTS = Object.freeze([
     selectsRegion: rendersRunState,
     // Its whole output is player-only, so an edit it cannot attribute reaches every player frame.
     widensTo: rendersInPlayerWindow,
+  }),
+  // Surface coverage plus every frame of an `iterative-*` run state, which it builds and answers.
+  Object.freeze({
+    path: LAB_ITERATIVE_RUNS_PATH,
+    selects: (viewCase) =>
+      LAB_SURFACE_CASE_ID_SET.has(viewCase.id) ||
+      String(viewCase.query?.journalCaseState).startsWith('iterative-'),
   }),
   Object.freeze({
     path: LAB_ACTORS_PATH,

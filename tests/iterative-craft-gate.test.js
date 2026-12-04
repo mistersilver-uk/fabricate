@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { craftProbe, probeResolutionService, salvageProbe } from './helpers/craftPipelineProbe.js';
 
 const { ITERATIVE_CRAFT_REFUSAL } = await import('../src/systems/iterative/iterativeCraftGate.js');
+const { stageResultRefusal } = await import('../src/systems/rolledAmountResolver.js');
 
 const TIMED_STEP = {
   ingredients: [{ componentId: 'wood', quantity: 2 }],
@@ -43,23 +44,6 @@ function versionedEngine(probe) {
   return probe.engine;
 }
 
-/** A stage preparation's answer; a simple stage's later failure on the bare run is not a refusal. */
-async function stagePreparation(probe, started) {
-  try {
-    return await probe.engine._versionedStagePreparation({
-      run: { id: 'run-probe', steps: [] },
-      actor: probe.craftingActor,
-      componentSourceActors: [probe.sourceActor],
-      recipe: probe.recipe,
-      step: probe.executionSteps[0],
-      stepIndex: 0,
-      started,
-    });
-  } catch (error) {
-    return { message: String(error?.message) };
-  }
-}
-
 /** Each craft path, as a call answering its result for a world of the given mode. */
 const PATHS = {
   'legacy craft, untimed': async (mode) => {
@@ -70,13 +54,14 @@ const PATHS = {
     const probe = world(mode, { steps: [TIMED_STEP] });
     return { probe, result: await probe.craft() };
   },
-  'fresh versioned stage preparation': async (mode) => {
+  'stage result gate': async (mode) => {
     const probe = world(mode);
-    return { probe, result: await stagePreparation(probe, false) };
-  },
-  'started versioned stage preparation': async (mode) => {
-    const probe = world(mode);
-    return { probe, result: await stagePreparation(probe, true) };
+    const stage = {
+      actor: probe.craftingActor,
+      recipe: probe.recipe,
+      step: probe.executionSteps[0],
+    };
+    return { probe, result: stageResultRefusal(stage, probeResolutionService({ mode })) };
   },
 };
 
@@ -110,18 +95,6 @@ describe('every craft path refuses an iterative recipe, and only an iterative on
 
 /** The versioned starts, which run for an iterative recipe once its iterative setup is ready. */
 const START_PATHS = {
-  'versioned start refusal': async (mode) => {
-    const probe = world(mode);
-    const result = probe.engine._versionedRunStartRefusal({
-      viewer: { id: 'user-probe' },
-      actor: probe.craftingActor,
-      sourceActors: [probe.sourceActor],
-      recipe: probe.recipe,
-      trusted: null,
-      runManager: probe.engine._craftingRunManager(),
-    });
-    return { probe, result };
-  },
   'versioned start': async (mode) => {
     const probe = world(mode);
     const result = await versionedEngine(probe).startVersionedRun({

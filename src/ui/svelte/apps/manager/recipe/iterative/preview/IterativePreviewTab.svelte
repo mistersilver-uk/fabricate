@@ -20,7 +20,7 @@
 <script>
   import { tick, untrack } from 'svelte';
   import { iterativeCheckOff } from '../../../../../../../systems/iterative/checkLanding.js';
-  import { materialBasisOf } from '../../../../../../../systems/iterative/iterativeReadiness.js';
+  import { worldMaterialBasisOf } from '../../../../../../../systems/iterative/worldMaterialBasis.js';
   import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
   import Chip from '../../../../../components/Chip.svelte';
   import { announceAfterFocusMove } from '../../../../../util/announceAfterFocus.js';
@@ -54,7 +54,7 @@
   const system = $derived(iterative?.system ?? null);
   const previewSystem = $derived({ ...system, components: componentOptions });
   // What a press's materials may use, judged as the Start gate judges them.
-  const materialBasis = $derived(materialBasisOf(previewSystem));
+  const materialBasis = $derived(worldMaterialBasisOf(previewSystem));
   const actorId = $derived(controller.actorId ?? actors[0]?.id ?? NO_ACTOR_ID);
   const actor = $derived(resolvePreviewActor(actorId));
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');

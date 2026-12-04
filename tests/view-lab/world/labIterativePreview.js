@@ -226,6 +226,43 @@ const BELLOWS = Object.freeze({
   when: { combine: 'all', rules: [] },
 });
 
+/** The status Longsword's step 2 fails on, and the one step 1's Sear applies (issue 3184). */
+const MOLTEN = Object.freeze({ id: 'molten', label: 'Molten', maxStacks: 1 });
+const MOLTEN_RULE = Object.freeze({ source: 'status', op: 'in', statusIds: ['molten'] });
+const SEAR = action('sear', 'Sear the edge', 'fas fa-fire', {
+  description: 'Sear the bar bright; it keeps its glow into the next step.',
+  effects: [
+    shapeBy('sear', '20'),
+    {
+      id: 'glow',
+      when: { combine: 'all' },
+      target: { kind: 'status', statusId: 'molten' },
+      op: 'apply',
+      amount: '1',
+    },
+  ],
+});
+
+/**
+ * Issue 3184: Sear ends step 1 in success and leaves Molten at 1 session; step 2 fails on Molten,
+ * then on heat, and its Grind neither applies nor removes it, so the status runs out in the very
+ * session that ends the step and the end still names Molten.
+ */
+function moltenEnd(content) {
+  const system = seedPreviewRecipes(content);
+  if (!system) return;
+  const longsword = content.recipes.find((entry) => entry.id === 'iw-r-longsword');
+  system.iterative = {
+    ...system.iterative,
+    actions: [...system.iterative.actions, structuredClone(SEAR)],
+    statuses: [...(system.iterative.statuses ?? []), { ...MOLTEN }],
+  };
+  const [rough, edge] = longsword.steps;
+  rough.iterative.actions = only('sear');
+  edge.iterative.actions = only('grind');
+  edge.iterative.failure = [{ ...MOLTEN_RULE }, counterRule('heat', '>=', 1)];
+}
+
 /** The Preview's recipe states, each over `seedPreviewRecipes`. */
 export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
   preview: (content) => {
@@ -309,6 +346,8 @@ export const LAB_PREVIEW_RECIPE_STATES = Object.freeze({
     const system = seedPreviewRecipes(content);
     if (system) system.iterative = { ...system.iterative, componentRules: [BAR_HEAT] };
   },
+  // Issue 3184: step 2 ends in failure naming Molten, which runs out in that same session.
+  previewMoltenEnd: moltenEnd,
   // Issue 3088: Bellows adds 1 to Stoke's heat gain, applied when Stoke is taken.
   previewModifier: (content) => {
     const system = seedPreviewRecipes(content);

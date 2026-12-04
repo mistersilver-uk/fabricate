@@ -4,7 +4,11 @@
  * caption. Everything is a function of the run's own supply and the journal's world time, so a
  * tick recomputes it with no actor write. Pure: `localize` is injected.
  */
-import { supplyView } from '../../../systems/iterative/sessionSupply.js';
+import {
+  actorSupplyRead,
+  readSupplyPolicy,
+  supplyView,
+} from '../../../systems/iterative/sessionSupply.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 const K = Object.freeze({
@@ -162,4 +166,21 @@ export function supplyCaption(view, localize) {
   if (view.available < 1) return { kind: 'empty', text: localize(K.captionEmpty) };
   const n = view.available;
   return { kind: 'limited', text: localize(n === 1 ? K.captionOne : K.captionMany, { n }) };
+}
+
+/**
+ * `{ systemId, systemName, policy, entry, derived }`: the actor's supply for the run's system;
+ * `toSeconds` reads the policy's period.
+ */
+export function supplyOf({ systemId, actor, system, toSeconds }) {
+  const { raw, derived } = actor
+    ? actorSupplyRead(actor, systemId)
+    : { raw: undefined, derived: null };
+  return {
+    systemId,
+    systemName: system?.name ?? systemId,
+    policy: readSupplyPolicy(system?.iterative, toSeconds),
+    entry: raw,
+    derived,
+  };
 }

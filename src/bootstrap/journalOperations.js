@@ -10,6 +10,7 @@ import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
+import { ITERATIVE_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
 import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
 import {
@@ -29,6 +30,8 @@ import { displayFormula } from '../utils/craftingCheckExpression.js';
 import { localizeWith } from '../utils/localizeWithFallback.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
+
+const { sourceActorNotFound, unsupportedOperation } = ITERATIVE_RUN_REFUSALS;
 
 /** What a player reads when a re-prepared check differs from the one they answered. */
 function checkChangedNotice() {
@@ -213,7 +216,7 @@ function buildAlchemyOperations(fabricate) {
     prepareStart: async ({ actor, payload, preparationGrant, requestId }) => {
       if (payload.activityKind !== 'alchemy') return { success: true, payload };
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const system = fabricate.craftingSystemManager?.getSystem?.(payload.craftingSystemId) ?? null;
       if (!system || system.resolutionMode !== 'alchemy') {
         return { success: false, reason: 'alchemy-system-not-found' };
@@ -238,7 +241,7 @@ function buildAlchemyOperations(fabricate) {
         return { success: false, reason: 'alchemy-submission-invalid' };
       }
       const prepare = fabricate.craftingEngine?.prepareVersionedAlchemyStart;
-      if (typeof prepare !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof prepare !== 'function') return { success: false, reason: unsupportedOperation };
       const prepared = await prepare.call(fabricate.craftingEngine, {
         actor,
         sourceActors,
@@ -268,7 +271,7 @@ function buildAlchemyOperations(fabricate) {
     },
     executeAlchemyFizzle: async ({ actor, payload, executionGrant, requestId, sender }) => {
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const system = fabricate.craftingSystemManager?.getSystem?.(payload.craftingSystemId) ?? null;
       const submitted = Array.isArray(payload.submittedItems) ? payload.submittedItems : [];
       const submittedItems = resolveAlchemySubmissions(
@@ -284,7 +287,7 @@ function buildAlchemyOperations(fabricate) {
         return { success: false, reason: 'alchemy-submission-invalid' };
       }
       const execute = fabricate.craftingEngine?.executeVersionedAlchemyFizzle;
-      if (typeof execute !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof execute !== 'function') return { success: false, reason: unsupportedOperation };
       return execute.call(fabricate.craftingEngine, {
         viewer: sender,
         actor,
@@ -303,10 +306,10 @@ function buildRunStartOperations(fabricate) {
   return {
     start: async ({ actor, payload, executionGrant, requestId, sender }) => {
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
-      if (!sourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!sourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const start = engine?.startVersionedRun;
-      if (typeof start !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof start !== 'function') return { success: false, reason: unsupportedOperation };
       return start.call(engine, {
         viewer: sender,
         actor,
@@ -340,14 +343,14 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
   return {
     describeCheck: async ({ actor, run, payload, sender, preparationGrant, requestId, action }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { required: false, blocked: 'source-actor-not-found' };
+      if (!componentSourceActors) return { required: false, blocked: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const describe =
         action === 'takeAction'
           ? engine?.describeIterativeAttemptCheck
           : engine?.describeVersionedStageCheck;
       if (typeof describe !== 'function') {
-        return { required: false, blocked: 'unsupported-operation' };
+        return { required: false, blocked: unsupportedOperation };
       }
       const descriptor = await describe.call(engine, {
         actor,
@@ -432,10 +435,10 @@ function buildStageOperations(fabricate) {
       sender,
     }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const execute = engine?.executeVersionedStage;
-      if (typeof execute !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof execute !== 'function') return { success: false, reason: unsupportedOperation };
       return execute.call(engine, {
         viewer: sender,
         actor,
@@ -458,10 +461,10 @@ function buildStageOperations(fabricate) {
       sender,
     }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
       const begin = engine?.beginVersionedStage;
-      if (typeof begin !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof begin !== 'function') return { success: false, reason: unsupportedOperation };
       return begin.call(engine, {
         viewer: sender,
         actor,
@@ -475,9 +478,9 @@ function buildStageOperations(fabricate) {
     },
     cancel: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
       const componentSourceActors = await resolveJournalSourceActors(run, payload, actor);
-      if (!componentSourceActors) return { success: false, reason: 'source-actor-not-found' };
+      if (!componentSourceActors) return { success: false, reason: sourceActorNotFound };
       const cancel = fabricate.craftingEngine?.cancelVersionedRun;
-      if (typeof cancel !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof cancel !== 'function') return { success: false, reason: unsupportedOperation };
       return cancel.call(fabricate.craftingEngine, {
         actor,
         runId: run.id,
@@ -495,7 +498,7 @@ function buildAwardChoiceOperations(fabricate) {
   return {
     chooseAward: async ({ actor, run, payload, executionGrant, requestId, expectedRevision }) => {
       const settle = fabricate.craftingEngine?.settleAwardChoice;
-      if (typeof settle !== 'function') return { success: false, reason: 'unsupported-operation' };
+      if (typeof settle !== 'function') return { success: false, reason: unsupportedOperation };
       return settle.call(fabricate.craftingEngine, {
         actor,
         runId: run.id,
@@ -596,7 +599,8 @@ function createCraftingJournalOperations(fabricate, getService) {
 
 export function createJournalCommandsForFabricate(
   fabricate,
-  authority = createJournalAuthorityForFabricate(fabricate)
+  authority = createJournalAuthorityForFabricate(fabricate),
+  { iterativeEnginePort: enginePort } = {}
 ) {
   let service = null;
   service = createJournalRunCommandService({
@@ -608,6 +612,7 @@ export function createJournalCommandsForFabricate(
           {
             fabricate,
             resolveSourceActors: resolveJournalSourceActors,
+            enginePort,
           }
         )
       ),

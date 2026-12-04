@@ -6,39 +6,27 @@
  * the summary in.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
-import { ITERATIVE_LIBRARY_VERSION } from '../normalize/iterativeLibrary.js';
 
 import { adjustAmount, effectAdjustmentKind, recordAdjustments } from './actionAdjustments.js';
 import {
   clampToBounds,
   combineHolds,
   effectiveBounds,
-  expressionRoots,
   namesCheckFact,
+  rootsFor,
   stateFacts,
 } from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
 import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.js';
-import { evaluateCounterRule } from './counterRule.js';
+import { comparisonHolds, evaluateCounterRule } from './counterRule.js';
 import { everySessionPhase } from './everySessionPhase.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
-import {
-  expressionRefusal,
-  ITERATIVE_ATTEMPT_REFUSALS,
-  limitFault,
-  nullNumberFault,
-  preflightAttempt,
-  refuse,
-  stepOf,
-} from './preflightAttempt.js';
+import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
+import { expressionRefusal, preflightAttempt, stepOf } from './preflightAttempt.js';
 import { selectProducedGroup } from './routing.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
-export {
-  ITERATIVE_ATTEMPT_REFUSALS,
-  ITERATIVE_STEP_STATE_VERSION,
-  preflightAttempt,
-} from './preflightAttempt.js';
+export { ITERATIVE_STEP_STATE_VERSION, preflightAttempt } from './preflightAttempt.js';
 
 /** The frozen evaluation order; every extension phase exists as a no-op until its extension lands. */
 export const ATTEMPT_PHASES = Object.freeze([
@@ -56,7 +44,8 @@ export const ATTEMPT_PHASES = Object.freeze([
 
 /**
  * Phase 9's steps in order, the status countdown before the circumstance advance (convention 14);
- * each returns a refusal or nothing, and each extension appends its own.
+ * each returns a refusal or nothing, and each extension appends its own and declares the context
+ * field it writes in `createContext`.
  */
 export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses, advanceCircumstance]);
 
@@ -74,11 +63,13 @@ function createLedger() {
   };
 }
 
+/** The sealed phase context: inputs, the draft, then each phase's outputs; every field is declared here. */
 function createContext(input) {
   const { state, action, library, rollData, check, rollDie, advance } = input;
   const before = stateFacts(state);
   const checkValue = check?.value ?? null;
-  return {
+  return Object.seal({
+    // read-only inputs
     state,
     action,
     library,
@@ -89,18 +80,14 @@ function createContext(input) {
     prerequisiteRollData: input.prerequisiteRollData ?? rollData ?? {},
     step: stepOf(library),
     before,
-    roots: expressionRoots(library, {
-      counters: before.counters,
-      sessionCount: before.sessionCount,
-      checkValue,
-      statuses: before.statuses,
-      circumstanceId: before.circumstanceId,
-    }),
+    roots: rootsFor(library, before, checkValue),
+    // the draft the phases fold over
     draft: {
       counters: new Map(before.counters),
       statuses: new Map(before.statuses),
       sessionCount: before.sessionCount,
     },
+    // outputs: preflight, costs and effects
     costs: [],
     adjustments: [],
     paid: createLedger(),
@@ -109,10 +96,14 @@ function createContext(input) {
     everySession: [],
     statusChanges: [],
     freshStatusIds: new Set(),
+    // outputs: terminal, countdown and routing
     nextStatuses: null,
+    circumstanceNextId: null,
+    circumstanceRolls: [],
     ended: null,
+    endedRules: null,
     resultGroupId: null,
-  };
+  });
 }
 
 /** What phases 6 to 10 read: the draft, with the action being resolved as the previous action. */
@@ -139,7 +130,12 @@ export function endingRules(step, facts) {
   return held ? { kind: 'failure', rules: [held] } : null;
 }
 
-const endOf = (ctx) => endingRules(ctx.step, draftFacts(ctx))?.kind ?? null;
+/** Judges the draft once and records the end kind with the rules that decided it. */
+function judgeEnd(ctx) {
+  const ending = endingRules(ctx.step, draftFacts(ctx));
+  ctx.ended = ending?.kind ?? null;
+  ctx.endedRules = ending?.rules ?? null;
+}
 
 /** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
 const valueHolds = (check, library) =>
@@ -164,15 +160,8 @@ function costsPhase(ctx) {
   }
 }
 
-/**
- * A comparison of the check value, read through the rule evaluator with the value as the one fact,
- * so a landed attempt's `null` value holds no comparison.
- */
-const checkValueHolds = (comparison, value) =>
-  evaluateCounterRule(
-    { source: 'sessionCount', op: comparison.op, value: comparison.value },
-    { counters: new Map(), sessionCount: value, previousActionId: null }
-  );
+/** A comparison of the check value; a landed attempt's `null` value holds none. */
+const checkValueHolds = (comparison, value) => comparisonHolds(comparison, value);
 
 function whenHolds(when, check, facts) {
   const ids = arrayOrEmpty(when?.checkOutcomeIds);
@@ -268,7 +257,7 @@ const PHASE_RUNNERS = {
     if (ctx.action.usesSession) ctx.draft.sessionCount += 1;
   },
   terminal(ctx) {
-    ctx.ended = endOf(ctx);
+    judgeEnd(ctx);
   },
   everySession(ctx) {
     const failure = everySessionPhase(ctx, draftFacts(ctx));
@@ -277,7 +266,7 @@ const PHASE_RUNNERS = {
   reclamp(ctx) {
     if (ctx.ended !== null) return;
     clampDraft(ctx);
-    ctx.ended = endOf(ctx);
+    judgeEnd(ctx);
   },
   countdown: (ctx) => COUNTDOWN_STEPS.reduce((refusal, step) => refusal ?? step(ctx), null),
   routing(ctx) {
@@ -329,7 +318,7 @@ function buildResult(ctx) {
       statusChanges: ctx.statusChanges,
       circumstance,
     },
-    terminal: terminal ? { ...terminal } : null,
+    terminal: terminal ? { ...terminal, rules: cloneJson(ctx.endedRules) } : null,
   };
 }
 
@@ -338,6 +327,7 @@ function buildResult(ctx) {
  * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
  * the library's check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
  * false the circumstance is never advanced, so no circumstance die is drawn.
+ * `terminal.rules` holds the deciding rules (judged before the countdown) and is never persisted.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }
  *   | { ok: false, reason: string, detail: object }}
  */
@@ -348,60 +338,4 @@ export function resolveAttempt({ check = null, advance = true, ...input }) {
     if (refusal) return refusal;
   }
   return buildResult(ctx);
-}
-
-/** A Counter Instance's start: the formula's value and dice totals, or the plain `start`, then clamped. */
-function startRow(entry, { library, roots, rollData, rollDie }) {
-  const counterId = entry.counterId;
-  let formulaValue = null;
-  let rolls = [];
-  if (entry.startFormula) {
-    const outcome = evaluateIterativeExpression(entry.startFormula, {
-      profile: 'start',
-      roots,
-      rollData,
-      rollDie,
-    });
-    if (!outcome.ok) return expressionRefusal(counterId, outcome.reason);
-    formulaValue = outcome.value;
-    rolls = outcome.dice.map((term) => term.value);
-  }
-  const raw = formulaValue ?? entry.start;
-  if (!Number.isFinite(raw))
-    return refuse(REASON.invalidEntry, { entryId: counterId, kind: 'instance' });
-  const value = clampToBounds(raw, effectiveBounds(counterId, library));
-  return {
-    ok: true,
-    startedWith: { counterId, value, formulaValue, rolls, clamped: value !== raw },
-  };
-}
-
-/**
- * Resolves every Counter Instance's start value once, in authored order, drawing each formula's
- * dice left to right. `startedWith` is what the run records beside the values.
- * @returns {{ ok: true, counters: { counterId: string, value: number }[], startedWith: object[] }
- *   | { ok: false, reason: string, detail: object }}
- */
-export function resolveStartedWith({ library, rollData = {}, rollDie }) {
-  if (Number(library?.version) > ITERATIVE_LIBRARY_VERSION) {
-    return refuse(REASON.versionUnsupported, { libraryVersion: library.version });
-  }
-  const invalid = nullNumberFault(library) ?? limitFault(library);
-  if (invalid) return refuse(REASON.invalidEntry, invalid);
-  const roots = expressionRoots(library, {
-    counters: new Map(),
-    sessionCount: 0,
-    checkValue: null,
-  });
-  const startedWith = [];
-  for (const entry of arrayOrEmpty(library?.instances)) {
-    const row = startRow(entry, { library, roots, rollData, rollDie });
-    if (!row.ok) return row;
-    startedWith.push(row.startedWith);
-  }
-  return {
-    ok: true,
-    counters: startedWith.map(({ counterId, value }) => ({ counterId, value })),
-    startedWith,
-  };
 }
