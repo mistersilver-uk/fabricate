@@ -6,13 +6,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { ironworksWorld } from './helpers/ironworksWorld.js';
 import {
   forgeLibrary,
   forgeRecipe,
   iterativeCommandWorld,
 } from './helpers/iterativeCommandWorld.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
-import { seedIterativeRecipes, seedIterativeState } from './view-lab/world/labIterative.js';
 
 installFoundryEnv();
 
@@ -33,10 +32,7 @@ const { describeComponentDeleteImpact, recipeLostItsShape } =
 
 /** The lab's Chain Link: step 1 has no result set, step 2 has one, and a stale recipe-level group. */
 function chainLink() {
-  const content = buildLabContent();
-  seedIterativeState(content, 'populated');
-  seedIterativeRecipes(content, [], 'chain');
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+  const { content, persisted: system } = ironworksWorld({ recipes: 'chain' });
   const chain = content.recipes.find((entry) => entry.id === 'iw-r-chain');
   // The stale group is what makes a fallback to recipe-level groups visible below.
   assert.deepEqual(

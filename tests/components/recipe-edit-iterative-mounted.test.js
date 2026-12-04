@@ -13,7 +13,6 @@ import { get } from 'svelte/store';
 
 import { Recipe } from '../../src/models/Recipe.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
-import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import {
   iterativeRecipeStatus,
   iterativeStepTally,
@@ -28,14 +27,13 @@ import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
 import { createServices } from '../helpers/adminStoreServices.js';
 import { byCodePoint } from '../helpers/codePointOrder.js';
 import { assertOneCard } from '../helpers/inspectorCardShell.js';
+import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import {
   identityLocalize,
   useShippedLocalization,
 } from '../helpers/manager/managerLocalization.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
-import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
@@ -44,15 +42,8 @@ const RECIPE_READS = 'src/ui/svelte/apps/manager/iterative/iterativeRecipeReads.
 
 /** The lab's Ironworks in `state`, its recipes as models, and its library normalized. */
 function ironworks(state = 'authoring', check = 'populated') {
-  const content = buildLabContent();
-  seedIterativeState(content, check);
-  seedIterativeRecipes(content, [], state);
-  const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
-  const recipes = content.recipes
-    .filter((entry) => entry.craftingSystemId === system.id)
-    .map((entry) => new Recipe(entry));
-  return { system, recipes };
+  const { system, recipes } = ironworksWorld({ library: check, recipes: state });
+  return { system, recipes: recipes.map((entry) => new Recipe(entry)) };
 }
 
 /** The editor's draft of `id`, cloned from the projected row the way the shell seeds it. */

@@ -24,10 +24,11 @@ import { RunJournalBuilder } from '../src/ui/presenters/RunJournalBuilder.js';
 
 import { byCodePoint } from './helpers/codePointOrder.js';
 import { withFabricateLifecycleReplay } from './helpers/extension-composition-harness.js';
+import { ironworksWorld } from './helpers/ironworksWorld.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 import { installFoundryShim } from './view-lab/foundry/installFoundryShim.js';
 import { buildDocumentIndex, buildLabActors } from './view-lab/world/labActors.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
+import { buildLabContent } from './view-lab/world/labContent.js';
 import { seedIterativeState } from './view-lab/world/labIterative.js';
 import { isWorkpieceState } from './view-lab/world/labIterativeMaterials.js';
 import {
@@ -227,8 +228,7 @@ test('a state without the workpiece world throws, whatever else the lab holds', 
 });
 
 test('the library seeds the sentinel hidden counter, five actions and a three-tier routed check', () => {
-  const content = workpieceContent();
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
+  const { persisted: system, recipes } = ironworksWorld({ library: 'workpiece' });
   assert.equal(system.visibilityMode, 'global');
   assert.deepEqual(
     system.iterative.counters.map((entry) => entry.id),
@@ -250,7 +250,6 @@ test('the library seeds the sentinel hidden counter, five actions and a three-ti
     system.craftingCheck.routed.fixedOutcomes.map((entry) => entry.name),
     ['Failure', 'Success', 'Great Success']
   );
-  const recipes = content.recipes.filter((entry) => entry.craftingSystemId === system.id);
   assert.deepEqual(
     recipes.map((entry) => entry.id),
     ['iw-r-longsword', 'iw-r-spear', 'iw-r-veiled']
@@ -288,11 +287,10 @@ test('the journey seed edits nothing outside its own world, and stocks the bar o
     assert.deepEqual(snapshot(), untouched, `${iterative}/${state} edits nothing`);
   }
 
-  const content = workpieceContent();
+  const { content, persisted: system } = ironworksWorld({ library: 'workpiece' });
   const actors = buildLabActors(content);
   const held = actors.map((actor) => actor.items.length);
   seedWorkpieceJourney(content, actors, 'workpiece', 'iterative-list');
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
   assert.equal(system.visibilityMode, 'global');
   assert.equal(system.features.refundOnPlayerCancel, undefined);
   for (const [index, actor] of actors.entries()) {

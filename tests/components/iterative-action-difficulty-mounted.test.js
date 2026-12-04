@@ -9,16 +9,14 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
-import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import {
   BAND_TONES,
   paintBandTone,
 } from '../../src/ui/svelte/apps/manager/checks/checkBandModel.js';
+import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { createActionEditorHarness, settle } from '../helpers/iterativeActionEditorHarness.js';
 import { setInputValue } from '../helpers/manager/managerQueries.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
-import { seedIterativeState } from '../view-lab/world/labIterative.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
@@ -264,14 +262,11 @@ describe('Action editor: the difficulty field (issue 3087)', () => {
 });
 
 const world = (state) => {
-  const content = buildLabContent();
-  seedIterativeState(content, state);
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  const library = normalizeIterativeLibrary(system.iterative);
+  const { content, system } = ironworksWorld({ library: state });
   const recipes = Object.fromEntries(
     content.recipes.map((recipe) => [recipe.id, structuredClone(recipe)])
   );
-  return { routed: system.craftingCheck.routed, library, recipes };
+  return { routed: system.craftingCheck.routed, library: system.iterative, recipes };
 };
 
 after(disposeManagerSuite);
