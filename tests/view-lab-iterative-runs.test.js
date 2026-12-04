@@ -684,6 +684,18 @@ test('the workpiece check routes every face of its d20 to one tier, as the Check
   assert.equal(faces.filter((id) => id === null).length, 0, 'no face routes to no tier');
 });
 
+test('every state answers a check with the bonus its run’s circumstance prepares', async () => {
+  for (const [state, worked, bonus] of [
+    ['iterative-circumstance-working', 'good', 2],
+    ['iterative-circumstance-needs', 'poor', -2],
+    ['iterative-circumstance-rolled', 'normal', 0],
+  ]) {
+    const { circumstance } = (await boot(state).press('hammer', `${state}-press`)).iterative
+      .attempt;
+    assert.deepEqual([circumstance.id, circumstance.checkBonus], [worked, bonus], state);
+  }
+});
+
 test('the circumstance reply seams answer a Hammer at 14 with the bonus Good and Poor applied', async () => {
   for (const [state, worked, bonus] of [
     ['iterative-circumstance-ledger', 'good', 2],

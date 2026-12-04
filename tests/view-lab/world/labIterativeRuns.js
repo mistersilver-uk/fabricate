@@ -13,6 +13,7 @@ import {
   iterativeCheckOff,
   landedCheckSummary,
 } from '../../../src/systems/iterative/checkLanding.js';
+import { circumstanceCheckContributions } from '../../../src/systems/iterative/circumstanceCheckBonus.js';
 import { prepareIterativeStepStart } from '../../../src/systems/iterative/iterativeStepStart.js';
 import {
   appendAttemptEntry,
@@ -1152,17 +1153,19 @@ const refusal = (reason, detail = {}) => ({ success: false, reason, detail });
 const bump = (run) => (run.runRevision = normalizeRevision(run.runRevision) + 1);
 
 /**
- * The checks a press answers in the circumstance reply seams (issue 3090): Success 12 + 2 = 14 in
- * Good, and 16 − 2 = 14 in Poor, the bonus each prepared check applied.
+ * The scripted check a state answers a roll with, one outcome per state, carrying the bonus the
+ * run's circumstance prepares as the engine's describe does: Good's +2, Poor's −2, else 0.
  */
-const CIRCUMSTANCE_CHECKS = Object.freeze({
-  'iterative-circumstance-ledger': { ...HIT, circumstanceBonus: 2 },
-  'iterative-circumstance-penalty': { ...HIT, circumstanceBonus: -2 },
-});
-
-/** The scripted check a state answers a roll with; a rolled action reads one outcome per state. */
-const scriptedCheck = (state) =>
-  CIRCUMSTANCE_CHECKS[state] ?? (state === 'iterative-result' ? MISS : HIT);
+function scriptedCheck(state, run) {
+  const stepIndex = Number(run.currentStepIndex) || 0;
+  const { iterative, recipe } = run.termsSnapshot;
+  const library = buildAttemptLibrary(iterative, recipe, stepIndex);
+  const [prepared] = circumstanceCheckContributions(library, run.steps[stepIndex]?.iterative);
+  return {
+    ...(state === 'iterative-result' ? MISS : HIT),
+    circumstanceBonus: prepared?.value ?? 0,
+  };
+}
 
 function groupResults(run, stepIndex, groupId) {
   const authored = run.termsSnapshot.recipe.steps?.[stepIndex] ?? run.termsSnapshot.recipe;
@@ -1294,7 +1297,7 @@ function takeAction({ state, command, container, run, now, actor, persist }) {
     now,
     actionId: command.payload?.actionId,
     attemptId: command.payload?.attemptId,
-    check: scriptedCheck(state),
+    check: scriptedCheck(state, run),
     materialChoices: command.payload?.materialChoices,
     actor,
   });
