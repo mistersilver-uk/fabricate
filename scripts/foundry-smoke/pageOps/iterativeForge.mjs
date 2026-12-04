@@ -345,6 +345,18 @@ export function heldCopy({ name, type, img, uuid }) {
   return { name, type, img, flags: { core: { sourceId: uuid } } };
 }
 
+/** Deletes the crafter's copies among `ids` it still holds, in one strict batch; none is no call. */
+export async function deleteHeldCopies(page, crafterId, ids) {
+  await page.evaluate(
+    async ({ crafterId, ids }) => {
+      const actor = game.actors.get(crafterId);
+      const present = [...new Set(ids)].filter((id) => actor?.items.has(id));
+      if (present.length > 0) await actor.deleteEmbeddedDocuments('Item', present);
+    },
+    { crafterId, ids }
+  );
+}
+
 /** One embedded batch on the crafter; answers and tracks the ids its reply holds. */
 export async function giveHeld(page, crafterId, entries, track) {
   const held = await page.evaluate(

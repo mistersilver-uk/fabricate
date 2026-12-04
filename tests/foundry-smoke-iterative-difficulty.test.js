@@ -320,13 +320,26 @@ function fakeForge(onCreate = () => {}, { failFirstWrite = false } = {}) {
     },
   };
   const ingot = { name: 'Ingot', type: 'loot', img: 'ingot.webp', uuid: 'Item.ingot' };
+  const deletes = [];
   const crafter = {
+    items: new Map(),
     createEmbeddedDocuments: async (_type, data) => {
       onCreate();
       created.push(...data);
+      return data.map((entry) => {
+        const item = { ...entry, id: `held-${crafter.items.size + 1}` };
+        crafter.items.set(item.id, item);
+        return item;
+      });
+    },
+    deleteEmbeddedDocuments: async (_type, ids) => {
+      deletes.push([...ids]);
+      for (const id of ids) {
+        if (!crafter.items.delete(id)) throw new Error(`no held item ${id}`);
+      }
     },
   };
-  return { system, updates, created, csm, ingot, crafter };
+  return { system, updates, created, deletes, csm, ingot, crafter };
 }
 
 const forgeGlobals = (forge, fabricate = {}) => ({
@@ -403,6 +416,8 @@ async function probeWith(answer, { unread = [], onCreate, failFirstWrite } = {})
   const fabricate = {
     getRecipeManager: () => ({ getRecipe: (id) => ({ id }) }),
     craft: async () => {
+      // A start consumes one held ingot, as the real run start does.
+      forge.crafter.items.delete([...forge.crafter.items.keys()][0]);
       const runId = `run-${begunEnabled.size + 1}`;
       begunEnabled.set(runId, forge.system.iterative.check?.enabled !== false);
       return { success: true, runId };
@@ -509,4 +524,23 @@ test('a difficulty write that lands and then throws is restored, and no ingot is
   assert.deepEqual(forge.system, before);
   const prior = { craftingCheck: before.craftingCheck, iterative: before.iterative };
   assert.deepEqual(forge.updates, [DIFFICULTY_PATCH.apply(clone(prior)), prior]);
+});
+
+test('a walk that fails after the ingots are given deletes the copies still held, then restores', async () => {
+  const { forge, before, probe } = await probeWith((call) =>
+    call.actionId === 'hammerDefault'
+      ? rolledReply({ success: false, outcomeId: 'miss' })
+      : honest(call)
+  );
+  await assert.rejects(probe, /the default take/);
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, [['held-2']], 'the copy the first run consumed is skipped');
+  assert.deepEqual(forge.system, before);
+});
+
+test('a walk that succeeds deletes nothing, leaving the copies to the runs that consume them', async () => {
+  const { forge, probe } = await probeWith(honest);
+  await probe;
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, []);
 });
