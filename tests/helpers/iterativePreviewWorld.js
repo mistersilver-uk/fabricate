@@ -18,7 +18,7 @@ import { previewReads } from '../../src/ui/svelte/apps/manager/recipe/iterative/
 import { previewResultsModel } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewResultsModel.js';
 import { previewStartModel } from '../../src/ui/svelte/apps/manager/recipe/iterative/preview/previewStartModel.js';
 
-import { atLeast } from './iterativeAttemptFixtures.js';
+import { atLeast, craftingAction } from './iterativeAttemptFixtures.js';
 import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './iterativeCommandWorld.js';
 import { createLangBackedI18n } from './langBackedI18n.js';
 import { repoRoot } from './sourceScan.js';
@@ -38,17 +38,8 @@ export const effect = (id, counterId, amount, when = { combine: 'all' }, op = 'a
   amount,
 });
 
-export const action = (id, extra = {}) => ({
-  id,
-  label: id[0].toUpperCase() + id.slice(1),
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
+export const action = (id, extra = {}) =>
+  craftingAction(id, id[0].toUpperCase() + id.slice(1), extra);
 
 /** Forge's library and an `edge` counter, with the actions each card line reads. */
 export function library() {
@@ -92,15 +83,28 @@ export const COMPONENTS = [
   { id: 'axe', name: 'Axe' },
 ];
 
-export function system(lib = library(), routed = structuredClone(ROUTED_CHECK)) {
+/**
+ * Forge as an iterative system, with fresh defaults; a passed object is used by reference and an
+ * explicit `null` routed check is kept. `check` merges into `craftingCheck`; `name`, `components`,
+ * `modifiers` and `features` add a key only when passed.
+ */
+export function forgeSystem({
+  library = forgeLibrary(),
+  routed = structuredClone(ROUTED_CHECK),
+  check,
+  ...optional
+} = {}) {
   return {
     id: 'forge',
-    name: 'Forge',
     resolutionMode: 'iterative',
-    components: COMPONENTS,
-    craftingCheck: { routed, consumption: {} },
-    iterative: lib,
+    ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
+    craftingCheck: { routed, consumption: {}, ...check },
+    iterative: library,
   };
+}
+
+export function system(lib = library(), routed = structuredClone(ROUTED_CHECK)) {
+  return forgeSystem({ library: lib, routed, name: 'Forge', components: COMPONENTS });
 }
 
 export const twoSteps = (edit = () => {}) => {

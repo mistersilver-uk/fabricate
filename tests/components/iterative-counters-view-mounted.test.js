@@ -12,23 +12,13 @@ import { writable } from 'svelte/store';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { confirmCounterDelete } from '../../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
 
 import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const VIEW = 'src/ui/svelte/apps/manager/iterative/CountersView.svelte';
 
 const counter = (id, label, extra = {}) => ({ id, label, limit: 'none', ...extra });
-const action = (id, label, extra = {}) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
 const LIBRARY = Object.freeze({
   version: 2,
   counters: [

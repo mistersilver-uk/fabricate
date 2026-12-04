@@ -30,7 +30,6 @@ import { chipToneOf } from '../helpers/chipTone.js';
 // Issue 1515: the blocked-enable strip is a `<Notice>`.
 import { getCaseById } from '../../scripts/lib/viewLabCases.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
-import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.js';
 import {
   iterativeRecipeIssues,
@@ -42,8 +41,9 @@ import {
   defineIterativeStatus
 } from '../../src/ui/svelte/stores/recipeIterativeStatus.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
+import { buildLabContent } from '../view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -841,13 +841,8 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
 
   /** The lab's authored Ironworks as library rows, each status read through the store's own field. */
   function ironworksRows(state = 'authoring') {
-    const content = buildLabContent();
-    seedIterativeState(content, 'populated');
-    seedIterativeRecipes(content, [], state);
-    const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-    const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
     // The persisted entries: the oracle suite pins the same statuses over the Recipe models.
-    const recipes = content.recipes.filter((entry) => entry.craftingSystemId === system.id);
+    const { system, recipes } = ironworksWorld({ recipes: state });
     const context = createIterativeStatusContext(system, recipes);
     // Activation's own verdict over the lab content, the predicate the store's row reads.
     const activation = new RecipeManager({

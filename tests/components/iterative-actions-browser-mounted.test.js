@@ -10,6 +10,7 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { createActionsBrowserState } from '../../src/ui/model/managerBrowserViewState.js';
 import { actionIssueCounts } from '../../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
+import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
 import {
   chooseSelectOption,
   selectOptionValues,
@@ -21,17 +22,6 @@ import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.
 const VIEW = 'src/ui/svelte/apps/manager/iterative/ActionsBrowserView.svelte';
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
-const action = (id, label, extra = {}) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
 const COUNTERS = [counter('heat', 'Heat'), counter('temper', 'Temper')];
 const ACTIONS = [
   action('stoke', 'Stoke the forge', {

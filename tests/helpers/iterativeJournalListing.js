@@ -7,11 +7,10 @@ import { Recipe } from '../../src/models/Recipe.js';
 import { archiveRunTerms } from '../../src/systems/iterative/iterativeStepState.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
 import { RunJournalBuilder } from '../../src/ui/presenters/RunJournalBuilder.js';
-import { LAB_SYSTEM_IDS, buildLabContent } from '../view-lab/world/labContent.js';
-import { seedIterativeState } from '../view-lab/world/labIterative.js';
 import { applyAttempt, ITERATIVE_SCENARIOS } from '../view-lab/world/labIterativeRuns.js';
 
 import { installFoundryUtilsEnv } from './foundryEnv.js';
+import { ironworksWorld } from './ironworksWorld.js';
 import { createLangBackedI18n } from './langBackedI18n.js';
 import { repoRoot } from './sourceScan.js';
 
@@ -50,10 +49,8 @@ export function installWorkpieceEnv() {
 
 /** The lab content with the `workpiece` Ironworks, or a material state over it, and its system. */
 export function workpieceContent(iterative = 'workpiece') {
-  const content = buildLabContent();
-  seedIterativeState(content, iterative);
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  return { content, system };
+  const { content, persisted } = ironworksWorld({ library: iterative });
+  return { content, system: persisted };
 }
 
 /** The run containers a matrix state persists, `{ craftingRuns: { active, history } }`. */

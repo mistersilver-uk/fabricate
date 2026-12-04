@@ -18,6 +18,7 @@ import {
   createActionEditorHarness,
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
+import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -30,17 +31,6 @@ const effect = (id, extra = {}) => ({
   target: { kind: 'counter', counterId: 'heat' },
   op: 'add',
   amount: '1',
-  ...extra,
-});
-const action = (id, label, extra = {}) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
   ...extra,
 });
 const LIBRARY = Object.freeze({

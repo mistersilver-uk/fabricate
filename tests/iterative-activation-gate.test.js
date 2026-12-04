@@ -24,9 +24,9 @@ const { iterativeReadinessInput, iterativeRecipeIssues } =
   await import('../src/ui/model/iterativeRecipeIssues.js');
 const { blocksEnable, evaluateRecipeReadiness } =
   await import('../src/ui/svelte/apps/manager/recipe/recipeReadiness.js');
-const { buildLabContent, LAB_SYSTEM_IDS } = await import('./view-lab/world/labContent.js');
-const { LAB_ITERATIVE_STATES, seedIterativeRecipes, seedIterativeState } =
-  await import('./view-lab/world/labIterative.js');
+const { LAB_SYSTEM_IDS } = await import('./view-lab/world/labContent.js');
+const { LAB_ITERATIVE_STATES } = await import('./view-lab/world/labIterative.js');
+const { ironworksWorld } = await import('./helpers/ironworksWorld.js');
 const { buildIterativeAuthoringFixture, ITERATIVE_MULTI_RECIPE_ID } =
   await import('./helpers/iterativeAuthoringFixture.js');
 const { buildExportPayload, prepareForImport } =
@@ -59,13 +59,9 @@ function world({ systems = [], recipes = [] } = {}) {
 
 /** The lab's Ironworks under `library` and recipe `state`, as a real pair of managers holds it. */
 function labWorld(state, library = 'populated') {
-  const content = buildLabContent();
-  seedIterativeState(content, library);
-  seedIterativeRecipes(content, [], state);
-  const system = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  const recipes = content.recipes.filter((entry) => entry.craftingSystemId === system.id);
-  const pair = world({ systems: [system], recipes });
-  return { ...pair, system: pair.manager.getSystem(system.id), ids: recipes.map((r) => r.id) };
+  const { persisted, recipes } = ironworksWorld({ library, recipes: state });
+  const pair = world({ systems: [persisted], recipes });
+  return { ...pair, system: pair.manager.getSystem(persisted.id), ids: recipes.map((r) => r.id) };
 }
 
 const recipeOf = (lab, id) => lab.recipeManager.getRecipe(id);

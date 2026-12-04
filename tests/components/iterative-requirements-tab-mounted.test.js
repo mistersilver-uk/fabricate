@@ -12,11 +12,9 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { Recipe } from '../../src/models/Recipe.js';
 import { iterativeStartRefusal } from '../../src/systems/iterative/iterativeCraftGate.js';
-import { normalizeIterativeLibrary } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createManagerServices } from '../../src/ui/managerServices.js';
+import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { pf2eRollData, TRAINED } from '../helpers/pf2eRollData.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
-import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
 
@@ -338,12 +336,9 @@ describe('the Requirements tab over the manager projection (issue 3088 review M1
 
   /** The lab's start-ready Blade, requiring `legacy`, and its raw system holding the legacy copy. */
   function legacyWorld() {
-    const content = buildLabContent();
-    seedIterativeState(content, 'populated');
-    seedIterativeRecipes(content, [], 'authoring');
-    const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-    const iterative = normalizeIterativeLibrary(persisted.iterative);
-    const raw = { ...persisted, iterative, characterPrerequisites: [{ ...LEGACY }] };
+    const { content, system } = ironworksWorld({ recipes: 'authoring' });
+    const { iterative } = system;
+    const raw = { ...system, characterPrerequisites: [{ ...LEGACY }] };
     // The manager projection never carries `characterPrerequisites` (world scope since 1308).
     const projection = { id: raw.id, name: raw.name, resolutionMode: 'iterative', iterative };
     const draft = structuredClone(content.recipes.find((entry) => entry.id === 'iw-r-blade'));

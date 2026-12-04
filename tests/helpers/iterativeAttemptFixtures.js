@@ -32,9 +32,9 @@ export const effect = (id, counterId, op, amount, when = { combine: 'all' }) => 
   amount,
 });
 
-export const action = (extra = {}) => ({
-  id: 'work',
-  label: 'Work',
+export const craftingAction = (id, label, extra = {}) => ({
+  id,
+  label,
   categories: [],
   usesSession: true,
   availability: { combine: 'all', rules: [] },
@@ -43,6 +43,8 @@ export const action = (extra = {}) => ({
   effects: [],
   ...extra,
 });
+
+export const action = (extra = {}) => craftingAction('work', 'Work', extra);
 
 export const step = (extra = {}) => ({
   actions: { mode: 'all', actionIds: [] },

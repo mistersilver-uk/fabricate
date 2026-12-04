@@ -11,10 +11,7 @@ const { Recipe } = await import('../src/models/Recipe.js');
 const { iterativeStartRefusal } = await import('../src/systems/iterative/iterativeCraftGate.js');
 const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
-const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { buildLabContent, LAB_SYSTEM_IDS } = await import('./view-lab/world/labContent.js');
-const { seedIterativeRecipes, seedIterativeState } =
-  await import('./view-lab/world/labIterative.js');
+const { ironworksWorld } = await import('./helpers/ironworksWorld.js');
 const {
   iterativeReadinessInput,
   iterativeRecipeIssues,
@@ -27,15 +24,8 @@ const { iterativeRecipeReadiness } =
 
 /** The lab's authored Ironworks, as the readiness evaluator reads it. */
 function authored(state = 'authoring') {
-  const content = buildLabContent();
-  seedIterativeState(content, 'populated');
-  seedIterativeRecipes(content, [], state);
-  const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
-  const recipes = content.recipes
-    .filter((entry) => entry.craftingSystemId === system.id)
-    .map((entry) => new Recipe(entry));
-  return { system, recipes };
+  const { system, recipes } = ironworksWorld({ recipes: state });
+  return { system, recipes: recipes.map((entry) => new Recipe(entry)) };
 }
 
 const { system, recipes } = authored();

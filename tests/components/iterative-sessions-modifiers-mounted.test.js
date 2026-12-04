@@ -17,6 +17,7 @@ import {
   iterativeLibraryEntry,
 } from '../../src/systems/normalize/iterativeLibrary.js';
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
+import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
@@ -31,17 +32,6 @@ const text = (_key, fallback) => fallback;
 const shippedText = (key, fallback) => (shippedString(key) === key ? fallback : shippedString(key));
 
 const counter = (id, label) => ({ id, label, limit: 'none' });
-const action = (id, label, extra = {}) => ({
-  id,
-  label,
-  categories: [],
-  usesSession: true,
-  availability: { combine: 'all', rules: [] },
-  costs: [],
-  check: 'none',
-  effects: [],
-  ...extra,
-});
 const adjustment = (id, name, extra = {}) => ({
   id,
   name,

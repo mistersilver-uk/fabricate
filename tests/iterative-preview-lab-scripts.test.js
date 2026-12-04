@@ -10,7 +10,6 @@ import { after, before, describe, it } from 'node:test';
 
 import { PREVIEW_PRESS_SCRIPTS } from '../scripts/lib/view-lab-cases/managerRecipePreview.js';
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
-import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
 import {
   createDryRun,
   dryRunStepCount,
@@ -25,9 +24,8 @@ import {
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
+import { ironworksWorld } from './helpers/ironworksWorld.js';
 import { LabMersenneTwister } from './view-lab/foundry/labRandom.js';
-import { buildLabContent, LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
-import { seedIterativeRecipes, seedIterativeState } from './view-lab/world/labIterative.js';
 
 const BRENNA = Object.freeze({ id: 'pc-brenna', getRollData: () => ({ abilities: {} }) });
 const SEEDS = [1, 7, 8, 20_260_601, 4_294_967_295];
@@ -36,11 +34,10 @@ const ROW = (id) => id.replace('manager-recipe-edit-iterative-preview-', '');
 
 /** The Ironworks and recipe a press case opens, as its query and first steps name them. */
 function caseWorld(viewCase) {
-  const content = buildLabContent();
-  seedIterativeState(content, viewCase.query.iterative);
-  seedIterativeRecipes(content, [], viewCase.query.iterativeRecipes);
-  const persisted = content.systems.find((entry) => entry.id === LAB_SYSTEM_IDS.IRONWORKS);
-  const system = { ...persisted, iterative: normalizeIterativeLibrary(persisted.iterative) };
+  const { content, system } = ironworksWorld({
+    library: viewCase.query.iterative,
+    recipes: viewCase.query.iterativeRecipes,
+  });
   const edit = viewCase.steps.find((step) => /data-recipe-edit="/.test(step?.selector ?? ''));
   const recipeId = /data-recipe-edit="([^"]+)"/.exec(edit.selector)[1];
   const raw = content.recipes.find((entry) => entry.id === recipeId);
