@@ -29,8 +29,9 @@
   import Notice from '../../../components/Notice.svelte';
   import StatBox from '../../../components/StatBox.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+  import { labelled } from '../iterative/counterRuleSources.js';
   import StartRuleRows from './StartRuleRows.svelte';
-  import { addedStartRule, labelled, startRuleUses } from './startRuleEdits.js';
+  import { addedStartRule, startRuleUses } from './startRuleEdits.js';
 
   let { iterative = null, component = null, text = (_key, fallback) => fallback } = $props();
 

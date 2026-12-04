@@ -29,6 +29,7 @@
   import { interpolate } from '../../checks/checksCopy.js';
 
   import { actionCategoryNames } from '../actionCategories.js';
+  import { labelled } from '../counterRuleSources.js';
   import LibraryListCard from '../LibraryListCard.svelte';
   import { ruleCircumstances } from '../ruleCircumstances.js';
   import ModifierRowBody from './ModifierRowBody.svelte';
@@ -49,7 +50,6 @@
     onDelete,
   } = $props();
 
-  const labelled = (list) => list.map(({ id, label }) => ({ id, label: label || id }));
   const counters = $derived(labelled(counterList));
   const actions = $derived(labelled(actionList));
   const statuses = $derived(labelled(statusList));

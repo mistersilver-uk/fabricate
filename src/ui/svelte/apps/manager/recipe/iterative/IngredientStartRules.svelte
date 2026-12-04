@@ -32,7 +32,7 @@
   import { addedStartRule, startRuleClause } from '../../component/startRuleEdits.js';
   import { interpolate } from '../../checks/checksCopy.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
-  import { iterativeIssueSentence } from '../../iterative/iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from '../../iterative/iterativeFaultCopy.js';
 
   let { option, context, text = (_key, fallback) => fallback, onChange = () => {} } = $props();
 

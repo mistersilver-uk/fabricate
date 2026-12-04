@@ -35,14 +35,15 @@
 
   import ActionExpressionField from '../ActionExpressionField.svelte';
   import CounterRuleList from '../CounterRuleList.svelte';
+  import { ruleContext } from '../counterRuleSources.js';
   import FaultLine from '../FaultLine.svelte';
   import IterativeWord from '../IterativeWord.svelte';
   import { expressionFaults } from '../iterativeFieldFaults.js';
-  import { iterativeIssueSentence } from '../iterativeIssueCopy.js';
+  import { iterativeIssueSentence } from '../iterativeFaultCopy.js';
   import {
     ALL_COUNTERS,
     fromOfOption,
-    fromOptionId,
+    fromSelectedId,
     modifierCounterOptions,
     modifierFromGroups,
     modifierFromLabel,
@@ -90,18 +91,22 @@
   const amountFaults = $derived(
     unreadable || typeof entry.amount !== 'string'
       ? []
-      : expressionFaults(entry.amount, profile, {
-          counterIds: new Set(counters.map((counter) => counter.id)),
-          circumstanceIds: circumstances
-            ? new Set(circumstances.map((item) => item.id))
-            : undefined,
-          circumstancesOn,
-        })
+      : expressionFaults(
+          entry.amount,
+          profile,
+          ruleContext({
+            counterSources: counters,
+            actions,
+            statuses: null,
+            circumstances,
+            circumstancesOn,
+          })
+        )
   );
   const fromOptions = $derived(
     modifierFromOptions({ categories, actions, from: entry.from }, text)
   );
-  const fromId = $derived(fromOptionId(entry.from));
+  const fromId = $derived(fromSelectedId(fromOptions, entry.from));
   const fromLabel = $derived(modifierFromLabel(fromOptions, fromId, text));
   const sentence = $derived(unreadable ? null : modifierSentence(entry, { counters, actions }));
   const when = $derived(entry.when ?? {});

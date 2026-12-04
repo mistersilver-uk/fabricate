@@ -12,7 +12,7 @@ import { ITERATIVE_READINESS_MESSAGES } from '../../../../../../systems/iterativ
 import { normalizeIterativeCheck } from '../../../../../../systems/normalize/iterativeCheck.js';
 import { routedOutcomeTierOptions } from '../../../../../../utils/routedOutcomeKeywords.js';
 import { localizeOr } from '../../../../util/localizeOr.js';
-import { ITERATIVE_ISSUE_KEYS } from '../../iterative/iterativeIssueCopy.js';
+import { ITERATIVE_ISSUE_KEYS } from '../../iterative/iterativeFaultCopy.js';
 import { CHECK_SECTION_IDS } from '../checksReadiness.js';
 
 import { difficultyTierCopy } from './difficultyTierUsage.js';

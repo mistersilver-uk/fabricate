@@ -15,7 +15,7 @@ import { cardViews } from './iterativeCards.js';
 import { circumstanceOf } from './iterativeCircumstance.js';
 import { counterViews, recordCounterViews } from './iterativeCounters.js';
 import { cardMaterialJudge } from './iterativeMaterialStock.js';
-import { restFields } from './iterativeRest.js';
+import { plural, restFields } from './iterativeRest.js';
 import { routeViews } from './iterativeRoutes.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { contextOf } from './iterativeRunContext.js';
@@ -55,8 +55,6 @@ const CLOSED_FIELDS = Object.freeze({
   routes: null,
   goal: null,
 });
-
-const plural = (count, one, many) => (count === 1 ? one : many);
 
 /** The step's first rising success rule on a counter the viewer may see: what it works toward. */
 function goalOf(step, labels, localize) {

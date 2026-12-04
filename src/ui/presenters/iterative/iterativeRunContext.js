@@ -4,6 +4,7 @@
  */
 import { iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
+import { isTerminalRunStatus } from '../../../systems/runLifecycleState.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { hiddenCounterIds } from './iterativeCounters.js';
@@ -16,7 +17,6 @@ const K = Object.freeze({
   noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
 });
 
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 const NONE = new Set();
 /** The hidden set of a record whose recipe no longer resolves: every counter. */
 const EVERY = Object.freeze({ has: () => true });
@@ -39,7 +39,7 @@ export function hidingOf({ gm, live, terms, recipe, views }) {
 
 export function contextOf(args) {
   const { run, model, actor, viewer, system, recipe, localize, checkLabel } = args;
-  const live = !TERMINAL_STATUSES.has(model?.status);
+  const live = !isTerminalRunStatus(model?.status);
   const read = readIterativeRun(run, { terminal: !live });
   if (!read) return null;
   const terms = run.termsSnapshot ?? {};

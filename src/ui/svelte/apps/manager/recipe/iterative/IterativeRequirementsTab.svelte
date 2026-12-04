@@ -42,6 +42,7 @@
   } from '../../iterative/prerequisitePicks.js';
   import ModifierLibraryRow from '../../ModifierLibraryRow.svelte';
   import { controllerSubline, sublineCopyOf } from '../controllerSubline.js';
+  import { iterativePatch } from './iterativeRecipePatch.js';
   import RequirementGlyph from './RequirementGlyph.svelte';
 
   let {
@@ -88,8 +89,9 @@
   const iconOf = (id) => library.find((entry) => entry.id === id)?.icon;
 
   function write(ids) {
-    const { prerequisiteIds: _dropped, ...rest } = recipe?.iterative ?? { counters: [] };
-    onUpdateRecipe({ iterative: { ...rest, ...prerequisiteIdsPatch(ids) } });
+    onUpdateRecipe(
+      iterativePatch(recipe, { prerequisiteIds: undefined, ...prerequisiteIdsPatch(ids) })
+    );
   }
 
   const toggle = (id, checked) =>

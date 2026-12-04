@@ -502,6 +502,18 @@ describe('RunCard for an iterative workpiece', () => {
     );
   });
 
+  it('reads a single-step resting workpiece as ready at the calendar moment', async () => {
+    const run = restingRun();
+    const progress = { ...run.iterative.progress, stages: run.iterative.progress.stages.slice(0, 1) };
+    run.iterative = { ...run.iterative, progress };
+    const services = { getWorldTimeComponents: () => ({ day: 4, hour: 9, minute: 30 }) };
+    const target = await harness.mount({ run, now: 0, services });
+    assert.match(
+      target.querySelector('.journal-run-card-step').textContent,
+      /StepLabel\.ReadySingle:\{"when":".*DayWithClock.*day.*5.*09:30/
+    );
+  });
+
   it('says the rest is over once world time reaches it', async () => {
     const run = restingRun();
     const target = await harness.mount({ run, now: run.iterative.rest.readyAt });

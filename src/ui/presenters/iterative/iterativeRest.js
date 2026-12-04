@@ -13,7 +13,12 @@ const K = Object.freeze({
   resting: 'FABRICATE.App.Journal.Status.resting',
   value: 'FABRICATE.App.Journal.Iterative.Step.RestValue',
   restHint: 'FABRICATE.App.Journal.Iterative.Workpiece.RestHint',
+  restOver: 'FABRICATE.App.Journal.Status.restOver',
+  restingUntil: 'FABRICATE.App.Journal.Iterative.Card.Resting',
 });
+
+/** `one` for a count of exactly 1, else `many`. */
+export const plural = (count, one, many) => (count === 1 ? one : many);
 
 /** Each rest unit's singular and plural words, keyed as `REST_TIME_UNITS` names them. */
 const REST_UNITS = Object.freeze({
@@ -101,4 +106,21 @@ export function restFields({
     ? localize(K.restHint, { counter: goal.label, n: goal.value, ...ahead })
     : '';
   return { rest, restHint };
+}
+
+/** Whether a pending `rest` is due at world time `now`; a `now` that is not finite never is. */
+export const restDue = (rest, now) => Number.isFinite(now) && now >= rest.readyAt;
+
+/**
+ * The journal's one reading of a pending `rest` at world time `now`, `{ label, readyAt, due, when,
+ * note }`, or `null` for none. `whenOf(at)` words a moment; it is asked for `readyAt` even once the
+ * rest is due, so `when` is always the worded ready moment. The label is read as authored.
+ */
+export function restReading(rest, { now, whenOf = () => '', localize }) {
+  if (!rest) return null;
+  const { label, readyAt } = rest;
+  const due = restDue(rest, now);
+  const when = whenOf(readyAt);
+  const note = due ? localize(K.restOver, { label }) : localize(K.restingUntil, { label, when });
+  return { label, readyAt, due, when, note };
 }

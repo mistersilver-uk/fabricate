@@ -10,8 +10,8 @@ import {
 } from '../../../systems/iterative/actionAdjustments.js';
 import {
   combineHolds,
-  expressionRoots,
   namesCheckFact,
+  rootsFor,
   stateFacts,
 } from '../../../systems/iterative/attemptLibrary.js';
 import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
@@ -130,7 +130,7 @@ function hazardAmount(entry, action, { state, library, rollData }) {
   const kind = effectAdjustmentKind(entry.op);
   if (!kind) return entry.amount;
   const before = stateFacts(state);
-  const roots = expressionRoots(library, { ...before, checkValue: null });
+  const roots = rootsFor(library, before);
   const outcome = evaluateIterativeExpression(entry.amount, { profile: 'effect', roots, rollData });
   if (!outcome.ok) return entry.amount;
   const ctx = { action, library, before, roots, rollData, check: null };

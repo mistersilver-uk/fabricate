@@ -107,6 +107,7 @@ manager-system-edit-validation-circumstances
 manager-iterative-modifiers
 manager-iterative-modifiers-empty
 manager-iterative-modifier-from
+manager-iterative-modifier-from-folded
 manager-iterative-modifier-invalid
 manager-iterative-modifier-always
 manager-iterative-modifier-matches-nothing

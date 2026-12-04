@@ -8,6 +8,7 @@ import { exactRollSpan } from '../../../../../systems/iterative/circumstanceRead
 import {
   analyzeIterativeExpression,
   evaluateIterativeExpression,
+  refusingRollDie,
 } from '../../../../../systems/iterative/expression.js';
 import { trimString } from '../../../../../utils/scalars.js';
 import { interpolate } from '../checks/checksCopy.js';
@@ -26,9 +27,6 @@ const NO_ROOTS = Object.freeze({
   max: new Map(),
   target: new Map(),
 });
-const refuseDie = () => {
-  throw new Error('a constant draws no die');
-};
 
 const readsRoot = ({ roots }) =>
   roots.sessionCount ||
@@ -64,7 +62,7 @@ const constantOf = (roll) => {
   const outcome = evaluateIterativeExpression(roll, {
     profile: PROFILE,
     roots: NO_ROOTS,
-    rollDie: refuseDie,
+    rollDie: refusingRollDie,
   });
   return outcome.ok ? outcome.value : null;
 };

@@ -727,6 +727,16 @@ function modifiersCases() {
       expectSelector: '[data-popover-group="categories"]',
     }),
     card({
+      id: 'modifier-from-folded',
+      label: 'a Modifier’s actions picker open over a category stored in another case',
+      state: 'modifierFromFolded',
+      steps: [
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]`, scroll: true },
+        { selector: `${MODIFIER('steadyHands')} [data-iterative-modifier-from]` },
+      ],
+      expectSelector: '[data-popover-option="category:Fire"][aria-selected="true"]',
+    }),
+    card({
       id: 'modifier-invalid',
       label: 'a Modifier amount that does not parse',
       state: 'modifierInvalid',

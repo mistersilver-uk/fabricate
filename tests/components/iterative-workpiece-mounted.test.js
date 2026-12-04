@@ -249,6 +249,12 @@ describe('The Workpiece view', () => {
     });
     assert.equal(card(root, 'hammer').getAttribute('data-iterative-card-note'), 'waiting');
     assert.match(card(root, 'hammer').textContent, new RegExp(K('Card.Waiting')));
+    assert.ok(
+      card(root, 'hammer').textContent.includes(
+        String.raw`${K('Card.Waiting')}:{"time":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":4,\"time\":\"04:05\"}"}`
+      ),
+      card(root, 'hammer').textContent
+    );
     assert.ok(asked.length > 0, 'the calendar was asked for the card time');
   });
 
@@ -1124,6 +1130,17 @@ describe('The action card’s Preview materials (issue 3070)', () => {
     }
   });
 
+  it('reads a resting card from the rest it is given, and empty with none', async () => {
+    const run = workpieceModel('iterative-resting', { iterative: 'resting' });
+    const hammer = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
+    const note = (root) => root.querySelector('.workpiece-action-note').textContent.trim();
+    assert.equal(hammer.note, 'resting');
+    assert.equal(note(await cardHarness.mount({ card: hammer, rest: null })), '');
+    cardHarness.remount();
+    const rest = { label: 'Tempering', due: false, note: 'Tempering until Day 5' };
+    assert.equal(note(await cardHarness.mount({ card: hammer, rest })), 'Tempering until Day 5');
+  });
+
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
     const stoke = workpieceModel('iterative-cards').iterative.cards.find(
       (entry) => entry.actionId === 'stoke'
@@ -1617,6 +1634,52 @@ describe('The Workpiece circumstance (issue 3090)', () => {
       assert.equal(all(strip, '.fabricate-info-strip-fact').length, 0);
       harness.remount();
     }
+  });
+
+  // The ready moment as the calendar words it, interpolated into each rest sentence.
+  const MOMENT = String.raw`"when":"FABRICATE.App.Journal.Time.DayWithClock:{\"day\":5,\"time\":\"09:30\"}"`;
+  const restingTag = (root) => query(root, '[data-iterative-step-tag="resting"]');
+
+  it('words the ready moment through the calendar in the tag, every card and the badge', async () => {
+    const run = circumstanceRun('resting');
+    const root = await harness.mount({
+      run,
+      journal: journalFor(run),
+      services: services({ getWorldTimeComponents: () => CALENDAR_DAY }),
+      now: WORKPIECE_NOW,
+    });
+    assert.ok(restingTag(root).textContent.includes(MOMENT), restingTag(root).textContent);
+    assert.match(restingTag(root).textContent, /Step\.RestingOne/);
+    const cards = all(root, '[data-iterative-action]');
+    assert.ok(cards.length > 0);
+    for (const element of cards) {
+      assert.ok(element.textContent.includes(`Card.Resting:{"label":"Tempering",${MOMENT}}`));
+    }
+    assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'resting');
+    assert.ok(banner(root).textContent.includes(`Card.Resting:{"label":"Tempering",${MOMENT}}`));
+  });
+
+  it('reads the rest as over in the tag, every card and the badge at exactly its ready moment', async () => {
+    const run = circumstanceRun('resting');
+    const root = await mountAt(run, run.iterative.rest.readyAt - 1);
+    assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'resting');
+    await setNow(run.iterative.rest.readyAt);
+    const over = /Status\.restOver:\{"label":"Tempering"\}/;
+    assert.match(restingTag(root).textContent, over);
+    for (const element of all(root, '[data-iterative-action]')) {
+      assert.match(element.textContent, over);
+    }
+    assert.equal(banner(root).getAttribute('data-iterative-circumstance-state'), 'due');
+    assert.match(banner(root).textContent, over);
+  });
+
+  it('words an empty moment in the tag, every card and the badge with no calendar', async () => {
+    const root = await mountAt(circumstanceRun('resting'), WORKPIECE_NOW);
+    assert.match(restingTag(root).textContent, /"when":""/);
+    for (const element of all(root, '[data-iterative-action]')) {
+      assert.match(element.textContent, /Card\.Resting:\{"label":"Tempering","when":""\}/);
+    }
+    assert.match(banner(root).textContent, /Card\.Resting:\{"label":"Tempering","when":""\}/);
   });
 
   it('turns the resting badge to "is over" once the journal’s world time reaches the rest', async () => {

@@ -6,10 +6,10 @@
 import { circumstancesOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
+import { labelled } from './counterRuleSources.js';
+
 /** `{ list, on }` over a library's `circumstances` block, or `null` for none. */
 export function ruleCircumstances(block) {
-  const list = arrayOrEmpty(block?.list)
-    .filter((entry) => typeof entry?.id === 'string')
-    .map(({ id, label }) => ({ id, label: label || id }));
+  const list = labelled(arrayOrEmpty(block?.list).filter((entry) => typeof entry?.id === 'string'));
   return { list, on: circumstancesOn({ circumstances: block }) };
 }

@@ -19,6 +19,7 @@ import {
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 import { LAB_MODIFIER_STATES } from '../view-lab/world/labIterativeModifiers.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -393,6 +394,29 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'all' });
   });
 
+  it('reads a stored category in another case as the listed one, offered once and selected', async () => {
+    const folded = { kind: 'category', category: 'fire' };
+    const [halve, ...rest] = LIBRARY.actionAdjustments;
+    await open({
+      library: { ...LIBRARY, actionAdjustments: [{ ...halve, from: folded }, ...rest] },
+    });
+    assert.equal(ctx.calls.updates.length, 0, 'mounting writes nothing');
+    const trigger = `${MODIFIER('halve')} [data-iterative-modifier-from]`;
+    assert.match($(trigger).textContent, /Fire/);
+    assert.doesNotMatch($(trigger).textContent, /fire/);
+    await press(trigger);
+    const fire = $$(
+      '.fabricate-picker-popover [data-popover-group="categories"] [role="option"]'
+    ).filter((row) => /fire/i.test(row.textContent));
+    assert.deepEqual(
+      fire.map((row) => row.getAttribute('data-popover-option')),
+      ['category:Fire']
+    );
+    assert.equal(fire[0].getAttribute('aria-selected'), 'true');
+    await press('.fabricate-picker-popover [data-popover-option="category:Fire"]');
+    assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'category', category: 'Fire' });
+  });
+
   it('writes the amount as typed, offers recipe values, and marks one that does not parse', async () => {
     await open();
     const tokens = $$(`${MODIFIER('bonus')} .fab-expr-input-token`).map((token) =>
@@ -404,6 +428,14 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.equal(persisted().actionAdjustments[0].amount, '1 +');
     assert.ok(Boolean($(`${MODIFIER('halve')} .manager-iterative-fault`)), 'its mark shows');
     assert.equal($(`${MODIFIER('halve')} [data-iterative-amount]`).value, '1 +');
+  });
+
+  it('marks an amount that reads a circumstance the list lacks, while circumstances are on', async () => {
+    const library = structuredClone(LIBRARY);
+    library.actionAdjustments[0].amount = '@circumstance.ghost';
+    await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOn(library) });
+    const fault = `${MODIFIER('halve')} .manager-iterative-fault[data-issue-code="iterativeUnknownCircumstance"]`;
+    assert.ok(Boolean($(fault)), 'an unlisted @circumstance id is a fault on the amount');
   });
 
   it('adds While rules and switches All and Any; an empty While is a line, not a fault', async () => {
@@ -637,7 +669,7 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
         Object.hasOwn(LAB_MODIFIER_STATES, viewCase.query?.iterative ?? '') &&
         viewCase.query?.dialog !== 'open'
     );
-    it('covers the cards’ nine frames', () => assert.equal(CARD_CASES.length, 9));
+    it('covers the cards’ ten frames', () => assert.equal(CARD_CASES.length, 10));
     for (const viewCase of CARD_CASES) {
       it(viewCase.id, async () => {
         await open({ library: LAB_MODIFIER_STATES[viewCase.query.iterative](IRONWORKS) });

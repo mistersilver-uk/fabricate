@@ -17,8 +17,3 @@ export function createPreviewRollDie(seed, Twister = globalThis.foundry?.dice?.M
     return twister.random();
   });
 }
-
-/** The die a dry resolution passes, which draws nothing and refuses every dice amount. */
-export function refusingRollDie() {
-  throw new Error('A dry resolution draws no dice');
-}

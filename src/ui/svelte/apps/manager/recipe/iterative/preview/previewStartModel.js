@@ -6,7 +6,7 @@
 import { iterativeCheckOff } from '../../../../../../../systems/iterative/checkLanding.js';
 import { localizeWith } from '../../../../../../../utils/localizeWithFallback.js';
 import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
-import { iterativeIssueSentence } from '../../../iterative/iterativeIssueCopy.js';
+import { iterativeIssueSentence } from '../../../iterative/iterativeFaultCopy.js';
 import { iterativeIssueTarget } from '../iterativeRecipeReadiness.js';
 
 import { dryRunCircumstances, dryRunStartBlocker, dryRunStartRefusal } from './iterativeDryRun.js';

@@ -30,6 +30,7 @@
   import {
     evaluateIterativeExpression,
     ITERATIVE_EXPRESSION_PROFILES,
+    refusingRollDie,
   } from '../../../../../systems/iterative/expression.js';
 
   import FaultLine from './FaultLine.svelte';
@@ -51,9 +52,6 @@
 
   const uid = $props.id();
   const faultId = `${uid}-fault`;
-  const refuseRoll = () => {
-    throw new Error('dice are not rolled while authoring');
-  };
   const noRoots = { counters: new Map(), min: new Map(), max: new Map(), target: new Map() };
 
   const roots = $derived(ITERATIVE_EXPRESSION_PROFILES[profile]?.roots ?? []);
@@ -84,7 +82,7 @@
       profile,
       roots: noRoots,
       rollData: {},
-      rollDie: refuseRoll,
+      rollDie: refusingRollDie,
     });
     return outcome.ok ? outcome.value : null;
   }

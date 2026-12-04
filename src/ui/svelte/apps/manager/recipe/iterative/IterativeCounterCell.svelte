@@ -25,10 +25,13 @@
   import StatusToggle from '../../../../components/StatusToggle.svelte';
   import Stepper from '../../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../../components/stepperLabels.js';
-  import { evaluateIterativeExpression } from '../../../../../../systems/iterative/expression.js';
+  import {
+    evaluateIterativeExpression,
+    refusingRollDie,
+  } from '../../../../../../systems/iterative/expression.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import FaultLine from '../../iterative/FaultLine.svelte';
-  import { faultSentence } from '../../iterative/iterativeFieldFaults.js';
+  import { faultSentence } from '../../iterative/iterativeFaultCopy.js';
   import { counterFaultSentence } from './counterInstanceCopy.js';
 
   let {
@@ -44,9 +47,6 @@
   } = $props();
 
   const START_PLACEHOLDER = '40 + 2 * @abilities.con.mod';
-  const refuseRoll = () => {
-    throw new Error('dice are not rolled while authoring');
-  };
 
   const named = (key, fallback) => fill(text(key, fallback), { counter: row.label });
   const instance = $derived(row.instance ?? {});
@@ -71,7 +71,7 @@
       profile: 'start',
       roots: {},
       rollData: {},
-      rollDie: refuseRoll,
+      rollDie: refusingRollDie,
     });
     return outcome.ok ? outcome.value : null;
   }

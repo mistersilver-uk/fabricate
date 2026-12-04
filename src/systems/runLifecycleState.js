@@ -4,6 +4,7 @@ import { cloneJson } from '../utils/scalars.js';
 export const RUN_LIFECYCLE_VERSION = 1;
 
 const COMPLETION_MODES = new Set(['manual', 'worldTime']);
+const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 
 /** Lifecycle refusal with a stable `code` for callers to present or handle. */
 export class RunLifecycleError extends Error {
@@ -262,6 +263,9 @@ function normalizePauseState(value) {
   if (!Number.isFinite(pausedAt) || !Number.isFinite(remainingSeconds)) return null;
   return { pausedAt, remainingSeconds: Math.max(0, remainingSeconds) };
 }
+
+/** Whether a run's status is terminal (succeeded, failed or cancelled), as opposed to a pause or settle state. */
+export const isTerminalRunStatus = (status) => TERMINAL_RUN_STATUSES.has(status);
 
 /** A stored revision as a non-negative safe integer, else 0. */
 export function normalizeRevision(value) {

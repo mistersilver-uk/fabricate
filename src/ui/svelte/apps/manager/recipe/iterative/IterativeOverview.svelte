@@ -20,6 +20,7 @@
   import InspectorCard from '../../../../components/InspectorCard.svelte';
   import IterativeCountersCard from './IterativeCountersCard.svelte';
   import IterativeStepConfig from './IterativeStepConfig.svelte';
+  import { iterativePatch } from './iterativeRecipePatch.js';
 
   let {
     recipe = null,
@@ -30,7 +31,7 @@
   } = $props();
 
   function writeStep(step) {
-    onUpdateRecipe({ iterative: { ...(recipe?.iterative ?? { counters: [] }), step } });
+    onUpdateRecipe(iterativePatch(recipe, { step }));
   }
 </script>
 

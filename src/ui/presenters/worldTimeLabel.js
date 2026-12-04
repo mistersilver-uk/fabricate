@@ -15,6 +15,12 @@ export function worldTimeLabel(components, { timeOfDayLabel = '', localize = (ke
   return localize('FABRICATE.App.Journal.Time.DayWithClock', { day, time: clock(components) });
 }
 
+/** `(at) => label` of world time `at` by `services`' calendar; `''` with none or a non-finite `at`. */
+export const worldTimeAt = (services, localize) => (at) =>
+  worldTimeLabel(Number.isFinite(at) ? (services?.getWorldTimeComponents?.(at) ?? null) : null, {
+    localize,
+  });
+
 // V13's `components.day` is 0-based and RESETS every year, so composing it with `year * daysPerYear`
 // (when both are present) is what keeps the campaign day monotonic across a rollover. Without them
 // the within-year day is shown 1-based.

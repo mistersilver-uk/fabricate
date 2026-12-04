@@ -27,7 +27,11 @@ import {
   taskCountRequired,
   withCountBotch,
 } from '../../systems/runJournalOutcomeBands.js';
-import { getRunLifecycleContract } from '../../systems/runLifecycleState.js';
+import {
+  getRunLifecycleContract,
+  isTerminalRunStatus,
+  normalizeRevision,
+} from '../../systems/runLifecycleState.js';
 import { resolveRunRecipe } from '../../systems/runTerms.js';
 import { resolvedComponentsFor, resolvedEssencesFor } from '../../systems/scopedEntityReads.js';
 import {
@@ -86,7 +90,7 @@ import {
 } from './runJournalIngredientOptions.js';
 import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
 import { craftingStageModels } from './runJournalRedactedStage.js';
-import { normalizePauseState, normalizeRevision } from './runRevisionFields.js';
+import { normalizePauseState } from './runRevisionFields.js';
 import { runStageAnchor } from './runStageAnchor.js';
 import { craftingFailureReason, stepFailureText } from './stepFailureText.js';
 
@@ -148,7 +152,6 @@ function historicalStepAttempted(step, run, index) {
   );
 }
 
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
 const EXECUTION_JOURNAL_STATUSES = new Set(['planned', 'committed', 'recoveryRequired']);
 const EXECUTION_EFFECT_PHASES = new Set(['planned', 'applying', 'applied']);
 
@@ -872,12 +875,10 @@ export class RunJournalBuilder {
    * @private
    */
   _deriveCraftingStatus({ status, activeStep, worldTime, run = null }) {
-    if (TERMINAL_STATUSES.has(status)) return status;
+    if (isTerminalRunStatus(status)) return status;
     if (run?.pauseState) return 'paused';
     const availableAt = laxNumberOrNull(activeStep?.timeGate?.availableAt);
-    if (availableAt !== null) {
-      return availableAt <= worldTime ? 'ready' : 'waiting';
-    }
+    if (availableAt !== null) return availableAt <= worldTime ? 'ready' : 'waiting';
     return 'inProgress';
   }
 
@@ -2428,12 +2429,10 @@ export class RunJournalBuilder {
   }
 
   _derivePassthroughStatus({ status, timeGate, worldTime, run = null }) {
-    if (TERMINAL_STATUSES.has(status)) return status;
+    if (isTerminalRunStatus(status)) return status;
     if (run?.pauseState) return 'paused';
     const availableAt = laxNumberOrNull(timeGate?.availableAt);
-    if (availableAt !== null) {
-      return availableAt <= worldTime ? 'ready' : 'waiting';
-    }
+    if (availableAt !== null) return availableAt <= worldTime ? 'ready' : 'waiting';
     return 'inProgress';
   }
 

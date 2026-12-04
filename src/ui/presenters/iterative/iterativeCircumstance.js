@@ -23,8 +23,6 @@ const K = Object.freeze({
   endedNote: 'FABRICATE.App.Journal.Iterative.Circumstance.EndedNote',
   restingNote: 'FABRICATE.App.Journal.Iterative.Circumstance.RestingNote',
   ended: 'FABRICATE.App.Journal.Iterative.Card.Ended',
-  resting: 'FABRICATE.App.Journal.Iterative.Card.Resting',
-  restOver: 'FABRICATE.App.Journal.Status.restOver',
 });
 
 const FOLLOW_ICON = 'fas fa-forward';
@@ -52,28 +50,20 @@ function followText(follow, localize) {
 }
 
 /** `working`, `ended`, `resting` or `due`; `null` when a worked step names no circumstance. */
-function bannerState(view, now) {
-  if (view.rest) return now >= view.rest.readyAt ? 'due' : 'resting';
+function bannerState(view, rest) {
+  if (rest) return rest.due ? 'due' : 'resting';
   if (view.circumstance.ended) return 'ended';
   return view.circumstance.current ? 'working' : null;
 }
 
-function restingBadge(state, rest, localize, when) {
-  const label =
-    state === 'due'
-      ? localize(K.restOver, { label: rest.label })
-      : localize(K.resting, { label: rest.label, when });
-  return { label, tone: 'info' };
-}
-
 /**
  * The banner's `InfoStrip` reading for a workpiece view, `{ state, id, next, label, ariaLabel, badge,
- * note, facts }`, or `null` while its run's circumstances are off or none is listed. `now` is the
- * journal's world time and `when` the rest's ready moment, already worded.
+ * note, facts }`, or `null` while its run's circumstances are off or none is listed. `rest` is the
+ * journal's `restReading` of the view's pending rest, or `null`.
  */
-export function circumstanceBanner(view, now, localize, when = '') {
+export function circumstanceBanner(view, rest, localize) {
   if (!view?.circumstance) return null;
-  const state = bannerState(view, now);
+  const state = bannerState(view, rest);
   if (!state) return null;
   const current = view.circumstance.current;
   const base = { state, id: current?.id ?? null, next: null, facts: [] };
@@ -92,7 +82,7 @@ export function circumstanceBanner(view, now, localize, when = '') {
   const badge =
     state === 'ended'
       ? { label: localize(K.ended), tone: 'neutral' }
-      : restingBadge(state, view.rest, localize, when);
+      : { label: rest.note, tone: 'info' };
   return {
     ...base,
     label: '',

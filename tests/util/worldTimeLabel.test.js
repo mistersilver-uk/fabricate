@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { worldTimeLabel } from '../../src/ui/presenters/worldTimeLabel.js';
+import { worldTimeAt, worldTimeLabel } from '../../src/ui/presenters/worldTimeLabel.js';
 
 const localize = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
 
@@ -57,4 +57,21 @@ test('falls back to the clock form when the phase is blank', () => {
 test('returns empty string when no day is resolvable', () => {
   assert.equal(worldTimeLabel(null, { localize }), '');
   assert.equal(worldTimeLabel({ hour: 1 }, { localize }), '');
+});
+
+test('worldTimeAt words a moment through the services calendar, and nothing without one', () => {
+  const asked = [];
+  const services = {
+    getWorldTimeComponents: (at) => {
+      asked.push(at);
+      return { day: 4, hour: 9, minute: 30 };
+    },
+  };
+  const whenOf = worldTimeAt(services, localize);
+  assert.equal(whenOf(500), worldTimeLabel({ day: 4, hour: 9, minute: 30 }, { localize }));
+  assert.deepEqual(asked, [500]);
+  assert.equal(whenOf(NaN), '', 'a moment that is not finite asks no calendar');
+  assert.deepEqual(asked, [500]);
+  assert.equal(worldTimeAt(null, localize)(500), '');
+  assert.equal(worldTimeAt({ getWorldTimeComponents: () => null }, localize)(500), '');
 });

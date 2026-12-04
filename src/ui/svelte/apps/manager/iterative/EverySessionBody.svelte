@@ -25,6 +25,7 @@
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
   import CounterRuleList from './CounterRuleList.svelte';
+  import { ruleContext } from './counterRuleSources.js';
   import EffectLine from './EffectLine.svelte';
   import FaultLine from './FaultLine.svelte';
   import { effectOpOptions } from './iterativeEffectCopy.js';
@@ -49,21 +50,15 @@
     if (typed !== null && typed === String(entry.amount ?? '')) typed = null;
   });
 
-  const counterIds = $derived(new Set(counters.map((counter) => counter.id)));
-  const faults = $derived(
-    everySessionFaults(entry, {
-      counterIds,
-      actionIds: new Set(actions.map((action) => action.id)),
-      statusIds: new Set(statuses.map((status) => status.id)),
-      circumstanceIds: circumstances ? new Set(circumstances.map((entry) => entry.id)) : undefined,
-      circumstancesOn,
-    })
+  const context = $derived(
+    ruleContext({ counterSources: counters, actions, statuses, circumstances, circumstancesOn })
   );
+  const faults = $derived(everySessionFaults(entry, context));
   const lineFaults = $derived(
     faults.filter((fault) => !isAmountFault(fault) && fault.field !== 'rule')
   );
   const target = $derived(entry.target?.counterId ?? null);
-  const targetMissing = $derived(typeof target === 'string' && !counterIds.has(target));
+  const targetMissing = $derived(typeof target === 'string' && !context.counterIds.has(target));
   const counterOptions = $derived.by(() => {
     const options = counters.map((counter) => ({ value: counter.id, label: counter.label }));
     return targetMissing ? [...options, { value: target, label: target }] : options;

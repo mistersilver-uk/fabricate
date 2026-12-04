@@ -1,3 +1,4 @@
+import { normalizeRevision } from '../../../systems/runLifecycleState.js';
 import { journalCommandRefusal, spentDiceNotice } from '../../presenters/additionalDicePrompt.js';
 import { readyStatus } from '../../presenters/iterative/iterativeSupply.js';
 import {
@@ -9,7 +10,7 @@ import { runStageAnchor } from '../../presenters/runStageAnchor.js';
 import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
 
 import { createPageWindow } from './browseListing.svelte.js';
-import { createIterativeAttemptStore, normalizeRevision } from './iterativeAttempt.svelte.js';
+import { createIterativeAttemptStore } from './iterativeAttempt.svelte.js';
 import { createLegacyRunCommands, notifyEach } from './journalLegacyCommands.js';
 
 const PAGE_SIZES = Object.freeze([4, 6, 12, 25]);

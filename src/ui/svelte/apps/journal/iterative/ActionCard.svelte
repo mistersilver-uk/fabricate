@@ -11,10 +11,16 @@
      open button's tooltip, one tier a line, and a visually hidden description, one tier a clause.
      `popup` (`{ id, expanded }`, issue 3144) makes the open button the anchor of a dialog it asks:
      its `id`, `aria-haspopup`, `aria-expanded` and, while expanded, `aria-controls`. With none,
-     nothing is added. -->
+     nothing is added.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `rest` | a `restReading` or `null` | `null` | the journal's rest reading, which a resting card reads; `null` reads empty |
+  | `whenOf` | `(at) => string` | `() => ''` | words a world-time moment, as a waiting card names its `availableAt` |
+-->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
   import Chip from '../../../components/Chip.svelte';
   import ChoiceOptionList from '../../../components/ChoiceOptionList.svelte';
   import ListRow from '../../../components/ListRow.svelte';
@@ -24,19 +30,14 @@
     check: 'FABRICATE.App.Journal.Iterative.Card.CheckTag',
     noCost: 'FABRICATE.App.Journal.Iterative.Card.NoCost',
     waiting: 'FABRICATE.App.Journal.Iterative.Card.Waiting',
-    resting: 'FABRICATE.App.Journal.Iterative.Card.Resting',
-    restOver: 'FABRICATE.App.Journal.Status.restOver',
   });
 
-  /**
-   * `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt; `now` is
-   * the world time a resting card is read at.
-   */
+  /** `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt. */
   let {
     card,
     state = 'disabled',
-    services = null,
-    now = NaN,
+    rest = null,
+    whenOf = () => '',
     onPress = () => {},
     note: noteOverride = '',
     ariaLabel = '',
@@ -54,15 +55,9 @@
   const noteText = $derived.by(() => {
     if (busy) return card.busyNote;
     if (noteOverride) return noteOverride;
-    const resting = card.note === 'resting';
-    if (card.note !== 'waiting' && !resting) return card.noteText ?? '';
-    const at = Number(card.availableAt);
-    if (resting && now >= at) return localize(K.restOver, { label: card.restLabel });
-    const components = Number.isFinite(at) ? services?.getWorldTimeComponents?.(at) : null;
-    const time = worldTimeLabel(components ?? null, { localize });
-    return resting
-      ? localize(K.resting, { label: card.restLabel, when: time })
-      : localize(K.waiting, { time });
+    if (card.note === 'resting') return rest?.note ?? '';
+    if (card.note !== 'waiting') return card.noteText ?? '';
+    return localize(K.waiting, { time: whenOf(Number(card.availableAt)) });
   });
   const ink = $derived(
     busy ? 'info' : ['danger', 'warning'].includes(card.noteTone) ? card.noteTone : 'muted'

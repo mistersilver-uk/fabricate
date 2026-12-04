@@ -44,6 +44,7 @@
     prefillDifficulty,
     unitLabel,
   } from '../../iterative/iterativeDifficultyModel.js';
+  import { iterativePatch } from './iterativeRecipePatch.js';
 
   let { recipe = null, iterative, disabled = false, onUpdateRecipe = () => {} } = $props();
 
@@ -84,9 +85,7 @@
   ]);
 
   function write(actionDifficulty) {
-    onUpdateRecipe({
-      iterative: { ...(recipe?.iterative ?? { counters: [] }), actionDifficulty },
-    });
+    onUpdateRecipe(iterativePatch(recipe, { actionDifficulty }));
   }
 
   function add(actionId) {

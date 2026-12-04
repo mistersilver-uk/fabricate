@@ -7,6 +7,7 @@ import { recipeComponentOptions } from '../../../../../systems/iterative/iterati
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 import { deriveIterativeId } from '../../../../model/iterativeLibraryNames.js';
 import { interpolate } from '../checks/checksCopy.js';
+import { labelled } from '../iterative/counterRuleSources.js';
 
 const idsOf = (rules) => rules.map((rule) => rule?.id).filter(Boolean);
 
@@ -99,10 +100,6 @@ export function startRuleUses(recipes, componentId) {
   counts.componentRules = counts.options - counts.overrides;
   return counts;
 }
-
-/** `{ id, label }` per entry, an unlabelled one named by its id. */
-export const labelled = (list) =>
-  arrayOrEmpty(list).map(({ id, label }) => ({ id, label: label || id }));
 
 /**
  * What a recipe's ingredient rows read to draw their Starting counters, or `null` outside an

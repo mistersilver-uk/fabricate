@@ -32,6 +32,7 @@
     counterRemovalPatch,
     unusedCounters,
   } from './iterativeCounterRows.js';
+  import { iterativePatch } from './iterativeRecipePatch.js';
 
   let {
     recipe = null,
@@ -74,7 +75,7 @@
   );
 
   function write(counters) {
-    onUpdateRecipe({ iterative: { ...(recipe?.iterative ?? { counters: [] }), counters } });
+    onUpdateRecipe(iterativePatch(recipe, { counters }));
   }
 
   /** After the write renders, focuses the first of `targets` that resolves. */

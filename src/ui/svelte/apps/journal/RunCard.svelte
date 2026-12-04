@@ -17,7 +17,7 @@
   import ListRow from '../../components/ListRow.svelte';
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
-  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
+  import { worldTimeAt } from '../../../presenters/worldTimeLabel.js';
   import { runStageAnchor } from '../../../presenters/runStageAnchor.js';
 
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
@@ -42,9 +42,7 @@
   // the calendar gives no time.
   const rest = $derived(run?.iterative?.rest ?? null);
   const stepLabel = $derived.by(() => {
-    const when = rest
-      ? worldTimeLabel(services?.getWorldTimeComponents?.(rest.readyAt) ?? null, { localize })
-      : '';
+    const when = rest ? worldTimeAt(services, localize)(rest.readyAt) : '';
     if (!when) return String(run?.stepLabel ?? '');
     const count = run.iterative.progress?.stages?.length ?? 1;
     if (count < 2)

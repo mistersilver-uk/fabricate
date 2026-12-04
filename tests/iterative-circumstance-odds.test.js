@@ -9,6 +9,7 @@ import {
   createOddsReader,
   ODDS_SAMPLES,
   rangeOddsText,
+  rollReadingText,
 } from '../src/ui/svelte/apps/manager/iterative/circumstanceOdds.js';
 
 const text = (_key, fallback) => fallback;
@@ -61,4 +62,13 @@ test('with no die to draw, a sampled roll states no odds rather than Varies', ()
   const read = createOddsReader(null);
   assert.deepEqual(read('1d50 * 2'), { kind: 'none' });
   assert.equal(rangeOddsText(read('1d50 * 2'), { min: 1, max: 5 }, text), '');
+});
+
+test('a constant roll reads exactly and a non-exact dice roll is sampled, the constant drawing no die', () => {
+  const { Twister, counts } = countingTwister();
+  const read = createOddsReader(Twister);
+  assert.deepEqual(read('3 + 4'), { kind: 'exact', cells: [{ total: 7, p: 1 }] });
+  assert.equal(rollReadingText('3 + 4', text), 'Rolls 7 to 7');
+  assert.deepEqual(counts, { built: 0, draws: 0 });
+  assert.equal(read('max(1d6, 2)').kind, 'sampled');
 });

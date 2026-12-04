@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   RULE_GLYPHS,
   freshRule,
+  labelled,
   listSources,
   ruleContext,
   ruleCounterLabel,
@@ -15,6 +16,10 @@ import {
   ruleSourceName,
   ruleSourceOptions,
 } from '../src/ui/svelte/apps/manager/iterative/counterRuleSources.js';
+import {
+  everySessionFaults,
+  expressionFaults,
+} from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
 
 const text = (_key, fallback) => fallback;
 const COUNTERS = [
@@ -187,4 +192,76 @@ test('ruleSourceKey keys a counter by id and any other source by itself', () => 
   assert.equal(ruleSourceKey({ source: 'counter', counterId: 'heat' }), 'counter:heat');
   assert.equal(ruleSourceKey({ source: 'status' }), 'status');
   assert.equal(ruleSourceKey({}), '');
+});
+
+test('labelled names an unlabelled entry by its id, as the inline copies it replaced did', () => {
+  const list = [
+    { id: 'heat', label: 'Heat' },
+    { id: 'wear', label: '' },
+    { id: 'slag' },
+    { id: 'ash', label: null },
+  ];
+  const inline = list.map(({ id, label }) => ({ id, label: label || id }));
+  assert.deepEqual(labelled(list), inline);
+  assert.deepEqual(labelled(list), [
+    { id: 'heat', label: 'Heat' },
+    { id: 'wear', label: 'wear' },
+    { id: 'slag', label: 'slag' },
+    { id: 'ash', label: 'ash' },
+  ]);
+});
+
+test('labelled reads anything but a list as none, where the inline copies threw', () => {
+  for (const value of [undefined, null, {}, 'heat']) assert.deepEqual(labelled(value), []);
+});
+
+test('ruleContext equals each inline context the editors built', () => {
+  const actions = [{ id: 'hit' }];
+  const set = (list) => new Set(list.map((entry) => entry.id));
+  const lists = { counterSources: COUNTERS, actions, circumstancesOn: true };
+  // The action editor and Every session: every list judged.
+  assert.deepEqual(ruleContext({ ...lists, statuses: STATUSES, circumstances: CIRCUMSTANCES }), {
+    counterIds: set(COUNTERS),
+    actionIds: set(actions),
+    statusIds: set(STATUSES),
+    circumstanceIds: set(CIRCUMSTANCES),
+    circumstancesOn: true,
+  });
+  // A Modifier's amount: no statuses, and circumstances only when listed.
+  const modifier = ruleContext({ ...lists, statuses: null, circumstances: null });
+  assert.equal(modifier.statusIds, undefined);
+  assert.equal(modifier.circumstanceIds, undefined);
+  assert.deepEqual(modifier.counterIds, set(COUNTERS));
+});
+
+test('the extra keys ruleContext adds change no expression or every-session fault', () => {
+  const full = ruleContext({
+    counterSources: COUNTERS,
+    actions: [{ id: 'hit' }],
+    statuses: null,
+    circumstances: CIRCUMSTANCES,
+    circumstancesOn: false,
+  });
+  const narrow = {
+    counterIds: full.counterIds,
+    circumstanceIds: full.circumstanceIds,
+    circumstancesOn: false,
+  };
+  for (const amount of [
+    '2',
+    '@counter.heat',
+    '@counter.gone',
+    '@circumstance.calm',
+    '1d6',
+    '2 +',
+  ]) {
+    for (const profile of ['cost', 'actionAdjustment']) {
+      assert.deepEqual(
+        expressionFaults(amount, profile, full),
+        expressionFaults(amount, profile, narrow)
+      );
+    }
+    const entry = { target: { counterId: 'heat' }, amount, when: { rules: [] } };
+    assert.deepEqual(everySessionFaults(entry, full), everySessionFaults(entry, narrow));
+  }
 });

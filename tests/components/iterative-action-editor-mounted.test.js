@@ -150,6 +150,16 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal(route.isActionDirty, false, 'an emptied optional key matches the baseline');
   });
 
+  it('reads a constant amount as its value and a dice amount as unresolved, drawing no die', async () => {
+    await openEditor('strike');
+    const reading = () => $('[data-iterative-effect="shape"] [data-expr-input-reading]');
+    await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '1d6');
+    assert.equal(reading().dataset.exprInputReading, 'unresolved', 'a die is never drawn');
+    await type('[data-iterative-effect="shape"] [data-iterative-amount="effect"]', '2 + 3');
+    assert.equal(reading().dataset.exprInputReading, 'resolved');
+    assert.match(reading().textContent, /5/);
+  });
+
   // One draft per action-scoped readiness code, each edited through the editor's own seam.
   const CODES = {
     iterativeUnknownCounter: (d) => {

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { circumstanceBanner } from '../../src/ui/presenters/iterative/iterativeCircumstance.js';
+import { restReading } from '../../src/ui/presenters/iterative/iterativeRest.js';
 import {
   WORKPIECE_NOW,
   installWorkpieceEnv,
@@ -20,8 +21,11 @@ const HOUR = 3600;
 const WORLDS = { resting: 'resting', due: 'restDue' };
 const modelOf = (state, mutate = () => {}) =>
   workpieceModel(`iterative-circumstance-${state}`, { iterative: WORLDS[state], mutate });
+/** The banner of `view` with its rest read as the Workpiece view reads it, at `now`, worded `when`. */
+const bannerAt = (view, now, when) =>
+  circumstanceBanner(view, restReading(view.rest, { now, whenOf: () => when, localize }), localize);
 const bannerOf = (state, { mutate, now = WORKPIECE_NOW, when = 'Day 4 09:30' } = {}) =>
-  circumstanceBanner(modelOf(state, mutate).iterative, now, localize, when);
+  bannerAt(modelOf(state, mutate).iterative, now, when);
 
 describe('the banner of a worked step', () => {
   test('names this session’s circumstance in its tint, its description, and what follows', () => {
@@ -108,7 +112,7 @@ describe('the banner of a step that is not worked', () => {
   test('shows an authored rest name exactly as authored', () => {
     const run = modelOf('resting');
     run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
-    const banner = circumstanceBanner(run.iterative, WORKPIECE_NOW, localize, 'Day 4');
+    const banner = bannerAt(run.iterative, WORKPIECE_NOW, 'Day 4');
     assert.equal(banner.badge.label, 'Slow TEMPERING until Day 4');
     assert.equal(banner.label, '', 'never the uppercasing kicker');
   });

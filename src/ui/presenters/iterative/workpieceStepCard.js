@@ -5,7 +5,9 @@
  * `formats` is `{ duration(seconds, { localize }), stageEvidence(runStep, localize),
  * quantity(quantity, localize) }`, the Svelte-side formatters this module does not import.
  */
-import { restFactText } from './iterativeRest.js';
+import { arrayOrEmpty } from '../../../utils/scalars.js';
+
+import { plural, restFactText } from './iterativeRest.js';
 
 const K = Object.freeze({
   working: 'FABRICATE.App.Journal.Iterative.Step.TagWorking',
@@ -44,8 +46,6 @@ const K = Object.freeze({
   futureNote: 'FABRICATE.App.Journal.History.FutureNote',
   notRecorded: 'FABRICATE.App.Journal.History.NotRecorded',
 });
-
-const plural = (count, one, many) => (count === 1 ? one : many);
 
 /** `live`, `past` or `future`: the focus step is the live one, whatever its state. */
 export function stepView(focusStepIndex, index) {
@@ -127,13 +127,11 @@ export function frozenFacts({ stage, runStep, view, heading, localize, formats }
     .filter((fact) => fact.value);
 }
 
-const listOf = (items) => (Array.isArray(items) ? items : []);
-
 /** The future step's inputs: every option of every group of every route it may take. */
 const futureInputs = (runStep, localize, formats) =>
-  listOf(runStep?.inputPreview?.routes).flatMap((route) =>
-    listOf(route.groups).flatMap((group) =>
-      listOf(group.options).map((option) => ({
+  arrayOrEmpty(runStep?.inputPreview?.routes).flatMap((route) =>
+    arrayOrEmpty(route.groups).flatMap((group) =>
+      arrayOrEmpty(group.options).map((option) => ({
         ...option,
         quantityText: formats.quantity(option.need, localize),
       }))
@@ -142,7 +140,7 @@ const futureInputs = (runStep, localize, formats) =>
 
 /** What a future step's success routes would give, each with its quantity. */
 const futureYields = (stage, localize, formats) =>
-  listOf(stage?.produces?.items).map((item) => ({
+  arrayOrEmpty(stage?.produces?.items).map((item) => ({
     ...item,
     quantityText: formats.quantity(item.quantity, localize),
   }));
@@ -166,7 +164,7 @@ export function frozenIo({ stage, runStep, view, localize, formats }) {
     {
       kind: 'tools',
       label: localize(past ? K.toolsUsed : K.requiredTools),
-      items: (past ? evidence.tools : listOf(runStep?.detail?.tools)).map((tool) => ({
+      items: (past ? evidence.tools : arrayOrEmpty(runStep?.detail?.tools)).map((tool) => ({
         icon: 'fas fa-hammer',
         ...tool,
       })),
