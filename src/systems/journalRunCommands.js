@@ -1,5 +1,5 @@
 import { settleCardRolls } from './checkCardRolls.js';
-import { ITERATIVE_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
+import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
   describePreparedJournalCheck,
@@ -50,7 +50,7 @@ function currentRevision(run) {
   return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
-export const operationUnavailable = () => failure(ITERATIVE_RUN_REFUSALS.unsupportedOperation);
+export const operationUnavailable = () => failure(JOURNAL_RUN_REFUSALS.unsupportedOperation);
 
 /**
  * The refusal every Fabricate edge answers when the journal-run command service is absent, minted
@@ -431,7 +431,7 @@ export function createGatheringJournalRunOperations({
     describeCheck: ({ actor, run, preparationGrant, requestId }) => {
       const runtime = currentEngine();
       if (typeof runtime?.describeVersionedStageCheck !== 'function') {
-        return { required: false, blocked: ITERATIVE_RUN_REFUSALS.unsupportedOperation };
+        return { required: false, blocked: JOURNAL_RUN_REFUSALS.unsupportedOperation };
       }
       return runtime.describeVersionedStageCheck({
         actor,

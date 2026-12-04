@@ -15,7 +15,7 @@ import { iterativeCheckOff, landedCheckSummary } from './checkLanding.js';
 import { inspectIterativeAttempt, iterativeCheckSummary } from './iterativeAttemptCheck.js';
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
-  ITERATIVE_RUN_REFUSALS,
+  JOURNAL_RUN_REFUSALS,
   prePlanRefusal,
   refusalReply,
 } from './iterativeRefusals.js';
@@ -37,7 +37,7 @@ export function claimedRun(port, { actor, runId, expectedRevision }) {
   const run = port.runs.active(actor, runId) ?? null;
   if (!run) {
     return {
-      refusal: refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused, {
+      refusal: refusalReply(JOURNAL_RUN_REFUSALS.lifecycleRefused, {
         message: 'The run is not active.',
       }),
       inactive: true,
@@ -45,7 +45,7 @@ export function claimedRun(port, { actor, runId, expectedRevision }) {
   }
   assertRunLifecycleMutation(run, { currentOnly: true, expectedRevision });
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
-    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.recoveryRequired) };
+    return { refusal: refusalReply(JOURNAL_RUN_REFUSALS.recoveryRequired) };
   }
   return { run };
 }
@@ -95,7 +95,7 @@ async function persistAttempt(port, { actor, run, inspected, next, checked, expe
     port.runs.update(actor, run, { expectedRevision, flagPatch })
   );
   if (outcome.refused)
-    return prePlanRefusal(outcome.refused) ?? refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused);
+    return prePlanRefusal(outcome.refused) ?? refusalReply(JOURNAL_RUN_REFUSALS.lifecycleRefused);
   return outcome.run;
 }
 

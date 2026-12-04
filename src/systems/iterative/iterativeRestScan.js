@@ -9,7 +9,7 @@ import { getRunLifecycleContract } from '../runLifecycleState.js';
 
 import {
   ITERATIVE_REST_REFUSALS,
-  ITERATIVE_RUN_REFUSALS,
+  JOURNAL_RUN_REFUSALS,
   refusalReply,
 } from './iterativeRefusals.js';
 import { pendingRestOf } from './iterativeStepState.js';
@@ -21,7 +21,7 @@ import { pendingRestOf } from './iterativeStepState.js';
  */
 export const TRANSIENT_REST_REFUSALS = Object.freeze(
   new Set([
-    ITERATIVE_RUN_REFUSALS.staleRun,
+    JOURNAL_RUN_REFUSALS.staleRun,
     'claim-held',
     'queue-timeout',
     'active-gm-required',
@@ -62,7 +62,7 @@ export function createIterativeRestScan({ requestSettleRest, isActiveGM }) {
     try {
       result = await requestSettleRest({ actor, runId: run.id, expectedRevision: run.runRevision });
     } catch (error) {
-      result = refusalReply(ITERATIVE_RUN_REFUSALS.operationFailed, {
+      result = refusalReply(JOURNAL_RUN_REFUSALS.operationFailed, {
         message: error?.message ?? null,
       });
     } finally {

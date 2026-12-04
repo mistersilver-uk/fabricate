@@ -5,10 +5,10 @@
 import { arrayOrEmpty as list } from '../utils/scalars.js';
 
 import { holdsUnsettledAwardChoice, isUnsettledChoice } from './choiceGroupAward.js';
-import { ITERATIVE_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
+import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { validText } from './journalRunReply.js';
 
-const { unsupportedOperation } = ITERATIVE_RUN_REFUSALS;
+const { unsupportedOperation } = JOURNAL_RUN_REFUSALS;
 
 export const validAwardChoicePayload = (payload) =>
   validText(payload?.choiceId) && Array.isArray(payload.picks) && payload.picks.every(validText);

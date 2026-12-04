@@ -21,7 +21,7 @@ import {
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
   ITERATIVE_INSPECTION_REFUSALS,
-  ITERATIVE_RUN_REFUSALS,
+  JOURNAL_RUN_REFUSALS,
   refusalReply,
 } from './iterativeRefusals.js';
 import { readIterativeStepState } from './iterativeStepState.js';
@@ -31,7 +31,7 @@ import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
 /** The run's current step: its recipe view, state and selected set, or the refusal it starts with. */
 function currentStep(port, run) {
   if (!run?.termsSnapshot?.iterative) {
-    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
+    return { refusal: refusalReply(JOURNAL_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
   }
   const recipe = port.recipes.forRun(run);
   const stepIndex = Number(run.currentStepIndex);
@@ -213,7 +213,7 @@ export async function describeIterativeAttemptCheck(
   const { run, stale } = describableRun(port, actor, runId, expectedRevision);
   if (!run) {
     const detail = { currentRevision: stale };
-    return { required: false, blocked: ITERATIVE_RUN_REFUSALS.staleRun, detail };
+    return { required: false, blocked: JOURNAL_RUN_REFUSALS.staleRun, detail };
   }
   const inspected = await inspectIterativeAttempt(port, {
     actor,
