@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { installFoundryEnv } from './helpers/foundryEnv.js';
 import {
   HEAT_AT_TEN,
   READINESS_LIBRARY,
@@ -28,8 +27,6 @@ import {
   addressesOf,
   multiStepRecipe,
 } from './helpers/iterativeReadinessFixtures.js';
-
-installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');

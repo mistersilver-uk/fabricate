@@ -1,13 +1,10 @@
 /**
  * The readiness world: clones a library and a recipe, lets `edit` mutate the copies, then builds
- * the system from the edited library. `edit`'s return value counts only when the world accepts it.
+ * the system with `system(library)` from the edited library. `acceptsOverrides` spreads `edit`'s
+ * return onto that system, and `acceptsReferences` reads only its `references`.
  */
-const clone = (value) => JSON.parse(JSON.stringify(value));
+export const clone = (value) => JSON.parse(JSON.stringify(value));
 
-/**
- * `system(library)` builds the system from the edited library; `acceptsOverrides` spreads the
- * return of `edit` onto it, and `acceptsReferences` reads only its `references`.
- */
 export function createReadinessWorld({
   library,
   recipe,

@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 
 import { installFoundryEnv } from './foundryEnv.js';
-import { createReadinessWorld } from './iterativeReadinessWorld.js';
+import { clone, createReadinessWorld } from './iterativeReadinessWorld.js';
+
+export { clone } from './iterativeReadinessWorld.js';
 
 // ratchet-exempt(lint): the fixtures install the globals the models read at import
 installFoundryEnv();
@@ -64,8 +66,6 @@ export const READINESS_RECIPE = {
     },
   ],
 };
-
-export const clone = (value) => JSON.parse(JSON.stringify(value));
 
 export function readinessSystem({
   library = READINESS_LIBRARY,

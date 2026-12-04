@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { installFoundryEnv } from './helpers/foundryEnv.js';
 import {
   READINESS_LIBRARY,
   READINESS_RECIPE,
@@ -15,8 +14,6 @@ import {
   relativeRouted,
   MULTIPLY,
 } from './helpers/iterativeReadinessFixtures.js';
-
-installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { evaluateIterativeReadiness } =
