@@ -146,14 +146,14 @@ export function advanceCircumstance(ctx) {
  */
 export function circumstanceRecord(ctx) {
   const current = currentCircumstance(ctx.library, ctx.before.circumstanceId);
-  const nextId = ctx.circumstanceNextId ?? null;
+  const nextId = ctx.circumstanceNextId;
   if (!current) return { circumstanceId: ctx.before.circumstanceId, circumstance: null };
   return {
     circumstanceId: nextId ?? current.id,
     circumstance: {
       id: current.id,
       checkBonus: ctx.check?.circumstanceBonus ?? 0,
-      rolls: ctx.circumstanceRolls ?? [],
+      rolls: ctx.circumstanceRolls,
       nextId,
     },
   };

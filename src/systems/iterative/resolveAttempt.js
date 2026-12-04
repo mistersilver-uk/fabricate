@@ -51,7 +51,8 @@ export const ATTEMPT_PHASES = Object.freeze([
 
 /**
  * Phase 9's steps in order, the status countdown before the circumstance advance (convention 14);
- * each returns a refusal or nothing, and each extension appends its own.
+ * each returns a refusal or nothing, and each extension appends its own and declares the context
+ * field it writes in `createContext`.
  */
 export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses, advanceCircumstance]);
 
@@ -69,11 +70,13 @@ function createLedger() {
   };
 }
 
+/** The sealed phase context: inputs, the draft, then each phase's outputs; every field is declared here. */
 function createContext(input) {
   const { state, action, library, rollData, check, rollDie, advance } = input;
   const before = stateFacts(state);
   const checkValue = check?.value ?? null;
-  return {
+  return Object.seal({
+    // read-only inputs
     state,
     action,
     library,
@@ -85,11 +88,13 @@ function createContext(input) {
     step: stepOf(library),
     before,
     roots: rootsFor(library, before, checkValue),
+    // the draft the phases fold over
     draft: {
       counters: new Map(before.counters),
       statuses: new Map(before.statuses),
       sessionCount: before.sessionCount,
     },
+    // outputs: preflight, costs and effects
     costs: [],
     adjustments: [],
     paid: createLedger(),
@@ -98,10 +103,13 @@ function createContext(input) {
     everySession: [],
     statusChanges: [],
     freshStatusIds: new Set(),
+    // outputs: terminal, countdown and routing
     nextStatuses: null,
+    circumstanceNextId: null,
+    circumstanceRolls: [],
     ended: null,
     resultGroupId: null,
-  };
+  });
 }
 
 /** What phases 6 to 10 read: the draft, with the action being resolved as the previous action. */
