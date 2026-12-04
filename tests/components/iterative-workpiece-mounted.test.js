@@ -399,14 +399,24 @@ describe('The Workpiece view', () => {
     assert.ok(Boolean(future));
     const carried = later.iterative.progress.stages[1].carriedWith;
     assert.ok(carried && query(future, '[data-stage-fact="starts"]').textContent.includes(carried));
-    assert.ok(Boolean(query(future, '[data-stage-io="consumed"]')), 'it lists what it takes');
+    const taken = query(future, '[data-stage-io="consumed"]');
+    assert.ok(Boolean(taken), 'it lists what it takes');
+    const quantity = (text) => text.replaceAll(/\s+/gu, ' ');
+    assert.ok(
+      quantity(taken.textContent).includes('Iron bar FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'a future input reads its quantity, not a duration'
+    );
     const produced = query(future, '[data-stage-io="produced"]');
     assert.match(produced.textContent, new RegExp(K('Step.WillProduceOne')));
     assert.match(produced.textContent, /Longsword/);
+    assert.ok(
+      quantity(produced.textContent).includes('Longsword FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'a future yield reads its quantity, not a duration'
+    );
     assert.doesNotMatch(produced.textContent, /Slag/, 'what failure leaves is not produced');
   });
 
-  it('formats a frozen step’s time as its duration and its items as their quantity', async () => {
+  it('formats a past step’s time as its duration and its evidence items as their quantity', async () => {
     const run = workpieceModel('iterative-past-step', {
       mutate: (entry) => {
         entry.steps[0].timeGate = { requiredSeconds: 7200 };
@@ -426,7 +436,7 @@ describe('The Workpiece view', () => {
     const consumed = query(past, '[data-stage-io="consumed"]').textContent;
     assert.ok(
       consumed.includes('FABRICATE.App.Journal.Quantity:{"n":1}'),
-      'an item reads its quantity'
+      'a past evidence item reads its quantity (presentStage)'
     );
   });
 
