@@ -1,0 +1,310 @@
+/**
+ * The iterative engine port's contract (`iterative-engine-port`): each facet method calls exactly
+ * its engine member, on the engine it was composed over, with that member's arguments in order.
+ * This is the only suite that fakes engine privates; every other test reaches the runtime through
+ * the port or the command service.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { iterativeEnginePort } from '../src/systems/iterativeEnginePort.js';
+import { engineWithStationPresence } from '../src/systems/stationPresence.js';
+
+/** An engine whose every named member records its receiver and arguments and answers a sentinel. */
+function fakeEngine(members) {
+  const calls = [];
+  const engine = { calls, rollDie: () => 4, recipeManager: { name: 'recipes' } };
+  for (const member of members) {
+    engine[member] = function recorded(...args) {
+      calls.push({ member, receiver: this, args });
+      return `${member}:result`;
+    };
+  }
+  return engine;
+}
+
+const sentinels = (count) => Array.from({ length: count }, (_, index) => ({ position: index }));
+
+/** One engine member per facet method: its port path, member, and argument count. */
+const MIRRORED = [
+  ['executionGrants.consume', '_consumeVersionedGrant', 2],
+  ['runs.manager', '_craftingRunManager', 0],
+  ['runs.fresh', '_freshVersionedRun', 2],
+  ['runs.gateReady', '_versionedGateReady', 1],
+  ['runs.reconstructStage', '_reconstructStartedVersionedStage', 1],
+  ['recipes.system', '_getRecipeSystem', 1],
+  ['recipes.steps', '_executionSteps', 1],
+  ['recipes.stepView', '_buildStepRecipeView', 2],
+  ['recipes.selectedSet', '_selectedIngredientSet', 2],
+  ['materials.select', '_resolveCraftSelection', 6],
+  ['materials.currencySeams', '_currencySeams', 0],
+  ['materials.consume', '_consumeIngredients', 1],
+  ['materials.spendCurrency', '_spendCraftCurrencyVersioned', 3],
+  ['tools.breakageDecision', '_resolveCraftingBreakageDecision', 3],
+  ['tools.applyBreakage', '_applyToolBreakage', 3],
+  ['awards.effectSeams', '_rewardSeams', 0],
+  ['chat.postCraftCard', '_postCraftChatMessage', 1],
+  ['journal.captureEffects', '_captureVersionedEffectPrefixes', 3],
+  ['journal.hydrate', '_hydrateVersionedStageState', 2],
+];
+
+/** Every facet method with its own contract case below. */
+const COVERED = new Set([
+  ...MIRRORED.map(([path]) => path),
+  'clock.now',
+  'clock.toSeconds',
+  'recipes.manager',
+  'awards.createResultItems',
+  'check.dieRoller',
+  'check.describe',
+]);
+
+const at = (port, path) => path.split('.').reduce((node, key) => node[key], port);
+
+const methodPaths = (port) =>
+  Object.entries(port).flatMap(([facet, methods]) =>
+    Object.keys(methods).map((method) => `${facet}.${method}`)
+  );
+
+describe('the port shape', () => {
+  const port = iterativeEnginePort({});
+
+  it('has a contract case for every facet method and no other', () => {
+    assert.deepStrictEqual(
+      methodPaths(port).sort((a, b) => a.localeCompare(b)),
+      [...COVERED].sort((a, b) => a.localeCompare(b))
+    );
+  });
+
+  it('names no key with a leading underscore, so a leftover private call throws', () => {
+    for (const path of methodPaths(port)) {
+      assert.ok(
+        path.split('.').every((key) => !key.startsWith('_')),
+        path
+      );
+    }
+    assert.ok(Object.keys(port).every((key) => !key.startsWith('_')));
+  });
+
+  it('freezes the port and every facet', () => {
+    assert.ok(Object.isFrozen(port));
+    for (const facet of Object.values(port)) assert.ok(Object.isFrozen(facet));
+  });
+
+  it('reads no engine member while it is composed', () => {
+    const reads = [];
+    const engine = new Proxy(
+      {},
+      {
+        get: (_target, key) => {
+          reads.push(String(key));
+        },
+      }
+    );
+    iterativeEnginePort(engine);
+    assert.deepStrictEqual(reads, []);
+  });
+
+  it('throws at the first use of a missing engine, as the raw engine did', () => {
+    const missing = iterativeEnginePort(undefined);
+    assert.throws(() => missing.runs.manager(), TypeError);
+    assert.throws(() => missing.recipes.manager(), TypeError);
+  });
+});
+
+describe('a mirrored facet method', () => {
+  for (const [path, member, count] of MIRRORED) {
+    it(`${path} calls ${member} on its engine with its arguments in order`, () => {
+      const engine = fakeEngine([member]);
+      const args = sentinels(count);
+      const answer = at(iterativeEnginePort(engine), path)(...args);
+      assert.equal(answer, `${member}:result`);
+      assert.equal(engine.calls.length, 1);
+      assert.equal(engine.calls[0].member, member);
+      assert.strictEqual(engine.calls[0].receiver, engine);
+      assert.deepStrictEqual(engine.calls[0].args, args);
+      for (const [index, arg] of args.entries())
+        assert.strictEqual(engine.calls[0].args[index], arg);
+    });
+  }
+
+  it('hands applyBreakage its options untouched', () => {
+    const engine = fakeEngine(['_applyToolBreakage']);
+    const options = { forceBreak: true, authority: 'checkDriven' };
+    iterativeEnginePort(engine).tools.applyBreakage('recipe', ['pair'], options);
+    assert.strictEqual(engine.calls[0].args[2], options);
+    assert.deepStrictEqual(options, { forceBreak: true, authority: 'checkDriven' });
+  });
+
+  it('calls on the station view it was composed over, never the engine beneath it', () => {
+    const recipeManager = { resolveToolStates: () => [], name: 'plain' };
+    const engine = fakeEngine(['_getRecipeSystem', '_craftingRunManager']);
+    engine.recipeManager = recipeManager;
+    const station = { systemId: 'forge', toolIds: ['tool-tongs'] };
+    const view = engineWithStationPresence(engine, station);
+    assert.notStrictEqual(view, engine);
+    const port = iterativeEnginePort(view);
+    port.recipes.system('recipe');
+    port.runs.manager();
+    assert.ok(engine.calls.every((call) => call.receiver === view));
+    assert.strictEqual(port.recipes.manager(), view.recipeManager);
+    assert.notStrictEqual(port.recipes.manager(), recipeManager);
+  });
+});
+
+describe('recipes.manager', () => {
+  it('reads engine.recipeManager when it is called, not when the port is composed', () => {
+    const engine = fakeEngine([]);
+    const port = iterativeEnginePort(engine);
+    const later = { name: 'later' };
+    engine.recipeManager = later;
+    assert.strictEqual(port.recipes.manager(), later);
+  });
+});
+
+describe('the clock', () => {
+  function engineWith(manager) {
+    const engine = fakeEngine(['_craftingRunManager']);
+    engine._craftingRunManager = function resolve() {
+      engine.calls.push({ member: '_craftingRunManager', receiver: this, args: [] });
+      return manager;
+    };
+    return engine;
+  }
+
+  it('reads world time from the run manager the engine resolves, on that manager', () => {
+    const manager = {
+      _nowWorldTime() {
+        return this === manager ? 4242 : -1;
+      },
+    };
+    const engine = engineWith(manager);
+    assert.equal(iterativeEnginePort(engine).clock.now(), 4242);
+    assert.strictEqual(engine.calls[0].receiver, engine);
+  });
+
+  it('converts a duration on the run manager, resolved again by every call', () => {
+    const manager = {
+      factor: 60,
+      durationToSeconds(time) {
+        return this.factor * time.minutes;
+      },
+    };
+    const engine = engineWith(manager);
+    const { clock } = iterativeEnginePort(engine);
+    assert.equal(clock.toSeconds({ minutes: 2 }), 120);
+    assert.equal(clock.toSeconds({ minutes: 3 }), 180);
+    assert.equal(engine.calls.length, 2);
+  });
+
+  it('answers a null manager as the raw read did: `runs.manager()` gives null, the clock throws', () => {
+    const engine = engineWith(null);
+    const port = iterativeEnginePort(engine);
+    assert.strictEqual(port.runs.manager(), null);
+    assert.throws(() => port.clock.now(), TypeError);
+    assert.throws(() => port.clock.toSeconds({ minutes: 1 }), TypeError);
+  });
+});
+
+describe('awards.createResultItems', () => {
+  const named = () => ({
+    actor: 'actor',
+    recipe: 'recipe',
+    step: 'step',
+    ingredientSet: 'set',
+    consumedItems: 'consumed',
+    toolItems: 'tools',
+    checkResult: 'check',
+    resultGroupId: 'group',
+    precomputedEssences: 'essences',
+    essenceEnabled: 'enabled',
+    resolveComponent: 'resolve',
+    deferRewards: true,
+    macro: 'macro',
+  });
+
+  it('makes the positional call with the five-key options bag, in the engine’s order', () => {
+    const engine = fakeEngine(['_createResultItems']);
+    const answer = iterativeEnginePort(engine).awards.createResultItems(named());
+    assert.equal(answer, '_createResultItems:result');
+    const [{ receiver, args }] = engine.calls;
+    assert.strictEqual(receiver, engine);
+    assert.deepStrictEqual(args, [
+      'actor',
+      'recipe',
+      'step',
+      'set',
+      'consumed',
+      'tools',
+      'check',
+      'group',
+      {
+        precomputedEssences: 'essences',
+        essenceEnabled: 'enabled',
+        resolveComponent: 'resolve',
+        deferRewards: true,
+        macro: 'macro',
+      },
+    ]);
+    assert.deepStrictEqual(Object.keys(args[8]), [
+      'precomputedEssences',
+      'essenceEnabled',
+      'resolveComponent',
+      'deferRewards',
+      'macro',
+    ]);
+  });
+
+  it('keeps an undefined resolveComponent in the bag, where the engine’s default takes over', () => {
+    const engine = fakeEngine(['_createResultItems']);
+    iterativeEnginePort(engine).awards.createResultItems({
+      ...named(),
+      resolveComponent: undefined,
+    });
+    const bag = engine.calls[0].args[8];
+    assert.ok(Object.hasOwn(bag, 'resolveComponent'));
+    assert.strictEqual(bag.resolveComponent, undefined);
+  });
+
+  it('never lets a runId into the bag', () => {
+    const engine = fakeEngine(['_createResultItems']);
+    iterativeEnginePort(engine).awards.createResultItems({ ...named(), runId: 'run-1' });
+    assert.ok(!Object.hasOwn(engine.calls[0].args[8], 'runId'));
+    assert.strictEqual(engine.calls[0].args.length, 9);
+  });
+});
+
+describe('check', () => {
+  it('returns the engine’s die roller itself, unbound, and never rolls it', () => {
+    let rolled = 0;
+    const rollDie = () => {
+      rolled += 1;
+      return 3;
+    };
+    const engine = { rollDie };
+    const { check } = iterativeEnginePort(engine);
+    assert.strictEqual(check.dieRoller(), rollDie);
+    assert.equal(rolled, 0);
+  });
+
+  it('returns a null die roller as null, and reads it when it is called', () => {
+    const engine = { rollDie: () => 1 };
+    const { check } = iterativeEnginePort(engine);
+    engine.rollDie = null;
+    assert.strictEqual(check.dieRoller(), null);
+  });
+
+  it('describes through the engine it was composed over', async () => {
+    const stop = new Error('stop after the system read');
+    const engine = {
+      _getRecipeSystem(...args) {
+        engine.seen = { receiver: this, args };
+        throw stop;
+      },
+    };
+    const recipe = { id: 'recipe' };
+    await assert.rejects(iterativeEnginePort(engine).check.describe({ recipe }), stop);
+    assert.strictEqual(engine.seen.receiver, engine);
+    assert.deepStrictEqual(engine.seen.args, [recipe]);
+  });
+});
