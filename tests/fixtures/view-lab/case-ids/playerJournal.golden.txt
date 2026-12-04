@@ -148,4 +148,5 @@ player-journal-award-choice-ceiling
 player-journal-award-choice-narrow
 player-journal-award-choice-forfeit
 player-journal-list-award-pending
+player-journal-list-award-pending-ended-early
 player-journal-award-choice-history
