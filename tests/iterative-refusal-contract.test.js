@@ -221,9 +221,7 @@ describe('the executor leg', () => {
 
 describe('the claim leg', () => {
   it('answers a missing run as inactive with a lifecycle-refused refusal', () => {
-    const port = {
-      runs: { manager: () => ({ invalidateCache() {}, getActiveRun: () => null }) },
-    };
+    const port = { runs: { invalidate: () => {}, active: () => null } };
     const claimed = claimedRun(port, { actor: { id: 'a' }, runId: 'r', expectedRevision: 1 });
     assert.deepStrictEqual(claimed, {
       refusal: { success: false, reason: 'lifecycle-refused', message: 'The run is not active.' },
