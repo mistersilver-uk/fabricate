@@ -89,7 +89,7 @@
   // truth, mirroring the RecipeListRow treatment.
   const uncraftable = $derived(descriptor.tone === 'danger' && !working);
   const statusLabel = $derived(localize(descriptor.labelKey));
-  // An unmet recipe requirement is stated once, by the iterative body beneath.
+  // An unmet Character Prerequisite is stated once, by the iterative body beneath.
   const blockingReasons = $derived.by(() => {
     if (working || status === CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET) return [];
     if (status !== listedStatus) return [localize(BROWSE_BLOCKING_REASON_KEYS[status])];
