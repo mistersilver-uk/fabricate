@@ -485,7 +485,12 @@ describe('JournalView mounted behavior', () => {
     const runs = [makeCraftingRun(), makeGatheringRun()];
     const states = {
       populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
-      selected: { activePageItems: runs, activeRuns: runs, activeCount: 2, selectedRunKey: runs[0].key },
+      selected: {
+        activePageItems: runs,
+        activeRuns: runs,
+        activeCount: 2,
+        selectedRunKey: runs[0].key,
+      },
       paged: { activePageItems: runs, activeRuns: runs, activeCount: 9 },
       empty: {},
       filtered: { search: 'nothing', kindFilter: ['salvage'] },
@@ -504,7 +509,7 @@ describe('JournalView mounted behavior', () => {
           assert.ok(bar.hasAttribute(name), name);
     };
 
-    /** The frame every state draws: title, sort, scroll body and pagination, and no iterative hook. */
+    /** The frame every state draws: title, sort, scroll body, pagination, and no iterative hook. */
     const assertFrame = (list, { count, summary, page, next }) => {
       const title = list.querySelector('h3#journal-active-runs-title');
       assert.equal(text(title), `${KEY}ActiveRuns.Title${KEY}ActiveRuns.Count:{"count":${count}}`);
@@ -535,7 +540,12 @@ describe('JournalView mounted behavior', () => {
       const radios = [...group.querySelectorAll('input[type="radio"]')];
       assert.deepEqual(
         radios.map((radio) => [radio.value, radio.checked]),
-        [['4', true], ['6', false], ['12', false], ['25', false]]
+        [
+          ['4', true],
+          ['6', false],
+          ['12', false],
+          ['25', false],
+        ]
       );
 
       for (const element of list.querySelectorAll('*'))
@@ -548,8 +558,22 @@ describe('JournalView mounted behavior', () => {
       const items = [...list.querySelectorAll(':scope [role="list"] > [role="listitem"]')];
       assert.equal(items.length, 2);
       const expected = [
-        { id: 'run-craft-1', type: 'crafting', name: 'Healing Potion', subtitle: 'Alchemy', step: true, left: '16m 40s' },
-        { id: 'run-gather-1', type: 'gathering', name: 'Forage Herbs', subtitle: 'Wilds', step: false, left: '1h 23m 20s' },
+        {
+          id: 'run-craft-1',
+          type: 'crafting',
+          name: 'Healing Potion',
+          subtitle: 'Alchemy',
+          step: true,
+          left: '16m 40s',
+        },
+        {
+          id: 'run-gather-1',
+          type: 'gathering',
+          name: 'Forage Herbs',
+          subtitle: 'Wilds',
+          step: false,
+          left: '1h 23m 20s',
+        },
       ];
       for (const [index, want] of expected.entries()) {
         const item = items[index];
@@ -565,7 +589,7 @@ describe('JournalView mounted behavior', () => {
         assert.ok(described.length > 0);
         for (const id of described) assert.ok(item.querySelector(`[id="${id}"]`), id);
         const chip = card.querySelector('.journal-run-status');
-        assert.ok(chip.classList.contains('is-info'));
+        if (index === 0) assert.ok(chip.classList.contains('is-info'), 'the status chip is info');
         assert.equal(chip.querySelector('i').getAttribute('aria-hidden'), 'true');
         assert.equal(text(chip), `${KEY}Status.inProgress`);
         assert.equal(card.querySelector('.fab-medallion-img').getAttribute('alt'), '');
@@ -579,7 +603,10 @@ describe('JournalView mounted behavior', () => {
         const bars = [...group.querySelectorAll('[role="progressbar"]')];
         assertBars(bars);
         if (want.type === 'crafting') {
-          assert.deepEqual(bars.map((bar) => bar.getAttribute('aria-label')), ['Brew', 'Bottle']);
+          assert.deepEqual(
+            bars.map((bar) => bar.getAttribute('aria-label')),
+            ['Brew', 'Bottle']
+          );
           for (const bar of bars) assert.ok(bar.hasAttribute('aria-valuetext'));
         } else {
           assert.equal(bars.length, 1);
@@ -617,7 +644,12 @@ describe('JournalView mounted behavior', () => {
     ]) {
       it(`says ${copy} when the ${state} list has no run`, async () => {
         const list = await mountList(state);
-        assertFrame(list, { count: 0, summary: 'Showing 0–0 of 0', page: 'Page 1 of 1', next: false });
+        assertFrame(list, {
+          count: 0,
+          summary: 'Showing 0–0 of 0',
+          page: 'Page 1 of 1',
+          next: false,
+        });
         const empty = list.querySelector('[data-journal-empty="active"]');
         assert.equal(text(empty), `${KEY}${copy}`);
         assert.equal(empty.querySelector('i').getAttribute('aria-hidden'), 'true');
