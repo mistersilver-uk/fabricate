@@ -3160,7 +3160,8 @@ The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/compo
 `AppTitleBar` draws the band's own words, the `PREMIUM` mark, its read name and the status prefix, from the `FABRICATE.Admin.Manager.Titlebar` keys, and draws a caller's caption verbatim.
 The status prefix ends in a separator, so a screen reader pauses between it and the caption instead of reading them as one run.
 The band's content row is pinned to 16px under its padding and rule, so the band is the same height with and without the mark, the status line, or both.
-The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail that MUST paint `--fab-bg-1`; on the Journal tab the `.has-journal-clock` topbar that wraps it paints the same level, and the bar's own ground stays transparent there.
+The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail that MUST paint `--fab-bg-1`.
+On the Journal tab the `.has-journal-clock` topbar that wraps it paints the same level, and the bar's own ground stays transparent there.
 
 The manager sidebar, its Downtime group included, and the player window's rail MUST render through `NavSidebar` (`src/ui/svelte/components/NavSidebar.svelte`): the manager rail as its `labelled` variant, whose rows come from `managerNavItems.js`, and the player rail as its `icon` variant.
 Neither writes nav row, group or tab markup of its own, and the sidebar root carries `fabricate-nav`.
