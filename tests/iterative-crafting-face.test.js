@@ -203,7 +203,8 @@ describe('the builder detail equals the face given the same values (issue 3167)'
     assert.deepEqual(detailOf({ recipe, system, craftingActor: untrained }), expected);
   });
 
-  it('workpiece face reads no definitions', () => {
+  // Output parity only: a definitions read by the builder is not counted here (see the Gap below).
+  it('the workpiece run face equals the face given no definitions', () => {
     const [recipe, system] = [recipeOf(), systemOf()];
     const run = runOf(recipe);
     const expected = faceOf({ recipe, system, run, actor: untrained, definitions: [] });
@@ -211,7 +212,7 @@ describe('the builder detail equals the face given the same values (issue 3167)'
     assert.deepEqual(detailOf({ recipe, system, runs: [run], craftingActor: untrained }), expected);
   });
 
-  it('no actor judges nothing', () => {
+  it('the no-actor face equals the face given no definitions', () => {
     const [recipe, system] = [recipeOf(), systemOf()];
     const expected = faceOf({ recipe, system, definitions: [] });
     assert.deepEqual(expected.requirements, { unmet: [], actor: '', names: '' });
@@ -220,5 +221,7 @@ describe('the builder detail equals the face given the same values (issue 3167)'
 
   // Gap: the builder calls resolveCharacterPrerequisiteLibrary(system) with no seam, so a world-store-only
   // definition cannot be injected without writing `game`; that wiring is pinned by
-  // tests/character-libraries-resolver.test.js and the legacy-list builder cases.
+  // tests/character-libraries-resolver.test.js and the legacy-list builder cases. The builder's
+  // read-only-when-judged property (B4) is therefore not read-count pinned here: these cases compare
+  // output only, so a definitions read on the workpiece or no-actor path would pass them.
 });

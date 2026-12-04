@@ -406,6 +406,30 @@ describe('The Workpiece view', () => {
     assert.doesNotMatch(produced.textContent, /Slag/, 'what failure leaves is not produced');
   });
 
+  it('formats a frozen step’s time as its duration and its items as their quantity', async () => {
+    const run = workpieceModel('iterative-past-step', {
+      mutate: (entry) => {
+        entry.steps[0].timeGate = { requiredSeconds: 7200 };
+      },
+    });
+    const root = await mount(run);
+    await click(query(root, '[data-stage-nav-index="0"]'));
+    const past = query(root, '[data-iterative-step-card="0"][data-iterative-step-view="past"]');
+    const time = query(past, '[data-stage-fact="time"]')
+      .textContent.replaceAll(/\s+/gu, ' ')
+      .trim();
+    assert.equal(
+      time,
+      `FABRICATE.App.Journal.StepDetails.RequiresTime FABRICATE.App.Journal.Duration.HourMany:{"count":2}`,
+      'two hours is one formatted duration, not a quantity'
+    );
+    const consumed = query(past, '[data-stage-io="consumed"]').textContent;
+    assert.ok(
+      consumed.includes('FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'an item reads its quantity'
+    );
+  });
+
   it('reads the check off as no Check tag, a plainly titled landed result and a No check session', async () => {
     const run = workpieceModel('iterative-check-off-landed');
     const row = run.iterative.sessions[0];

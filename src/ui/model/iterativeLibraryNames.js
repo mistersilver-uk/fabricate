@@ -33,6 +33,13 @@ function camelCase(label) {
   return `${first.charAt(0).toLowerCase()}${first.slice(1)}${rest.map(capitalize).join('')}`;
 }
 
+// A camelCase label starting with a letter stands as the id; any other label is prefixed by the kind's fallback.
+function baseIdFrom(camel, fallback) {
+  if (/^[a-z]/u.test(camel)) return camel;
+  if (camel === '') return fallback;
+  return `${fallback}${capitalize(camel)}`;
+}
+
 /**
  * The id a new entry of an `ID_FALLBACKS` kind is created with: its label in camelCase, or the
  * kind's fallback when the label holds no ASCII letter or digit, with a numeric suffix until it is
@@ -42,10 +49,14 @@ export function deriveIterativeId(label, kind, takenIds = []) {
   const fallback = ID_FALLBACKS[kind];
   if (!fallback) throw new Error(`no iterative id fallback for "${kind}"`);
   const camel = camelCase(label);
-  const base = /^[a-z]/u.test(camel) ? camel : camel ? `${fallback}${capitalize(camel)}` : fallback;
+  const base = baseIdFrom(camel, fallback);
   const taken = new Set(takenIds);
   let id = base;
-  for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}${suffix}`;
+  let suffix = 2;
+  while (taken.has(id)) {
+    id = `${base}${suffix}`;
+    suffix += 1;
+  }
   if (!isIterativeId(id)) throw new Error(`derived iterative id "${id}" is not a valid id`);
   return id;
 }
