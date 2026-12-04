@@ -13,7 +13,7 @@ import d0Iterative, {
   removeStudio,
   STUDIO,
 } from '../scripts/foundry-smoke/scenarios/d0-iterative.mjs';
-import {
+import phaseB, {
   STALE_SMOKE_SYSTEM_NAMES,
   sweepStaleSmokeData,
 } from '../scripts/foundry-smoke/scenarios/phase-b-actors-items.mjs';
@@ -275,6 +275,20 @@ test('phase B sweeps every system the iterative scenarios create', () => {
   for (const forge of [STUDIO, FORGE, CIRCUMSTANCE_FORGE, PREREQUISITE_FORGE]) {
     assert.ok(STALE_SMOKE_SYSTEM_NAMES.includes(forge.name), `${forge.name} is swept`);
   }
+});
+
+test('phase B sweeps the stale systems before it seeds anything', async () => {
+  const calls = [];
+  const page = {
+    evaluate: async (_fn, arg) => {
+      calls.push(arg);
+      throw new Error('stop after the first evaluate');
+    },
+    waitForTimeout: async () => {},
+  };
+  const ctx = { page, results: { steps: [] }, screenshot: async () => {}, shared: { cleanup: {} } };
+  await phaseB.run(ctx);
+  assert.deepEqual(calls[0], { staleSystemNames: [...STALE_SMOKE_SYSTEM_NAMES] });
 });
 
 const ITERATIVE_FORGE_NAMES = [STUDIO, FORGE, CIRCUMSTANCE_FORGE, PREREQUISITE_FORGE].map(

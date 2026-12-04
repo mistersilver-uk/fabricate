@@ -22,7 +22,6 @@ export const STALE_SMOKE_SYSTEM_NAMES = Object.freeze([
 export async function sweepStaleSmokeData(page, staleSystemNames = STALE_SMOKE_SYSTEM_NAMES) {
   await page.evaluate(
     async ({ staleSystemNames: names }) => {
-      // Clean up any stale test data from previous runs.
       const csm = game.fabricate.getCraftingSystemManager();
       const rm = game.fabricate.getRecipeManager();
       const environmentStore = game.fabricate.getGatheringEnvironmentStore?.();
