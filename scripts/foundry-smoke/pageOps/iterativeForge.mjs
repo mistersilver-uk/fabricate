@@ -348,7 +348,10 @@ export async function deleteHeldCopies(page, crafterId, ids) {
   );
 }
 
-/** One embedded batch on the crafter; answers and tracks the ids its reply holds. */
+/**
+ * One embedded batch on the crafter; answers and tracks the ids its reply holds, then fails a reply
+ * short of `entries`.
+ */
 export async function giveHeld(page, crafterId, entries, track) {
   const held = await page.evaluate(
     async ({ crafterId, entries }) =>
@@ -362,6 +365,9 @@ export async function giveHeld(page, crafterId, entries, track) {
     held.map(({ id }) => id),
     { crafterId }
   );
+  if (held.length < entries.length) {
+    throw new Error(`gave ${held.length} of ${entries.length} held copies`);
+  }
   return held;
 }
 

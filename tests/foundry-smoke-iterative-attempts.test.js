@@ -70,7 +70,9 @@ test('the world Ingot and Coal are the items handed to cleanup', async () => {
 
 test('a reply holding no Coal fails naming the count', async () => {
   await assert.rejects(
-    seedWith((created) => created.filter((item) => item !== coalOf(created))),
+    seedWith((created) =>
+      created.map((item) => (item === coalOf(created) ? { ...created[0], id: 'twin' } : item))
+    ),
     /expected one held Smoke Iterative Coal, found 0/
   );
 });

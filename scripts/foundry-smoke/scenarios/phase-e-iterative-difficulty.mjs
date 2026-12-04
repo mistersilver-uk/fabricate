@@ -38,21 +38,27 @@ export const DIFFICULTY_PATCH = Object.freeze({
   }),
 });
 
-/** Gives the crafter two more forge ingots, one for each run the probe starts; answers their ids. */
-export async function giveIngots(page, { crafterId, ingotItemId }) {
-  return await page.evaluate(
+/**
+ * Gives the crafter two more forge ingots, one for each run the probe starts, appending the ids
+ * its reply holds to `given` before it fails a reply short of two.
+ */
+export async function giveIngots(page, { crafterId, ingotItemId }, given = []) {
+  const ids = await page.evaluate(
     async ({ crafterId, ingotItemId }) => {
       const ingot = game.items.get(ingotItemId);
       const held = { name: ingot.name, type: ingot.type, img: ingot.img };
       const flags = { core: { sourceId: ingot.uuid } };
-      const given = await game.actors.get(crafterId).createEmbeddedDocuments('Item', [
+      const made = await game.actors.get(crafterId).createEmbeddedDocuments('Item', [
         { ...held, flags },
         { ...held, flags },
       ]);
-      return (given ?? []).map((item) => item.id);
+      return (made ?? []).map((item) => item.id);
     },
     { crafterId, ingotItemId }
   );
+  given.push(...ids);
+  if (ids.length < 2) throw new Error(`gave ${ids.length} of 2 ingots`);
+  return ids;
 }
 
 /** Turns the forge's iterative check off, keeping the rest of its library. */
@@ -140,8 +146,9 @@ export async function proveActionDifficulty(ctx, player, forge, takeFrom) {
   const failure = { success: false, outcomeIds: FAILURE_OUTCOME_IDS };
   const ingotItemId = forge.itemIds[0];
   await withSystemPatch(ctx.page, systemId, DIFFICULTY_PATCH, async () => {
-    const given = await giveIngots(ctx.page, { crafterId, ingotItemId });
+    const given = [];
     try {
+      await giveIngots(ctx.page, { crafterId, ingotItemId }, given);
       const on = await startIterativeCraft(ctx.page, { crafterId, recipeId });
       judgeRolled('the default take', await take(on.runId, 'hammerDefault'), success);
       judgeRolled('the impossible take', await take(on.runId, 'hammerImpossible'), failure);

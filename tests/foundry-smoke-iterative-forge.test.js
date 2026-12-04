@@ -413,3 +413,21 @@ test('a batch reply short of entries that share a name fails, and its one item i
   assert.deepEqual(cleanup.executionItemIds, ['item-1']);
   assert.deepEqual(world.holdings(), EMPTY);
 });
+
+test('a held reply short of its entries fails after tracking the copies it holds', async () => {
+  const world = createSmokeWorld();
+  const embed = world.crafter.createEmbeddedDocuments;
+  world.crafter.createEmbeddedDocuments = async (...args) => {
+    const held = await embed(...args);
+    world.crafter.items.delete(held.at(-1).id);
+    return held.slice(0, -1);
+  };
+  const { error } = await seedIn(world, seedOwnForge);
+  assert.equal(error.message, 'gave 1 of 2 held copies');
+  assert.deepEqual(world.holdings(), EMPTY);
+  const deletes = world.worldOps().filter((entry) => entry.op === 'actor.deleteEmbeddedDocuments');
+  assert.deepEqual(
+    deletes.map((entry) => entry.args[1]),
+    [['held-1']]
+  );
+});

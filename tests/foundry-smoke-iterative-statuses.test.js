@@ -265,7 +265,12 @@ async function probeWith({
   const gameFor = (who) => ({
     user: { id: 'player' },
     documentTypes: { Item: ['loot'] },
-    actors: { get: () => ({ createEmbeddedDocuments: async () => {} }) },
+    actors: {
+      get: () => ({
+        createEmbeddedDocuments: async (_type, docs) =>
+          docs.map((data, index) => ({ ...data, id: `held-${index}` })),
+      }),
+    },
     fabricate: {
       getCraftingSystemManager: () => ({
         ...forge.csm,

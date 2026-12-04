@@ -302,7 +302,7 @@ test('takeFrom reads no roll from an older message when the take posted none', a
 });
 
 /** A forge whose system manager records each update and keeps the merged system. */
-function fakeForge(onCreate = () => {}, { failFirstWrite = false } = {}) {
+function fakeForge(onCreate = () => {}, { failFirstWrite = false, shortReply = false } = {}) {
   const system = {
     name: 'Smoke Iterative Forge',
     features: { chatOutput: true },
@@ -326,7 +326,7 @@ function fakeForge(onCreate = () => {}, { failFirstWrite = false } = {}) {
     createEmbeddedDocuments: async (_type, data) => {
       onCreate();
       created.push(...data);
-      return data.map((entry) => {
+      return (shortReply ? data.slice(0, 1) : data).map((entry) => {
         const item = { ...entry, id: `held-${crafter.items.size + 1}` };
         crafter.items.set(item.id, item);
         return item;
@@ -408,8 +408,8 @@ test('awaitRunSeen waits for a run the page reads late, and reports one it never
  * check state its run began with; a start in `unread` is never read back, and `onCreate` runs as
  * ingots are given. Answers the forge and calls.
  */
-async function probeWith(answer, { unread = [], onCreate, failFirstWrite } = {}) {
-  const forge = fakeForge(onCreate, { failFirstWrite });
+async function probeWith(answer, { unread = [], onCreate, failFirstWrite, shortReply } = {}) {
+  const forge = fakeForge(onCreate, { failFirstWrite, shortReply });
   const before = clone(forge.system);
   const calls = [];
   const begunEnabled = new Map();
@@ -543,4 +543,13 @@ test('a walk that succeeds deletes nothing, leaving the copies to the runs that 
   await probe;
   assert.equal(forge.crafter.items.size, 0);
   assert.deepEqual(forge.deletes, []);
+});
+
+test('an ingot reply short of two fails the probe, deletes the copy given, and restores', async () => {
+  const { forge, before, calls, probe } = await probeWith(honest, { shortReply: true });
+  await assert.rejects(probe, /gave 1 of 2 ingots/);
+  assert.equal(calls.length, 0);
+  assert.equal(forge.crafter.items.size, 0);
+  assert.deepEqual(forge.deletes, [['held-1']]);
+  assert.deepEqual(forge.system, before);
 });

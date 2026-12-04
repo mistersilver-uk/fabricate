@@ -191,6 +191,7 @@ function probeWith({
       get: () => ({
         createEmbeddedDocuments: async (_type, docs) => {
           created.push(docs);
+          return docs.map((data, index) => ({ ...data, id: `held-${index}` }));
         },
       }),
     },
