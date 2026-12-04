@@ -331,7 +331,7 @@ const EXPECTED = {
   'tab-label': 12.5,
   'tab-count': 10.5,
   'tab-badge': 10, // Chip's inspector density (issue 2464)
-  'nav-label': 12.48, // 0.78rem — bleed fix (was inheriting 14)
+  'nav-label': 12.5, // the labelled row's 12.5px rung (bleed fix: was inheriting 14)
   'nav-count': 10, // 0.625rem
   // 11px, NOT the 0.7rem (11.2px) this row committed before issue 1118 — a real change, and
   // the one number in this file that moved. It used to come from a CONTAINER rule,
