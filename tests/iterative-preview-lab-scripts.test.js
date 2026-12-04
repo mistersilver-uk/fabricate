@@ -125,6 +125,17 @@ const EXPECTED = Object.freeze({
     ])
   ),
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
+  // Issue 3184: Molten rides out step 1 at 1 session, runs out in step 2's session, and still names the end.
+  'failed-carried': (dry) => {
+    assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 1, 'failure']);
+    const carried = dry.steps[0].iterative.statuses;
+    assert.deepEqual(
+      carried.map(({ statusId, remaining }) => [statusId, remaining]),
+      [['molten', 1]]
+    );
+    assert.deepEqual(dry.ended.rules, [{ source: 'status', op: 'in', statusIds: ['molten'] }]);
+    assert.deepEqual(dry.state.statuses, [], 'the countdown has removed it');
+  },
   narrow: (dry) => assert.deepEqual([dry.phase, dry.stepIndex], ['running', 1]),
   // Issue 3089: each stoke applies Roaring, and every session then cools the piece.
   statuses: (dry) => {

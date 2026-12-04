@@ -578,6 +578,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'next-ready',
     'finished',
     'failed',
+    'failed-carried',
     'reset',
     'focus',
     'long-names',
@@ -764,6 +765,11 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   previewCircumstances: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewStartRules: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewModifier: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
+  previewMoltenEnd: {
+    base: 'workpiece',
+    recipeIds: PREVIEW_IDS,
+    actionIds: ['fitHilt', 'grind', 'hammer', 'normalise', 'planish', 'sear', 'stoke', 'warp'],
+  },
   previewRequirements: { base: 'workpiece', recipeIds: PREVIEW_IDS, actionIds: PREVIEW_ACTIONS },
   previewRequirementsCard: {
     base: 'workpiece',

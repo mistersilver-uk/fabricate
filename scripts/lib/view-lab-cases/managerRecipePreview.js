@@ -106,6 +106,8 @@ export const PREVIEW_PRESS_SCRIPTS = Object.freeze({
   [id('next-ready')]: [HIT, HIT, 'next'],
   [id('finished')]: [HIT, HIT, 'next', HIT, HIT],
   [id('failed')]: [MISS, MISS, MISS],
+  // Issue 3184: Sear ends step 1 leaving Molten at 1 session; one Grind then ends step 2 in failure.
+  [id('failed-carried')]: [{ action: 'sear' }, 'next', { action: 'grind' }],
   [id('narrow')]: [HIT, HIT, 'next', HIT],
   [id('used')]: [{ action: 'stoke' }, { action: 'stoke' }],
   [id('statuses')]: [{ action: 'stoke' }, { action: 'stoke' }],
@@ -417,6 +419,14 @@ export const CASES = Object.freeze([
     label: 'Manager — Recipe edit iterative preview, failed',
     recipeId: 'iw-r-dagger',
     expectSelector: `${PREVIEW} [data-iterative-preview-end="failure"]`,
+  }),
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-failed-carried',
+    steps: script('failed-carried'),
+    label: 'Manager — Recipe edit iterative preview, step 2 failed on a status that ran out',
+    recipeId: 'iw-r-longsword',
+    recipes: 'previewMoltenEnd',
+    expectSelector: `${PREVIEW} [data-iterative-preview-end="failure"]:has-text("Molten")`,
   }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-reset',

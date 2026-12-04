@@ -420,7 +420,7 @@ const CASES = {
       stepExtra: { success: [atLeast('heat', 4)] },
       act: { effects: [effect('e1', 'heat', 'add', '5')] },
     });
-    const { rules, ...persisted } = result.terminal;
+    const { rules: _rules, ...persisted } = result.terminal;
     assert.deepStrictEqual(persisted, result.next.terminal);
     return { terminal: result.terminal, same: result.terminal === result.next.terminal };
   },
