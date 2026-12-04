@@ -27,6 +27,7 @@ import {
   RELATIVE_ROUTED_CHECK,
   ROUTED_CHECK,
 } from './helpers/iterativeCommandWorld.js';
+import { forgeSystem } from './helpers/iterativePreviewWorld.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { createLabRoll } from './view-lab/foundry/labRoll.js';
 
@@ -44,21 +45,13 @@ const routedWith = (extra = {}) => ({
   ...extra,
 });
 
-function forgeSystem(routed = routedWith()) {
-  return {
-    id: 'forge',
-    resolutionMode: 'iterative',
-    modifiers: [STEADY],
-    craftingCheck: { routed, consumption: {} },
-    iterative: forgeLibrary(),
-  };
-}
+const steadyForge = (routed = routedWith()) => forgeSystem({ routed, modifiers: [STEADY] });
 
 function forgeJson(extra = {}) {
   return { ...forgeRecipe({ steps: 1 }).toJSON(), ...extra };
 }
 
-const termsOf = (system = forgeSystem(), json = forgeJson()) => dryRunTerms(json, system);
+const termsOf = (system = steadyForge(), json = forgeJson()) => dryRunTerms(json, system);
 
 const started = (terms = termsOf()) =>
   startDryRunStep(createDryRun({ terms, seed: 7, Twister: null }));
@@ -70,8 +63,8 @@ describe('previewCheckPlan', () => {
       ...RELATIVE_ROUTED_CHECK,
       tiers: [{ id: 'hard', name: 'Hard', dc: 18 }],
     });
-    const terms = termsOf(forgeSystem(relative), json);
-    const live = forgeSystem(
+    const terms = termsOf(steadyForge(relative), json);
+    const live = steadyForge(
       routedWith({ ...relative, rollFormula: '1d6', tiers: [{ id: 'hard', name: 'Hard', dc: 5 }] })
     );
     live.craftingCheck.defaultModifierIds = ['steady'];
@@ -85,7 +78,7 @@ describe('previewCheckPlan', () => {
     assert.equal(plan.args.craftingModifier.defaultModifierIds, undefined, 'policy is the terms');
     const who = { id: 'a', getRollData: () => ({}) };
     assert.equal(previewCheckPlan({ terms, system: live, actor: who }).args.actor, who);
-    const untiered = previewCheckPlan({ terms: termsOf(forgeSystem(relative)), system: live });
+    const untiered = previewCheckPlan({ terms: termsOf(steadyForge(relative)), system: live });
     assert.equal(untiered.dc, 10, 'no checkTierId reads the default record');
   });
 
@@ -98,7 +91,7 @@ describe('previewCheckPlan', () => {
       ],
     });
     const planOf = ({ difficulty, recipe = {} }) => {
-      const terms = termsOf(forgeSystem(relative), forgeJson(recipe));
+      const terms = termsOf(steadyForge(relative), forgeJson(recipe));
       return previewCheckPlan({
         terms,
         system: {},
@@ -132,10 +125,10 @@ describe('previewCheckPlan', () => {
 
   it('is unusable with no tier or no formula', () => {
     const terms = termsOf();
-    assert.equal(previewCheckUsable(previewCheckPlan({ terms, system: forgeSystem() })), true);
+    assert.equal(previewCheckUsable(previewCheckPlan({ terms, system: steadyForge() })), true);
     const none = { ...terms, craftingCheck: null };
     assert.equal(
-      previewCheckUsable(previewCheckPlan({ terms: none, system: forgeSystem() })),
+      previewCheckUsable(previewCheckPlan({ terms: none, system: steadyForge() })),
       false
     );
     const blank = { ...terms, craftingCheck: { routed: routedWith({ rollFormula: '' }) } };
@@ -219,7 +212,7 @@ describe('Choose mode', () => {
         { id: 'poor', name: 'Poor', success: false, dc: -20 },
       ],
     };
-    const system = forgeSystem(routed);
+    const system = steadyForge(routed);
     system.craftingCheck.defaultModifierPolicy = 'bySubject';
     const json = forgeJson({ craftingModifier: { modifierIds: ['steady'] } });
     const plan = previewCheckPlan({ terms: termsOf(system, json), system });
@@ -289,7 +282,7 @@ describe('Choose mode', () => {
         { id: 'short', name: 'Short', success: false, dc: -2 },
       ],
     });
-    const terms = termsOf(forgeSystem(counted));
+    const terms = termsOf(steadyForge(counted));
     const plan = previewCheckPlan({ terms, system: {} });
     const hammer = { id: 'hammer', label: 'Hammer', difficulty: { successes: 0 } };
     const pressed = previewCheckPlan({ terms, system: {}, action: hammer });
@@ -333,7 +326,7 @@ describe('decideDryRunCheck', () => {
     };
     return { calls, rollCheck };
   };
-  const plan = previewCheckPlan({ terms: termsOf(), system: forgeSystem() });
+  const plan = previewCheckPlan({ terms: termsOf(), system: steadyForge() });
 
   it('calls the runner once per checked press, and never for a no-check or refused press', async () => {
     const { calls, rollCheck } = spyRoll();
@@ -361,7 +354,7 @@ describe('decideDryRunCheck', () => {
   it('lands the press on the Landing Outcome while the terms check is off, with no runner call', async () => {
     const { calls, rollCheck } = spyRoll();
     const terms = termsOf(
-      { ...forgeSystem(), iterative: { ...forgeLibrary(), check: { enabled: false } } },
+      { ...steadyForge(), iterative: { ...forgeLibrary(), check: { enabled: false } } },
       forgeJson()
     );
     const decided = await decideDryRunCheck(started(terms), 'hammer', { plan, rollCheck });
@@ -490,7 +483,7 @@ describe('rollPreviewCheck', () => {
   }
 
   it('rolls through the outcome-preview runner, keeps the raw result and posts nothing', async () => {
-    const plan = previewCheckPlan({ terms: termsOf(), system: forgeSystem() });
+    const plan = previewCheckPlan({ terms: termsOf(), system: steadyForge() });
     const { result, posted } = await withLabRoll(0.725, () => rollPreviewCheck(plan));
     assert.deepEqual(result.check, iterativeCheckSummary(result.checkResult.raw));
     assert.equal(result.checkResult.mode, 'rolled');
@@ -518,7 +511,7 @@ describe('rollPreviewCheck', () => {
       system: {},
     });
     const misconfigured = await withLabRoll(0.5, () => rollPreviewCheck(unreadPool));
-    const plan = previewCheckPlan({ terms: termsOf(), system: forgeSystem() });
+    const plan = previewCheckPlan({ terms: termsOf(), system: steadyForge() });
     const cancelled = await rollPreviewCheck(plan, {
       run: async () => ({ cancelled: true, success: false, value: 3, data: { outcomeId: 'miss' } }),
     });
@@ -543,7 +536,7 @@ describe('the circumstance’s bonus (issue 3090)', () => {
       next: null,
       checkBonus,
     });
-    const system = forgeSystem(routed);
+    const system = steadyForge(routed);
     system.iterative.circumstances = {
       enabled: true,
       startId: 'normal',
@@ -572,7 +565,7 @@ describe('the circumstance’s bonus (issue 3090)', () => {
   });
 
   it('is the plain plan for a 0 bonus, no circumstance, or circumstances off', () => {
-    const plain = previewCheckPlan({ terms: termsOf(), system: forgeSystem() });
+    const plain = previewCheckPlan({ terms: termsOf(), system: steadyForge() });
     assert.deepEqual(planIn('normal'), plain);
     assert.deepEqual(planIn(null), plain);
     const off = circumstanceSystem();

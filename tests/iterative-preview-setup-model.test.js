@@ -25,7 +25,8 @@ import {
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
-import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { forgeSystem } from './helpers/iterativePreviewWorld.js';
 import { createLangBackedI18n } from './helpers/langBackedI18n.js';
 import { recordedRollDouble } from './helpers/recordedRollParse.js';
 import { repoRoot } from './helpers/sourceScan.js';
@@ -55,19 +56,12 @@ const routedWith = (extra = {}) => ({
   ...extra,
 });
 
-function forgeSystem(routed = routedWith()) {
-  return {
-    id: 'forge',
-    resolutionMode: 'iterative',
-    modifiers: [STEADY],
-    craftingCheck: { routed, consumption: {}, defaultModifierPolicy: 'bySubject' },
-    iterative: forgeLibrary(),
-  };
-}
+const steadyForge = (routed = routedWith()) =>
+  forgeSystem({ routed, modifiers: [STEADY], check: { defaultModifierPolicy: 'bySubject' } });
 
 /** The sentence for a check `routed` over `json`'s recipe, for `actor` (`null` for No actor). */
 function sentenceOf(routed, { actor = IDRIN, json = {}, mutate = () => {} } = {}) {
-  const system = forgeSystem(routed);
+  const system = steadyForge(routed);
   mutate(system);
   const draft = { ...forgeRecipe({ steps: 1 }).toJSON(), ...json };
   const terms = dryRunTerms(draft, system);
@@ -179,13 +173,13 @@ function required(ids, { actor = PF_IDRIN, gate = GATE } = {}) {
   const json = forgeRecipe({ steps: 2 }).toJSON();
   json.iterative.prerequisiteIds = ids;
   for (const step of json.steps) step.iterative.success = [atLeast('heat', 2)];
-  const terms = dryRunTerms(json, forgeSystem());
+  const terms = dryRunTerms(json, steadyForge());
   return createDryRun({ terms, actor, seed: 7, Twister: null, gate });
 }
 /** The Start gate's inputs: the live union, judged under the forge system. */
 const GATE = {
   prerequisites: DEFINITIONS,
-  system: { ...forgeSystem(), features: { multiStepRecipes: true } },
+  system: { ...steadyForge(), features: { multiStepRecipes: true } },
 };
 const rowsOf = (dryRun) =>
   dryRunRequirements(dryRun).map(({ id, met, treated }) => [id, met, treated]);

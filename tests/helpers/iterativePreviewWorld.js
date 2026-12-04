@@ -92,15 +92,28 @@ export const COMPONENTS = [
   { id: 'axe', name: 'Axe' },
 ];
 
-export function system(lib = library(), routed = structuredClone(ROUTED_CHECK)) {
+/**
+ * Forge as an iterative system, with fresh defaults; a passed object is used by reference and an
+ * explicit `null` routed check is kept. `check` merges into `craftingCheck`; `name`, `components`,
+ * `modifiers` and `features` add a key only when passed.
+ */
+export function forgeSystem({
+  library = forgeLibrary(),
+  routed = structuredClone(ROUTED_CHECK),
+  check,
+  ...optional
+} = {}) {
   return {
     id: 'forge',
-    name: 'Forge',
     resolutionMode: 'iterative',
-    components: COMPONENTS,
-    craftingCheck: { routed, consumption: {} },
-    iterative: lib,
+    ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)),
+    craftingCheck: { routed, consumption: {}, ...check },
+    iterative: library,
   };
+}
+
+export function system(lib = library(), routed = structuredClone(ROUTED_CHECK)) {
+  return forgeSystem({ library: lib, routed, name: 'Forge', components: COMPONENTS });
 }
 
 export const twoSteps = (edit = () => {}) => {

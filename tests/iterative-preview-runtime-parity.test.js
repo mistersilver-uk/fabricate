@@ -30,7 +30,8 @@ import {
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 
 import { atLeast } from './helpers/iterativeAttemptFixtures.js';
-import { forgeLibrary, forgeRecipe, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { forgeLibrary, forgeRecipe } from './helpers/iterativeCommandWorld.js';
+import { forgeSystem } from './helpers/iterativePreviewWorld.js';
 
 const GUILD = Object.freeze({
   id: 'guild',
@@ -61,13 +62,8 @@ const IDRIN = Object.freeze({
   getRollData: () => ({ abilities: { str: { mod: 3 } } }),
 });
 
-const forgeSystem = (library = forgeLibrary()) => ({
-  id: 'forge',
-  resolutionMode: 'iterative',
-  features: { multiStepRecipes: true },
-  craftingCheck: { routed: structuredClone(ROUTED_CHECK), consumption: {} },
-  iterative: library,
-});
+const multiStepForge = (library = forgeLibrary()) =>
+  forgeSystem({ library, features: { multiStepRecipes: true } });
 
 /** A one-step forge draft, edited by `edit` before it is read. */
 function draftOf(edit = () => {}) {
@@ -76,7 +72,7 @@ function draftOf(edit = () => {}) {
   return json;
 }
 
-function dryRunOf(draft, { system = forgeSystem(), actor = IDRIN, gate = null } = {}) {
+function dryRunOf(draft, { system = multiStepForge(), actor = IDRIN, gate = null } = {}) {
   const terms = dryRunTerms(draft, system);
   return createDryRun({ terms, actor, seed: 7, Twister: null, gate });
 }
@@ -92,7 +88,7 @@ const runtimeRefusal = (system, draft, actor, prerequisites) =>
   });
 
 describe('the start refusal', () => {
-  const system = forgeSystem();
+  const system = multiStepForge();
 
   it('deep-equals the runtime refusal for a readiness blocker', () => {
     const draft = unready();
@@ -203,7 +199,7 @@ describe('the start refusal', () => {
 });
 
 describe('the Setup card and the start gate (a)', () => {
-  const system = forgeSystem();
+  const system = multiStepForge();
   const draft = requiring(['guild', 'easy', 'steady']);
   const gated = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION3 } });
   const unmetRows = (dry) =>
@@ -238,7 +234,7 @@ describe('the ready state', () => {
       { counterId: 'heat', start: 0, visible: true },
       { counterId: 'fuel', startFormula: '1d4', visible: true },
     ];
-    return dryRunTerms(json, forgeSystem());
+    return dryRunTerms(json, multiStepForge());
   };
   const readOf = (dry) => dryRunReadyState(dry).counters.map((row) => [row.counterId, row.value]);
 
@@ -265,7 +261,7 @@ describe('the ready state', () => {
 
 describe('the step end', () => {
   /** Presses `ids` in order, keeping each outcome the resolver gave. */
-  function pressed(draft, ids, system = forgeSystem()) {
+  function pressed(draft, ids, system = multiStepForge()) {
     const outcomes = [];
     const resolve = (input) => {
       const outcome = resolveAttempt(input);
@@ -341,7 +337,7 @@ describe('the step end', () => {
       json.iterative.step.success = success;
       json.iterative.step.failure = failure;
     });
-    const started = startDryRunStep(dryRunOf(draft, { system: forgeSystem(library) }));
+    const started = startDryRunStep(dryRunOf(draft, { system: multiStepForge(library) }));
     const statuses = [{ statusId: 'molten', remaining: 1, stacks: 1 }];
     const held = { ...started, state: { ...started.state, statuses } };
     let outcome = null;
@@ -384,7 +380,7 @@ describe('the step end', () => {
       json.iterative.step.success = [atLeast('heat', 99)];
       json.iterative.step.failure = [surge];
     });
-    const { dry, outcomes } = pressed(draft, ['stoke'], forgeSystem(library));
+    const { dry, outcomes } = pressed(draft, ['stoke'], multiStepForge(library));
     assert.equal(dry.ended.kind, 'failure');
     assert.deepEqual(outcomes.at(-1).terminal.rules, [surge]);
     assert.deepEqual(dry.ended.rules, outcomes.at(-1).terminal.rules);
