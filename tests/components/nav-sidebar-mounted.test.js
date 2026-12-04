@@ -721,3 +721,36 @@ describe('NavSidebar, labelled variant, the expanded group box in Chromium', () 
     );
   });
 });
+
+// A guard, not a mutation-sensitive test: the `icon` variant's rail ground (issue 3206) is
+// component-scoped, so the manager's `labelled` rail keeps its own paint and renders no pip.
+describe('NavSidebar, labelled variant, is untouched by the icon rail ground', () => {
+  before(() => labelledHarness.setup());
+  after(() => labelledHarness.teardown());
+  afterEach(() => labelledHarness.remount());
+
+  it('writes no icon-rail class or pip and keeps its computed ground', async () => {
+    const entries = [leaf('journal', 'Journal', { markers: [{ kind: 'count', value: 3 }] })];
+    const root = await labelledHarness.mount({ sections: [{ entries }] });
+    const nav = root.querySelector('nav');
+    assert.ok(
+      !nav.classList.contains('fabricate-app-nav'),
+      'the labelled root is not the icon rail'
+    );
+    assert.ok(!root.querySelector('.fabricate-app-nav-count'), 'no icon-variant pip renders');
+    const view = await renderWithCascade(
+      `<div class="fabricate fabricate-manager"><div class="manager-body">` +
+        `<aside class="manager-rail">${root.innerHTML}</aside></div></div>`,
+      [readStylesheet()],
+      { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }
+    );
+    try {
+      const ground = await view.page.evaluate(
+        () => getComputedStyle(document.querySelector('nav.fabricate-nav')).backgroundColor
+      );
+      assert.equal(ground, 'rgba(0, 0, 0, 0)', 'the labelled nav paints no ground of its own');
+    } finally {
+      await view.close();
+    }
+  });
+});

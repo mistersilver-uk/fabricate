@@ -56,6 +56,13 @@ Product UI type must come from a shared, self-hosted three-family contract decla
 - `--fab-font-mono` sets **every numeric**: quantities, DC values, counts and count badges, step and order indices, and durations.
   A mono numeric surface must also set `font-variant-numeric: tabular-nums`, so a value changing width (9 → 10) cannot shift the control beside it.
 - A control whose text is words rather than a number stays in the UI face even when it sits in a numeric slot — the mono face marks a number, it does not decorate a pill.
+- A chat card MUST state its faces itself, because it renders inside the host's chat log, whose face a game system may set.
+  Its root MUST state the UI face as `var(--font-body, var(--font-primary, sans-serif))`, its title `--fab-font-serif`, and its rolled total and numeric gathering stat values `--fab-font-mono` with `font-variant-numeric: tabular-nums`.
+
+#### Scenario: A chat card states its own faces
+
+- **WHEN** a chat card renders inside a host log whose face is Roboto
+- **THEN** its text computes the UI face, its title computes a serif face, and its rolled total and numeric stat values compute a mono face
 
 ### Spacing scale
 

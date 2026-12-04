@@ -628,7 +628,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    background: var(--fab-surface-soft);
+    background: var(--fab-bg-1);
     border-bottom: 1px solid var(--fab-border);
   }
 

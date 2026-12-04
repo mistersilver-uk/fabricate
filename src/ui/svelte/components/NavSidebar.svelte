@@ -119,7 +119,7 @@
     flex: 0 0 72px;
     padding: var(--fab-space-chip);
     border-right: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
+    background: var(--fab-bg-1);
     overflow-y: auto;
     scrollbar-gutter: stable;
   }

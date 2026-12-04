@@ -70,6 +70,7 @@ At the populated wide layout, all four default Active and all four default Finis
 Finished rows MUST be 44px border-box with a 24px-square dismiss control.
 Both pane allocations and footer bounds MUST remain stable across full, short-last, empty and restored pages at 1240×880 and the supported 1024×880 stacked layout.
 EmptyState MUST fill each allocated list body.
+Side by side, the browse column MUST open `--fab-space-3` below its top edge; stacked, its controls MUST keep the same `--fab-space-3` margin.
 Filtering and removal clamp its page independently.
 Selection is keyed by actor UUID, run type and run ID and remains selected when its row leaves the visible page or filter; fallback occurs only after actual removal or dismissal.
 - Selected detail MUST use the active-current, active-browsed, ordinary-history or recovery composition below rather than a universal section order.
@@ -92,6 +93,11 @@ Filtered-empty copy MUST say No matching active runs or No matching finished run
   A run whose projection reports `multiStep: false` (see `data-models/spec.md`) omits redundant stage navigation and Step X of Y labels.
   The current-stage requirements compose the shared slot and essence controls, with an accessible crafting-progress label where a progress bar is rendered.
   Single-step and multi-step active crafting guidance use their corresponding check or no-check explanation; terminal and recovery guidance take precedence over either active explanation.
+
+#### Scenario: The browse controls open below the grid's top edge
+
+- **WHEN** the Journal renders at a wide width and at a stacked width (at or below 960px)
+- **THEN** the browse controls sit `--fab-space-3` below the top of the Journal grid
 
 #### Active current and browsed stages
 

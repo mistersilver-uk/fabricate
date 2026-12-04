@@ -228,7 +228,7 @@
     min-height: 0;
     flex-direction: column;
     gap: var(--fab-space-2);
-    padding: var(--fab-space-2) 0 0;
+    padding: var(--fab-space-3) 0 0;
     border-right: 1px solid var(--fab-border);
     background: var(--fab-bg-1);
   }

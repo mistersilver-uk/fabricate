@@ -15,6 +15,7 @@
   flex-direction: column;
   gap: var(--fab-space-2);
   margin: 1px 0;
+  font-family: var(--font-body, var(--font-primary, sans-serif));
   padding: var(--fab-space-2);
   border: 1px solid var(--fab-overlay-dark-12);
   border-left: 3px solid var(--fab-accent-strong);
@@ -57,6 +58,7 @@
 .fabricate-craft-chat__title {
   margin: 0;
   border: none;
+  font-family: var(--fab-font-serif);
   font-size: 1.02em;
   font-weight: 700;
   line-height: 1.2;
@@ -85,8 +87,9 @@
 }
 
 .fabricate-craft-chat__roll-value {
+  font-family: var(--fab-font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* A crafting check's Success or Failure pill and its dice line (issue 2005, frames 37 and 38). The tone is mixed into the chat's own ink, so the pill reads on parchment and on a dark chat theme alike. Its geometry is the design system's tag-run chip (the "densities — seven scales, one chip" unit in `openspec/specs/design-system/library.html`): a 6px by 12px pad at line-height 1, 600 weight and a 9px glyph, which sets frame 38's 26px pill. */
@@ -390,7 +393,9 @@
 }
 
 .fabricate-gather-chat__stat-value {
-  font-weight: 700;
+  font-family: var(--fab-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 /* The die tiles of a success-counting roll (issue 2006), one family for the Studio simulator, the result boxes and the chat cards: a chat card sits outside every Fabricate window, so the rules are rooted at the family rather than at an app, and read only the :root tokens. */

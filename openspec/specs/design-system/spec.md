@@ -1465,7 +1465,7 @@ The hit area MAY exceed the painted area, so a 2px divider still carries a 24px 
 A control that cannot meet the minimum in a dense row MUST offer a comfortable density its caller can select.
 A primary navigation destination is not a dense row and MUST be sized generously: the player app rail is a 72px column whose every item is a 44 by 44 pixel icon well with its label beneath it.
 A count pip on such an item is at least 16px and sits on the OUTER CORNER of that well with a 2px ground-coloured ring, never over the glyph — a pip that overlaps the icon destroys the one thing the item is recognised by.
-The player rail's pip is `.fabricate-app .fabricate-app-nav-count` in `styles/fabricate.css`.
+The player rail's pip is `.fabricate-nav .fabricate-app-nav-count` in `styles/fabricate-base.css`, and its ring is a 2px zero-blur ring in `--fab-bg-1`, the rail's ground.
 
 #### Scenario: A primitive renders an icon-only control
 
@@ -3160,13 +3160,15 @@ The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/compo
 `AppTitleBar` draws the band's own words, the `PREMIUM` mark, its read name and the status prefix, from the `FABRICATE.Admin.Manager.Titlebar` keys, and draws a caller's caption verbatim.
 The status prefix ends in a separator, so a screen reader pauses between it and the caption instead of reading them as one run.
 The band's content row is pinned to 16px under its padding and rule, so the band is the same height with and without the mark, the status line, or both.
-The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail.
+The player window renders no `AppTitleBar`, because it carries no premium signal; its top bar is `ActorSelectTopBar`, a region beside its rail that MUST paint `--fab-bg-1`.
+On the Journal tab the `.has-journal-clock` topbar that wraps it paints the same level, and the bar's own ground stays transparent there.
 
 The manager sidebar, its Downtime group included, and the player window's rail MUST render through `NavSidebar` (`src/ui/svelte/components/NavSidebar.svelte`): the manager rail as its `labelled` variant, whose rows come from `managerNavItems.js`, and the player rail as its `icon` variant.
 Neither writes nav row, group or tab markup of its own, and the sidebar root carries `fabricate-nav`.
 `NavSidebar`'s `labelled` variant MUST draw an expanded group on the expanded rail as one box (radius 9, soft ground, inset hairline, `--fab-space-2xs` padding) with the parent row unshifted, borderless and unplated unless the rail marks it active, and its children one `--fab-space-3` step in; the collapsed rail draws no box.
 Its rows MUST stay 34px at radius 9 with a 12.5px label over a 24px icon column, and 47×34 at radius 9 on the collapsed rail (its 56px column less 8px of padding and the rail's 1px divider), and the library's `labelled` units are drawn to them.
-Its `icon` variant MUST keep 8/0/6 item padding and the `--fab-success` pip.
+Its `icon` variant MUST keep 8/0/6 item padding and the `--fab-success` pip, and MUST paint `--fab-bg-1` as the rail's ground.
+On the six palettes where `--fab-surface` equals `--fab-bg-1` the rail sits flush with the content ground, divided by its `--fab-border` rule.
 
 #### Scenario: A manager route draws its header
 
@@ -3174,6 +3176,12 @@ Its `icon` variant MUST keep 8/0/6 item padding and the `--fab-success` pip.
 - **THEN** it passes `breadcrumbs`, its title block and its actions, when it has any, to `PageHeader`
 - **AND** it writes no breadcrumb markup
 - **AND** the header root carries `fabricate-page-header`
+
+#### Scenario: A player tab paints its rail and actor bar
+
+- **WHEN** a player tab renders
+- **THEN** its rail and actor bar paint `--fab-bg-1`
+- **AND** the manager `labelled` rail is unchanged, its soft ground staying true
 
 #### Scenario: A manager route draws the page header's specimen
 
