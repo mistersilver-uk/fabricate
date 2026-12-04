@@ -17,6 +17,7 @@ import {
 } from '../src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
 
 installFoundryEnv();
 
@@ -29,8 +30,6 @@ const { iterativeStartBlockers } =
 const { startRuleLibraryRows } = await import('../src/systems/iterative/startRuleReadiness.js');
 const { overviewIssueGroup } =
   await import('../src/ui/svelte/apps/manager/systemOverviewDeepLinks.js');
-
-const clone = (value) => JSON.parse(JSON.stringify(value));
 
 describe('Recipe Value roots: the step value, the default and a non-finite default', () => {
   const system = (defaultValue) => ({
@@ -142,23 +141,26 @@ const RECIPE = {
 };
 
 function issuesAfter(edit = () => {}) {
-  const library = clone(LIBRARY);
-  const recipe = clone(RECIPE);
-  const { references = {} } = edit({ library, recipe }) ?? {};
-  const sys = {
-    id: 'sys-it',
-    name: 'Forge',
-    resolutionMode: 'iterative',
-    features: { multiStepRecipes: true },
-    craftingCheck: {
-      routed: {
-        type: 'fixed',
-        rollFormula: '1d20',
-        fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true }],
+  const world = createReadinessWorld({
+    library: LIBRARY,
+    recipe: RECIPE,
+    system: (library) => ({
+      id: 'sys-it',
+      name: 'Forge',
+      resolutionMode: 'iterative',
+      features: { multiStepRecipes: true },
+      craftingCheck: {
+        routed: {
+          type: 'fixed',
+          rollFormula: '1d20',
+          fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true }],
+        },
       },
-    },
-    iterative: normalizeIterativeLibrary(library),
-  };
+      iterative: normalizeIterativeLibrary(library),
+    }),
+    acceptsReferences: true,
+  })(edit);
+  const { recipe, system: sys, references } = world;
   return { issues: evaluateIterativeReadiness(sys, [new Recipe(recipe)], references), recipe, sys };
 }
 const codesAfter = (edit) => issuesAfter(edit).issues.map((issue) => issue.code);

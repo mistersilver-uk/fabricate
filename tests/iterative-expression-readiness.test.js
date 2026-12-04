@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
 
 installFoundryEnv();
 
@@ -107,10 +108,8 @@ function system(library) {
 
 /** The issues after `edit` mutates a copy of the library and the recipe. */
 function issuesAfter(edit = () => {}) {
-  const library = clone(LIBRARY);
-  const recipe = clone(RECIPE);
-  edit({ library, recipe });
-  return evaluateIterativeReadiness(system(library), [new Recipe(recipe)]);
+  const world = createReadinessWorld({ library: LIBRARY, recipe: RECIPE, system })(edit);
+  return evaluateIterativeReadiness(world.system, [new Recipe(world.recipe)]);
 }
 
 const has = (issues, code, kind = undefined) =>
