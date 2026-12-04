@@ -67,7 +67,7 @@ export function deltaText(op, counter, amount, localize) {
   return key ? localize(key, { counter, amount }) : '';
 }
 
-/** The library actions the step allows, in library order. */
+/** The actions the step terms hold that the step allows, in their order. */
 export function allowedActions(stepTerms) {
   const { mode, actionIds } = stepOf(stepTerms).actions;
   const actions = arrayOrEmpty(stepTerms?.actions);
@@ -247,7 +247,7 @@ function materialsNote(materials, context) {
   return needs ?? localize(K.materialsHidden, { actor: read.actor });
 }
 
-/** Whether the action rolls: it asks for a check and the library's, the run's terms', is on. */
+/** Whether the action rolls: it asks for a check and the step terms' is on. */
 const rollsCheck = (action, stepTerms) =>
   action.check === 'roll' && !iterativeCheckOff(stepTerms?.check);
 
@@ -358,7 +358,7 @@ function cardOf(action, context, options) {
 }
 
 /**
- * The cards of the described step. `context` holds its `state`, `library`, `rollData` (and
+ * The cards of the described step. `context` holds its `state`, `stepTerms`, `rollData` (and
  * `prerequisiteRollData`, the live roll data, when `rollData` is a copy), the
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the

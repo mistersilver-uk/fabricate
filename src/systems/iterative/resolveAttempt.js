@@ -1,7 +1,7 @@
 /**
  * The Iterative Attempt resolver (`resolution-modes` § Iterative Attempt Resolution and
  * § Workpiece Statuses and Every-session Effects), pure and synchronous: the same state, action,
- * library, roll data, check summary and die source always give the same result, and no input is
+ * step terms, roll data, check summary and die source always give the same result, and no input is
  * ever mutated. A refusal changes nothing. It never rolls the check; the executor does, and passes
  * the summary in.
  */
@@ -323,7 +323,7 @@ function buildResult(ctx) {
 /**
  * Resolves one attempt. `check` is `null` exactly when `action.check` is `'none'`, else
  * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
- * the library's check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
+ * the step terms' check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
  * false the circumstance is never advanced, so no circumstance die is drawn.
  * `terminal.rules` holds the deciding rules (judged before the countdown) and is never persisted.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }

@@ -64,7 +64,7 @@ function listFault(action) {
   return actionListsHold(action) ? null : { entryId: action?.id ?? null, kind: 'action' };
 }
 
-/** The library's counters that one of its Counter Instances uses; the others never reach a run. */
+/** The step terms' counters that one of its Counter Instances uses; the others never reach a run. */
 const usedCounters = (stepTerms) => {
   const used = new Set(arrayOrEmpty(stepTerms?.instances).map((entry) => entry?.counterId));
   return arrayOrEmpty(stepTerms?.counters).filter((entry) => used.has(entry?.id));

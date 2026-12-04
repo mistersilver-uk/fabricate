@@ -20,10 +20,10 @@ const entryFault = ({ entry, fault }) =>
  * Phase 1's every-session fault, as `{ entryId, kind: 'everySession', fault? }`: a list that is not
  * a list, or an entry or `when` rule that does not parse. A free action runs none, so it has none.
  */
-export function everySessionFault(action, library) {
+export function everySessionFault(action, stepTerms) {
   if (!action?.usesSession) return null;
-  if (presentNonArray(library?.everySession)) return { entryId: null, kind: 'everySession' };
-  for (const row of everySessionEntryFaults(library?.everySession)) {
+  if (presentNonArray(stepTerms?.everySession)) return { entryId: null, kind: 'everySession' };
+  for (const row of everySessionEntryFaults(stepTerms?.everySession)) {
     const fault = entryFault(row);
     if (fault) return { entryId: row.entry?.id ?? null, kind: 'everySession', fault };
   }
@@ -31,13 +31,13 @@ export function everySessionFault(action, library) {
 }
 
 /** A copy of `facts` and the roots read from it, taken once as the phase begins. */
-function snapshotOf(library, facts) {
+function snapshotOf(stepTerms, facts) {
   const snapshot = {
     ...facts,
     counters: new Map(facts.counters),
     statuses: new Map(facts.statuses),
   };
-  return { facts: snapshot, roots: rootsFor(library, snapshot) };
+  return { facts: snapshot, roots: rootsFor(stepTerms, snapshot) };
 }
 
 function applyRow(draft, { id, target, op }, { value, dice }) {

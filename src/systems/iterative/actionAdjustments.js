@@ -25,11 +25,11 @@ export const effectAdjustmentKind = (op) =>
   ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
 
 /**
- * Phase 1's fault for a library adjustment kept as authored or with a While rule that does not
+ * Phase 1's fault for an Action Adjustment kept as authored or with a While rule that does not
  * parse, as `{ entryId, kind }`, else `null`.
  */
-export function adjustmentFault(library) {
-  const bad = arrayOrEmpty(library?.actionAdjustments).find(
+export function adjustmentFault(stepTerms) {
+  const bad = arrayOrEmpty(stepTerms?.actionAdjustments).find(
     (entry) => actionAdjustmentEntryFault(entry) !== null
   );
   return bad === undefined ? null : { entryId: bad?.id ?? null, kind: 'actionAdjustment' };

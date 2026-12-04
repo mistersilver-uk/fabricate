@@ -245,7 +245,7 @@ function sharedTierNames(ctx, shared) {
 /**
  * `{ cards, allowed, fxKey }` of the running step `state`: one card per allowed action, how many
  * the step allows, and the key to the tier amounts, `''` unless every rolling action takes the
- * same tiers. `ctx` holds the dry run's `state`, `library`, `actor`, the GM's `labels`,
+ * same tiers. `ctx` holds the dry run's `state`, `stepTerms`, `actor`, the GM's `labels`,
  * `counterLabels`, `planFor(action)` (the plan the action's own difficulty rolls), the
  * material `names` and `localize`.
  */

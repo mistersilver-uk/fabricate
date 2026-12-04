@@ -42,7 +42,7 @@ export function actionStatusIds(action) {
   ];
 }
 
-/** Every Workpiece Status the every-session effects test in rules or read in amounts. */
+/** Every Workpiece Status the every-session effects test in rules or read in amounts; takes a step view or `CraftingSystem.iterative`. */
 export const everySessionStatusIds = (library) =>
   everySessionEntryFaults(Array.isArray(library?.everySession) ? library.everySession : []).flatMap(
     ({ entry }) => [
@@ -86,8 +86,8 @@ export function statusFault({ state, action, stepTerms }, rules) {
   return unknown === undefined ? null : { entryId: unknown, kind: 'status' };
 }
 
-const maxStacksOf = (library, statusId) =>
-  arrayOrEmpty(library?.statuses).find((entry) => entry?.id === statusId)?.maxStacks ?? 1;
+const maxStacksOf = (stepTerms, statusId) =>
+  arrayOrEmpty(stepTerms?.statuses).find((entry) => entry?.id === statusId)?.maxStacks ?? 1;
 
 /** The longer of two Status Durations, `null` (until removed) the longest. */
 const longer = (held, added) => (held === null || added === null ? null : Math.max(held, added));

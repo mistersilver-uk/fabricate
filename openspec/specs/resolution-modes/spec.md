@@ -1158,7 +1158,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
 
 ### Iterative Attempt Resolution
 
-- An Iterative Attempt is resolved by a pure, synchronous function of the step state, the action, the attempt library, the actor roll data, the check summary and an injected die source.
+- An Iterative Attempt is resolved by a pure, synchronous function of the step state, the action, the Step Terms, the actor roll data, the check summary and an injected die source.
   It never rolls the check, and it never mutates an input.
 - Its phases run in a fixed order: preflight, check, costs, effects, clamp, terminal, every-session effects, reclamp, countdown and routing.
   Every extension phase exists as a no-op until its extension defines it.

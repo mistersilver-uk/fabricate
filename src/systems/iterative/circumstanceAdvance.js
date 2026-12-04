@@ -42,11 +42,11 @@ export function circumstanceRollAnalyses(library) {
  * The ids the step allows, in list order: every listed one under `all`, else the ones it names,
  * plus the start circumstance on the first step.
  */
-export function allowedCircumstanceIds(library) {
-  const narrowing = library?.step?.circumstances;
+export function allowedCircumstanceIds(stepTerms) {
+  const narrowing = stepTerms?.step?.circumstances;
   const named = new Set(arrayOrEmpty(narrowing?.circumstanceIds));
-  const startId = library?.stepIndex === 0 ? library.circumstances?.startId : undefined;
-  return listOf(library)
+  const startId = stepTerms?.stepIndex === 0 ? stepTerms.circumstances?.startId : undefined;
+  return listOf(stepTerms)
     .map((entry) => entry.id)
     .filter((id) => narrowing?.mode !== 'only' || named.has(id) || id === startId);
 }
@@ -56,11 +56,13 @@ export function allowedCircumstanceIds(library) {
  * none; the start circumstance on the first step; else `previousId` when the step allows it, else
  * the first allowed one.
  */
-export function stepStartCircumstanceId(library, previousId = null) {
-  if (!circumstancesOn(library)) return null;
-  const allowed = allowedCircumstanceIds(library);
-  if (library.stepIndex === 0) {
-    return allowed.includes(library.circumstances.startId) ? library.circumstances.startId : null;
+export function stepStartCircumstanceId(stepTerms, previousId = null) {
+  if (!circumstancesOn(stepTerms)) return null;
+  const allowed = allowedCircumstanceIds(stepTerms);
+  if (stepTerms.stepIndex === 0) {
+    return allowed.includes(stepTerms.circumstances.startId)
+      ? stepTerms.circumstances.startId
+      : null;
   }
   return allowed.includes(previousId) ? previousId : (allowed[0] ?? null);
 }
@@ -72,9 +74,9 @@ const rangeHolds = (range, total) =>
   (range.max == null || total <= range.max);
 
 /** The circumstance in force, or `null` while off or when none is. */
-export function currentCircumstance(library, circumstanceId) {
-  if (!circumstancesOn(library) || circumstanceId == null) return null;
-  return listOf(library).find((entry) => entry.id === circumstanceId) ?? null;
+export function currentCircumstance(stepTerms, circumstanceId) {
+  if (!circumstancesOn(stepTerms) || circumstanceId == null) return null;
+  return listOf(stepTerms).find((entry) => entry.id === circumstanceId) ?? null;
 }
 
 /** The current circumstance's follower when the step allows it: `{ nextId }` or a drawn miss. */
@@ -87,10 +89,10 @@ function follow(current, allowed, draw) {
 }
 
 /** The Circumstance Roll, drawn until it holds an allowed circumstance, a miss or the limit. */
-function rollFor(library, current, allowed, draw) {
+function rollFor(stepTerms, current, allowed, draw) {
   for (let drawn = 0; drawn < CIRCUMSTANCE_REROLL_LIMIT; drawn += 1) {
-    const total = draw('roll', library.circumstances.roll, ROLL_ENTRY_ID);
-    const hit = listOf(library).find((entry) => rangeHolds(entry.range, total));
+    const total = draw('roll', stepTerms.circumstances.roll, ROLL_ENTRY_ID);
+    const hit = listOf(stepTerms).find((entry) => rangeHolds(entry.range, total));
     if (!hit) return current.id;
     if (allowed.includes(hit.id)) return hit.id;
   }
