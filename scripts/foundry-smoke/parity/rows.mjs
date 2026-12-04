@@ -707,11 +707,11 @@ export const ROWS = Object.freeze([
   recipeRow('G33', 'preview', async (c) => {
     await c.gm.locator(`${M} [data-iterative-preview-start]`).first().click({ timeout: 10_000 });
     await c.gm.waitForTimeout(600);
-    for (const label of ['Stoke the forge', 'Hammer']) {
+    for (const label of ['Normalise', 'Hammer']) {
       await c.gm
-        .locator(`${M} [data-iterative-preview-actions] button:has-text("${label}")`)
+        .locator(`${M} [data-iterative-preview-actions] button[aria-label="Take ${label}"]`)
         .first()
-        .click({ timeout: 5000 });
+        .click({ timeout: 10_000 });
       await c.gm.waitForTimeout(500);
     }
     await c.gm.locator(`${M} [data-iterative-preview-last]`).first().waitFor({ timeout: 10_000 });
