@@ -13,8 +13,8 @@ import {
   clampToBounds,
   combineHolds,
   effectiveBounds,
-  expressionRoots,
   namesCheckFact,
+  rootsFor,
   stateFacts,
 } from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
@@ -84,13 +84,7 @@ function createContext(input) {
     prerequisiteRollData: input.prerequisiteRollData ?? rollData ?? {},
     step: stepOf(library),
     before,
-    roots: expressionRoots(library, {
-      counters: before.counters,
-      sessionCount: before.sessionCount,
-      checkValue,
-      statuses: before.statuses,
-      circumstanceId: before.circumstanceId,
-    }),
+    roots: rootsFor(library, before, checkValue),
     draft: {
       counters: new Map(before.counters),
       statuses: new Map(before.statuses),
@@ -383,11 +377,7 @@ export function resolveStartedWith({ library, rollData = {}, rollDie }) {
   }
   const invalid = nullNumberFault(library) ?? limitFault(library);
   if (invalid) return refuse(REASON.invalidEntry, invalid);
-  const roots = expressionRoots(library, {
-    counters: new Map(),
-    sessionCount: 0,
-    checkValue: null,
-  });
+  const roots = rootsFor(library, { counters: new Map(), sessionCount: 0 });
   const startedWith = [];
   for (const entry of arrayOrEmpty(library?.instances)) {
     const row = startRow(entry, { library, roots, rollData, rollDie });

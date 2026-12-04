@@ -140,6 +140,16 @@ export function expressionRoots(
   };
 }
 
+/** The roots an expression reads over rule `facts`; `checkValue` is the check's value, `null` for none. */
+export const rootsFor = (library, facts, checkValue = null) =>
+  expressionRoots(library, {
+    counters: facts.counters,
+    sessionCount: facts.sessionCount,
+    checkValue,
+    statuses: facts.statuses,
+    circumstanceId: facts.circumstanceId,
+  });
+
 /**
  * The facts a rule reads as the state stood: counter values, active statuses
  * (`{ remaining, stacks }` by status id, in state order), session count, the newest log action and

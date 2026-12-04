@@ -6,7 +6,7 @@
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import { startRuleFault } from '../normalize/iterativeStartRules.js';
 
-import { clampToBounds, effectiveBounds, expressionRoots } from './attemptLibrary.js';
+import { clampToBounds, effectiveBounds, rootsFor } from './attemptLibrary.js';
 import { evaluateIterativeExpression } from './expression.js';
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
@@ -82,11 +82,7 @@ function contributedRow(row, contributions, library) {
 export function withContributions(built, { library, consumed, componentRules, rollData, rollDie }) {
   const { sources, refusal } = ruleSources(consumed, componentRules);
   if (refusal) return refusal;
-  const roots = expressionRoots(library, {
-    counters: new Map(),
-    sessionCount: 0,
-    checkValue: null,
-  });
+  const roots = rootsFor(library, { counters: new Map(), sessionCount: 0 });
   const context = { roots, rollData, rollDie };
   const startedWith = [...built.startedWith];
   for (const { counterId } of arrayOrEmpty(library?.instances)) {

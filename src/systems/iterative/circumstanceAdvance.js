@@ -6,7 +6,7 @@
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterativeCircumstances.js';
 
-import { expressionRoots } from './attemptLibrary.js';
+import { rootsFor } from './attemptLibrary.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 import { expressionRefusal } from './preflightAttempt.js';
 
@@ -114,10 +114,9 @@ export function advanceCircumstance(ctx) {
   const { library, draft, before } = ctx;
   const current = currentCircumstance(library, before.circumstanceId);
   if (!current || !ctx.advance || ctx.ended !== null || !ctx.action.usesSession) return null;
-  const roots = expressionRoots(library, {
+  const roots = rootsFor(library, {
     counters: draft.counters,
     sessionCount: draft.sessionCount,
-    checkValue: null,
     statuses: ctx.nextStatuses,
     circumstanceId: current.id,
   });

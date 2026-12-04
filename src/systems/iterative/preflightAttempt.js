@@ -20,7 +20,7 @@ import {
 import { attemptCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
-import { combineHolds, expressionRoots, stateFacts } from './attemptLibrary.js';
+import { combineHolds, rootsFor, stateFacts } from './attemptLibrary.js';
 import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisites.js';
 import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
@@ -157,13 +157,7 @@ function unknownCounterId(action, step, library) {
 
 function priceCosts({ action, library, step, before, rollData }) {
   const locked = new Set(arrayOrEmpty(step.lockedCounterIds));
-  const roots = expressionRoots(library, {
-    counters: before.counters,
-    sessionCount: before.sessionCount,
-    checkValue: null,
-    statuses: before.statuses,
-    circumstanceId: before.circumstanceId,
-  });
+  const roots = rootsFor(library, before);
   const priced = [];
   const adjustments = [];
   const adjusting = { action, library, before, roots, rollData, check: null };
