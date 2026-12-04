@@ -76,6 +76,13 @@ const APP_FREE_STORES = Object.freeze(
   ].map((name) => `src/ui/svelte/stores/${name}.js`)
 );
 
+const CRAFTING_FACE = `${PRESENTERS_DIR}/iterative/iterativeCraftingFace.js`;
+/** Reads the face receives from `CraftingListingBuilder` instead of taking them itself. */
+const FACE_FORBIDDEN_READS = Object.freeze([
+  'src/systems/characterLibraries.js',
+  'src/systems/scopedEntityReads.js',
+]);
+
 /** Below these the walk or the model layer was truncated rather than measured. */
 const WALK_FLOOR = 100;
 const MODEL_EDGE_FLOOR = 60;
@@ -205,6 +212,13 @@ test('the iterative stores import nothing under src/ui/svelte/apps', () => {
   assert.deepEqual(importsUnder(live, APP_FREE_STORES, APPS_TREE), []);
 });
 
+test('the iterative crafting face reads neither the character libraries nor the scoped entity reads', () => {
+  assert.ok(existsSync(`${repoRoot}/${CRAFTING_FACE}`), `${CRAFTING_FACE} does not exist`);
+  for (const target of FACE_FORBIDDEN_READS) {
+    assert.deepEqual(importsUnder(live, [CRAFTING_FACE], target), []);
+  }
+});
+
 /** A graph over `{ file: importLines }` with one import line per listed target. */
 function syntheticGraph(sources) {
   const text = (file) =>
@@ -280,4 +294,13 @@ test('each predicate flags one injected forbidden edge and passes the clean grap
   assert.deepEqual(importsUnder(appsLeak, [store], APPS_TREE), [
     `${store} -> src/ui/svelte/apps/m/c.js`,
   ]);
+
+  const cleanFace = syntheticGraph({ [CRAFTING_FACE]: [model], [model]: [] });
+  for (const target of FACE_FORBIDDEN_READS) {
+    assert.deepEqual(importsUnder(cleanFace, [CRAFTING_FACE], target), []);
+    const faceLeak = syntheticGraph({ [CRAFTING_FACE]: [target], [target]: [] });
+    assert.deepEqual(importsUnder(faceLeak, [CRAFTING_FACE], target), [
+      `${CRAFTING_FACE} -> ${target}`,
+    ]);
+  }
 });
