@@ -7,6 +7,8 @@ import { effectiveBounds } from '../../../../../../systems/iterative/attemptLibr
 import { arrayOrEmpty, isPlainObject } from '../../../../../../utils/scalars.js';
 import { expressionFaults } from '../../iterative/iterativeFieldFaults.js';
 
+import { iterativePatch } from './iterativeRecipePatch.js';
+
 /** The four numbers an instance holds, in the order their faults are stated. */
 export const COUNTER_INSTANCE_NUMBERS = Object.freeze(['start', 'min', 'max', 'target']);
 
@@ -92,11 +94,11 @@ function withoutCounter(config, counterId) {
  * `Step.iterative`, which no row could clear; a rule naming it stays and reads as not tracked.
  */
 export function counterRemovalPatch(recipe, index) {
-  const iterative = recipe?.iterative ?? { counters: [] };
-  const held = arrayOrEmpty(iterative.counters);
+  const held = arrayOrEmpty(recipe?.iterative?.counters);
   const counters = held.filter((_, at) => at !== index);
   const removed = held[index]?.counterId;
-  const patch = { iterative: { ...iterative, counters } };
+  const patch = iterativePatch(recipe, { counters });
+  const { iterative } = patch;
   if (removed === undefined || counters.some((entry) => entry?.counterId === removed)) return patch;
   if (isPlainObject(iterative.step)) patch.iterative.step = withoutCounter(iterative.step, removed);
   const steps = arrayOrEmpty(recipe?.steps);

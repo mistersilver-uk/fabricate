@@ -6,21 +6,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { prerequisiteIdsPatch } from '../src/ui/svelte/apps/manager/iterative/prerequisitePicks.js';
+import { iterativePatch } from '../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipePatch.js';
 
-// The inline writes, pinned before they share one helper.
-const countersWrite = (recipe, counters) => ({
-  iterative: { ...(recipe?.iterative ?? { counters: [] }), counters },
-});
-const stepWrite = (recipe, step) => ({
-  iterative: { ...(recipe?.iterative ?? { counters: [] }), step },
-});
-const difficultyWrite = (recipe, actionDifficulty) => ({
-  iterative: { ...(recipe?.iterative ?? { counters: [] }), actionDifficulty },
-});
-const requirementsWrite = (recipe, ids) => {
-  const { prerequisiteIds: _dropped, ...rest } = recipe?.iterative ?? { counters: [] };
-  return { iterative: { ...rest, ...prerequisiteIdsPatch(ids) } };
-};
+const countersWrite = (recipe, counters) => iterativePatch(recipe, { counters });
+const stepWrite = (recipe, step) => iterativePatch(recipe, { step });
+const difficultyWrite = (recipe, actionDifficulty) => iterativePatch(recipe, { actionDifficulty });
+const requirementsWrite = (recipe, ids) =>
+  iterativePatch(recipe, { prerequisiteIds: undefined, ...prerequisiteIdsPatch(ids) });
 
 const HELD = Object.freeze({
   iterative: {
@@ -60,4 +52,17 @@ test('requirements write the ids, and an empty list drops the key', () => {
   assert.deepEqual(requirementsWrite(null, ['adept']), {
     iterative: { counters: [], prerequisiteIds: ['adept'] },
   });
+});
+
+test('only an undefined field deletes its key; null and an empty list are kept', () => {
+  assert.deepEqual(iterativePatch(HELD, { step: null, counters: [], prerequisiteIds: undefined }), {
+    iterative: { counters: [], step: null },
+  });
+  assert.deepEqual(iterativePatch(null, {}), { iterative: { counters: [] } });
+});
+
+test('the patch copies iterative and never edits the recipe it reads', () => {
+  const recipe = structuredClone(HELD);
+  iterativePatch(recipe, { step: { rest: 9 }, prerequisiteIds: undefined });
+  assert.deepEqual(recipe, HELD);
 });

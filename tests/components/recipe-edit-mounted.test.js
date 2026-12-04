@@ -182,6 +182,7 @@ const RAW_MODULES = [
   'src/ui/model/macroReference.js',
   // The iterative Counters table's rows and copy, and the judges they read (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeCounterRows.js',
+  'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipePatch.js',
   'src/ui/svelte/apps/manager/recipe/iterative/counterInstanceCopy.js',
   'src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js',
   'src/ui/svelte/apps/manager/checks/readonlyBandPicture.js',
