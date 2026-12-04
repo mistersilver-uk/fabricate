@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
+import { iterativeEnginePort } from '../src/systems/iterativeEnginePort.js';
 
 import {
   installEngineGlobals,
@@ -55,17 +56,22 @@ async function award(macro) {
     quantity: 1,
     propertyMacroUuid: 'Macro.result',
   };
-  const options = { precomputedEssences: { fire: 1, water: 2 }, macro };
-  const created = await engine._createSingleResult(
-    makeCapturingActor(),
-    result,
-    [],
-    [],
-    RECIPE,
-    null,
-    options
-  );
-  return { seen, created };
+  const { items } = await iterativeEnginePort(engine).awards.createResultItems({
+    actor: makeCapturingActor(),
+    recipe: RECIPE,
+    step: { resultGroups: [{ id: 'g1', results: [result] }] },
+    ingredientSet: null,
+    consumedItems: [],
+    toolItems: [],
+    checkResult: null,
+    resultGroupId: 'g1',
+    precomputedEssences: { fire: 1, water: 2 },
+    essenceEnabled: null,
+    resolveComponent: undefined,
+    deferRewards: true,
+    macro,
+  });
+  return { seen, created: items[0] };
 }
 
 test('every essence and result macro gets its own iterative copy, unchanged by an earlier one', async () => {
