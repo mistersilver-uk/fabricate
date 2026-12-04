@@ -79,6 +79,8 @@ const RAW_MODULES = [
   'src/models/iterativeStepConfig.js',
   'src/systems/normalize/iterativeCheck.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/models/IngredientSet.js',
   'src/models/ingredientAssignment.js',
   'src/models/ingredientEssenceBlock.js',

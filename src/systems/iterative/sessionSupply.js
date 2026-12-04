@@ -12,9 +12,11 @@ import {
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { iterativeLibraryVersionUnsupported } from '../normalize/iterativeLibrary.js';
 import {
+  GRANTED_SESSION_MODES,
   normalizeSessionSupply,
   SESSION_SUPPLY_DEFAULTS,
   sessionSupplyFault,
+  TIMED_SESSION_MODES,
 } from '../normalize/iterativeSessionSupply.js';
 
 import { ITERATIVE_SUPPLY_REFUSALS, refuse, supplyErrorCode } from './iterativeRefusals.js';
@@ -24,9 +26,6 @@ const REASON = ITERATIVE_SUPPLY_REFUSALS;
 export const SESSION_SUPPLY_FLAG_PATH = 'flags.fabricate.fabricate.sessionSupply';
 /** The largest number of sessions one adjustment adds or removes. */
 export const SESSION_ADJUSTMENT_LIMIT = 999;
-
-const TIMED_MODES = new Set(['time', 'both']);
-const GRANTED_MODES = new Set(['gm', 'both']);
 
 const UNREADABLE_POLICY = Object.freeze({
   readable: false,
@@ -110,7 +109,8 @@ export function derivedSupplyAnchor(activeRuns, systemId) {
  * part of an interval not yet elapsed is kept unless the bank fills.
  */
 export function accrue(entry, policy, now, derived = null) {
-  if (!TIMED_MODES.has(policy.mode) || !Number.isFinite(now) || !(policy.period > 0)) return entry;
+  if (!TIMED_SESSION_MODES.includes(policy.mode) || !Number.isFinite(now) || !(policy.period > 0))
+    return entry;
   const { available } = entry;
   const anchor = entry.accruedThrough ?? finiteOrNull(derived);
   if (anchor === null) return { available, accruedThrough: now };
@@ -126,7 +126,7 @@ export function accrue(entry, policy, now, derived = null) {
 
 /** The anchor a write keeps: the accrued one, or under `gm` the later of the stored and `now`. */
 function writtenAnchor(read, accrued, policy, now) {
-  if (TIMED_MODES.has(policy.mode)) return accrued.accruedThrough;
+  if (TIMED_SESSION_MODES.includes(policy.mode)) return accrued.accruedThrough;
   return laterAnchor(read.accruedThrough ?? now, now);
 }
 
@@ -215,7 +215,7 @@ export function supplyDeletionPatch(drops) {
 export function adjustPatch(raw, policy, now, systemId, delta, derived = null) {
   const refusal = unwritable(policy, systemId);
   if (refusal) return refusal;
-  if (!GRANTED_MODES.has(policy.mode)) return refuse(REASON.grantsOff);
+  if (!GRANTED_SESSION_MODES.includes(policy.mode)) return refuse(REASON.grantsOff);
   if (!isAdjustment(delta)) return refuse(REASON.grantInvalid);
   return supplyPatch({ raw, policy, now, systemId, derived }, (available) =>
     Math.max(0, available + delta)
@@ -224,7 +224,7 @@ export function adjustPatch(raw, policy, now, systemId, delta, derived = null) {
 
 /** Seconds until the next session accrues, or `null` when none is coming. */
 function nextIn({ available, accruedThrough }, policy, now, anchored) {
-  if (!TIMED_MODES.has(policy.mode) || !anchored || !Number.isFinite(now)) return null;
+  if (!TIMED_SESSION_MODES.includes(policy.mode) || !anchored || !Number.isFinite(now)) return null;
   if (policy.bankLimited && available >= policy.bankLimit) return null;
   if (now < accruedThrough) return accruedThrough + policy.period - now;
   return policy.period - ((now - accruedThrough) % policy.period);

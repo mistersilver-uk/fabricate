@@ -8,10 +8,10 @@
  */
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
+import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { iterativeEntryFault } from '../normalize/iterativeLibrary.js';
 
 import { effectiveBounds, namesCheckFact } from './attemptLibrary.js';
-import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 
 /** `{ code }` for each of `codes`, the entry of a fault that names no counter or action. */

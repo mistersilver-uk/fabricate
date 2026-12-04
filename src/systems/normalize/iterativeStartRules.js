@@ -5,13 +5,14 @@
  * kept with only its known keys, so it blocks; `per` and `cap` are coerced, as they only narrow it.
  */
 import { arrayOrEmpty, cloneJson, trimString } from '../../utils/scalars.js';
+
 import {
   isIterativeId,
   iterativeNumber,
   keepKnownKeys,
   normalizeAmount,
   uniqueIdentified,
-} from '../iterative/counterRule.js';
+} from './iterativeRecord.js';
 
 export const START_RULE_OPS = Object.freeze(['add', 'subtract']);
 export const START_RULE_PERS = Object.freeze(['unit', 'once']);

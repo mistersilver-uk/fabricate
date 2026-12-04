@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
-import {
-  counterRuleFault,
-  evaluateCounterRule,
-  normalizeCounterRule,
-} from '../src/systems/iterative/counterRule.js';
+import { evaluateCounterRule } from '../src/systems/iterative/counterRule.js';
 import {
   ITERATIVE_TERMS_EXTENSION_KEYS,
   iterativeTermsEntry,
 } from '../src/systems/iterative/iterativeTerms.js';
 import { everySessionFault } from '../src/systems/normalize/everySessionEffects.js';
+import {
+  counterRuleFault,
+  normalizeCounterRule,
+} from '../src/systems/normalize/iterativeCounterRule.js';
 import {
   ITERATIVE_LIBRARY_VERSION,
   iterativeEntryFault,

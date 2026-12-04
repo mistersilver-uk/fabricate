@@ -30,6 +30,7 @@ import { difficultyIssueCodes } from './actionDifficulty.js';
 import * as adjustments from './adjustmentReadiness.js';
 import { effectiveBounds } from './attemptLibrary.js';
 import { iterativeLandingUnknown } from './checkLanding.js';
+import { circumstanceRollAnalyses, circumstancesOn } from './circumstanceAdvance.js';
 import * as circumstances from './circumstanceReadiness.js';
 import {
   addressedEntry,
@@ -421,7 +422,7 @@ function recipeEntries(recipe, system, context) {
         instances,
         actions: views.flatMap((view) => allowedActions(view.iterative, context)),
         recipeValueIds: context.recipeValueIds,
-        rollAnalyses: circumstances.circumstanceRollAnalyses(context.library),
+        rollAnalyses: circumstanceRollAnalyses(context.library),
       })
     ),
     ...entries(overrideEntries(recipe, context)),
@@ -478,7 +479,7 @@ function readinessContext(system, references, recipes) {
     recipeValueIds: idSetOf(library.recipeValues),
     libraryStatusIds: idSetOf(library.statuses),
     libraryCircumstanceIds: circumstances.circumstanceIdsOf(library),
-    circumstancesOn: circumstances.circumstancesOn(library),
+    circumstancesOn: circumstancesOn(library),
   };
 }
 

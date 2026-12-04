@@ -35,13 +35,16 @@ import { RESOLUTION_MODES } from '../../src/systems/resolutionModeAvailability.j
 import {
   iterativeRecipeIssues,
   iterativeRecipeStatus,
-  iterativeStatusPill
+  iterativeStatusPill,
 } from '../../src/ui/model/iterativeRecipeIssues.js';
 import {
   createIterativeStatusContext,
-  defineIterativeStatus
+  defineIterativeStatus,
 } from '../../src/ui/svelte/stores/recipeIterativeStatus.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { buildLabContent, LAB_SYSTEM_IDS } from '../view-lab/world/labContent.js';
 import { seedIterativeRecipes, seedIterativeState } from '../view-lab/world/labIterative.js';
@@ -133,6 +136,8 @@ const RECIPE_RAW_MODULES = [
   'src/systems/componentScope.js',
   'src/utils/definitionIndex.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/expressionReadiness.js',
   'src/systems/iterative/adjustmentReadiness.js',
@@ -183,7 +188,7 @@ const RECIPE_RAW_MODULES = [
   // Its shared leaf: those selection helpers live here and `recipeBulkEditModel.js`
   // re-exports them, so it is a STATIC import of that module. Naming only the model HANGS
   // the suite (`# cancelled`) rather than failing it.
-  'src/utils/bulkSelectionModel.js'
+  'src/utils/bulkSelectionModel.js',
 ];
 
 const RECIPE_PRIMITIVES = [
@@ -199,7 +204,7 @@ const RECIPE_PRIMITIVES = [
   'src/ui/svelte/components/IconButton.svelte',
   'src/ui/svelte/components/SearchField.svelte',
   'src/ui/svelte/components/FilterBar.svelte',
-  'src/ui/svelte/components/StatusToggle.svelte'
+  'src/ui/svelte/components/StatusToggle.svelte',
 ];
 
 const browser = createMountedComponentHarness({
@@ -227,9 +232,9 @@ const browser = createMountedComponentHarness({
     // harness below renders none, so it is named here rather than hoisted; omitting it HANGS
     // this suite (`# cancelled`) rather than failing it.
     'src/ui/svelte/components/Notice.svelte',
-    'src/ui/svelte/apps/manager/RecipesBrowserView.svelte'
+    'src/ui/svelte/apps/manager/RecipesBrowserView.svelte',
   ],
-  componentPath: 'src/ui/svelte/apps/manager/RecipesBrowserView.svelte'
+  componentPath: 'src/ui/svelte/apps/manager/RecipesBrowserView.svelte',
 });
 
 const inspector = createMountedComponentHarness({
@@ -241,9 +246,9 @@ const inspector = createMountedComponentHarness({
     ...SELECT_COMPILED_MODULES,
     'src/ui/svelte/apps/manager/recipes/RecipeProduceRow.svelte',
     'src/ui/svelte/apps/manager/InspectorPanel.svelte',
-    'src/ui/svelte/apps/manager/recipes/RecipeBrowserInspector.svelte'
+    'src/ui/svelte/apps/manager/recipes/RecipeBrowserInspector.svelte',
   ],
-  componentPath: 'src/ui/svelte/apps/manager/recipes/RecipeBrowserInspector.svelte'
+  componentPath: 'src/ui/svelte/apps/manager/recipes/RecipeBrowserInspector.svelte',
 });
 
 function makeRecipe(overrides = {}) {
@@ -262,18 +267,18 @@ function makeRecipe(overrides = {}) {
     resultGroupCount: 1,
     checkSummary: { kind: 'dc', dc: 15 },
     requirementsPreview: [],
-    ...overrides
+    ...overrides,
   };
 }
 
 const CATEGORIES = [
   { name: 'alchemy', count: 1 },
-  { name: 'smithing', count: 1 }
+  { name: 'smithing', count: 1 },
 ];
 
 const GROUPED = [
   makeRecipe({ id: 'r1', name: 'Acid Flask', category: 'alchemy' }),
-  makeRecipe({ id: 'r2', name: 'Bronze Ingot', category: 'smithing', ingredientCount: 4 })
+  makeRecipe({ id: 'r2', name: 'Bronze Ingot', category: 'smithing', ingredientCount: 4 }),
 ];
 
 function rowIds(root) {
@@ -322,7 +327,7 @@ describe('RecipesBrowserView defaults (the smoke harness depends on these)', () 
     const root = await browser.mount({
       recipes: GROUPED,
       recipeCategories: CATEGORIES,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
 
     assert.deepEqual(rowIds(root), ['r1', 'r2'], 'both recipes are visible on page 1');
@@ -349,13 +354,13 @@ describe('RecipesBrowserView defaults (the smoke harness depends on these)', () 
         id: `r${index + 1}`,
         // Zero-padded so name-ascending order is also numeric order.
         name: `Draught ${String(index + 1).padStart(2, '0')}`,
-        category: 'alchemy'
+        category: 'alchemy',
       })
     );
     const root = await browser.mount({
       recipes: many,
       recipeCategories: [{ name: 'alchemy', count: 12 }],
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
 
     const countText = () => root.querySelector('.fab-group-count').textContent.trim();
@@ -383,13 +388,13 @@ describe('RecipesBrowserView defaults (the smoke harness depends on these)', () 
       makeRecipe({
         id: `r${index + 1}`,
         name: `Draught ${String(index + 1).padStart(2, '0')}`,
-        category: 'alchemy'
+        category: 'alchemy',
       })
     );
     const root = await browser.mount({
       recipes: many,
       recipeCategories: [{ name: 'alchemy', count: 11 }],
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     const countText = () => root.querySelector('.fab-group-count').textContent.trim();
 
@@ -405,7 +410,7 @@ describe('RecipesBrowserView defaults (the smoke harness depends on these)', () 
     const root = await browser.mount({
       recipes: GROUPED,
       recipeCategories: CATEGORIES,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     const header = root.querySelector('[data-group-header]');
     const controls = header.getAttribute('aria-controls');
@@ -489,7 +494,7 @@ describeBrowserBulkSelection({
         id: `f${index + 1}`,
         // Zero-padded so name-ascending order is also numeric order.
         name: `Flask ${String(index + 1).padStart(2, '0')}`,
-        category: 'general'
+        category: 'general',
       })
     ),
   flatId: (index) => `f${index}`,
@@ -497,13 +502,13 @@ describeBrowserBulkSelection({
     makeRecipe({ id: 'a1', name: 'Acid Flask', category: 'alchemy' }),
     makeRecipe({ id: 'a2', name: 'Alkahest', category: 'alchemy' }),
     makeRecipe({ id: 's1', name: 'Bronze Ingot', category: 'smithing' }),
-    makeRecipe({ id: 's2', name: 'Steel Ingot', category: 'smithing' })
+    makeRecipe({ id: 's2', name: 'Steel Ingot', category: 'smithing' }),
   ],
   grouped: {
     // The header's `data-group-header` is the DISPLAY name.
     collapseHeader: 'alchemy',
     hiddenIds: ['a1', 'a2'],
-    visibleIds: ['s1', 's2']
+    visibleIds: ['s1', 's2'],
   },
   props: (recipes, extra = {}) => ({
     recipes,
@@ -513,17 +518,17 @@ describeBrowserBulkSelection({
     showRecipeCategories: true,
     recipeCategories: [...new Set(recipes.map((recipe) => recipe.category))].map((name) => ({
       name,
-      count: recipes.filter((recipe) => recipe.category === name).length
+      count: recipes.filter((recipe) => recipe.category === name).length,
     })),
-    ...extra
+    ...extra,
   }),
   rowControls: {
     scope: '.manager-recipe-cluster',
     count: 3,
     why:
       'the row still carries exactly its three cluster buttons — lock, enable and edit — ' +
-      'so the smoke walk that reaches Edit through them is undisturbed by the new control'
-  }
+      'so the smoke walk that reaches Edit through them is undisturbed by the new control',
+  },
 });
 
 describeBrowserListState({
@@ -538,13 +543,13 @@ describeBrowserListState({
       showRecipeCategories: true,
       recipeCategories: [{ name: 'general', count: recipes.length }],
       selectedSystemId,
-      browserState
+      browserState,
     };
   },
   // The category names a vocabulary the new system does not share.
   resetAxes: { categoryFilter: ['alchemy', 'all'], pageIndex: [1, 0] },
   // Status and lock are preferences, and the page size with them.
-  preservedAxes: { statusFilter: 'off', lockFilter: 'locked', pageSize: 5 }
+  preservedAxes: { statusFilter: 'off', lockFilter: 'locked', pageSize: 5 },
 });
 
 describe('RecipesBrowserView filtering and sorting', () => {
@@ -552,7 +557,7 @@ describe('RecipesBrowserView filtering and sorting', () => {
     const rows = [
       makeRecipe({ id: 'r1', name: 'On' }),
       makeRecipe({ id: 'r2', name: 'Off', enabled: false }),
-      makeRecipe({ id: 'r3', name: 'Locked', locked: true })
+      makeRecipe({ id: 'r3', name: 'Locked', locked: true }),
     ];
     const root = await browser.mount({ recipes: rows });
 
@@ -622,7 +627,11 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
       const io = root.querySelector('[data-recipe-io]');
       assert.match(io.textContent, /2 in/, `${mode} still reports the ingredient count`);
       assert.match(io.textContent, /3 sets/, `${mode} reports result SETS`);
-      assert.equal(io.textContent.includes('out'), false, `${mode} must not invent an outputs count`);
+      assert.equal(
+        io.textContent.includes('out'),
+        false,
+        `${mode} must not invent an outputs count`
+      );
       assert.ok(io.querySelector('.manager-recipe-io-routed'), `${mode} shows the routing glyph`);
       browser.remount();
     }
@@ -631,7 +640,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
   it('says "1 set", never "1 sets"', async () => {
     const root = await browser.mount({
       recipes: [makeRecipe({ resultGroupCount: 1 })],
-      resolutionMode: 'routedByCheck'
+      resolutionMode: 'routedByCheck',
     });
     const io = root.querySelector('[data-recipe-io]').textContent;
     assert.match(io, /1 set\b/);
@@ -639,7 +648,9 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
   });
 
   it('shows the projected check DC in the mono face', async () => {
-    const withDc = await browser.mount({ recipes: [makeRecipe({ checkSummary: { kind: 'dc', dc: 18 } })] });
+    const withDc = await browser.mount({
+      recipes: [makeRecipe({ checkSummary: { kind: 'dc', dc: 18 } })],
+    });
     const dcPill = withDc.querySelector('[data-recipe-check]');
     assert.equal(dcPill.dataset.recipeCheck, 'dc');
     assert.match(dcPill.textContent, /DC 18/);
@@ -648,7 +659,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     browser.remount();
 
     const dynamic = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'dynamic', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'dynamic', dc: null } })],
     });
     assert.equal(
       dynamic.querySelector('[data-recipe-check]').classList.contains('is-mono'),
@@ -662,7 +673,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
       recipes: [
         makeRecipe({ id: 'r-three', name: 'Three', checkSummary: { kind: 'successes', dc: 3 } }),
         makeRecipe({ id: 'r-one', name: 'One', checkSummary: { kind: 'successes', dc: 1 } }),
-      ]
+      ],
     });
     const pill = (id) => root.querySelector(`[data-recipe-id="${id}"] [data-recipe-check]`);
     assert.equal(pill('r-three').dataset.recipeCheck, 'successes');
@@ -673,19 +684,25 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     chooseSelectOption(root, '[data-recipe-sort]', 'dc');
     flushSync();
     const order = [...root.querySelectorAll('[data-recipe-id]')].map((row) => row.dataset.recipeId);
-    assert.deepEqual(order.filter((id) => id.startsWith('r-')), ['r-one', 'r-three']);
+    assert.deepEqual(
+      order.filter((id) => id.startsWith('r-')),
+      ['r-one', 'r-three']
+    );
     browser.remount();
 
     const macro = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'dynamicSuccesses', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'dynamicSuccesses', dc: null } })],
     });
-    assert.equal(macro.querySelector('[data-recipe-check]').textContent.trim(), 'Dynamic successes');
+    assert.equal(
+      macro.querySelector('[data-recipe-check]').textContent.trim(),
+      'Dynamic successes'
+    );
     browser.remount();
   });
 
   it('names a roll-under Target in the mono face, and a character value by its source (issue 2005)', async () => {
     const target = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'target', dc: 12 } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'target', dc: 12 } })],
     });
     const targetPill = target.querySelector('[data-recipe-check]');
     assert.equal(targetPill.dataset.recipeCheck, 'target');
@@ -694,7 +711,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     browser.remount();
 
     const attribute = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'attribute', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'attribute', dc: null } })],
     });
     const attributePill = attribute.querySelector('[data-recipe-check]');
     assert.equal(attributePill.dataset.recipeCheck, 'attribute');
@@ -705,26 +722,36 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     browser.remount();
 
     const macro = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'dynamicTarget', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'dynamicTarget', dc: null } })],
     });
     assert.equal(macro.querySelector('[data-recipe-check]').textContent.trim(), 'Dynamic target');
     browser.remount();
 
     const empty = await browser.mount({
       recipes: [],
-      checkEvaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } }
+      checkEvaluation: { product: 'sum', direction: 'under', target: { source: 'fixed' } },
     });
-    assert.ok(selectOptionLabels(empty, '[data-recipe-sort]').includes('Check target'), 'no rows (QE Q7)');
+    assert.ok(
+      selectOptionLabels(empty, '[data-recipe-sort]').includes('Check target'),
+      'no rows (QE Q7)'
+    );
     browser.remount();
 
-    const roll = await browser.mount({ recipes: [makeRecipe({ checkSummary: { kind: 'dc', dc: 12 } })] });
+    const roll = await browser.mount({
+      recipes: [makeRecipe({ checkSummary: { kind: 'dc', dc: 12 } })],
+    });
     const sortLabels = selectOptionLabels(roll, '[data-recipe-sort]');
-    assert.ok(sortLabels.includes('Check DC') && !sortLabels.includes('Check target'), 'roll-high keeps DC');
+    assert.ok(
+      sortLabels.includes('Check DC') && !sortLabels.includes('Check target'),
+      'roll-high keeps DC'
+    );
   });
 
   it('tones each check pill by what it states, so the sheet no longer paints it (issue 3043)', async () => {
     const toneOfKind = async (kind) => {
-      const root = await browser.mount({ recipes: [makeRecipe({ checkSummary: { kind, dc: 12 } })] });
+      const root = await browser.mount({
+        recipes: [makeRecipe({ checkSummary: { kind, dc: 12 } })],
+      });
       const pill = root.querySelector('[data-recipe-check]');
       const tone = chipToneOf(pill);
       browser.remount();
@@ -736,23 +763,29 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     assert.equal((await toneOfKind('ingredients')).tone, 'neutral');
 
     const root = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'perAction', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'perAction', dc: null } })],
     });
     const pill = root.querySelector('[data-recipe-check]');
     assert.equal(pill.dataset.recipeCheck, 'perAction');
     assert.equal(pill.textContent.trim(), 'Per action');
-    assert.ok(pill.classList.contains('is-neutral'), 'a working state with no difficulty is neutral');
+    assert.ok(
+      pill.classList.contains('is-neutral'),
+      'a working state with no difficulty is neutral'
+    );
     assert.ok(!pill.classList.contains('is-info'), 'it states no difficulty');
     assert.ok(!pill.classList.contains('is-warning'), 'and it is not a fault');
     assert.ok(pill.querySelector('i.fa-dice-d20'), 'the crafting check glyph');
-    assert.equal(pill.getAttribute('title'), 'Each Crafting Action rolls this system’s crafting check, or doesn’t.');
+    assert.equal(
+      pill.getAttribute('title'),
+      'Each Crafting Action rolls this system’s crafting check, or doesn’t.'
+    );
     assert.equal(pill.classList.contains('is-mono'), false, 'a phrase is not a number');
   });
 
   // The two check-LESS states are not the same fact.
   it('warns when the system cannot roll for a recipe, and stays neutral when it need not', async () => {
     const noCheck = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'none', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'none', dc: null } })],
     });
     const warning = noCheck.querySelector('[data-recipe-check]');
     assert.equal(warning.dataset.recipeCheck, 'none');
@@ -764,7 +797,7 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
     browser.remount();
 
     const byIngredients = await browser.mount({
-      recipes: [makeRecipe({ checkSummary: { kind: 'ingredients', dc: null } })]
+      recipes: [makeRecipe({ checkSummary: { kind: 'ingredients', dc: null } })],
     });
     const neutral = byIngredients.querySelector('[data-recipe-check]');
     assert.equal(neutral.dataset.recipeCheck, 'ingredients');
@@ -781,24 +814,24 @@ describe('RecipesBrowserView row readout (issue 643 §9)', () => {
 describe('RecipesBrowserView authoring-state pills (issue 1010)', () => {
   const pills = (root, id) =>
     [
-      ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`)
+      ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`),
     ].map((pill) => [chipToneOf(pill), pill.textContent.trim()]);
 
   it('paints an off, blocked recipe RED and says enabling would be refused', async () => {
     // `incomplete: false` is the load-bearing half.
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: false, enableBlocked: true })]
+      recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: false, enableBlocked: true })],
     });
     assert.deepEqual(pills(root, 'r1'), [
       ['subtle', 'Disabled'],
-      ['danger', "Can't enable"]
+      ['danger', "Can't enable"],
     ]);
   });
 
   it('paints an ON, blocked recipe AMBER — unfinished, but nothing is being refused', async () => {
     // The activation gate fires only on the transition INTO enabled.
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', enabled: true, incomplete: false, enableBlocked: true })]
+      recipes: [makeRecipe({ id: 'r1', enabled: true, incomplete: false, enableBlocked: true })],
     });
     assert.deepEqual(pills(root, 'r1'), [['warning', 'Incomplete']]);
   });
@@ -806,7 +839,7 @@ describe('RecipesBrowserView authoring-state pills (issue 1010)', () => {
   // The mirror, and the case that makes the two above non-vacuous.
   it('paints no authoring pill on a row only the narrower incomplete predicate flags', async () => {
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: true, enableBlocked: false })]
+      recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: true, enableBlocked: false })],
     });
     assert.deepEqual(pills(root, 'r1'), [['subtle', 'Disabled']]);
   });
@@ -816,14 +849,14 @@ describe('RecipesBrowserView authoring-state pills (issue 1010)', () => {
 describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
   const pillsOf = (root, id) =>
     [
-      ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`)
+      ...root.querySelectorAll(`[data-recipe-id="${id}"] .manager-recipe-name-row .manager-chip`),
     ].map((pill) => [
       pill.dataset.recipeStatus,
       chipToneOf(pill),
       [...(pill.querySelector('i')?.classList ?? [])]
         .filter((name) => !name.startsWith('svelte-'))
         .join(' '),
-      pill.textContent.trim()
+      pill.textContent.trim(),
     ]);
   // What `iterativeRecipeStatus` answers is drawn as, written out by hand.
   const DRAWN = {
@@ -832,9 +865,9 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
       'iterativeBlocking',
       'danger',
       'fas fa-circle-xmark',
-      `${status.count} blocking`
+      `${status.count} blocking`,
     ],
-    ready: () => ['iterativeReady', 'positive', 'fas fa-circle-check', 'Ready']
+    ready: () => ['iterativeReady', 'positive', 'fas fa-circle-check', 'Ready'],
   };
 
   /** The lab's authored Ironworks as library rows, each status read through the store's own field. */
@@ -849,7 +882,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
     const context = createIterativeStatusContext(system, recipes);
     // Activation's own verdict over the lab content, the predicate the store's row reads.
     const activation = new RecipeManager({
-      getCraftingSystemManager: () => ({ getSystem: () => system, getSystems: () => [system] })
+      getCraftingSystemManager: () => ({ getSystem: () => system, getSystems: () => [system] }),
     });
     const rows = recipes.map((recipe) => {
       const enableBlocked = !activation.canActivateRecipe(new Recipe(recipe)).valid;
@@ -857,7 +890,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
         id: recipe.id,
         name: recipe.name,
         enabled: recipe.enabled,
-        enableBlocked
+        enableBlocked,
       });
       defineIterativeStatus(row, recipe, context);
       return row;
@@ -867,7 +900,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
         recipe.id,
         iterativeRecipeStatus(
           iterativeRecipeIssues(evaluateIterativeReadiness(system, [recipe]), recipe, system)
-        )
+        ),
       ])
     );
     return { rows, statuses, recipes, activation };
@@ -881,14 +914,20 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
       const status = iterativeStatusPill(statuses.get(row.id), row.enableBlocked);
       const expected = [
         ...(row.enableBlocked ? [['incomplete', 'warning', 'fas fa-pen-ruler', 'Incomplete']] : []),
-        ...(status ? [DRAWN[status.id](status)] : [])
+        ...(status ? [DRAWN[status.id](status)] : []),
       ];
       assert.deepEqual(pillsOf(root, row.id), expected, `${row.id} draws its status`);
     }
     // The oracle's rows, literally, so the agreement above is not vacuous: each recipe with an
     // enable blocker wears the activation pill beside its iterative one.
-    assert.deepEqual(pillsOf(root, 'iw-r-nail').map((pill) => pill[3]), ['Incomplete', '2 blocking']);
-    assert.deepEqual(pillsOf(root, 'iw-r-rivet').map((pill) => pill[3]), ['Incomplete', '3 blocking']);
+    assert.deepEqual(
+      pillsOf(root, 'iw-r-nail').map((pill) => pill[3]),
+      ['Incomplete', '2 blocking']
+    );
+    assert.deepEqual(
+      pillsOf(root, 'iw-r-rivet').map((pill) => pill[3]),
+      ['Incomplete', '3 blocking']
+    );
     assert.deepEqual(
       pillsOf(root, 'iw-r-ingot').map((pill) => pill[0]),
       ['incomplete', 'iterativeSetup']
@@ -897,7 +936,10 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
       pillsOf(root, 'iw-r-sword').map((pill) => pill[0]),
       ['incomplete', 'iterativeSetup']
     );
-    assert.deepEqual(pillsOf(root, 'iw-r-blade').map((pill) => pill[0]), ['iterativeReady']);
+    assert.deepEqual(
+      pillsOf(root, 'iw-r-blade').map((pill) => pill[0]),
+      ['iterativeReady']
+    );
     assert.deepEqual(
       pillsOf(root, 'iw-r-hinge').map((pill) => pill[0]),
       ['incomplete'],
@@ -906,11 +948,16 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
     // The frame's selector, clause by clause: happy-dom misreads a `:has()` over a compound with
     // attribute values, and cannot match `:not(:has())`, whose one clause is Hinge's assertion above.
     const { expectSelector } = getCaseById('manager-recipes-iterative');
-    const clauses = [...expectSelector.matchAll(/(?<!:not\():has\(([^()]*)\)/g)].map(([, arg]) => arg);
+    const clauses = [...expectSelector.matchAll(/(?<!:not\():has\(([^()]*)\)/g)].map(
+      ([, arg]) => arg
+    );
     clauses.push(expectSelector.slice(expectSelector.lastIndexOf(') ') + 2));
     assert.equal(clauses.length, 6, 'five pill clauses and Blade’s Ready');
     for (const clause of clauses) {
-      assert.ok(Boolean(document.querySelector(clause)), `the iterative status frame lacks ${clause}`);
+      assert.ok(
+        Boolean(document.querySelector(clause)),
+        `the iterative status frame lacks ${clause}`
+      );
     }
   });
 
@@ -922,7 +969,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
       showRecipeCategories: false,
       onToggleEnabled: (id, enabled, options) => {
         calls.push({ id, enabled, options });
-      }
+      },
     });
     const viewCase = getCaseById('manager-recipes-iterative-enable-refused');
     root.querySelector(viewCase.steps.at(-1).selector).click();
@@ -943,17 +990,19 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
     const flash = root.querySelector('[data-recipe-flash]');
     assert.equal(
       flash.querySelector('.fab-notice-detail').textContent.trim(),
-      "Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them."
+      'Its iterative setup has 2 issues to fix before it can be enabled. The recipe’s Validation tab lists them.'
     );
     assert.ok(
-      Boolean(document.querySelector(viewCase.expectSelector.replace('.fabricate-manager', 'body'))),
+      Boolean(
+        document.querySelector(viewCase.expectSelector.replace('.fabricate-manager', 'body'))
+      ),
       `the refused-enable frame's selector matched nothing: ${viewCase.expectSelector}`
     );
   });
 
   it('draws no iterative pill on a row of another mode', async () => {
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1' }), makeRecipe({ id: 'r2', enabled: false })]
+      recipes: [makeRecipe({ id: 'r1' }), makeRecipe({ id: 'r2', enabled: false })],
     });
     assert.deepEqual(pillsOf(root, 'r1'), []);
     assert.deepEqual(
@@ -967,7 +1016,7 @@ describe('RecipesBrowserView iterative status pills (issue 3010)', () => {
 describe('RecipesBrowserView iterative setup notice (issue 3046)', () => {
   const NOTICE = '.manager-recipe-notice [data-iterative-setup-notice]';
   const DETAIL =
-    "Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.";
+    'Recipes that came across in a mode switch kept their ingredients, tools, time and result sets. Counters, end rules and routes aren’t guessed, so a recipe can’t be crafted until you set it up.';
   const mountIterative = (props) =>
     browser.mount({ recipes: [makeRecipe({ id: 'r1' })], resolutionMode: 'iterative', ...props });
 
@@ -1064,7 +1113,7 @@ describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
       const root = await browser.mount({
         recipes: [makeRecipe({ id: 'r1' })],
         resolutionMode,
-        iterativeSetupCount: 2
+        iterativeSetupCount: 2,
       });
       if (root.querySelector('[data-iterative-setup-notice]')) drawn.push(resolutionMode);
       browser.remount();
@@ -1075,14 +1124,14 @@ describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
   it('names each sort key, and an iterative page the store gave no count draws no notice', async () => {
     const root = await browser.mount({
       recipes: [makeRecipe({ id: 'r1' })],
-      resolutionMode: 'iterative'
+      resolutionMode: 'iterative',
     });
     assert.deepEqual(selectOptionLabels(root, '[data-recipe-sort]'), [
       'Name',
       'Needs attention',
       'Check DC',
       'Ingredients',
-      'Results'
+      'Results',
     ]);
     assert.ok(!root.querySelector('[data-iterative-setup-notice]'), 'no prop, no notice');
   });
@@ -1098,13 +1147,17 @@ describe('RecipesBrowserView sort and filter-chip labels (issue 3046)', () => {
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
       recipeSearchTerm: 'heal',
-      browserState: shared
+      browserState: shared,
     });
     const chip = (id) =>
       root.querySelector(`[data-recipe-filter-chip="${id}"] span`)?.textContent.trim();
     assert.equal(chip('status'), 'Status: off');
     assert.equal(chip('lock'), 'Lock: locked');
-    assert.equal(chip('category'), 'Category: FABRICATE.Common.General', 'the harness localizer echoes the key');
+    assert.equal(
+      chip('category'),
+      'Category: FABRICATE.Common.General',
+      'the harness localizer echoes the key'
+    );
     assert.equal(chip('search'), 'Search: heal');
   });
 });
@@ -1121,7 +1174,11 @@ describe('RecipesBrowserView result count', () => {
 
     const count = root.querySelector('[data-recipe-count]');
     assert.equal(count.textContent.trim(), '1–12 of 12');
-    assert.equal(count.classList.contains('manager-chip'), false, 'the count is not a chip to press');
+    assert.equal(
+      count.classList.contains('manager-chip'),
+      false,
+      'the count is not a chip to press'
+    );
 
     choosePageSize(root, '', '10');
     assert.equal(root.querySelector('[data-recipe-count]').textContent.trim(), '1–10 of 12');
@@ -1141,7 +1198,7 @@ describe('RecipesBrowserView lock and enable controls', () => {
     const locks = [];
     const root = await browser.mount({
       recipes: [makeRecipe({ id: 'r1', locked: false }), makeRecipe({ id: 'r2', locked: true })],
-      onToggleLocked: (id, locked) => locks.push([id, locked])
+      onToggleLocked: (id, locked) => locks.push([id, locked]),
     });
 
     for (const id of ['r1', 'r2']) {
@@ -1166,22 +1223,38 @@ describe('RecipesBrowserView lock and enable controls', () => {
     root.querySelector('[data-recipe-id="r2"] [data-recipe-lock]').click();
     flushSync();
 
-    assert.deepEqual(locks, [['r1', true], ['r2', false]], 'lock toggles both ways');
+    assert.deepEqual(
+      locks,
+      [
+        ['r1', true],
+        ['r2', false],
+      ],
+      'lock toggles both ways'
+    );
   });
 
   // The row's Edit pencil is restored (issue 643).
   it('renders a single Edit pencil per row that reports the recipe id', async () => {
     const edits = [];
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', name: 'Acid Flask' }), makeRecipe({ id: 'r2', name: 'Bronze Ingot' })],
-      onEditRecipe: (id) => edits.push(id)
+      recipes: [
+        makeRecipe({ id: 'r1', name: 'Acid Flask' }),
+        makeRecipe({ id: 'r2', name: 'Bronze Ingot' }),
+      ],
+      onEditRecipe: (id) => edits.push(id),
     });
 
     for (const id of ['r1', 'r2']) {
       const editButton = root.querySelector(`[data-recipe-id="${id}"] [data-recipe-edit]`);
       assert.ok(editButton, 'the row carries its own Edit pencil');
-      assert.ok(editButton.classList.contains('fabricate-icon-button'), 'styled like the Books & Scrolls row edit');
-      assert.ok(editButton.querySelector('i.fa-pen'), 'the Edit affordance is a pen, matching Books & Scrolls');
+      assert.ok(
+        editButton.classList.contains('fabricate-icon-button'),
+        'styled like the Books & Scrolls row edit'
+      );
+      assert.ok(
+        editButton.querySelector('i.fa-pen'),
+        'the Edit affordance is a pen, matching Books & Scrolls'
+      );
     }
 
     root.querySelector('[data-recipe-id="r2"] [data-recipe-edit]').click();
@@ -1195,7 +1268,7 @@ describe('RecipesBrowserView column header (issue 643)', () => {
     const root = await browser.mount({
       recipes: GROUPED,
       recipeCategories: CATEGORIES,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
 
     const head = root.querySelector('.manager-recipe-table-head');
@@ -1221,7 +1294,8 @@ describe('RecipesBrowserView row medallion (issue 884)', () => {
   itResolvesTheRecipesOwnImage({
     harness: browser,
     mountProps: (imageOverrides) => ({ recipes: [makeRecipe({ id: 'r1', ...imageOverrides })] }),
-    selectImg: (root) => root.querySelector('[data-recipe-id="r1"] .fab-medallion-img').getAttribute('src')
+    selectImg: (root) =>
+      root.querySelector('[data-recipe-id="r1"] .fab-medallion-img').getAttribute('src'),
   });
 });
 
@@ -1236,8 +1310,11 @@ describe('RecipesBrowserView lifted browser state', () => {
     // A plain object is not a Svelte `$state` proxy.
     const shared = createRecipeBrowserState();
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', name: 'On' }), makeRecipe({ id: 'r2', name: 'Off', enabled: false })],
-      browserState: shared
+      recipes: [
+        makeRecipe({ id: 'r1', name: 'On' }),
+        makeRecipe({ id: 'r2', name: 'Off', enabled: false }),
+      ],
+      browserState: shared,
     });
 
     const off = root.querySelector('[data-recipe-status-option="off"] input');
@@ -1245,12 +1322,20 @@ describe('RecipesBrowserView lifted browser state', () => {
     off.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
     flushSync();
 
-    assert.equal(shared.statusFilter, 'off', 'the control write lands on the bound object, not local state');
+    assert.equal(
+      shared.statusFilter,
+      'off',
+      'the control write lands on the bound object, not local state'
+    );
 
     const direction = root.querySelector('[data-recipe-sort-direction]');
     direction.click();
     flushSync();
-    assert.equal(shared.sortDirection, 'desc', 'the sort direction write lands on the bound object too');
+    assert.equal(
+      shared.sortDirection,
+      'desc',
+      'the sort direction write lands on the bound object too'
+    );
   });
 
   it('seeds its controls from a restored browserState object on mount', async () => {
@@ -1258,8 +1343,11 @@ describe('RecipesBrowserView lifted browser state', () => {
     restored.statusFilter = 'off';
     restored.sortDirection = 'desc';
     const root = await browser.mount({
-      recipes: [makeRecipe({ id: 'r1', name: 'On' }), makeRecipe({ id: 'r2', name: 'Off', enabled: false })],
-      browserState: restored
+      recipes: [
+        makeRecipe({ id: 'r1', name: 'On' }),
+        makeRecipe({ id: 'r2', name: 'Off', enabled: false }),
+      ],
+      browserState: restored,
     });
 
     // The status filter the GM left is re-applied without any interaction.
@@ -1283,10 +1371,22 @@ describe('RecipesBrowserView lifted browser state', () => {
     // 15 alchemy + 5 smithing, so a page-2 (pageSize 10) alchemy filter is a real page.
     const rows = [];
     for (let i = 0; i < 15; i += 1) {
-      rows.push(makeRecipe({ id: `a${i}`, name: `Alch ${String(i + 1).padStart(2, '0')}`, category: 'alchemy' }));
+      rows.push(
+        makeRecipe({
+          id: `a${i}`,
+          name: `Alch ${String(i + 1).padStart(2, '0')}`,
+          category: 'alchemy',
+        })
+      );
     }
     for (let i = 0; i < 5; i += 1) {
-      rows.push(makeRecipe({ id: `s${i}`, name: `Smith ${String(i + 1).padStart(2, '0')}`, category: 'smithing' }));
+      rows.push(
+        makeRecipe({
+          id: `s${i}`,
+          name: `Smith ${String(i + 1).padStart(2, '0')}`,
+          category: 'smithing',
+        })
+      );
     }
     return rows;
   }
@@ -1298,10 +1398,13 @@ describe('RecipesBrowserView lifted browser state', () => {
     // First mount with a REAL system id.
     await browser.mount({
       recipes,
-      recipeCategories: [{ name: 'alchemy', count: 15 }, { name: 'smithing', count: 5 }],
+      recipeCategories: [
+        { name: 'alchemy', count: 15 },
+        { name: 'smithing', count: 5 },
+      ],
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
-      browserState: shared
+      browserState: shared,
     });
     assert.equal(shared.systemId, 'sys-1', 'the first mount stamps the persisted system sentinel');
 
@@ -1317,15 +1420,22 @@ describe('RecipesBrowserView lifted browser state', () => {
     browser.remount();
     await browser.mount({
       recipes,
-      recipeCategories: [{ name: 'alchemy', count: 15 }, { name: 'smithing', count: 5 }],
+      recipeCategories: [
+        { name: 'alchemy', count: 15 },
+        { name: 'smithing', count: 5 },
+      ],
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
-      browserState: shared
+      browserState: shared,
     });
 
     assert.equal(shared.categoryFilter, 'alchemy', 'the category filter survives the round-trip');
     assert.equal(shared.pageIndex, 1, 'the page survives the round-trip');
-    assert.equal(shared.collapsedCategories.has('alchemy'), true, 'the collapsed group survives the round-trip');
+    assert.equal(
+      shared.collapsedCategories.has('alchemy'),
+      true,
+      'the collapsed group survives the round-trip'
+    );
     assert.equal(shared.sortKey, 'dc', 'the sort key is a preference and is untouched');
   });
 
@@ -1335,10 +1445,13 @@ describe('RecipesBrowserView lifted browser state', () => {
 
     await browser.mount({
       recipes,
-      recipeCategories: [{ name: 'alchemy', count: 15 }, { name: 'smithing', count: 5 }],
+      recipeCategories: [
+        { name: 'alchemy', count: 15 },
+        { name: 'smithing', count: 5 },
+      ],
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
-      browserState: shared
+      browserState: shared,
     });
 
     // The default page size keeps the 20-row library on a single page.
@@ -1352,18 +1465,29 @@ describe('RecipesBrowserView lifted browser state', () => {
     browser.remount();
     await browser.mount({
       recipes,
-      recipeCategories: [{ name: 'alchemy', count: 15 }, { name: 'smithing', count: 5 }],
+      recipeCategories: [
+        { name: 'alchemy', count: 15 },
+        { name: 'smithing', count: 5 },
+      ],
       showRecipeCategories: true,
       selectedSystemId: 'sys-2',
-      browserState: shared
+      browserState: shared,
     });
 
-    assert.equal(shared.categoryFilter, 'all', 'a switch clears the vocabulary-scoped category filter');
+    assert.equal(
+      shared.categoryFilter,
+      'all',
+      'a switch clears the vocabulary-scoped category filter'
+    );
     assert.equal(shared.pageIndex, 0, 'a switch returns to the first page');
     assert.equal(shared.collapsedCategories.size, 0, 'a switch re-expands every group');
     assert.equal(shared.systemId, 'sys-2', 'the persisted sentinel advances to the new system');
     assert.equal(shared.sortKey, 'dc', 'sort key is a cross-system preference and is kept');
-    assert.equal(shared.groupByCategory, false, 'group-by-category is a cross-system preference and is kept');
+    assert.equal(
+      shared.groupByCategory,
+      false,
+      'group-by-category is a cross-system preference and is kept'
+    );
   });
 
   it('clamps a restored page that no longer exists to the last valid page', async () => {
@@ -1372,10 +1496,13 @@ describe('RecipesBrowserView lifted browser state', () => {
 
     await browser.mount({
       recipes,
-      recipeCategories: [{ name: 'alchemy', count: 15 }, { name: 'smithing', count: 5 }],
+      recipeCategories: [
+        { name: 'alchemy', count: 15 },
+        { name: 'smithing', count: 5 },
+      ],
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
-      browserState: shared
+      browserState: shared,
     });
 
     // The GM was on page 2 (pageSize 10, 20 rows → two pages) when they opened the editor.
@@ -1389,7 +1516,7 @@ describe('RecipesBrowserView lifted browser state', () => {
       recipeCategories: [{ name: 'alchemy', count: 8 }],
       showRecipeCategories: true,
       selectedSystemId: 'sys-1',
-      browserState: shared
+      browserState: shared,
     });
 
     // The pager clamps to the last valid page rather than stranding an empty one.
@@ -1405,7 +1532,7 @@ describe('RecipesBrowserView lifted browser state', () => {
     const calls = [];
     const root = await browser.mount({
       recipes: [makeRecipe({ id: 'r1', enabled: false, incomplete: true })],
-      onToggleEnabled: (id, enabled, options) => calls.push({ id, enabled, options })
+      onToggleEnabled: (id, enabled, options) => calls.push({ id, enabled, options }),
     });
 
     assert.ok(root.querySelector('[data-recipe-flash]') === null, 'no flash before a refusal');
@@ -1451,7 +1578,7 @@ describe('RecipesBrowserView lifted browser state', () => {
     // from the strip's `textContent`, which cannot tell a split notice from an unsplit one.
     calls[0].options.onBlocked('Cannot enable recipe "Iron Sword": It has no result groups.', {
       title: 'Cannot enable recipe "Iron Sword"',
-      detail: 'It has no result groups.'
+      detail: 'It has no result groups.',
     });
     flushSync();
 
@@ -1508,7 +1635,7 @@ describe('RecipesBrowserView lifted browser state', () => {
 // The library inspector against brief §3.3.
 const INSPECTOR_COMPONENTS = [
   { id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp' },
-  { id: 'cmp-potion', name: 'Healing Potion', img: 'icons/potion.webp' }
+  { id: 'cmp-potion', name: 'Healing Potion', img: 'icons/potion.webp' },
 ];
 const INSPECTOR_ESSENCES = [{ id: 'fire', name: 'Fire', icon: 'fas fa-fire' }];
 
@@ -1523,20 +1650,20 @@ function makeAuthoredRecipe(overrides = {}) {
             id: 'grp-1',
             options: [
               { id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } },
-              { id: 'o2', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 25 } }
-            ]
-          }
-        ]
-      }
+              { id: 'o2', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 25 } },
+            ],
+          },
+        ],
+      },
     ],
     resultGroups: [
       {
         id: 'g1',
         name: 'On success',
-        results: [{ id: 'res-1', componentId: 'cmp-potion', quantity: 3 }]
-      }
+        results: [{ id: 'res-1', componentId: 'cmp-potion', quantity: 3 }],
+      },
     ],
-    ...overrides
+    ...overrides,
   });
 }
 
@@ -1548,12 +1675,13 @@ describe('RecipeBrowserInspector (mounted)', () => {
         stepCount: 2,
         ingredientCount: 4,
         resultItemCount: 3,
-        checkSummary: { kind: 'dc', dc: 17 }
+        checkSummary: { kind: 'dc', dc: 17 },
       }),
-      recipeCount: 1
+      recipeCount: 1,
     });
 
-    const stat = (id) => root.querySelector(`[data-recipe-fact="${id}"] .manager-recipe-stat-value`);
+    const stat = (id) =>
+      root.querySelector(`[data-recipe-fact="${id}"] .manager-recipe-stat-value`);
     assert.equal(stat('ingredients').textContent, '4');
     assert.equal(stat('results').textContent, '3');
     assert.equal(stat('steps').textContent, '2');
@@ -1577,7 +1705,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
   it('marks a recipe that produces nothing as a DANGER stat, not merely a zero', async () => {
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', resultItemCount: 0, resultGroups: [] }),
-      recipeCount: 1
+      recipeCount: 1,
     });
     assert.ok(
       root
@@ -1595,18 +1723,27 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeAuthoredRecipe({ id: 'r1' }),
       recipeCount: 1,
       showRecipeCategories: true,
-      onEdit: () => { edited += 1; },
-      onDuplicate: () => { duplicated += 1; },
-      onDelete: () => { deleted += 1; }
+      onEdit: () => {
+        edited += 1;
+      },
+      onDuplicate: () => {
+        duplicated += 1;
+      },
+      onDelete: () => {
+        deleted += 1;
+      },
     });
 
     assert.equal(root.querySelector('[data-medallion]').dataset.medallion, 'image');
-    assert.ok(root.querySelector('[data-recipe-category]'), 'the category is a hero chip, not a stat');
+    assert.ok(
+      root.querySelector('[data-recipe-category]'),
+      'the category is a hero chip, not a stat'
+    );
 
     assert.deepEqual(
-      [...root.querySelectorAll('.manager-recipe-browser-inspector-actions [data-recipe-action]')].map(
-        (button) => button.dataset.recipeAction
-      ),
+      [
+        ...root.querySelectorAll('.manager-recipe-browser-inspector-actions [data-recipe-action]'),
+      ].map((button) => button.dataset.recipeAction),
       ['duplicate', 'edit', 'delete'],
       'Duplicate (secondary), then Edit (primary), then Delete demoted below it'
     );
@@ -1623,7 +1760,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const root = await inspector.mount({
       selectedRecipe: makeAuthoredRecipe({ id: 'r1' }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     assert.equal(
@@ -1636,7 +1773,11 @@ describe('RecipeBrowserInspector (mounted)', () => {
     // `fabricate-card`.
     const box = root.ownerDocument.createElement('div');
     box.innerHTML = '<section class="fabricate-card"></section>';
-    assert.equal(box.querySelectorAll('.fabricate-card').length, 1, 'the selector can count a card');
+    assert.equal(
+      box.querySelectorAll('.fabricate-card').length,
+      1,
+      'the selector can count a card'
+    );
     assert.equal(
       root.textContent.includes('Recipe details'),
       false,
@@ -1657,27 +1798,36 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const on = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', enabled: true, locked: false }),
       recipeCount: 1,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
 
-    assert.equal(on.querySelectorAll('.manager-chip-row > *').length, 2, 'category + status, one line');
+    assert.equal(
+      on.querySelectorAll('.manager-chip-row > *').length,
+      2,
+      'category + status, one line'
+    );
     const status = on.querySelector('.manager-chip.is-positive');
-    assert.equal(status.textContent.trim(), 'On', 'the same state has the same name as the row switch');
+    assert.equal(
+      status.textContent.trim(),
+      'On',
+      'the same state has the same name as the row switch'
+    );
     assert.ok(status.querySelector('i.fa-circle'), 'the status pill leads with a dot');
     assert.equal(on.textContent.includes('Unlocked'), false, 'unlocked is not a state to chip');
-    assert.equal(on.textContent.includes('Active'), false, 'the state is named On, as the row names it');
+    assert.equal(
+      on.textContent.includes('Active'),
+      false,
+      'the state is named On, as the row names it'
+    );
     inspector.remount();
 
     const off = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', enabled: false, locked: true }),
       recipeCount: 1,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     assert.equal(off.querySelector('.manager-chip.is-subtle').textContent.trim(), 'Off');
-    assert.ok(
-      off.querySelector('.manager-chip.is-accent'),
-      'Locked IS a state and keeps its pill'
-    );
+    assert.ok(off.querySelector('.manager-chip.is-accent'), 'Locked IS a state and keeps its pill');
   });
 
   // The panel is the one surface with the room for the recipe's flavour text.
@@ -1685,9 +1835,12 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const description = 'A classic arming sword. '.repeat(12).trim();
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', description }),
-      recipeCount: 1
+      recipeCount: 1,
     });
-    assert.equal(root.querySelector('.manager-recipe-browser-inspector-flavour').textContent.trim(), description);
+    assert.equal(
+      root.querySelector('.manager-recipe-browser-inspector-flavour').textContent.trim(),
+      description
+    );
     assert.equal(root.textContent.includes('…'), false, 'nothing is truncated');
   });
 
@@ -1696,7 +1849,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const general = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', category: 'general' }),
       recipeCount: 1,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     assert.equal(
       general.querySelector('[data-recipe-category]').textContent.trim(),
@@ -1708,7 +1861,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const custom = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', category: 'Alchemy' }),
       recipeCount: 1,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     assert.equal(
       custom.querySelector('[data-recipe-category]').textContent.trim(),
@@ -1721,7 +1874,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', category: '' }),
       recipeCount: 1,
-      showRecipeCategories: true
+      showRecipeCategories: true,
     });
     assert.equal(
       root.querySelector('[data-recipe-category]').textContent.trim(),
@@ -1734,7 +1887,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeAuthoredRecipe({ id: 'r1' }),
       recipeCount: 1,
       componentOptions: INSPECTOR_COMPONENTS,
-      essenceOptions: INSPECTOR_ESSENCES
+      essenceOptions: INSPECTOR_ESSENCES,
     });
 
     // The two options share ONE requirement.
@@ -1768,7 +1921,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const root = await inspector.mount({
       selectedRecipe: makeAuthoredRecipe({ id: 'r1' }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const rows = [...root.querySelectorAll('[data-recipe-produces]')];
@@ -1794,29 +1947,41 @@ describe('RecipeBrowserInspector (mounted)', () => {
             id: 'g1',
             name: 'On success',
             results: [
-              { id: 'coin', kind: 'currency', unit: 'gp', quantity: 1, quantityFormula: '2d6', label: 'Guild bounty' },
+              {
+                id: 'coin',
+                kind: 'currency',
+                unit: 'gp',
+                quantity: 1,
+                quantityFormula: '2d6',
+                label: 'Guild bounty',
+              },
               { id: 'purse', kind: 'currency', unit: 'gp', quantity: 4 },
-              { id: 'lore', kind: 'knowledge', recipeId: 'r-sword', quantity: 1 }
-            ]
-          }
-        ]
+              { id: 'lore', kind: 'knowledge', recipeId: 'r-sword', quantity: 1 },
+            ],
+          },
+        ],
       }),
       recipeCount: 1,
       componentOptions: INSPECTOR_COMPONENTS,
       recipeOptions: [{ id: 'r-sword', name: 'Forge Longsword' }],
-      currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'gp' }]
+      currencyUnits: [{ id: 'gp', label: 'Gold', abbreviation: 'gp' }],
     });
 
     const rows = [...root.querySelectorAll('[data-recipe-produces]')].map((row) => [
       row.dataset.recipeProducesKind,
       row.querySelector(':scope .manager-recipe-flow-icon i')?.className ?? '',
       row.querySelector('.manager-recipe-flow-name').textContent.trim(),
-      row.querySelector('.manager-recipe-flow-qty').textContent.trim()
+      row.querySelector('.manager-recipe-flow-qty').textContent.trim(),
     ]);
     assert.deepEqual(rows, [
       ['currency', 'fa-solid fa-coins', 'Guild bounty', '2d6 gp'],
       ['currency', 'fa-solid fa-coins', 'FABRICATE.App.Crafting.Io.CurrencyReward', '4 gp'],
-      ['knowledge', 'fa-solid fa-book-open', 'Forge Longsword', 'FABRICATE.App.Crafting.Io.RecipeKnowledge']
+      [
+        'knowledge',
+        'fa-solid fa-book-open',
+        'Forge Longsword',
+        'FABRICATE.App.Crafting.Io.RecipeKnowledge',
+      ],
     ]);
   });
 
@@ -1830,24 +1995,34 @@ describe('RecipeBrowserInspector (mounted)', () => {
             {
               id: 'g1',
               options: [
-                { id: 'o1', quantity: 1, match: { type: 'currency', unit: 'kB45g8G7uUeiLATc', amount: 8 } }
-              ]
-            }
-          ]
-        }
-      ]
+                {
+                  id: 'o1',
+                  quantity: 1,
+                  match: { type: 'currency', unit: 'kB45g8G7uUeiLATc', amount: 8 },
+                },
+              ],
+            },
+          ],
+        },
+      ],
     });
     const root = await inspector.mount({
       selectedRecipe: recipe,
       recipeCount: 1,
-      currencyUnits: [{ id: 'kB45g8G7uUeiLATc', label: 'Handfuls' }]
+      currencyUnits: [{ id: 'kB45g8G7uUeiLATc', label: 'Handfuls' }],
     });
-    const name = root.querySelector(':scope [data-recipe-requirement="currency"] .manager-recipe-flow-name');
+    const name = root.querySelector(
+      ':scope [data-recipe-requirement="currency"] .manager-recipe-flow-name'
+    );
     assert.equal(name.textContent.trim(), '8 Handfuls');
     inspector.remount();
 
     // a unit gone from the currency config keeps its raw id
-    const orphan = await inspector.mount({ selectedRecipe: recipe, recipeCount: 1, currencyUnits: [] });
+    const orphan = await inspector.mount({
+      selectedRecipe: recipe,
+      recipeCount: 1,
+      currencyUnits: [],
+    });
     assert.equal(
       orphan
         .querySelector(':scope [data-recipe-requirement="currency"] .manager-recipe-flow-name')
@@ -1860,7 +2035,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({ id: 'r1', resultGroups: [], resultItemCount: 0 }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const empty = root.querySelector('[data-recipe-produces-empty]');
@@ -1882,19 +2057,22 @@ describe('RecipeBrowserInspector (mounted)', () => {
             id: 'g-fail',
             name: 'On a failed check',
             role: 'failure',
-            results: [{ id: 'x', componentId: 'cmp-potion', quantity: 1 }]
-          }
-        ]
+            results: [{ id: 'x', componentId: 'cmp-potion', quantity: 1 }],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const rows = [...root.querySelectorAll('[data-recipe-produces]')];
     assert.equal(rows.length, 1, 'the failure output is not deleted from the panel');
     assert.equal(rows[0].dataset.recipeProduces, 'failure');
     assert.ok(rows[0].classList.contains('is-failure'), 'a failure output rings in danger');
-    assert.ok(rows[0].querySelector('.manager-recipe-flow-group.is-failure'), 'and its group pill does too');
+    assert.ok(
+      rows[0].querySelector('.manager-recipe-flow-group.is-failure'),
+      'and its group pill does too'
+    );
     assert.ok(
       root.querySelector('[data-recipe-produces-empty]'),
       'a recipe whose only group is the failure group still makes nothing on a success'
@@ -1909,9 +2087,9 @@ describe('RecipeBrowserInspector (mounted)', () => {
         enabled: false,
         locked: true,
         incomplete: true,
-        enableBlocked: true
+        enableBlocked: true,
       }),
-      recipeCount: 1
+      recipeCount: 1,
     });
 
     assert.ok(root.querySelector('.manager-chip.is-accent'), 'the locked state shows');
@@ -1924,7 +2102,9 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: null,
       recipeCount: 0,
       componentCount: 0,
-      onAddComponents: () => { addComponents += 1; }
+      onAddComponents: () => {
+        addComponents += 1;
+      },
     });
 
     assert.match(root.textContent, /Set up recipes/);
@@ -1954,20 +2134,42 @@ describe('RecipeBrowserInspector (mounted)', () => {
           id: 'set-1',
           name: 'Herb route',
           resultGroupId: 'grp-1',
-          ingredientGroups: [{ id: 'ig1', options: [{ id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } }] }]
+          ingredientGroups: [
+            {
+              id: 'ig1',
+              options: [
+                { id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } },
+              ],
+            },
+          ],
         },
         {
           id: 'set-2',
           name: 'Potion route',
           resultGroupId: 'grp-2',
-          ingredientGroups: [{ id: 'ig2', options: [{ id: 'o2', quantity: 1, match: { type: 'component', componentId: 'cmp-potion' } }] }]
-        }
+          ingredientGroups: [
+            {
+              id: 'ig2',
+              options: [
+                { id: 'o2', quantity: 1, match: { type: 'component', componentId: 'cmp-potion' } },
+              ],
+            },
+          ],
+        },
       ],
       resultGroups: [
-        { id: 'grp-1', name: 'Result Group 1', results: [{ id: 'x1', componentId: 'cmp-potion', quantity: 3 }] },
-        { id: 'grp-2', name: 'Result Group 2', results: [{ id: 'x2', componentId: 'cmp-herb', quantity: 1 }] }
+        {
+          id: 'grp-1',
+          name: 'Result Group 1',
+          results: [{ id: 'x1', componentId: 'cmp-potion', quantity: 3 }],
+        },
+        {
+          id: 'grp-2',
+          name: 'Result Group 2',
+          results: [{ id: 'x2', componentId: 'cmp-herb', quantity: 1 }],
+        },
       ],
-      ...overrides
+      ...overrides,
     });
   }
 
@@ -1978,7 +2180,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeRoutedByIngredientsRecipe(),
       resolutionMode: 'routedByIngredients',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     assert.ok(root.querySelector(ROUTE_SET), 'the ingredient-set dropdown renders');
@@ -2014,7 +2216,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeRoutedByIngredientsRecipe(),
       resolutionMode: 'routedByIngredients',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     chooseSelectOption(root, ROUTE_SET, 'set-2');
@@ -2025,7 +2227,11 @@ describe('RecipeBrowserInspector (mounted)', () => {
     assert.doesNotMatch(requires.textContent, /Mountain Herb/);
     const produceRows = [...root.querySelectorAll('[data-recipe-produces]')];
     assert.equal(produceRows.length, 1);
-    assert.match(produceRows[0].textContent, /Mountain Herb/, 'set-2 routes to grp-2, which produces the herb');
+    assert.match(
+      produceRows[0].textContent,
+      /Mountain Herb/,
+      'set-2 routes to grp-2, which produces the herb'
+    );
   });
 
   it('non-routed modes keep the flat lists and the group pill, with no dropdowns', async () => {
@@ -2033,7 +2239,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeRoutedByIngredientsRecipe(),
       resolutionMode: 'simple',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     assert.ok(
@@ -2043,7 +2249,10 @@ describe('RecipeBrowserInspector (mounted)', () => {
     // Both groups' produces are listed, each keeping its group pill.
     const produceRows = [...root.querySelectorAll('[data-recipe-produces]')];
     assert.equal(produceRows.length, 2);
-    assert.ok(root.querySelector('.manager-recipe-flow-group'), 'the group pill stays outside routed-by-ingredients');
+    assert.ok(
+      root.querySelector('.manager-recipe-flow-group'),
+      'the group pill stays outside routed-by-ingredients'
+    );
   });
 
   it('progressive: shows per-component DC (not a group pill or quantity) and keeps ordered repeats', async () => {
@@ -2061,17 +2270,17 @@ describe('RecipeBrowserInspector (mounted)', () => {
               { id: 'a', componentId: 'cmp-herb', quantity: 1 },
               { id: 'b', componentId: 'cmp-potion', quantity: 1 },
               // The SAME component again, later in the order — it must appear twice.
-              { id: 'c', componentId: 'cmp-herb', quantity: 1 }
-            ]
-          }
-        ]
+              { id: 'c', componentId: 'cmp-herb', quantity: 1 },
+            ],
+          },
+        ],
       }),
       resolutionMode: 'progressive',
       recipeCount: 1,
       componentOptions: [
         { id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp', difficulty: 8 },
-        { id: 'cmp-potion', name: 'Healing Potion', img: 'icons/potion.webp', difficulty: 14 }
-      ]
+        { id: 'cmp-potion', name: 'Healing Potion', img: 'icons/potion.webp', difficulty: 14 },
+      ],
     });
 
     const rows = [...root.querySelectorAll('[data-recipe-produces]')];
@@ -2087,7 +2296,9 @@ describe('RecipeBrowserInspector (mounted)', () => {
     );
 
     // Each row shows the component's DC, in authoring order (8, 14, 8 — the herb twice).
-    const dcs = [...root.querySelectorAll('[data-recipe-produces-dc]')].map((el) => el.textContent.trim());
+    const dcs = [...root.querySelectorAll('[data-recipe-produces-dc]')].map((el) =>
+      el.textContent.trim()
+    );
     assert.deepEqual(dcs, ['DC 8', 'DC 14', 'DC 8']);
   });
 
@@ -2098,14 +2309,23 @@ describe('RecipeBrowserInspector (mounted)', () => {
         checkSummary: { kind: 'progressive', dc: null },
         resultItemCount: 1,
         resultGroupCount: 1,
-        resultGroups: [{ id: 'g1', name: 'Result Group 1', results: [{ id: 'a', componentId: 'cmp-herb', quantity: 1 }] }]
+        resultGroups: [
+          {
+            id: 'g1',
+            name: 'Result Group 1',
+            results: [{ id: 'a', componentId: 'cmp-herb', quantity: 1 }],
+          },
+        ],
       }),
       resolutionMode: 'progressive',
       recipeCount: 1,
-      componentOptions: [{ id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp' }]
+      componentOptions: [{ id: 'cmp-herb', name: 'Mountain Herb', img: 'icons/herb.webp' }],
     });
 
-    assert.equal(root.querySelector('[data-recipe-produces-dc]').textContent.trim(), 'No difficulty');
+    assert.equal(
+      root.querySelector('[data-recipe-produces-dc]').textContent.trim(),
+      'No difficulty'
+    );
   });
 
   it('routed by check: full-width collapsible outcome-tier sections named by tier, collapsed by default', async () => {
@@ -2122,24 +2342,24 @@ describe('RecipeBrowserInspector (mounted)', () => {
             checkOutcomeIds: ['t-std'],
             results: [
               { id: 'a', componentId: 'cmp-herb', quantity: 1 },
-              { id: 'b', componentId: 'cmp-potion', quantity: 2 }
-            ]
+              { id: 'b', componentId: 'cmp-potion', quantity: 2 },
+            ],
           },
           {
             id: 'g2',
             name: 'Result Group 2',
             checkOutcomeIds: ['t-master'],
-            results: [{ id: 'c', componentId: 'cmp-potion', quantity: 1 }]
-          }
-        ]
+            results: [{ id: 'c', componentId: 'cmp-potion', quantity: 1 }],
+          },
+        ],
       }),
       resolutionMode: 'routedByCheck',
       outcomeTiers: [
         { id: 't-std', name: 'Standard' },
-        { id: 't-master', name: 'Masterwork' }
+        { id: 't-master', name: 'Masterwork' },
       ],
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const tiers = [...root.querySelectorAll('[data-recipe-produces-group]')];
@@ -2161,13 +2381,25 @@ describe('RecipeBrowserInspector (mounted)', () => {
     heads[0].click();
     flushSync();
     assert.equal(heads[0].getAttribute('aria-expanded'), 'true');
-    assert.equal(tiers[0].querySelectorAll('[data-recipe-produces]').length, 2, 'the tier reveals its two items');
-    assert.equal(tiers[1].querySelectorAll('[data-recipe-produces]').length, 0, 'other tiers remain collapsed');
+    assert.equal(
+      tiers[0].querySelectorAll('[data-recipe-produces]').length,
+      2,
+      'the tier reveals its two items'
+    );
+    assert.equal(
+      tiers[1].querySelectorAll('[data-recipe-produces]').length,
+      0,
+      'other tiers remain collapsed'
+    );
     assert.ok(
       tiers[0].querySelector('[data-recipe-produces] .manager-recipe-flow-group') === null,
       'no per-row group pill inside an expanded tier'
     );
-    assert.match(tiers[0].textContent, /×2/, 'quantities still show (routed-by-check is not progressive)');
+    assert.match(
+      tiers[0].textContent,
+      /×2/,
+      'quantities still show (routed-by-check is not progressive)'
+    );
   });
 
   it('multi-step: paginates one step at a time with its own Requires/Produces and an (x/y) hint', async () => {
@@ -2179,19 +2411,63 @@ describe('RecipeBrowserInspector (mounted)', () => {
           {
             id: 's1',
             name: 'Prepare',
-            ingredientSets: [{ id: 'set1', ingredientGroups: [{ id: 'ig1', options: [{ id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } }] }] }],
-            resultGroups: [{ id: 'g1', name: 'Base', results: [{ id: 'r1', componentId: 'cmp-potion', quantity: 1 }] }]
+            ingredientSets: [
+              {
+                id: 'set1',
+                ingredientGroups: [
+                  {
+                    id: 'ig1',
+                    options: [
+                      {
+                        id: 'o1',
+                        quantity: 2,
+                        match: { type: 'component', componentId: 'cmp-herb' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [
+              {
+                id: 'g1',
+                name: 'Base',
+                results: [{ id: 'r1', componentId: 'cmp-potion', quantity: 1 }],
+              },
+            ],
           },
           {
             id: 's2',
             name: 'Finish',
-            ingredientSets: [{ id: 'set2', ingredientGroups: [{ id: 'ig2', options: [{ id: 'o2', quantity: 1, match: { type: 'component', componentId: 'cmp-potion' } }] }] }],
-            resultGroups: [{ id: 'g2', name: 'Final', results: [{ id: 'r2', componentId: 'cmp-herb', quantity: 3 }] }]
-          }
-        ]
+            ingredientSets: [
+              {
+                id: 'set2',
+                ingredientGroups: [
+                  {
+                    id: 'ig2',
+                    options: [
+                      {
+                        id: 'o2',
+                        quantity: 1,
+                        match: { type: 'component', componentId: 'cmp-potion' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [
+              {
+                id: 'g2',
+                name: 'Final',
+                results: [{ id: 'r2', componentId: 'cmp-herb', quantity: 3 }],
+              },
+            ],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     // A pager with the step name and an (x / y) hint; only the FIRST step is shown.
@@ -2213,7 +2489,11 @@ describe('RecipeBrowserInspector (mounted)', () => {
 
     assert.equal(root.querySelector('[data-recipe-step-name]').textContent.trim(), 'Finish');
     assert.equal(root.querySelector('[data-recipe-step-count]').textContent.trim(), '2 / 2');
-    assert.equal(root.querySelector('[data-recipe-step-next]').disabled, true, 'Next is disabled on the last step');
+    assert.equal(
+      root.querySelector('[data-recipe-step-next]').disabled,
+      true,
+      'Next is disabled on the last step'
+    );
     // Step 2 requires the potion and produces the herb (×3).
     const produces = [...root.querySelectorAll('[data-recipe-produces]')];
     assert.equal(produces.length, 1);
@@ -2229,19 +2509,51 @@ describe('RecipeBrowserInspector (mounted)', () => {
           {
             id: 's1',
             name: 'Fold',
-            ingredientSets: [{ id: 'set1', ingredientGroups: [{ id: 'ig1', options: [{ id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } }] }] }],
-            resultGroups: [{ id: 'g1', name: 'Nothing yet', results: [] }]
+            ingredientSets: [
+              {
+                id: 'set1',
+                ingredientGroups: [
+                  {
+                    id: 'ig1',
+                    options: [
+                      {
+                        id: 'o1',
+                        quantity: 2,
+                        match: { type: 'component', componentId: 'cmp-herb' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [{ id: 'g1', name: 'Nothing yet', results: [] }],
           },
           {
             id: 's2',
             name: 'Finish',
-            ingredientSets: [{ id: 'set2', ingredientGroups: [{ id: 'ig2', options: [{ id: 'o2', quantity: 1, match: { type: 'component', componentId: 'cmp-herb' } }] }] }],
-            resultGroups: [{ id: 'g2', name: 'Final', results: [] }]
-          }
-        ]
+            ingredientSets: [
+              {
+                id: 'set2',
+                ingredientGroups: [
+                  {
+                    id: 'ig2',
+                    options: [
+                      {
+                        id: 'o2',
+                        quantity: 1,
+                        match: { type: 'component', componentId: 'cmp-herb' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [{ id: 'g2', name: 'Final', results: [] }],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const intermediate = root.querySelector('[data-recipe-produces-empty]');
@@ -2280,19 +2592,57 @@ describe('RecipeBrowserInspector (mounted)', () => {
           {
             id: 's1',
             name: 'Fold',
-            ingredientSets: [{ id: 'set1', ingredientGroups: [{ id: 'ig1', options: [{ id: 'o1', quantity: 2, match: { type: 'component', componentId: 'cmp-herb' } }] }] }],
-            resultGroups: []
+            ingredientSets: [
+              {
+                id: 'set1',
+                ingredientGroups: [
+                  {
+                    id: 'ig1',
+                    options: [
+                      {
+                        id: 'o1',
+                        quantity: 2,
+                        match: { type: 'component', componentId: 'cmp-herb' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [],
           },
           {
             id: 's2',
             name: 'Finish',
-            ingredientSets: [{ id: 'set2', ingredientGroups: [{ id: 'ig2', options: [{ id: 'o2', quantity: 1, match: { type: 'component', componentId: 'cmp-herb' } }] }] }],
-            resultGroups: [{ id: 'g2', name: 'Final', results: [{ id: 'r2', componentId: 'cmp-potion', quantity: 1 }] }]
-          }
-        ]
+            ingredientSets: [
+              {
+                id: 'set2',
+                ingredientGroups: [
+                  {
+                    id: 'ig2',
+                    options: [
+                      {
+                        id: 'o2',
+                        quantity: 1,
+                        match: { type: 'component', componentId: 'cmp-herb' },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+            resultGroups: [
+              {
+                id: 'g2',
+                name: 'Final',
+                results: [{ id: 'r2', componentId: 'cmp-potion', quantity: 1 }],
+              },
+            ],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const empty = root.querySelector('[data-recipe-produces-empty]');
@@ -2313,7 +2663,7 @@ describe('RecipeBrowserInspector (mounted)', () => {
     const root = await inspector.mount({
       selectedRecipe: makeRecipe({ id: chain.id, name: chain.name, steps: chain.steps }),
       resolutionMode: 'iterative',
-      recipeCount: 1
+      recipeCount: 1,
     });
 
     const waived = root.querySelector('[data-recipe-produces-empty]');
@@ -2339,23 +2689,46 @@ describe('RecipeBrowserInspector (mounted)', () => {
         resultItemCount: 2,
         resultGroupCount: 2,
         resultGroups: [
-          { id: 'g-succ', name: 'Result Group 1', results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }] },
-          { id: 'g-fail', name: 'Result Group 2', role: 'failure', results: [{ id: 'b', componentId: 'cmp-herb', quantity: 1 }] }
-        ]
+          {
+            id: 'g-succ',
+            name: 'Result Group 1',
+            results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }],
+          },
+          {
+            id: 'g-fail',
+            name: 'Result Group 2',
+            role: 'failure',
+            results: [{ id: 'b', componentId: 'cmp-herb', quantity: 1 }],
+          },
+        ],
       }),
       resolutionMode: 'alchemy',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const sections = [...root.querySelectorAll('[data-recipe-produces-outcome]')];
-    assert.deepEqual(sections.map((s) => s.dataset.recipeProducesOutcome), ['success', 'failure']);
+    assert.deepEqual(
+      sections.map((s) => s.dataset.recipeProducesOutcome),
+      ['success', 'failure']
+    );
     const heads = sections.map((s) => s.querySelector('.manager-recipe-produces-outcome-head'));
-    assert.deepEqual(heads.map((h) => h.textContent.trim()), ['Success', 'Failure']);
+    assert.deepEqual(
+      heads.map((h) => h.textContent.trim()),
+      ['Success', 'Failure']
+    );
     assert.ok(heads[0].classList.contains('is-success'));
     assert.ok(heads[1].classList.contains('is-failure'));
-    assert.match(sections[0].textContent, /Healing Potion/, 'success section shows the success item');
-    assert.match(sections[1].textContent, /Mountain Herb/, 'failure section shows the failure item');
+    assert.match(
+      sections[0].textContent,
+      /Healing Potion/,
+      'success section shows the success item'
+    );
+    assert.match(
+      sections[1].textContent,
+      /Mountain Herb/,
+      'failure section shows the failure item'
+    );
     assert.doesNotMatch(
       root.querySelector('.manager-recipe-flow-list').textContent,
       /Result Group/,
@@ -2368,17 +2741,29 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeRecipe({
         id: 'r-simple',
         checkSummary: { kind: 'dc', dc: 16 },
-        resultGroups: [{ id: 'g-succ', name: 'Result Group 1', results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }] }]
+        resultGroups: [
+          {
+            id: 'g-succ',
+            name: 'Result Group 1',
+            results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }],
+          },
+        ],
       }),
       resolutionMode: 'simple',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
 
     const sections = [...root.querySelectorAll('[data-recipe-produces-outcome]')];
-    assert.deepEqual(sections.map((s) => s.dataset.recipeProducesOutcome), ['success', 'failure']);
+    assert.deepEqual(
+      sections.map((s) => s.dataset.recipeProducesOutcome),
+      ['success', 'failure']
+    );
     assert.match(sections[0].textContent, /Healing Potion/, 'success shows the produced item');
-    assert.ok(root.querySelector('[data-recipe-outcome-empty="failure"]'), 'failure shows a No-results state');
+    assert.ok(
+      root.querySelector('[data-recipe-outcome-empty="failure"]'),
+      'failure shows a No-results state'
+    );
     assert.match(sections[1].textContent, /No results/);
   });
 
@@ -2387,11 +2772,13 @@ describe('RecipeBrowserInspector (mounted)', () => {
       selectedRecipe: makeRecipe({
         id: 'r-simple-nocheck',
         checkSummary: { kind: 'none', dc: null },
-        resultGroups: [{ id: 'g1', results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }] }]
+        resultGroups: [
+          { id: 'g1', results: [{ id: 'a', componentId: 'cmp-potion', quantity: 1 }] },
+        ],
       }),
       resolutionMode: 'simple',
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
     assert.ok(
       root.querySelector('[data-recipe-produces-outcome]') === null,
@@ -2417,21 +2804,26 @@ describe('RecipeBrowserInspector (mounted)', () => {
                 awardCount: 2,
                 alternatives: [
                   { id: 'a', componentId: 'cmp-herb', quantity: 2 },
-                  { id: 'b', componentId: 'cmp-potion', quantity: 1 }
-                ]
-              }
-            ]
-          }
-        ]
+                  { id: 'b', componentId: 'cmp-potion', quantity: 1 },
+                ],
+              },
+            ],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
     const box = root.querySelector('[data-recipe-produces-choice="success"]');
     assert.ok(box, 'the group is one box');
-    assert.equal(box.querySelector('.manager-recipe-flow-anyof-label').textContent.trim(), 'Up to 2 of · Rolled');
+    assert.equal(
+      box.querySelector('.manager-recipe-flow-anyof-label').textContent.trim(),
+      'Up to 2 of · Rolled'
+    );
     assert.deepEqual(
-      [...box.querySelectorAll('[data-recipe-produces]')].map((row) => row.querySelector('.manager-recipe-flow-name').textContent),
+      [...box.querySelectorAll('[data-recipe-produces]')].map(
+        (row) => row.querySelector('.manager-recipe-flow-name').textContent
+      ),
       ['Mountain Herb', 'Healing Potion']
     );
   });
@@ -2450,20 +2842,22 @@ describe('RecipeBrowserInspector (mounted)', () => {
                 id: 'c1',
                 alternatives: [
                   { id: 'a', componentId: 'cmp-herb', quantity: 1 },
-                  { id: 'b', componentId: 'cmp-potion', quantity: 1 }
-                ]
-              }
-            ]
-          }
-        ]
+                  { id: 'b', componentId: 'cmp-potion', quantity: 1 },
+                ],
+              },
+            ],
+          },
+        ],
       }),
       recipeCount: 1,
-      componentOptions: INSPECTOR_COMPONENTS
+      componentOptions: INSPECTOR_COMPONENTS,
     });
     const box = root.querySelector('[data-recipe-produces-choice="failure"]');
     assert.ok(box, 'the failed check’s group is one failure box');
     assert.deepEqual(
-      [...box.querySelectorAll('[data-recipe-produces]')].map((row) => row.getAttribute('data-recipe-produces')),
+      [...box.querySelectorAll('[data-recipe-produces]')].map((row) =>
+        row.getAttribute('data-recipe-produces')
+      ),
       ['failure', 'failure']
     );
   });
@@ -2473,11 +2867,11 @@ describe('RecipeBrowserInspector (mounted)', () => {
     harness: inspector,
     mountProps: (imageOverrides) => ({
       selectedRecipe: makeRecipe({ id: 'r1', ...imageOverrides }),
-      recipeCount: 1
+      recipeCount: 1,
     }),
     selectImg: (root) =>
       root
         .querySelector('.manager-recipe-browser-inspector-hero .fab-medallion-img')
-        .getAttribute('src')
+        .getAttribute('src'),
   });
 });

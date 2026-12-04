@@ -7,6 +7,13 @@
 import { cloneJson, isPlainObject } from '../../utils/scalars.js';
 
 export const SESSION_SUPPLY_MODES = Object.freeze(['none', 'time', 'gm', 'both']);
+/**
+ * The modes in which a GM adjustment accrues to a character's Session Supply, so the table's rows
+ * are editable.
+ */
+export const GRANTED_SESSION_MODES = Object.freeze(['gm', 'both']);
+/** The modes whose characters gain sessions from game time, so the Game time well is live. */
+export const TIMED_SESSION_MODES = Object.freeze(['time', 'both']);
 export const SESSION_SUPPLY_UNITS = Object.freeze(['hours', 'days']);
 export const SESSION_SUPPLY_DEFAULTS = Object.freeze({
   mode: 'none',

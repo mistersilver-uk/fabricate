@@ -9,7 +9,7 @@ import {
   stepIdListFault,
 } from '../../../../../../models/iterativeStepConfig.js';
 import { circumstancesOn } from '../../../../../../systems/iterative/circumstanceAdvance.js';
-import { isIterativeId } from '../../../../../../systems/iterative/counterRule.js';
+import { isIterativeId } from '../../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../../../../../utils/scalars.js';
 import { counterUses } from '../../iterative/iterativeLibraryModel.js';
 

@@ -5,11 +5,11 @@
  * unknown id, a value outside its enum, a counter or action the library lacks, a recipe value name
  * that is empty or another's, or a default that is not a finite number.
  */
-import { RULE_COMBINES } from '../../../systems/iterative/counterRule.js';
 import {
   ADJUSTMENT_OPS,
   ADJUSTMENT_TARGETS,
 } from '../../../systems/normalize/iterativeAdjustments.js';
+import { RULE_COMBINES } from '../../../systems/normalize/iterativeCounterRule.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../../utils/scalars.js';
 import {
   deriveIterativeId,

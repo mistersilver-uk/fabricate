@@ -17,7 +17,7 @@ const {
   iterativeEntryFault,
   normalizeIterativeLibrary,
 } = await import('../src/systems/normalize/iterativeLibrary.js');
-const { counterRuleFault } = await import('../src/systems/iterative/counterRule.js');
+const { counterRuleFault } = await import('../src/systems/normalize/iterativeCounterRule.js');
 const {
   iterativeStepsOf,
   normalizeProducedWhen,

@@ -6,10 +6,10 @@
 import { iterativeEnginePort } from '../iterativeEnginePort.js';
 import { withSecretAttemptCheck } from '../journalRunReply.js';
 import { ACTION_MATERIAL_LIMIT } from '../normalize/iterativeLibrary.js';
+import { isIterativeId } from '../normalize/iterativeRecord.js';
 import { RUN_JOURNAL_KEYS } from '../runJournalReconstruction.js';
 import { engineWithStationPresence } from '../stationPresence.js';
 
-import { isIterativeId } from './counterRule.js';
 import { takeIterativeAttempt } from './IterativeAttemptExecutor.js';
 import { ITERATIVE_RUN_REFUSALS, refusalReply } from './iterativeRefusals.js';
 import { settleRestedStep } from './iterativeRestSettlement.js';

@@ -4,7 +4,8 @@
  * this viewer is left out entirely; a GM sees it marked instead.
  */
 import { effectiveBounds } from '../../../systems/iterative/attemptLibrary.js';
-import { evaluateCounterRule, iterativeNumber } from '../../../systems/iterative/counterRule.js';
+import { evaluateCounterRule } from '../../../systems/iterative/counterRule.js';
+import { iterativeNumber } from '../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { commaText, ruleCounterId, ruleText } from './iterativeRuleText.js';

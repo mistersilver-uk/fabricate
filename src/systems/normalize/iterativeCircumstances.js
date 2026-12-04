@@ -6,13 +6,14 @@
  * both raise `iterativeCircumstancesInvalid`. An entry with a missing or repeated id is dropped.
  */
 import { cloneJson, isPlainObject, trimString } from '../../utils/scalars.js';
+
 import {
   isIterativeId,
   keepKnownKeys,
   normalizeAmount,
   optionalText,
   uniqueIdentified,
-} from '../iterative/counterRule.js';
+} from './iterativeRecord.js';
 
 export const CIRCUMSTANCE_ROLL_DEFAULT = '1d100';
 export const FOLLOW_RANGE_DEFAULT = Object.freeze({ min: 1, max: 100 });

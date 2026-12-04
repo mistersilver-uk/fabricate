@@ -7,9 +7,9 @@
 import { stepAllowListFault } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../utils/scalars.js';
 import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterativeCircumstances.js';
+import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { stepCounterRules } from '../normalize/iterativeRuleLists.js';
 
-import { counterRuleFault } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 import { idsRead, readsUnknownStatus, readsUnknownValue } from './expressionReadiness.js';
 
@@ -227,5 +227,3 @@ export function recipeCircumstanceEntries({ views, addressOf }, context) {
     ].map((code) => ({ code, stepIndex: addressOf(view) }))
   );
 }
-
-export { circumstanceRollAnalyses, circumstancesOn } from './circumstanceAdvance.js';

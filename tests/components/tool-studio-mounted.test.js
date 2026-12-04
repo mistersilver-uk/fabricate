@@ -8,7 +8,10 @@ import { tick } from 'svelte';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
+import {
+  FOUNDRY_BRIDGE_RAW_MODULES,
+  LOCALIZE_OR_RAW_MODULES,
+} from '../helpers/foundryBridgeModules.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import { settle } from '../helpers/listboxKeyboardDriver.js';
 import {
@@ -58,6 +61,8 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/everySessionEffects.js',
     'src/systems/normalize/workpieceStatuses.js',
     'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
+    'src/systems/normalize/iterativeCounterRule.js',
     'src/utils/scalars.js',
     'src/models/Tool.js',
     'src/models/match/matchTypes.js',
@@ -533,7 +538,10 @@ describe('Tool Studio editor (mounted)', () => {
       root.querySelector('[data-tool-player-note]').textContent,
       /Marked broken and renamed/
     );
-    assert.equal(root.querySelector('[data-tool-player-name]').textContent, "Smith's Hammer (Broken)");
+    assert.equal(
+      root.querySelector('[data-tool-player-name]').textContent,
+      "Smith's Hammer (Broken)"
+    );
     assert.equal(
       root.querySelector('[data-tool-player-image]').dataset.toolPlayerImage,
       'tool',
@@ -641,10 +649,7 @@ describe('Tool Studio editor (mounted)', () => {
       /Wisp does not meet: Strength 13 or higher/
     );
     // The GATE MODE decides the consequence, and the row states the one that applies.
-    assert.match(
-      root.querySelector('[data-tool-preview-usability]').textContent,
-      /Unusable here/
-    );
+    assert.match(root.querySelector('[data-tool-preview-usability]').textContent, /Unusable here/);
 
     // AND BACK TO NO ACTOR. The sentinel row is the one whose `dataId` differs from the id the
     // primitive hands to `onChange` — `__unchanged__` against the empty string — so it is the row
@@ -802,7 +807,6 @@ describe('Tool Studio editor (mounted)', () => {
     assert.equal(field.getAttribute('placeholder'), null);
     assert.ok(Boolean(field.closest('.manager-tool-label-field')));
   });
-
 
   it('offers NO route to re-point the linked Item, at any of its three former controls', async () => {
     // The negative half of issue 1373's relocation.
@@ -1071,10 +1075,7 @@ describe('Tool Studio editor (mounted)', () => {
     );
     // THE RAIL, THE PLAYER PREVIEW AND THE PANE NOW AGREE. The first two are the surfaces that
     // were already right; the assertion is that the pane has joined them, not that they moved.
-    assert.match(
-      root.querySelector('[data-tool-preview-breakage]').textContent,
-      /Unlimited uses/
-    );
+    assert.match(root.querySelector('[data-tool-preview-breakage]').textContent, /Unlimited uses/);
     assert.match(root.querySelector('[data-tool-player-preview]').textContent, /Unlimited uses/);
     assert.match(
       root.querySelector('[data-tool-breakage-choice="unlimited"]').textContent,
@@ -1143,7 +1144,9 @@ describe('Tool Studio editor (mounted)', () => {
       /Adds nothing to any check/
     );
     // And no second card head: the body head is a subordinate ROW.
-    assert.ok(!root.querySelector('[data-tool-requirements-tab] .manager-tool-editor-card-heading'));
+    assert.ok(
+      !root.querySelector('[data-tool-requirements-tab] .manager-tool-editor-card-heading')
+    );
   });
 
   it('resets inactive breakage mode values when the mounted editor switches Tools', async () => {
@@ -1784,9 +1787,7 @@ describe('Tool Studio editor (mounted)', () => {
       ['prerequisites', 'bonus']
     );
     assert.deepEqual(
-      [...card.querySelectorAll('[data-tool-rule-eyebrow]')].map((node) =>
-        node.textContent.trim()
-      ),
+      [...card.querySelectorAll('[data-tool-rule-eyebrow]')].map((node) => node.textContent.trim()),
       ['Prerequisites', 'Bonus'],
       'the eyebrow is the short word at this scope as well'
     );
@@ -1814,10 +1815,7 @@ describe('Tool Studio editor (mounted)', () => {
         !enable.closest('.manager-tool-rule-card-head'),
         'which stays in the body rather than joining a second track on the head'
       );
-      assert.ok(
-        Boolean(enable.closest('.manager-tool-setting-row')),
-        'as the first row of it'
-      );
+      assert.ok(Boolean(enable.closest('.manager-tool-setting-row')), 'as the first row of it');
     }
   });
 
@@ -1832,9 +1830,9 @@ describe('Tool Studio editor (mounted)', () => {
     );
     assert.equal(root.querySelectorAll('[data-tool-prerequisite-row]').length, 5);
     assert.deepEqual(
-      [...root.querySelectorAll('[data-tool-prerequisite-row] .manager-modifier-readonly-label')].map(
-        (node) => node.textContent
-      ),
+      [
+        ...root.querySelectorAll('[data-tool-prerequisite-row] .manager-modifier-readonly-label'),
+      ].map((node) => node.textContent),
       [
         'Expert Crafter',
         "Proficient with Smith's Tools",
@@ -1843,9 +1841,7 @@ describe('Tool Studio editor (mounted)', () => {
         'Trained in Arcana',
       ]
     );
-    assert.ok(
-      root.querySelector('[data-tool-prerequisites-enabled]').closest('.fabricate-toggle')
-    );
+    assert.ok(root.querySelector('[data-tool-prerequisites-enabled]').closest('.fabricate-toggle'));
     assert.ok(root.querySelector('[data-tool-bonus-enabled]').closest('.fabricate-toggle'));
     assert.equal(
       root
@@ -1965,12 +1961,19 @@ describe('Tool Studio editor (mounted)', () => {
         row.querySelector('dd').textContent.trim(),
       ]);
     const root = await harness.mount(
-      props({ activeTab: 'requirements', tool: tool({ bonus: { enabled: true, expression: '2' } }) })
+      props({
+        activeTab: 'requirements',
+        tool: tool({ bonus: { enabled: true, expression: '2' } }),
+      })
     );
     assert.deepEqual(rows(root), [
       ['sum-over', 'Adds the dice', '+2 to the total'],
       ['sum-under', 'Lower is better', '+2 to the target'],
-      ['count', 'Counts successes', 'moves the threshold 2, or adds 2 dice, as the check routes it'],
+      [
+        'count',
+        'Counts successes',
+        'moves the threshold 2, or adds 2 dice, as the check routes it',
+      ],
     ]);
 
     await harness.setProps({ tool: tool({ bonus: { enabled: true, expression: '@prof' } }) });
@@ -2148,7 +2151,9 @@ describe('Tool Studio editor (mounted)', () => {
       'the group keeps its accessible name'
     );
     assert.ok(
-      cardText.includes('All selected prerequisites are required (AND). When a character fails them:'),
+      cardText.includes(
+        'All selected prerequisites are required (AND). When a character fails them:'
+      ),
       'the AND rule and the gate introduction are one sentence'
     );
 
@@ -2455,7 +2460,10 @@ describe('Tool Studio editor (mounted)', () => {
       root.querySelector('[data-tool-preview-prerequisites]').textContent,
       '1 prerequisite'
     );
-    assert.equal(root.querySelector('[data-tool-preview-bonus]').textContent, 'Adds @prof to any check');
+    assert.equal(
+      root.querySelector('[data-tool-preview-bonus]').textContent,
+      'Adds @prof to any check'
+    );
     // THE IDENTITY CARD CARRIES NEITHER OF THOSE ANSWERS ANY MORE (issue 1373). Its two chips
     // restated the first and fourth effective-rules rows one line below them, and the design
     // draws a thumbnail, a name and a scope sentence.
@@ -2555,7 +2563,11 @@ describe('Tool Studio editor (mounted)', () => {
     const route = root.querySelector('[data-tool-identity-route]');
     assert.ok(route, 'the identity notice offers the route out of the blocked save');
     route.click();
-    assert.deepEqual(routed, ['hammer'], 'and it forwards the Tool id, from inside the callout body');
+    assert.deepEqual(
+      routed,
+      ['hammer'],
+      'and it forwards the Tool id, from inside the callout body'
+    );
   });
 
   it('accepts every complete repair match kind and rejects an incomplete option', async () => {
@@ -2808,8 +2820,16 @@ describe('ToolEditView — the validation row action reaches the control (issue 
     // the canvas behind the window and Tab walks out of the application.
     const panel = root.querySelector('[data-tool-editor-panel]');
     assertIs(document.activeElement, panel, 'the panel holds focus, not `<body>`');
-    assert.equal(panel.getAttribute('tabindex'), '-1', 'a programmatic destination, not a tab stop');
-    assert.equal(panel.getAttribute('data-keyboard-focus'), 'true', 'and it declares itself focused');
+    assert.equal(
+      panel.getAttribute('tabindex'),
+      '-1',
+      'a programmatic destination, not a tab stop'
+    );
+    assert.equal(
+      panel.getAttribute('data-keyboard-focus'),
+      'true',
+      'and it declares itself focused'
+    );
     assert.ok(
       !root.querySelector('[data-validation-focused]'),
       'nothing is MARKED: the accent ring names the control a row addressed, and this row ' +

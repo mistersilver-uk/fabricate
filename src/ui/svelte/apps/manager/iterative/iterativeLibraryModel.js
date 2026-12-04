@@ -3,9 +3,9 @@
  * Recipe Value is used, and each Crafting Action's issue counts as Validation reports them.
  */
 import { iterativeStepsOf } from '../../../../../models/iterativeStepConfig.js';
-import { isIterativeId } from '../../../../../systems/iterative/counterRule.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
 import { evaluateIterativeReadiness } from '../../../../../systems/iterative/iterativeReadiness.js';
+import { isIterativeId } from '../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty, isPlainObject, trimString } from '../../../../../utils/scalars.js';
 
 /**

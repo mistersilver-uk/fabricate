@@ -25,7 +25,7 @@ import {
   refusalReply,
 } from './iterativeRefusals.js';
 import { readIterativeStepState } from './iterativeStepState.js';
-import { preflightAttempt } from './resolveAttempt.js';
+import { preflightAttempt } from './preflightAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
 
 /** The run's current step: its recipe view, state and selected set, or the refusal it starts with. */

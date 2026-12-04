@@ -7,10 +7,10 @@
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { iterativeEntryFault, presentNonArray } from '../normalize/iterativeLibrary.js';
+import { isIterativeId } from '../normalize/iterativeRecord.js';
 import { actionCounterRules } from '../normalize/iterativeRuleLists.js';
 import { workpieceStatusFault } from '../normalize/workpieceStatuses.js';
 
-import { isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './expression.js';
 
 /** The Workpiece Status ids `rules` test. */

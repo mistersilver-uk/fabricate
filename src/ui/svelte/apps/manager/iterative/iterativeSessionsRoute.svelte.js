@@ -5,7 +5,7 @@
  */
 import { fromStore } from 'svelte/store';
 
-import { GRANTED_SESSION_MODES } from '../../../../model/iterativeSessionModes.js';
+import { GRANTED_SESSION_MODES } from '../../../../../systems/normalize/iterativeSessionSupply.js';
 import { SESSION_SAVE_IDLE, sessionSaveLocked } from '../../../stores/adminSessionSupplySection.js';
 
 import { sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';

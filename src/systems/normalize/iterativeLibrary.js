@@ -16,20 +16,6 @@ import {
   stringOnlyIdList,
   trimString,
 } from '../../utils/scalars.js';
-import {
-  comparisonFault,
-  entryFaults,
-  enumOrDefault,
-  isIterativeId,
-  keepKnownKeys,
-  normalizeAmount,
-  normalizeComparison,
-  normalizeCounterRuleList,
-  optionalNumber,
-  optionalText,
-  RULE_COMBINES,
-  uniqueIdentified,
-} from '../iterative/counterRule.js';
 
 import { everySessionEntry } from './everySessionEffects.js';
 import {
@@ -39,11 +25,25 @@ import {
 } from './iterativeAdjustments.js';
 import { difficultyEntry, difficultyFault, iterativeCheckEntry } from './iterativeCheck.js';
 import { circumstancesEntry } from './iterativeCircumstances.js';
+import {
+  comparisonFault,
+  normalizeComparison,
+  normalizeCounterRuleList,
+  RULE_COMBINES,
+} from './iterativeCounterRule.js';
+import {
+  entryFaults,
+  enumOrDefault,
+  isIterativeId,
+  keepKnownKeys,
+  normalizeAmount,
+  optionalNumber,
+  optionalText,
+  uniqueIdentified,
+} from './iterativeRecord.js';
 import { sessionSupplyEntry } from './iterativeSessionSupply.js';
 import { componentRulesEntry } from './iterativeStartRules.js';
 import { statusEffectFault, statusEffectParts, statusesEntry } from './workpieceStatuses.js';
-
-export { RULE_COMBINES } from '../iterative/counterRule.js';
 
 export const ITERATIVE_LIBRARY_VERSION = 4;
 /** An action holds at most this many materials; a later one does not parse. */

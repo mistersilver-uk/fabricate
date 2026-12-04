@@ -4,7 +4,8 @@
  * rule "right after {actions}", a status rule "{statuses} is active" and a circumstance rule "a session
  * that is {circumstances}". A rule that does not parse, or names an unknown label, reads `null`.
  */
-import { counterRuleFault, iterativeNumber } from '../../../systems/iterative/counterRule.js';
+import { counterRuleFault } from '../../../systems/normalize/iterativeCounterRule.js';
+import { iterativeNumber } from '../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 const K = Object.freeze({

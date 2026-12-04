@@ -9,10 +9,10 @@ import {
   supplyView,
 } from '../../../../../systems/iterative/sessionSupply.js';
 import {
+  GRANTED_SESSION_MODES,
   normalizeSessionSupply,
   SESSION_SUPPLY_DEFAULTS,
 } from '../../../../../systems/normalize/iterativeSessionSupply.js';
-import { GRANTED_SESSION_MODES } from '../../../../model/iterativeSessionModes.js';
 import { durationToSeconds } from '../../../../presenters/runJournalActions.js';
 import { interpolate } from '../checks/checksCopy.js';
 

@@ -29,6 +29,8 @@ const harness = createMountedComponentHarness({
     'src/utils/failureResultPolicy.js',
     'src/systems/normalize/checkEvaluation.js',
     'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
+    'src/systems/normalize/iterativeCounterRule.js',
     'src/systems/checkEvaluation.js',
     'src/utils/routedOutcomeKeywords.js',
     'src/utils/craftingCheckExpression.js',
