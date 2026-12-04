@@ -73,6 +73,7 @@ const harness = createMountedComponentHarness({
     // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
     'src/ui/presenters/journalRunReasons.js',
     'src/systems/foundryCalendar.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
     // Issue 1773: a reward row's glyph.
@@ -2173,6 +2174,17 @@ describe('Journal versioned lifecycle (mounted)', () => {
       }
     });
   }
+
+  // Issue 3196: an archived run that ended on step two stays Active while it owes step one's pick.
+  it('lists an archived early-ended run owing a pick under Active, labelled with the step it ended on', async () => {
+    const runtime = persistedRuntime('award-choice-ended-early', {});
+    const listing = await runtime.services.listJournalForActor();
+    const run = listing.activeRuns.find((entry) => entry.id === 'lab-v1-award-choice-early');
+    assert.ok(Boolean(run), 'the terminal run owing a pick is listed under Active');
+    assert.equal(run.stepIndex, null);
+    assert.deepEqual(run.steps.map((entry) => entry.status), ['succeeded', 'failed', 'pending']);
+    assert.match(run.stepLabel, /^Step 2 of 3\b/);
+  });
 
   it('pins every committed View Lab state to a persisted run identity', () => {
     assert.equal(LAB_JOURNAL_CASE_STATE_RUN_IDS['ready-single'], 'lab-v1-ready-single');

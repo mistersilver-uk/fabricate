@@ -4,6 +4,7 @@
   import { formatAuthoredDuration, formatDurationHMS } from '../../util/formatDuration.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
+  import { runStageAnchor } from '../../../presenters/runStageAnchor.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';
@@ -57,16 +58,9 @@
   // The Active row's "waiting on you" signal, so the opened run agrees with its list (M10).
   const attention = $derived(runAttentionPresentation(run, now));
   const stages = $derived(Array.isArray(run?.steps) ? run.steps : []);
-  const currentIndex = $derived.by(() => {
-    if (!terminal) return Math.max(0, Number(run?.stepIndex) || 0);
-    if (run?.lifecycleContract == null || run.lifecycleContract === 'legacy') {
-      const executed = stages.findLastIndex((stage) =>
-        ['succeeded', 'failed', 'done'].includes(stage.status)
-      );
-      if (executed >= 0) return executed;
-    }
-    return Math.max(0, stages.length - 1);
-  });
+  const currentIndex = $derived(
+    terminal ? runStageAnchor(run) : Math.max(0, Number(run?.stepIndex) || 0)
+  );
   const viewedIndex = $derived(
     journal?.viewedStageIndex == null
       ? currentIndex

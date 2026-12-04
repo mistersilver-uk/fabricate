@@ -5,6 +5,7 @@ import {
   journalRedactedRefusal,
   resolvedFailureMessage,
 } from '../../presenters/journalRunReasons.js';
+import { runStageAnchor } from '../../presenters/runStageAnchor.js';
 import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
 
 import { createPageWindow } from './browseListing.svelte.js';
@@ -112,7 +113,7 @@ export function createJournalStore({ services } = {}) {
     if (!run) return null;
     const key = runKey(run, listing);
     const remembered = Number(viewedStageByRunKey[key]);
-    const fallback = stageAnchor(run);
+    const fallback = runStageAnchor(run);
     return normalizeStageIndex(run, Number.isSafeInteger(remembered) ? remembered : fallback);
   });
   const viewedStage = $derived.by(() => {
@@ -224,7 +225,7 @@ export function createJournalStore({ services } = {}) {
 
   function returnToCurrentStage(run = selectedRun) {
     if (!run) return;
-    viewStage(run, stageAnchor(run));
+    viewStage(run, runStageAnchor(run));
   }
 
   // Versioned actions send revision/stage-scoped commands; legacy crafting retains its own seam.
@@ -639,18 +640,6 @@ function runKey(run, listing) {
     run?.runType ?? 'crafting',
     run?.id ?? null,
   ]);
-}
-
-function stageAnchor(run) {
-  const current = run.stepIndex == null ? null : Number(run.stepIndex);
-  if (Number.isSafeInteger(current)) return current;
-  if (!run.lifecycleContract || run.lifecycleContract === 'legacy') {
-    const executed =
-      run.steps?.findLastIndex((step) => ['succeeded', 'failed', 'done'].includes(step?.status)) ??
-      -1;
-    if (executed >= 0) return executed;
-  }
-  return Math.max(0, (run.steps?.length ?? 1) - 1);
 }
 
 function normalizeStageIndex(run, value) {

@@ -1367,6 +1367,26 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!target.querySelector('[data-stage-card]'));
   });
 
+  // Issue 3196: the terminal-run anchor never reaches a live run. A terminal run renders
+  // HistoricalRunDetail, so its anchor is covered through the store and `runStageAnchor` only.
+  it('keeps a live null-index run with executed steps marked on the first step', async () => {
+    const base = makeCraftingRun();
+    const run = makeCraftingRun({
+      stepIndex: null,
+      steps: [
+        { ...base.steps[0], status: 'succeeded' },
+        { ...base.steps[1], status: 'succeeded' },
+        { ...base.steps[1], index: 2, status: 'pending' },
+      ],
+    });
+    const target = await harness.mount({ run, now: 0, services: services() });
+    const bars = [...target.querySelectorAll(':scope [data-run-progress] [role="progressbar"]')];
+    assert.deepEqual(
+      bars.map((bar) => bar.getAttribute('aria-current') === 'step'),
+      [true, false, false]
+    );
+  });
+
   it('renders the crafting step timeline, step details, and a Trigger button', async () => {
     const target = await harness.mount({ run: makeCraftingRun(), now: 0, services: services() });
     const detail = target.querySelector('[data-journal-detail]');

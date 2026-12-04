@@ -112,6 +112,8 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   'award-choice': 'lab-v1-award-choice',
   'award-choice-history': 'lab-v1-award-choice-history',
   'award-choice-forfeit': 'lab-v1-award-choice-forfeit',
+  // Issue 3196: an archived run that failed on its second step, still owing step one's pick.
+  'award-choice-ended-early': 'lab-v1-award-choice-early',
   wide: 'lab-v1-wide',
   narrow: 'lab-v1-wide',
   // Issue 3011: the iterative workbench's states, each built by `labIterativeRuns.js`.
@@ -783,6 +785,7 @@ function journalCaseFactories(context) {
     'award-choice': () => finished(awardChoiceCase(context, single(), {})),
     'award-choice-history': () => finished(awardChoiceCase(context, single(), { settled: true })),
     'award-choice-forfeit': () => finished(awardChoiceCase(context, single(), { forfeit: true })),
+    'award-choice-ended-early': () => finished(awardChoiceEndedEarlyCase(context, multi())),
     loading: readyAlias('lab-v1-ready-single'),
     'error-retry': readyAlias('lab-v1-ready-single'),
     'iterative-list': () => seedIterativeWorkpieces(context, 'iterative-list'),
@@ -1642,6 +1645,39 @@ function terminalCraftingCase(context, recipe, status, id = null) {
       ],
     },
   });
+}
+
+/** A three-step craft archived the way the engine does, ended on step two with step one's pick owed. */
+function awardChoiceEndedEarlyCase(context, recipe) {
+  const picks = {
+    choiceId: 'sm-r-pattern-blade-reward',
+    resultGroupId: 'rg',
+    awardStrategy: 'upTo',
+    count: 1,
+    alternatives: [
+      { id: 'ingot', componentId: 'sm-iron-ingot', quantity: 2 },
+      { id: 'bounty', kind: 'currency', unit: 'gp', quantity: 12, label: 'Guild bounty' },
+    ],
+  };
+  const run = versionedCraftingRun(context, recipe, {
+    id: 'lab-v1-award-choice-early',
+    status: 'failed',
+    finishedAt: NOW - HOUR,
+    steps: [
+      versionedRecipeStep(recipe, 0, 'succeeded', {
+        completedAt: NOW - 2 * HOUR,
+        pendingAwardChoices: [picks],
+      }),
+      versionedRecipeStep(recipe, 1, 'failed', {
+        completedAt: NOW - HOUR,
+        failureReason: 'checkFailed',
+        lastCheckResult: { success: false, value: 6, reason: 'checkFailed' },
+      }),
+      versionedRecipeStep(recipe, 2, 'pending'),
+    ],
+  });
+  run.currentStepIndex = null;
+  return run;
 }
 
 /** Every alternative of the forfeit fixture is unclaimable: retired, unpriced, or known. */

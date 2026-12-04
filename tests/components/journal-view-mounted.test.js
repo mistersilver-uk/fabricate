@@ -61,6 +61,7 @@ const harness = createMountedComponentHarness({
     // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
     'src/ui/presenters/journalRunReasons.js',
     'src/systems/foundryCalendar.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     'src/ui/svelte/apps/journal/historyPresentation.js',
     // Issue 1773: a reward row's glyph.

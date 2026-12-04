@@ -87,6 +87,7 @@ import {
 import { nativeRecoveryProjection } from './runJournalNativeRecovery.js';
 import { craftingStageModels } from './runJournalRedactedStage.js';
 import { normalizePauseState, normalizeRevision } from './runRevisionFields.js';
+import { runStageAnchor } from './runStageAnchor.js';
 import { craftingFailureReason, stepFailureText } from './stepFailureText.js';
 
 const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
@@ -615,10 +616,10 @@ export class RunJournalBuilder {
       ? steps.filter((step) => step.attempted).length > 1
       : followsSteps && Array.isArray(recipe?.steps) && recipe.steps.length > 1;
     const failureReason = redacted ? null : craftingFailureReason(runSteps, this.localize);
-    // The step whose name annotates the label: the active step for a live run,
-    // else the final step for a terminal run.
+    // The label's step: the active one for a live run, else the one a terminal run ended on.
+    const endedIndex = runStageAnchor({ steps });
     const labelStep = terminal
-      ? runSteps[stepCount - 1]
+      ? runSteps[endedIndex]
       : Number.isFinite(currentStepIndex)
         ? runSteps[currentStepIndex]
         : runSteps[0];
@@ -676,8 +677,7 @@ export class RunJournalBuilder {
         !redacted && multiStep
           ? this._stepLabel({
               stepCount,
-              currentStepIndex,
-              terminal,
+              currentStepIndex: terminal ? endedIndex : currentStepIndex,
               stepName: stringOrEmpty(labelStep?.stepName),
             })
           : '',
@@ -1932,13 +1932,11 @@ export class RunJournalBuilder {
     return { createdResults, createdResultCount: createdResults.length };
   }
 
-  _stepLabel({ stepCount, currentStepIndex, terminal, stepName = '' }) {
+  _stepLabel({ stepCount, currentStepIndex, stepName = '' }) {
     if (stepCount <= 0) return '';
-    const displayIndex = terminal
-      ? stepCount
-      : Number.isFinite(currentStepIndex)
-        ? Math.min(stepCount, currentStepIndex + 1)
-        : 1;
+    const displayIndex = Number.isFinite(currentStepIndex)
+      ? Math.min(stepCount, currentStepIndex + 1)
+      : 1;
     const name = stringOrEmpty(stepName).trim();
     if (name) {
       return this.localize('FABRICATE.App.Journal.Step.LabelNamed', {

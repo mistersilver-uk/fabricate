@@ -570,7 +570,7 @@ describe('journalStore', () => {
         terminal.lifecycleContract = lifecycleContract;
         const setup = makeServices({ listing: baseListing({ activeRuns: [], history: [terminal] }) });
         const store = await loadedStore(setup);
-        const expected = lifecycleContract === 'current' ? 2 : 1;
+        const expected = 1;
         assert.equal(store.viewedStageIndex, expected);
         assert.equal(store.viewedStage.status, terminal.steps[expected].status);
         store.viewStage(terminal, 0);
@@ -584,6 +584,21 @@ describe('journalStore', () => {
       });
     }
   }
+
+  it('opens a versioned run archived at Step 1 on Step 1', async () => {
+    const terminal = run({ id: 'failed-at-one', stepIndex: null, derivedStatus: 'failed',
+      steps: [{ index: 0, status: 'failed' }, { index: 1, status: 'pending' }] });
+    terminal.lifecycleContract = 'current';
+    const store = await loadedStore(makeServices({ listing: baseListing({ activeRuns: [], history: [terminal] }) }));
+    assert.equal(store.viewedStageIndex, 0);
+    assert.equal(store.viewedStage.status, 'failed');
+    store.viewStage(terminal, 1);
+    flushSync();
+    assert.equal(store.viewedStageIndex, 1);
+    store.returnToCurrentStage();
+    flushSync();
+    assert.equal(store.viewedStageIndex, 0);
+  });
 
   for (const staleOutcome of ['success', 'failure', 'empty']) {
     for (const latestFirst of [false, true]) {

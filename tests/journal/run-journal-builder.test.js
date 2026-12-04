@@ -516,6 +516,41 @@ test('terminal multi-stage projection preserves the absent execution index for f
   assert.equal(model.steps.length, 2);
 });
 
+const stepsOf = (statuses, extra = {}) =>
+  statuses.map((status, index) => ({
+    stepId: `s${index}`, stepName: `Name${index + 1}`, index, status, ...(index === 0 && extra),
+  }));
+
+function labelOf(statuses) {
+  return makeBuilder({ history: [terminalCraftingRun({ steps: stepsOf(statuses) })] })
+    .buildListing({ actor: ACTOR, viewer: GM }).history[0].stepLabel;
+}
+
+test('a terminal run is labelled with the step it ended on', () => {
+  const label = (index, name) =>
+    `FABRICATE.App.Journal.Step.LabelNamed|{"index":${index},"count":3,"name":"${name}"}`;
+  assert.equal(labelOf(['succeeded', 'failed', 'pending']), label(2, 'Name2'));
+  assert.equal(labelOf(['succeeded', 'succeeded', 'succeeded']), label(3, 'Name3'));
+});
+
+test('a run that failed on its first of two steps has one attempted step, so no step line', () => {
+  const run = terminalCraftingRun({ steps: stepsOf(['failed', 'pending']) });
+  const model = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM }).history[0];
+  assert.equal(model.stepLabel, '');
+});
+
+test('a terminal run that ended early and owes a pick stays Active, labelled and anchored on the step it ended on', () => {
+  const pick = { pendingAwardChoices: [{ choiceId: 'pick', alternatives: [{ kind: 'item' }] }] };
+  const run = terminalCraftingRun({ status: 'failed',
+    steps: stepsOf(['succeeded', 'failed', 'pending'], pick) });
+  const listing = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM });
+  assert.equal(listing.history.length, 0);
+  const [model] = listing.activeRuns;
+  assert.equal(model.awardChoicePending, true);
+  assert.equal(model.stepIndex, null);
+  assert.match(model.stepLabel, /"index":2,"count":3,"name":"Name2"/);
+});
+
 test('check DC comes from the recipe tier, not a hardcoded default', () => {
   const tieredSystem = {
     ...SYSTEM,

@@ -55,6 +55,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/util/listReorderAnnouncement.js',
     'src/ui/svelte/util/formatDuration.js',
     'src/systems/foundryCalendar.js',
+    'src/ui/presenters/runStageAnchor.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     // Issue 3081: the Resting meta words its time, and the badge reads the supply.
     'src/ui/presenters/worldTimeLabel.js',
@@ -571,6 +572,39 @@ describe('RunCard for an iterative workpiece', () => {
     assert.equal(runAttentionPresentation(refused('selectionRequired')).kind, 'materials');
     assert.equal(runAttentionPresentation(byId('iw-run-longsword')), null);
   });
+
+  // Issue 3196: an archived run has no step index; its rail marks the step it ended on.
+  for (const [derivedStatus, statuses, marked, percent] of [
+    ['failed', ['failed', 'pending'], 0, '0'],
+    ['failed', ['succeeded', 'failed', 'pending'], 1, '33'],
+    ['cancelled', ['succeeded', 'succeeded', 'pending'], 1, '67']
+  ]) {
+    it(`marks step ${marked + 1} of an archived ${derivedStatus} ${statuses.join('/')} run`, async () => {
+      const base = makeCraftingRun();
+      const steps = statuses.map((status, index) => ({ ...base.steps[0], index, status, timeGate: null }));
+      const run = {
+        ...base,
+        lifecycleContract: 'current',
+        derivedStatus,
+        stepIndex: null,
+        steps,
+        stepCount: steps.length,
+        currentStep: null,
+        timeGate: null
+      };
+      const target = await harness.mount({ run, now: 0 });
+      const rail = target.querySelector('[data-run-progress]');
+      const bars = [...rail.querySelectorAll('[role="progressbar"]')];
+      assert.deepEqual(
+        bars.map((bar) => bar.getAttribute('aria-current') === 'step'),
+        steps.map((_, index) => index === marked)
+      );
+      assert.equal(rail.getAttribute('data-run-progress'), percent, 'the fill is unchanged');
+      const state = (index) =>
+        rail.querySelector(`[data-stage-bars-stage="${index}"]`).getAttribute('data-stage-bars-state');
+      if (statuses[marked] === 'failed') assert.equal(state(marked), 'danger');
+    });
+  }
 
   it('marks the focus step as current on the rail', async () => {
     const target = await harness.mount({ run: byId('iw-run-boundary'), now: 0 });
