@@ -333,6 +333,17 @@ async function main() {
       broken,
       library,
       runs,
+      reloadPlayer: async () => {
+        await player.clientPage.reload({ waitUntil: 'domcontentloaded' });
+        await player.clientPage.waitForFunction(
+          () => globalThis.game?.fabricate?.ready === true,
+          null,
+          {
+            timeout: 120_000,
+          }
+        );
+        await installNotificationHidingCss(player.clientPage);
+      },
       awaitGm: async () => {
         await page.bringToFront();
         await awaitPageResponsive(page);

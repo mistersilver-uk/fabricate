@@ -21,7 +21,15 @@ try {
 }
 for (const file of files) {
   const text = await readFile(join(dir, file), 'latin1');
-  for (const name of leakedSecrets(text, secrets)) hits.push(`${file} holds ${name}`);
+  for (const name of leakedSecrets(text, secrets)) {
+    // Where it sits, with the value itself masked, so a false match can be told from a leak.
+    const at = text.indexOf(secrets[name]);
+    const around = text
+      .slice(Math.max(0, at - 80), at + secrets[name].length + 80)
+      .replaceAll(secrets[name], '<masked>')
+      .replaceAll(/[^ -~]+/g, ' ');
+    hits.push(`${file} holds ${name}: …${around}…`);
+  }
 }
 if (hits.length > 0) {
   process.stdout.write(`SECRET FOUND\n  ${hits.join('\n  ')}\n`);

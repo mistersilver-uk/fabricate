@@ -324,7 +324,8 @@ export const ROWS = Object.freeze([
       await c.player.waitForTimeout(800);
       return {
         ...shown,
-        after: () => restoreWrites(c.player).then(() => closePlayerApp(c.player)),
+        // A held write leaves the window's saving state behind it, so the client is reloaded.
+        after: () => restoreWrites(c.player).then(() => c.reloadPlayer()),
       };
     },
   },

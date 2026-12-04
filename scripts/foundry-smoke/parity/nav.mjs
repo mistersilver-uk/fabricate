@@ -130,6 +130,18 @@ export async function selectWorkpiece(page, runId) {
       `${PLAYER_APP} [data-run-id="${runId}"], ${PLAYER_APP} [data-history-run-id="${runId}"]`
     )
     .first();
+  // The Journal's lists page a few cards at a time: turn pages until the card shows.
+  for (let turn = 0; turn < 6 && !(await card.isVisible().catch(() => false)); turn += 1) {
+    const next = page.locator(
+      `${PLAYER_APP} [data-pagination-next]:enabled, ${PLAYER_APP} button[aria-label*="ext"]:enabled`
+    );
+    if ((await next.count()) === 0) break;
+    await next
+      .first()
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(400);
+  }
   await card.waitFor({ state: 'visible', timeout: 15_000 });
   await card.click();
   await page.waitForTimeout(500);
