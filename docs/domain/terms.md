@@ -850,8 +850,8 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-s
 The authority first answers a replayed Attempt id from the run's log, active or archived, once none of the run's execution journals is uncommitted, and otherwise refuses `recoveryRequired`.
 It then refuses a stale `expectedRevision` before any roll, re-reads the run under its claim, re-checks the step, its gate, the action, Tool presence, preflight and the action's materials, and rolls the routed check only for an action with `check: 'roll'`.
 A prepared check is keyed to its action, so a roll leg for another action refuses `check-mismatch`.
-The attempt library comes from the run's `termsSnapshot.iterative` and its recipe terms, while actor roll data is read live at every attempt.
-`resolveAttempt` is a pure, synchronous function of the step state, the action, the attempt library, the actor roll data, the check summary and an injected die source, and it never rolls the check or mutates an input.
+The **Step Terms** come from the run's `termsSnapshot.iterative` and its recipe terms, while actor roll data is read live at every attempt.
+`resolveAttempt` is a pure, synchronous function of the step state, the action, the Step Terms, the actor roll data, the check summary and an injected die source, and it never rolls the check or mutates an input.
 A non-terminal attempt whose action uses no material is one guarded run write that advances `runRevision` by one; an attempt that uses materials, and every terminal attempt, settles once through one execution journal, advancing `runRevision` once per journal write.
 A refused attempt changes no counter, count, Tool, item or currency, and a refusal found after the check is evaluated returns no roll for the player to post.
 A committed attempt answers `success: true` even when its step failed, so `success: false` from `takeAction` is a refusal, except an answer carrying `recoveryRequired: true`, whose confirmed consumption or spend stands.
@@ -882,6 +882,16 @@ The term is always written in full, because a bare "attempt" already names gathe
 Canonical mapping: `takeAction` in `MUTATING_ACTIONS` and `CHECKED_ACTIONS` (`src/systems/journalRunCommandActions.js`), `withIterativeOperations` (`src/systems/iterative/iterativeJournalOperation.js`), `takeIterativeAttempt` (`src/systems/iterative/IterativeAttemptExecutor.js`), `ATTEMPT_PHASES` and `resolveAttempt` (`src/systems/iterative/resolveAttempt.js`), `resolveStartedWith` (`src/systems/iterative/iterativeStepStart.js`), `preflightAttempt` (`src/systems/iterative/preflightAttempt.js`), `ITERATIVE_ATTEMPT_REFUSALS` (`src/systems/iterative/iterativeRefusals.js`), `evaluateIterativeExpression` and `ITERATIVE_EXPRESSION_PROFILES` (`src/systems/iterative/expression.js`), `selectProducedGroup` (`src/systems/iterative/routing.js`), `settleJournalledAttempt` (`src/systems/iterative/iterativeTerminalOperation.js`), `createFoundryRollDie` (`src/bootstrap/iterativeRollDie.js`), `takeCraftingAction` (`src/bootstrap/craftingFacade.js`)
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/ui-journal-app/spec.md
+
+## Step Terms
+
+Step Terms are the per-step view of a recipe's terms that an Iterative Attempt and its readiness read.
+`buildStepTerms` gathers it from the system's `CraftingSystem.iterative` block, which may be live or a terms snapshot, and the recipe's Counter Instances, for one step index.
+A step index past the last step gives `step: null` and no result groups.
+
+Canonical mapping: `buildStepTerms` (`src/systems/iterative/stepTerms.js`)
+
+Spec reference: openspec/specs/resolution-modes/spec.md
 
 ## Attempt Entry
 
@@ -1061,10 +1071,24 @@ Canonical mapping: `componentRules` (`src/systems/iterative/iterativeTerms.js`),
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
 
+## Counter Rule
+
+A Counter Rule is a persisted rule `{ source, ... }` that holds or does not against a step's facts.
+`source: 'counter'` is `{ counterId, op, value }` and `source: 'sessionCount'` is `{ op, value }`, with `op` one of `>=`, `<=`, `>`, `<` and `=`.
+`source: 'previousAction'` is `{ actionIds }` and holds when the previous action is listed.
+`source: 'status'` and `source: 'circumstance'` are list rules, `{ op, statusIds }` and `{ op, circumstanceIds }`, with `op` `in` or `notIn` and an absent `op` reading `in`.
+A rule that does not parse is kept with only its known keys and holds nothing, so it blocks.
+A counter with no value, and `previousAction` with no previous action, also hold nothing, and with no circumstance only `notIn` holds.
+Counter Rules appear in availability, effect `when`, Every-session Effect `when`, success and failure rules and **Produced When** lines.
+
+Canonical mapping: `CounterRule`, `counterRuleFault`, `normalizeCounterRule`, `COUNTER_RULE_OPS` and `LIST_RULE_OPS` (`src/systems/normalize/iterativeCounterRule.js`), `evaluateCounterRule` (`src/systems/iterative/counterRule.js`)
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md
+
 ## Produced When
 
 `producedWhen` is `[{ end: 'success' | 'failure', rules: CounterRule[] }]` on a recipe or step result group, and it is the iterative routing basis.
-A Counter Rule is `{ source: 'counter', counterId, op, value }`, `{ source: 'sessionCount', op, value }` or `{ source: 'previousAction', actionIds }`, with `op` one of `>=`, `<=`, `>`, `<` and `=`.
+A line's rules are **Counter Rules**.
 It is normalized on recipe and step groups only, salvage and gathering normalizers drop it, and it is emitted only when it holds a line.
 In iterative mode the reserved `role: 'failure'` group is selected only by its `producedWhen`, never by its role.
 A line that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`.
