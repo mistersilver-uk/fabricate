@@ -57,7 +57,7 @@ const harness = createMountedComponentHarness({
     'src/systems/foundryCalendar.js',
     'src/ui/svelte/apps/journal/journalRunStatus.js',
     // Issue 3081: the Resting meta words its time, and the badge reads the supply.
-    'src/ui/svelte/util/worldTimeLabel.js',
+    'src/ui/presenters/worldTimeLabel.js',
     'src/ui/presenters/iterative/iterativeSupply.js',
     'src/systems/iterative/sessionSupply.js',
     'src/systems/iterative/iterativeRefusals.js',

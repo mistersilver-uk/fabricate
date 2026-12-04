@@ -21,7 +21,7 @@
   // itself stays unfiltered, because `hasEssences` gates the whole essence match type on it.
   import { visibleEssenceOptions } from '../../model/essenceValidation.js';
   import { normalizeEssenceIcon } from '../util/essenceIcons.js';
-  import { currencyUnitIcon, currencyUnitLabel } from '../util/recipeCurrency.js';
+  import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
   import PickerRow from './PickerRow.svelte';
   import KindAdder from './KindAdder.svelte';
   import {

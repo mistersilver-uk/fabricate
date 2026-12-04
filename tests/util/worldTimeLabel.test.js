@@ -1,12 +1,12 @@
 /**
- * Coverage for the pure world-time label builder (`src/ui/svelte/util/worldTimeLabel.js`). The day
+ * Coverage for the pure world-time label builder (`src/ui/presenters/worldTimeLabel.js`). The day
  * + clock come from injected calendar `components` (NOT a worldTime/secondsPerDay division).
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { worldTimeLabel } from '../../src/ui/svelte/util/worldTimeLabel.js';
+import { worldTimeLabel } from '../../src/ui/presenters/worldTimeLabel.js';
 
 const localize = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
 

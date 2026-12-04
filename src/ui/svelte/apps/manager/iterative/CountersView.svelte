@@ -40,7 +40,8 @@
   import LibraryRowSummary from './LibraryRowSummary.svelte';
   import UnsupportedLibraryNotice from './UnsupportedLibraryNotice.svelte';
   import { counterLimitText, counterUsageText } from './iterativeCounterCopy.js';
-  import { counterUses, duplicateLibraryIds } from './iterativeLibraryModel.js';
+  import { duplicateLibraryIds } from '../../../../model/iterativeLibraryNames.js';
+  import { counterUses } from './iterativeLibraryModel.js';
   import { focusAfterLibraryDelete } from './libraryRowFocus.js';
 
   let {

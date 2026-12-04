@@ -148,7 +148,8 @@ export const CASES = Object.freeze([
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/RecipesBrowserView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/recipes\/recipeStatusPills\.js$/,
-      /^src\/ui\/svelte\/apps\/manager\/iterative\/iterative(?:RecipeIssues|HeaderCopy)\.js$/,
+      /^src\/ui\/svelte\/apps\/manager\/iterative\/iterativeHeaderCopy\.js$/,
+      /^src\/ui\/model\/iterativeRecipeIssues\.js$/,
       /^src\/ui\/svelte\/stores\/recipeIterativeStatus\.js$/,
       /^src\/ui\/model\/recipeBrowserModel\.js$/,
       /^src\/systems\/recipeValidation\.js$/,

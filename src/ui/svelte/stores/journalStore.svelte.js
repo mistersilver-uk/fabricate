@@ -1,11 +1,11 @@
 import { journalCommandRefusal, spentDiceNotice } from '../../presenters/additionalDicePrompt.js';
 import { readyStatus } from '../../presenters/iterative/iterativeSupply.js';
-import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
 import {
   isResolvedFailureOutcome,
   journalRedactedRefusal,
   resolvedFailureMessage,
-} from '../util/journalRunReasons.js';
+} from '../../presenters/journalRunReasons.js';
+import { RUN_KINDS, runActivityKind } from '../util/journalRunKinds.js';
 
 import { createPageWindow } from './browseListing.svelte.js';
 import { createIterativeAttemptStore, normalizeRevision } from './iterativeAttempt.svelte.js';

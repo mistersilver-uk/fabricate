@@ -10,7 +10,7 @@
 const INTERRUPTED_KEY = 'FABRICATE.App.Alchemy.Banner.Interrupted';
 const UNRESOLVED_STATUSES = new Set(['inProgress', 'waitingTime']);
 import { journalCommandRefusal } from '../../presenters/additionalDicePrompt.js';
-import { isResolvedFailureOutcome } from '../util/journalRunReasons.js';
+import { isResolvedFailureOutcome } from '../../presenters/journalRunReasons.js';
 
 /** Whether the reply carries the run a version-1 start left behind. */
 export function startedRun(result) {

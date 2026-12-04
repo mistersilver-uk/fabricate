@@ -290,6 +290,15 @@ describe('the iterative library section: writing the session supply policy (issu
     assert.equal(section.sessionDraftDirty(), false, 'Game time has no grants');
   });
 
+  it('keeps the unsaved rows on a switch to Both', async () => {
+    const { section } = harness({
+      iterative: { ...LIBRARY, sessionSupply: { ...BOTH, mode: 'gm' } },
+    });
+    section.setSessionDelta('pc-1', 2);
+    assert.equal(await section.updateSessionSupply({ mode: 'both' }), true);
+    assert.equal(section.sessionDraftDirty(), true, 'Both grants, so the rows stay');
+  });
+
   it('discards the unsaved rows on No limit too, and keeps them when the switch is refused', async () => {
     const { section } = harness({ iterative: { ...LIBRARY, sessionSupply: BOTH } });
     section.setSessionDelta('pc-1', 2);

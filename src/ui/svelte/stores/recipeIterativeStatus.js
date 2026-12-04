@@ -4,10 +4,7 @@
  * that reads its status, and a row of any other mode carries no `iterativeStatus` key at all.
  */
 import { evaluateIterativeReadiness } from '../../../systems/iterative/iterativeReadiness.js';
-import {
-  iterativeRecipeIssues,
-  iterativeRecipeStatus,
-} from '../apps/manager/iterative/iterativeRecipeIssues.js';
+import { iterativeRecipeIssues, iterativeRecipeStatus } from '../../model/iterativeRecipeIssues.js';
 
 /**
  * The cohort's shared readiness, or `null` outside an `iterative` system. `evaluate` is the

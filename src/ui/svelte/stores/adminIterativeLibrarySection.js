@@ -20,7 +20,8 @@ import {
   deriveIterativeId,
   libraryNameFault,
   uniqueLibraryLabel,
-} from '../apps/manager/iterative/iterativeLibraryModel.js';
+} from '../../model/iterativeLibraryNames.js';
+import { GRANTED_SESSION_MODES } from '../../model/iterativeSessionModes.js';
 
 import { circumstancesWriters } from './adminCircumstancesSection.js';
 import { componentRulesWriters } from './adminComponentRulesSection.js';
@@ -114,8 +115,6 @@ const defaultSupply = (library) => ({
   value: true,
 });
 
-const GRANTED_MODES = new Set(['gm', 'both']);
-
 /** A blank Crafting Action to stage; its id is minted from its label when it is first saved. */
 const blankAction = () => ({
   id: '',
@@ -197,7 +196,7 @@ function sessionSupplyWriters(commit, sessions) {
   return {
     async updateSessionSupply(patch) {
       const written = await commit((library) => patchedSupply(library, patch ?? {}));
-      if (written && 'mode' in (patch ?? {}) && !GRANTED_MODES.has(patch.mode)) {
+      if (written && 'mode' in (patch ?? {}) && !GRANTED_SESSION_MODES.includes(patch.mode)) {
         sessions.discardSessionDraft();
       }
       return written;

@@ -8,7 +8,7 @@
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import JournalCard from './JournalCard.svelte';
   import JournalFactRow from './JournalFactRow.svelte';
 

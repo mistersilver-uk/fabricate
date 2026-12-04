@@ -212,7 +212,7 @@ const SITES = Object.freeze([
     harness: harnessFor(AWARD_CHOICE, {
       raw: [
         'src/ui/svelte/util/focusWhenEnabled.js',
-        'src/ui/svelte/util/journalRunReasons.js',
+        'src/ui/presenters/journalRunReasons.js',
         'src/ui/presenters/resultKindGlyphs.js',
         'src/ui/presenters/awardChoiceRows.js',
         'src/utils/scalars.js',

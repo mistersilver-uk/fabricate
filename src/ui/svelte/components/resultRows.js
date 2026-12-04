@@ -6,7 +6,7 @@
  */
 import { normalizeQuantityFormula, quantityFormulaErrors } from '../../../models/Result.js';
 import { diceEngine, maximisedTotal } from '../../../utils/rollFormulaRollability.js';
-import { currencyUnitIcon, currencyUnitLabel } from '../util/recipeCurrency.js';
+import { currencyUnitIcon, currencyUnitLabel } from '../../presenters/recipeCurrency.js';
 
 import { KIND_META, shownAmount } from './pickerRowKinds.js';
 

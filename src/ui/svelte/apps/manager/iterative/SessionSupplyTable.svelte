@@ -26,7 +26,7 @@
   import Stepper from '../../../components/Stepper.svelte';
   import { paginateRows } from '../../../../model/browserPagination.js';
   import { formatList } from '../../../util/foundryBridge.js';
-  import { journalRunReasonMessage } from '../../../util/journalRunReasons.js';
+  import { journalRunReasonMessage } from '../../../../presenters/journalRunReasons.js';
   import { interpolate } from '../checks/checksCopy.js';
 
   import { searchSessionRows } from './iterativeSessionsModel.js';

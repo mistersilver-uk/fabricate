@@ -6,7 +6,10 @@
  * pointed back at the first. This composes them into a single descriptor whose title is
  * the actionable sentence and whose detail is the state that sentence is about.
  */
-import { journalRefusalMessage, journalRunReasonMessage } from '../../util/journalRunReasons.js';
+import {
+  journalRefusalMessage,
+  journalRunReasonMessage,
+} from '../../../presenters/journalRunReasons.js';
 
 /**
  * Codes that report an ordinary next step rather than a refusal. A stage the player has not

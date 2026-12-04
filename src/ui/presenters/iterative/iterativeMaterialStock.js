@@ -7,7 +7,7 @@ import { chooseMaterialOptions } from '../../../systems/iterative/attemptMateria
 import { materialAvailable } from '../../../systems/iterative/materialBasis.js';
 import { worldMaterialBasisOf } from '../../../systems/iterative/worldMaterialBasis.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
-import { currencyUnitIcon, currencyUnitLabel } from '../../svelte/util/recipeCurrency.js';
+import { currencyUnitIcon, currencyUnitLabel } from '../recipeCurrency.js';
 
 const UNKNOWN_COMPONENT = 'FABRICATE.Labels.UnknownComponent';
 

@@ -6,6 +6,7 @@
      of run or step; a compacted log says how many are not listed. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
+  import { sessionCheckKind } from '../../../../presenters/iterative/sessionCheckKind.js';
   import Chip from '../../../components/Chip.svelte';
   import DataTable from '../../../components/DataTable.svelte';
 
@@ -52,12 +53,6 @@
     { key: 'changed', label: localize(K.changed), mono: true },
   ]);
 
-  /** What the row's check reading is: `private`, `none` (no check, or a landed one) or `checked`. */
-  function checkKind(reading) {
-    if (reading?.private) return 'private';
-    return reading?.outcome == null ? 'none' : 'checked';
-  }
-
   /** The row's action, marked when another window took it. */
   function actionText(row) {
     return isOtherWindow(row) ? localize(K.other, { action: row.action }) : row.action;
@@ -81,7 +76,7 @@
       density="row"
       mono
       tone={row.check?.tone ?? ''}
-      data-iterative-session-check={checkKind(row.check)}>{row.check?.text ?? ''}</Chip
+      data-iterative-session-check={sessionCheckKind(row.check)}>{row.check?.text ?? ''}</Chip
     >
   {:else if column.key === 'paid'}{row.paidText}
   {:else}{row.changedText}{/if}

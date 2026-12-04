@@ -4,7 +4,7 @@
  * current markers, each band's rail seed and the add form's default start hour.
  */
 import { resolveTimeOfDayStartHour } from '../../../../../systems/normalize/gatheringConditionOptions.js';
-import { clock } from '../../../util/worldTimeLabel.js';
+import { clock } from '../../../../presenters/worldTimeLabel.js';
 
 /** A drawing order for bands, not an entity-tint offering; a band takes the tag at its authored index. */
 export const TIME_OF_DAY_TAGS = Object.freeze([

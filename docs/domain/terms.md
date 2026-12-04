@@ -698,7 +698,7 @@ The system's iterative issues are grouped under Counters and Actions in the Syst
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
 A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
 
-Canonical mapping: `resolutionMode: "iterative"`, `RESOLUTION_MODES`, and the gate `modeChangeRefusal` (an unknown mode token) and `importModeRefusal` (an iterative block newer than the build) (`src/systems/resolutionModeAvailability.js`), `iterativeCraftRefusal`, `iterativeStartRefusal` and `ITERATIVE_CRAFT_REFUSAL` (`src/systems/iterative/iterativeCraftGate.js`), `evaluateIterativeReadiness` and `needsIterativeSetup` (`src/systems/iterative/iterativeReadiness.js`), `iterativeStartBlockers` (`src/systems/iterative/iterativeStartBlockers.js`), `iterativeRecipeIssues` and `iterativeRecipeStatus` (`src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js`), `ITERATIVE_STATUS` (`src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js`)
+Canonical mapping: `resolutionMode: "iterative"`, `RESOLUTION_MODES`, and the gate `modeChangeRefusal` (an unknown mode token) and `importModeRefusal` (an iterative block newer than the build) (`src/systems/resolutionModeAvailability.js`), `iterativeCraftRefusal`, `iterativeStartRefusal` and `ITERATIVE_CRAFT_REFUSAL` (`src/systems/iterative/iterativeCraftGate.js`), `evaluateIterativeReadiness` and `needsIterativeSetup` (`src/systems/iterative/iterativeReadiness.js`), `iterativeStartBlockers` (`src/systems/iterative/iterativeStartBlockers.js`), `iterativeRecipeIssues` and `iterativeRecipeStatus` (`src/ui/model/iterativeRecipeIssues.js`), `ITERATIVE_STATUS` (`src/ui/svelte/apps/manager/iterative/iterativeStatusCopy.js`)
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/recipes-and-steps/spec.md, openspec/specs/data-models/spec.md, openspec/specs/import-export/spec.md, openspec/specs/recipe-visibility/spec.md, openspec/specs/ui-entity-editors/spec.md
 
@@ -716,7 +716,7 @@ The id is never changed afterwards, so renaming a Counter rewrites no expression
 The GM authors Counters on the Counters screen of the Crafting rail, which edits as it goes with no Save, refuses an empty or duplicate name and writes a minimum above a maximum as a blocking issue.
 Deleting one is WARNED, not BLOCKED: the confirmation names each use, no reference is rewritten, each becomes a blocking readiness issue, and its freed id satisfies any later Counter whose derived id equals it.
 
-Canonical mapping: `CraftingSystem.iterative.counters[]`, `COUNTER_LIMITS` and `normalizeIterativeLibrary` (`src/systems/normalize/iterativeLibrary.js`), `deriveIterativeId` (`src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js`), `createIterativeLibrarySection` (`src/ui/svelte/stores/adminIterativeLibrarySection.js`)
+Canonical mapping: `CraftingSystem.iterative.counters[]`, `COUNTER_LIMITS` and `normalizeIterativeLibrary` (`src/systems/normalize/iterativeLibrary.js`), `deriveIterativeId` (`src/ui/model/iterativeLibraryNames.js`), `createIterativeLibrarySection` (`src/ui/svelte/stores/adminIterativeLibrarySection.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 

@@ -20,6 +20,7 @@ export const ITERATIVE_PREVIEW_SOURCES = Object.freeze([
 const RUN_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
   /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|SessionsTable|AttemptLedger)\.svelte$/,
+  /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/CheckEvidenceRows\.svelte$/,
 ]);
 /** The cards and the ledger a material case draws (issue 3070), claimed without the check's rows. */
@@ -411,6 +412,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       ...PREVIEW_SOURCES,
       /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+      /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
     ],
   }),
   previewCase({
@@ -583,6 +585,7 @@ export const CASES = Object.freeze([
     sourceMatches: [
       ...PREVIEW_SOURCES,
       /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
+      /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
     ],
   }),
   // Issue 3020: the ended step's result-macro line over Longsword's fine edge.

@@ -5,9 +5,10 @@
  */
 import { fromStore } from 'svelte/store';
 
+import { GRANTED_SESSION_MODES } from '../../../../model/iterativeSessionModes.js';
 import { SESSION_SAVE_IDLE, sessionSaveLocked } from '../../../stores/adminSessionSupplySection.js';
 
-import { GRANTED_SESSION_MODES, sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';
+import { sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';
 
 const EMPTY_ROSTER = Object.freeze({ systemId: '', now: 0, rows: [] });
 

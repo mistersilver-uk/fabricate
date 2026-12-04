@@ -142,20 +142,36 @@ const SOURCES = Object.freeze([
       `${MANAGER}/RecipesBrowserView.svelte`,
       `${MANAGER}/recipes/recipeBrowserLabels.js`,
       'src/ui/svelte/stores/recipeIterativeStatus.js',
+      'src/ui/model/iterativeRecipeIssues.js',
     ],
     ['manager-recipes-iterative-setup-notice'],
   ],
   [
-    filesIn(`${MANAGER}/iterative`),
+    [
+      ...filesIn(`${MANAGER}/iterative`),
+      'src/ui/model/iterativeLibraryNames.js',
+      'src/ui/model/iterativeSessionModes.js',
+      'src/ui/model/iterativeRecipeIssues.js',
+    ],
     ['manager-iterative-counters', 'manager-iterative-actions', 'manager-iterative-action-edit'],
   ],
   [
     filesIn(`${MANAGER}/recipe/iterative`),
     ['manager-recipe-edit-iterative', 'manager-recipe-edit-iterative-results'],
   ],
-  [filesIn('src/ui/svelte/apps/journal/iterative'), ['player-journal-iterative-cards']],
   [
-    ['src/ui/svelte/apps/crafting/detail/IterativeRecipeBody.svelte'],
+    [
+      ...filesIn('src/ui/svelte/apps/journal/iterative'),
+      'src/ui/presenters/iterative/workpieceStepCard.js',
+      'src/ui/presenters/iterative/sessionCheckKind.js',
+    ],
+    ['player-journal-iterative-cards'],
+  ],
+  [
+    [
+      'src/ui/svelte/apps/crafting/detail/IterativeRecipeBody.svelte',
+      'src/ui/presenters/iterative/iterativeWorkpieceKicker.js',
+    ],
     ['player-crafting-iterative-in-progress'],
   ],
 ]);

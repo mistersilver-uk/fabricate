@@ -14,9 +14,24 @@
   import StageNav from '../../../components/StageNav.svelte';
   import SessionsTable from './SessionsTable.svelte';
   import WorkpieceStep from './WorkpieceStep.svelte';
-  import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
   import { focusSettled } from './workpieceFocus.js';
-  import { frozenFacts, frozenIo, frozenNote, stepHeading, stepView } from './workpieceStepCard.js';
+  import {
+    frozenFacts,
+    frozenIo,
+    frozenNote,
+    stepHeading,
+    stepView,
+  } from '../../../../presenters/iterative/workpieceStepCard.js';
+  import { formatAuthoredDuration } from '../../../util/formatDuration.js';
+  import { presentStage } from '../historyPresentation.js';
+  import { quantityText } from '../runDetailPresentation.js';
+
+  const STEP_FORMATS = Object.freeze({
+    duration: formatAuthoredDuration,
+    stageEvidence: presentStage,
+    quantity: quantityText,
+  });
 
   const K = Object.freeze({
     progress: 'FABRICATE.App.Journal.Progress.Label',
@@ -144,8 +159,12 @@
         showHeading={!iterative.redacted}
         showNumber={!single}
         body={view === 'live' ? live : null}
-        facts={view === 'live' ? [] : frozenFacts({ stage, runStep, view, heading, localize })}
-        io={view === 'live' ? [] : frozenIo({ stage, runStep, view, localize })}
+        facts={view === 'live'
+          ? []
+          : frozenFacts({ stage, runStep, view, heading, localize, formats: STEP_FORMATS })}
+        io={view === 'live'
+          ? []
+          : frozenIo({ stage, runStep, view, localize, formats: STEP_FORMATS })}
         note={view === 'live' ? '' : frozenNote(view, localize)}
       />
     </div>

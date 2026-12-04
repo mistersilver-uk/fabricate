@@ -49,7 +49,7 @@ const iterativeCraftingCase = (entry) =>
       PLAYER_DETAIL_HEADER,
       /^src\/ui\/svelte\/stores\/craftingStore/,
       /^src\/ui\/presenters\/(?:CraftingListingBuilder|summaryProjection)\.js$/,
-      /^src\/ui\/presenters\/iterative\/iterativeCraftingFace\.js$/,
+      /^src\/ui\/presenters\/iterative\/(?:iterativeCraftingFace|iterativeWorkpieceKicker)\.js$/,
     ],
     ...entry,
   });

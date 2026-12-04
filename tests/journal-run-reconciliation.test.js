@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { createJournalRunReconciliation } from '../src/systems/journalRunReconciliation.js';
-import { journalRunReasonMessage } from '../src/ui/svelte/util/journalRunReasons.js';
+import { journalRunReasonMessage } from '../src/ui/presenters/journalRunReasons.js';
 
 const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
 const localize = (key) => key.split('.').reduce((node, segment) => node?.[segment], lang) ?? key;

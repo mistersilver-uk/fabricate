@@ -13,16 +13,13 @@
   import Notice from '../../../components/Notice.svelte';
   import RecipeBodyShell from './RecipeBodyShell.svelte';
   import IoTable from './IoTable.svelte';
+  import { workpieceKicker } from '../../../../presenters/iterative/iterativeWorkpieceKicker.js';
 
   const K = Object.freeze({
     goal: 'FABRICATE.App.Crafting.Iterative.Goal',
     succeeds: 'FABRICATE.App.Crafting.Iterative.SucceedsWhen',
     fails: 'FABRICATE.App.Crafting.Iterative.FailsWhen',
     produces: 'FABRICATE.App.Crafting.Iterative.Produces',
-    inProgress: 'FABRICATE.App.Crafting.Iterative.InProgress',
-    inProgressBare: 'FABRICATE.App.Crafting.Iterative.InProgressBare',
-    stepNamed: 'FABRICATE.App.Crafting.Iterative.StepNamed',
-    stepNumbered: 'FABRICATE.App.Crafting.Iterative.StepNumbered',
     sessionNext: 'FABRICATE.App.Journal.Iterative.Meta.SessionNext',
     unmet: 'FABRICATE.App.Crafting.Iterative.RequirementsUnmet',
   });
@@ -57,18 +54,7 @@
       }))
   );
 
-  // "In progress: Step 2, Draw out the edge" on a multi-step recipe, else the step's own name;
-  // an unnamed single step is "In progress" alone, since there is no other step to number it against.
-  const kicker = $derived.by(() => {
-    if (!workpiece) return '';
-    const index = workpiece.stepIndex + 1;
-    const multiStep = workpiece.stepCount > 1;
-    if (!workpiece.stepName && !multiStep) return localize(K.inProgressBare);
-    let step = workpiece.stepName;
-    if (!step) step = localize(K.stepNumbered, { index });
-    else if (multiStep) step = localize(K.stepNamed, { index, name: workpiece.stepName });
-    return localize(K.inProgress, { step });
-  });
+  const kicker = $derived(workpieceKicker(workpiece, localize));
   const workpieceFacts = $derived([
     ...(workpiece?.counters ?? []).map((counter) => ({
       label: counter.label,

@@ -13,7 +13,7 @@
 -->
 <script>
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
-  import { journalRunReasonMessage } from '../../util/journalRunReasons.js';
+  import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
   import ShoppingList from './ShoppingList.svelte';

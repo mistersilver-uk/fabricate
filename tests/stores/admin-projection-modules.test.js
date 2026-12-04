@@ -7,7 +7,7 @@ import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativ
 import {
   iterativeRecipeIssues,
   iterativeRecipeStatus,
-} from '../../src/ui/svelte/apps/manager/iterative/iterativeRecipeIssues.js';
+} from '../../src/ui/model/iterativeRecipeIssues.js';
 import {
   DERIVED_RECIPE_PROJECTION_FIELDS,
   buildRecipeList,

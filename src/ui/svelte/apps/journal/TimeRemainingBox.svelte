@@ -11,7 +11,7 @@
 <script>
   import Callout from '../../components/Callout.svelte';
   import { localize } from '../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
 
   // hintKey overrides the "ready once time passes" line; the default suits an
   // auto-resolving run, while a final crafting step passes a "ready to finish" key.

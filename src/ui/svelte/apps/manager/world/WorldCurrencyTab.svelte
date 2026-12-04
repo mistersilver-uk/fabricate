@@ -34,7 +34,7 @@
     currencyUnits = [],
     // The world profile's `validateCurrencyProfile` errors (issue 1493), computed in `adminStore`
     // and threaded in as plain data. This component does NOT import `currencyProfile.js`: the
-    // heavier systems module stays out of the Svelte layer (see `util/recipeCurrency.js`).
+    // heavier systems module stays out of the Svelte layer (see `presenters/recipeCurrency.js`).
     currencyValidationErrors = [],
     currencyPresetsSupported = false,
     currencySpendStrategy = 'actorProperty',

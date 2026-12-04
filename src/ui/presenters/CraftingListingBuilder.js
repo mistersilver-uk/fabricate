@@ -44,6 +44,7 @@
  * what is worth opening, never a promise about what will craft.
  */
 
+import { resolveCharacterPrerequisiteLibrary } from '../../systems/characterLibraries.js';
 import { activeCheckEvaluation, isFixedSumOver } from '../../systems/checkTarget.js';
 import { craftingCheckRefuses, memoizedRollData } from '../../systems/craftingCheckRefusal.js';
 import { buildPassInventorySnapshot } from '../../systems/passInventorySnapshot.js';
@@ -234,14 +235,11 @@ export class CraftingListingBuilder {
       craftSources,
       craftingActor,
     });
-    // Read once, and only when an iterative row asks: the recipes the actor holds a workpiece of.
-    let workpieceIds = null;
-    const holdsWorkpiece = (recipeId) => {
-      workpieceIds ??= iterativeFace.workpieceRecipeIds(
-        craftingActor ? this.craftingRunManager?.getActiveRuns?.(craftingActor) : []
-      );
-      return workpieceIds.has(recipeId);
-    };
+    const iterativeRowFlags = iterativeFace.rowFlagsReader({
+      craftingActor,
+      runManager: this.craftingRunManager,
+      resolveDefinitions: resolveCharacterPrerequisiteLibrary,
+    });
     for (const entry of visibleEntries) {
       const recipe = entry?.recipe;
       if (!recipe) continue;
@@ -256,7 +254,7 @@ export class CraftingListingBuilder {
           knowledgeSources,
           readRollData,
           toolReadySetsOf,
-          holdsWorkpiece,
+          iterativeRowFlags,
         })
       );
     }
@@ -376,7 +374,9 @@ export class CraftingListingBuilder {
     const run = craftingActor
       ? (this.craftingRunManager?.findActiveRunForRecipe?.(craftingActor, recipe.id) ?? null)
       : null;
-    const face = { recipe, system, run, gm: isGM, actor: craftingActor, localize: this.localize };
+    const definitions = run || !craftingActor ? [] : resolveCharacterPrerequisiteLibrary(system);
+    const components = resolvedComponentsFor(system);
+    const face = { recipe, system, run, gm: isGM, actor: craftingActor, definitions, components };
     return iterativeFace.withRequirementStatus(model, face, this.localize);
   }
 
@@ -420,7 +420,7 @@ export class CraftingListingBuilder {
     knowledgeSources,
     readRollData,
     toolReadySetsOf,
-    holdsWorkpiece = () => false,
+    iterativeRowFlags = () => ({}),
   }) {
     const redacted = !isGM && stringOrEmpty(access?.reason) === 'teaser';
     const system = this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId) ?? null;
@@ -439,7 +439,7 @@ export class CraftingListingBuilder {
         ? null
         : toolReadySetsOf(this._stepRecipeView(recipe, this._firstStep(recipe))),
       favourite: false,
-      ...(!redacted && iterativeFace.rowFlags({ recipe, system, craftingActor, holdsWorkpiece })),
+      ...(!redacted && iterativeRowFlags(recipe, system)),
       localize: this.localize,
     });
   }

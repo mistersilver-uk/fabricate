@@ -72,7 +72,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/stepperLabels.js',
     'src/ui/svelte/util/chanceColorScale.js',
     'src/ui/svelte/util/dropRateTier.js',
-    'src/ui/svelte/util/recipeCurrency.js',
+    'src/ui/presenters/recipeCurrency.js',
     'src/ui/svelte/util/dropUtils.js',
     'src/ui/svelte/actions/dragDrop.js',
     // RecipeItemEditor/ToolEditView/EssenceEditView resolve.

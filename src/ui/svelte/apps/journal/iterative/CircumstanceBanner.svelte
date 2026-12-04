@@ -5,7 +5,7 @@
      the reading comes from `circumstanceBanner`, and `now` is the journal's world time. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { worldTimeLabel } from '../../../util/worldTimeLabel.js';
+  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
   import InfoStrip from '../../../components/InfoStrip.svelte';
   import { circumstanceBanner } from '../../../../presenters/iterative/iterativeCircumstance.js';
 

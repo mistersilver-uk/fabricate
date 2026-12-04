@@ -280,7 +280,7 @@ export const RESULT_ROW_RAW_MODULES = Object.freeze([
   ...LOCALIZE_OR_RAW_MODULES,
   'src/ui/svelte/components/pickerRowKinds.js',
   'src/ui/svelte/components/resultRows.js',
-  'src/ui/svelte/util/recipeCurrency.js',
+  'src/ui/presenters/recipeCurrency.js',
   'src/systems/characterModifierPrerequisiteCopy.js',
   'src/systems/characterPrerequisites.js',
   'src/utils/scalars.js',
@@ -335,7 +335,7 @@ export const CHOICE_GROUP_RAW_MODULES = Object.freeze([
   'src/ui/svelte/components/resultGroupEdits.js',
   'src/ui/svelte/components/resultRows.js',
   'src/ui/svelte/components/pickerRowKinds.js',
-  'src/ui/svelte/util/recipeCurrency.js',
+  'src/ui/presenters/recipeCurrency.js',
   // The essence option icon is read through the normaliser and its catalogue.
   'src/ui/svelte/util/essenceIcons.js',
   'src/ui/svelte/util/foundryIconVocabulary.js',
@@ -515,7 +515,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/expressionReader.js',
   'src/ui/svelte/apps/journal/iterative/workpieceBar.js',
   'src/ui/svelte/apps/journal/iterative/workpieceFocus.js',
-  'src/ui/svelte/apps/journal/iterative/workpieceStepCard.js',
+  'src/ui/presenters/iterative/workpieceStepCard.js',
+  'src/ui/presenters/iterative/sessionCheckKind.js',
 ]);
 export const WORKPIECE_VIEW_COMPILED_MODULES = Object.freeze([
   // An action card's material choice (issue 3070).
@@ -570,10 +571,10 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   ...FOUNDRY_BRIDGE_RAW_MODULES,
   ...LOCALIZE_OR_RAW_MODULES,
   // Issue 1648: the shared authority-refusal wording the Journal panels and stores read.
-  'src/ui/svelte/util/journalRunReasons.js',
+  'src/ui/presenters/journalRunReasons.js',
   'src/ui/svelte/util/listReorderAnnouncement.js',
   'src/ui/svelte/util/formatDuration.js',
-  'src/ui/svelte/util/worldTimeLabel.js',
+  'src/ui/presenters/worldTimeLabel.js',
   'src/systems/foundryCalendar.js',
   'src/ui/svelte/apps/journal/journalRunStatus.js',
   'src/ui/svelte/apps/journal/historyPresentation.js',
@@ -663,7 +664,7 @@ export const CHECK_EVIDENCE_RAW_MODULES = Object.freeze([
  */
 export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/additionalDicePrompt.js',
-  'src/ui/svelte/util/journalRunReasons.js',
+  'src/ui/presenters/journalRunReasons.js',
   'src/systems/additionalDiceReach.js',
   'src/systems/countTriggerReach.js',
 ]);
@@ -673,6 +674,7 @@ export const ADDITIONAL_DICE_NOTICE_RAW_MODULES = Object.freeze([
 export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/ui/presenters/craftingFormulaDisplay.js',
   'src/ui/presenters/iterative/iterativeCraftingFace.js',
+  'src/ui/presenters/iterative/iterativeWorkpieceKicker.js',
   'src/ui/presenters/craftingBrowseStatus.js',
   'src/ui/presenters/iterative/iterativeCounters.js',
   'src/ui/presenters/iterative/iterativeLabels.js',
@@ -726,7 +728,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   ...STATUS_TONE_RAW_MODULES,
   // Issue 1648: the authority-refusal wording `craftingStore` falls back to when a craft is refused
   // with a `reason` and no `message`.
-  'src/ui/svelte/util/journalRunReasons.js',
+  'src/ui/presenters/journalRunReasons.js',
   'src/ui/svelte/util/ingredientOptionStatus.js',
   // The requirement rail's pure slot/consumption-plan projection (issue 917).
   'src/ui/svelte/util/requirementSlots.js',

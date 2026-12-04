@@ -22,7 +22,7 @@
   } from '../../util/foundryBridge.js';
   import { INVALIDATION_STORES, STORE_DOMAINS } from '../../../../systems/invalidationDomains.js';
   import { describeBlockedReasons, logMisconfiguration } from './gatheringBlockedReasons.js';
-  import { journalRefusalMessage } from '../../util/journalRunReasons.js';
+  import { journalRefusalMessage } from '../../../presenters/journalRunReasons.js';
   import { offerReleaseForRefusal } from '../journal/runRecovery.js';
   import { notifyAdditionalDice } from '../../../presenters/additionalDicePrompt.js';
   import GatheringEnvironmentList from './GatheringEnvironmentList.svelte';

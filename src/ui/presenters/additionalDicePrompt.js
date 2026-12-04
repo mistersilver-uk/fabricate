@@ -9,7 +9,8 @@ import {
 } from '../../systems/additionalDiceReach.js';
 import { fill } from '../../utils/fillPlaceholders.js';
 import { localizeWith } from '../../utils/localizeWithFallback.js';
-import { journalRefusalMessage } from '../svelte/util/journalRunReasons.js';
+
+import { journalRefusalMessage } from './journalRunReasons.js';
 
 const PLAIN_TERM = /^(?:(\d*)d(\d+)|(\d+))$/i;
 const NO_RANGE = Object.freeze({ least: null, most: null });

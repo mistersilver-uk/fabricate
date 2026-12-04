@@ -399,11 +399,45 @@ describe('The Workpiece view', () => {
     assert.ok(Boolean(future));
     const carried = later.iterative.progress.stages[1].carriedWith;
     assert.ok(carried && query(future, '[data-stage-fact="starts"]').textContent.includes(carried));
-    assert.ok(Boolean(query(future, '[data-stage-io="consumed"]')), 'it lists what it takes');
+    const taken = query(future, '[data-stage-io="consumed"]');
+    assert.ok(Boolean(taken), 'it lists what it takes');
+    const quantity = (text) => text.replaceAll(/\s+/gu, ' ');
+    assert.ok(
+      quantity(taken.textContent).includes('Iron bar FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'a future input reads its quantity, not a duration'
+    );
     const produced = query(future, '[data-stage-io="produced"]');
     assert.match(produced.textContent, new RegExp(K('Step.WillProduceOne')));
     assert.match(produced.textContent, /Longsword/);
+    assert.ok(
+      quantity(produced.textContent).includes('Longsword FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'a future yield reads its quantity, not a duration'
+    );
     assert.doesNotMatch(produced.textContent, /Slag/, 'what failure leaves is not produced');
+  });
+
+  it('formats a past step’s time as its duration and its evidence items as their quantity', async () => {
+    const run = workpieceModel('iterative-past-step', {
+      mutate: (entry) => {
+        entry.steps[0].timeGate = { requiredSeconds: 7200 };
+      },
+    });
+    const root = await mount(run);
+    await click(query(root, '[data-stage-nav-index="0"]'));
+    const past = query(root, '[data-iterative-step-card="0"][data-iterative-step-view="past"]');
+    const time = query(past, '[data-stage-fact="time"]')
+      .textContent.replaceAll(/\s+/gu, ' ')
+      .trim();
+    assert.equal(
+      time,
+      `FABRICATE.App.Journal.StepDetails.RequiresTime FABRICATE.App.Journal.Duration.HourMany:{"count":2}`,
+      'two hours is one formatted duration, not a quantity'
+    );
+    const consumed = query(past, '[data-stage-io="consumed"]').textContent;
+    assert.ok(
+      consumed.includes('FABRICATE.App.Journal.Quantity:{"n":1}'),
+      'a past evidence item reads its quantity (presentStage)'
+    );
   });
 
   it('reads the check off as no Check tag, a plainly titled landed result and a No check session', async () => {
@@ -470,6 +504,13 @@ describe('The Workpiece view', () => {
       assert.ok(!query(root, gone), `${gone} is not drawn`);
     assert.ok(all(root, '[data-iterative-action]').length > 0, 'the cards stay');
     assert.ok(all(root, '[data-iterative-counter]').length > 0, 'the counters stay');
+    assert.deepEqual(
+      all(root, '[data-iterative-session-check]').map((chip) =>
+        chip.getAttribute('data-iterative-session-check')
+      ),
+      ['private'],
+      'a privately rolled session reads private'
+    );
     harness.remount();
     // A redacted run of several steps keeps its progress but draws no browser either.
     const steps = await mount(workpieceModel('iterative-resume', { hidden: ['iw-r-longsword'] }));

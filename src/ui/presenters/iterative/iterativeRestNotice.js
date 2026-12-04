@@ -2,7 +2,7 @@
  * The verdict notice of a resting step, built beside the journal's notice composer so the
  * composer keeps its small import closure.
  */
-import { worldTimeLabel } from '../../svelte/util/worldTimeLabel.js';
+import { worldTimeLabel } from '../worldTimeLabel.js';
 
 import { leadingNotice, verdictNotice } from './iterativeNotice.js';
 import { timeLeftText } from './iterativeSupply.js';
