@@ -125,7 +125,7 @@ const EXPECTED = Object.freeze({
     ])
   ),
   failed: (dry) => assert.deepEqual([dry.phase, dry.ended.kind], ['ended', 'failure']),
-  // Issue 3184: Molten rides out step 1 at 1 session, runs out in step 2's session, and still names the end.
+  // Issue 3184: Molten is carried at 1, runs out in step 2's session, and still names the end.
   'failed-carried': (dry) => {
     assert.deepEqual([dry.phase, dry.stepIndex, dry.ended.kind], ['ended', 1, 'failure']);
     const carried = dry.steps[0].iterative.statuses;

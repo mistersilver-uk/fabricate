@@ -755,7 +755,7 @@ describe('the deciding rules on the returned terminal', () => {
     assert.deepEqual(both.rules, success);
   });
 
-  it('keeps the terminal-phase rule though a later phase would move a counter', () => {
+  it('records the terminal-phase rule when the step ends there', () => {
     const everySession = [
       {
         id: 'chill',
