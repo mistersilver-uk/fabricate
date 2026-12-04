@@ -39,7 +39,10 @@
             'FABRICATE.Admin.Manager.Titlebar.RecipesInSystemOther',
             '{count} recipes in {system}'
           );
-    return `${modeLabel} · ${recipes.replace('{count}', String(recipeCount)).replace('{system}', systemName)}`;
+    const caption = recipes
+      .replace('{count}', () => String(recipeCount))
+      .replace('{system}', () => systemName);
+    return `${modeLabel} · ${caption}`;
   });
 </script>
 

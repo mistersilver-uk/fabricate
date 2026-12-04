@@ -238,6 +238,11 @@ const MARKUP_PINS = [
     `${BAR_OPEN} ${statusLine(`Iterative · 12 recipes in ${LONG_NAME}`)}</div>`,
   ],
   [
+    'a system name holding replacement patterns',
+    { modeLabel: 'Simple', recipeCount: 2, systemName: 'R&D $& Co$$' },
+    `${BAR_OPEN} ${statusLine('Simple · 2 recipes in R&amp;D $&amp; Co$$')}</div>`,
+  ],
+  [
     'recipes with no mode',
     { modeLabel: '', recipeCount: 3, systemName: 'Ash' },
     `${BAR_OPEN} </div>`,
