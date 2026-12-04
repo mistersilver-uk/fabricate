@@ -82,7 +82,7 @@ jobs:
       - name: Scan the capture for secrets
         id: scan
         if: always()
-        run: node scripts/foundry-smoke/parity/scan.mjs test-results/parity
+        run: node scripts/foundry-smoke/parity/scan.mjs
 
       # Never uploads a capture the scan did not pass.
       - name: Upload the capture

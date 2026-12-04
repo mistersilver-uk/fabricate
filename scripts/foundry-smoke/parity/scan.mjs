@@ -1,30 +1,18 @@
 /**
  * Fails when any file under the capture directory holds a Foundry secret's value, so the
- * workflow never uploads one. Usage: `node scan.mjs <dir>`, with the secrets in the environment.
+ * workflow never uploads one. Usage: `node scan.mjs` from the repository root, with the secrets in
+ * the environment; it scans `test-results/parity`.
  */
 
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, relative, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 
 import { MINIMUM_SECRET_LENGTH, leakedSecrets } from './manifest.mjs';
 
 const SECRET_NAMES = ['FOUNDRY_USERNAME', 'FOUNDRY_PASSWORD', 'FOUNDRY_LICENSE_KEY'];
 
-// The capture directory, confined to the working tree so an argument cannot point the scan elsewhere.
-const root = process.cwd();
-const dir = resolve(root, process.argv[2] ?? '');
-const inside = relative(root, dir);
-if (
-  inside === '' ||
-  inside === '..' ||
-  inside.startsWith(`..${sep}`) ||
-  resolve(root, inside) !== dir
-) {
-  process.stdout.write(
-    `refusing to scan ${process.argv[2] ?? '(none)'}: not a directory inside ${root}\n`
-  );
-  process.exit(1);
-}
+// The capture's own output directory, fixed so no argument can point the scan elsewhere.
+const dir = join(process.cwd(), 'test-results', 'parity');
 // The repository's own public addresses, which the product's docs links print.
 const owner = process.env.GITHUB_REPOSITORY_OWNER ?? '';
 const PUBLIC_PHRASES = owner ? [`${owner}.github.io`, `github.com/${owner}`] : [];
