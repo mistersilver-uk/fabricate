@@ -35,7 +35,7 @@ function start({ instances, counters, version, script = [], fill, rollData = {} 
   );
   const before = structuredClone(held);
   const die = scriptedRollDie(script, { fill });
-  const result = resolveStartedWith({ library: held, rollData, rollDie: die.rollDie });
+  const result = resolveStartedWith({ stepTerms: held, rollData, rollDie: die.rollDie });
   assert.deepEqual(held, before, 'the library is never mutated');
   return { result, die };
 }

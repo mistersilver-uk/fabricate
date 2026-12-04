@@ -60,8 +60,8 @@ export const ITERATIVE_REST_REFUSALS = Object.freeze({
   notDue: 'rest-not-due',
 });
 
-/** The refusals that belong to the Crafting Run and its journal operations. */
-export const ITERATIVE_RUN_REFUSALS = Object.freeze({
+/** The refusals any journal run command can answer, iterative or not. */
+export const JOURNAL_RUN_REFUSALS = Object.freeze({
   lifecycleRefused: 'lifecycle-refused',
   staleRun: 'stale-run',
   recoveryRequired: 'recoveryRequired',
@@ -93,7 +93,7 @@ export const SUPPLY_ERROR_REASONS = new Map([
 export const supplyErrorCode = (reason) =>
   [...SUPPLY_ERROR_REASONS].find(([, answered]) => answered === reason)?.[0];
 
-const RUN = ITERATIVE_RUN_REFUSALS;
+const RUN = JOURNAL_RUN_REFUSALS;
 
 /** The refusal each code thrown before a plan is written answers; nothing was written for any. */
 const PRE_PLAN_REASONS = new Map([

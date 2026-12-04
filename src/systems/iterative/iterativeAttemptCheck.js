@@ -10,7 +10,6 @@ import { getRunLifecycleContract, normalizeRevision } from '../runLifecycleState
 import { recipeWithDifficulty } from '../runTerms.js';
 
 import { resolveActionDifficulty } from './actionDifficulty.js';
-import { buildAttemptLibrary } from './attemptLibrary.js';
 import { resolveAttemptMaterials } from './attemptMaterialEffects.js';
 import { materialsOf } from './attemptMaterials.js';
 import { iterativeCheckOff } from './checkLanding.js';
@@ -21,17 +20,18 @@ import {
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
   ITERATIVE_INSPECTION_REFUSALS,
-  ITERATIVE_RUN_REFUSALS,
+  JOURNAL_RUN_REFUSALS,
   refusalReply,
 } from './iterativeRefusals.js';
 import { readIterativeStepState } from './iterativeStepState.js';
 import { preflightAttempt } from './preflightAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from './sessionSupply.js';
+import { buildStepTerms } from './stepTerms.js';
 
 /** The run's current step: its recipe view, state and selected set, or the refusal it starts with. */
 function currentStep(port, run) {
   if (!run?.termsSnapshot?.iterative) {
-    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
+    return { refusal: refusalReply(JOURNAL_RUN_REFUSALS.unsupportedOperation, { detail: {} }) };
   }
   const recipe = port.recipes.forRun(run);
   const stepIndex = Number(run.currentStepIndex);
@@ -90,7 +90,7 @@ function inspectSupply(port, { actor, run, recipe, action, now }) {
 
 /**
  * Inspects an attempt of `actionId` on `run` for `actor`: a `{ refusal }` with nothing spent, or
- * the recipe, step, state, terms library, action, roll data, started-stage preparation, Tools,
+ * the recipe, step, state, step terms, action, roll data, started-stage preparation, Tools,
  * `materials`, the `{ selection, used }` its materials resolve to (`null` for none), the world
  * time `now` every later write of the attempt uses, and the session `spend` it owes.
  */
@@ -102,8 +102,8 @@ export async function inspectIterativeAttempt(
   if (current.refusal) return current;
   const { recipe, stepIndex, step, selectedSet, state } = current;
   const terms = run.termsSnapshot;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
-  const action = library.actions.find((entry) => entry?.id === actionId);
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
+  const action = stepTerms.actions.find((entry) => entry?.id === actionId);
   if (!action) {
     const detail = { actionId };
     return { refusal: refusalReply(ITERATIVE_INSPECTION_REFUSALS.actionNotFound, { detail }) };
@@ -116,7 +116,7 @@ export async function inspectIterativeAttempt(
     };
   }
   const rollData = actorRollData(actor);
-  const preflight = preflightAttempt({ state, action, library, rollData });
+  const preflight = preflightAttempt({ state, action, stepTerms, rollData });
   if (!preflight.ok && BEFORE_SUPPLY.has(preflight.reason)) {
     return { refusal: refusalReply(preflight.reason, { detail: preflight.detail }) };
   }
@@ -128,7 +128,7 @@ export async function inspectIterativeAttempt(
   }
   const tools = prepared.toolValidation.tools; // ratchet-exempt(world-scope): not-a-system
   const { spend } = supply;
-  const inspected = { ...current, library, action, rollData, prepared, tools, now, spend };
+  const inspected = { ...current, stepTerms, action, rollData, prepared, tools, now, spend };
   if (materialsOf(action).length === 0 && !(materialChoices?.length > 0)) {
     return { ...inspected, materials: null };
   }
@@ -213,7 +213,7 @@ export async function describeIterativeAttemptCheck(
   const { run, stale } = describableRun(port, actor, runId, expectedRevision);
   if (!run) {
     const detail = { currentRevision: stale };
-    return { required: false, blocked: ITERATIVE_RUN_REFUSALS.staleRun, detail };
+    return { required: false, blocked: JOURNAL_RUN_REFUSALS.staleRun, detail };
   }
   const inspected = await inspectIterativeAttempt(port, {
     actor,
@@ -227,8 +227,8 @@ export async function describeIterativeAttemptCheck(
     // `detail` holds the fields the prepared-check reply spreads, so the refusal's detail nests.
     return { required: false, blocked: reason, detail: { detail } };
   }
-  const { action, library, state, step, stepIndex, selectedSet, tools } = inspected;
-  if (action.check !== 'roll' || iterativeCheckOff(library.check)) return { required: false };
+  const { action, stepTerms, state, step, stepIndex, selectedSet, tools } = inspected;
+  if (action.check !== 'roll' || iterativeCheckOff(stepTerms.check)) return { required: false };
   const descriptor = await port.check.describe({
     actor,
     componentSourceActors,
@@ -237,7 +237,7 @@ export async function describeIterativeAttemptCheck(
     stepIndex,
     selectedSet,
     prepareTools: async () => tools,
-    contributions: circumstanceCheckContributions(library, state),
+    contributions: circumstanceCheckContributions(stepTerms, state),
   });
   return { ...descriptor, privateEvaluation: { ...descriptor.privateEvaluation, actionId } };
 }

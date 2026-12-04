@@ -4,7 +4,6 @@
  * Journal's commands against them. Everything here is seeded only for a frame that names
  * `iterative: 'workpiece'` or a material state over it (issue 3070), so no existing frame changes.
  */
-import { buildAttemptLibrary } from '../../../src/systems/iterative/attemptLibrary.js';
 import {
   chooseMaterialOptions,
   materialUse,
@@ -25,6 +24,7 @@ import {
 import { iterativeTermsEntry } from '../../../src/systems/iterative/iterativeTerms.js';
 import { resolveAttempt } from '../../../src/systems/iterative/resolveAttempt.js';
 import { actorSpendPatch, readSupplyPolicy } from '../../../src/systems/iterative/sessionSupply.js';
+import { buildStepTerms } from '../../../src/systems/iterative/stepTerms.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 import { normalizeRevision } from '../../../src/systems/runLifecycleState.js';
 import { materialJudge } from '../../../src/ui/presenters/iterative/iterativeMaterialStock.js';
@@ -1159,8 +1159,8 @@ const bump = (run) => (run.runRevision = normalizeRevision(run.runRevision) + 1)
 function scriptedCheck(state, run) {
   const stepIndex = Number(run.currentStepIndex) || 0;
   const { iterative, recipe } = run.termsSnapshot;
-  const library = buildAttemptLibrary(iterative, recipe, stepIndex);
-  const [prepared] = circumstanceCheckContributions(library, run.steps[stepIndex]?.iterative);
+  const stepTerms = buildStepTerms(iterative, recipe, stepIndex);
+  const [prepared] = circumstanceCheckContributions(stepTerms, run.steps[stepIndex]?.iterative);
   return {
     ...(state === 'iterative-result' ? MISS : HIT),
     circumstanceBonus: prepared?.value ?? 0,
@@ -1217,10 +1217,10 @@ const stockOf = (actor) => ({
 });
 
 /** The check an attempt carries: the Landing Outcome while the terms' check is off, else the scripted one. */
-function attemptCheck(action, { library, terms, scripted }) {
+function attemptCheck(action, { stepTerms, terms, scripted }) {
   if (action.check !== 'roll') return null;
-  if (!iterativeCheckOff(library.check)) return scripted;
-  return landedCheckSummary(library.check, terms.craftingCheck?.routed);
+  if (!iterativeCheckOff(stepTerms.check)) return scripted;
+  return landedCheckSummary(stepTerms.check, terms.craftingCheck?.routed);
 }
 
 /**
@@ -1249,15 +1249,15 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   const read = readIterativeStepState(run.steps[stepIndex]?.iterative);
   if (!read?.supported) return refusal('version-unsupported');
   const terms = run.termsSnapshot;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
-  const chosen = library.actions.find((entry) => entry.id === actionId);
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
+  const chosen = stepTerms.actions.find((entry) => entry.id === actionId);
   if (!chosen) return refusal('action-not-found', { actionId });
   const resolved = resolveAttempt({
     state: read.state,
     action: chosen,
-    library,
+    stepTerms,
     rollData: {},
-    check: attemptCheck(chosen, { library, terms, scripted: check }),
+    check: attemptCheck(chosen, { stepTerms, terms, scripted: check }),
     rollDie: scriptedRollDie([], { fill: 1 }).rollDie,
   });
   if (!resolved.ok) return refusal(resolved.reason, resolved.detail);
@@ -1269,7 +1269,7 @@ export function applyAttempt({ container, run, actionId, attemptId, check, now, 
   const entry = { ...resolved.entry, used: materialUse(picked.picks) };
   const next = appendAttemptEntry(resolved.next, entry, attemptId);
   // A goal met with the step's rest is held, not settled, as the engine's `restingAtGoal` holds it.
-  const rest = next.terminal?.kind === 'success' && library.step?.rest;
+  const rest = next.terminal?.kind === 'success' && stepTerms.step?.rest;
   if (rest) next.rest = { readyAt: now + durationToSeconds(rest.time) };
   recordAttemptOnRun(run, stepIndex, next, {
     checked: resolved.entry.check !== null && resolved.entry.check.landed !== true,

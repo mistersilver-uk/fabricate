@@ -27,10 +27,10 @@ import {
   restoreRawPrerequisites,
   startRefused,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-prerequisites.mjs';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { withContributions } from '../src/systems/iterative/startContributions.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
 
 import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
@@ -55,7 +55,7 @@ function normalized() {
 
 /** The run's library from terms holding the seeded prerequisite, as the start snapshots it. */
 const library = () =>
-  buildAttemptLibrary(
+  buildStepTerms(
     { ...normalized(), prerequisites: [clone(ITERATIVE_SMOKE_E6_PREREQUISITE)] },
     { iterative: ITERATIVE_SMOKE_E6_RECIPE }
   );
@@ -76,7 +76,7 @@ const started = () =>
 function startedRun() {
   const built = library();
   const made = withContributions(started(), {
-    library: built,
+    stepTerms: built,
     consumed: [{ componentId: INGOT, units: 1, override: null }],
     componentRules: normalized().componentRules,
     rollData: {},
@@ -101,7 +101,7 @@ const take = (actionId, rollData) => {
   return resolveAttempt({
     state: started(),
     action,
-    library: built,
+    stepTerms: built,
     rollData,
     check: null,
     rollDie: noDie,

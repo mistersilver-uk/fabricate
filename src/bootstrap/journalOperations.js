@@ -10,7 +10,7 @@ import { evaluatePreparedCraftingCheck, postCheckRollHandoff } from '../systems/
 import { EVENT_SCENE_SOCKET } from '../systems/eventSceneCoordinator.js';
 import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
-import { ITERATIVE_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
+import { JOURNAL_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
 import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
 import {
@@ -31,7 +31,7 @@ import { localizeWith } from '../utils/localizeWithFallback.js';
 
 import { getGatheringEngine } from './gatheringRuntime.js';
 
-const { sourceActorNotFound, unsupportedOperation } = ITERATIVE_RUN_REFUSALS;
+const { sourceActorNotFound, unsupportedOperation } = JOURNAL_RUN_REFUSALS;
 
 /** What a player reads when a re-prepared check differs from the one they answered. */
 function checkChangedNotice() {

@@ -6,9 +6,9 @@
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
 import { circumstanceEntryFault, circumstancesFault } from '../normalize/iterativeCircumstances.js';
 
-import { rootsFor } from './attemptLibrary.js';
 import { analyzeIterativeExpression, evaluateIterativeExpression } from './expression.js';
 import { expressionRefusal } from './preflightAttempt.js';
+import { rootsFor } from './stepTerms.js';
 
 /** Rolls of the Circumstance Roll one advance may draw before it keeps the current circumstance. */
 export const CIRCUMSTANCE_REROLL_LIMIT = 20;
@@ -42,11 +42,11 @@ export function circumstanceRollAnalyses(library) {
  * The ids the step allows, in list order: every listed one under `all`, else the ones it names,
  * plus the start circumstance on the first step.
  */
-export function allowedCircumstanceIds(library) {
-  const narrowing = library?.step?.circumstances;
+export function allowedCircumstanceIds(stepTerms) {
+  const narrowing = stepTerms?.step?.circumstances;
   const named = new Set(arrayOrEmpty(narrowing?.circumstanceIds));
-  const startId = library?.stepIndex === 0 ? library.circumstances?.startId : undefined;
-  return listOf(library)
+  const startId = stepTerms?.stepIndex === 0 ? stepTerms.circumstances?.startId : undefined;
+  return listOf(stepTerms)
     .map((entry) => entry.id)
     .filter((id) => narrowing?.mode !== 'only' || named.has(id) || id === startId);
 }
@@ -56,11 +56,13 @@ export function allowedCircumstanceIds(library) {
  * none; the start circumstance on the first step; else `previousId` when the step allows it, else
  * the first allowed one.
  */
-export function stepStartCircumstanceId(library, previousId = null) {
-  if (!circumstancesOn(library)) return null;
-  const allowed = allowedCircumstanceIds(library);
-  if (library.stepIndex === 0) {
-    return allowed.includes(library.circumstances.startId) ? library.circumstances.startId : null;
+export function stepStartCircumstanceId(stepTerms, previousId = null) {
+  if (!circumstancesOn(stepTerms)) return null;
+  const allowed = allowedCircumstanceIds(stepTerms);
+  if (stepTerms.stepIndex === 0) {
+    return allowed.includes(stepTerms.circumstances.startId)
+      ? stepTerms.circumstances.startId
+      : null;
   }
   return allowed.includes(previousId) ? previousId : (allowed[0] ?? null);
 }
@@ -72,9 +74,9 @@ const rangeHolds = (range, total) =>
   (range.max == null || total <= range.max);
 
 /** The circumstance in force, or `null` while off or when none is. */
-export function currentCircumstance(library, circumstanceId) {
-  if (!circumstancesOn(library) || circumstanceId == null) return null;
-  return listOf(library).find((entry) => entry.id === circumstanceId) ?? null;
+export function currentCircumstance(stepTerms, circumstanceId) {
+  if (!circumstancesOn(stepTerms) || circumstanceId == null) return null;
+  return listOf(stepTerms).find((entry) => entry.id === circumstanceId) ?? null;
 }
 
 /** The current circumstance's follower when the step allows it: `{ nextId }` or a drawn miss. */
@@ -87,10 +89,10 @@ function follow(current, allowed, draw) {
 }
 
 /** The Circumstance Roll, drawn until it holds an allowed circumstance, a miss or the limit. */
-function rollFor(library, current, allowed, draw) {
+function rollFor(stepTerms, current, allowed, draw) {
   for (let drawn = 0; drawn < CIRCUMSTANCE_REROLL_LIMIT; drawn += 1) {
-    const total = draw('roll', library.circumstances.roll, ROLL_ENTRY_ID);
-    const hit = listOf(library).find((entry) => rangeHolds(entry.range, total));
+    const total = draw('roll', stepTerms.circumstances.roll, ROLL_ENTRY_ID);
+    const hit = listOf(stepTerms).find((entry) => rangeHolds(entry.range, total));
     if (!hit) return current.id;
     if (allowed.includes(hit.id)) return hit.id;
   }
@@ -111,10 +113,10 @@ class DrawRefusal {
  * or `null`.
  */
 export function advanceCircumstance(ctx) {
-  const { library, draft, before } = ctx;
-  const current = currentCircumstance(library, before.circumstanceId);
+  const { stepTerms, draft, before } = ctx;
+  const current = currentCircumstance(stepTerms, before.circumstanceId);
   if (!current || !ctx.advance || ctx.ended !== null || !ctx.action.usesSession) return null;
-  const roots = rootsFor(library, {
+  const roots = rootsFor(stepTerms, {
     counters: draft.counters,
     sessionCount: draft.sessionCount,
     statuses: ctx.nextStatuses,
@@ -128,10 +130,10 @@ export function advanceCircumstance(ctx) {
     rolls.push({ kind, total: outcome.value });
     return outcome.value;
   };
-  const allowed = allowedCircumstanceIds(library);
+  const allowed = allowedCircumstanceIds(stepTerms);
   try {
     const followed = follow(current, allowed, draw);
-    ctx.circumstanceNextId = followed?.nextId ?? rollFor(library, current, allowed, draw);
+    ctx.circumstanceNextId = followed?.nextId ?? rollFor(stepTerms, current, allowed, draw);
   } catch (error) {
     if (error instanceof DrawRefusal) return error.refusal;
     throw error;
@@ -145,7 +147,7 @@ export function advanceCircumstance(ctx) {
  * entry record, `null` while off or none is in force. `checkBonus` is the bonus the check applied.
  */
 export function circumstanceRecord(ctx) {
-  const current = currentCircumstance(ctx.library, ctx.before.circumstanceId);
+  const current = currentCircumstance(ctx.stepTerms, ctx.before.circumstanceId);
   const nextId = ctx.circumstanceNextId;
   if (!current) return { circumstanceId: ctx.before.circumstanceId, circumstance: null };
   return {

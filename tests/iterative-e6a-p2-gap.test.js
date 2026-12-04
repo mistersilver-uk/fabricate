@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAttemptLibrary, expressionRoots } from '../src/systems/iterative/attemptLibrary.js';
 import { evaluateIterativeExpression } from '../src/systems/iterative/expression.js';
+import { buildStepTerms, expressionRoots } from '../src/systems/iterative/stepTerms.js';
 import { confirmActionDelete } from '../src/ui/svelte/apps/manager/iterative/iterativeDeleteConfirm.js';
 import {
   actionUses,
@@ -43,7 +43,7 @@ describe('Recipe Value roots: the step value, the default and a non-finite defau
     steps: [{ name: 'Rough', iterative: { values } }],
   });
   const rootsOf = (defaultValue, values) =>
-    expressionRoots(buildAttemptLibrary(system(defaultValue), recipe(values), 0), {
+    expressionRoots(buildStepTerms(system(defaultValue), recipe(values), 0), {
       counters: new Map([['heat', 0]]),
       sessionCount: 1,
       checkValue: null,

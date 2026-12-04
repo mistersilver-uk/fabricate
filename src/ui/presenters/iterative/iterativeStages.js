@@ -4,8 +4,8 @@
  * the run, its views and the viewer's readers.
  */
 import { authoredStepGroups } from '../../../models/iterativeStepConfig.js';
-import { stateFacts } from '../../../systems/iterative/attemptLibrary.js';
 import { readIterativeStepState } from '../../../systems/iterative/iterativeStepState.js';
+import { stateFacts } from '../../../systems/iterative/stepTerms.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { authoredRest } from './iterativeRest.js';

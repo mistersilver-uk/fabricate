@@ -7,11 +7,11 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import {
   ITERATIVE_STEP_STATE_VERSION,
   preflightAttempt,
 } from '../src/systems/iterative/preflightAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { cardViews } from '../src/ui/presenters/iterative/iterativeCards.js';
 import { cloneRollData } from '../src/ui/svelte/apps/manager/checks/checkPreview.js';
 import {
@@ -59,20 +59,20 @@ describe('the terms snapshot', () => {
 describe('judged against live roll data', () => {
   it('passes a pf2e actor.-rooted path against live getRollData, which a clone fails', () => {
     const terms = forgeTerms();
-    const library = buildAttemptLibrary(terms.iterative, terms.recipe);
+    const stepTerms = buildStepTerms(terms.iterative, terms.recipe);
     const { state } = started(pf2eCharacter(2));
-    const action = library.actions[0];
+    const action = stepTerms.actions[0];
     const actor = pf2eCharacter(2);
     const rollData = cloneRollData(actor);
     const live = preflightAttempt({
       state,
       action,
-      library,
+      stepTerms,
       rollData,
       prerequisiteRollData: actor.getRollData(),
     });
     assert.equal(live.ok, true, JSON.stringify(live));
-    const clone = preflightAttempt({ state, action, library, rollData });
+    const clone = preflightAttempt({ state, action, stepTerms, rollData });
     assert.equal(clone.reason, 'prerequisite-unmet', 'positive control: the clone loses the path');
   });
 
@@ -108,7 +108,7 @@ describe('the cards', () => {
     const { state, terms } = started(actor, options);
     return cardViews({
       state,
-      library: buildAttemptLibrary(terms.iterative, terms.recipe),
+      stepTerms: buildStepTerms(terms.iterative, terms.recipe),
       rollData,
       prerequisiteRollData,
       labels: LABELS,
@@ -145,7 +145,7 @@ describe('the cards', () => {
     const { state, terms } = started(actor);
     const { cards } = previewCards({
       state,
-      library: buildAttemptLibrary(terms.iterative, terms.recipe),
+      stepTerms: buildStepTerms(terms.iterative, terms.recipe),
       actor,
       labels: LABELS,
       counterLabels: new Map(),
@@ -164,7 +164,7 @@ describe('the cards', () => {
     const cards = cardViews(
       {
         state: stale,
-        library: buildAttemptLibrary(terms.iterative, terms.recipe),
+        stepTerms: buildStepTerms(terms.iterative, terms.recipe),
         labels: LABELS,
         localize,
         takeAction: true,

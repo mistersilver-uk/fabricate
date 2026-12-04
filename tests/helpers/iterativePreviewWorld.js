@@ -150,13 +150,13 @@ export function preview(
     const gated = withDryRunGate(dryRun, gate);
     return { gated, reads: previewReads({ ...world, dryRun: gated }) };
   };
-  const goalModel = (dryRun) => {
+  const goalModel = (dryRun, withTerms = (terms) => terms) => {
     const { gated, reads } = readsOf(dryRun);
-    const { library, step, stepCount, multi, finalStep, state, facts, labels, reader, names } =
+    const { stepTerms, step, stepCount, multi, finalStep, state, facts, labels, reader, names } =
       reads;
     return previewGoalModel({
       dryRun: gated,
-      library,
+      stepTerms: withTerms(stepTerms),
       step,
       stepCount,
       multi,
@@ -171,10 +171,10 @@ export function preview(
   };
   const startModel = (dryRun) => {
     const { gated, reads } = readsOf(dryRun);
-    const { library, multi, labels, counterLabels, names } = reads;
+    const { stepTerms, multi, labels, counterLabels, names } = reads;
     return previewStartModel({
       dryRun: gated,
-      library,
+      stepTerms,
       multi,
       labels,
       counterLabels,
@@ -187,11 +187,12 @@ export function preview(
   };
   const resultsModel = (dryRun) => {
     const { gated, reads } = readsOf(dryRun);
-    const { library, step, multi, finalStep, state, labels, counterLabels, reader, names } = reads;
+    const { stepTerms, step, multi, finalStep, state, labels, counterLabels, reader, names } =
+      reads;
     return previewResultsModel({
       dryRun: gated,
       system: sys,
-      library,
+      stepTerms,
       step,
       multi,
       finalStep,

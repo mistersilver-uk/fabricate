@@ -23,9 +23,9 @@ import {
   judgeUnpatchedRun,
   proveStatuses,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-statuses.mjs';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
 
 const page = { evaluate: async (fn, arg) => await fn(arg) };
@@ -52,7 +52,7 @@ function walk({
   library = mergeStatusPatch(ITERATIVE_SMOKE_FORGE_LIBRARY),
   actions = STATUS_WALK,
 } = {}) {
-  const built = buildAttemptLibrary(library, { iterative: ITERATIVE_SMOKE_RECIPE });
+  const built = buildStepTerms(library, { iterative: ITERATIVE_SMOKE_RECIPE });
   let state = createIterativeStepState({
     counters: [
       { counterId: 'heat', value: 0 },
@@ -62,7 +62,7 @@ function walk({
   });
   return actions.map(({ actionId }) => {
     const action = built.actions.find((entry) => entry.id === actionId);
-    const result = resolveAttempt({ state, action, library: built, rollData: {}, check: null });
+    const result = resolveAttempt({ state, action, stepTerms: built, rollData: {}, check: null });
     assert.equal(result.ok, true, `${actionId}: ${JSON.stringify(result)}`);
     state = result.next;
     return { statuses: state.statuses, entry: result.entry };

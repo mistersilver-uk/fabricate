@@ -21,12 +21,12 @@ import {
 import { attemptCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
-import { combineHolds, rootsFor, stateFacts } from './attemptLibrary.js';
 import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisites.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
+import { combineHolds, rootsFor, stateFacts } from './stepTerms.js';
 import { statusFault } from './workpieceStatusPhase.js';
 
 export const ITERATIVE_STEP_STATE_VERSION = 4;
@@ -49,10 +49,10 @@ export function expressionRefusal(entryId, reason) {
 }
 
 /** The step's configuration, or an empty step that allows every action and never ends. */
-export const stepOf = (library) => library?.step ?? EMPTY_STEP;
+export const stepOf = (stepTerms) => stepTerms?.step ?? EMPTY_STEP;
 
-const ruleLists = (action, step, library) =>
-  attemptCounterRules(action, { iterative: step, resultGroups: library?.resultGroups });
+const ruleLists = (action, step, stepTerms) =>
+  attemptCounterRules(action, { iterative: step, resultGroups: stepTerms?.resultGroups });
 
 function enumFault(action, step) {
   if (actionEnumFault(action) !== null) return { entryId: action?.id ?? null, kind: 'action' };
@@ -64,15 +64,15 @@ function listFault(action) {
   return actionListsHold(action) ? null : { entryId: action?.id ?? null, kind: 'action' };
 }
 
-/** The library's counters that one of its Counter Instances uses; the others never reach a run. */
-const usedCounters = (library) => {
-  const used = new Set(arrayOrEmpty(library?.instances).map((entry) => entry?.counterId));
-  return arrayOrEmpty(library?.counters).filter((entry) => used.has(entry?.id));
+/** The step terms' counters that one of its Counter Instances uses; the others never reach a run. */
+const usedCounters = (stepTerms) => {
+  const used = new Set(arrayOrEmpty(stepTerms?.instances).map((entry) => entry?.counterId));
+  return arrayOrEmpty(stepTerms?.counters).filter((entry) => used.has(entry?.id));
 };
 
 /** The first used counter whose `limit` is outside its enum. */
-export function limitFault(library) {
-  const bad = usedCounters(library).find((entry) => !COUNTER_LIMITS.includes(entry?.limit));
+export function limitFault(stepTerms) {
+  const bad = usedCounters(stepTerms).find((entry) => !COUNTER_LIMITS.includes(entry?.limit));
   return bad ? { entryId: bad.id ?? null, kind: 'counter' } : null;
 }
 
@@ -81,8 +81,8 @@ function entryFault(action) {
   return bad ? { entryId: bad.entry?.id ?? null, kind: bad.kind, fault: bad.fault } : null;
 }
 
-function producedWhenFault(library) {
-  for (const group of arrayOrEmpty(library?.resultGroups)) {
+function producedWhenFault(stepTerms) {
+  for (const group of arrayOrEmpty(stepTerms?.resultGroups)) {
     for (const line of arrayOrEmpty(group?.producedWhen)) {
       const fault = producedWhenLineFault(line);
       if (fault) return { entryId: group?.id ?? null, kind: 'producedWhen', fault };
@@ -91,8 +91,8 @@ function producedWhenFault(library) {
   return null;
 }
 
-function ruleFault(action, step, library) {
-  for (const rule of ruleLists(action, step, library)) {
+function ruleFault(action, step, stepTerms) {
+  for (const rule of ruleLists(action, step, stepTerms)) {
     const fault = counterRuleFault(rule);
     if (fault) return { entryId: null, kind: 'rule', fault };
   }
@@ -100,19 +100,19 @@ function ruleFault(action, step, library) {
 }
 
 /** The first Counter Instance, or used counter bound, whose number is `null`: a value that did not parse. */
-export function nullNumberFault(library) {
-  const nullInstance = arrayOrEmpty(library?.instances).find(
+export function nullNumberFault(stepTerms) {
+  const nullInstance = arrayOrEmpty(stepTerms?.instances).find(
     (entry) => counterInstanceNumberFault(entry) !== null
   );
   if (nullInstance) return { entryId: nullInstance.counterId, kind: 'instance' };
-  const nullCounter = usedCounters(library).find((entry) => counterNumberFault(entry) !== null);
+  const nullCounter = usedCounters(stepTerms).find((entry) => counterNumberFault(entry) !== null);
   return nullCounter ? { entryId: nullCounter.id, kind: 'counter' } : null;
 }
 
-function stateFault(state, library) {
+function stateFault(state, stepTerms) {
   const numbers = [state?.attemptCount, state?.sessionCount];
   const rows = arrayOrEmpty(state?.counters);
-  const missing = arrayOrEmpty(library?.instances).find(({ counterId }) =>
+  const missing = arrayOrEmpty(stepTerms?.instances).find(({ counterId }) =>
     rows.every((row) => row?.counterId !== counterId)
   );
   const unreadable = (row) => !Number.isFinite(row?.value);
@@ -124,44 +124,44 @@ function stateFault(state, library) {
 }
 
 /** Judges every entry the attempt reads with the helpers the normalizers and readiness share. */
-function invalidEntry({ state, action, library }) {
-  const step = stepOf(library);
+function invalidEntry({ state, action, stepTerms }) {
+  const step = stepOf(stepTerms);
   return (
     enumFault(action, step) ??
     listFault(action) ??
     prerequisiteListFault(action) ??
     entryFault(action) ??
-    producedWhenFault(library) ??
-    ruleFault(action, step, library) ??
-    nullNumberFault(library) ??
-    adjustmentFault(library) ??
-    limitFault(library) ??
-    stateFault(state, library) ??
-    everySessionFault(action, library) ??
-    statusFault({ state, action, library }, ruleLists(action, step, library))
+    producedWhenFault(stepTerms) ??
+    ruleFault(action, step, stepTerms) ??
+    nullNumberFault(stepTerms) ??
+    adjustmentFault(stepTerms) ??
+    limitFault(stepTerms) ??
+    stateFault(state, stepTerms) ??
+    everySessionFault(action, stepTerms) ??
+    statusFault({ state, action, stepTerms }, ruleLists(action, step, stepTerms))
   );
 }
 
-function unknownCounterId(action, step, library) {
-  const known = new Set(arrayOrEmpty(library?.instances).map((entry) => entry.counterId));
+function unknownCounterId(action, step, stepTerms) {
+  const known = new Set(arrayOrEmpty(stepTerms?.instances).map((entry) => entry.counterId));
   const named = [
     ...arrayOrEmpty(action.costs).map((entry) => entry.counterId),
     ...arrayOrEmpty(action.effects)
       .filter((entry) => entry.target?.kind === 'counter')
       .map((entry) => entry.target.counterId),
-    ...ruleLists(action, step, library)
+    ...ruleLists(action, step, stepTerms)
       .filter((rule) => rule.source === 'counter')
       .map((rule) => rule.counterId),
   ];
   return named.find((id) => !known.has(id)) ?? null;
 }
 
-function priceCosts({ action, library, step, before, rollData }) {
+function priceCosts({ action, stepTerms, step, before, rollData }) {
   const locked = new Set(arrayOrEmpty(step.lockedCounterIds));
-  const roots = rootsFor(library, before);
+  const roots = rootsFor(stepTerms, before);
   const priced = [];
   const adjustments = [];
-  const adjusting = { action, library, before, roots, rollData, check: null };
+  const adjusting = { action, stepTerms, before, roots, rollData, check: null };
   for (const entry of arrayOrEmpty(action.costs)) {
     if (locked.has(entry.counterId)) continue;
     const outcome = evaluateIterativeExpression(entry.amount, { profile: 'cost', roots, rollData });
@@ -206,9 +206,9 @@ function priceCosts({ action, library, step, before, rollData }) {
   };
 }
 
-const versionAhead = (state, library) =>
+const versionAhead = (state, stepTerms) =>
   Number(state?.version) > ITERATIVE_STEP_STATE_VERSION ||
-  Number(library?.version) > ITERATIVE_LIBRARY_VERSION;
+  Number(stepTerms?.version) > ITERATIVE_LIBRARY_VERSION;
 
 /**
  * Refuses an attempt before anything is spent or any check is prepared, in this order: version,
@@ -222,29 +222,29 @@ const versionAhead = (state, library) =>
 export function preflightAttempt({
   state,
   action,
-  library,
+  stepTerms,
   rollData = {},
   prerequisiteRollData = rollData,
 }) {
-  if (versionAhead(state, library)) {
+  if (versionAhead(state, stepTerms)) {
     return refuse(REASON.versionUnsupported, {
       stateVersion: state?.version,
-      libraryVersion: library?.version,
+      libraryVersion: stepTerms?.version,
     });
   }
   if (state?.terminal != null) return refuse(REASON.stepEnded);
-  const invalid = invalidEntry({ state, action, library });
+  const invalid = invalidEntry({ state, action, stepTerms });
   if (invalid) return refuse(REASON.invalidEntry, invalid);
-  const step = stepOf(library);
+  const step = stepOf(stepTerms);
   const { mode, actionIds } = step.actions;
   if (mode === 'only' && !actionIds.includes(action.id)) {
     return refuse(REASON.actionNotAllowed, { actionId: action.id });
   }
-  const unknown = unknownCounterId(action, step, library);
+  const unknown = unknownCounterId(action, step, stepTerms);
   if (unknown !== null) return refuse(REASON.unknownCounter, { counterId: unknown });
   const unmet = unmetPrerequisiteIds({
     holder: action,
-    definitions: library?.prerequisites,
+    definitions: stepTerms?.prerequisites,
     rollData: prerequisiteRollData,
   });
   if (unmet.length > 0) {
@@ -260,5 +260,5 @@ export function preflightAttempt({
   ) {
     return refuse(REASON.actionUnavailable, { actionId: action.id });
   }
-  return priceCosts({ action, library, step, before, rollData });
+  return priceCosts({ action, stepTerms, step, before, rollData });
 }

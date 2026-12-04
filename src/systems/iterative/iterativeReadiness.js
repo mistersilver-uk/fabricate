@@ -28,7 +28,6 @@ import { hasActiveCheck } from '../salvageCheckUsability.js';
 
 import { difficultyIssueCodes } from './actionDifficulty.js';
 import * as adjustments from './adjustmentReadiness.js';
-import { effectiveBounds } from './attemptLibrary.js';
 import { iterativeLandingUnknown } from './checkLanding.js';
 import { circumstanceRollAnalyses, circumstancesOn } from './circumstanceAdvance.js';
 import * as circumstances from './circumstanceReadiness.js';
@@ -44,6 +43,7 @@ import { ITERATIVE_READINESS_MESSAGES as BASE_READINESS_MESSAGES } from './itera
 import { idSetOf, isCurrencyOption, unknownMaterialOption } from './materialBasis.js';
 import { supplyPolicyOf } from './sessionSupply.js';
 import * as startRules from './startRuleReadiness.js';
+import { effectiveBounds } from './stepTerms.js';
 import * as statuses from './workpieceStatusReadiness.js';
 import { componentCatalogue, worldMaterialBasisOf } from './worldMaterialBasis.js';
 
@@ -261,10 +261,10 @@ function startOutOfBounds(instance, context) {
   if (startFormula !== undefined || typeof start !== 'number' || !Number.isFinite(start)) {
     return false;
   }
-  const { min, max } = effectiveBounds(instance.counterId, {
-    counters: context.library.counters,
-    instances: [instance],
-  });
+  const { min, max } = effectiveBounds(
+    arrayOrEmpty(context.library.counters).find((entry) => entry?.id === instance.counterId),
+    instance
+  );
   if (min !== null && max !== null && min > max) return false;
   return (min !== null && start < min) || (max !== null && start > max);
 }

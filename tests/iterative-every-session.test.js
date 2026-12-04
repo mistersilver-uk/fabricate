@@ -70,7 +70,7 @@ function resolve({
       check: 'none',
       effects,
     },
-    library: libraryWith(everySession, stepExtra),
+    stepTerms: libraryWith(everySession, stepExtra),
     rollData,
     check: null,
   });
@@ -301,7 +301,7 @@ describe('a long run', () => {
       const result = resolveAttempt({
         state: current,
         action,
-        library: lib,
+        stepTerms: lib,
         rollData: {},
         check: null,
         rollDie: () => (draws++ % 3) + 1,

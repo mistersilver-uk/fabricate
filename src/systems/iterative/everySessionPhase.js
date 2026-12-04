@@ -9,9 +9,9 @@ import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { presentNonArray } from '../normalize/iterativeLibrary.js';
 
-import { combineHolds, rootsFor } from './attemptLibrary.js';
 import { evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression, sum } from './expression.js';
+import { combineHolds, rootsFor } from './stepTerms.js';
 
 const entryFault = ({ entry, fault }) =>
   fault ?? arrayOrEmpty(entry.when?.rules).map(counterRuleFault).find(Boolean) ?? null;
@@ -20,10 +20,10 @@ const entryFault = ({ entry, fault }) =>
  * Phase 1's every-session fault, as `{ entryId, kind: 'everySession', fault? }`: a list that is not
  * a list, or an entry or `when` rule that does not parse. A free action runs none, so it has none.
  */
-export function everySessionFault(action, library) {
+export function everySessionFault(action, stepTerms) {
   if (!action?.usesSession) return null;
-  if (presentNonArray(library?.everySession)) return { entryId: null, kind: 'everySession' };
-  for (const row of everySessionEntryFaults(library?.everySession)) {
+  if (presentNonArray(stepTerms?.everySession)) return { entryId: null, kind: 'everySession' };
+  for (const row of everySessionEntryFaults(stepTerms?.everySession)) {
     const fault = entryFault(row);
     if (fault) return { entryId: row.entry?.id ?? null, kind: 'everySession', fault };
   }
@@ -31,13 +31,13 @@ export function everySessionFault(action, library) {
 }
 
 /** A copy of `facts` and the roots read from it, taken once as the phase begins. */
-function snapshotOf(library, facts) {
+function snapshotOf(stepTerms, facts) {
   const snapshot = {
     ...facts,
     counters: new Map(facts.counters),
     statuses: new Map(facts.statuses),
   };
-  return { facts: snapshot, roots: rootsFor(library, snapshot) };
+  return { facts: snapshot, roots: rootsFor(stepTerms, snapshot) };
 }
 
 function applyRow(draft, { id, target, op }, { value, dice }) {
@@ -57,10 +57,10 @@ function applyRow(draft, { id, target, op }, { value, dice }) {
  */
 export function everySessionPhase(ctx, facts) {
   if (ctx.ended !== null || !ctx.action.usesSession) return null;
-  const snapshot = snapshotOf(ctx.library, facts);
+  const snapshot = snapshotOf(ctx.stepTerms, facts);
   const locked = new Set(arrayOrEmpty(ctx.step.lockedCounterIds));
-  const tracked = new Set(arrayOrEmpty(ctx.library.instances).map((entry) => entry?.counterId));
-  for (const entry of arrayOrEmpty(ctx.library.everySession)) {
+  const tracked = new Set(arrayOrEmpty(ctx.stepTerms.instances).map((entry) => entry?.counterId));
+  for (const entry of arrayOrEmpty(ctx.stepTerms.everySession)) {
     const { counterId } = entry.target;
     if (locked.has(counterId) || !tracked.has(counterId)) continue;
     const rules = arrayOrEmpty(entry.when?.rules);

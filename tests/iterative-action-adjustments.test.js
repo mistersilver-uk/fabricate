@@ -18,7 +18,7 @@ import {
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
 const { adjustAmount } = await import('../src/systems/iterative/actionAdjustments.js');
-const { stateFacts } = await import('../src/systems/iterative/attemptLibrary.js');
+const { stateFacts } = await import('../src/systems/iterative/stepTerms.js');
 const { appendAttemptEntry } = await import('../src/systems/iterative/iterativeStepState.js');
 const { preflightAttempt } = await import('../src/systems/iterative/preflightAttempt.js');
 const { resolveAttempt } = await import('../src/systems/iterative/resolveAttempt.js');
@@ -65,7 +65,7 @@ function resolve({
       effects,
       ...actionExtra,
     },
-    library: library({
+    stepTerms: library({
       actionAdjustments: adjustments,
       step: step({ ...OPEN, ...stepExtra }),
       ...libraryExtra,
@@ -209,7 +209,7 @@ describe('the order and the floor (proto:4403)', () => {
   });
 
   it('is the identity with no matching adjustment', () => {
-    const ctx = { action: { id: 'work' }, library: { actionAdjustments: [] }, before: {} };
+    const ctx = { action: { id: 'work' }, stepTerms: { actionAdjustments: [] }, before: {} };
     assert.deepEqual(adjustAmount(ctx, { kind: 'cost', counterId: 'fuel' }, -7), {
       ok: true,
       value: -7,
@@ -355,7 +355,7 @@ describe('the evidence (D-3 Evidence)', () => {
     const outcome = preflightAttempt({
       state: state(),
       action: { ...resolve().inputs.action, costs: [cost('burn', 'fuel', '2')] },
-      library: library({ actionAdjustments: [modifier('m', 'multiply', 'cost', '0.5')] }),
+      stepTerms: library({ actionAdjustments: [modifier('m', 'multiply', 'cost', '0.5')] }),
     });
     assert.deepEqual(outcome, {
       ok: true,
@@ -372,7 +372,7 @@ describe('the evidence (D-3 Evidence)', () => {
         categories: ['smithing'],
         costs: [cost('burn', 'fuel', '2')],
       },
-      library: library({
+      stepTerms: library({
         actionAdjustments: [
           modifier('m', 'multiply', 'cost', '0.5', {
             from: { kind: 'category', category: 'Smithing' },
@@ -524,7 +524,7 @@ describe('Modifiers with circumstances (#3017 × #3018)', () => {
 
   it('judges the While on the facts stateFacts reads', () => {
     const before = stateFacts(state({ circumstanceId: 'storm' }));
-    const ctx = { action: { id: 'work' }, library: { actionAdjustments: [inStorm] }, before };
+    const ctx = { action: { id: 'work' }, stepTerms: { actionAdjustments: [inStorm] }, before };
     assert.deepEqual(adjustAmount(ctx, { kind: 'cost', counterId: 'fuel' }, 1).adjustmentIds, [
       'storm',
     ]);

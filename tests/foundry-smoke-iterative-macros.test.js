@@ -21,9 +21,9 @@ import {
   proveResultMacros,
   withLinkedResult,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-macros.mjs';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
 
 import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
@@ -36,7 +36,7 @@ const good = () => ({
 
 test('the recipe starts Heat at 9 and one stoke meets the goal at 10', () => {
   const library = normalizeIterativeLibrary(structuredClone(ITERATIVE_SMOKE_FORGE_LIBRARY));
-  const built = buildAttemptLibrary(library, { iterative: ITERATIVE_MACRO_SMOKE_RECIPE });
+  const built = buildStepTerms(library, { iterative: ITERATIVE_MACRO_SMOKE_RECIPE });
   const state = createIterativeStepState({
     counters: ITERATIVE_MACRO_SMOKE_RECIPE.counters.map((entry) => ({
       counterId: entry.counterId,
@@ -45,7 +45,7 @@ test('the recipe starts Heat at 9 and one stoke meets the goal at 10', () => {
     startedWith: [],
   });
   const action = built.actions.find((entry) => entry.id === 'stoke');
-  const resolved = resolveAttempt({ state, action, library: built, rollData: {}, check: null });
+  const resolved = resolveAttempt({ state, action, stepTerms: built, rollData: {}, check: null });
   assert.equal(resolved.ok, true, JSON.stringify(resolved));
   const heat = resolved.next.counters.find((entry) => entry.counterId === 'heat');
   assert.equal(heat.value, 10);

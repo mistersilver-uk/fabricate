@@ -8,7 +8,7 @@ installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeStepIterative } = await import('../src/models/iterativeStepConfig.js');
-const { iterativeLabels } = await import('../src/systems/iterative/attemptLibrary.js');
+const { iterativeLabels } = await import('../src/systems/iterative/stepTerms.js');
 const { circumstancesOn } = await import('../src/systems/iterative/circumstanceAdvance.js');
 const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
 const { counterRuleFault, normalizeCounterRule } =

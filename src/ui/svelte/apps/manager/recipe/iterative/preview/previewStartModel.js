@@ -132,7 +132,7 @@ function circumstancePicker({ dryRun, localize }) {
  */
 export function previewStartModel({
   dryRun,
-  library,
+  stepTerms,
   multi,
   labels,
   counterLabels,
@@ -144,7 +144,7 @@ export function previewStartModel({
 }) {
   const running = dryRun.phase === 'running';
   const actions = previewCards({
-    library,
+    stepTerms,
     state: running ? dryRun.state : null,
     actor: dryRun.actor,
     actorName,
@@ -162,7 +162,7 @@ export function previewStartModel({
     requirements: previewRequirements({ dryRun, localize }),
     checks: previewCheckControls({
       plan,
-      others: rollingPlans({ library, planFor }),
+      others: rollingPlans({ stepTerms, planFor }),
       actor: dryRun.actor,
       actorName,
       localize,

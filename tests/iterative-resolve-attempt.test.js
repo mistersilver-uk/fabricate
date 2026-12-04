@@ -18,8 +18,7 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
 
 const { action, atLeast, cost, deepFreeze, effect, instance, library, logEntry, state, step } =
   await import('./helpers/iterativeAttemptFixtures.js');
-const { buildAttemptLibrary, iterativeLabels } =
-  await import('../src/systems/iterative/attemptLibrary.js');
+const { buildStepTerms, iterativeLabels } = await import('../src/systems/iterative/stepTerms.js');
 const { counterRuleFault } = await import('../src/systems/normalize/iterativeCounterRule.js');
 const { ATTEMPT_PHASES, endingRules, resolveAttempt } =
   await import('../src/systems/iterative/resolveAttempt.js');
@@ -51,7 +50,7 @@ function go({
   const inputs = {
     state: state(stateOptions),
     action: action(actionOptions),
-    library: library(libraryOptions),
+    stepTerms: library(libraryOptions),
     rollData,
     check,
   };
@@ -258,7 +257,7 @@ describe('refusals', () => {
         (i) => (i.state.terminal = { kind: 'failure', attempt: 1, resultGroupId: null }),
       ],
       ['invalid-entry', (i) => (i.state.counters[0].value = null)],
-      ['action-not-allowed', (i) => (i.library.step.actions = { mode: 'only', actionIds: [] })],
+      ['action-not-allowed', (i) => (i.stepTerms.step.actions = { mode: 'only', actionIds: [] })],
       [
         'unknown-counter',
         (i) => {
@@ -352,7 +351,7 @@ describe('preflight', () => {
   const inputsFor = (options = {}) => ({
     state: state(options.state),
     action: action(options.action),
-    library: library(options.library),
+    stepTerms: library(options.library),
     rollData: options.rollData ?? {},
   });
 
@@ -1056,7 +1055,7 @@ describe('the attempt library', () => {
       iterative: { counters: [{ counterId: 'heat', start: 1 }], step: stepConfig },
       resultGroups: groups,
     };
-    assert.deepEqual(buildAttemptLibrary(system, recipe, 0), {
+    assert.deepEqual(buildStepTerms(system, recipe, 0), {
       version: 2,
       counters: system.counters,
       actions: system.actions,
@@ -1079,7 +1078,7 @@ describe('the attempt library', () => {
 
   it("carries the library's check switch as authored", () => {
     const check = { enabled: false, landingOutcomeId: 'hit' };
-    assert.deepEqual(buildAttemptLibrary({ ...system, check }, {}, 0).check, check);
+    assert.deepEqual(buildStepTerms({ ...system, check }, {}, 0).check, check);
   });
 
   it('gathers the step of a multi-step recipe by index, and nothing past the last', () => {
@@ -1091,9 +1090,9 @@ describe('the attempt library', () => {
         { iterative: second, resultGroups: groups },
       ],
     };
-    assert.deepEqual(buildAttemptLibrary(system, recipe, 1).step, second);
-    assert.equal(buildAttemptLibrary(system, recipe, 1).resultGroups.length, 2);
-    const past = buildAttemptLibrary(system, recipe, 5);
+    assert.deepEqual(buildStepTerms(system, recipe, 1).step, second);
+    assert.equal(buildStepTerms(system, recipe, 1).resultGroups.length, 2);
+    const past = buildStepTerms(system, recipe, 5);
     assert.equal(past.step, null);
     assert.deepEqual(past.resultGroups, []);
   });
@@ -1117,10 +1116,7 @@ describe('the attempt library', () => {
       circumstances: [{ id: 'good', label: 'Good' }],
     });
     assert.deepEqual(iterativeLabels({}), { counters: [], actions: [], circumstances: [] });
-    assert.deepEqual(
-      buildAttemptLibrary({ ...system, circumstances }, {}).circumstances,
-      circumstances
-    );
+    assert.deepEqual(buildStepTerms({ ...system, circumstances }, {}).circumstances, circumstances);
   });
 });
 

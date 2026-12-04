@@ -15,7 +15,7 @@ import { iterativeCheckOff, landedCheckSummary } from './checkLanding.js';
 import { inspectIterativeAttempt, iterativeCheckSummary } from './iterativeAttemptCheck.js';
 import {
   ITERATIVE_ATTEMPT_REFUSALS,
-  ITERATIVE_RUN_REFUSALS,
+  JOURNAL_RUN_REFUSALS,
   prePlanRefusal,
   refusalReply,
 } from './iterativeRefusals.js';
@@ -37,7 +37,7 @@ export function claimedRun(port, { actor, runId, expectedRevision }) {
   const run = port.runs.active(actor, runId) ?? null;
   if (!run) {
     return {
-      refusal: refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused, {
+      refusal: refusalReply(JOURNAL_RUN_REFUSALS.lifecycleRefused, {
         message: 'The run is not active.',
       }),
       inactive: true,
@@ -45,15 +45,15 @@ export function claimedRun(port, { actor, runId, expectedRevision }) {
   }
   assertRunLifecycleMutation(run, { currentOnly: true, expectedRevision });
   if (RUN_JOURNAL_KEYS.some((key) => run[key] && run[key].status !== 'committed')) {
-    return { refusal: refusalReply(ITERATIVE_RUN_REFUSALS.recoveryRequired) };
+    return { refusal: refusalReply(JOURNAL_RUN_REFUSALS.recoveryRequired) };
   }
   return { run };
 }
 
 /** Whether the grant's prepared check is this action's own: one for a roll, none otherwise. */
-function checkMatches({ action, library }, trusted) {
+function checkMatches({ action, stepTerms }, trusted) {
   const prepared = trusted?.preparedActionId;
-  if (action.check !== 'roll' || iterativeCheckOff(library.check)) return !prepared;
+  if (action.check !== 'roll' || iterativeCheckOff(stepTerms.check)) return !prepared;
   return prepared === action.id && Boolean(trusted?.resolvedCheckResult);
 }
 
@@ -61,12 +61,12 @@ function checkMatches({ action, library }, trusted) {
  * `{ check }`: `null` for an action with no check, the Landing Outcome while the terms' check is
  * off, else the rolled summary; or the `roll-unavailable` refusal of a landing that resolves none.
  */
-function attemptCheck({ action, library }, run, trusted) {
+function attemptCheck({ action, stepTerms }, run, trusted) {
   if (action.check !== 'roll') return { check: null };
-  if (!iterativeCheckOff(library.check)) {
+  if (!iterativeCheckOff(stepTerms.check)) {
     return { check: iterativeCheckSummary(trusted.resolvedCheckResult) };
   }
-  const check = landedCheckSummary(library.check, run.termsSnapshot.craftingCheck?.routed);
+  const check = landedCheckSummary(stepTerms.check, run.termsSnapshot.craftingCheck?.routed);
   return check ? { check } : { refusal: refusalReply(ITERATIVE_ATTEMPT_REFUSALS.rollUnavailable) };
 }
 
@@ -79,8 +79,8 @@ function latchToolBreak(port, { next, entry, recipe, trusted, checked }) {
 }
 
 /** `next` resting from the inspection's `now` when it meets its step's goal and the step has a rest. */
-function restingAtGoal(port, next, { library, now }) {
-  const rest = library.step?.rest;
+function restingAtGoal(port, next, { stepTerms, now }) {
+  const rest = stepTerms.step?.rest;
   if (next.terminal?.kind !== 'success' || !rest) return next;
   const readyAt = now + port.clock.toSeconds(rest.time);
   return { ...next, rest: { readyAt } };
@@ -95,7 +95,7 @@ async function persistAttempt(port, { actor, run, inspected, next, checked, expe
     port.runs.update(actor, run, { expectedRevision, flagPatch })
   );
   if (outcome.refused)
-    return prePlanRefusal(outcome.refused) ?? refusalReply(ITERATIVE_RUN_REFUSALS.lifecycleRefused);
+    return prePlanRefusal(outcome.refused) ?? refusalReply(JOURNAL_RUN_REFUSALS.lifecycleRefused);
   return outcome.run;
 }
 

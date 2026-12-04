@@ -20,11 +20,11 @@ import {
   judgeFreeTake,
   proveCircumstances,
 } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-circumstance.mjs';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { circumstanceCheckContributions } from '../src/systems/iterative/circumstanceCheckBonus.js';
 import { circumstanceLibraryRows } from '../src/systems/iterative/circumstanceReadiness.js';
 import { createIterativeStepState } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
 import { appendToolBonusTerms } from '../src/systems/toolCheckBonus.js';
 
@@ -47,7 +47,7 @@ async function withGlobals(globals, body) {
 
 /** Walks the checked then the free take through the shipped resolver, from a Steady start. */
 function walk(library = ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY) {
-  const built = buildAttemptLibrary(normalizeIterativeLibrary(clone(library)), {
+  const built = buildStepTerms(normalizeIterativeLibrary(clone(library)), {
     iterative: ITERATIVE_SMOKE_CIRCUMSTANCE_RECIPE,
   });
   let state = {
@@ -61,7 +61,14 @@ function walk(library = ITERATIVE_SMOKE_CIRCUMSTANCE_LIBRARY) {
     const action = built.actions.find((entry) => entry.id === actionId);
     const check = action.check === 'roll' ? { ...HIT, circumstanceBonus: 3 } : null;
     const contributions = circumstanceCheckContributions(built, state);
-    const result = resolveAttempt({ state, action, library: built, rollData: {}, check, rollDie });
+    const result = resolveAttempt({
+      state,
+      action,
+      stepTerms: built,
+      rollData: {},
+      check,
+      rollDie,
+    });
     assert.equal(result.ok, true, `${actionId}: ${JSON.stringify(result)}`);
     assert.equal(result.terminal, null, `${actionId} ends nothing`);
     state = result.next;

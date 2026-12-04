@@ -5,7 +5,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import { chooseMaterialOptions } from '../src/systems/iterative/attemptMaterials.js';
 import {
   iterativeStartBlocker,
@@ -13,6 +12,7 @@ import {
 } from '../src/systems/iterative/iterativeCraftGate.js';
 import { stepOf } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { materialJudge } from '../src/ui/presenters/iterative/iterativeMaterialStock.js';
 import {
   createDryRun,
@@ -280,7 +280,7 @@ describe('the step end', () => {
   }
 
   const stepOfDry = (dry) =>
-    stepOf(buildAttemptLibrary(dry.terms.iterative, dry.terms.recipe, dry.stepIndex));
+    stepOf(buildStepTerms(dry.terms.iterative, dry.terms.recipe, dry.stepIndex));
   const FUEL_OUT = { source: 'counter', counterId: 'fuel', op: '<=', value: 0 };
   const EXHAUSTED = ['heave', 'stoke'];
 

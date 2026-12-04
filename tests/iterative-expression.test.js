@@ -16,7 +16,8 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
 }
 
 const { resolveDeterministicExpression } = await import('../src/systems/checkEvaluation.js');
-const { effectiveBounds } = await import('../src/systems/iterative/attemptLibrary.js');
+const { counterBounds, effectiveBounds, expressionRoots } =
+  await import('../src/systems/iterative/stepTerms.js');
 const {
   analyzeIterativeExpression,
   evaluateIterativeExpression,
@@ -463,8 +464,8 @@ describe('analyzeIterativeExpression', () => {
   });
 });
 
-describe('effectiveBounds', () => {
-  const library = {
+describe('counterBounds', () => {
+  const stepTerms = {
     counters: [
       { id: 'g', limit: 'global', min: 1, max: 9 },
       { id: 'p', limit: 'perRecipe', min: 2, max: 8 },
@@ -480,10 +481,78 @@ describe('effectiveBounds', () => {
   };
 
   it('uses system bounds for global, instance bounds over them for perRecipe, none otherwise', () => {
-    assert.deepEqual(effectiveBounds('g', library), { min: 1, max: 9 });
-    assert.deepEqual(effectiveBounds('p', library), { min: 3, max: 7 });
-    assert.deepEqual(effectiveBounds('q', library), { min: 2, max: 5 });
-    assert.deepEqual(effectiveBounds('n', library), { min: null, max: null });
-    assert.deepEqual(effectiveBounds('missing', library), { min: null, max: null });
+    assert.deepEqual(counterBounds('g', stepTerms), { min: 1, max: 9 });
+    assert.deepEqual(counterBounds('p', stepTerms), { min: 3, max: 7 });
+    assert.deepEqual(counterBounds('q', stepTerms), { min: 2, max: 5 });
+    assert.deepEqual(counterBounds('n', stepTerms), { min: null, max: null });
+    assert.deepEqual(counterBounds('missing', stepTerms), { min: null, max: null });
+  });
+
+  it('takes the first counter and the first Counter Instance of a duplicated id', () => {
+    const duplicated = {
+      counters: [
+        { id: 'p', limit: 'perRecipe', min: 2, max: 8 },
+        { id: 'p', limit: 'global', min: 0, max: 1 },
+      ],
+      instances: [
+        { counterId: 'p', min: 3, max: 7 },
+        { counterId: 'p', min: 4, max: 6 },
+      ],
+    };
+    assert.deepEqual(counterBounds('p', duplicated), { min: 3, max: 7 });
+  });
+
+  it('reads a missing counter as unbounded and a missing instance as the counter own bounds', () => {
+    const terms = { counters: [{ id: 'p', limit: 'perRecipe', min: 2, max: 8 }], instances: [] };
+    assert.deepEqual(counterBounds('ghost', terms), { min: null, max: null });
+    assert.deepEqual(counterBounds('p', terms), { min: 2, max: 8 });
+  });
+
+  it('reads a null or undefined stepTerms as unbounded', () => {
+    assert.deepEqual(counterBounds('p', null), { min: null, max: null });
+    assert.deepEqual(counterBounds('p', undefined), { min: null, max: null });
+  });
+});
+
+describe('expressionRoots bounds', () => {
+  it('reads the first Counter Instance of a repeated id for its min and max roots', () => {
+    const stepTerms = {
+      counters: [{ id: 'p', limit: 'perRecipe', min: 0, max: 20 }],
+      instances: [
+        { counterId: 'p', min: 3, max: 7 },
+        { counterId: 'p', min: 4, max: 6 },
+      ],
+    };
+    const roots = expressionRoots(stepTerms, { counters: new Map([['p', 5]]), sessionCount: 0 });
+    assert.equal(roots.min.get('p'), 3);
+    assert.equal(roots.max.get('p'), 7);
+  });
+});
+
+describe('effectiveBounds', () => {
+  const perRecipe = { id: 'p', limit: 'perRecipe', min: 2, max: 8 };
+
+  it('ignores the instance for a global counter', () => {
+    const counter = { id: 'g', limit: 'global', min: 1, max: 9 };
+    assert.deepEqual(effectiveBounds(counter, { counterId: 'g', min: 5, max: 6 }), {
+      min: 1,
+      max: 9,
+    });
+  });
+
+  it('falls back to the counter when a perRecipe instance leaves its fields undefined', () => {
+    assert.deepEqual(effectiveBounds(perRecipe, { counterId: 'p', min: undefined }), {
+      min: 2,
+      max: 8,
+    });
+    assert.deepEqual(effectiveBounds(perRecipe, undefined), { min: 2, max: 8 });
+    assert.deepEqual(effectiveBounds(perRecipe, { counterId: 'p', max: 5 }), { min: 2, max: 5 });
+  });
+
+  it('tolerates a null counter, a null instance, or both', () => {
+    assert.deepEqual(effectiveBounds(null, { counterId: 'p', min: 1 }), { min: null, max: null });
+    assert.deepEqual(effectiveBounds(perRecipe, null), { min: 2, max: 8 });
+    assert.deepEqual(effectiveBounds(null, null), { min: null, max: null });
+    assert.deepEqual(effectiveBounds(undefined, undefined), { min: null, max: null });
   });
 });

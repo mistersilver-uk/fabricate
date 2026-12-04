@@ -10,13 +10,13 @@ import { Recipe } from '../src/models/Recipe.js';
 import { classifyCheckTotal } from '../src/systems/checkRouting.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { GatheringRunManager } from '../src/systems/GatheringRunManager.js';
-import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
 import {
   appendAttemptEntry,
   readIterativeStepState,
 } from '../src/systems/iterative/iterativeStepState.js';
 import { ITERATIVE_STEP_STATE_VERSION } from '../src/systems/iterative/preflightAttempt.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
+import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { RecipeVisibilityService } from '../src/systems/RecipeVisibilityService.js';
 import { ResolutionModeService } from '../src/systems/ResolutionModeService.js';
 import { SalvageRunManager } from '../src/systems/SalvageRunManager.js';
@@ -396,12 +396,12 @@ test('a press is resolveAttempt plus appendAttemptEntry, its attempt id included
   const world = boot('iterative-result');
   const before = structuredClone(stepStateOf(world.run()));
   const terms = world.run().termsSnapshot;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, 0);
-  const hammer = library.actions.find((entry) => entry.id === 'hammer');
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, 0);
+  const hammer = stepTerms.actions.find((entry) => entry.id === 'hammer');
   const resolved = resolveAttempt({
     state: before,
     action: hammer,
-    library,
+    stepTerms,
     rollData: {},
     check: { success: false, outcomeId: 'failure', value: 7 },
     rollDie: scriptedRollDie([], { fill: 1 }).rollDie,

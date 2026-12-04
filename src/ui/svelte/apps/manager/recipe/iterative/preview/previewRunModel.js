@@ -70,8 +70,8 @@ export function previewCheckControls({
  * The step's Iterative Attempts newest first, as `JI/SessionsTable` reads them, with `names`
  * naming what each used up.
  */
-export function previewSessions({ dryRun, library, labels, terms, names, localize }) {
-  const rolls = new Map(arrayOrEmpty(library.actions).map((entry) => [entry?.id, entry?.check]));
+export function previewSessions({ dryRun, stepTerms, labels, terms, names, localize }) {
+  const rolls = new Map(arrayOrEmpty(stepTerms.actions).map((entry) => [entry?.id, entry?.check]));
   const rows = sessionRows(dryRun.state, {
     labels,
     names,

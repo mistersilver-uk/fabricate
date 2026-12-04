@@ -105,11 +105,11 @@ function actionPrerequisites(actions, system, seam) {
 }
 
 /**
- * The adjustments that can match a reachable action, plus every one kept as authored; every
- * recipe value; the rules of each component the recipe's options name; and the prerequisite
- * definitions its actions name. Each key is emitted only when it holds an entry.
+ * The Action Adjustments that can match a reachable action, plus every one kept as authored; every
+ * Recipe Value; the Start Rules of the components the recipe's options name; and the Character
+ * Prerequisite definitions its actions name.
  */
-function modifierTerms(recipe, system, actions, seam) {
+function referencedTerms(recipe, system, actions, seam) {
   const library = system.iterative;
   const componentIds = new Set(recipeComponentOptions(recipe).map((entry) => entry.componentId));
   const lists = {
@@ -141,7 +141,7 @@ export function iterativeTermsEntry(recipe, system, seam = null) {
       version: library.version,
       counters,
       actions,
-      ...modifierTerms(recipe, system, actions, seam),
+      ...referencedTerms(recipe, system, actions, seam),
       ...(check && { check }),
       ...extensionTerms(library),
     }),

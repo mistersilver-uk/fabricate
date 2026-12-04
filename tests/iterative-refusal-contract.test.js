@@ -37,7 +37,7 @@ import { RunLifecycleError } from '../src/systems/runLifecycleState.js';
 
 import {
   action as attemptAction,
-  library as attemptLibrary,
+  library as stepTermsFixture,
   state as stepState,
 } from './helpers/iterativeAttemptFixtures.js';
 import {
@@ -507,21 +507,21 @@ describe('the Action Material refusals', () => {
 });
 
 describe('the preflight refusals', () => {
-  const library = attemptLibrary();
+  const library = stepTermsFixture();
   it('refuses with ok false, a reason and a detail', () => {
     const ended = stepState({ terminal: { kind: 'success', attempt: 1 } });
     assert.deepStrictEqual(
-      preflightAttempt({ state: ended, action: attemptAction(), library, rollData: {} }),
+      preflightAttempt({ state: ended, action: attemptAction(), stepTerms: library, rollData: {} }),
       { ok: false, reason: 'step-ended', detail: {} }
     );
-    const only = attemptLibrary({
+    const only = stepTermsFixture({
       step: { ...library.step, actions: { mode: 'only', actionIds: ['x'] } },
     });
     assert.deepStrictEqual(
       preflightAttempt({
         state: stepState(),
         action: attemptAction(),
-        library: only,
+        stepTerms: only,
         rollData: {},
       }),
       { ok: false, reason: 'action-not-allowed', detail: { actionId: 'work' } }

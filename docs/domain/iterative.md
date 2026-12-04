@@ -68,6 +68,13 @@ It is always written in full, because a bare "attempt" already names gathering a
 
 [Notes](terms.md#iterative-attempt)
 
+#### Step Terms
+
+The per-step view of a recipe's terms, `buildStepTerms`, that an Iterative Attempt and its readiness read.
+It names `CraftingSystem.iterative` and the recipe's Counter Instances for one step, from live or terms-snapshot data alike.
+
+[Notes](terms.md#step-terms)
+
 #### Attempt Entry
 
 The ids-and-numbers record of one Iterative Attempt in its step's log: attempt and session numbers, action, Attempt id, check summary, effect dice totals, counter deltas, the material options it used up and its Circumstance record.
@@ -125,6 +132,13 @@ A step's contributions come only from the components that step's start consumes.
 Earlier steps' contributions persist only through the carried counter values and are never re-applied.
 
 [Notes](terms.md#start-rule)
+
+#### Counter Rule
+
+A rule that tests a Counter's value, the session count or the previous Crafting Action, or, as a list rule, the Workpiece Statuses or the Circumstance.
+A rule that does not parse holds nothing and blocks.
+
+[Notes](terms.md#counter-rule)
 
 #### Produced When
 

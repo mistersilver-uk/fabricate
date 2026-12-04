@@ -1,21 +1,13 @@
 /**
  * The Iterative Attempt resolver (`resolution-modes` § Iterative Attempt Resolution and
  * § Workpiece Statuses and Every-session Effects), pure and synchronous: the same state, action,
- * library, roll data, check summary and die source always give the same result, and no input is
+ * step terms, roll data, check summary and die source always give the same result, and no input is
  * ever mutated. A refusal changes nothing. It never rolls the check; the executor does, and passes
  * the summary in.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 
 import { adjustAmount, effectAdjustmentKind, recordAdjustments } from './actionAdjustments.js';
-import {
-  clampToBounds,
-  combineHolds,
-  effectiveBounds,
-  namesCheckFact,
-  rootsFor,
-  stateFacts,
-} from './attemptLibrary.js';
 import { iterativeCheckOff } from './checkLanding.js';
 import { advanceCircumstance, circumstanceRecord } from './circumstanceAdvance.js';
 import { comparisonHolds, evaluateCounterRule } from './counterRule.js';
@@ -24,6 +16,14 @@ import { analyzeIterativeExpression, evaluateIterativeExpression, sum } from './
 import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';
 import { expressionRefusal, preflightAttempt, stepOf } from './preflightAttempt.js';
 import { selectProducedGroup } from './routing.js';
+import {
+  clampToBounds,
+  combineHolds,
+  counterBounds,
+  namesCheckFact,
+  rootsFor,
+  stateFacts,
+} from './stepTerms.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
 /** The frozen evaluation order; every extension phase exists as a no-op until its extension lands. */
@@ -63,22 +63,22 @@ function createLedger() {
 
 /** The sealed phase context: inputs, the draft, then each phase's outputs; every field is declared here. */
 function createContext(input) {
-  const { state, action, library, rollData, check, rollDie, advance } = input;
+  const { state, action, stepTerms, rollData, check, rollDie, advance } = input;
   const before = stateFacts(state);
   const checkValue = check?.value ?? null;
   return Object.seal({
     // read-only inputs
     state,
     action,
-    library,
+    stepTerms,
     check,
     rollDie,
     advance,
     rollData: rollData ?? {},
     prerequisiteRollData: input.prerequisiteRollData ?? rollData ?? {},
-    step: stepOf(library),
+    step: stepOf(stepTerms),
     before,
-    roots: rootsFor(library, before, checkValue),
+    roots: rootsFor(stepTerms, before, checkValue),
     // the draft the phases fold over
     draft: {
       counters: new Map(before.counters),
@@ -113,9 +113,9 @@ const draftFacts = ({ draft, action, before }) => ({
   circumstanceId: before.circumstanceId,
 });
 
-function clampDraft({ draft, library }) {
+function clampDraft({ draft, stepTerms }) {
   for (const [counterId, value] of draft.counters) {
-    draft.counters.set(counterId, clampToBounds(value, effectiveBounds(counterId, library)));
+    draft.counters.set(counterId, clampToBounds(value, counterBounds(counterId, stepTerms)));
   }
 }
 
@@ -136,17 +136,17 @@ function judgeEnd(ctx) {
 }
 
 /** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
-const valueHolds = (check, library) =>
+const valueHolds = (check, stepTerms) =>
   check.landed === true
-    ? check.value === null && iterativeCheckOff(library.check)
+    ? check.value === null && iterativeCheckOff(stepTerms.check)
     : Number.isFinite(check.value);
 
-function checkPhase({ action, check, library }) {
+function checkPhase({ action, check, stepTerms }) {
   const wellFormed =
     isPlainObject(check) &&
     typeof check.success === 'boolean' &&
     (check.outcomeId === null || typeof check.outcomeId === 'string') &&
-    valueHolds(check, library);
+    valueHolds(check, stepTerms);
   const matches = action.check === 'roll' ? wellFormed : check === null;
   return matches ? null : refuse(REASON.checkMismatch, { actionId: action.id });
 }
@@ -195,8 +195,8 @@ function effectApplies(entry, ctx) {
 }
 
 /** The effects of `action` that would run against `state` at `check`, in authored order. */
-export function applyingEffects({ state, action, library, check = null }) {
-  const ctx = { step: stepOf(library), check, before: stateFacts(state) };
+export function applyingEffects({ state, action, stepTerms, check = null }) {
+  const ctx = { step: stepOf(stepTerms), check, before: stateFacts(state) };
   return arrayOrEmpty(action?.effects).filter((entry) => effectApplies(entry, ctx));
 }
 
@@ -269,7 +269,7 @@ const PHASE_RUNNERS = {
   countdown: (ctx) => COUNTDOWN_STEPS.reduce((refusal, step) => refusal ?? step(ctx), null),
   routing(ctx) {
     if (ctx.ended === null) return;
-    const group = selectProducedGroup(ctx.library.resultGroups, ctx.ended, draftFacts(ctx));
+    const group = selectProducedGroup(ctx.stepTerms.resultGroups, ctx.ended, draftFacts(ctx));
     ctx.resultGroupId = group?.id ?? null;
   },
 };
@@ -323,7 +323,7 @@ function buildResult(ctx) {
 /**
  * Resolves one attempt. `check` is `null` exactly when `action.check` is `'none'`, else
  * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
- * the library's check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
+ * the step terms' check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
  * false the circumstance is never advanced, so no circumstance die is drawn.
  * `terminal.rules` holds the deciding rules (judged before the countdown) and is never persisted.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }

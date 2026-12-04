@@ -6,13 +6,13 @@
  * `iterativeFaultCopy.js` `faultSentence(fault, text)` words every mark, and `expressionFaults`
  * takes any C3 profile, `start` included, so recipe authoring reuses both unchanged.
  */
-import { namesCheckFact } from '../../../../../systems/iterative/attemptLibrary.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
 import {
   analyzedEffect,
   effectAnalysis,
 } from '../../../../../systems/iterative/expressionReadiness.js';
 import { unknownMaterialOption } from '../../../../../systems/iterative/materialBasis.js';
+import { namesCheckFact } from '../../../../../systems/iterative/stepTerms.js';
 import {
   counterRuleFault,
   RULE_COMBINES,

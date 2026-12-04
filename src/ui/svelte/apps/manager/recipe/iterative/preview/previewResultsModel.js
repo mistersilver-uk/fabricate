@@ -135,7 +135,7 @@ function producedOf({ dryRun, multi, localize, reader }) {
 export function previewResultsModel({
   dryRun,
   system,
-  library,
+  stepTerms,
   step,
   multi,
   finalStep,
@@ -147,7 +147,7 @@ export function previewResultsModel({
   localize,
 }) {
   const { terms, stepIndex } = dryRun;
-  const sessions = previewSessions({ dryRun, library, labels, terms, names, localize });
+  const sessions = previewSessions({ dryRun, stepTerms, labels, terms, names, localize });
   const last = previewLast({ dryRun, labels, terms, counterLabels, localize }, { sessions });
   const ctx = {
     dryRun,

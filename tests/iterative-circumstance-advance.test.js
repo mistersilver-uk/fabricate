@@ -65,7 +65,7 @@ function attempt({
   const inputs = {
     state: state({ circumstanceId }),
     action: action(rest.action),
-    library: library({ stepIndex, step: stepConfig, circumstances }),
+    stepTerms: library({ stepIndex, step: stepConfig, circumstances }),
     rollData: {},
     check: rest.check ?? null,
   };
@@ -83,7 +83,7 @@ const advanced = (options) => {
   return { ...result.entry.circumstance, nextState: result.next.circumstanceId };
 };
 
-const followAlways = ({ library: lib }) => {
+const followAlways = ({ stepTerms: lib }) => {
   lib.circumstances.list[0].next = {
     circumstanceId: 'good',
     always: true,
@@ -132,7 +132,7 @@ describe('the advance after an unended Crafting Session', () => {
   it('keeps the current circumstance for a total in no range, recording nextId equal to id', () => {
     const record = advanced({
       circumstanceId: 'poor',
-      edit: ({ library: lib }) => {
+      edit: ({ stepTerms: lib }) => {
         lib.circumstances.list[2].range = { min: 91, max: 99 };
       },
       script: [100],
@@ -172,7 +172,7 @@ describe('the advance after an unended Crafting Session', () => {
 
   it('reads the counter after its clamp, not the raw sum the effect reached', () => {
     const edit = (inputs) => {
-      inputs.library.circumstances.roll = '@counter.heat * 5 + @sessionCount';
+      inputs.stepTerms.circumstances.roll = '@counter.heat * 5 + @sessionCount';
     };
     const record = advanced({ edit, action: { effects: [effect('warm', 'heat', 'add', '30')] } });
     assert.deepEqual(record.rolls, [{ kind: 'roll', total: 91 }], 'heat clamps to 18');
@@ -181,7 +181,7 @@ describe('the advance after an unended Crafting Session', () => {
 
   it('reads the post-clamp draft: the counter after the effect, the session after this one', () => {
     const edit = (inputs) => {
-      inputs.library.circumstances.roll = '@counter.heat * 10 + @sessionCount';
+      inputs.stepTerms.circumstances.roll = '@counter.heat * 10 + @sessionCount';
     };
     const record = advanced({ edit, action: { effects: [effect('warm', 'heat', 'add', '5')] } });
     assert.deepEqual(record.rolls, [{ kind: 'roll', total: 71 }]);
@@ -211,7 +211,7 @@ describe('the advance after an unended Crafting Session', () => {
     });
     const broken = attempt({
       edit: (inputs) => {
-        inputs.library.circumstances.roll = '@counter.ghost';
+        inputs.stepTerms.circumstances.roll = '@counter.ghost';
       },
     });
     assert.deepEqual(broken.result, {
@@ -275,7 +275,7 @@ describe('what keeps the circumstance', () => {
   it('writes a null record while off', () => {
     const result = kept({
       edit: (inputs) => {
-        inputs.library.circumstances.enabled = false;
+        inputs.stepTerms.circumstances.enabled = false;
       },
     });
     assert.equal(result.entry.circumstance, null);
@@ -383,7 +383,7 @@ describe('the Preview cards on a 1d100 circumstance table', () => {
     });
     return previewCards({
       state: state({ circumstanceId: circumstances ? 'normal' : null }),
-      library: lib,
+      stepTerms: lib,
       actor: null,
       labels: { counter: (id) => id, action: (id) => id },
       counterLabels: new Map(),

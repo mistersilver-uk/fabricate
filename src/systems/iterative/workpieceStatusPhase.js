@@ -42,7 +42,7 @@ export function actionStatusIds(action) {
   ];
 }
 
-/** Every Workpiece Status the every-session effects test in rules or read in amounts. */
+/** Every Workpiece Status the every-session effects test in rules or read in amounts; takes a step view or `CraftingSystem.iterative`. */
 export const everySessionStatusIds = (library) =>
   everySessionEntryFaults(Array.isArray(library?.everySession) ? library.everySession : []).flatMap(
     ({ entry }) => [
@@ -65,14 +65,14 @@ const rowFault = (row) =>
  * A library `statuses` that is not a list holds no Workpiece Status.
  * `rules` are every rule list the attempt reads; a Crafting Session adds the every-session ones.
  */
-export function statusFault({ state, action, library }, rules) {
+export function statusFault({ state, action, stepTerms }, rules) {
   if (presentNonArray(state?.statuses)) return { entryId: null, kind: 'state' };
   const badRow = arrayOrEmpty(state?.statuses).find(rowFault);
   if (badRow !== undefined) {
     return { entryId: isPlainObject(badRow) ? (badRow.statusId ?? null) : null, kind: 'state' };
   }
   const known = new Set(
-    arrayOrEmpty(library?.statuses)
+    arrayOrEmpty(stepTerms?.statuses)
       .filter((entry) => workpieceStatusFault(entry) === null)
       .map((entry) => entry.id)
   );
@@ -80,14 +80,14 @@ export function statusFault({ state, action, library }, rules) {
     ...actionStatusIds(action),
     ...statusIdsOf(rules),
     ...arrayOrEmpty(state?.statuses).map((row) => row.statusId),
-    ...(action?.usesSession ? everySessionStatusIds(library) : []),
+    ...(action?.usesSession ? everySessionStatusIds(stepTerms) : []),
   ];
   const unknown = named.find((id) => !known.has(id));
   return unknown === undefined ? null : { entryId: unknown, kind: 'status' };
 }
 
-const maxStacksOf = (library, statusId) =>
-  arrayOrEmpty(library?.statuses).find((entry) => entry?.id === statusId)?.maxStacks ?? 1;
+const maxStacksOf = (stepTerms, statusId) =>
+  arrayOrEmpty(stepTerms?.statuses).find((entry) => entry?.id === statusId)?.maxStacks ?? 1;
 
 /** The longer of two Status Durations, `null` (until removed) the longest. */
 const longer = (held, added) => (held === null || added === null ? null : Math.max(held, added));
@@ -112,7 +112,7 @@ function applyStatus(ctx, statusId, remaining) {
   const next = held
     ? {
         remaining: longer(held.remaining, remaining),
-        stacks: Math.min(held.stacks + 1, maxStacksOf(ctx.library, statusId)),
+        stacks: Math.min(held.stacks + 1, maxStacksOf(ctx.stepTerms, statusId)),
       }
     : { remaining, stacks: 1 };
   ctx.draft.statuses.set(statusId, next);

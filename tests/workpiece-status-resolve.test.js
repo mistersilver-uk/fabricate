@@ -13,7 +13,7 @@ import {
 } from './helpers/iterativeAttemptFixtures.js';
 import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 
-const { expressionRoots } = await import('../src/systems/iterative/attemptLibrary.js');
+const { expressionRoots } = await import('../src/systems/iterative/stepTerms.js');
 const { COUNTDOWN_STEPS, resolveAttempt } =
   await import('../src/systems/iterative/resolveAttempt.js');
 
@@ -59,7 +59,7 @@ function resolve({
       check: 'none',
       effects,
     },
-    library: library({
+    stepTerms: library({
       statuses: structuredClone(STATUSES),
       step: step(stepExtra),
       ...libraryExtra,
@@ -327,7 +327,7 @@ describe('@status', () => {
         check: 'none',
         effects: [],
       },
-      library: library({ statuses: structuredClone(STATUSES), step: step(OPEN) }),
+      stepTerms: library({ statuses: structuredClone(STATUSES), step: step(OPEN) }),
       rollDie: () => 1,
     });
     assert.equal(resolveAttempt(inputs('in', [held('molten', 2)])).ok, true);

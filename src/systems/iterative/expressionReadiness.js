@@ -11,8 +11,8 @@ import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
 import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { iterativeEntryFault } from '../normalize/iterativeLibrary.js';
 
-import { effectiveBounds, namesCheckFact } from './attemptLibrary.js';
 import { analyzeIterativeExpression } from './expression.js';
+import { effectiveBounds, namesCheckFact } from './stepTerms.js';
 
 /** `{ code }` for each of `codes`, the entry of a fault that names no counter or action. */
 export const bareEntries = (codes) => codes.map((code) => ({ code }));
@@ -165,9 +165,14 @@ export function libraryExpressionCodes(action, context) {
 /** The first root id `analysis` reads whose bound or target the Counter Instances leave unset. */
 function firstUnsetRoot(analysis, { instances, library }) {
   const known = new Map(instances.map((instance) => [instance?.counterId, instance]));
-  const bounds = { counters: library.counters, instances };
-  const unsetBound = (side) => (id) => known.has(id) && effectiveBounds(id, bounds)[side] === null;
-  const unsetTarget = (id) => known.has(id) && !Number.isFinite(known.get(id).target);
+  const boundsOf = (id) =>
+    effectiveBounds(
+      arrayOrEmpty(library.counters).find((entry) => entry?.id === id),
+      instances.find((entry) => entry?.counterId === id)
+    );
+  const unsetBound = (side) => (id) => known.has(id) && boundsOf(id)[side] === null;
+  const unsetTarget = (id) =>
+    known.has(id) && !Number.isFinite(instances.find((entry) => entry?.counterId === id)?.target);
   return [
     ...analysis.roots.min.filter(unsetBound('min')),
     ...analysis.roots.max.filter(unsetBound('max')),

@@ -5,11 +5,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAttemptLibrary, expressionRoots } from '../src/systems/iterative/attemptLibrary.js';
 import {
   evaluateIterativeExpression,
   ITERATIVE_EXPRESSION_PROFILES,
 } from '../src/systems/iterative/expression.js';
+import { buildStepTerms, expressionRoots } from '../src/systems/iterative/stepTerms.js';
 
 const SYSTEM = Object.freeze({
   counters: [{ id: 'heat', label: 'Heat', limit: 'none' }],
@@ -37,7 +37,7 @@ const RECIPE = Object.freeze({
 });
 
 const rootsAt = (stepIndex, system = SYSTEM) =>
-  expressionRoots(buildAttemptLibrary(system, RECIPE, stepIndex), {
+  expressionRoots(buildStepTerms(system, RECIPE, stepIndex), {
     counters: new Map([['heat', 0]]),
     sessionCount: 1,
     checkValue: null,
@@ -89,23 +89,23 @@ describe('Recipe Values in the expression roots', () => {
   });
 });
 
-describe('buildAttemptLibrary', () => {
+describe('buildStepTerms', () => {
   it('copies the Action Adjustments, Recipe Values and prerequisite definitions it is given', () => {
     const terms = {
       ...SYSTEM,
       actionAdjustments: [{ id: 'thrift' }],
       prerequisites: [{ id: 'strong', name: 'Strong' }],
     };
-    const library = buildAttemptLibrary(terms, RECIPE, 0);
-    assert.deepEqual(library.actionAdjustments, [{ id: 'thrift' }]);
-    assert.deepEqual(library.recipeValues, SYSTEM.recipeValues);
-    assert.deepEqual(library.prerequisites, [{ id: 'strong', name: 'Strong' }]);
+    const stepTerms = buildStepTerms(terms, RECIPE, 0);
+    assert.deepEqual(stepTerms.actionAdjustments, [{ id: 'thrift' }]);
+    assert.deepEqual(stepTerms.recipeValues, SYSTEM.recipeValues);
+    assert.deepEqual(stepTerms.prerequisites, [{ id: 'strong', name: 'Strong' }]);
   });
 
   it('gives empty lists for a library without them', () => {
-    const library = buildAttemptLibrary({ counters: [], actions: [] }, RECIPE, 0);
+    const stepTerms = buildStepTerms({ counters: [], actions: [] }, RECIPE, 0);
     assert.deepEqual(
-      [library.actionAdjustments, library.recipeValues, library.prerequisites],
+      [stepTerms.actionAdjustments, stepTerms.recipeValues, stepTerms.prerequisites],
       [[], [], []]
     );
   });

@@ -205,6 +205,29 @@ describe('the counters', () => {
     });
   });
 
+  it('reads the bounds of the first Counter Instance when an id repeats', () => {
+    const { dryRun, goalModel } = preview(oneStep());
+    const repeated = (terms) => ({
+      ...terms,
+      counters: terms.counters.map((counter) =>
+        counter.id === 'heat' ? { ...counter, limit: 'perRecipe' } : counter
+      ),
+      instances: [
+        ...terms.instances.map((entry) =>
+          entry.counterId === 'heat' ? { ...entry, min: 5, max: 6 } : entry
+        ),
+        { counterId: 'heat', min: 3, max: 4, start: 3 },
+      ],
+    });
+    const heat = goalModel(dryRun, repeated).counters.rows.filter(
+      ({ counterId }) => counterId === 'heat'
+    );
+    assert.deepEqual(
+      heat.map(({ bounds }) => bounds),
+      ['5 to 6', '5 to 6']
+    );
+  });
+
   it('reads a formula start as unresolved, beside the plain starts it does not block', () => {
     const draft = twoSteps(addEdge('5 + 1d6'));
     const { dryRun, goalModel } = preview(draft);

@@ -1,5 +1,5 @@
 /**
- * Counter-rule evaluation: whether a `CounterRule` holds against the facts of an iterative run.
+ * Counter Rule evaluation: whether a Counter Rule holds against the facts of an iterative run.
  */
 import {
   counterRuleFault,

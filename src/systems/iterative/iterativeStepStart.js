@@ -7,16 +7,16 @@ import { arrayOrEmpty, cloneJson } from '../../utils/scalars.js';
 import { actorRollData } from '../checkTarget.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../normalize/iterativeLibrary.js';
 
-import { buildAttemptLibrary, clampToBounds, effectiveBounds, rootsFor } from './attemptLibrary.js';
 import { stepStartCircumstanceId } from './circumstanceAdvance.js';
 import { evaluateIterativeExpression } from './expression.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, refusalReply, refuse } from './iterativeRefusals.js';
 import { createIterativeStepState, readIterativeStepState } from './iterativeStepState.js';
 import { expressionRefusal, limitFault, nullNumberFault } from './preflightAttempt.js';
 import { withContributions } from './startContributions.js';
+import { buildStepTerms, clampToBounds, counterBounds, rootsFor } from './stepTerms.js';
 
 /** A Counter Instance's start: the formula's value and dice totals, or the plain `start`, then clamped. */
-function startRow(entry, { library, roots, rollData, rollDie }) {
+function startRow(entry, { stepTerms, roots, rollData, rollDie }) {
   const counterId = entry.counterId;
   let formulaValue = null;
   let rolls = [];
@@ -37,7 +37,7 @@ function startRow(entry, { library, roots, rollData, rollDie }) {
       entryId: counterId,
       kind: 'instance',
     });
-  const value = clampToBounds(raw, effectiveBounds(counterId, library));
+  const value = clampToBounds(raw, counterBounds(counterId, stepTerms));
   return {
     ok: true,
     startedWith: { counterId, value, formulaValue, rolls, clamped: value !== raw },
@@ -50,18 +50,18 @@ function startRow(entry, { library, roots, rollData, rollDie }) {
  * @returns {{ ok: true, counters: { counterId: string, value: number }[], startedWith: object[] }
  *   | { ok: false, reason: string, detail: object }}
  */
-export function resolveStartedWith({ library, rollData = {}, rollDie }) {
-  if (Number(library?.version) > ITERATIVE_LIBRARY_VERSION) {
+export function resolveStartedWith({ stepTerms, rollData = {}, rollDie }) {
+  if (Number(stepTerms?.version) > ITERATIVE_LIBRARY_VERSION) {
     return refuse(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported, {
-      libraryVersion: library.version,
+      libraryVersion: stepTerms.version,
     });
   }
-  const invalid = nullNumberFault(library) ?? limitFault(library);
+  const invalid = nullNumberFault(stepTerms) ?? limitFault(stepTerms);
   if (invalid) return refuse(ITERATIVE_ATTEMPT_REFUSALS.invalidEntry, invalid);
-  const roots = rootsFor(library, { counters: new Map(), sessionCount: 0 });
+  const roots = rootsFor(stepTerms, { counters: new Map(), sessionCount: 0 });
   const startedWith = [];
-  for (const entry of arrayOrEmpty(library?.instances)) {
-    const row = startRow(entry, { library, roots, rollData, rollDie });
+  for (const entry of arrayOrEmpty(stepTerms?.instances)) {
+    const row = startRow(entry, { stepTerms, roots, rollData, rollDie });
     if (!row.ok) return row;
     startedWith.push(row.startedWith);
   }
@@ -74,9 +74,9 @@ export function resolveStartedWith({ library, rollData = {}, rollDie }) {
 
 /**
  * A later step's start: the previous step's final counters and statuses verbatim, recorded as
- * carried, and its circumstance when `library`'s step allows it, else the first allowed one.
+ * carried, and its circumstance when `stepTerms`' step allows it, else the first allowed one.
  */
-function carriedStart(previous, library) {
+function carriedStart(previous, stepTerms) {
   const counters = cloneJson(previous.counters);
   const startedWith = counters.map(({ counterId, value }) => ({
     counterId,
@@ -85,13 +85,13 @@ function carriedStart(previous, library) {
     rolls: [],
     clamped: false,
   }));
-  const circumstanceId = stepStartCircumstanceId(library, previous.circumstanceId);
+  const circumstanceId = stepStartCircumstanceId(stepTerms, previous.circumstanceId);
   const state = createIterativeStepState({ counters, startedWith, circumstanceId });
   return { ...state, statuses: cloneJson(previous.statuses) };
 }
 
 /** The built state before contributions: the first step's resolved starts, a later step's carry. */
-function builtStart({ run, stepIndex, library, rollData, rollDie }) {
+function builtStart({ run, stepIndex, stepTerms, rollData, rollDie }) {
   if (stepIndex > 0) {
     const previous = readIterativeStepState(run.steps?.[stepIndex - 1]?.iterative);
     if (!previous) {
@@ -102,11 +102,11 @@ function builtStart({ run, stepIndex, library, rollData, rollDie }) {
       const refusal = refusalReply(ITERATIVE_ATTEMPT_REFUSALS.versionUnsupported, { detail: {} });
       return { refusal };
     }
-    return { state: carriedStart(previous.state, library) };
+    return { state: carriedStart(previous.state, stepTerms) };
   }
-  const started = resolveStartedWith({ library, rollData, rollDie });
+  const started = resolveStartedWith({ stepTerms, rollData, rollDie });
   if (!started.ok) return { refusal: refusalReply(started.reason, { detail: started.detail }) };
-  const circumstanceId = stepStartCircumstanceId(library);
+  const circumstanceId = stepStartCircumstanceId(stepTerms);
   return { state: createIterativeStepState({ ...started, circumstanceId }) };
 }
 
@@ -119,12 +119,12 @@ function builtStart({ run, stepIndex, library, rollData, rollDie }) {
 export function prepareIterativeStepStart({ run, stepIndex, actor, rollDie, consumed = [] }) {
   const terms = run?.termsSnapshot;
   if (!terms?.iterative) return null;
-  const library = buildAttemptLibrary(terms.iterative, terms.recipe, stepIndex);
+  const stepTerms = buildStepTerms(terms.iterative, terms.recipe, stepIndex);
   const rollData = actorRollData(actor);
-  const built = builtStart({ run, stepIndex, library, rollData, rollDie });
+  const built = builtStart({ run, stepIndex, stepTerms, rollData, rollDie });
   if (built.refusal) return built;
   const { componentRules } = terms.iterative;
-  const context = { library, consumed, componentRules, rollData, rollDie };
+  const context = { stepTerms, consumed, componentRules, rollData, rollDie };
   const contributed = withContributions(built.state, context);
   if (!contributed.ok) {
     return { refusal: refusalReply(contributed.reason, { detail: contributed.detail }) };

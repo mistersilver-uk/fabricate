@@ -228,7 +228,7 @@ describe('the circumstance advance after the status countdown (#3016 x #3017)', 
         effects,
         ...(rest.availability && { availability: rest.availability }),
       }),
-      library: fixtures.library({
+      stepTerms: fixtures.library({
         statuses: [
           { id: 'molten', label: 'Molten', maxStacks: 1 },
           { id: 'brittle', label: 'Brittle', maxStacks: 1 },
