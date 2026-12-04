@@ -158,6 +158,12 @@ export const COMPARISONS = Object.freeze({
   '=': (actual, value) => actual === value,
 });
 
+/** Whether `actual` is a number that holds `comparison`'s `op` against its `value`. */
+export const comparisonHolds = (comparison, actual) =>
+  comparisonFault(comparison) === null &&
+  typeof actual === 'number' &&
+  COMPARISONS[comparison.op](actual, iterativeNumber(comparison.value));
+
 /**
  * Whether `rule` holds against `facts`, `{ counters: Map<counterId, number>, sessionCount,
  * previousActionId, statuses?: Map<statusId, object>, circumstanceId? }`, absent `statuses` holding
@@ -178,5 +184,5 @@ export function evaluateCounterRule(rule, facts) {
   }
   const actual =
     rule.source === 'counter' ? facts.counters.get(rule.counterId) : facts.sessionCount;
-  return typeof actual === 'number' && COMPARISONS[rule.op](actual, iterativeNumber(rule.value));
+  return comparisonHolds(rule, actual);
 }

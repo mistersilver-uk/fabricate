@@ -18,8 +18,7 @@ for (const name of ['CONFIG', 'foundry', 'game']) {
 
 const { counter, deepFreeze, instance, library } =
   await import('./helpers/iterativeAttemptFixtures.js');
-const { resolveStartedWith } = await import('../src/systems/iterative/resolveAttempt.js');
-const { prepareIterativeStepStart } =
+const { prepareIterativeStepStart, resolveStartedWith } =
   await import('../src/systems/iterative/iterativeStepStart.js');
 const { ITERATIVE_LIBRARY_VERSION } = await import('../src/systems/normalize/iterativeLibrary.js');
 
