@@ -244,12 +244,12 @@ export function registerIterativeCases() {
     });
     await openCrafting(iterative(LIBRARY, validation(2, 1)));
     const badge = target.querySelector(
-      '#manager-crafting-nav-validation [data-crafting-nav-issues]'
+      ':scope #manager-crafting-nav-validation [data-crafting-nav-issues]'
     );
     assert.ok(Boolean(badge), 'the Validation row wears an issue marker');
     assert.equal(badge.textContent.trim(), '2');
     assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
-    const overview = target.querySelector('#manager-nav-system-overview .manager-nav-count');
+    const overview = target.querySelector(':scope #manager-nav-system-overview .manager-nav-count');
     assert.equal(overview?.firstChild.textContent.trim(), '3', 'System Overview counts both');
     assert.equal(
       craftingParent().querySelector('.manager-nav-count')?.textContent.trim(),
@@ -277,9 +277,9 @@ export function registerIterativeCases() {
     assert.ok(Boolean(target.querySelector('[data-system-overview-blocker]')), 'the blocker note');
     assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
     assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Nav.Validation'));
-    const crumbs = [...target.querySelectorAll('.manager-breadcrumbs > :is(button, span)')].map(
-      (crumb) => crumb.textContent.trim()
-    );
+    const crumbs = [
+      ...target.querySelectorAll(':scope .manager-breadcrumbs > :is(button, span)'),
+    ].map((crumb) => crumb.textContent.trim());
     assert.deepEqual(crumbs.slice(-2), ['Crafting', 'Validation']);
     assert.ok(
       !target.querySelector('.manager-header-actions')?.querySelector('button'),

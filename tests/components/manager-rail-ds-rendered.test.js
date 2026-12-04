@@ -433,7 +433,11 @@ describe('the manager rail, against the design system', () => {
     assert.equal(laid.expanded.rowGlyph, '12px');
     assert.equal(laid.expanded.subGlyph, '12px');
     assert.equal(laid.expanded.rowLabel, '12.5px', 'the row label takes the labelled 12.5px rung');
-    assert.equal(laid.expanded.subLabel, '12.5px', 'the sub-item label takes the labelled 12.5px rung');
+    assert.equal(
+      laid.expanded.subLabel,
+      '12.5px',
+      'the sub-item label takes the labelled 12.5px rung'
+    );
     assert.ok(laid.expanded.rows.length > 0, 'the expanded rail renders rows');
     for (const row of laid.expanded.rows) near(row.height, 34, 'an expanded row');
     assert.ok(laid.collapsed.rows.length > 0, 'the collapsed rail renders rows');

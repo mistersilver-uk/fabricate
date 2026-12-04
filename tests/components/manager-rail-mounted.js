@@ -491,7 +491,7 @@ export function registerRailCases() {
     useShippedLocalization();
     const recipe = (id) => ({ id, name: id, ingredients: [], results: [] });
     const caption = () =>
-      target.querySelector('[data-manager-titlebar-status] .manager-titlebar-status-text')
+      target.querySelector(':scope [data-manager-titlebar-status] .manager-titlebar-status-text')
         .textContent;
     mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a'), recipe('b')] });
     assert.equal(caption(), 'Simple · 2 recipes in Alchemy');
