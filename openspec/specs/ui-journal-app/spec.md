@@ -38,6 +38,9 @@ The crafting progress reading MUST NOT be conditioned on that gate: a run whose 
 A countdown MUST NOT be shown for a stage with no deadline, because the matured-wait wording would then describe a clock that has not started.
 A run with fewer than two stages renders no rail: gathering and salvage project no steps at all, and a lone track on a single-stage craft asserts a 0% where progress has no meaning.
 The rail's accessible value MUST state what its tracks DRAW — completed stages over total where it is the stage rail, the clock fraction where a gate runs — never a clock fraction of zero beside filled tracks.
+A closed run whose step index was cleared opens its record and marks its rail on the last step whose status is succeeded, failed or done, or on its last step when none executed.
+An archived failed run's rail marks the failed step, drawn in danger, and its fill is unchanged.
+A closed run's step line names the step it ended on.
 An iterative workpiece's rail reads its per-step progress, the focus step filled toward the goal it works toward whether or not a gate runs; its step line counts completed sessions, and it reads `Ready` while an action can be taken.
 - Active status pills reflect the projection's `derivedStatus`, with pause taking precedence over time-gate readiness (see `data-models/spec.md`).
 The player-facing badge vocabulary is `Ready`, `In progress` and `Paused`: `waiting` and `inProgress` present as ONE badge, `In progress`, with one word, one tone and one glyph, because an unpaused active craft is in progress whether it is counting world time down or sitting between stages.
