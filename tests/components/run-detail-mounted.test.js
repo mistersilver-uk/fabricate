@@ -1367,7 +1367,7 @@ describe('RunDetail mounted behavior', () => {
     assert.ok(!target.querySelector('[data-stage-card]'));
   });
 
-  // Issue 3196: the closed-run anchor never reaches a live run. A terminal run renders
+  // Issue 3196: the terminal-run anchor never reaches a live run. A terminal run renders
   // HistoricalRunDetail, so its anchor is covered through the store and `runStageAnchor` only.
   it('keeps a live null-index run with executed steps marked on the first step', async () => {
     const base = makeCraftingRun();

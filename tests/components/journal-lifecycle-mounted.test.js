@@ -2176,11 +2176,11 @@ describe('Journal versioned lifecycle (mounted)', () => {
   }
 
   // Issue 3196: an archived run that ended on step two stays Active while it owes step one's pick.
-  it('lists an archived early-ended run owing a pick under Active, labelled with its end step', async () => {
+  it('lists an archived early-ended run owing a pick under Active, labelled with the step it ended on', async () => {
     const runtime = persistedRuntime('award-choice-ended-early');
     const listing = await runtime.services.listJournalForActor();
     const run = listing.activeRuns.find((entry) => entry.id === 'lab-v1-award-choice-early');
-    assert.ok(Boolean(run), 'the closed run owing a pick is listed under Active');
+    assert.ok(Boolean(run), 'the terminal run owing a pick is listed under Active');
     assert.equal(run.stepIndex, null);
     assert.deepEqual(run.steps.map((entry) => entry.status), ['succeeded', 'failed', 'pending']);
     assert.match(run.stepLabel, /^Step 2 of 3\b/);

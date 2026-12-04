@@ -38,7 +38,7 @@ The crafting progress reading MUST NOT be conditioned on that gate: a run whose 
 A countdown MUST NOT be shown for a stage with no deadline, because the matured-wait wording would then describe a clock that has not started.
 A run with fewer than two stages renders no rail: gathering and salvage project no steps at all, and a lone track on a single-stage craft asserts a 0% where progress has no meaning.
 The rail's accessible value MUST state what its tracks DRAW — completed stages over total where it is the stage rail, the clock fraction where a gate runs — never a clock fraction of zero beside filled tracks.
-A closed run whose step index was cleared opens on, and its rail marks as current, the last step whose status is succeeded, failed or done, or its last step when none executed.
+A terminal run whose step index was cleared on archive opens on, and its progress rail marks as current, the last step whose status is succeeded, failed or done, or its last step when none executed.
 The rail keeps completed steps filled, shows the ended step's own progress (empty when it failed) and leaves later steps empty.
 The marked step of an archived failed run has the state failed.
 The step line names the step the run ended on, and is omitted when only one step was attempted.

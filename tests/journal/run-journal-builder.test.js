@@ -533,13 +533,13 @@ test('a terminal run is labelled with the step it ended on', () => {
   assert.equal(labelOf(['succeeded', 'succeeded', 'succeeded']), label(3, 'Name3'));
 });
 
-test('a run that failed on its first of two steps has one attempt, so no label', () => {
+test('a run that failed on its first of two steps has one attempted step, so no step line', () => {
   const run = terminalCraftingRun({ steps: stepsOf(['failed', 'pending']) });
   const model = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM }).history[0];
   assert.equal(model.stepLabel, '');
 });
 
-test('a closed run that ended early and owes a pick stays Active, labelled and anchored on its end', () => {
+test('a terminal run that ended early and owes a pick stays Active, labelled and anchored on the step it ended on', () => {
   const pick = { pendingAwardChoices: [{ choiceId: 'pick', alternatives: [{ kind: 'item' }] }] };
   const run = terminalCraftingRun({ status: 'failed',
     steps: stepsOf(['succeeded', 'failed', 'pending'], pick) });

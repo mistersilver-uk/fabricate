@@ -1,8 +1,10 @@
 const EXECUTED_STATUSES = new Set(['succeeded', 'failed', 'done']);
 
 /**
- * The step a closed run anchors on once its engine step index is cleared.
- * A numeric `stepIndex` wins; otherwise the last executed step, else the last stage.
+ * The step a terminal run anchors on once its engine step index is cleared on archive.
+ * A numeric `stepIndex` wins; otherwise the last executed step, else the last step.
+ * "Stage" in the name follows the Journal's stage-bar vocabulary (StageBars); the return value
+ * is an index into the run's `steps`, not a progressive result stage.
  * @param {{stepIndex?: unknown, steps?: Array<{status?: string}>}} run
  * @returns {number}
  */
