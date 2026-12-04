@@ -13,6 +13,7 @@
   | `onToggle(storeKey, next)` | function | no-op | the switch's write |
 
   Invariants:
+  - A system carrying no feature key draws no card, rather than an empty one.
   - Under the saved mode `alchemy` the Multi-step switch reads off and is unavailable, its sub-line
     stating why; a staged mode never locks it, because the lock reads what `toggleFeature` refuses.
   - Under the saved mode `iterative` the Property macros sub-line adds the step's final counter values.
@@ -121,21 +122,23 @@
   );
 </script>
 
-<CraftingSettingsSection
-  title={text('FABRICATE.Admin.Manager.Crafting.Settings.FeaturesHeading', 'Features')}
-  data-crafting-features-section
->
-  {#each cards as card (card.key)}
-    <ToggleCard
-      icon={card.definition.icon}
-      title={card.title}
-      toggleLabel={card.title}
-      sub={card.sub}
-      subDataAttr={card.subHook ?? ''}
-      on={card.on}
-      unavailable={card.unavailable}
-      toggleDataAttr={card.hook}
-      onToggle={(next) => onToggle(card.definition.storeKey, next)}
-    />
-  {/each}
-</CraftingSettingsSection>
+{#if cards.length > 0}
+  <CraftingSettingsSection
+    title={text('FABRICATE.Admin.Manager.Crafting.Settings.FeaturesHeading', 'Features')}
+    data-crafting-features-section
+  >
+    {#each cards as card (card.key)}
+      <ToggleCard
+        icon={card.definition.icon}
+        title={card.title}
+        toggleLabel={card.title}
+        sub={card.sub}
+        subDataAttr={card.subHook ?? ''}
+        on={card.on}
+        unavailable={card.unavailable}
+        toggleDataAttr={card.hook}
+        onToggle={(next) => onToggle(card.definition.storeKey, next)}
+      />
+    {/each}
+  </CraftingSettingsSection>
+{/if}

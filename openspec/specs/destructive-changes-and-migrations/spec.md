@@ -27,7 +27,7 @@ So are `circumstances`, each step's `circumstances` and every circumstance rule.
 When `CraftingSystem.resolutionMode` changes:
 
 1. Require explicit GM confirmation.
-   On Crafting Settings, pressing a mode stages it and shows a warning under the option cards, and nothing is written until the GM presses its Save button, "Switch to {mode}".
+   On Crafting Settings, pressing a mode stages it and shows, as its own card directly after the Recipe resolution mode card, a warning, and nothing is written until the GM presses its Save button, "Switch to {mode}".
    "Keep {current mode}", pressing the saved mode, or Discard in the route-exit prompt discards the selection, and leaving the page with one asks to save, discard or stay.
    The warning reports accurate counts from a dry run: how many recipes will be migrated to the new mode and, only when any cannot be migrated, how many will be deleted and their names.
    When no recipe will be deleted the warning must not mention deletion.

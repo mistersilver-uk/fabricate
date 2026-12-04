@@ -2,9 +2,9 @@
 <!--
   Crafting > Settings: the system's recipe resolution mode, recipe visibility, salvage resolution
   mode, its crafting check in an `iterative` system, and its features, in one column. Pressing a
-  resolution mode stages it and draws the warning under the cards; nothing is written until the
-  warning's Save. Visibility and the features apply each press at once, and salvage keeps the
-  store's own confirm.
+  resolution mode stages it and draws the warning under the resolution card as its own card; nothing
+  is written until the warning's Save. Visibility and the features apply each press at once, and
+  salvage keeps the store's own confirm.
 
   Props:
   | prop | values | default | contract |
@@ -193,16 +193,17 @@
             optionBody={settings.runCount > 0 ? blockedBody : null}
             onChange={settings.stage}
           />
-          {#if settings.warning}
-            <ModeChangePanel
-              warning={settings.warning}
-              saving={settings.saving}
-              {text}
-              onKeep={keep}
-              onApply={apply}
-            />
-          {/if}
         </CraftingSettingsSection>
+
+        {#if settings.warning}
+          <ModeChangePanel
+            warning={settings.warning}
+            saving={settings.saving}
+            {text}
+            onKeep={keep}
+            onApply={apply}
+          />
+        {/if}
 
         <CraftingSettingsSection
           icon="fas fa-eye"

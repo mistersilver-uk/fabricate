@@ -1,103 +1,84 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): a composition of a heading, its intro and note over the page's own controls, shared by Crafting Settings' five sections rather than offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): a composition of the InspectorCard member's head over a note and the page's own controls, shared by Crafting Settings' five sections rather than offered as a vocabulary member -->
 <!--
-  One Crafting Settings section: an optional glyph, the heading and its trailing actions, then the
-  intro, an optional note and the section's controls, with a divider beneath every section but the
-  last.
+  One Crafting Settings section, drawn as the shared `InspectorCard`: the glyph is its leading slot,
+  the heading its title, the intro its note and the actions its trailing slot; the optional note and
+  the section's controls sit in one layout-only body.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `icon` | Font Awesome classes | `''` | the heading's glyph; `''` draws no glyph slot |
-  | `title` / `intro` / `note` | pre-localized strings | `''` | the heading, the sentence under it, and a second muted sentence; a blank intro or note draws nothing |
-  | `headingId` | string | `''` | the heading's id, for a control the heading names |
-  | `noteHook` | attribute name | `''` | a data attribute written on the note |
+  | `icon` | Font Awesome classes | `''` | the heading's glyph; `''` draws no leading slot |
+  | `title` / `intro` / `note` | pre-localized strings | `''` | the heading, the card's note, and a second muted sentence in the body; a blank intro or note draws nothing |
+  | `headingId` | string | `''` | the id of a span inside the heading, for a control the heading names |
+  | `noteHook` | attribute name | `''` | a data attribute written on the body note |
   | `actions` / `children` | snippets | — | trailing in the head, and the section's controls after the note |
 
-  Rest spread: `{...rest}` lands on the `<section>`.
+  Rest spread: `{...rest}` lands on the card's `<section>`; a caller's `class` appends to
+  `crafting-settings-section` through it.
 -->
 <script>
+  import InspectorCard from '../../../components/InspectorCard.svelte';
+
   let {
     icon = '',
-    title = '',
+    title: heading = '',
     intro = '',
     note = '',
     headingId = '',
     noteHook = '',
     actions = undefined,
     children = undefined,
+    class: extraClass = '',
     ...rest
   } = $props();
 
   const noteAttrs = $derived(noteHook ? { [noteHook]: '' } : {});
+  const classes = $derived(['crafting-settings-section', extraClass].filter(Boolean).join(' '));
 </script>
 
-<section class="crafting-settings-section" {...rest}>
-  <div class="crafting-settings-section-heading">
-    <div class="crafting-settings-section-head">
-      {#if icon}<i class={icon} aria-hidden="true"></i>{/if}
-      <h3 class="crafting-settings-section-title" id={headingId || undefined}>{title}</h3>
-      {@render actions?.()}
-    </div>
-    {#if intro}<p class="crafting-settings-section-intro">{intro}</p>{/if}
+{#snippet headingText()}
+  {#if headingId}<span id={headingId}>{heading}</span>{:else}{heading}{/if}
+{/snippet}
+{#snippet glyph()}<i class="crafting-settings-section-glyph {icon}" aria-hidden="true"
+  ></i>{/snippet}
+{#snippet introText()}{intro}{/snippet}
+
+<InspectorCard
+  class={classes}
+  title={headingText}
+  leading={icon.trim() ? glyph : undefined}
+  note={intro.trim() ? introText : undefined}
+  trailing={actions}
+  {...rest}
+>
+  <div class="crafting-settings-section-body">
+    {#if note}<p class="crafting-settings-section-note" {...noteAttrs}>{note}</p>{/if}
+    {@render children?.()}
   </div>
-  {#if note}<p class="crafting-settings-section-intro" {...noteAttrs}>{note}</p>{/if}
-  {@render children?.()}
-</section>
+</InspectorCard>
 
 <style>
-  .crafting-settings-section {
+  .crafting-settings-section-glyph {
+    color: var(--fab-text-secondary);
+    font-size: 0.75rem;
+  }
+
+  .crafting-settings-section-body {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
     min-width: 0;
   }
 
-  .crafting-settings-section:not(:last-child) {
-    padding-bottom: var(--fab-space-5);
-    border-bottom: 1px solid var(--fab-border);
-  }
-
-  .crafting-settings-section-heading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-1);
-    min-width: 0;
-  }
-
-  .crafting-settings-section-head {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    min-width: 0;
-  }
-
-  .crafting-settings-section-head > i {
-    color: var(--fab-text-secondary);
-    font-size: 0.75rem;
-  }
-
-  .crafting-settings-section-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    font-family: var(--fab-font-serif);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--fab-text);
-  }
-
-  .crafting-settings-section-intro {
+  .crafting-settings-section-note {
     margin: 0;
     font-size: 0.6875rem;
     line-height: 1.5;
     color: var(--fab-text-muted);
   }
 
-  /* The shared RadioCardGroup always renders a <legend> for its accessible
-     name; here the visible heading is the section <h3> above it, so the legend is
-     collapsed to a screen-reader-only label to avoid a doubled title. */
-  .crafting-settings-section :global(.manager-resolution-mode-legend) {
+  .crafting-settings-section-body :global(.manager-resolution-mode-legend) {
     position: absolute;
     width: 1px;
     height: 1px;
