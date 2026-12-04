@@ -7,7 +7,7 @@ import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { listText } from '../../presenters/iterative/iterativeRuleText.js';
 
 const without = (map, key) => Object.fromEntries(Object.entries(map).filter(([k]) => k !== key));
-export const rowsOf = (run) => arrayOrEmpty(run?.iterative?.sessions);
+export const rowsOf = (run) => arrayOrEmpty(run?.iterative?.attempts);
 export const attemptCountOf = (run) => rowsOf(run)[0]?.attempt ?? 0;
 
 /** @param {(key: string, data?: object) => string} localize */

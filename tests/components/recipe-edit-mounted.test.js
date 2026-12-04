@@ -206,7 +206,7 @@ const RAW_MODULES = [
   'src/ui/svelte/apps/manager/iterative/iterativeLibraryModel.js',
   'src/ui/model/iterativeLibraryNames.js',
   'src/ui/model/iterativeRecipeIssues.js',
-  'src/ui/presenters/iterative/sessionCheckKind.js',
+  'src/ui/presenters/iterative/attemptCheckKind.js',
   // The iterative Validation rows' mapper and their words (issue 3010).
   'src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js',
   'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
@@ -310,7 +310,7 @@ const RAW_MODULES = [
   'src/ui/presenters/iterative/iterativeStages.js',
   'src/ui/presenters/iterative/iterativeCircumstance.js',
   'src/ui/presenters/iterative/iterativeRunRead.js',
-  'src/ui/presenters/iterative/iterativeSessions.js',
+  'src/ui/presenters/iterative/iterativeAttempts.js',
   // Issue 3088: a step start's contributions, named in "Started with".
   'src/ui/presenters/iterative/iterativeStartParts.js',
   'src/ui/presenters/iterative/iterativeSupply.js',
@@ -511,7 +511,7 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewMacroLines.svelte',
   'src/ui/svelte/apps/manager/recipe/iterative/preview/PreviewProducedCard.svelte',
   'src/ui/svelte/apps/journal/iterative/ActionCard.svelte',
-  'src/ui/svelte/apps/journal/iterative/SessionsTable.svelte',
+  'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte',
   'src/ui/svelte/apps/journal/iterative/AttemptLedger.svelte',
   'src/ui/svelte/apps/journal/iterative/WorkpieceStatusRow.svelte',
   'src/ui/svelte/apps/journal/JournalFactRow.svelte',

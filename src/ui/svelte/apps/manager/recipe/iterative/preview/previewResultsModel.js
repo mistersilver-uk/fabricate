@@ -1,6 +1,6 @@
 /**
  * The Preview's results model (`ui-entity-editors` § Iterative Recipe Preview): the latest
- * attempt, the step's sessions, the ended step and the Produced card, read over the named fields
+ * attempt, the step's attempts, the ended step and the Produced card, read over the named fields
  * of one dry run's `previewReads`.
  */
 import {
@@ -8,15 +8,15 @@ import {
   normalizeStepIterative,
 } from '../../../../../../../models/iterativeStepConfig.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
-import { restDuration } from '../../../../../../presenters/iterative/iterativeRest.js';
-import { listText, ruleText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
 import {
   outcomeLabel,
   outcomeNames,
-} from '../../../../../../presenters/iterative/iterativeSessions.js';
+} from '../../../../../../presenters/iterative/iterativeAttempts.js';
+import { restDuration } from '../../../../../../presenters/iterative/iterativeRest.js';
+import { listText, ruleText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
 
 import { previewMacroLines } from './previewMacroLines.js';
-import { previewLast, previewSessions } from './previewRunModel.js';
+import { previewAttempts, previewLast } from './previewRunModel.js';
 import { previewStarted } from './previewStarted.js';
 
 const K = Object.freeze({
@@ -131,7 +131,7 @@ function producedOf({ dryRun, multi, localize, reader }) {
   };
 }
 
-/** The results slice of the Preview model: `last`, `sessions`, `end` and `produced`. */
+/** The results slice of the Preview model: `last`, `attempts`, `end` and `produced`. */
 export function previewResultsModel({
   dryRun,
   system,
@@ -147,8 +147,8 @@ export function previewResultsModel({
   localize,
 }) {
   const { terms, stepIndex } = dryRun;
-  const sessions = previewSessions({ dryRun, stepTerms, labels, terms, names, localize });
-  const last = previewLast({ dryRun, labels, terms, counterLabels, localize }, { sessions });
+  const attempts = previewAttempts({ dryRun, stepTerms, labels, terms, names, localize });
+  const last = previewLast({ dryRun, labels, terms, counterLabels, localize }, { attempts });
   const ctx = {
     dryRun,
     terms,
@@ -164,7 +164,7 @@ export function previewResultsModel({
   };
   return {
     last: previewStarted(last, { dryRun, labels, system, localize }),
-    sessions,
+    attempts,
     end: endOf(ctx),
     produced: producedOf({ dryRun, multi, localize, reader }),
   };

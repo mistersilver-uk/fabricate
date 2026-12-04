@@ -304,9 +304,21 @@ describe('the ready face', () => {
     assert.match(produced.textContent, /Produced so far\s*Nothing yet\./);
     const sessions = card.querySelector('[data-iterative-sessions]');
     const counters = card.querySelector('[data-iterative-preview-counter="shape"]');
-    assert.ok(counters.compareDocumentPosition(sessions) & FOLLOWS, 'sessions follow Counters');
-    assert.match(sessions.textContent, /Recent sessions[\s\S]*No sessions yet\./);
+    assert.ok(counters.compareDocumentPosition(sessions) & FOLLOWS, 'attempts follow Counters');
+    assert.match(sessions.textContent, /Actions taken[\s\S]*No actions taken yet\./);
     assert.deepEqual(writes, []);
+  });
+
+  it('words the empty attempt table the same from its fallback as from en.json', async () => {
+    const emptyTitle = () => $('[data-iterative-sessions] .manager-empty h3')?.textContent.trim();
+    await openPreview('iw-r-longsword');
+    const shipped = emptyTitle();
+    unmount(mounted);
+    target.remove();
+    globalThis.game.i18n.localize = identityLocalize;
+    await openPreview('iw-r-longsword');
+    assert.equal(shipped, 'No actions taken yet.');
+    assert.equal(emptyTitle(), shipped, 'the fallback-only localizer draws the same words');
   });
 
   it('reads a single step by the recipe name, with no chips and "Start crafting"', async () => {
@@ -1720,25 +1732,25 @@ describe('the mode and the busy card', () => {
   });
 });
 
-describe('Produced, Recent sessions and the end on every face', () => {
+describe('Produced, Actions taken and the end on every face', () => {
   const rowsOf = () => $('[data-iterative-sessions]').getAttribute('data-iterative-rows');
   const heading = () => $('[data-iterative-sessions]').textContent;
 
-  it('keeps Produced and Recent sessions on the running face and the ended one', async () => {
+  it('keeps Produced and Actions taken on the running face and the ended one', async () => {
     await running('iw-r-longsword');
     assert.match(
       $('[data-iterative-preview-produced]').textContent,
       /Produced so far\s*Nothing yet\./
     );
-    assert.match(heading(), /Recent sessions[\s\S]*No sessions yet\./);
+    assert.match(heading(), /Actions taken[\s\S]*No actions taken yet\./);
     assert.doesNotMatch(heading(), /Choose an action/, 'the Preview’s own empty line');
     await press('stoke');
     assert.equal(rowsOf(), '1');
     await press(...HAMMER_HIT);
     await press(...HAMMER_HIT);
     assert.equal(hook('phase'), 'ended');
-    assert.equal(rowsOf(), '3', 'the ended step keeps its sessions');
-    assert.match(heading(), /Recent sessions/);
+    assert.equal(rowsOf(), '3', 'the ended step keeps its attempts');
+    assert.match(heading(), /Actions taken/);
     assert.match($('[data-iterative-preview-produced]').textContent, /Produced so far/);
   });
 
@@ -1748,7 +1760,7 @@ describe('Produced, Recent sessions and the end on every face', () => {
     const { dryRun } = controller;
     controller.dryRun = { ...dryRun, state: { ...dryRun.state, compacted: { attempts: 7 } } };
     await settle();
-    assert.match($('[data-iterative-sessions]').textContent, /Sessions.EarlierMany/);
+    assert.match($('[data-iterative-sessions]').textContent, /Attempts.EarlierMany/);
   });
 
   it('lists the finished recipe’s currency with its amount, in the end card as in Produced', async () => {

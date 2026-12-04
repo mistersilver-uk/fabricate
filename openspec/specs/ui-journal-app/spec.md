@@ -170,7 +170,7 @@ A closed record takes its hidden counters from the live recipe, and one whose re
 
 ##### Iterative redaction
 
-A redacted iterative run hides its recipe and step names, routes, goal and yields, and keeps its cards, counters, sessions and begin control under the snapshot's library labels.
+A redacted iterative run hides its recipe and step names, routes, goal and yields, and keeps its cards, counters, attempts and begin control under the snapshot's library labels.
 Its steps and verdicts read "Step N", and every check it records reads "Rolled privately by the GM".
 
 ##### Taking an Iterative Attempt
@@ -186,8 +186,8 @@ The pane says the outcome is not yet known and keeps the press, and pressing the
 A later load whose log holds the attempt shows its result, and a later load at a newer revision without it states that the workpiece changed elsewhere; a load that no longer lists the run drops the press.
 Another card, or a changed revision, is a new press with a new id.
 
-A stale refusal reloads the workpiece, names each action another window took after the state the press was drawn from, and marks those entries "(other window)" in Sessions.
-Sessions marks an entry "(other window)" when its attempt number is past the one this window first saw for the step, not the one a press was drawn from, and its id is not one this window minted.
+A stale refusal reloads the workpiece, names each action another window took after the state the press was drawn from, and marks those entries "(other window)" in Actions taken.
+Actions taken marks an entry "(other window)" when its attempt number is past the one this window first saw for the step, not the one a press was drawn from, and its id is not one this window minted.
 A committed press is worded from the reloaded session row, never from the reply, so a hidden counter never reaches the pane.
 When the reloaded revision is still below the reply's, the cards stay disabled until one further reload, and are released even if the revision stays low or the run is no longer listed.
 A press that ends a step keeps its verdict for the rest of the window, worded from the counters the viewer may see.
@@ -197,7 +197,7 @@ A `prerequisite-unmet` refusal names the character and the Character Prerequisit
 A `recipe-prerequisite-unmet` start refusal reads its mapped sentence, which counts no session.
 A check that cannot roll states that nothing happened and who to ask; an effect whose dice cannot roll states which.
 
-While the check in the run's accepted terms is off, no card shows a Check tag, a landed session reads "No check" in its notice and in Sessions, and the step's Check fact reads "No check".
+While the check in the run's accepted terms is off, no card shows a Check tag, a landed session reads "No check" in its notice and in Actions taken, and the step's Check fact reads "No check".
 An iterative step's Check fact names the check's formula and no recipe-wide DC, because each action resolves its own difficulty.
 Every one of these readings follows the run's accepted terms, never the live switch.
 
@@ -222,17 +222,17 @@ A cost whose formula cannot be read is a setup fault found while pricing, so it 
 While an Iterative Attempt saves, the pressed card is busy, every other card and the cancel control are disabled, and the pane states which session is saving; once it settles, focus returns to the pressed card while it is enabled, else to the begin control, else to the first enabled card, and a step's start settles the same way.
 A committed attempt's notice carries what it checked, paid and changed, and what it used up when it used any, each as a chip, and a step's verdict carries what it gives.
 A paid or changed chip an Action Adjustment moved names its Action Adjustments, "{delta} ({adjustments})", from the run's terms; one on a counter hidden from the viewer is never drawn, and the recipe Preview's ledger reads the same.
-Sessions lists the focus step's Iterative Attempts newest first, five a page with the pager shown past five, marks another window's entries "(other window)", returns to the first page on a new session or a change of run or step, and states how many earlier attempts are not listed.
+Actions taken lists the focus step's Iterative Attempts newest first, five a page with the pager shown past five, marks another window's entries "(other window)", returns to the first page on a new session or a change of run or step, and states how many earlier attempts are not listed.
 While a step is worked in a system with statuses, the Workpiece shows each active status, with its stacks and the sessions it has left, or "None active".
 Its statuses follow the counters and precede the actions, in library order, each with its description as its tooltip and in its accessible name; a system without statuses draws no statuses row, and neither does a closed record.
-A session's result names the every-session changes per counter on a THEN line, says which statuses it applied, removed or ended, and the sessions table appends "· then …" to Changed; none is drawn when no visible counter changed.
+A session's result names the every-session changes per counter on a THEN line, says which statuses it applied, removed or ended, and the Actions taken table appends "· then …" to Changed; none is drawn when no visible counter changed.
 A THEN line sums each counter's every-session changes into one chip, leaves out a counter hidden from the viewer, and draws "· then" after "Nothing" when nothing else changed.
 While circumstances are on, the Workpiece view states this session's circumstance in its colour, its description and what follows: "Then {circumstance}", "Then {circumstance} on {roll} {range}", or "Next is rolled" when none follows or the step does not allow the one that would.
 It follows the statuses and precedes the actions; an ended step reads 'The step has ended', and a resting step reads '{rest} until {when}' with 'No sessions are worked while it rests.', then "{rest} is over" once the rest has passed, the rest name shown as authored, so neither title is drawn as a kicker.
 A run whose circumstances are off, or list none, draws no circumstance and the step card it drew before.
-The check ledger states the circumstance bonus, the sessions table names each session's circumstance, and a session's notice names the next one.
-The ledger reads "{outcome} · {raw} + {bonus} {circumstance} = {value}" under a summed check graded over its target, "{outcome} · {raw} − {bonus} {circumstance} = {value}" for a penalty, and "{outcome} · {value} · {circumstance} {±bonus}" under any other evaluation; a check rolled privately, a landed check or a bonus of 0 states none, and the sessions table's Check column keeps "{outcome} · {value}".
-The sessions table reads "{action} · {circumstance}", and a closed record names it from the labels it archived.
+The check ledger states the circumstance bonus, the Actions taken table names each session's circumstance, and a session's notice names the next one.
+The ledger reads "{outcome} · {raw} + {bonus} {circumstance} = {value}" under a summed check graded over its target, "{outcome} · {raw} − {bonus} {circumstance} = {value}" for a penalty, and "{outcome} · {value} · {circumstance} {±bonus}" under any other evaluation; a check rolled privately, a landed check or a bonus of 0 states none, and the Actions taken table's Check column keeps "{outcome} · {value}".
+The Actions taken table reads "{action} · {circumstance}", and a closed record names it from the labels it archived.
 After a Crafting Session that does not end the step, its notice ends "The next session is {circumstance}.", including when the circumstance stays; a free action and a step's last session name none.
 An action needing a circumstance reads 'Needs a session that is {circumstances}', or 'Needs a session that isn’t {circumstances}', and a refusal of it says the same.
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
@@ -274,8 +274,8 @@ Virtual and ambiguous identities MUST remain separate occurrence cards, and omit
 A run closed by GM disposition uses its own closed guidance: a GM closed it without repeating, undoing or refunding anything, and anything marked uncertain stays uncertain.
 It shows its receipts, uncertain ones as uncertain, who closed it as checked or abandoned, and any note, and never lists them under Crafted, Recovered or Brought back.
 
-An iterative record keeps that composition and adds, after its receipts and before This run, its final counters as the viewer may see them (_Hidden counters_), the Sessions of the step it closed on, and inert per-step bars, a failed step's drawn full in danger and read as failed.
-It shows no StageNav, action card or route strip, and draws no Sessions table for a record with no attempts.
+An iterative record keeps that composition and adds, after its receipts and before This run, its final counters as the viewer may see them (_Hidden counters_), the Actions taken table of the step it closed on, and inert per-step bars, a failed step's drawn full in danger and read as failed.
+It shows no StageNav, action card or route strip, and draws no Actions taken table for a record with no attempts.
 The verdict the Iterative Attempt that ended the run froze, with its rule text and what its set gives, shows on the entry that attempt left selected, and its yields own that entry's produced rows, so Crafted is not drawn a second time beneath it while Materials used stays; a later open has no frozen yields, reads the shipped success or failure text and keeps Crafted, because the archive is never rebuilt into rules.
 
 Multiple attempted stages MUST appear together under How each stage went with per-stage checks and paired actual consumed/produced evidence, without duplicate run-level Crafted or Final check.

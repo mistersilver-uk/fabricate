@@ -1047,7 +1047,7 @@ export const VIEW_RECIPES = Object.freeze([
   // Issue 3046: the player's workpiece after the iterative attempts, in the Journal and Crafting.
   singleLabelFrame([
   /^src\/ui\/svelte\/apps\/journal\/iterative\//,
-  /^src\/ui\/presenters\/iterative\/(?:workpieceStepCard|sessionCheckKind)\.js$/,
+  /^src\/ui\/presenters\/iterative\/(?:workpieceStepCard|attemptCheckKind)\.js$/,
 ])('player-journal-iterative-cards', 'Player Journal — iterative workpiece action cards'),
   singleLabelFrame([
   /^src\/ui\/svelte\/apps\/crafting\/detail\/IterativeRecipeBody\.svelte$/,

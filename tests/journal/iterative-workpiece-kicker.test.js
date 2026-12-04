@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { attemptCheckKind } from '../../src/ui/presenters/iterative/attemptCheckKind.js';
 import { workpieceKicker } from '../../src/ui/presenters/iterative/iterativeWorkpieceKicker.js';
-import { sessionCheckKind } from '../../src/ui/presenters/iterative/sessionCheckKind.js';
 
 const P = 'FABRICATE.App.Crafting.Iterative.';
 const localize = (key, data) => (data === undefined ? key : `${key}${JSON.stringify(data)}`);
@@ -41,11 +41,11 @@ describe('workpieceKicker', () => {
   });
 });
 
-describe('sessionCheckKind', () => {
+describe('attemptCheckKind', () => {
   it('reads private, none and checked', () => {
-    assert.equal(sessionCheckKind({ private: true, outcome: 'success' }), 'private');
-    assert.equal(sessionCheckKind({ private: false, outcome: null }), 'none');
-    assert.equal(sessionCheckKind(undefined), 'none');
-    assert.equal(sessionCheckKind({ outcome: 'failure' }), 'checked');
+    assert.equal(attemptCheckKind({ private: true, outcome: 'success' }), 'private');
+    assert.equal(attemptCheckKind({ private: false, outcome: null }), 'none');
+    assert.equal(attemptCheckKind(undefined), 'none');
+    assert.equal(attemptCheckKind({ outcome: 'failure' }), 'checked');
   });
 });

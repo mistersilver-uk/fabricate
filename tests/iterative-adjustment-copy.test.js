@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sessionRows } from '../src/ui/presenters/iterative/iterativeSessions.js';
+import { attemptRows } from '../src/ui/presenters/iterative/iterativeAttempts.js';
 import { counterUseLines } from '../src/ui/svelte/apps/manager/iterative/iterativeCounterCopy.js';
 
 import { shippedString } from './helpers/manager/managerLocalization.js';
@@ -55,7 +55,7 @@ const ledgerContext = (localize) => ({
 
 test('the ledger names an adjusted delta "{delta} ({adjustments})" with exactly those placeholders', () => {
   const { calls, localize } = recordingLocalize();
-  const [row] = sessionRows(LEDGER_STATE, ledgerContext(localize));
+  const [row] = attemptRows(LEDGER_STATE, ledgerContext(localize));
   const adjusted = calls.filter(([key]) => key === ADJUSTED);
   assert.equal(adjusted.length, 1, 'the adjusted chip asks for the ledger key once');
   assert.deepEqual(

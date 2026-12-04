@@ -11,6 +11,7 @@ import { buildStepTerms, stateFacts } from '../../../systems/iterative/stepTerms
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 import { durationToSeconds } from '../runJournalActions.js';
 
+import { attemptRows, outcomeNames } from './iterativeAttempts.js';
 import { cardViews } from './iterativeCards.js';
 import { circumstanceOf } from './iterativeCircumstance.js';
 import { counterViews, recordCounterViews } from './iterativeCounters.js';
@@ -19,7 +20,6 @@ import { plural, restFields } from './iterativeRest.js';
 import { routeViews } from './iterativeRoutes.js';
 import { listText, ruleCounterId, ruleText } from './iterativeRuleText.js';
 import { contextOf } from './iterativeRunContext.js';
-import { outcomeNames, sessionRows } from './iterativeSessions.js';
 import { namedRows, progressOf, startedWithRows } from './iterativeStages.js';
 import { startedSentence } from './iterativeStartParts.js';
 import { readyStatus, supplyOf } from './iterativeSupply.js';
@@ -160,13 +160,13 @@ const trackOf = (ctx) => ({
   localize: ctx.localize,
 });
 
-/** The live sessions: each row's check read through the actions that roll, privately when redacted. */
-function sessionsOf({ state, stepTerms, labels, localize, terms, names, redacted }) {
+/** The live attempts: each row's check read through the actions that roll, privately when redacted. */
+function attemptsOf({ state, stepTerms, labels, localize, terms, names, redacted }) {
   const off = iterativeCheckOff(stepTerms.check);
   const rolls = new Map(
     stepTerms.actions.map((action) => [action?.id, !off && action?.check === 'roll'])
   );
-  return sessionRows(state, {
+  return attemptRows(state, {
     labels,
     localize,
     actionRolls: (id) => rolls.get(id) === true,
@@ -177,7 +177,7 @@ function sessionsOf({ state, stepTerms, labels, localize, terms, names, redacted
   });
 }
 
-/** The live workpiece: counters, cards, routes and sessions of the focus step. */
+/** The live workpiece: counters, cards, routes and attempts of the focus step. */
 function livePresentation(ctx) {
   const { localize, focusStepIndex: focus, views, redacted, model, state } = ctx;
   const stepTerms = buildStepTerms(ctx.terms.iterative, ctx.recipeLike, focus);
@@ -261,7 +261,7 @@ function livePresentation(ctx) {
     nextSession: state && !ended ? Number(state.sessionCount ?? 0) + 1 : null,
     counterLabels: visibleCounterLabels(ctx.terms.iterative?.counters, labels),
     routes,
-    sessions: sessionsOf({ ...ctx, stepTerms, labels }),
+    attempts: attemptsOf({ ...ctx, stepTerms, labels }),
     progress,
     goal,
     derivedStatus: readyStatus(
@@ -278,7 +278,7 @@ const archivedEvaluation = (run) =>
     ? activeCheckEvaluation(run.termsSnapshot.craftingCheck.routed)
     : null;
 
-/** A closed run's record: final counters and sessions over the archive's own labels. */
+/** A closed run's record: final counters and attempts over the archive's own labels. */
 function recordPresentation(ctx) {
   const { localize, focusStepIndex: focus, state } = ctx;
   const labels = ctx.labelsOf(focus);
@@ -296,7 +296,7 @@ function recordPresentation(ctx) {
     cards: [],
     counterLabels: {},
     usedMaterials: usedAny(state),
-    sessions: sessionRows(state, {
+    attempts: attemptRows(state, {
       labels,
       localize,
       actionRolls: () => false,
@@ -343,7 +343,7 @@ function sharedFields(
  * over the run model. `iterative` holds `redacted`, `supported`, `viewer`, `focusStepIndex`,
  * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith` (with `startedLine`, its caption
  * sentence split for drawing, once a contribution moved a row), `cards`, `nextSession`,
- * `counterLabels`, `routes`, `sessions`, `compactedCount`, `progress`, `goal`, the cards'
+ * `counterLabels`, `routes`, `attempts`, `compactedCount`, `progress`, `goal`, the cards'
  * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
  * `description`, `duration`, `set`) with the `restHint` a worked step carries, the worked step's
  * active `statuses` chips (`null` when the terms define none, or once the step ends), its

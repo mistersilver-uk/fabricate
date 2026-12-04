@@ -1,6 +1,6 @@
 /**
  * The recipe editor Preview's running-face reads (issue 3013, D-6, D-8): the check controls, the
- * latest press as an idle line, a Result or a Refusal, and the step's sessions, as
+ * latest press as an idle line, a Result or a Refusal, and the step's attempts, as
  * `iterativePreviewModel` carries them, over the forge library with the real `lang/en.json`.
  */
 import assert from 'node:assert/strict';
@@ -167,7 +167,7 @@ describe('the latest press', () => {
         ledger: null,
       }
     );
-    assert.ok(built.last.ledger === built.sessions.rows[0], 'the newest row is its ledger');
+    assert.ok(built.last.ledger === built.attempts.rows[0], 'the newest row is its ledger');
     assert.equal(built.last.ledger.actionId, 'stoke');
   });
 
@@ -276,25 +276,25 @@ describe('the latest press', () => {
       refused.last.detail,
       'One of this action’s amounts doesn’t work out. Fix it in the recipe or the system. Nothing was spent and the session wasn’t counted.'
     );
-    assert.deepEqual(refused.sessions.rows, []);
+    assert.deepEqual(refused.attempts.rows, []);
   });
 });
 
-describe('the sessions', () => {
+describe('the attempts', () => {
   it('list the step’s presses newest first with the counted attempts, and no earlier ones', () => {
     const { running, model } = world();
     const twice = takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'stoke', null);
-    const { sessions } = model(twice);
+    const { attempts } = model(twice);
     assert.deepEqual(
-      sessions.rows.map((row) => [row.attempt, row.sessionNumber, row.action]),
+      attempts.rows.map((row) => [row.attempt, row.sessionNumber, row.action]),
       [
         [2, 2, 'Stoke'],
         [1, 1, 'Stoke'],
       ]
     );
-    assert.equal(sessions.compacted, 0);
+    assert.equal(attempts.compacted, 0);
     const compacted = { ...twice, state: { ...twice.state, compacted: { attempts: 3 } } };
-    assert.equal(model(compacted).sessions.compacted, 3);
+    assert.equal(model(compacted).attempts.compacted, 3);
   });
 
   it('read a no-check press as no check, and a checked one by its tier and value', () => {
@@ -302,7 +302,7 @@ describe('the sessions', () => {
     const pressed = takeDryRunAction(takeDryRunAction(running, 'stoke', null), 'hammer', HIT, {
       checkResult: { mode: 'chosen' },
     });
-    const [hammer, stoke] = model(pressed).sessions.rows;
+    const [hammer, stoke] = model(pressed).attempts.rows;
     assert.deepEqual(
       [hammer.check.private, hammer.check.outcome, hammer.check.value, hammer.check.success],
       [false, 'Hit', 14, true]

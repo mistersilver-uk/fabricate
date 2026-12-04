@@ -25,6 +25,7 @@ import {
   workpieceLocalize,
   workpieceModel,
 } from '../helpers/iterativeJournalListing.js';
+import { shippedString } from '../helpers/manager/managerLocalization.js';
 import { normalizedMarkup } from '../helpers/markupBaseline.js';
 import { primaryButtons } from '../helpers/playerDetailHeaderAssertions.js';
 import {
@@ -443,7 +444,7 @@ describe('The Workpiece view', () => {
 
   it('reads the check off as no Check tag, a plainly titled landed result and a No check session', async () => {
     const run = workpieceModel('iterative-check-off-landed');
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     const reason = 'no-check';
     const notice = resultNotice({
       reason,
@@ -534,7 +535,7 @@ describe('The Workpiece view', () => {
 
   it('renders a result notice with its ledger, and a verdict with its yields', async () => {
     const run = workpieceModel('iterative-result');
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     const notice = resultNotice({
       reason: 'check-passed',
       row,
@@ -585,7 +586,7 @@ describe('The Workpiece view', () => {
 
   it('leads each notice with its own glyph', async () => {
     const run = workpieceModel('iterative-result');
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     const result = (reason) =>
       resultNotice({ reason, row, fallback: {}, replayed: false, localize: workpieceLocalize });
     const pressed = { runKey: run.key, actionId: 'hammer', name: 'Hammer', sessionNumber: 4 };
@@ -663,30 +664,30 @@ describe('The Workpiece sessions', () => {
     const root = await mount(run);
     const table = query(root, '[data-iterative-sessions]');
     assert.equal(table.getAttribute('data-iterative-rows'), '8');
-    assert.match(table.textContent, new RegExp(K('Sessions.Heading')), 'its own heading');
+    assert.match(table.textContent, new RegExp(K('Attempts.Heading')), 'its own heading');
     assert.equal(rowsOf(root).length, 5);
     assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), '10');
     assert.ok(Boolean(summary(root)), 'the pager shows past five rows');
     await click(query(table, '[data-pagination-next]'));
     assert.equal(rowsOf(root).length, 3);
-    assert.match(table.textContent, new RegExp(K('Sessions.EarlierMany')));
+    assert.match(table.textContent, new RegExp(K('Attempts.EarlierMany')));
   });
 
   it('draws no pager at five rows, and the empty title with none', async () => {
     const run = workpieceModel('iterative-sessions');
-    run.iterative.sessions = run.iterative.sessions.slice(0, 5);
+    run.iterative.attempts = run.iterative.attempts.slice(0, 5);
     run.iterative.compactedCount = 1;
     const root = await mount(run);
     assert.ok(!summary(root), 'no pager at five');
     assert.match(
       query(root, '[data-iterative-sessions]').textContent,
-      new RegExp(K('Sessions.EarlierOne'))
+      new RegExp(K('Attempts.EarlierOne'))
     );
     harness.remount();
     const fresh = await mount(workpieceModel('iterative-fresh'));
     assert.match(
       query(fresh, '[data-iterative-sessions]').textContent,
-      new RegExp(K('Sessions.Empty'))
+      new RegExp(K('Attempts.Empty'))
     );
     assert.ok(!query(fresh, '.fabricate-data-table-footer'), 'no footer without compaction');
   });
@@ -696,10 +697,10 @@ describe('The Workpiece sessions', () => {
     const root = await mount(run);
     await click(query(root, '[data-iterative-sessions] [data-pagination-next]'));
     assert.equal(rowsOf(root).length, 3);
-    const newest = { ...run.iterative.sessions[0], attempt: 99, sessionNumber: 11 };
+    const newest = { ...run.iterative.attempts[0], attempt: 99, sessionNumber: 11 };
     const next = {
       ...run,
-      iterative: { ...run.iterative, sessions: [newest, ...run.iterative.sessions] },
+      iterative: { ...run.iterative, attempts: [newest, ...run.iterative.attempts] },
     };
     await harness.setProps({ run: next });
     assert.equal(rowsOf(root).length, 5, 'back on the first page');
@@ -724,22 +725,35 @@ describe('The Workpiece sessions', () => {
 
   it('reads a free session as a dash, draws a compact pager and a mono check', async () => {
     const run = workpieceModel('iterative-sessions');
-    run.iterative.sessions[0] = { ...run.iterative.sessions[0], sessionNumber: null };
+    run.iterative.attempts[0] = { ...run.iterative.attempts[0], sessionNumber: null };
     const root = await mount(run);
-    assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), K('Sessions.Free'));
+    assert.equal(rowsOf(root)[0].querySelector('td').textContent.trim(), K('Attempts.Free'));
     assert.ok(Boolean(query(root, '[data-iterative-sessions] [data-pagination-compact]')));
     assert.ok(Boolean(query(rowsOf(root)[0], '.manager-chip.is-mono')), 'the check is mono');
   });
 
   it('marks an entry from another window', async () => {
     const run = workpieceModel('iterative-sessions');
-    run.iterative.sessions[0] = { ...run.iterative.sessions[0], requestId: 'foreign' };
+    run.iterative.attempts[0] = { ...run.iterative.attempts[0], requestId: 'foreign' };
     const root = await mount(run);
     assert.match(
       rowsOf(root)[0].querySelector('th').textContent,
-      new RegExp(K('Sessions.OtherWindow'))
+      new RegExp(K('Attempts.OtherWindow'))
     );
     assert.doesNotMatch(rowsOf(root)[1].querySelector('th').textContent, /OtherWindow/);
+  });
+
+  it('heads the table "Actions taken" and words an empty step in the shipped copy', async () => {
+    const original = globalThis.game.i18n.localize;
+    globalThis.game.i18n.localize = shippedString;
+    try {
+      const fresh = await mount(workpieceModel('iterative-fresh'));
+      const { textContent } = query(fresh, '[data-iterative-sessions]');
+      assert.match(textContent, /Actions taken/);
+      assert.match(textContent, /No actions taken yet\. Choose an action to take your first\./);
+    } finally {
+      globalThis.game.i18n.localize = original;
+    }
   });
 });
 
@@ -855,7 +869,7 @@ describe('The Workpiece materials (issue 3070)', () => {
 
   it('draws the Used up row last in a result ledger, keyed by material', async () => {
     const run = materialRun('iterative-result-nocheck', 'materials');
-    const row = { ...run.iterative.sessions[0], used: [{ materialId: 'fuel', label: 'Coal ×1' }] };
+    const row = { ...run.iterative.attempts[0], used: [{ materialId: 'fuel', label: 'Coal ×1' }] };
     const notice = resultNotice({
       reason: 'no-check',
       row,
@@ -905,7 +919,7 @@ describe('The Workpiece materials (issue 3070)', () => {
       { materialId: 'fuel', label: 'Coal ×1' },
       { materialId: 'bed', label: 'Charcoal ×1' },
     ];
-    const row = { ...run.iterative.sessions[0], used };
+    const row = { ...run.iterative.attempts[0], used };
     const notice = resultNotice({
       reason: 'no-check',
       row,
@@ -1452,7 +1466,7 @@ describe('The Workpiece statuses and every-session effects (issue 3089)', () => 
 
   const statusRun = (state) => workpieceModel(state, { iterative: 'statuses' });
   const thenNotice = (run) => {
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     return resultNotice({
       reason: 'no-check',
       row,
@@ -1588,7 +1602,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
       check: { ...HIT, circumstanceBonus },
     });
   const noticeOf = (run) => {
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     return resultNotice({
       reason: 'check-passed',
       row,
@@ -1721,7 +1735,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
       ]
     );
     const sessions = query(workpiece, '[data-iterative-sessions] table');
-    assert.deepEqual(named(sessions, 'aria-labelledby'), [K('Sessions.Heading'), '1']);
+    assert.deepEqual(named(sessions, 'aria-labelledby'), [K('Attempts.Heading'), '1']);
   }
 
   it('draws an off system’s Workpiece, its ledger and its sessions as before circumstances', async () => {
@@ -1741,7 +1755,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
       ['off', off],
     ]) {
       const run = workpieceModel('iterative-result', { mutate });
-      const row = run.iterative.sessions[0];
+      const row = run.iterative.attempts[0];
       const notice = resultNotice({
         reason: 'check-passed',
         row,
@@ -1791,7 +1805,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
     assert.equal(named.getAttribute('data-iterative-session-circumstance'), 'good');
     assert.equal(
       named.textContent,
-      `${K('Sessions.Circumstance')}:{"action":"Hammer","circumstance":"Good"}`,
+      `${K('Attempts.Circumstance')}:{"action":"Hammer","circumstance":"Good"}`,
       'the action and its circumstance, in the hooked span'
     );
     assert.match(rows[0].textContent, /Success · 14/);
@@ -1861,7 +1875,7 @@ describe('The Workpiece prerequisites, contributions and Modifiers (issue 3088, 
     });
   const adjustedRun = () => pressedModel('iterative-adjusted', { actionId: 'stoke' });
   const resultOf = (run) => {
-    const row = run.iterative.sessions[0];
+    const row = run.iterative.attempts[0];
     return resultNotice({
       reason: 'no-check',
       row,

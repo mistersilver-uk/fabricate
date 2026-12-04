@@ -19,8 +19,8 @@ export const ITERATIVE_PREVIEW_SOURCES = Object.freeze([
 /** The running face's shared components, claimed by `-rolled`. */
 const RUN_SOURCES = Object.freeze([
   ...PREVIEW_SOURCES,
-  /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|SessionsTable|AttemptLedger)\.svelte$/,
-  /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
+  /^src\/ui\/svelte\/apps\/journal\/iterative\/(ActionCard|AttemptTable|AttemptLedger)\.svelte$/,
+  /^src\/ui\/presenters\/iterative\/attemptCheckKind\.js$/,
   /^src\/ui\/svelte\/apps\/crafting\/detail\/CheckEvidenceRows\.svelte$/,
 ]);
 /** The cards and the ledger a material case draws (issue 3070), claimed without the check's rows. */
@@ -411,8 +411,8 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW} [data-iterative-preview-produced] [data-list-row]`,
     sourceMatches: [
       ...PREVIEW_SOURCES,
-      /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
-      /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/AttemptTable\.svelte$/,
+      /^src\/ui\/presenters\/iterative\/attemptCheckKind\.js$/,
     ],
   }),
   previewCase({
@@ -584,8 +584,8 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW} [data-iterative-session-circumstance]`,
     sourceMatches: [
       ...PREVIEW_SOURCES,
-      /^src\/ui\/svelte\/apps\/journal\/iterative\/SessionsTable\.svelte$/,
-      /^src\/ui\/presenters\/iterative\/sessionCheckKind\.js$/,
+      /^src\/ui\/svelte\/apps\/journal\/iterative\/AttemptTable\.svelte$/,
+      /^src\/ui\/presenters\/iterative\/attemptCheckKind\.js$/,
     ],
   }),
   // Issue 3020: the ended step's result-macro line over Longsword's fine edge.

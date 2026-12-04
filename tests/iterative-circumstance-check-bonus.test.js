@@ -30,7 +30,7 @@ const { rollPromptTarget } = await import('../src/ui/svelte/apps/crafting/rollPr
 const { stubPromptSurface } = await import('./helpers/rollPromptDialogStub.js');
 const { buildPreviewCheckArgs } =
   await import('../src/ui/svelte/apps/manager/checks/checkPreview.js');
-const { checkReading } = await import('../src/ui/presenters/iterative/iterativeSessions.js');
+const { checkReading } = await import('../src/ui/presenters/iterative/iterativeAttempts.js');
 const { activeCheckEvaluation } = await import('../src/systems/checkTarget.js');
 
 /** The forge with circumstances on, starting in `startId`; Lucky 1d20 adds `bonus` to the check. */

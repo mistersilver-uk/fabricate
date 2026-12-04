@@ -6,45 +6,44 @@
      of run or step; a compacted log says how many are not listed. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { sessionCheckKind } from '../../../../presenters/iterative/sessionCheckKind.js';
+  import { attemptCheckKind } from '../../../../presenters/iterative/attemptCheckKind.js';
   import Chip from '../../../components/Chip.svelte';
   import DataTable from '../../../components/DataTable.svelte';
 
   const K = Object.freeze({
-    heading: 'FABRICATE.App.Journal.Iterative.Sessions.Heading',
-    number: 'FABRICATE.App.Journal.Iterative.Sessions.Number',
-    action: 'FABRICATE.App.Journal.Iterative.Sessions.Action',
-    check: 'FABRICATE.App.Journal.Iterative.Sessions.CheckColumn',
-    paid: 'FABRICATE.App.Journal.Iterative.Sessions.Paid',
-    changed: 'FABRICATE.App.Journal.Iterative.Sessions.Changed',
-    free: 'FABRICATE.App.Journal.Iterative.Sessions.Free',
-    other: 'FABRICATE.App.Journal.Iterative.Sessions.OtherWindow',
-    empty: 'FABRICATE.App.Journal.Iterative.Sessions.Empty',
-    earlierOne: 'FABRICATE.App.Journal.Iterative.Sessions.EarlierOne',
-    earlierMany: 'FABRICATE.App.Journal.Iterative.Sessions.EarlierMany',
-    circumstance: 'FABRICATE.App.Journal.Iterative.Sessions.Circumstance',
+    heading: 'FABRICATE.App.Journal.Iterative.Attempts.Heading',
+    number: 'FABRICATE.App.Journal.Iterative.Attempts.Number',
+    action: 'FABRICATE.App.Journal.Iterative.Attempts.Action',
+    check: 'FABRICATE.App.Journal.Iterative.Attempts.CheckColumn',
+    paid: 'FABRICATE.App.Journal.Iterative.Attempts.Paid',
+    changed: 'FABRICATE.App.Journal.Iterative.Attempts.Changed',
+    free: 'FABRICATE.App.Journal.Iterative.Attempts.Free',
+    other: 'FABRICATE.App.Journal.Iterative.Attempts.OtherWindow',
+    empty: 'FABRICATE.App.Journal.Iterative.Attempts.Empty',
+    earlierOne: 'FABRICATE.App.Journal.Iterative.Attempts.EarlierOne',
+    earlierMany: 'FABRICATE.App.Journal.Iterative.Attempts.EarlierMany',
+    circumstance: 'FABRICATE.App.Journal.Iterative.Attempts.Circumstance',
   });
   const PAGE_SIZES = [5, 10, 15];
 
   /**
    * `scope` names the run and step the rows belong to; `isOtherWindow(row)` marks a foreign one.
-   * `heading` and `empty` replace the Workpiece view's own words, as the recipe Preview's do.
+   * `empty` replaces the Workpiece view's own words, as the recipe Preview's does.
    */
   let {
-    sessions = [],
+    attempts = [],
     compacted = 0,
     scope = '',
     isOtherWindow = () => false,
-    heading = '',
     empty = '',
   } = $props();
 
   let perPage = $state(PAGE_SIZES[0]);
   let paged = $state({ scope: '', newest: null, page: 0 });
 
-  const newest = $derived(sessions[0]?.attempt ?? null);
+  const newest = $derived(attempts[0]?.attempt ?? null);
   const page = $derived(paged.scope === scope && paged.newest === newest ? paged.page : 0);
-  const rows = $derived(sessions.slice(page * perPage, (page + 1) * perPage));
+  const rows = $derived(attempts.slice(page * perPage, (page + 1) * perPage));
   const columns = $derived([
     { key: 'session', label: localize(K.number), mono: true, width: '44px' },
     { key: 'action', label: localize(K.action), rowHeader: true },
@@ -76,14 +75,14 @@
       density="row"
       mono
       tone={row.check?.tone ?? ''}
-      data-iterative-session-check={sessionCheckKind(row.check)}>{row.check?.text ?? ''}</Chip
+      data-iterative-session-check={attemptCheckKind(row.check)}>{row.check?.text ?? ''}</Chip
     >
   {:else if column.key === 'paid'}{row.paidText}
   {:else}{row.changedText}{/if}
 {/snippet}
 
 {#snippet earlier()}
-  <span class="workpiece-sessions-earlier"
+  <span class="workpiece-attempts-earlier"
     >{localize(compacted === 1 ? K.earlierOne : K.earlierMany, { n: compacted })}</span
   >
 {/snippet}
@@ -95,8 +94,8 @@
   rowData={(row) => ({
     'data-iterative-session-then': row.everySessionChips?.length ? '' : undefined,
   })}
-  heading={heading || localize(K.heading)}
-  count={sessions.length}
+  heading={localize(K.heading)}
+  count={attempts.length}
   {cell}
   {page}
   {perPage}
@@ -110,11 +109,11 @@
   empty={{ title: empty || localize(K.empty) }}
   footer={compacted > 0 ? earlier : undefined}
   data-iterative-sessions=""
-  data-iterative-rows={sessions.length}
+  data-iterative-rows={attempts.length}
 />
 
 <style>
-  .workpiece-sessions-earlier {
+  .workpiece-attempts-earlier {
     font-size: 10.5px;
     color: var(--fab-text-muted);
   }

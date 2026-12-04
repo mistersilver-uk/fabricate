@@ -14,12 +14,12 @@ import { commaText } from './iterativeRuleText.js';
 import { asSentence, namedChip, statusChangeSentences } from './workpieceStatuses.js';
 
 const K = Object.freeze({
-  check: 'FABRICATE.App.Journal.Iterative.Sessions.Check',
+  check: 'FABRICATE.App.Journal.Iterative.Attempts.Check',
   noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
   private: 'FABRICATE.App.Journal.Iterative.Ledger.CheckPrivate',
-  noPaid: 'FABRICATE.App.Journal.Iterative.Sessions.NoPaid',
-  nothing: 'FABRICATE.App.Journal.Iterative.Sessions.Nothing',
-  afterwards: 'FABRICATE.App.Journal.Iterative.Sessions.Then',
+  noPaid: 'FABRICATE.App.Journal.Iterative.Attempts.NoPaid',
+  nothing: 'FABRICATE.App.Journal.Iterative.Attempts.Nothing',
+  afterwards: 'FABRICATE.App.Journal.Iterative.Attempts.Then',
   ledgerBonus: 'FABRICATE.App.Journal.Iterative.Ledger.CheckBonus',
   ledgerPenalty: 'FABRICATE.App.Journal.Iterative.Ledger.CheckPenalty',
   ledgerNamed: 'FABRICATE.App.Journal.Iterative.Ledger.CheckCircumstance',
@@ -226,7 +226,7 @@ function withAdjustments(chips, { adjustments, kind, localize }) {
   });
 }
 
-function sessionRow(entry, context) {
+function attemptRow(entry, context) {
   const { labels, localize, actionRolls } = context;
   const worked = entry.circumstance ?? null;
   const circumstance = namedCircumstance(worked?.id, labels);
@@ -276,8 +276,8 @@ function sessionRow(entry, context) {
  * `actionRolls(actionId)`, the routed `outcomes`, the check's `evaluation`, whether every check
  * reads `privately`, `localize`, and the `names` the used-up materials read.
  */
-export function sessionRows(state, context) {
+export function attemptRows(state, context) {
   return arrayOrEmpty(state?.log)
     .toReversed()
-    .map((entry) => sessionRow(entry, context));
+    .map((entry) => attemptRow(entry, context));
 }

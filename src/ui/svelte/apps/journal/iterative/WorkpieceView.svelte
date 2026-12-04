@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!-- The Workpiece view (issue 3011, D-5): an active iterative run's per-step progress, its step
      browser, the viewed step's card (the live workpiece, or a frozen past or future step) and its
-     Sessions. Browsing is this view's own and never changes the step being worked. After a press
+     Actions taken. Browsing is this view's own and never changes the step being worked. After a press
      settles, focus goes where `journal.iterative.focusTarget` names. Each card's materials read
      the player's picks, which `journal.iterative.chooseMaterial` records (issue 3070). -->
 <script>
@@ -12,7 +12,7 @@
   import RunProgress from '../../../components/RunProgress.svelte';
   import StageCard from '../../../components/StageCard.svelte';
   import StageNav from '../../../components/StageNav.svelte';
-  import SessionsTable from './SessionsTable.svelte';
+  import AttemptTable from './AttemptTable.svelte';
   import WorkpieceStep from './WorkpieceStep.svelte';
   import { worldTimeAt } from '../../../../presenters/worldTimeLabel.js';
   import { focusSettled } from './workpieceFocus.js';
@@ -166,8 +166,8 @@
       />
     </div>
   {/if}
-  <SessionsTable
-    sessions={iterative.sessions ?? []}
+  <AttemptTable
+    attempts={iterative.attempts ?? []}
     compacted={iterative.compactedCount ?? 0}
     {scope}
     isOtherWindow={(row) => journal?.iterative?.isOtherWindow?.(run, row) === true}

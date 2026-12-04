@@ -1,16 +1,16 @@
 /**
  * The Preview's running-face reads (`ui-entity-editors` § Iterative Recipe Preview): how the
- * check is decided, the latest Iterative Attempt as a Result or a Refusal, and the step's sessions,
+ * check is decided, the latest Iterative Attempt as a Result or a Refusal, and the step's attempts,
  * read for the GM, so every counter is named.
  */
 import { activeCheckEvaluation } from '../../../../../../../systems/checkTarget.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
-import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import {
   outcomeLabel,
   outcomeNames,
-  sessionRows,
-} from '../../../../../../presenters/iterative/iterativeSessions.js';
+  attemptRows,
+} from '../../../../../../presenters/iterative/iterativeAttempts.js';
+import { iterativeRefusalCopy } from '../../../../../../presenters/iterative/iterativeRefusalCopy.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 
 import { choosablePreviewOutcomes } from './previewCheck.js';
@@ -67,12 +67,12 @@ export function previewCheckControls({
 }
 
 /**
- * The step's Iterative Attempts newest first, as `JI/SessionsTable` reads them, with `names`
+ * The step's Iterative Attempts newest first, as `JI/AttemptTable` reads them, with `names`
  * naming what each used up.
  */
-export function previewSessions({ dryRun, stepTerms, labels, terms, names, localize }) {
+export function previewAttempts({ dryRun, stepTerms, labels, terms, names, localize }) {
   const rolls = new Map(arrayOrEmpty(stepTerms.actions).map((entry) => [entry?.id, entry?.check]));
-  const rows = sessionRows(dryRun.state, {
+  const rows = attemptRows(dryRun.state, {
     labels,
     names,
     localize,
@@ -166,11 +166,11 @@ function refusalOf(last, { counterLabels, localize }) {
  * The running step's latest press: `idle` before one, else its Result (with its check's raw
  * result or chosen outcome, and its ledger row) or its Refusal. `null` off the running face.
  */
-export function previewLast(ctx, { sessions }) {
+export function previewLast(ctx, { attempts }) {
   const { dryRun, localize } = ctx;
   if (dryRun.phase !== 'running') return null;
   const last = dryRun.last;
-  if (last?.entry) return resultOf(last, ctx, sessions.rows[0] ?? null);
+  if (last?.entry) return resultOf(last, ctx, attempts.rows[0] ?? null);
   if (last?.refusal) return refusalOf(last, ctx);
   return { state: 'idle', check: 'none', text: localize(K.idle) };
 }

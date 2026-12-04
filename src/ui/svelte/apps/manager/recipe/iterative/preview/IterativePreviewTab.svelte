@@ -214,7 +214,7 @@
       {model}
       pendingActionId={controller.pending?.actionId ?? null}
       {mode}
-      sessionsScope={`${controller.epoch}:${model.stepIndex}`}
+      attemptsScope={`${controller.epoch}:${model.stepIndex}`}
       {text}
       onStart={start}
       onPress={press}

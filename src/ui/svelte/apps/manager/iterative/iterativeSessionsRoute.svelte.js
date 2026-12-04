@@ -8,7 +8,7 @@ import { fromStore } from 'svelte/store';
 import { GRANTED_SESSION_MODES } from '../../../../../systems/normalize/iterativeSessionSupply.js';
 import { SESSION_SAVE_IDLE, sessionSaveLocked } from '../../../stores/adminSessionSupplySection.js';
 
-import { sessionsPolicy, sessionRows } from './iterativeSessionsModel.js';
+import { sessionsPolicy, supplyRows } from './iterativeSessionsModel.js';
 
 const EMPTY_ROSTER = Object.freeze({ systemId: '', now: 0, rows: [] });
 
@@ -59,7 +59,7 @@ export function createIterativeSessionsRoute({ section, library, systemId, curre
   const policy = $derived(sessionsPolicy(library()));
   const deltas = $derived(draft().systemId === systemId() ? draft().deltas : {});
   const rows = $derived(
-    roster().systemId === systemId() ? sessionRows(roster(), policy.policy, deltas) : []
+    roster().systemId === systemId() ? supplyRows(roster(), policy.policy, deltas) : []
   );
   const dirty = () => Object.keys(deltas).length > 0;
   const granted = () => GRANTED_SESSION_MODES.includes(policy.fields?.mode);
@@ -94,7 +94,7 @@ export function createIterativeSessionsRoute({ section, library, systemId, curre
     exitGuard: sessionsExitGuard({ section, currentView, dirty, granted }),
     reads: {
       sessionsPolicy: () => policy,
-      sessionRows: () => rows,
+      supplyRows: () => rows,
       sessionsDirtyCount: () => Object.keys(deltas).length,
       // Another system's Save, and its pending Retry, read as at rest here.
       sessionsSave: () => (save().systemId === systemId() ? save() : SESSION_SAVE_IDLE),
