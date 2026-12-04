@@ -3389,3 +3389,135 @@ describe('journalLateReplyNotifier', () => {
     assert.deepEqual(calls, [['warn', 'Not enough comfrey.']]);
   });
 });
+
+describe('each crafting journal leg answers its own refusal code (issue 3160)', () => {
+  const GONE = 'Actor.gone';
+  const SOURCE = 'source-actor-not-found';
+  const UNSUPPORTED = 'unsupported-operation';
+  const describesNoCheck = { describeVersionedStageCheck: async () => ({ required: false }) };
+  const unmatchedAlchemy = { prepareVersionedAlchemyStart: async () => ({ matched: false }) };
+  const ALCHEMY = { activityKind: 'alchemy', craftingSystemId: 'alchemy', submittedItems: [] };
+  const CHOICE = { choiceId: 'choice', picks: [] };
+
+  /** `[leg, action, payload, engine members, source resolutions that succeed, reason]`. */
+  const LEGS = [
+    ['prepareStart: sources', 'start', ALCHEMY, {}, 1, SOURCE],
+    ['prepareStart: engine', 'start', ALCHEMY, {}, Infinity, UNSUPPORTED],
+    ['executeAlchemyFizzle: sources', 'start', ALCHEMY, unmatchedAlchemy, 2, SOURCE],
+    ['executeAlchemyFizzle: engine', 'start', ALCHEMY, unmatchedAlchemy, Infinity, UNSUPPORTED],
+    ['start: sources', 'start', { recipeId: 'recipe' }, {}, 1, SOURCE],
+    ['start: engine', 'start', { recipeId: 'recipe' }, {}, Infinity, UNSUPPORTED],
+    ['execute: sources', 'execute', {}, describesNoCheck, 2, SOURCE],
+    ['execute: engine', 'execute', {}, describesNoCheck, Infinity, UNSUPPORTED],
+    ['beginStep: sources', 'beginStep', {}, {}, 1, SOURCE],
+    ['beginStep: engine', 'beginStep', {}, {}, Infinity, UNSUPPORTED],
+    ['cancel: sources', 'cancel', {}, {}, 1, SOURCE],
+    ['cancel: engine', 'cancel', {}, {}, Infinity, UNSUPPORTED],
+    ['chooseAward: engine', 'chooseAward', CHOICE, {}, Infinity, UNSUPPORTED],
+  ];
+
+  /** The GM command through the composed crafting table; sources fail past `resolvable` reads. */
+  async function legReply({ action, payload, engine, resolvable }) {
+    const run = {
+      id: 'run-1',
+      lifecycleVersion: 1,
+      runRevision: 3,
+      status: 'inProgress',
+      componentSourceActorUuids: [GONE],
+    };
+    const actor = { uuid: 'Actor.a', id: 'a' };
+    const gm = { id: 'gm', isGM: true };
+    let resolved = 0;
+    const saved = { game: globalThis.game, foundry: globalThis.foundry };
+    const { Hooks, fromUuid } = globalThis;
+    Object.assign(globalThis, {
+      game: {
+        user: gm,
+        users: { activeGM: gm, get: (id) => (id === 'gm' ? gm : null) },
+        socket: { emit: () => {} },
+        settings: { get: () => undefined },
+      },
+      foundry: { utils: { randomID: () => 'request-id' } },
+      Hooks: { callAll: () => true },
+      fromUuid: async (uuid) => {
+        if (uuid === actor.uuid) return actor;
+        resolved += 1;
+        if (uuid !== GONE || resolved > resolvable) throw new Error('gone');
+        return actor;
+      },
+    });
+    const authority = {
+      availability: () => ({ available: true, reason: null }),
+      run: async (_request, handler) =>
+        handler({
+          createExecutionGrant: () => ({ grant: true }),
+          issuePrepareToken: () => 'token',
+        }),
+    };
+    try {
+      const service = createJournalCommandsForFabricate(
+        {
+          craftingEngine: { installVersionedRunAuthority: () => {}, ...engine },
+          craftingRunManager: { getRun: () => structuredClone(run), invalidateCache: () => {} },
+          craftingSystemManager: {
+            getSystem: (id) => (id === 'alchemy' ? { id, resolutionMode: 'alchemy' } : null),
+          },
+        },
+        authority
+      );
+      return await service.executeJournalRunCommand(
+        {
+          actorUuid: actor.uuid,
+          runType: 'crafting',
+          runId: run.id,
+          expectedRevision: 3,
+          action,
+          payload: { ...payload, sourceActorUuids: [GONE] },
+        },
+        { interactive: false }
+      );
+    } finally {
+      setJournalWriteProgressSink(null);
+      Object.assign(globalThis, saved, { Hooks, fromUuid });
+    }
+  }
+
+  for (const [leg, action, payload, engine, resolvable, reason] of LEGS) {
+    it(`${leg} answers ${reason}`, async () => {
+      const reply = await legReply({ action, payload, engine, resolvable });
+      assert.deepEqual([reply.success, reply.reason], [false, reason], JSON.stringify(reply));
+    });
+  }
+});
+
+describe('an absent runtime member answers unsupported-operation (issue 3160)', () => {
+  const UNSUPPORTED = { success: false, reason: 'unsupported-operation' };
+  const args = {
+    actor: { id: 'a' },
+    run: { id: 'run-1' },
+    runId: 'run-1',
+    payload: {},
+    expectedRevision: 0,
+  };
+  const gathering = () => createGatheringJournalRunOperations({ engine: {}, runManager: {} });
+
+  const CALLERS = [
+    ['the public craft without engine.craft', () => executePublicCraft({ engine: {} })],
+    ['a manager mutation the run manager lacks', () => gathering().pause(args)],
+    ['a gathering start without startVersionedRun', () => gathering().start(args)],
+    ['a gathering execute without executeVersionedStage', () => gathering().execute(args)],
+    ['a gathering cancel without cancelVersionedRun', () => gathering().cancel(args)],
+  ];
+  for (const [caller, call] of CALLERS) {
+    it(`for ${caller}`, async () => {
+      assert.deepEqual(await call(), UNSUPPORTED);
+    });
+  }
+
+  it('blocks a gathering describe without describeVersionedStageCheck', async () => {
+    assert.deepEqual(await gathering().describeCheck(args), {
+      required: false,
+      blocked: 'unsupported-operation',
+    });
+  });
+});

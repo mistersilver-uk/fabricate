@@ -184,6 +184,19 @@ describe('the executor leg', () => {
     });
   });
 
+  it('answers a take on a completed run as lifecycle-refused with its message', async () => {
+    const world = await worldOf({ steps: 1 });
+    assert.equal((await world.take('blast')).success, true);
+    assert.equal((await world.take('stoke')).success, true);
+    assert.equal(world.historyRun().status, 'succeeded');
+    const reply = await executorLeg(world);
+    assert.deepStrictEqual(reply, {
+      success: false,
+      reason: 'lifecycle-refused',
+      message: 'The run is not active.',
+    });
+  });
+
   it('answers a run with an open execution journal as recoveryRequired', async () => {
     const world = await worldOf();
     await world.manager.updateExecutionJournal(
@@ -790,6 +803,18 @@ describe('the rest leg', () => {
       success: false,
       reason: 'rest-not-pending',
     });
+  });
+
+  it('refuses a due rest on a run archived as completed as rest-not-pending', async () => {
+    const world = await restWorld();
+    const runs = world.actor._flags.fabricate['fabricate.craftingRuns'];
+    runs.history.unshift({ ...runs.active[world.runId], status: 'succeeded' });
+    delete runs.active[world.runId];
+    world.setWorldTime(COOLING_READY_AT);
+    assert.deepStrictEqual(world.historyRun().steps[0].iterative.rest, {
+      readyAt: COOLING_READY_AT,
+    });
+    assert.deepStrictEqual(await settleLeg(world), { success: false, reason: 'rest-not-pending' });
   });
 
   it('refuses a rest before readyAt as rest-not-due naming readyAt', async () => {
