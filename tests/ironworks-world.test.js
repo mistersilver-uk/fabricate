@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { normalizeIterativeLibrary } from '../src/systems/normalize/iterativeLibrary.js';
+
 import { ironworksWorld } from './helpers/ironworksWorld.js';
 import { forgeSystem } from './helpers/iterativePreviewWorld.js';
 import { LAB_SYSTEM_IDS } from './view-lab/world/labContent.js';
