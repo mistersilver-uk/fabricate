@@ -9,6 +9,7 @@ import {
 } from '../../systems/additionalDiceReach.js';
 import { fill } from '../../utils/fillPlaceholders.js';
 import { localizeWith } from '../../utils/localizeWithFallback.js';
+
 import { journalRefusalMessage } from './journalRunReasons.js';
 
 const PLAIN_TERM = /^(?:(\d*)d(\d+)|(\d+))$/i;

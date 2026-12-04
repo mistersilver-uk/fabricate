@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 
 import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
-import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 import {
   JOURNAL_RUN_REASON_KEYS,
   REDACTED_REASON_KEYS,
@@ -21,6 +20,7 @@ import {
   journalRunReasonMessage,
   resolvedFailureMessage,
 } from '../src/ui/presenters/journalRunReasons.js';
+import { runStateNotice } from '../src/ui/svelte/apps/journal/runStateNotice.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 

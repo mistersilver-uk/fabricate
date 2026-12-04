@@ -22,14 +22,14 @@ describe('workpieceKicker', () => {
   it('numbers an unnamed step of a multi-step recipe', () => {
     assert.equal(
       kicker({ stepIndex: 1, stepCount: 3, stepName: '' }),
-      `${P}InProgress{"step":"${P}StepNumbered{\\"index\\":2}"}`
+      String.raw`${P}InProgress{"step":"${P}StepNumbered{\"index\":2}"}`
     );
   });
 
   it('numbers and names a named step of a multi-step recipe', () => {
     assert.equal(
       kicker({ stepIndex: 1, stepCount: 3, stepName: 'Draw out' }),
-      `${P}InProgress{"step":"${P}StepNamed{\\"index\\":2,\\"name\\":\\"Draw out\\"}"}`
+      String.raw`${P}InProgress{"step":"${P}StepNamed{\"index\":2,\"name\":\"Draw out\"}"}`
     );
   });
 

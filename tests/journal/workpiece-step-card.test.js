@@ -13,9 +13,9 @@ import {
   stepHeading,
   stepView,
 } from '../../src/ui/presenters/iterative/workpieceStepCard.js';
-import { formatAuthoredDuration } from '../../src/ui/svelte/util/formatDuration.js';
 import { presentStage } from '../../src/ui/svelte/apps/journal/historyPresentation.js';
 import { quantityText } from '../../src/ui/svelte/apps/journal/runDetailPresentation.js';
+import { formatAuthoredDuration } from '../../src/ui/svelte/util/formatDuration.js';
 
 const J = 'FABRICATE.App.Journal.';
 const S = `${J}Iterative.Step.`;
@@ -30,7 +30,7 @@ const facts = (args) => frozenFacts({ ...args, localize, formats });
 const io = (args) => frozenIo({ ...args, localize, formats });
 const yielded = (item) => journalYield(item, localize, formats);
 
-const heading = (stage, view, rest) => stepHeading(stage, view, localize, rest);
+const heading = (stage, view, rest = null) => stepHeading(stage, view, localize, rest);
 const tag = (label, tone) => ({ label, tone });
 
 describe('stepView', () => {

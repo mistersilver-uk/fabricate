@@ -7,8 +7,8 @@
  * records. The wording below says exactly that, so a GM is never told a choice does more
  * than it does. Retaining the claim stays correct; this supplies the missing door.
  */
-import { choiceDialog } from '../../util/foundryBridge.js';
 import { journalRefusalMessage } from '../../../presenters/journalRunReasons.js';
+import { choiceDialog } from '../../util/foundryBridge.js';
 
 import { retainedClaimDetail } from './runStateNotice.js';
 

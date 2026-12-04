@@ -5,6 +5,12 @@ import { describe, it } from 'node:test';
 import { isIterativeId } from '../src/systems/iterative/counterRule.js';
 import { ITERATIVE_EXPRESSION_PROFILES } from '../src/systems/iterative/expression.js';
 import {
+  deriveIterativeId,
+  duplicateLibraryIds,
+  libraryNameFault,
+  uniqueLibraryLabel,
+} from '../src/ui/model/iterativeLibraryNames.js';
+import {
   actionCategoryNames,
   describeCategoryInput,
   editDistance,
@@ -20,12 +26,6 @@ import {
   listEntryFaults,
   ruleFault,
 } from '../src/ui/svelte/apps/manager/iterative/iterativeFieldFaults.js';
-import {
-  deriveIterativeId,
-  duplicateLibraryIds,
-  libraryNameFault,
-  uniqueLibraryLabel,
-} from '../src/ui/model/iterativeLibraryNames.js';
 import {
   actionIssueCounts,
   actionUses,
