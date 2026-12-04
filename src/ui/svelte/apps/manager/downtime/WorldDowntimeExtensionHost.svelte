@@ -209,9 +209,8 @@
 
 <style>
   /*
-    The workspace surface is a step DARKER than a card: the ladder runs backdrop -> frame
-    (`--fab-bg-1`) -> cards (`--fab-bg-2`), and the Manager's default main pane paints `--fab-bg-2`,
-    which inverts it. The host states its own surface so every child sits on the one the design draws.
+    The host paints no ground of its own: it stands on the Manager's main pane, and its cards draw
+    theirs.
 
     ONE TRACK IN PROVIDER MODE is ONE DECISION WITH THE MARKUP ABOVE, not leftover tidiness. Grid
     auto-placement puts the single child in the FIRST track rather than skipping into a vacated
@@ -225,7 +224,6 @@
     min-width: 0;
     min-height: 0;
     height: 100%;
-    background: var(--fab-bg-1);
     overflow: hidden;
   }
 

@@ -74,7 +74,7 @@
   .fabricate-manager .manager-rail > .manager-rail-block {
     position: sticky;
     z-index: 1;
-    background: var(--fab-bg-0);
+    background: var(--fab-bg-1);
   }
 
   .fabricate-manager .manager-rail > .manager-rail-title {

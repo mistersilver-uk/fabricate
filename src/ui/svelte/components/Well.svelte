@@ -6,8 +6,8 @@
 
   Props: `label` (the optional kicker at its head, which then names the well as a group), `tone`
   (`'warning'`, `'success'`, `'accent'` or `'info'`, the family's `-border` edge on its `-soft`
-  fill, the label in the secondary ink and an inset second edge under forced colours, with no
-  in-app caller, issue 2854; anything else draws none), `class` (an EXTRA class, appended to
+  fill, the label in the secondary ink and an inset second edge under forced colours, `info` drawn
+  by the essences inspector; anything else draws none), `class` (an EXTRA class, appended to
   `fab-well`) and `children` (the body). The rest spread lands on the root after the naming, so a
   caller's `role`, `aria-*`, `id` and `data-*` win.
 -->

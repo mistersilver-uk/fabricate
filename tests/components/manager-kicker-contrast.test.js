@@ -15,6 +15,7 @@ import {
   propertiesOf,
   shortfalls,
   themePalettes,
+  tokenReader,
 } from '../helpers/themePaletteContrast.js';
 
 const SHEET = 'styles/fabricate.css';
@@ -92,5 +93,32 @@ test('the manager kicker clears 4.5:1 on each ground a panel head sits on, in ev
     shortfalls(themes, '--fab-text-subtle', ['--fab-bg-1']),
     [],
     'subtle falls short on the tools aside'
+  );
+});
+
+test('the essences inspector inks clear 4.5:1 on its bg-2 ground and its info Well', () => {
+  const read = (selector) =>
+    tokenReader(corpus)(
+      'src/ui/svelte/apps/manager/essences/EssenceBrowserInspector.svelte',
+      selector,
+      'color'
+    );
+  const ground = declaredToken(
+    sheet,
+    '.fabricate-manager .manager-inspector',
+    '--fab-manager-inspector-bg'
+  );
+  const well = ['--fab-info-soft', ground];
+  const inks = [
+    [read('.manager-essence-inspector-meta'), [ground]],
+    [read(':global(.manager-essence-shared.manager-essence-shared .manager-muted)'), well],
+    [
+      read(':global(.manager-essence-shared.manager-essence-shared .manager-essence-shared-link)'),
+      well,
+    ],
+  ];
+  assert.deepEqual(
+    inks.flatMap(([ink, stack]) => shortfalls(themes, ink, stack)),
+    []
   );
 });

@@ -545,11 +545,9 @@
   cursor: pointer;
 }
 
-/* THE PANE'S OWN SURFACE. `.manager-main` paints `--fab-bg-2` for the whole manager, which is the CARD shade in the prototype — so the studio's cards were sitting on their own colour and every border between them disappeared (issue 1096). */
 .fabricate-manager[data-manager-view^="checks"]
   .manager-environment-edit-view[data-checks-editor] {
   gap: 0;
-  background: var(--fab-bg-1);
 }
 
 /* ── The studio's own gutters (issue 1096, maintainer parity round 2) ── THREE separate insets were stacking into dead space the prototype does not have: the shared editor shell's 12px padding, the workspace grid's 12px gap, and the tab panel's own 12px scrollbar buffer. */
@@ -579,7 +577,7 @@
   border: 0;
   border-left: 1px solid var(--fab-border);
   border-radius: 0;
-  background: var(--fab-bg-0);
+  background: var(--fab-manager-inspector-bg);
 }
 
 .fabricate-manager .manager-checks-rail .manager-kicker {
@@ -608,7 +606,7 @@
 .fabricate-manager .manager-checks-rail-head-note {
   flex: 0 0 auto;
   margin-left: auto;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-size: 9.5px;
   font-weight: 400;
   white-space: nowrap;
@@ -676,10 +674,10 @@
   font-weight: 600;
 }
 
-/* The rail's PANEL COPY. Two treatments: a panel's hint is the library's `k-hint` (10.5px at 1.5, subtle ink), and the activation card's hint — which qualifies a control right above it — keeps its tighter leading in the muted ink. */
+/* The rail's PANEL COPY. Two treatments: a panel's hint is the library's `k-hint` at 10.5px and 1.5, in the muted ink that clears 4.5:1 on the bg-2 inspector, and the activation card's hint — which qualifies a control right above it — keeps its tighter leading. */
 .fabricate-manager .manager-checks-rail .manager-muted {
   margin: 0;
-  color: var(--fab-text-subtle);
+  color: var(--fab-text-muted);
   font-size: 10.5px;
   font-weight: 400;
   line-height: 1.5;
