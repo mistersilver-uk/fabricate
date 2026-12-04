@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { describe, it, before, after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
+import { CASES as HEAD_CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
+import { CASES as TAIL_CASES } from '../../scripts/lib/view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { CHECK_TO_ISSUES } from '../../src/ui/svelte/apps/manager/recipe/recipeReadiness.js';
@@ -12,6 +13,9 @@ import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { LAB_ITERATIVE_STATES } from '../view-lab/world/labIterative.js';
+
+/** The iterative library's cases, which the lab splits across two modules. */
+const CASES = [...HEAD_CASES, ...TAIL_CASES];
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');

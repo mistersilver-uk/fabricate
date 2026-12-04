@@ -10,6 +10,7 @@ scripts/lib/view-lab-cases/managerChecks.js
 scripts/lib/view-lab-cases/managerEssences.js
 scripts/lib/view-lab-cases/managerGathering.js
 scripts/lib/view-lab-cases/managerIterative.js
+scripts/lib/view-lab-cases/managerIterativeSessionsAndChecks.js
 scripts/lib/view-lab-cases/managerWorldPartiesAndDowntime.js
 scripts/lib/view-lab-cases/managerWorldTravel.js
 scripts/lib/view-lab-cases/managerSystemTools.js
@@ -19,6 +20,7 @@ scripts/lib/view-lab-cases/playerInventory.js
 scripts/lib/view-lab-cases/playerGatheringAndCrafting.js
 scripts/lib/view-lab-cases/playerJournal.js
 scripts/lib/view-lab-cases/playerJournalIterative.js
+scripts/lib/view-lab-cases/playerJournalIterativeSupply.js
 scripts/lib/view-lab-cases/coverageMatrix.js
 scripts/lib/view-lab-cases/canvasInteractables.js
 scripts/lib/view-lab-cases/managerRecipePreview.js
