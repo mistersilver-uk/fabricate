@@ -267,6 +267,34 @@ function applyTheme(page, theme) {
   }, theme);
 }
 
+/** The whole walk's budget, under the workflow step's own timeout, so the manifest is always written. */
+const WALK_BUDGET_MS = 40 * 60_000;
+const startedAt = Date.now();
+
+/** A frame of `page` for a failed row, brought forward first and never allowed to hang the walk. */
+async function failureEvidence(page, path) {
+  await page.bringToFront().catch(() => {});
+  await page.screenshot({ path, timeout: 10_000 }).catch(() => {});
+}
+
+/** The run ids the open player app lists, for a failed row's log. */
+function listedRuns(page) {
+  return page
+    .evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '#fabricate-app [data-run-id], #fabricate-app [data-history-run-id]'
+        ),
+      ]
+        .map(
+          (node) =>
+            `${node.dataset.runId ?? node.dataset.historyRunId}:${node.className.split(' ', 1)[0]}`
+        )
+        .join(' ')
+    )
+    .catch((error) => `unreadable (${error.message})`);
+}
+
 async function main() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
@@ -305,9 +333,20 @@ async function main() {
       broken,
       library,
       runs,
-      awaitGm: () => awaitPageResponsive(page),
+      awaitGm: async () => {
+        await page.bringToFront();
+        await awaitPageResponsive(page);
+      },
     };
     for (const row of ROWS) {
+      if (Date.now() - startedAt > WALK_BUDGET_MS) {
+        entries.push({
+          id: row.id,
+          status: 'threw',
+          error: 'not walked: the capture ran out of time',
+        });
+        continue;
+      }
       log(`row ${row.id}`);
       try {
         await clearDialogs(page);
@@ -328,13 +367,13 @@ async function main() {
             probeRow: PROBE_ROWS.has(id),
             note: shown.note ?? null,
           });
-        entries.push(await record(row.id));
+        entries.push(await withinRowBudget(record(row.id), `${row.id} record`));
         if (THEMED_ROWS.includes(row.id)) {
           for (const theme of ALTERNATIVE_THEMES) {
             const id = `${row.id}@${theme}`;
             try {
               await applyTheme(shown.page, theme);
-              entries.push({ ...(await record(id)), theme });
+              entries.push({ ...(await withinRowBudget(record(id), `${id} record`)), theme });
             } catch (error) {
               entries.push({ id, status: 'threw', error: error.message });
             } finally {
@@ -346,10 +385,9 @@ async function main() {
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
         entries.push({ id: row.id, status: 'threw', error: error.message });
-        await page.screenshot({ path: join(OUT, `${row.id}.failure-gm.png`) }).catch(() => {});
-        await player.clientPage
-          .screenshot({ path: join(OUT, `${row.id}.failure-player.png`) })
-          .catch(() => {});
+        await failureEvidence(page, join(OUT, `${row.id}.failure-gm.png`));
+        await failureEvidence(player.clientPage, join(OUT, `${row.id}.failure-player.png`));
+        log(`  player app runs: ${await listedRuns(player.clientPage)}`);
       }
     }
   } catch (error) {

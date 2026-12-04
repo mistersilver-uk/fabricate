@@ -92,7 +92,11 @@ export async function recordRow({ page, row, root, outDir, tall, probeRow = fals
   }
   const png = `${row.id}.png`;
   const { left: x, top: y, width, height } = facts.rect;
-  await page.screenshot({ path: join(outDir, png), clip: { x, y, width, height } });
+  await page.screenshot({
+    path: join(outDir, png),
+    clip: { x, y, width, height },
+    timeout: 20_000,
+  });
   const session = await page.context().newCDPSession(page);
   const { data } = await session.send('Page.captureSnapshot', { format: 'mhtml' });
   await session.detach();

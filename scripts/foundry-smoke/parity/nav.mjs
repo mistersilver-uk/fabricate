@@ -33,7 +33,7 @@ export async function sizeApp(page, selector, size) {
 export function tallShot(page, selector, size) {
   return async (path) => {
     await sizeApp(page, selector, { width: size.width, height: TALL_HEIGHT });
-    await page.locator(selector).first().screenshot({ path });
+    await page.locator(selector).first().screenshot({ path, timeout: 20_000 });
     await sizeApp(page, selector, size);
   };
 }

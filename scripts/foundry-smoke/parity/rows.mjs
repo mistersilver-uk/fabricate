@@ -333,6 +333,7 @@ export const ROWS = Object.freeze([
     app: 'player',
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
+      await c.awaitGm();
       await c.gm.evaluate(takeSteps, {
         actorId: c.ids.actorId,
         runId: c.runs.longsword,
@@ -370,6 +371,7 @@ export const ROWS = Object.freeze([
     id: 'P03',
     app: 'player',
     async drive(c) {
+      await c.awaitGm();
       await c.gm.evaluate(takeSteps, {
         actorId: c.ids.actorId,
         runId: c.runs.succeed,
@@ -392,6 +394,7 @@ export const ROWS = Object.freeze([
     app: 'player',
     async drive(c) {
       const steps = Array.from({ length: 6 }, () => ['power', null, 0.95]);
+      await c.awaitGm();
       const ended = await c.gm.evaluate(
         async (args) => {
           for (const step of args.steps) {
@@ -426,6 +429,7 @@ export const ROWS = Object.freeze([
     id: 'P14',
     app: 'player',
     async drive(c) {
+      await c.awaitGm();
       await c.gm.evaluate(() => game.time.advance(86_400));
       await c.gm.waitForTimeout(1500);
       return await journal(c, c.runs.spear);
@@ -440,6 +444,7 @@ export const ROWS = Object.freeze([
     id: 'P07',
     app: 'player',
     async drive(c) {
+      await c.awaitGm();
       await c.gm.evaluate(
         ({ systemId, library }) =>
           game.fabricate.getCraftingSystemManager().updateSystem(systemId, {
@@ -472,6 +477,7 @@ export const ROWS = Object.freeze([
     id: 'C03',
     app: 'player',
     async drive(c) {
+      await c.awaitGm();
       await c.gm.evaluate(
         (id) => game.actors.get(id).update({ 'system.tools.smith.value': 0 }),
         c.ids.actorId
@@ -735,6 +741,7 @@ export const ROWS = Object.freeze([
     app: 'gm',
     async drive(c) {
       await closePlayerApp(c.player);
+      await c.awaitGm();
       await c.gm.evaluate(
         (id) => game.fabricate.getCraftingRunManager().removeRunsForSystem(id),
         c.ids.systemId
@@ -864,6 +871,7 @@ export const ROWS = Object.freeze([
 
 /** The GM's chat sidebar, opened on the log, showing its newest cards. */
 async function chatLog(c, note) {
+  await c.awaitGm();
   await c.gm.evaluate(async () => {
     await ui.sidebar.expand?.();
     ui.sidebar.changeTab?.('chat', 'primary');
