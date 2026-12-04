@@ -44,7 +44,7 @@ for (const [op, nth] of [
 test('a reply holding no token fails, leaving nothing behind', async () => {
   const world = createShortReplyWorld();
   const { cleanup, error } = await seedIn(world, seed);
-  assert.match(error.message, /no world item Smoke Reward Token was made/);
+  assert.match(error.message, /expected one created Smoke Reward Token, found 0/);
   assert.equal(cleanup.executionSystemIds, undefined);
   assert.deepEqual(world.holdings(), EMPTY);
 });

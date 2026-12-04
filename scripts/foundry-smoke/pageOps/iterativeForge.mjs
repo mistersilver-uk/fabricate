@@ -140,7 +140,11 @@ export async function writeGpLadder(page, prior, gpUnit, onRollback) {
   await writeCurrencyConfig(page, gpLadder(prior, gpUnit));
 }
 
-/** World items, one batch, picked by name; every id the reply holds is tracked before any check. */
+/**
+ * World items in one batch, `loot` when the world offers it, else its first Item type, picked by
+ * name; every id the reply holds is tracked before any check. A reply short of `entries` fails even
+ * when repeated names let each pick succeed.
+ */
 export async function createWorldItems(page, entries, track) {
   await installCreatedPicker(page);
   const { ids, picked, error } = await page.evaluate(async (entries) => {
@@ -164,23 +168,9 @@ export async function createWorldItems(page, entries, track) {
   return picked;
 }
 
-/** One world item, `loot` when the world offers it, else its first Item type. */
-export async function createWorldItem(page, { name, img }, track) {
-  const created = await page.evaluate(
-    async ({ name, img }) => {
-      const types = [...(game.documentTypes?.Item ?? [])];
-      const type = types.includes('loot') ? 'loot' : types[0] || 'loot';
-      const made = (await Item.createDocuments([{ name, type, img }])) ?? [];
-      return made.map(({ id, uuid, name, type, img }) => ({ id, uuid, name, type, img }));
-    },
-    { name, img }
-  );
-  track(
-    'item',
-    created.map(({ id }) => id)
-  );
-  if (created.length === 0) throw new Error(`no world item ${name} was made`);
-  return created[0];
+/** One world item through `createWorldItems`; throws, naming it, when the reply holds none. */
+export async function createWorldItem(page, entry, track) {
+  return (await createWorldItems(page, [entry], track))[0];
 }
 
 export async function createSystem(page, { name, description }, track) {

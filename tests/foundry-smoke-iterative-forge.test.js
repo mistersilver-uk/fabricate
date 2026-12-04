@@ -9,6 +9,7 @@ import test from 'node:test';
 
 import {
   cleanupRegister,
+  createWorldItems,
   patchSystem,
   seedForge,
   seedForgeOn,
@@ -23,6 +24,7 @@ import { seedAttemptsForge } from '../scripts/foundry-smoke/scenarios/phase-e-it
 import { GOLDEN_CASES, RECIPE_NAMES, sharedForge } from './helpers/smokeForgeGoldenCases.js';
 import {
   EMPTY,
+  createShortReplyWorld,
   createSmokeWorld,
   createStubPage,
   createdIds,
@@ -399,4 +401,15 @@ test('an attempts seed whose held Coal count is wrong rolls back whole', async (
   assert.equal(error.message, 'expected one held Smoke Iterative Coal, found 2');
   assert.deepEqual(world.holdings(), EMPTY);
   assert.deepEqual(registered(cleanup), createdIds(world));
+});
+
+test('a batch reply short of entries that share a name fails, and its one item is rolled back', async () => {
+  const world = createShortReplyWorld();
+  const entry = { name: 'Smoke Twin Ingot', img: 'ingot.webp' };
+  const { cleanup, error } = await seedIn(world, (page, register) =>
+    seedWithRollback(page, register, (track) => createWorldItems(page, [entry, entry], track))
+  );
+  assert.equal(error.message, 'made 1 of 2 items');
+  assert.deepEqual(cleanup.executionItemIds, ['item-1']);
+  assert.deepEqual(world.holdings(), EMPTY);
 });

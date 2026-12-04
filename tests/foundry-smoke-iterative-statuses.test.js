@@ -12,6 +12,7 @@ import {
   ITERATIVE_SMOKE_STATUS_PATCH,
   mergeStatusPatch,
 } from '../scripts/foundry-smoke/fixtures/iterativeLibrary.mjs';
+import { pickCreatedByName } from '../scripts/foundry-smoke/pageOps/createdByName.mjs';
 import { patchSystem, restoreSystem } from '../scripts/foundry-smoke/pageOps/iterativeForge.mjs';
 import {
   STATUS_PATCH,
@@ -296,8 +297,10 @@ async function probeWith({
           Item: {
             createDocuments: async ([data]) => [{ ...data, id: data.name, uuid: data.name }],
           },
+          __fabricateSmokePickCreated: pickCreatedByName,
         },
-        () => fn(arg)
+        // The picker a string installs is supplied as a global above.
+        () => (typeof fn === 'string' ? undefined : fn(arg))
       ),
     ...extra,
   });
