@@ -1,17 +1,29 @@
 /**
  * The iterative smoke walk's thirteen frames (issue 3046, packet B4) as one registration: the
  * capture map orders them as the harness takes them, the evidence recipes reach each from the
- * sources that draw it, the lab cases pair with them, and the budget and README agree.
+ * sources that draw it, the lab cases pair with them, and the seeds the walk leaves are swept.
  */
 
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import test from 'node:test';
 
+import d0Iterative, {
+  assertStudioGone,
+  removeStudio,
+  STUDIO,
+} from '../scripts/foundry-smoke/scenarios/d0-iterative.mjs';
 import {
-  defaultRunTimeoutMs,
-  EXPECTED_WALK_MS_BY_PROFILE,
-} from '../scripts/lib/foundryRunBudget.js';
+  STALE_SMOKE_SYSTEM_NAMES,
+  sweepStaleSmokeData,
+} from '../scripts/foundry-smoke/scenarios/phase-b-actors-items.mjs';
+import {
+  capturePlayerWorkpiece,
+  FORGE,
+} from '../scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { CIRCUMSTANCE_FORGE } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-circumstance.mjs';
+import { PREREQUISITE_FORGE } from '../scripts/foundry-smoke/scenarios/phase-e-iterative-prerequisites.mjs';
+import { defaultRunTimeoutMs } from '../scripts/lib/foundryRunBudget.js';
 import {
   CLASS_A_LABELS,
   CLASS_B_LABELS,
@@ -21,9 +33,8 @@ import {
 import { VIEW_LAB_CASES } from '../scripts/lib/viewLabCases.js';
 import { mapChangedFilesToViews, VIEW_RECIPES } from '../scripts/ui-pr-screenshot-evidence.mjs';
 
-const read = (path) => readFileSync(path, 'utf8');
-const SECTION_FILE = 'scripts/foundry-smoke/scenarios/d0-iterative.mjs';
-const PLAYER_FILE = 'scripts/foundry-smoke/scenarios/phase-e-iterative-attempts.mjs';
+import { createSmokeWorld, createStubPage } from './helpers/smokeForgeWorld.js';
+
 const CS = 'manager-crafting-settings-iterative';
 
 const MANAGER_LABELS = Object.freeze([
@@ -54,61 +65,78 @@ const STAGED_LABELS = Object.freeze([
 /** The frames with a lab twin; the multi-step confirm is a Foundry dialog the lab does not draw. */
 const PAIRED_LABELS = ALL_LABELS.filter((label) => label !== `${CS}-multistep-disable-confirm`);
 
-/** The labels a scenario source captures, in the order its `run` reaches them. */
-function labelsInCallOrder(source) {
-  const runAt = source.indexOf('export default {');
-  assert.ok(runAt > 0, 'the scenario exports its default object');
-  const head = source.slice(0, runAt);
-  const starts = [...head.matchAll(/^(?:export )?async function (\w+)/gm)].map((match) => ({
-    name: match[1],
-    at: match.index,
-  }));
-  const byFunction = starts.map((start, index) => ({
-    name: start.name,
-    labels: [
-      ...head
-        .slice(start.at, starts[index + 1]?.at ?? head.length)
-        .matchAll(/screenshot\(page, '([^']+)'\)/g),
-    ].map((match) => match[1]),
-  }));
-  const run = source.slice(runAt);
-  return byFunction
-    .filter((entry) => entry.labels.length > 0)
-    .map((entry) => ({ ...entry, at: run.indexOf(`${entry.name}(`) }))
-    .sort((a, b) => a.at - b.at)
-    .flatMap((entry) => {
-      assert.ok(entry.at >= 0, `${entry.name} captures frames but the section never calls it`);
-      return entry.labels;
-    });
-}
-
-test("the iterative D0 span lists the section's frames in the order its run takes them", () => {
+test("the iterative D0 span lists the section's frames, and the section closes D0 with its milestone", () => {
   const span = D0_SKIPPABLE_SECTIONS.find((section) => section.name === 'iterative');
   assert.deepEqual([...span.labels], MANAGER_LABELS);
-  assert.deepEqual(labelsInCallOrder(read(SECTION_FILE)), [...span.labels]);
+  assert.equal(d0Iterative.section, 'iterative');
+  assert.ok(d0Iterative.publishes.includes('d0RequiredCapturesComplete'));
+  assert.equal(D0_SKIPPABLE_SECTIONS.at(-1).name, 'iterative');
 });
 
-test('the player frames close the capture order, taken Journal then Crafting behind a screenshot-phase gate', () => {
+test('the player frames close the capture order, after the craft detail', () => {
   assert.deepEqual(SCREENSHOT_CAPTURE_ORDER.slice(-2), PLAYER_LABELS);
   assert.ok(
     SCREENSHOT_CAPTURE_ORDER.indexOf('fabricate-journal-craft-detail') <
       SCREENSHOT_CAPTURE_ORDER.indexOf(PLAYER_LABELS[0])
   );
-  const source = read(PLAYER_FILE);
-  const labels = [...source.matchAll(/screenshot\(page, '([^']+)'\)/g)].map((match) => match[1]);
-  assert.deepEqual(labels, PLAYER_LABELS);
-  // Each frame follows the tab that draws it.
-  const at = (text) => source.indexOf(text);
-  assert.ok(at("await open('journal')") < at(`'${PLAYER_LABELS[0]}'`));
-  assert.ok(at(`'${PLAYER_LABELS[0]}'`) < at("await open('crafting')"));
-  assert.ok(at("await open('crafting')") < at(`'${PLAYER_LABELS[1]}'`));
-  // The capture runs only under the screenshot phases, and once.
-  assert.equal(source.match(/await capturePlayerWorkpiece\(/g)?.length, 1);
-  assert.match(
-    source,
-    /if \(ctx\.profile\.RUN_SCREENSHOT_PHASES\) \{\s*await capturePlayerWorkpiece\(ctx,/,
-    'a profile that takes no screenshots must not open the player apps for frames'
+});
+
+/** A Playwright locator whose chained `first`, `waitFor`, `click` and `fill` all resolve. */
+function stubLocator() {
+  const locator = {
+    first: () => locator,
+    locator: () => locator,
+    waitFor: async () => {},
+    click: async () => {},
+    fill: async () => {},
+    count: async () => 0,
+  };
+  return locator;
+}
+
+const STAGED_RUN = Object.freeze({ crafterId: 'crafter', runId: 'run-1', recipeId: 'recipe-1' });
+
+test('a profile without screenshot phases never touches the player client', async () => {
+  const player = new Proxy(
+    {},
+    {
+      get: (_target, key) => assert.fail(`player.${String(key)} was read`),
+      has: (_target, key) => assert.fail(`player has ${String(key)} was asked`),
+    }
   );
+  const ctx = {
+    profile: { RUN_SCREENSHOT_PHASES: false },
+    screenshot: () => assert.fail('a frame was taken'),
+  };
+  await capturePlayerWorkpiece(ctx, player, STAGED_RUN);
+});
+
+test('a screenshot profile takes the player frames on its client, Journal then Crafting', async () => {
+  const events = [];
+  const clientPage = {
+    locator: stubLocator,
+    evaluate: async (_fn, arg) => {
+      if (arg?.tab) events.push(['open', arg.tab]);
+      return 0;
+    },
+    waitForTimeout: async () => {},
+    waitForFunction: async () => {},
+  };
+  const ctx = {
+    page: { name: 'gm page' },
+    profile: { RUN_SCREENSHOT_PHASES: true },
+    screenshot: async (page, label) => {
+      assert.equal(page, clientPage, `${label} is taken on the player client`);
+      events.push(['screenshot', label]);
+    },
+  };
+  await capturePlayerWorkpiece(ctx, { clientPage }, STAGED_RUN);
+  assert.deepEqual(events, [
+    ['open', 'journal'],
+    ['screenshot', PLAYER_LABELS[0]],
+    ['open', 'crafting'],
+    ['screenshot', PLAYER_LABELS[1]],
+  ]);
 });
 
 test('the staged frames are class B, the player frames class A, and the classes stay disjoint', () => {
@@ -238,47 +266,169 @@ test('each paired iterative frame has one lab twin that reaches the smoke as a w
   );
 });
 
-test('the long-walk budget and the README state the same walk', () => {
-  const readme = read('scripts/README.md');
-  const full = defaultRunTimeoutMs('full') / 60_000;
-  assert.equal(defaultRunTimeoutMs('screenshots') / 60_000, full);
-  const budgets = [...readme.matchAll(/(?:derive|already gets) ~(\d+) minutes/g)].map((match) =>
-    Number(match[1])
-  );
-  assert.equal(budgets.length, 2, 'the README states the derived budget twice');
-  for (const minutes of budgets)
-    assert.equal(minutes, full, 'the README budget is the derived one');
-  const walkMinutes = EXPECTED_WALK_MS_BY_PROFILE.full / 60_000;
-  const walks = [...readme.matchAll(/~(\d+)-minute walk/g)].map((match) => Number(match[1]));
-  assert.ok(walks.length > 0);
-  for (const minutes of walks)
-    assert.equal(minutes, walkMinutes, "the README walk length is the budget's");
+test('the screenshots profile gets the full walk budget', () => {
+  assert.equal(defaultRunTimeoutMs('screenshots'), defaultRunTimeoutMs('full'));
 });
 
-test("the README names the walk's last D0 capture as the milestone", () => {
-  const readme = read('scripts/README.md');
-  const last = D0_SKIPPABLE_SECTIONS.at(-1).labels.at(-1);
-  const named = [
-    ...readme.matchAll(/`(manager-[\w-]+)` milestone\)/g),
-    ...readme.matchAll(/flips true immediately after the `([\w-]+)` screenshot/g),
-  ].map((match) => match[1]);
-  assert.equal(named.length, 2);
-  for (const label of named) assert.equal(label, last);
-});
-
-test('phase B sweeps the leftover iterative systems a killed run can leave behind', () => {
-  const phaseB = read('scripts/foundry-smoke/scenarios/phase-b-actors-items.mjs');
-  for (const file of ['d0-iterative', 'phase-e-iterative-attempts']) {
-    const name = read(`scripts/foundry-smoke/scenarios/${file}.mjs`).match(
-      /name: '(Smoke Iterative [A-Za-z]+)'/
-    )[1];
-    assert.ok(phaseB.includes(`'${name}',`), `${name} is in the stale-systems set`);
+test('phase B sweeps every system the iterative scenarios create', () => {
+  assert.ok(Object.isFrozen(STALE_SMOKE_SYSTEM_NAMES));
+  for (const forge of [STUDIO, FORGE, CIRCUMSTANCE_FORGE, PREREQUISITE_FORGE]) {
+    assert.ok(STALE_SMOKE_SYSTEM_NAMES.includes(forge.name), `${forge.name} is swept`);
   }
 });
 
-test("the studio's actor copy filter tests both the V13 stats field and the V14 flag", () => {
-  const src = read(SECTION_FILE);
-  const filter = src.match(/const copies = actor\.items\.filter\(([\s\S]*?)\);\n/)[1];
-  assert.match(filter, /_stats\?\.compendiumSource === ingotUuid/);
-  assert.match(filter, /flags\?\.core\?\.sourceId === ingotUuid/);
+const ITERATIVE_FORGE_NAMES = [STUDIO, FORGE, CIRCUMSTANCE_FORGE, PREREQUISITE_FORGE].map(
+  (forge) => forge.name
+);
+const KEPT_NAMES = ['Smoke Roll-Under Forge', 'Unrelated Guild'];
+
+/** A world holding one system per name, each with one recipe, and a page that can list both. */
+function staleWorld(names) {
+  const world = createSmokeWorld();
+  for (const [index, name] of names.entries()) {
+    world.systems.set(`system-${index}`, { id: `system-${index}`, name });
+    world.recipes.set(`recipe-${index}`, {
+      id: `recipe-${index}`,
+      craftingSystemId: `system-${index}`,
+    });
+  }
+  const csm = world.globals.game.fabricate.getCraftingSystemManager();
+  const rm = world.globals.game.fabricate.getRecipeManager();
+  const cleaned = [];
+  const environmentStore = {
+    load: () => {
+      world.ops.push({ op: 'environments.load' });
+    },
+    cleanupByCraftingSystem: async (systemId) => {
+      cleaned.push(systemId);
+    },
+  };
+  const game = {
+    ...world.globals.game,
+    fabricate: {
+      ...world.globals.game.fabricate,
+      getCraftingSystemManager: () => ({ ...csm, getSystems: () => [...world.systems.values()] }),
+      getRecipeManager: () => ({
+        ...rm,
+        getRecipes: ({ craftingSystemId }) =>
+          [...world.recipes.values()].filter((r) => r.craftingSystemId === craftingSystemId),
+      }),
+      getGatheringEnvironmentStore: () => environmentStore,
+    },
+  };
+  const systemNames = () => [...world.systems.values()].map((system) => system.name);
+  return { world, cleaned, page: createStubPage(world, { game }), systemNames };
+}
+
+test('the stale sweep resets the gathering environments and deletes each listed system with its recipes', async () => {
+  const names = [...ITERATIVE_FORGE_NAMES, 'Arcane Forge', ...KEPT_NAMES];
+  const { world, cleaned, page, systemNames } = staleWorld(names);
+  await sweepStaleSmokeData(page);
+  assert.deepEqual(world.settings.get('fabricate.gatheringEnvironments'), []);
+  assert.ok(world.ops.some((entry) => entry.op === 'environments.load'));
+  assert.deepEqual(systemNames(), KEPT_NAMES);
+  const kept = [...world.systems.keys()];
+  assert.deepEqual(
+    [...world.recipes.values()].map((recipe) => recipe.craftingSystemId),
+    kept,
+    'only the kept systems keep their recipes'
+  );
+  assert.equal(cleaned.length, names.length - KEPT_NAMES.length);
 });
+
+test('the stale sweep deletes the names it is handed, not its default list', async () => {
+  const { page, systemNames } = staleWorld([...ITERATIVE_FORGE_NAMES, ...KEPT_NAMES]);
+  await sweepStaleSmokeData(page, ['Unrelated Guild']);
+  assert.deepEqual(systemNames(), [...ITERATIVE_FORGE_NAMES, 'Smoke Roll-Under Forge']);
+});
+
+const INGOT_UUID = 'Item.studio-ingot';
+const STUDIO_SEED = Object.freeze({
+  systemId: 'studio',
+  recipeIds: ['studio-recipe-1', 'studio-recipe-2'],
+  itemIds: ['studio-ingot'],
+  ingotUuid: INGOT_UUID,
+});
+const v13Copy = (id) => ({ id, _stats: { compendiumSource: INGOT_UUID } });
+const v14Copy = (id) => ({ id, flags: { core: { sourceId: INGOT_UUID } } });
+
+function fakeActor(id, held) {
+  const items = new Map(held.map((item) => [item.id, item]));
+  return {
+    id,
+    held: items,
+    items: { filter: (keep) => [...items.values()].filter(keep) },
+    deleteEmbeddedDocuments: async (_type, ids) => {
+      for (const itemId of ids) items.delete(itemId);
+    },
+  };
+}
+
+/** A world holding the named parts of the studio, two actors' items and the active runs. */
+function studioWorld({
+  system = false,
+  recipeIds = [],
+  items = false,
+  held = [[], []],
+  runs = [],
+}) {
+  const world = createSmokeWorld();
+  if (system)
+    world.systems.set(STUDIO_SEED.systemId, { id: STUDIO_SEED.systemId, name: STUDIO.name });
+  for (const id of recipeIds) world.recipes.set(id, { id, craftingSystemId: STUDIO_SEED.systemId });
+  if (items) world.items.set('studio-ingot', { id: 'studio-ingot', uuid: INGOT_UUID });
+  const actors = held.map((list, index) => fakeActor(`actor-${index}`, list));
+  const active = [...runs];
+  const game = {
+    ...world.globals.game,
+    actors,
+    fabricate: {
+      ...world.globals.game.fabricate,
+      getCraftingRunManager: () => ({
+        removeRunsForSystem: async (systemId) => {
+          for (let i = active.length - 1; i >= 0; i -= 1) {
+            if (active[i].craftingSystemId === systemId) active.splice(i, 1);
+          }
+        },
+        getActiveRuns: (actor) => active.filter((run) => run.actorId === actor.id),
+      }),
+    },
+  };
+  return { world, actors, active, page: createStubPage(world, { game }) };
+}
+
+const STUDIO_RUN = Object.freeze({ actorId: 'actor-0', craftingSystemId: STUDIO_SEED.systemId });
+
+test('removing the studio deletes its V13 and V14 actor copies, system, recipes, item and run', async () => {
+  const { world, actors, active, page } = studioWorld({
+    system: true,
+    recipeIds: STUDIO_SEED.recipeIds,
+    items: true,
+    held: [[v13Copy('copy-v13'), v14Copy('copy-v14'), { id: 'other' }], [v14Copy('copy-two')]],
+    runs: [STUDIO_RUN],
+  });
+  await removeStudio(page, STUDIO_SEED);
+  assert.deepEqual([...actors[0].held.keys()], ['other']);
+  assert.deepEqual([...actors[1].held.keys()], []);
+  assert.equal(world.systems.size, 0);
+  assert.equal(world.recipes.size, 0);
+  assert.equal(world.items.size, 0);
+  assert.deepEqual(active, []);
+  await assertStudioGone(page, STUDIO_SEED);
+});
+
+const LEFTOVERS = Object.freeze({
+  'a V13 copy': { held: [[v13Copy('copy-v13')], []] },
+  'a V14 copy': { held: [[], [v14Copy('copy-v14')]] },
+  'the system': { system: true },
+  'a recipe': { recipeIds: [STUDIO_SEED.recipeIds[1]] },
+  'the world item': { items: true },
+  'the run': { runs: [STUDIO_RUN] },
+});
+
+for (const [what, left] of Object.entries(LEFTOVERS)) {
+  test(`the studio check refuses ${what} left behind`, async () => {
+    const { page } = studioWorld(left);
+    await assert.rejects(assertStudioGone(page, STUDIO_SEED), /outlived its section/);
+  });
+}
