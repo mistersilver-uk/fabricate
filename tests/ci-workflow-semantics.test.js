@@ -507,6 +507,21 @@ test('select fetches the changed files once, then picks the library units ahead 
   const outputs = jobOutputs(source, 'select');
   assert.equal(outputs.library, '${{ steps.library.outputs.library }}');
   assert.equal(outputs.apps, '${{ steps.select.outputs.apps }}');
+  assert.equal(outputs.primary, '${{ steps.select.outputs.primary }}');
+  assert.match(cases.run, /primaryCaseIds\(files, \{ patches \}\)/);
+  assert.match(cases.run, /echo "primary=\$PRIMARY" >> "\$GITHUB_OUTPUT"/);
+});
+
+test('publish orders the capped body by the primary cases and links the run, both through env (issue 3195)', () => {
+  const publish = stepNamed(screenshotJobs().capture, "Publish into the PR's screenshot block");
+  assert.equal(publish.env.PRIMARY_CASES, '${{ needs.select.outputs.primary }}');
+  assert.equal(
+    publish.env.RUN_URL,
+    '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+  );
+  assert.match(publish.run, /--primary-cases "\$PRIMARY_CASES"/);
+  assert.match(publish.run, /--run-url "\$RUN_URL"/);
+  assert.doesNotMatch(publish.run, /needs\.select\.outputs\.primary|github\.run_id/);
 });
 
 /** Run a step's shell body as the runner does, in `cwd`, returning its status, stdout and outputs. */
