@@ -9,10 +9,11 @@ installFoundryEnv();
 const { Recipe } = await import('../src/models/Recipe.js');
 const { normalizeStepIterative } = await import('../src/models/iterativeStepConfig.js');
 const { iterativeLabels } = await import('../src/systems/iterative/attemptLibrary.js');
-const { circumstancesOn, exactRollSpan } =
-  await import('../src/systems/iterative/circumstanceReadiness.js');
-const { counterRuleFault, evaluateCounterRule, normalizeCounterRule } =
-  await import('../src/systems/iterative/counterRule.js');
+const { circumstancesOn } = await import('../src/systems/iterative/circumstanceAdvance.js');
+const { exactRollSpan } = await import('../src/systems/iterative/circumstanceReadiness.js');
+const { counterRuleFault, normalizeCounterRule } =
+  await import('../src/systems/normalize/iterativeCounterRule.js');
+const { evaluateCounterRule } = await import('../src/systems/iterative/counterRule.js');
 const { iterativeStartRefusal } = await import('../src/systems/iterative/iterativeCraftGate.js');
 const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');

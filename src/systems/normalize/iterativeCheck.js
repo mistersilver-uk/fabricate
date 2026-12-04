@@ -5,9 +5,9 @@
  * kept as authored, because coercing it would move the difficulty silently.
  */
 import { cloneJson, isPlainObject, trimString } from '../../utils/scalars.js';
-import { keepKnownKeys } from '../iterative/counterRule.js';
 
 import { normalizeNullableAdjustment, normalizeNullableSuccesses } from './checkEvaluation.js';
+import { keepKnownKeys } from './iterativeRecord.js';
 
 export const DIFFICULTY_KEYS = Object.freeze(['tierId', 'dc', 'adjustment', 'successes']);
 

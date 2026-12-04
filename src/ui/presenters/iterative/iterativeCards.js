@@ -16,9 +16,10 @@ import {
 } from '../../../systems/iterative/attemptLibrary.js';
 import { materialsOf } from '../../../systems/iterative/attemptMaterials.js';
 import { iterativeCheckOff } from '../../../systems/iterative/checkLanding.js';
-import { evaluateCounterRule, iterativeNumber } from '../../../systems/iterative/counterRule.js';
+import { evaluateCounterRule } from '../../../systems/iterative/counterRule.js';
 import { evaluateIterativeExpression } from '../../../systems/iterative/expression.js';
 import { preflightAttempt, stepOf } from '../../../systems/iterative/preflightAttempt.js';
+import { iterativeNumber } from '../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 import { materialNeeds, namedMaterials } from './iterativeMaterials.js';

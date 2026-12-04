@@ -5,13 +5,14 @@
  * is kept with only its known keys, because coercing it would change what `@status` reads.
  */
 import { cloneJson, isPlainObject, trimString } from '../../utils/scalars.js';
+
 import {
   isIterativeId,
   keepKnownKeys,
   normalizeAmount,
   optionalText,
   uniqueIdentified,
-} from '../iterative/counterRule.js';
+} from './iterativeRecord.js';
 
 export const STATUS_EFFECT_OPS = Object.freeze(['apply', 'remove']);
 

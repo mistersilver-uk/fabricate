@@ -2,7 +2,7 @@
  * The id a new iterative library entry is minted with and the name rule its label keeps, as pure
  * functions: the camelCase id, a label no other entry holds, and the ids of entries sharing a name.
  */
-import { isIterativeId } from '../../systems/iterative/counterRule.js';
+import { isIterativeId } from '../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty, trimString } from '../../utils/scalars.js';
 
 const ID_FALLBACKS = Object.freeze({

@@ -20,8 +20,8 @@ import { scriptedRollDie } from './helpers/scriptedRollDie.js';
 const { adjustAmount } = await import('../src/systems/iterative/actionAdjustments.js');
 const { stateFacts } = await import('../src/systems/iterative/attemptLibrary.js');
 const { appendAttemptEntry } = await import('../src/systems/iterative/iterativeStepState.js');
-const { preflightAttempt, resolveAttempt } =
-  await import('../src/systems/iterative/resolveAttempt.js');
+const { preflightAttempt } = await import('../src/systems/iterative/preflightAttempt.js');
+const { resolveAttempt } = await import('../src/systems/iterative/resolveAttempt.js');
 
 const OPEN = Object.freeze({ success: [atLeast('heat', 99)] });
 const HIT = Object.freeze({ success: true, outcomeId: 'hit', value: 14 });

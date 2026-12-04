@@ -6,16 +6,16 @@
  * keeps only `combine` and `rules`, because nothing between sessions reads a check.
  */
 import { cloneJson, isPlainObject } from '../../utils/scalars.js';
+
+import { normalizeCounterRuleList, RULE_COMBINES } from './iterativeCounterRule.js';
 import {
   entryFaults,
   enumOrDefault,
   isIterativeId,
   keepKnownKeys,
   normalizeAmount,
-  normalizeCounterRuleList,
   optionalText,
-  RULE_COMBINES,
-} from '../iterative/counterRule.js';
+} from './iterativeRecord.js';
 
 export const EVERY_SESSION_OPS = Object.freeze(['add', 'subtract', 'set']);
 

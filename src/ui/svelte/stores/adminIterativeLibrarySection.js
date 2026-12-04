@@ -11,6 +11,7 @@ import {
   iterativeLibraryVersionUnsupported,
 } from '../../../systems/normalize/iterativeLibrary.js';
 import {
+  GRANTED_SESSION_MODES,
   normalizeSessionSupply,
   SESSION_SUPPLY_DEFAULTS,
   sessionSupplyFault,
@@ -21,7 +22,6 @@ import {
   libraryNameFault,
   uniqueLibraryLabel,
 } from '../../model/iterativeLibraryNames.js';
-import { GRANTED_SESSION_MODES } from '../../model/iterativeSessionModes.js';
 
 import { circumstancesWriters } from './adminCircumstancesSection.js';
 import { componentRulesWriters } from './adminComponentRulesSection.js';

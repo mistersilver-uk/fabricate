@@ -9,6 +9,7 @@ import {
   stepConfigFault,
 } from '../../models/iterativeStepConfig.js';
 import { arrayOrEmpty } from '../../utils/scalars.js';
+import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import {
   actionEntryFaults,
   actionEnumFault,
@@ -22,7 +23,7 @@ import { attemptCounterRules } from '../normalize/iterativeRuleLists.js';
 import { adjustAmount, adjustmentFault, recordAdjustments } from './actionAdjustments.js';
 import { combineHolds, rootsFor, stateFacts } from './attemptLibrary.js';
 import { prerequisiteListFault, unmetPrerequisiteIds } from './attemptPrerequisites.js';
-import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
+import { evaluateCounterRule } from './counterRule.js';
 import { everySessionFault } from './everySessionPhase.js';
 import { evaluateIterativeExpression } from './expression.js';
 import { ITERATIVE_ATTEMPT_REFUSALS, refuse } from './iterativeRefusals.js';

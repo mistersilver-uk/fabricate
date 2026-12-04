@@ -437,6 +437,8 @@ export const OUTCOME_LADDER_RAW_MODULES = Object.freeze([
 // journal store imports. The supply modules are the store's own closure, not only the view's.
 export const ITERATIVE_ATTEMPT_RAW_MODULES = Object.freeze([
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeRefusals.js',
   'src/ui/svelte/stores/journalLegacyCommands.js',
@@ -476,6 +478,8 @@ export const WORKPIECE_VIEW_RAW_MODULES = Object.freeze([
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/circumstanceAdvance.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/routing.js',
   'src/systems/normalize/iterativeLibrary.js',
   'src/systems/normalize/iterativeRuleLists.js',
@@ -686,6 +690,8 @@ export const ITERATIVE_CRAFTING_FACE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/checkEvaluation.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/iterativeStepState.js',
   ...ITERATIVE_PREFLIGHT_RAW_MODULES,
   // The requirements a not-started face judges, on live roll data over the read union (issue 3088).

@@ -178,7 +178,6 @@ const SOURCES = Object.freeze([
     [
       ...filesIn(`${MANAGER}/iterative`),
       'src/ui/model/iterativeLibraryNames.js',
-      'src/ui/model/iterativeSessionModes.js',
       'src/ui/model/iterativeRecipeIssues.js',
     ],
     ['manager-iterative-counters', 'manager-iterative-actions', 'manager-iterative-action-edit'],

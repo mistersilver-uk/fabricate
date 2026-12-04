@@ -65,6 +65,8 @@ const harness = createMountedComponentHarness({
     'src/config/flags.js',
     'src/systems/normalize/checkEvaluation.js',
     'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
+    'src/systems/normalize/iterativeCounterRule.js',
     'src/systems/normalize/everySessionEffects.js',
     'src/systems/iterative/actionCategory.js',
     'src/systems/normalize/iterativeAdjustments.js',

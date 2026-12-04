@@ -26,8 +26,6 @@ import { expressionRefusal, preflightAttempt, stepOf } from './preflightAttempt.
 import { selectProducedGroup } from './routing.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
-export { ITERATIVE_STEP_STATE_VERSION, preflightAttempt } from './preflightAttempt.js';
-
 /** The frozen evaluation order; every extension phase exists as a no-op until its extension lands. */
 export const ATTEMPT_PHASES = Object.freeze([
   'preflight',

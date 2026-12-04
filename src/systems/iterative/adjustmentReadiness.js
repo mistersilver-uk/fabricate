@@ -13,9 +13,9 @@ import {
   actionAdjustmentEntryFault,
   fromMatchesAction,
 } from '../normalize/iterativeAdjustments.js';
+import { isIterativeId } from '../normalize/iterativeRecord.js';
 
 import { circumstanceRuleCodes } from './circumstanceReadiness.js';
-import { isIterativeId } from './counterRule.js';
 import { analyzeIterativeExpression } from './expression.js';
 import { amountCodes, bareEntries, circumstanceRootCodes } from './expressionReadiness.js';
 

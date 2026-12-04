@@ -133,6 +133,8 @@ const RECIPE_RAW_MODULES = [
   'src/systems/componentScope.js',
   'src/utils/definitionIndex.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/attemptLibrary.js',
   'src/systems/iterative/expressionReadiness.js',
   'src/systems/iterative/adjustmentReadiness.js',

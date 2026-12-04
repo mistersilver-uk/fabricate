@@ -31,6 +31,10 @@
   import Well from '../../../components/Well.svelte';
   import { subscribePlayerRosterChange, subscribeWorldTime } from '../../../util/foundryBridge.js';
   import { ITERATIVE_READINESS_MESSAGES } from '../../../../../systems/iterative/iterativeReadiness.js';
+  import {
+    GRANTED_SESSION_MODES,
+    TIMED_SESSION_MODES,
+  } from '../../../../../systems/normalize/iterativeSessionSupply.js';
 
   import CircumstancesCard from './CircumstancesCard.svelte';
   import EverySessionSection from './EverySessionSection.svelte';
@@ -40,10 +44,6 @@
   import { iterativeIssueSentence } from './iterativeFaultCopy.js';
   import ModifiersSection from './sessions/ModifiersSection.svelte';
   import RecipeValuesSection from './sessions/RecipeValuesSection.svelte';
-  import {
-    GRANTED_SESSION_MODES,
-    TIMED_SESSION_MODES,
-  } from '../../../../model/iterativeSessionModes.js';
   import { sessionsModeNote, sessionsModeSummary } from './iterativeSessionsModel.js';
 
   let { route, text = (_key, fallback) => fallback } = $props();

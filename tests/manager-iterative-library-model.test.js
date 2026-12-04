@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isIterativeId } from '../src/systems/iterative/counterRule.js';
 import { ITERATIVE_EXPRESSION_PROFILES } from '../src/systems/iterative/expression.js';
+import { isIterativeId } from '../src/systems/normalize/iterativeRecord.js';
 import {
   deriveIterativeId,
   duplicateLibraryIds,

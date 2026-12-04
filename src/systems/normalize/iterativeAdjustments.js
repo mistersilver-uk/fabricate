@@ -12,17 +12,20 @@ import {
   trimString,
 } from '../../utils/scalars.js';
 import { actionCategoryKey } from '../iterative/actionCategory.js';
+
 import {
   counterRuleFault,
+  normalizeCounterRuleList,
+  RULE_COMBINES,
+} from './iterativeCounterRule.js';
+import {
   isIterativeId,
   iterativeNumber,
   keepKnownKeys,
   normalizeAmount,
-  normalizeCounterRuleList,
   optionalText,
-  RULE_COMBINES,
   uniqueIdentified,
-} from '../iterative/counterRule.js';
+} from './iterativeRecord.js';
 
 export const ADJUSTMENT_OPS = Object.freeze(['add', 'subtract', 'multiply']);
 export const ADJUSTMENT_TARGETS = Object.freeze(['cost', 'increase', 'reduction']);

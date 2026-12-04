@@ -6,10 +6,11 @@
  */
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
+import { counterRuleFault } from '../normalize/iterativeCounterRule.js';
 import { presentNonArray } from '../normalize/iterativeLibrary.js';
 
 import { combineHolds, rootsFor } from './attemptLibrary.js';
-import { counterRuleFault, evaluateCounterRule } from './counterRule.js';
+import { evaluateCounterRule } from './counterRule.js';
 import { evaluateIterativeExpression, sum } from './expression.js';
 
 const entryFault = ({ entry, fault }) =>

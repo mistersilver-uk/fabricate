@@ -18,6 +18,8 @@ import { repoRoot } from './helpers/sourceScan.js';
 
 const MODEL_DIR = 'src/ui/model';
 const MANAGER = 'src/systems/CraftingSystemManager.js';
+const DOMAIN_MODELS_DIR = 'src/models';
+const ITERATIVE_TREE = 'src/systems/iterative/';
 const NORMALIZE_DIR = 'src/systems/normalize';
 const SVELTE_TREE = 'src/ui/svelte/';
 const APPS_TREE = 'src/ui/svelte/apps/';
@@ -50,7 +52,9 @@ const NORMALIZE_SHARED = Object.freeze([
   'iterativeAdjustments',
   'iterativeCheck',
   'iterativeCircumstances',
+  'iterativeCounterRule',
   'iterativeLibrary',
+  'iterativeRecord',
   'iterativeRuleLists',
   'iterativeSessionSupply',
   'iterativeStartRules',
@@ -219,6 +223,67 @@ test('the iterative crafting face reads neither the character libraries nor the 
   }
 });
 
+test('no src/models module imports src/systems/iterative', () => {
+  const models = listJsFiles(DOMAIN_MODELS_DIR);
+  assert.ok(models.length > 0, 'the models directory lists no files');
+  assert.ok(
+    live.importsOf('src/models/iterativeStepConfig.js').length > 0,
+    'the walk sees no imports'
+  );
+  assert.deepEqual(importsUnder(live, models, ITERATIVE_TREE), []);
+});
+
+test('the one normalize edge into src/systems/iterative is the action category key', () => {
+  assert.deepEqual(importsUnder(live, listJsFiles(NORMALIZE_DIR), ITERATIVE_TREE), [
+    'src/systems/normalize/iterativeAdjustments.js -> src/systems/iterative/actionCategory.js',
+  ]);
+});
+
+test('counterRule.js exposes evaluation only, and each dropped re-export stays with its owner', async () => {
+  const iterative = (name) => import(`../src/systems/iterative/${name}.js`);
+  const normalize = (name) => import(`../src/systems/normalize/${name}.js`);
+  const counterRule = await iterative('counterRule');
+  assert.deepEqual(Object.keys(counterRule).sort(byCodePoint), [
+    'COMPARISONS',
+    'comparisonHolds',
+    'evaluateCounterRule',
+  ]);
+  const [counterShape, preflight, advance, resolve, readiness, library] = await Promise.all([
+    normalize('iterativeCounterRule'),
+    iterative('preflightAttempt'),
+    iterative('circumstanceAdvance'),
+    iterative('resolveAttempt'),
+    iterative('circumstanceReadiness'),
+    normalize('iterativeLibrary'),
+  ]);
+  const owned = [
+    [counterShape, 'RULE_COMBINES'],
+    [preflight, 'preflightAttempt'],
+    [preflight, 'ITERATIVE_STEP_STATE_VERSION'],
+    [advance, 'circumstanceRollAnalyses'],
+    [advance, 'circumstancesOn'],
+  ];
+  for (const [owner, name] of owned) assert.ok(name in owner, `${name} is missing from its owner`);
+  const dropped = [
+    [resolve, 'ITERATIVE_STEP_STATE_VERSION'],
+    [resolve, 'preflightAttempt'],
+    [readiness, 'circumstanceRollAnalyses'],
+    [readiness, 'circumstancesOn'],
+    [library, 'RULE_COMBINES'],
+  ];
+  for (const [module, name] of dropped)
+    assert.ok(!(name in module), `${name} is re-exported again`);
+});
+
+test('the session mode constants live in iterativeSessionSupply.js alone', async () => {
+  assert.ok(!existsSync(`${repoRoot}/src/ui/model/iterativeSessionModes.js`));
+  const supply = await import('../src/systems/normalize/iterativeSessionSupply.js');
+  assert.ok(Object.isFrozen(supply.GRANTED_SESSION_MODES));
+  assert.ok(Object.isFrozen(supply.TIMED_SESSION_MODES));
+  assert.deepEqual([...supply.GRANTED_SESSION_MODES], ['gm', 'both']);
+  assert.deepEqual([...supply.TIMED_SESSION_MODES], ['time', 'both']);
+});
+
 /** A graph over `{ file: importLines }` with one import line per listed target. */
 function syntheticGraph(sources) {
   const text = (file) =>
@@ -303,4 +368,24 @@ test('each predicate flags one injected forbidden edge and passes the clean grap
       `${CRAFTING_FACE} -> ${target}`,
     ]);
   }
+
+  const modelFile = `${DOMAIN_MODELS_DIR}/b.js`;
+  const iterativeFile = `${ITERATIVE_TREE}routing.js`;
+  const cleanLayers = syntheticGraph({
+    [modelFile]: [components],
+    [components]: [],
+    [iterativeFile]: [],
+  });
+  assert.deepEqual(importsUnder(cleanLayers, [modelFile], ITERATIVE_TREE), []);
+  assert.deepEqual(importsUnder(cleanLayers, [components], ITERATIVE_TREE), []);
+
+  const modelIterative = syntheticGraph({ [modelFile]: [iterativeFile], [iterativeFile]: [] });
+  assert.deepEqual(importsUnder(modelIterative, [modelFile], ITERATIVE_TREE), [
+    `${modelFile} -> ${iterativeFile}`,
+  ]);
+
+  const normalizeIterative = syntheticGraph({ [components]: [iterativeFile], [iterativeFile]: [] });
+  assert.deepEqual(importsUnder(normalizeIterative, [components], ITERATIVE_TREE), [
+    `${components} -> ${iterativeFile}`,
+  ]);
 });

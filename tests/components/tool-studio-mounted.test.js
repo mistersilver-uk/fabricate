@@ -58,6 +58,8 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/everySessionEffects.js',
     'src/systems/normalize/workpieceStatuses.js',
     'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
+    'src/systems/normalize/iterativeCounterRule.js',
     'src/utils/scalars.js',
     'src/models/Tool.js',
     'src/models/match/matchTypes.js',

@@ -31,6 +31,8 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/iterativeCheck.js',
     'src/systems/normalize/checkEvaluation.js',
     'src/systems/iterative/counterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
+    'src/systems/normalize/iterativeCounterRule.js',
     'src/systems/iterative/actionCategory.js',
     'src/systems/normalize/iterativeAdjustments.js',
     // …which reads the routed warnings off the routing model (issue 2511).

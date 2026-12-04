@@ -37,6 +37,8 @@ export const START_RULES_RAW_MODULES = Object.freeze([
   'src/systems/iterative/circumstanceAdvance.js',
   'src/systems/iterative/circumstanceReadiness.js',
   'src/systems/iterative/counterRule.js',
+  'src/systems/normalize/iterativeRecord.js',
+  'src/systems/normalize/iterativeCounterRule.js',
   'src/systems/iterative/everySessionPhase.js',
   'src/systems/iterative/expression.js',
   'src/systems/iterative/expressionReadiness.js',
@@ -190,7 +192,7 @@ export const COMPONENT_EDIT_VIEW_COMPILED_MODULES = Object.freeze([
   // Rendered by the salvage block.
   'src/ui/svelte/components/ToggleCard.svelte',
   'src/ui/svelte/components/SearchablePopover.svelte',
-    'src/ui/svelte/components/SearchablePopoverPanel.svelte',
+  'src/ui/svelte/components/SearchablePopoverPanel.svelte',
   // THE SHARED ONE-OF-N PICKER (issue 1510). The category card, the outcome-routing rows, the
   // salvage DC presets and the complications section's two clause controls all render it, and a
   // `.svelte` the tree renders but this list omits HANGS the suite (# cancelled) rather than

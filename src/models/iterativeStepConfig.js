@@ -4,20 +4,20 @@
  * unless authored, and each record is rebuilt with a fixed key set.
  */
 import {
+  prerequisiteIdsEntry,
+  stepValuesEntry,
+} from '../systems/normalize/iterativeAdjustments.js';
+import { normalizeDifficulty } from '../systems/normalize/iterativeCheck.js';
+import { normalizeCounterRuleList } from '../systems/normalize/iterativeCounterRule.js';
+import {
   enumOrDefault,
   isIterativeId,
   iterativeNumber,
   keepKnownKeys,
   normalizeAmount,
-  normalizeCounterRuleList,
   optionalNumber,
   uniqueIdentified,
-} from '../systems/iterative/counterRule.js';
-import {
-  prerequisiteIdsEntry,
-  stepValuesEntry,
-} from '../systems/normalize/iterativeAdjustments.js';
-import { normalizeDifficulty } from '../systems/normalize/iterativeCheck.js';
+} from '../systems/normalize/iterativeRecord.js';
 import {
   arrayOrEmpty,
   cloneJson,

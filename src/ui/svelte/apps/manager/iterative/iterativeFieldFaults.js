@@ -7,7 +7,6 @@
  * profile, `start` included, so recipe authoring reuses both unchanged.
  */
 import { namesCheckFact } from '../../../../../systems/iterative/attemptLibrary.js';
-import { counterRuleFault, entryFaults } from '../../../../../systems/iterative/counterRule.js';
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
 import {
   analyzedEffect,
@@ -15,11 +14,15 @@ import {
 } from '../../../../../systems/iterative/expressionReadiness.js';
 import { unknownMaterialOption } from '../../../../../systems/iterative/materialBasis.js';
 import {
+  counterRuleFault,
+  RULE_COMBINES,
+} from '../../../../../systems/normalize/iterativeCounterRule.js';
+import {
   ACTION_CHECKS,
   ACTION_MATERIAL_LIMIT,
   iterativeEntryFault,
-  RULE_COMBINES,
 } from '../../../../../systems/normalize/iterativeLibrary.js';
+import { entryFaults } from '../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
 
 const WARNING_CODES = new Set([

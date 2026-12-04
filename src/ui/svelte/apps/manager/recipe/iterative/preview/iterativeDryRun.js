@@ -30,10 +30,8 @@ import { consumedStartUnits } from '../../../../../../../systems/iterative/itera
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
 import { materialAvailable } from '../../../../../../../systems/iterative/materialBasis.js';
-import {
-  preflightAttempt,
-  resolveAttempt,
-} from '../../../../../../../systems/iterative/resolveAttempt.js';
+import { preflightAttempt } from '../../../../../../../systems/iterative/preflightAttempt.js';
+import { resolveAttempt } from '../../../../../../../systems/iterative/resolveAttempt.js';
 import { snapshotRunTerms } from '../../../../../../../systems/runTerms.js';
 import { arrayOrEmpty, cloneJson } from '../../../../../../../utils/scalars.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';

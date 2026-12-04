@@ -5,10 +5,8 @@
  */
 import { authoredStepGroups } from '../../../../../../../models/iterativeStepConfig.js';
 import { effectiveBounds } from '../../../../../../../systems/iterative/attemptLibrary.js';
-import {
-  evaluateCounterRule,
-  iterativeNumber,
-} from '../../../../../../../systems/iterative/counterRule.js';
+import { evaluateCounterRule } from '../../../../../../../systems/iterative/counterRule.js';
+import { iterativeNumber } from '../../../../../../../systems/normalize/iterativeRecord.js';
 import { arrayOrEmpty } from '../../../../../../../utils/scalars.js';
 import { hiddenCounterIds } from '../../../../../../presenters/iterative/iterativeCounters.js';
 import { materialLabel } from '../../../../../../presenters/iterative/iterativeMaterials.js';
