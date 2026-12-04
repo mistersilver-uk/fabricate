@@ -340,6 +340,30 @@ describe('the rest scan', () => {
     assert.deepEqual(scan.requests, [world.runId], 'a settled rest is not requested again');
   });
 
+  it('reads world time through the public nowWorldTime of a manager given no worldTime', async () => {
+    const world = await dueWorld();
+    const { manager } = world;
+    const reads = {
+      invalidateCache: (actorId) => manager.invalidateCache(actorId),
+      getActiveRuns: (actor) => manager.getActiveRuns(actor),
+      getActiveRun: (actor, runId) => manager.getActiveRun(actor, runId),
+    };
+    const requests = [];
+    const scan = createIterativeRestScan({
+      isActiveGM: () => true,
+      requestSettleRest: async ({ runId }) => {
+        requests.push(runId);
+        return { success: true };
+      },
+    });
+    await scan({ actors: [world.actor], runManager: reads });
+    assert.deepEqual(requests, [], 'a manager with no clock has nothing due');
+    const clocked = { ...reads, nowWorldTime: () => manager.nowWorldTime() };
+    await scan({ actors: [world.actor], runManager: clocked });
+    assert.deepEqual(requests, [world.runId]);
+    assert.deepEqual(await scan({ actors: [world.actor], runManager: null }), []);
+  });
+
   it('makes one request for two ticks back to back', async () => {
     const world = await dueWorld();
     const scan = worldScan(world);

@@ -21,7 +21,7 @@ export function iterativeEnginePort(engine) {
     }),
     /** World time and durations, read through the run manager the engine resolves. */
     clock: facet({
-      now: () => engine._craftingRunManager()._nowWorldTime(),
+      now: () => engine._craftingRunManager().nowWorldTime(),
       toSeconds: (time) => engine._craftingRunManager().durationToSeconds(time),
     }),
     /** The crafting run and its stage; `manager()` is a deliberate escape hatch, to be narrowed. */

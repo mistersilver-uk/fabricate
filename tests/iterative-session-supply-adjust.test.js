@@ -528,4 +528,16 @@ describe('the composition root', () => {
     assert.equal(reply.kind, SESSION_ADJUST_SOCKET_KIND.REPLY);
     assert.deepEqual(options, { recipients: ['gm2'] });
   });
+
+  it('reads that world time through the manager’s public nowWorldTime alone', async () => {
+    const real = new CraftingRunManager();
+    const manager = {
+      durationToSeconds: (time) => real.durationToSeconds(time),
+      nowWorldTime: () => real.nowWorldTime(),
+    };
+    const { answer, submitted, relayed } = await composedAdjust(manager);
+    assert.equal(answer.success, true, JSON.stringify(answer));
+    assert.deepEqual(submitted, { available: 3, accruedThrough: NOW });
+    assert.deepEqual(relayed, { available: 4, accruedThrough: NOW });
+  });
 });

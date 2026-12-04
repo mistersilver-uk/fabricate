@@ -190,7 +190,7 @@ describe('the clock', () => {
 
   it('reads world time from the run manager the engine resolves, on that manager', () => {
     const manager = {
-      _nowWorldTime() {
+      nowWorldTime() {
         return this === manager ? 4242 : -1;
       },
     };

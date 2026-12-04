@@ -1571,3 +1571,24 @@ test('CraftingRunManager: Native Reconciliation refuses pending-only, versioned 
   assert.deepEqual(await manager.reconcileUncertainRun(actor, uncertain.id, nativeOptions), { status: 'missing' });
   assert.equal(manager.getRunHistory(actor).filter((entry) => entry.id === uncertain.id).length, 1);
 });
+
+for (const Manager of [CraftingRunManager, SalvageRunManager]) {
+  test(`${Manager.name}.nowWorldTime answers world time in seconds, 0 when Foundry holds none`, () => {
+    setupGlobals(4321);
+    const manager = new Manager();
+    assert.equal(manager.nowWorldTime(), 4321);
+    globalThis.game.time.worldTime = '75';
+    assert.equal(manager.nowWorldTime(), 75);
+    globalThis.game.time.worldTime = undefined;
+    assert.equal(manager.nowWorldTime(), 0);
+    delete globalThis.game.time;
+    assert.equal(manager.nowWorldTime(), 0);
+  });
+
+  test(`${Manager.name}.nowWorldTime reads through _nowWorldTime, so a stub of it holds`, () => {
+    setupGlobals(4321);
+    const manager = new Manager();
+    manager._nowWorldTime = () => 99;
+    assert.equal(manager.nowWorldTime(), 99);
+  });
+}

@@ -62,6 +62,11 @@ export class RunContainerManagerBase {
     return Number(game.time?.worldTime || 0);
   }
 
+  /** The current world time in seconds, through `_nowWorldTime`, so a stub of it holds. */
+  nowWorldTime() {
+    return this._nowWorldTime();
+  }
+
   _durationToSeconds(timeRequirement = null) {
     if (!timeRequirement || typeof timeRequirement !== 'object') return 0;
     const minutes = Number(timeRequirement.minutes || 0);

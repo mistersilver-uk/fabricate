@@ -31,7 +31,7 @@ export function createSessionAdjustmentsForFabricate({ fabricate, authority }) {
       applySessionAdjustments(request, {
         getActor: (actorId) => game.actors?.get(actorId) ?? null,
         readPolicy,
-        now: () => runManager._nowWorldTime(),
+        now: () => runManager.nowWorldTime(),
       }),
   });
 }
