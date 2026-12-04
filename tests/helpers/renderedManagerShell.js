@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { compile } from 'svelte/compiler';
 
 import { borrowBrowser } from './layout-harness.js';
+import { deriveManagerModuleClosure } from './manager/managerCompile.js';
 import { styleSourcesOf } from './splitComponentStyles.js';
 
 /** Every scoped `<style>` block in a harness's compiled tree, a split component's parts included. */
@@ -26,6 +27,10 @@ export function collectScopedCss({ repoRoot, compiledModules }) {
   return { css: parts.join('\n'), hashes, blocks: parts.length };
 }
 
+/** Every scoped block in the whole compiled manager tree. */
+export const managerTreeScopedCss = (repoRoot) =>
+  collectScopedCss({ repoRoot, compiledModules: deriveManagerModuleClosure().components }).css;
+
 /**
  * The rendered markup inside the manager shell it ships in.
  *
@@ -35,6 +40,9 @@ export function collectScopedCss({ repoRoot, compiledModules }) {
  * @param {string} options.scopedCss the tree's scoped blocks, from `collectScopedCss`.
  * @param {string} [options.chrome] rules laid before the module sheet; `''` for none.
  * @param {string} [options.control] rules laid after every sheet; `''` for the honest page.
+ * @param {string} [options.header] the page header's inner markup.
+ * @param {string} [options.rail] the rail's markup, an empty `nav` by default.
+ * @param {string} [options.bodyClass] extra `manager-body` classes, e.g. `is-rail-collapsed`.
  */
 export function managerShellPage({
   fabricateCss,
@@ -45,6 +53,9 @@ export function managerShellPage({
   control = '',
   hostWidth = 1280,
   hostHeight = 720,
+  header = '',
+  rail = '<nav class="manager-rail"></nav>',
+  bodyClass = '',
 }) {
   return `<!doctype html><html><head><meta charset="utf-8">
     <style>${chrome}</style>
@@ -60,9 +71,9 @@ export function managerShellPage({
       <div class="probe-host">
         <div class="fabricate fabricate-manager" data-fabricate-theme="dark" data-manager-view="${view}">
           <div class="manager-titlebar"></div>
-          <header class="fabricate-page-header manager-header"></header>
-          <div class="manager-body">
-            <nav class="manager-rail"></nav>
+          <header class="fabricate-page-header manager-header">${header}</header>
+          <div class="manager-body ${bodyClass}">
+            ${rail}
             ${productMarkup}
           </div>
         </div>

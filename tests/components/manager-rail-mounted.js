@@ -71,11 +71,12 @@ const RAIL_CENSUS = Object.freeze({
   /* rail-census:start */
   base: [
     "0 aside aria-label=\"Crafting manager navigation\" class=\"manager-rail\"",
-    "1 p class=\"manager-rail-title\" data-manager-rail-section=\"\" | GM management",
+    "1 div class=\"manager-rail-title\" data-manager-rail-section=\"\"",
+    "2 p class=\"fab-kicker svelte-q4je4u\" | GM management",
     "1 section aria-label=\"Manager scope\" class=\"manager-rail-block\"",
-    "2 div class=\"manager-scope-card\"",
+    "2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
     "3 div class=\"manager-scope-card-head\"",
-    "4 p class=\"manager-kicker\" | Crafting system",
+    "4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
     "4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
     "5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
     "3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
@@ -132,7 +133,8 @@ const RAIL_CENSUS = Object.freeze({
     "2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
     "2 section aria-labelledby=\"manager-world-heading\" class=\"manager-world-nav\" data-world-nav-section=\"\"",
     "3 div class=\"manager-world-heading-row\"",
-    "4 h2 id=\"manager-world-heading\" | WORLD",
+    "4 h2 id=\"manager-world-heading\"",
+    "5 span class=\"fab-kicker svelte-q4je4u\" | WORLD",
     "4 span id=\"manager-world-scope\" | every system",
     "3 button aria-label=\"Component catalogue\" class=\"manager-nav-button manager-world-nav-item \" data-keyboard-focus=\"true\" data-world-nav-item=\"component-catalogue\" id=\"manager-world-nav-component-catalogue\" type=\"button\"",
     "4 i aria-hidden=\"true\" class=\"fas fa-cubes-stacked\"",
@@ -178,8 +180,8 @@ const RAIL_CENSUS = Object.freeze({
   ],
   deltas: {
     "no crafting system selected, which is the other scope-card branch": [
-      "- 4 p class=\"manager-kicker\" | Crafting system",
-      "+ 4 p class=\"manager-kicker\" | Fabricate",
+      "- 4 p class=\"fab-kicker svelte-q4je4u\" | Crafting system",
+      "+ 4 p class=\"fab-kicker svelte-q4je4u\" | Fabricate",
       "- 3 div class=\"fabricate-picker manager-travel-picker fabricate-select manager-scope-select\"",
       "- 4 button aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Select a system\" class=\"fabricate-select-trigger fabricate-select-trigger-inline\" data-keyboard-focus=\"true\" data-manager-scope-select=\"\" data-select-size=\"inline\" role=\"combobox\" type=\"button\"",
       "- 5 span class=\"manager-travel-picker-value fabricate-select-value\" | Alchemy",
@@ -234,6 +236,8 @@ const RAIL_CENSUS = Object.freeze({
       "- 2 span class=\"visually-hidden\" id=\"manager-nav-graph-reason\" | Graph is planned for a future release.",
     ],
     "the rail collapsed on the stored preference": [
+      "- 2 div class=\"fab-well manager-scope-card svelte-y2znd1\"",
+      "+ 2 div class=\"manager-scope-card\"",
       "- 4 button aria-disabled=\"false\" aria-label=\"Collapse navigation rail\" aria-pressed=\"false\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Collapse navigation rail\" type=\"button\"",
       "- 5 i aria-hidden=\"true\" class=\"fas fa-angles-left\"",
       "+ 4 button aria-disabled=\"false\" aria-label=\"Expand navigation rail\" aria-pressed=\"true\" class=\"manager-rail-toggle manager-scope-collapse\" data-manager-rail-toggle=\"\" title=\"Expand navigation rail\" type=\"button\"",

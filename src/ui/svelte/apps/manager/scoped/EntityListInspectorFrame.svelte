@@ -1194,7 +1194,7 @@
     min-height: 0;
     padding: var(--fab-space-4);
     border-left: 1px solid var(--fab-border);
-    background: var(--fab-bg-1);
+    background: var(--fab-bg-2);
   }
 
   /* THE BULK PANEL'S SCROLLER TAKES THE COLUMN'S INSET (M24; see `flushBulkDock`): the manager
@@ -1277,7 +1277,7 @@
   /* The colour caption, under the name and above the description. See `colourCaption` for why it
      carries the token's NAME and not the prototype's hex. */
   .manager-scoped-list-inspector-caption {
-    color: var(--fab-text-subtle);
+    color: var(--fab-text-muted);
     font-size: 0.66rem;
   }
 

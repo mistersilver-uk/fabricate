@@ -2749,7 +2749,8 @@ The edge alone differs from the unfocused edge by 1.56:1 to 2.58:1 across the se
 The ring clears 3:1 against `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2`, and against each rung's own fill over them, at every size and in the read-only and invalid shapes.
 A pointer press draws no ring, and under forced colours the ring is drawn in a system colour apart from the ground.
 Because the ring is outset, a host that clips its descendants MUST leave 4px between a trigger and its clip edge, which is the reason the older inset ring on a flush `<select>` existed: the manager's environments filter bar and the roll prompt's scroll box now do, and `tests/components/select-ring-clip-rendered.test.js` measures every manager-select fixture subject against that reach.
-Two cases are known limits: the rail scope card fits the ring with no spare, and a Select that sits flush to a manager editor tab panel's left edge is not covered by the fixture subjects.
+One case is a known limit: a Select that sits flush to a manager editor tab panel's left edge is not covered by the fixture subjects.
+The rail scope card's clearance is measured by `tests/components/manager-rail-ds-rendered.test.js`.
 
 #### Scenario: A select offers three plain options
 
@@ -3153,7 +3154,7 @@ Each passes its trail as `breadcrumbs`, its title block as `title` and `subtitle
 The manager's route trail is derived by `src/ui/svelte/apps/manager/headerBreadcrumbs.js`, one chain per route under the world root or the crafting-system root, and a crumb is a control only where pressing it leaves the screen.
 The trail is a `nav` named "Breadcrumbs"; a crumb with `onSelect` is a button called with no argument and declared focused to Foundry, and the last crumb carries `aria-current="page"`.
 Every caller MUST draw `PageHeader`'s specimen and MUST NOT restate its padding, trail, title, subtitle or action size; a caller rule MAY only place the header in its grid and keep its route's fill.
-The specimen draws a 1px bottom rule, 16 padding, the trail as its own first row at 12px/500 in `--fab-text-muted` with its leaf in `--fab-text-secondary`, a 22px title (identity snippets included), a 12px/1.6 subtitle at most 74ch wide and 38px actions at the top of the title block.
+The specimen draws a 1px bottom rule, 16 padding, the trail as its own first row at 12px/500 in `--fab-text-muted` with its leaf in `--fab-text-secondary`, a 22px title at line height `normal` (identity snippets included), a 12px/1.6 subtitle at most 74ch wide and 38px actions at the top of the title block.
 
 The manager's title band MUST render through `AppTitleBar` (`src/ui/svelte/components/AppTitleBar.svelte`), above the page header and the rail on every manager route, the Tool routes included, and only `apps/manager/ManagerTitleBar.svelte` renders it.
 `ManagerTitleBar` formats the summary the shell derives — the selected system's resolution mode, followed by its outcome-tier count when that count is positive — and hands `AppTitleBar` that caption and whether a companion is installed; with no mode label, which is to say with no system selected, it hands no caption, so the band draws no status line.
@@ -3312,8 +3313,8 @@ A nested container inside a card MUST be drawn by `<Well>` (`src/ui/svelte/compo
 Its geometry is fixed — a 1px `--fab-border` frame, radius 9 and `--fab-space-3` padding on `--fab-bg-1` — and it takes no radius, padding or fill prop, because a well a caller could re-shape would be the drift the pair exists to end.
 On a modal body (the shared `Modal`), which is itself `--fab-bg-1`, the well takes the next background level, `--fab-bg-2`, by a rule `Well.svelte` scopes to the modal, so its fill and hairline stay distinct from the body.
 An optional `label` draws a kicker at its head and names the well as a group; it renders a plain element, never a section, and its rest spread lands last so a caller's role, name and hooks win.
-Its `tone` takes the card's four ramps and draws them as the card does, outranking the modal fill, with its label in `--fab-text-secondary`, because the kicker's muted ink falls under 4.5:1 on a toned fill; it is a status tint and not a re-shaping, and no in-app caller passes it.
-The Checks Studio's titled option groups and the roll prompt's additional-dice control draw their frame through it.
+Its `tone` takes the card's four ramps and draws them as the card does, outranking the modal fill, with its label in `--fab-text-secondary`, because the kicker's muted ink falls under 4.5:1 on a toned fill; it is a status tint and not a re-shaping, and the essences inspector's shared-definition note passes `info`.
+The Checks Studio's titled option groups, the manager rail's crafting-system card and the roll prompt's additional-dice control draw their frame through it.
 
 #### Scenario: A Studio option group and the prompt's additional-dice control share one frame
 

@@ -318,7 +318,7 @@ test('a selected browser row reads as an identity cue in the accent family, not 
 // beside it, so tabular-nums is part of the contract, not a nicety.
 test('the typographic contract sets names in the serif and numerics in the mono face', () => {
   const SERIF = [
-    '.fabricate-manager .manager-rail-title,\n.fabricate-manager .manager-card-title',
+    '.fabricate-manager .manager-card-title',
     '.fabricate-manager .manager-inspector-name',
     '.fabricate-manager .manager-recipe-name-row .manager-system-name',
     // The rail's selected system is the scope Select's own value, not a static span.

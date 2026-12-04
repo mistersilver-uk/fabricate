@@ -840,26 +840,25 @@ test('a three-row Tool list that fits is the control for the same stack (issue 1
   assert.deepEqual(await measureBoundedList(plainRows(3), 3, false), []);
 });
 
-test('the Tool Rules inspector sits one rung above its pane and states the design’s type', async () => {
+test('the Tool Rules inspector stands on the shared inspector ground and states the design’s type', async () => {
   const { page, close } = await renderListScreen();
   try {
     const measured = await page.evaluate(READ_PROBES);
     const tokens = await page.evaluate(READ_TOKENS, [
       '--fab-bg-0',
-      '--fab-bg-1',
+      '--fab-bg-2',
       '--fab-text-muted',
     ]);
     const resolved = {
       bg0: tokens['--fab-bg-0'],
-      bg1: tokens['--fab-bg-1'],
+      bg2: tokens['--fab-bg-2'],
       muted: tokens['--fab-text-muted'],
     };
 
-    // `proto:2548` — the aside is `--bg2` over a `--bg1` pane. On our ramp that is
-    // `--fab-bg-1` over `--fab-bg-0`; the sheet had painted both the same value, so the
-    // column had no edge but its hairline.
+    // The design system's grounds: the pane is the bg-0 page ground and the aside the bg-2
+    // inspector panel every route shares.
     assert.equal(measured.pane.background, resolved.bg0, 'the pane is the base rung');
-    assert.equal(measured.aside.background, resolved.bg1, 'the aside is one rung above it');
+    assert.equal(measured.aside.background, resolved.bg2, 'the aside is the shared inspector ground');
 
     // `proto:2550` / `:2556` / `:2566` — every kicker in this panel.
     for (const probe of ['kicker', 'section-kicker']) {

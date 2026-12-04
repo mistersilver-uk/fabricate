@@ -32,22 +32,18 @@
   padding: 0 var(--fab-space-1) var(--fab-space-2);
 }
 
-.fabricate-manager .manager-world-heading-row h2,
-.fabricate-manager .manager-world-heading-row span {
-  margin: 0;
-  font-size: 0.58rem;
-  line-height: 1.2;
-}
-
+/* The heading is a `Kicker`; as a flex box the `h2` adds no line of its own around it. */
 .fabricate-manager .manager-world-heading-row h2 {
-  color: var(--fab-text-subtle);
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  display: flex;
+  margin: 0;
 }
 
-.fabricate-manager .manager-world-heading-row span {
+.fabricate-manager .manager-world-heading-row > span {
+  margin: 0;
   color: var(--fab-text-muted);
+  font-size: 0.58rem;
   font-weight: 500;
+  line-height: 1.2;
 }
 
 /* The two blocks above the nav are not the scroller, so they must not absorb its shrink — a flex item defaults to `flex-shrink: 1` and would otherwise compress instead. */
@@ -56,8 +52,7 @@
   flex: 0 0 auto;
 }
 
-/* Section and card titles are SERIF (issue 643): the typographic contract sets names and headings in Spectral and every numeric in JetBrains Mono. */
-.fabricate-manager .manager-rail-title,
+/* Card titles are SERIF: the typographic contract sets names and headings in Spectral and every numeric in JetBrains Mono. */
 .fabricate-manager .manager-card-title {
   margin: 0;
   color: var(--fab-text-muted);
@@ -67,12 +62,9 @@
   text-transform: uppercase;
 }
 
-/* The rail's own section label sits tighter and tracks wider than a card title. */
+/* The rail's section label is a `Kicker`; its wrapper only insets it. */
 .fabricate-manager .manager-rail-title {
   padding: 0 var(--fab-space-1);
-  color: var(--fab-text-subtle);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
 }
 
 .fabricate-nav .manager-nav-button {
@@ -92,6 +84,10 @@
   background: transparent;
   font-weight: 500;
   text-align: left;
+}
+
+.fabricate-nav :is(.manager-nav-button, .manager-nav-subitem) > i {
+  font-size: 12px;
 }
 
 .fabricate-nav .manager-nav-button:hover:not(:disabled) {

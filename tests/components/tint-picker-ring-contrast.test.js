@@ -230,15 +230,8 @@ test('the popover cursor clears 3:1 on the tile ground and on the panel ground, 
  */
 const INLINE_GROUNDS = {
   EssenceIdentityTab: ['.fabricate-manager .manager-edit-card', '.fabricate-manager .manager-main'],
-  EssenceBulkEditPanel: [
-    [
-      ".fabricate-manager[data-manager-view='essences'] .manager-inspector",
-      '--fab-manager-inspector-bg',
-    ],
-  ],
-  WorldEssenceEntryPage: [
-    ".fabricate-manager[data-manager-view='world-essence-entry'] .manager-main",
-  ],
+  EssenceBulkEditPanel: [['.fabricate-manager .manager-inspector', '--fab-manager-inspector-bg']],
+  WorldEssenceEntryPage: ['.fabricate-manager .manager-main'],
 };
 
 for (const [caller, selectors] of Object.entries(INLINE_GROUNDS)) {

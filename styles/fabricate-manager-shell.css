@@ -156,7 +156,7 @@
   min-width: 0;
   padding: var(--fab-space-4);
   border-bottom: 1px solid var(--fab-border);
-  background: var(--fab-bg-2);
+  background: var(--fab-bg-0);
 }
 
 .fabricate-page-header .manager-heading {
@@ -188,6 +188,11 @@
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* The page header's own title is the specimen's, at line height `normal`, on the doubled header root its subtitle's rule below also uses; the rail's heading keeps 1.2. */
+.fabricate-page-header.fabricate-page-header .manager-title {
+  line-height: normal;
 }
 
 /* ── The tool studio's treatment, released from its ancestor ── the rules below re-declare the tool studio's values on the `fabricate-button` root alone, tripled so they keep the (0,3,0) they held before issue 2540, with NO ancestor requirement (issue 1096). */
@@ -365,10 +370,10 @@
   overflow: hidden;
 }
 
-/* A world catalogue's flush bulk scroller is `InspectorPanel`'s scroller there, so it carries the panel's two tokens: the column's 16px inset, and the frame aside's `--fab-bg-1` fill (`EntityListInspectorFrame`'s `.manager-scoped-list-inspector`). */
+/* A world catalogue's flush bulk scroller is `InspectorPanel`'s scroller there, so it carries the panel's two tokens: the column's 16px inset, and the frame aside's `--fab-bg-2` fill, the shared inspector ground (`EntityListInspectorFrame`'s `.manager-scoped-list-inspector`). */
 .fabricate-manager .manager-scoped-list-inspector-scroll.is-flush-bulk {
   --fab-manager-inspector-pad: var(--fab-space-4);
-  --fab-manager-inspector-bg: var(--fab-bg-1);
+  --fab-manager-inspector-bg: var(--fab-bg-2);
 
   padding: var(--fab-manager-inspector-pad);
 }
@@ -405,7 +410,7 @@
   gap: var(--fab-space-3);
   padding: var(--fab-space-3);
   border-right: 1px solid var(--fab-border);
-  background: var(--fab-bg-0);
+  background: var(--fab-bg-1);
 
   /* The backstop under the nav's own scroller (see `.manager-nav`), and inert in normal use: the nav absorbs the rail's slack, so the rail itself only ever overflows when it is too short for the pinned label, the scope card and the nav's floor together. */
   overflow: hidden auto;
@@ -456,9 +461,6 @@
 }
 
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
   overflow: visible;
 }
 
@@ -466,7 +468,7 @@
   justify-content: center;
 }
 
-.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head .manager-kicker,
+.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head > :not(.manager-scope-collapse),
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-select,
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-return,
 .fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card > .manager-title {
@@ -532,7 +534,7 @@
 .fabricate-manager .manager-main {
   display: grid;
   grid-template-rows: auto auto 1fr;
-  background: var(--fab-bg-2);
+  background: var(--fab-bg-0);
 }
 
 /* The settings tab's scrolling form, and nothing above it. The leading `auto` track was the view's own duplicate page header; with that deleted the form is the only child, and leaving two tracks put the form in the `auto` row and left the growing one empty — the same failure the components pager and the tags workspace hit when their headers went (issue 1515). */

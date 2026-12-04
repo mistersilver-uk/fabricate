@@ -23,8 +23,8 @@ Header hierarchy:
 
 Selected-system rail:
 
-- `GM management` is the first visible label in the expanded rail.
-- The rail's crafting-system card is a **selector**, not a caption: an uppercase micro-label, a real `<select>` listing every crafting system, and an `All crafting systems` link back to the system library.
+- `GM management` is the first visible label in the expanded rail, drawn as a `Kicker` at its default rung.
+- The rail's crafting-system card is a **selector**, not a caption, drawn as a `Well`: a `Kicker` micro-label, a real `<select>` listing every crafting system, and an `All crafting systems` link back to the system library.
   The GM can switch system from the rail without a round trip through the system library.
 - A compact collapse control sits at the top-right of that card, aligned with the `Crafting system` micro-label.
   The Tool library and Tool editor use this same shared rail branch; they never suppress the selector or collapse control.
@@ -32,7 +32,7 @@ Selected-system rail:
 - The rail does not repeat the product name or a "workspace" caption; the rail's own `GM management` section label already says what the rail is.
 - Rail count badges are **bare mono numerals**, right-aligned in the nav row — not bordered pills.
   They carry tabular figures so a count changing width (9 → 10) cannot move the row beside it.
-- The 56px collapsed rail hides the crafting-system card's label, selector, return link and card chrome, plus the section label and count numerals.
+- The 56px collapsed rail draws the crafting-system card without its `Well`, and hides the card's label, selector and return link, plus the section label and count numerals.
   Its collapse control remains as the icon-strip expand control, so the rail is never trapped closed.
 
 Narrow (stacked) layout:
@@ -116,7 +116,7 @@ Selected-system navigation:
 - The selected-system `Tools` rail item is a top-level entry rendered between `Essences` and `Gathering`.
   It is always visible when a crafting system is selected and is not gated by the gathering or essences feature flags, because tools are a cross-cutting crafting concept that will be referenced by recipes, salvage, and gathering tasks alike.
 - After every selected-system navigation entry, including placeholders such as Graph, the rail
-  always exposes a localized `WORLD` / `every system` presentation group containing a direct
+  always exposes a localized `WORLD` / `every system` presentation group, its `WORLD` heading a `Kicker`, containing a direct
   `Parties` destination with the total world-party count, and directly beneath it a direct
   `Currency` destination with the configured world currency-unit count.
   Both are UNGATED: neither is hidden by a feature flag or by any

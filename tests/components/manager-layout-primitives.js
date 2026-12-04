@@ -210,17 +210,14 @@ test('the rail crafting-system card selects a system and links back to the libra
     scopeBlock.includes('overflow: hidden;'),
     'scope card should prevent long names from affecting nav layout'
   );
-  // NO BOX (issue 1373). The reference's rail is a flat run — its section label.
-  assert.equal(
-    scopeBlock.includes('border: 1px solid var(--fab-border-strong);'),
-    false,
-    'the scope block draws no card edge: the reference rail is a flat run of rows'
-  );
-  assert.equal(
-    scopeBlock.includes('background: var(--fab-bg-2);'),
-    false,
-    'and no card fill either — half of the treatment reads as neither'
-  );
+  // The expanded card is a `Well`, which owns its edge, fill and inset.
+  for (const property of ['padding', 'border', 'background']) {
+    assert.equal(
+      new RegExp(String.raw`(^|[\s{;])${property}(-[a-z-]+)?:`).test(scopeBlock),
+      false,
+      `the scope card restates no ${property}: the Well draws it`
+    );
+  }
 
   // The system's name is set in the display face wherever it is named.
   assert.ok(
@@ -1179,13 +1176,12 @@ test('collapsed manager rail hides scope content but keeps its expand control an
     'collapsed rail should retain the scope block that owns the expand control'
   );
   assert.ok(
-    collapsedScopeCardBlock.includes('border: 0;') &&
-      collapsedScopeCardBlock.includes('background: transparent;'),
-    'the collapsed scope card should shed its expanded card chrome'
+    collapsedScopeCardBlock.includes('overflow: visible;'),
+    'the collapsed scope card lets the expand control’s ring escape the 56px strip'
   );
   assert.ok(
     css.includes(
-      '.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head .manager-kicker,\n' +
+      '.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-card-head > :not(.manager-scope-collapse),\n' +
         '.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-select,\n' +
         '.fabricate-manager .manager-body.is-rail-collapsed .manager-scope-return,'
     ),
@@ -1199,9 +1195,10 @@ test('collapsed manager rail hides scope content but keeps its expand control an
     collapsedToggleBlock.includes('width: 30px;') && collapsedToggleBlock.includes('height: 30px;'),
     'the collapsed expand control should retain a usable icon-strip target'
   );
-  assert.ok(
-    railTitleBlock.includes('letter-spacing:'),
-    'the rail section label should track wider than a card title'
+  assert.equal(
+    /letter-spacing:|font-size:/.test(railTitleBlock),
+    false,
+    'the rail section label is a Kicker, so its wrapper sets no type of its own'
   );
 
   assert.ok(

@@ -3475,14 +3475,14 @@ describe('the module sheet and every component style against the published Inspe
   // Issue 2315 retired seven caller rules that restated or wrapped the card and added its `flush`
   // rule, so the census InspectorCard was published on, 23, became 17; issue 2467 deleted the
   // modifier card's two option-gap selectors, so it is 15.
-  it('names the card root in 34 selectors: its 21 family rules, two data-hook rules, and eleven no published card can match', () => {
+  it('names the card root in 30 selectors: its 21 family rules, two data-hook rules, and seven no published card can match', () => {
     assert.ok(publishedManagerClasses().has('manager-chip'), 'the published closures were read');
     const selectors = shippedCensus(CARD, 'InspectorCard');
     assert.deepEqual(unsafeOf(selectors), [...CARD_FAMILY_RULES, ...CARD_DATA_HOOK_RULES]);
     assert.equal(
       selectors.length,
-      34,
-      'the census at issue 2467, and the tones and head of issue 2854'
+      30,
+      'the census at issue 2467, and the tones and head of issue 2854, less the essences inspector’s four shared-definition rules, which a `Well` now draws'
     );
     assert.deepEqual(
       PUBLISHED_COMPONENT_MANIFEST.filter(

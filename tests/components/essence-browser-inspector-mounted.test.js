@@ -59,6 +59,8 @@ const harness = createMountedComponentHarness({
   ],
   compiledModules: [
     ...SEARCHABLE_POPOVER_COMPILED_MODULES,
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/Well.svelte',
     'src/ui/svelte/components/Field.svelte',
     ...PAGINATION_COMPILED_MODULES,
     'src/ui/svelte/components/IconButton.svelte',

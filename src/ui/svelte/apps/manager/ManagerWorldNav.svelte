@@ -18,6 +18,7 @@
   `tests/components/manager-world-scope-mounted.js`.
 -->
 <script>
+  import Kicker from '../../components/Kicker.svelte';
   import ManagerWorldDowntimeNavGroup from './ManagerWorldDowntimeNavGroup.svelte';
   import { localize } from '../../util/foundryBridge.js';
   import { managerWorldNavItems } from './managerNavItems.js';
@@ -41,7 +42,7 @@
 <section class="manager-world-nav" data-world-nav-section aria-labelledby="manager-world-heading">
   <div class="manager-world-heading-row">
     <h2 id="manager-world-heading">
-      {text('FABRICATE.Admin.Manager.World.Heading', 'WORLD')}
+      <Kicker as="span">{text('FABRICATE.Admin.Manager.World.Heading', 'WORLD')}</Kicker>
     </h2>
     <span id="manager-world-scope">
       {text('FABRICATE.Admin.Manager.World.Scope', 'every system')}

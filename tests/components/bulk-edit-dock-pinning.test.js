@@ -478,8 +478,8 @@ describe('the bulk edit dock is pinned to the inspector scrollport', () => {
 const FILLS = Object.freeze([
   { frame: 'system', view: 'components', token: '--fab-bg-2' },
   { frame: 'system', view: 'recipes', token: '--fab-bg-2' },
-  { frame: 'system', view: 'essences', token: '--fab-bg-0' },
-  { frame: 'world', view: 'world-components', token: '--fab-bg-1' },
+  { frame: 'system', view: 'essences', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-components', token: '--fab-bg-2' },
 ]);
 const FILL_TOKENS = ['--fab-bg-0', '--fab-bg-1', '--fab-bg-2'];
 

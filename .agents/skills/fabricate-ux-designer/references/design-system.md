@@ -154,9 +154,9 @@ Each accent and semantic ships a base plus `-soft` (14–16% fill) plus `-border
 plus `-text` (readable on the soft fill); accent additionally ships `--fab-on-accent`, the
 ink for the SOLID accent fill, which `--fab-accent-text` does not replace.
 
-**Surfaces (background ramp, darkest → tiles):**
-`--fab-bg-0` app base / GM rail · `--fab-bg-1` panel / window · `--fab-bg-2` raised / cards ·
-`--fab-bg-3` tiles / wells.
+**Surfaces (background ramp, darkest → icon chips):**
+`--fab-bg-0` page ground · `--fab-bg-1` rails, rows and wells · `--fab-bg-2` cards and panels ·
+`--fab-bg-3` icon chips.
 
 **Overlays (tint fills over the theme's light channel):**
 `--fab-surface-soft` ~5% · `--fab-surface-raised` ~8% · `--fab-surface-active` ~12% ·
@@ -496,15 +496,15 @@ It adds a denser manager shell plus authoring primitives that repeat across the 
 Header (breadcrumb · title/subtitle · primary action) → **220px labelled rail** · flexing main
 · fixed **300px inspector**.
 Grid `220px · minmax(0,1fr) · 300px`, container-query responsive, min-window **1024×640**.
-Panels darker left → right: bg-0 rail · bg-1 main · **bg-2** inspector.
+Grounds: bg-1 rail · bg-0 main · bg-2 inspector.
 The rail collapses to 56px.
 Five archetypes ride this shell: browse · tabbed editor · long-form editor · rules/config ·
 vocabulary.
 
 ```html
 <div style="display:grid;grid-template-columns:220px minmax(0,1fr) 300px;min-height:100vh">
-  <nav style="background:var(--fab-bg-0);border-right:1px solid var(--fab-border)">…rail + counts…</nav>
-  <main style="background:var(--fab-bg-1)">…browse or editor…</main>
+  <nav style="background:var(--fab-bg-1);border-right:1px solid var(--fab-border)">…rail + counts…</nav>
+  <main style="background:var(--fab-bg-0)">…browse or editor…</main>
   <aside style="background:var(--fab-bg-2)">…inspector / context…</aside>
 </div>
 ```
