@@ -1315,8 +1315,9 @@ describe('CraftingSystemManager source contract', () => {
     MANAGER_NAV_RAIL,
     {
     writes: ['data-manager-rail-section'],
-    // The scope select is the shared `Select`, its hook stamped on the trigger (issue 1777).
-    renders: ['Select'],
+    // The scope select is the shared `Select`, its hook stamped on the trigger; both labels are
+    // `Kicker`s and the expanded card is a `Well`.
+    renders: ['Select', 'Kicker', 'Well'],
     property: [['data-manager-scope-select', '']],
     spells: ['manager-scope-return'],
     spellsExactly: [
@@ -2927,17 +2928,16 @@ describe('CraftingSystemManager source contract', () => {
     ],
   });
 
-  // Counted, not merely present (issue 1213 review): a mounted case renders one of the two sites,
-  // so the branch it does not reach would lose the lock silently.
-  it('writes the rail toggle twice, and both sites carry the same state attributes', () => {
+  // Counted, not merely present: a second site would be one a mounted case may never reach.
+  it('writes the rail toggle once, carrying every state attribute', () => {
     const sites = templateNodes(componentAstOf(MANAGER_NAV_RAIL)).filter((node) =>
       declaresAttribute(node, 'data-manager-rail-toggle', { directives: false })
     );
-    assert.equal(sites.length, 2, 'the scope card renders the rail toggle once per branch');
+    assert.equal(sites.length, 1, 'both scope-card branches render the one card-head toggle');
     for (const attribute of ['aria-pressed', 'aria-label', 'title', 'disabled', 'aria-disabled']) {
       assert.ok(
-        sites.every((node) => declaresAttribute(node, attribute, { directives: false })),
-        `every rail-toggle site must carry ${attribute}, not just the one a mounted case renders`
+        declaresAttribute(sites[0], attribute, { directives: false }),
+        `the rail toggle must carry ${attribute}`
       );
     }
   });

@@ -498,17 +498,18 @@ export function registerToolsCases() {
       rail.querySelector('[data-manager-scope-select]'),
       'the Tool library retains the shared crafting-system selector'
     );
-    const railToggle = rail.querySelector('.manager-scope-card-head [data-manager-rail-toggle]');
-    assert.ok(railToggle, 'the Tool library retains the compact in-card rail toggle');
-    railToggle.click();
+    // The card is redrawn without its Well when the rail collapses, so the toggle is re-read.
+    const railToggle = () => rail.querySelector('.manager-scope-card-head [data-manager-rail-toggle]');
+    assert.ok(railToggle(), 'the Tool library retains the compact in-card rail toggle');
+    railToggle().click();
     await tick();
     flushSync();
     assert.ok(
       target.querySelector('.manager-body').classList.contains('is-rail-collapsed'),
       'the Tool library can collapse the shared rail'
     );
-    assert.equal(railToggle.getAttribute('aria-label'), 'Expand navigation rail');
-    railToggle.click();
+    assert.equal(railToggle().getAttribute('aria-label'), 'Expand navigation rail');
+    railToggle().click();
     await tick();
     flushSync();
     assert.equal(

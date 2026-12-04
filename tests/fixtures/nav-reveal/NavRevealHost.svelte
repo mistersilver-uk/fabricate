@@ -45,7 +45,7 @@
 </script>
 
 <aside class="manager-rail">
-  <p class="manager-rail-title">GM Management</p>
+  <div class="manager-rail-title">GM Management</div>
   <section class="manager-rail-block">
     <div class="manager-scope-card">
       <button type="button" class="manager-scope-return"><span>All crafting systems</span></button>

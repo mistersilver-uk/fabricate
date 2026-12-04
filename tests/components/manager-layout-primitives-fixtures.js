@@ -44,7 +44,7 @@ function shortWindowRailMarkup(navItems, systemName) {
       <header class="fabricate-page-header manager-header"><h1>Crafting systems</h1></header>
       <div class="manager-body">
         <aside class="manager-rail">
-          <p class="manager-rail-title" data-manager-rail-section>GM management</p>
+          <div class="manager-rail-title" data-manager-rail-section>GM management</div>
           <section class="manager-rail-block">
             <div class="manager-scope-card" data-scope-card>
               <div class="manager-scope-card-head"><p class="manager-kicker">Crafting system</p><button class="manager-rail-toggle manager-scope-collapse" data-manager-rail-toggle>&lsaquo;</button></div>

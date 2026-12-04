@@ -1635,9 +1635,7 @@
   border-radius: 6px;
 }
 
-/* The rail's crafting-system selector card. It reads as a raised card in the rail — a flat `--fab-bg-2` surface at radius 9 — and it SELECTS: a micro-label, a real `<select>` over every system, and a back link out to the system library (issue 643). */
-
-/* NO BOX. The reference's rail is a flat run: the section label, then nav rows, with nothing drawn around the scope controls at the top (issue 1373). */
+/* The rail's crafting-system selector card: a `Well` while the rail is expanded, which owns its edge, fill and inset, and a bare box in the collapsed icon strip. It SELECTS: a micro-label, a real `<select>` over every system, and a back link out to the system library. */
 .fabricate-manager .manager-scope-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1645,7 +1643,6 @@
   gap: var(--fab-space-1);
   width: 100%;
   min-width: 0;
-  padding: 0 var(--fab-space-1);
   color: inherit;
   text-align: left;
   white-space: normal;
@@ -1660,13 +1657,6 @@
   min-width: 0;
 }
 
-/* The card's own micro-label is tighter than a page kicker (issue 1373). */
-.fabricate-manager .manager-scope-card .manager-kicker {
-  margin: 0;
-  font-size: 8px;
-  letter-spacing: 0.1em;
-}
-
 .fabricate-manager .manager-scope-collapse {
   position: relative;
   overflow: visible;
@@ -1678,7 +1668,7 @@
   font-size: 0.62rem;
 }
 
-/* The rail card's full width, which no rung declares, at the `toolbar` rung's 34px and 9px corner on the `inline` rung's fill: the toolbar's bg-1 would sink into the rail's bg-0. The system's name is set in the display face wherever it is named, including as this select's value. */
+/* The rail card's full width, which no rung declares, at the `toolbar` rung's 34px and 9px corner on the `inline` rung's fill: the toolbar's bg-1 would sink into the Well's bg-1. The system's name is set in the display face wherever it is named, including as this select's value. */
 .fabricate-manager .manager-scope-select .fabricate-select-trigger {
   width: 100%;
   min-height: 34px;

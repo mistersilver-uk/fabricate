@@ -63,7 +63,7 @@ function railPage(viewAttributes, hostWidth = HOST_WIDTH_PX) {
       <div class="fabricate fabricate-manager" data-fabricate-theme="dark" ${viewAttributes}>
         <div class="manager-body probe-body">
           <aside class="manager-rail">
-            <p class="manager-rail-title">GM Management</p>
+            <div class="manager-rail-title">GM Management</div>
             <section class="manager-rail-block">
               <div class="manager-scope-card">
                 <div class="manager-scope-card-head">
