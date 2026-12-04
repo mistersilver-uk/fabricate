@@ -262,11 +262,16 @@ describe('Tools at an iterative step end', () => {
     });
     await world.start();
     const applied = [];
-    const apply = world.engine._applyToolBreakage.bind(world.engine);
-    world.engine._applyToolBreakage = async (...args) => {
-      applied.push(args[2]);
-      return apply(...args);
-    };
+    world.overridePort({
+      tools: {
+        applyBreakage:
+          (real) =>
+          async (...args) => {
+            applied.push(args[2]);
+            return real(...args);
+          },
+      },
+    });
     world.nextTotal = 12;
     await world.take('hammer');
     world.nextTotal = 19;
@@ -290,11 +295,16 @@ describe('Tools at an iterative step end', () => {
     const world = iterativeCommandWorld({ steps: 1, tools: ['tongs'] });
     await world.start();
     const applied = [];
-    const apply = world.engine._applyToolBreakage.bind(world.engine);
-    world.engine._applyToolBreakage = async (...args) => {
-      applied.push(args[2]);
-      return apply(...args);
-    };
+    world.overridePort({
+      tools: {
+        applyBreakage:
+          (real) =>
+          async (...args) => {
+            applied.push(args[2]);
+            return real(...args);
+          },
+      },
+    });
     await takeAll(world, ['hammer', 'stoke', 'stoke']);
     assert.equal(applied.length, 0);
     await world.take('stoke');

@@ -157,11 +157,16 @@ describe('settleRest', () => {
   it('breaks no Tool at the end of the rest', async () => {
     const world = await restingWorld({ tools: ['tongs'] });
     const applied = [];
-    const apply = world.engine._applyToolBreakage.bind(world.engine);
-    world.engine._applyToolBreakage = async (...args) => {
-      applied.push(args[2]);
-      return apply(...args);
-    };
+    world.overridePort({
+      tools: {
+        applyBreakage:
+          (real) =>
+          async (...args) => {
+            applied.push(args[2]);
+            return real(...args);
+          },
+      },
+    });
     await toTheGoal(world);
     world.setWorldTime(READY_AT);
     assert.equal((await world.settle()).success, true);
@@ -244,8 +249,9 @@ describe('the settled card and Items', () => {
   /** The cards' content and the created Items of an unrested goal and of a settled rest. */
   async function both(finisher, { tools = ['tongs'], checked = false } = {}) {
     const unrested = await restingWorld({ rest: null, tools });
-    if (checked) withoutRoll(unrested);
+    const stripped = checked ? withoutRoll(unrested) : null;
     await toTheGoal(unrested, finisher);
+    if (stripped) assert.equal(stripped.posted(), 1, 'the unrested card went through the stand-in');
     const rested = await restingWorld({ tools });
     await toTheGoal(rested, finisher);
     rested.setWorldTime(READY_AT);
@@ -258,9 +264,16 @@ describe('the settled card and Items', () => {
 
   /** The unrested card without the three fields the goal's routed check alone supplies. */
   function withoutRoll(world) {
-    const post = world.engine._postCraftChatMessage.bind(world.engine);
-    world.engine._postCraftChatMessage = (args) =>
-      post({ ...args, rollValue: null, tierStep: null, check: null });
+    let posted = 0;
+    world.overridePort({
+      chat: {
+        postCraftCard: (real) => (args) => {
+          posted += 1;
+          return real({ ...args, rollValue: null, tierStep: null, check: null });
+        },
+      },
+    });
+    return { posted: () => posted };
   }
 
   it('equal an unrested terminal for an unchecked goal, excluding nothing', async () => {

@@ -170,12 +170,19 @@ describe('a checked attempt in a circumstance', () => {
   it('refuses stale-run before any roll when the run moves past the describe’s revision', async () => {
     const world = iterativeCommandWorld({ steps: 1, library: circumstanceLibrary() });
     await world.start();
-    const consume = world.engine._consumeVersionedGrant.bind(world.engine);
-    world.engine._consumeVersionedGrant = async (grant, binding) => {
-      const trusted = await consume(grant, binding);
-      if (binding.operation === 'describeCheck') await world.bumpRevision();
-      return trusted;
-    };
+    let bumped = 0;
+    world.overridePort({
+      executionGrants: {
+        consume: (real) => async (grant, binding) => {
+          const trusted = await real(grant, binding);
+          if (binding.operation === 'describeCheck') {
+            bumped += 1;
+            await world.bumpRevision();
+          }
+          return trusted;
+        },
+      },
+    });
     const evaluate = globalThis.Roll.prototype.evaluate;
     let rolled = 0;
     globalThis.Roll.prototype.evaluate = function counted(...args) {
@@ -188,6 +195,7 @@ describe('a checked attempt in a circumstance', () => {
     assert.equal(reply.success, false);
     assert.equal(reply.reason, 'stale-run');
     assert.equal(world.described[0].blocked, 'stale-run', 'the describe itself refuses');
+    assert.equal(bumped, 1, 'the run moved after the describe’s grant was consumed');
     assert.equal(rolled, 0, 'nothing is rolled');
     assert.deepEqual(world.stepState(), before);
   });

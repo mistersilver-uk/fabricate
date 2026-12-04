@@ -75,6 +75,7 @@ function attemptCheck({ action, library }, run, trusted) {
 function latchToolBreak(port, { next, entry, recipe, trusted, checked }) {
   if (!checked || next.toolBreakOwed !== null) return next;
   const system = port.recipes.system(recipe);
+  // ratchet-exempt(world-scope): not-a-system
   const decision = port.tools.breakageDecision(system, recipe, trusted.resolvedCheckResult);
   return decision.forceBreak ? { ...next, toolBreakOwed: { attempt: entry.attempt } } : next;
 }

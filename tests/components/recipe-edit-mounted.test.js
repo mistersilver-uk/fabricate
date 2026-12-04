@@ -285,7 +285,6 @@ const RAW_MODULES = [
   'src/systems/scopedEntityReads.js',
   'src/systems/toolBreakageAuthority.js',
   'src/systems/toolScope.js',
-  'src/systems/versionedCheckDescriptor.js',
   'src/systems/worldScopeEntityGrouping.js',
   'src/toolBreakageRuntime.js',
   'src/ui/presenters/additionalDicePrompt.js',

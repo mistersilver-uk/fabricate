@@ -69,6 +69,7 @@ function applyToolsEffect(port, state, { prepared, next }) {
     apply: async () => {
       const authority = effectiveToolBreakageAuthority(port.recipes.system(recipe));
       const forceBreak = next.toolBreakOwed !== null;
+      // ratchet-exempt(world-scope): not-a-system
       state.usedTools = await port.tools.applyBreakage(recipe, state.toolPairs, {
         forceBreak,
         authority,
