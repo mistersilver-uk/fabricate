@@ -346,11 +346,12 @@ They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sea
 ### Circumstances on a workpiece
 
 When the system uses [circumstances]({% link crafting/recipes/iterative.md %}#circumstances), a banner sits below the statuses row and the counters.
-It names the session's circumstance in its colour and gives its description.
+It sits in a framed box headed "This session" while a step is being worked, and names the session's circumstance on a chip in its colour, then gives its description.
 One line says what comes next: "Then {name}", "Then {name} on {roll} {min}–{max}" when the next circumstance is reached by a roll, or "Next is rolled" when the roll decides it.
 When the step has ended, the banner reads "The step has ended".
 When the step is resting, it reads "{rest} until {when}" and says that no sessions are worked while it rests.
 A rest that has finished reads "{rest} is over".
+In those three states the box draws no "This session" heading, though it is still named that for screen readers.
 
 An attempt's ledger states the circumstance's check bonus.
 Under a sum or over check it reads "12 + 2 Good = 14", and a penalty reads "16 − 2 Poor = 14".
