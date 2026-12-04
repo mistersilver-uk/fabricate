@@ -31,7 +31,15 @@ import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/p
 import { manifestProblems } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
-import { EXPECTED_UNREACHABLE, MATRIX_IDS, MINIMUM_REACHED, ROWS } from './rows.mjs';
+import {
+  ALTERNATIVE_THEMES,
+  EXPECTED_UNREACHABLE,
+  MATRIX_IDS,
+  MINIMUM_REACHED,
+  ROW_IDS,
+  ROWS,
+  THEMED_ROWS,
+} from './rows.mjs';
 import { buildForgecraft } from './seed.mjs';
 import { seedCrafter, seedOtherSystems, startRun, takeSteps } from './world.mjs';
 
@@ -199,7 +207,7 @@ async function seedRuns(page, ids, extra) {
     ['hammer|normalise|stoke'],
   ]);
   runs.ward = await start(extra.wardRecipeId);
-  await take(runs.ward, [['chant'], ['chant', null, 0.1], ['anchor']], extra.ritualId);
+  await take(runs.ward, [['chant'], ['chant', null, 0.95], ['anchor']], extra.ritualId);
   runs.spear = await start(ids.recipeIds.spear);
   const STRIKE = 'power|hammer|normalise|stoke';
   await take(
@@ -219,6 +227,30 @@ async function seedRuns(page, ids, extra) {
   runs.succeed = await start(ids.recipeIds.longsword);
   runs.cancel = await start(ids.recipeIds.longsword);
   return runs;
+}
+
+/** Answer any dialog a previous row left standing: Discard an unsaved prompt, else No. */
+async function clearDialogs(page) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const dialog = page.locator('.application.dialog').first();
+    if (!(await dialog.isVisible().catch(() => false))) return;
+    const answer = dialog
+      .locator('button')
+      .filter({ hasText: /Discard|^\s*No\s*$|Cancel|Keep Editing/ })
+      .first();
+    await answer.click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(400);
+  }
+}
+
+/** Re-theme every Fabricate root as the theme setting's own change does. */
+function applyTheme(page, theme) {
+  return page.evaluate((id) => {
+    document.documentElement.dataset.fabricateTheme = id;
+    for (const root of document.querySelectorAll('.fabricate')) {
+      root.dataset.fabricateTheme = id;
+    }
+  }, theme);
 }
 
 async function main() {
@@ -264,22 +296,38 @@ async function main() {
     for (const row of ROWS) {
       log(`row ${row.id}`);
       try {
+        await clearDialogs(page);
+        await clearDialogs(c.player);
         const shown = await row.drive(c);
         if (shown.unreachable) {
           entries.push({ id: row.id, status: 'unreachable', reason: shown.unreachable });
           continue;
         }
-        await sizeApp(shown.page, shown.root, shown.size);
-        const entry = await recordRow({
-          page: shown.page,
-          row,
-          root: shown.root,
-          outDir: OUT,
-          tall: tallShot(shown.page, shown.root, shown.size),
-          probeRow: PROBE_ROWS.has(row.id),
-          note: shown.note ?? null,
-        });
-        entries.push(entry);
+        if (shown.size !== null) await sizeApp(shown.page, shown.root, shown.size);
+        const record = (id) =>
+          recordRow({
+            page: shown.page,
+            row: { ...row, id },
+            root: shown.root,
+            outDir: OUT,
+            tall: shown.size === null ? null : tallShot(shown.page, shown.root, shown.size),
+            probeRow: PROBE_ROWS.has(id),
+            note: shown.note ?? null,
+          });
+        entries.push(await record(row.id));
+        if (THEMED_ROWS.includes(row.id)) {
+          for (const theme of ALTERNATIVE_THEMES) {
+            const id = `${row.id}@${theme}`;
+            try {
+              await applyTheme(shown.page, theme);
+              entries.push({ ...(await record(id)), theme });
+            } catch (error) {
+              entries.push({ id, status: 'threw', error: error.message });
+            } finally {
+              await applyTheme(shown.page, 'fabricate');
+            }
+          }
+        }
         if (shown.after) await shown.after();
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
@@ -302,7 +350,7 @@ async function main() {
   const problems = [
     ...fatal.map((message) => `the capture stopped: ${message}`),
     ...manifestProblems({
-      rowIds: ROWS.map((row) => row.id),
+      rowIds: ROW_IDS,
       matrixIds: MATRIX_IDS,
       expectedUnreachable: Object.keys(EXPECTED_UNREACHABLE),
       entries,

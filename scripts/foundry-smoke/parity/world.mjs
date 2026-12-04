@@ -291,7 +291,8 @@ export async function takeSteps({ actorId, runId, systemId, steps, untilRefused 
         .adjustCraftingSessions({ systemId, adjustments: [{ actorId, delta: 1 }] })
         .catch(() => null);
       const materials = materialsOf(actionId, materialChoices);
-      CONFIG.Dice.randomUniform = () => fraction ?? 0.6;
+      // Foundry rolls `ceil((1 - u) * faces)`, so a small `u` rolls high.
+      CONFIG.Dice.randomUniform = () => fraction ?? 0.2;
       reply = await game.fabricate.takeCraftingAction({
         actorId,
         runId,

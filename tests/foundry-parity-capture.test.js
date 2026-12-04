@@ -142,12 +142,17 @@ describe('leakedSecrets', () => {
 
 describe('the row table', () => {
   it('walks exactly the posted matrix, and expects only matrix rows to be unreachable', async () => {
-    const { EXPECTED_UNREACHABLE, MATRIX_IDS, MINIMUM_REACHED, ROWS } =
+    const { EXPECTED_UNREACHABLE, MATRIX_IDS, MINIMUM_REACHED, ROW_IDS } =
       await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const pad = (n) => String(n).padStart(2, '0');
+    const themed = ['G01', 'G11', 'G17', 'G27', 'G32', 'P01', 'P02', 'C02'].flatMap((id) => [
+      `${id}@ironblood-forge`,
+      `${id}@foundry-native`,
+    ]);
     const posted = [
-      ...Array.from({ length: 15 }, (_, i) => `G${String(i + 1).padStart(2, '0')}`),
+      ...Array.from({ length: 15 }, (_, i) => `G${pad(i + 1)}`),
       ...'abcdefghij'.split('').map((letter) => `G16${letter}`),
-      ...Array.from({ length: 25 }, (_, i) => `G${String(i + 17).padStart(2, '0')}`),
+      ...Array.from({ length: 25 }, (_, i) => `G${pad(i + 17)}`),
       'P01',
       'P02',
       'P03',
@@ -155,16 +160,14 @@ describe('the row table', () => {
       'P05a',
       'P05b',
       'P05c',
-      ...Array.from({ length: 9 }, (_, i) => `P${String(i + 6).padStart(2, '0')}`),
-      'C01',
-      'C02',
-      'C03',
+      ...Array.from({ length: 9 }, (_, i) => `P${pad(i + 6)}`),
+      ...Array.from({ length: 9 }, (_, i) => `C${pad(i + 1)}`),
+      ...themed,
     ];
+    const byId = (a, b) => a.localeCompare(b);
     assert.deepEqual([...MATRIX_IDS], posted);
-    assert.deepEqual(
-      ROWS.map((row) => row.id).toSorted((a, b) => a.localeCompare(b)),
-      [...posted].toSorted((a, b) => a.localeCompare(b))
-    );
+    assert.deepEqual([...ROW_IDS].toSorted(byId), [...posted].toSorted(byId));
+    assert.equal(new Set(ROW_IDS).size, ROW_IDS.length);
     for (const id of Object.keys(EXPECTED_UNREACHABLE)) assert.ok(posted.includes(id), id);
     assert.equal(MINIMUM_REACHED, posted.length - Object.keys(EXPECTED_UNREACHABLE).length);
   });

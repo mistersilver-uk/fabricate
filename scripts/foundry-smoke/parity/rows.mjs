@@ -26,6 +26,14 @@ const range = (prefix, from, to) =>
     (_, index) => `${prefix}${String(from + index).padStart(2, '0')}`
   );
 
+const NO_CRAFTING_VALIDATION =
+  'The product draws no Crafting › Validation screen; System › Validation (C08, C09) is ' +
+  'captured on its own row and is not this screen.';
+
+/** Fabricate's non-default themes the representative rows are also recorded in (none is light). */
+export const ALTERNATIVE_THEMES = Object.freeze(['ironblood-forge', 'foundry-native']);
+export const THEMED_ROWS = ['G01', 'G11', 'G17', 'G27', 'G32', 'P01', 'P02', 'C02'];
+
 /** The posted matrix's ids, the row table's contract (G16 is split into its ten check variants). */
 export const MATRIX_IDS = Object.freeze([
   ...range('G', 1, 15),
@@ -36,13 +44,17 @@ export const MATRIX_IDS = Object.freeze([
   'P05b',
   'P05c',
   ...range('P', 6, 14),
-  'C01',
-  'C02',
-  'C03',
+  ...range('C', 1, 9),
+  ...THEMED_ROWS.flatMap((id) => ALTERNATIVE_THEMES.map((theme) => `${id}@${theme}`)),
 ]);
 
 /** Rows the product has no state for, each with the reason the review page reports. */
 export const EXPECTED_UNREACHABLE = Object.freeze({
+  G02:
+    'The product’s Recipes library has no list/grid presentation toggle; the prototype draws one ' +
+    'beside the recipe count.',
+  G22: NO_CRAFTING_VALIDATION,
+  G23: NO_CRAFTING_VALIDATION,
   G40:
     'The product routes an iterative result by producedWhen end and counter rules, not by check ' +
     'tier, so it has no "unrouted tier" state to reach.',
@@ -105,6 +117,12 @@ async function journal(c, runId) {
   await c.awaitGm();
   await openPlayerApp(c.player, c.ids.actorId, 'journal');
   await c.player.locator(`${PLAYER_APP} [data-journal-state]`).first().waitFor({ timeout: 15_000 });
+  // The Active list pages four at a time; show them all so every workpiece's card is reachable.
+  const pageSize = c.player
+    .locator(`${PLAYER_APP} button`)
+    .filter({ hasText: /^\s*12\s*$/ })
+    .first();
+  if (await pageSize.isVisible().catch(() => false)) await pageSize.click();
   if (runId) await selectWorkpiece(c.player, runId);
   return pl(c.player);
 }
@@ -135,6 +153,16 @@ async function restoreWrites(page) {
   await page.evaluate(() => {
     if (game.socket.parityEmit) game.socket.emit = game.socket.parityEmit;
   });
+}
+
+/** Roll from the player's crafting-check prompt, when the press raised one. */
+async function answerRollPrompt(page) {
+  const roll = page
+    .locator(`${PLAYER_APP} button`)
+    .filter({ hasText: /^\s*Roll\s*$/ })
+    .first();
+  await roll.waitFor({ state: 'visible', timeout: 10_000 });
+  await roll.click();
 }
 
 async function pressAction(page, actionId) {
@@ -270,9 +298,10 @@ export const ROWS = Object.freeze([
       const shown = await journal(c, c.runs.longsword);
       await c.player.evaluate(() => {
         CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
-        CONFIG.Dice.randomUniform = () => 0.1;
+        CONFIG.Dice.randomUniform = () => 0.95;
       });
       await pressAction(c.player, 'hammer');
+      await answerRollPrompt(c.player);
       await c.player
         .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
         .first()
@@ -283,6 +312,8 @@ export const ROWS = Object.freeze([
       return shown;
     },
   },
+  // ── Product-only rows: chat cards and the GM's Session Supply top-up ───────────────────────────
+  { id: 'C04', app: 'gm', drive: (c) => chatLog(c, 'the last session card (the player’s Hammer)') },
   {
     id: 'P05a',
     app: 'player',
@@ -352,10 +383,15 @@ export const ROWS = Object.freeze([
     },
   },
   {
+    id: 'C05',
+    app: 'gm',
+    drive: (c) => chatLog(c, 'the step-end card (Longsword step 1 succeeded)'),
+  },
+  {
     id: 'P04',
     app: 'player',
     async drive(c) {
-      const steps = Array.from({ length: 6 }, () => ['power', null, 0.05]);
+      const steps = Array.from({ length: 6 }, () => ['power', null, 0.95]);
       const ended = await c.gm.evaluate(
         async (args) => {
           for (const step of args.steps) {
@@ -394,6 +430,11 @@ export const ROWS = Object.freeze([
       await c.gm.waitForTimeout(1500);
       return await journal(c, c.runs.spear);
     },
+  },
+  {
+    id: 'C06',
+    app: 'gm',
+    drive: (c) => chatLog(c, 'the finish card (the Spearhead after its rest)'),
   },
   {
     id: 'P07',
@@ -464,13 +505,14 @@ export const ROWS = Object.freeze([
     async drive(c) {
       await forge(c);
       await craftingSection(c.gm, 'recipes', 'recipes');
-      await c.gm
-        .locator(
-          `${M} [data-view-option="grid"], ${M} [data-recipe-view-option="grid"], ${M} button[aria-label*="rid"]`
-        )
-        .first()
-        .click({ timeout: 5000 });
-      return gm(c.gm);
+      const toggle = c.gm.locator(
+        `${M} [data-iterative-view-option="grid"], ${M} [data-view-option="grid"]`
+      );
+      if ((await toggle.count()) > 0) {
+        await toggle.first().click();
+        return gm(c.gm);
+      }
+      return { unreachable: EXPECTED_UNREACHABLE.G02 };
     },
   },
   {
@@ -503,6 +545,18 @@ export const ROWS = Object.freeze([
     },
   },
   {
+    id: 'C07',
+    app: 'gm',
+    async drive(c) {
+      const table = c.gm.locator(`${M} .manager-iterative-sessions-table`).first();
+      await table.scrollIntoViewIfNeeded({ timeout: 10_000 });
+      return {
+        ...gm(c.gm),
+        note: 'Crafting › Sessions, scrolled to the per-character supply table.',
+      };
+    },
+  },
+  {
     id: 'G19',
     app: 'gm',
     async drive(c) {
@@ -530,7 +584,7 @@ export const ROWS = Object.freeze([
     },
   },
   {
-    id: 'G22',
+    id: 'C08',
     app: 'gm',
     async drive(c) {
       await forge(c);
@@ -606,6 +660,8 @@ export const ROWS = Object.freeze([
   brokenRecipeRow('G37', 'empty'),
   brokenRecipeRow('G38', 'bounds'),
   brokenRecipeRow('G39', 'missing'),
+  { id: 'G22', app: 'gm', drive: () => ({ unreachable: EXPECTED_UNREACHABLE.G22 }) },
+  { id: 'G23', app: 'gm', drive: () => ({ unreachable: EXPECTED_UNREACHABLE.G23 }) },
   {
     id: 'G40',
     app: 'gm',
@@ -664,7 +720,7 @@ export const ROWS = Object.freeze([
     },
   },
   {
-    id: 'G23',
+    id: 'C09',
     app: 'gm',
     async drive(c) {
       await selectSystem(c.gm, c.extra.emptyId, 'Empty forge');
@@ -806,6 +862,18 @@ export const ROWS = Object.freeze([
   ...Object.keys(CHECK_VARIANTS).map((id) => checkRow(id)),
 ]);
 
+/** The GM's chat sidebar, opened on the log, showing its newest cards. */
+async function chatLog(c, note) {
+  await c.gm.evaluate(async () => {
+    await ui.sidebar.expand?.();
+    ui.sidebar.changeTab?.('chat', 'primary');
+    const log = document.querySelector('#chat .chat-scroll, #chat-log, #chat .chat-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  });
+  await c.gm.waitForTimeout(800);
+  return { page: c.gm, root: '#sidebar', size: null, note: `Chat log: ${note}.` };
+}
+
 /** Select `recipeId` in the open Crafting tab and wait for its detail. */
 async function craftingRecipe(c, recipeId) {
   await c.player
@@ -829,3 +897,9 @@ async function systemValidation(c) {
   await c.gm.locator(`${M} [data-system-tab="validation"]`).first().click();
   await c.gm.waitForTimeout(500);
 }
+
+/** Every id the capture records: the row table, then each themed row in each alternative theme. */
+export const ROW_IDS = Object.freeze([
+  ...ROWS.map((row) => row.id),
+  ...THEMED_ROWS.flatMap((id) => ALTERNATIVE_THEMES.map((theme) => `${id}@${theme}`)),
+]);

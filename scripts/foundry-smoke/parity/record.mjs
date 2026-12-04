@@ -91,7 +91,8 @@ export async function recordRow({ page, row, root, outDir, tall, probeRow = fals
     throw new Error(`fonts not loaded before the snapshot: ${missingFonts.join(', ')}`);
   }
   const png = `${row.id}.png`;
-  await page.screenshot({ path: join(outDir, png), clip: facts.rect });
+  const { left: x, top: y, width, height } = facts.rect;
+  await page.screenshot({ path: join(outDir, png), clip: { x, y, width, height } });
   const session = await page.context().newCDPSession(page);
   const { data } = await session.send('Page.captureSnapshot', { format: 'mhtml' });
   await session.detach();
