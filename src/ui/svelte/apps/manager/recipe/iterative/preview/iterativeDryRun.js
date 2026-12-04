@@ -297,6 +297,7 @@ export function inspectDryRunAction(dryRun, actionId) {
   return { action, library, rollData, prerequisiteRollData };
 }
 
+/** Ends the step, keeping the resolver's deciding `rules` so the notice names the rule as judged. */
 function endStep(dryRun, { kind, resultGroupId, rules }) {
   const groups = authoredStepGroups(dryRun.terms.recipe, dryRun.stepIndex);
   const group = groups.find((entry) => entry?.id === resultGroupId);
