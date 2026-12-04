@@ -760,6 +760,9 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
         assert.equal(tab.getAttribute('aria-controls'), open ? `checks-panel-${id}` : null);
         assert.equal(tab.getAttribute('tabindex'), open ? '0' : '-1', `${key} ${id} roves`);
       }
+      const panel = $(`[id="checks-panel-${section}"]`);
+      assert.equal(panel?.getAttribute('role'), 'tabpanel', `${key} panel`);
+      assert.equal(panel.getAttribute('aria-labelledby'), `checks-section-${section}`);
       const outcomes = strip.querySelector('[data-checks-section-button="outcomes"]');
       const counted = COUNTS_OUTCOMES.test(key);
       assert.equal(
@@ -799,6 +802,8 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
         assert.equal(row.querySelector('[data-tier-name]').getAttribute('aria-label'), 'Name');
         const dc = row.querySelector('[data-tier-dc]');
         assert.equal(dc.getAttribute('aria-label'), 'DC');
+        assert.equal(dc.type, 'number');
+        assert.equal(dc.getAttribute('min'), '0', 'a tier DC never steps below zero');
         assert.deepEqual(stepperNames(dc), STEPPER);
         const unit = [...row.querySelectorAll('span')].find((span) => text(span) === 'DC');
         assert.equal(unit.getAttribute('aria-hidden'), 'true', 'the DC unit is silent');
@@ -835,6 +840,8 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
       assert.deepEqual(checked, [...DIFFICULTY[key].map(([, [first]]) => first.value), 'meet']);
       const base = card.querySelector('[data-check-dc]');
       assert.equal(base.getAttribute('aria-label'), 'Base DC');
+      assert.equal(base.type, 'number');
+      assert.equal(base.getAttribute('min'), '0', 'the Base DC never steps below zero');
       assert.deepEqual(stepperNames(base), STEPPER);
       const comparison = card.querySelector('[role="radiogroup"][aria-label="Comparison"]');
       assert.deepEqual(
@@ -974,7 +981,10 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
       }
       for (const input of panel.querySelectorAll('[data-stepper-input]')) {
         assert.ok(input.getAttribute('aria-label'), `${key}: a stepper is named`);
-        if (input.getAttribute('role') !== 'spinbutton') continue;
+        if (input.getAttribute('role') !== 'spinbutton') {
+          assert.equal(input.type, 'number', `${key}: ${input.getAttribute('aria-label')}`);
+          continue;
+        }
         assert.ok(
           input.hasAttribute('aria-valuenow'),
           `${key}: ${input.getAttribute('aria-label')}`
@@ -1098,7 +1108,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
             text(card.querySelector('[data-checks-active-required]')),
             'The current resolution mode requires this check, so it cannot be turned off here.'
           );
-          assertAriaHidden(lock.querySelector('.fa-lock'), 'the lock');
+          assertAriaHidden(lock.querySelector('i'), 'the lock');
           assertAriaHidden(lock.querySelector('.manager-status-toggle-track'), 'the track');
           assert.ok(!card.querySelector('[data-checks-active-toggle]'), key);
           return;
