@@ -48,9 +48,9 @@ export function manifestProblems({
     }
     if (
       entry.status === 'reached' &&
-      !(entry.png && exists(entry.png) && entry.mhtml && exists(entry.mhtml))
+      !(entry.png && exists(entry.png) && entry.html && exists(entry.html))
     ) {
-      problems.push(`row ${entry.id} was reached but lacks its PNG or MHTML`);
+      problems.push(`row ${entry.id} was reached but lacks its PNG or page bundle`);
     }
   }
   const reached = entries.filter((entry) => entry.status === 'reached').length;

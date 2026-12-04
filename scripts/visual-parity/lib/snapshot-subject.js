@@ -1,15 +1,16 @@
 /**
  * A subject read from a Foundry parity capture rather than booted live: each screen is one matrix
- * row's MHTML snapshot, replayed with JavaScript off at the viewport it was taken at, so both passes
- * measure Fabricate as Foundry drew it (core CSS, the system sheet, window chrome, loaded fonts).
+ * row's page bundle, served back on the origin it was taken from with JavaScript off, at the
+ * viewport it was taken at, so both passes measure Fabricate as Foundry drew it.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
+import { assetPath } from '../../foundry-smoke/parity/bundle.mjs';
 import { rectDrift } from '../../foundry-smoke/parity/manifest.mjs';
 
 import { installRuntime } from './page-runtime.js';
+import { servedFile } from './prototype-page.js';
 
 /** The capture's manifest, its reached rows by id. */
 export function readCapture(dir) {
@@ -19,12 +20,47 @@ export function readCapture(dir) {
   );
 }
 
+/** The path a captured row's page is served at, beside its assets. */
+const PAGE_PREFIX = '/__parity/';
+
+/** Serve the capture in `dir` to `page` on `origin`: row pages, then their assets, nothing else. */
+export async function serveCapture(page, dir, origin) {
+  const root = resolve(dir);
+  await page.route('**/*', (route) => {
+    const href = route.request().url();
+    if (!href.startsWith(`${origin}/`)) return route.abort();
+    const { pathname } = new URL(href);
+    if (pathname.startsWith(PAGE_PREFIX)) {
+      const file = servedFile(root, `/${pathname.slice(PAGE_PREFIX.length)}`);
+      return file ? route.fulfill({ path: file, contentType: 'text/html' }) : route.abort();
+    }
+    const asset = assetPath(href, origin);
+    const file = asset ? servedFile(root, `/${asset}`) : null;
+    return file ? route.fulfill({ path: file }) : route.abort();
+  });
+}
+
+/** Open a captured row in `page`, at its viewport; answers its replayed window rect. */
+export async function openCapturedRow(page, row, origin) {
+  await page.setViewportSize(row.viewport);
+  await page.goto(`${origin}${PAGE_PREFIX}${encodeURIComponent(row.html)}`, { waitUntil: 'load' });
+  await page.evaluate(() => globalThis.document.fonts.ready);
+  return await page.evaluate((root) => {
+    const box = globalThis.document.querySelector(root)?.getBoundingClientRect();
+    return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
+  }, row.root);
+}
+
 /**
  * The `subject` half of a spec over the capture in `dir`. `rowOf(screen)` names the matrix row a
- * spec screen is measured on. The subject root is the row's own recorded window, so a spec cannot
- * point it anywhere else.
+ * spec screen is measured on. The subject root is the row's own recorded window.
  */
-export function snapshotSubject({ dir, rowOf = (screen) => screen, ...rest }) {
+export function snapshotSubject({
+  dir,
+  origin = 'http://localhost:30100',
+  rowOf = (screen) => screen,
+  ...rest
+}) {
   const rows = readCapture(dir);
   let context = null;
   return {
@@ -33,18 +69,13 @@ export function snapshotSubject({ dir, rowOf = (screen) => screen, ...rest }) {
     async open(browser) {
       context = await browser.newContext({ javaScriptEnabled: false, deviceScaleFactor: 1 });
       const page = await context.newPage();
+      await serveCapture(page, dir, origin);
       return { page, dispose: () => context.close() };
     },
     async navigate(page, screen) {
       const row = rows.get(rowOf(screen));
       if (!row) throw new Error(`screen "${screen}": the capture holds no reached row for it`);
-      await page.setViewportSize(row.viewport);
-      await page.goto(pathToFileURL(resolve(dir, row.mhtml)).href, { waitUntil: 'load' });
-      const replayed = await page.evaluate((root) => {
-        const box = globalThis.document.querySelector(root)?.getBoundingClientRect();
-        return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
-      }, row.root);
-      const drift = rectDrift(row.rect, replayed);
+      const drift = rectDrift(row.rect, await openCapturedRow(page, row, origin));
       if (drift) {
         throw new Error(
           `screen "${screen}" (row ${row.id}): the replayed window is not where Foundry drew it — ${drift}`

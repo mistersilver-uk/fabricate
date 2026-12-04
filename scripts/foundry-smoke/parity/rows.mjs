@@ -277,7 +277,7 @@ export const ROWS = Object.freeze([
         .scrollIntoViewIfNeeded();
       return {
         ...shown,
-        note: 'Scrolled to the sessions table; the MHTML keeps no scroll offset.',
+        note: 'Scrolled to the sessions table; the page bundle keeps no scroll offset.',
       };
     },
   },

@@ -12,7 +12,7 @@ import {
   rectDrift,
 } from '../scripts/foundry-smoke/parity/manifest.mjs';
 
-const reached = (id) => ({ id, status: 'reached', png: `${id}.png`, mhtml: `${id}.mhtml` });
+const reached = (id) => ({ id, status: 'reached', png: `${id}.png`, html: `${id}.html` });
 const base = (overrides = {}) => ({
   rowIds: ['A', 'B', 'C'],
   matrixIds: ['A', 'B', 'C'],
@@ -85,9 +85,9 @@ describe('manifestProblems', () => {
     assert.deepEqual(problems, ['row B threw: timeout']);
   });
 
-  it('fails a reached row whose PNG or MHTML is not on disk', () => {
-    const problems = manifestProblems(base({ exists: (file) => file !== 'B.mhtml' }));
-    assert.deepEqual(problems, ['row B was reached but lacks its PNG or MHTML']);
+  it('fails a reached row whose PNG or page bundle is not on disk', () => {
+    const problems = manifestProblems(base({ exists: (file) => file !== 'B.html' }));
+    assert.deepEqual(problems, ['row B was reached but lacks its PNG or page bundle']);
   });
 
   it('passes at the minimum reached count and fails one under it', () => {

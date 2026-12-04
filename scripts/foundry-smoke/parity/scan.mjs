@@ -3,7 +3,7 @@
  * workflow never uploads one. Usage: `node scan.mjs <dir>`, with the secrets in the environment.
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { leakedSecrets } from './manifest.mjs';
@@ -18,14 +18,13 @@ const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, process.env
 const hits = [];
 let files = [];
 try {
-  files = await readdir(dir);
+  files = await readdir(dir, { recursive: true });
 } catch {
   process.stdout.write(`nothing to scan at ${dir}\n`);
 }
 for (const file of files) {
-  // Joins MHTML's quoted-printable soft line breaks, so a value split across lines is still found.
-  const raw = await readFile(join(dir, file), 'latin1');
-  const text = raw.replaceAll('=\r\n', '').replaceAll('=\n', '');
+  if (!(await stat(join(dir, file))).isFile()) continue;
+  const text = await readFile(join(dir, file), 'latin1');
   const cleaned = PUBLIC_PHRASES.reduce((rest, phrase) => rest.split(phrase).join(' '), text);
   for (const name of leakedSecrets(text, secrets, PUBLIC_PHRASES)) {
     // Where it sits, with the value itself masked, so a false match can be told from a leak.

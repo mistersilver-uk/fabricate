@@ -1,10 +1,12 @@
 /**
- * One matrix row's record: a PNG of the Fabricate window, a tall PNG of its whole content, an MHTML
- * snapshot of the page, and the manifest facts a replay needs to stand in for the live page.
+ * One matrix row's record: a PNG of the Fabricate window, a tall PNG of its whole content, a
+ * static page bundle (`bundle.mjs`), and the manifest facts a replay needs to stand in for the page.
  */
 
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { writeBundle } from './bundle.mjs';
 
 /** The families the capture expects Foundry to have loaded before anything is recorded. */
 const EXPECTED_FONTS = ['Signika'];
@@ -80,7 +82,16 @@ function probe(root) {
 }
 
 /** Record `row` from `page`, whose Fabricate window is `root`; answers the manifest entry. */
-export async function recordRow({ page, row, root, outDir, tall, probeRow = false, note = null }) {
+export async function recordRow({
+  page,
+  row,
+  root,
+  outDir,
+  saved,
+  tall,
+  probeRow = false,
+  note = null,
+}) {
   await page.bringToFront();
   const facts = await page.evaluate(settleAndMirror, root);
   if (facts.missing) throw new Error(`the window ${root} is not on the page`);
@@ -97,11 +108,7 @@ export async function recordRow({ page, row, root, outDir, tall, probeRow = fals
     clip: { x, y, width, height },
     timeout: 20_000,
   });
-  const session = await page.context().newCDPSession(page);
-  const { data } = await session.send('Page.captureSnapshot', { format: 'mhtml' });
-  await session.detach();
-  const mhtml = `${row.id}.mhtml`;
-  await writeFile(join(outDir, mhtml), data);
+  const bundle = await writeBundle({ page, id: row.id, outDir, saved });
   const probeFile = probeRow ? `${row.id}.probe.json` : null;
   if (probeFile) {
     await writeFile(join(outDir, probeFile), JSON.stringify(await page.evaluate(probe, root)));
@@ -123,7 +130,8 @@ export async function recordRow({ page, row, root, outDir, tall, probeRow = fals
     dialogs: facts.dialogs,
     png,
     tallPng,
-    mhtml,
+    html: bundle.file,
+    missingAssets: bundle.missing,
     probe: probeFile,
     note,
   };

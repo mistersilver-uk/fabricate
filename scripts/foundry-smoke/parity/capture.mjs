@@ -304,6 +304,8 @@ async function main() {
   await suppressFoundryTours(context);
   const page = await context.newPage();
   const entries = [];
+  /** Asset paths already written under `assets/`, shared by every row's bundle. */
+  const savedAssets = new Set();
   const fatal = [];
   let player = null;
   try {
@@ -374,6 +376,7 @@ async function main() {
             row: { ...row, id },
             root: shown.root,
             outDir: OUT,
+            saved: savedAssets,
             tall: shown.size === null ? null : tallShot(shown.page, shown.root, shown.size),
             probeRow: PROBE_ROWS.has(id),
             note: shown.note ?? null,

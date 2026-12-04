@@ -39,16 +39,17 @@ The View Lab cannot see Foundry's core CSS, the game system's sheet, window chro
 The Foundry parity capture closes that gap without putting a prototype in CI.
 
 1. Dispatch `.github/workflows/foundry-parity-capture.yml` on the branch.
-   It boots Foundry V14 with dnd5e, seeds a world (`scripts/foundry-smoke/parity/seed.mjs`), walks every row of `scripts/foundry-smoke/parity/rows.mjs`, and uploads one PNG, one tall PNG and one MHTML snapshot per row with a `manifest.json`.
+   It boots Foundry V14 with dnd5e, seeds a world (`scripts/foundry-smoke/parity/seed.mjs`), walks every row of `scripts/foundry-smoke/parity/rows.mjs`, and uploads one PNG, one tall PNG and one static page bundle per row (`scripts/foundry-smoke/parity/bundle.mjs`) with a `manifest.json`.
    The run fails when a row throws, a row is unreachable without being on the expected list, or the manifest misses a row.
 2. Download the artifact into `tmp/`.
 3. Give the spec `subject: snapshotSubject({ dir, rowOf })` from `lib/snapshot-subject.js`.
-   Each screen replays its row's MHTML with JavaScript off at the recorded viewport, and the replay fails when the window is not where Foundry drew it.
+   Each screen replays its row's page on the origin it was taken from, with JavaScript off, at the recorded viewport, and the replay fails when the window is not where Foundry drew it.
 4. Serve a Design Canvas prototype with `prototype: { serveDir, entry, readySelector, readyState: 'attached' }`, since a `.dc.html` page fetches itself and cannot load from `file://`.
 5. Run `extract`, `compare --json <file>` and `inventory --json <file>` as usual.
 
-An MHTML snapshot keeps markup, linked and inline stylesheets and loaded fonts.
-It drops constructed stylesheets, shadow-root content, scroll offsets and hover or focus state, so the capture mirrors form values into markup before each snapshot and records the focused element and any open dialog in the manifest.
+A page bundle is the document's markup with every stylesheet inlined in cascade order (imported, layered and constructed sheets included) and the fonts and images they reference saved once under `assets/`.
+MHTML is not used: it keeps neither imported sheets nor fonts a Foundry server serves, so its replay draws Foundry's defaults.
+A bundle still drops shadow-root content, scroll offsets and hover or focus state, so the capture mirrors form values into markup before each snapshot and records the focused element and any open dialog in the manifest.
 Two rows also record live computed styles (`<row>.probe.json`): check the replay against them before trusting a run.
 The capture runs on V14 only.
 
