@@ -171,7 +171,8 @@ function firstUnsetRoot(analysis, { instances, library }) {
       instances.find((entry) => entry?.counterId === id)
     );
   const unsetBound = (side) => (id) => known.has(id) && boundsOf(id)[side] === null;
-  const unsetTarget = (id) => known.has(id) && !Number.isFinite(known.get(id).target);
+  const unsetTarget = (id) =>
+    known.has(id) && !Number.isFinite(instances.find((entry) => entry?.counterId === id)?.target);
   return [
     ...analysis.roots.min.filter(unsetBound('min')),
     ...analysis.roots.max.filter(unsetBound('max')),

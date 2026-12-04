@@ -16,6 +16,7 @@ const {
   iterativeStepModeIssues,
   needsIterativeSetup,
 } = await import('../src/systems/iterative/iterativeReadiness.js');
+const { recipeExpressionCodes } = await import('../src/systems/iterative/expressionReadiness.js');
 const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
 
@@ -1155,7 +1156,9 @@ describe('iterativeStartOutOfBounds', () => {
     recipe.iterative.counters = [{ counterId, ...instance }];
     recipe.iterative.step.success = [{ ...HEAT_AT_TEN, counterId }];
     recipe.iterative.step.hiddenCounterIds = [];
-    return evaluateIterativeReadiness(system({ library }), [new Recipe(recipe)])
+    return evaluateIterativeReadiness({ ...system({ library }), iterative: library }, [
+      new Recipe(recipe),
+    ])
       .filter((issue) => issue.kind === 'recipe')
       .map((issue) => issue.code);
   };
@@ -1376,17 +1379,22 @@ describe('counter and action addresses (#3038)', () => {
     assert.deepEqual([issue.counterId, issue.counterName], ['rust', 'Rust']);
   });
 
-  it('reads the first of two Counter Instances sharing an id for its bound', () => {
-    const duplicated =
-      (...instances) =>
-      (context) => {
-        reads('@max.rust')(context);
-        context.recipe.iterative.counters.push(...instances);
-      };
-    const bounded = { counterId: 'rust', max: 9 };
-    const unbounded = { counterId: 'rust' };
-    assert.deepEqual(raised(duplicated(bounded, unbounded), 'iterativeExpressionBoundUnset'), []);
-    assert.equal(raised(duplicated(unbounded, bounded), 'iterativeExpressionBoundUnset').length, 1);
+  it('reads the first of two raw Counter Instances sharing an id for its bound and target', () => {
+    const rust = { id: 'rust', label: 'Rust', limit: 'perRecipe', min: 0 };
+    const unsetCodes = (formula, instances) =>
+      recipeExpressionCodes({
+        library: { counters: [rust] },
+        instances,
+        actions: [],
+        formulas: [formula],
+        recipeValueIds: new Set(),
+      }).filter((entry) => entry.code === 'iterativeExpressionBoundUnset');
+    const bounded = { counterId: 'rust', max: 9, target: 4 };
+    const bare = { counterId: 'rust' };
+    for (const formula of ['@max.rust', '@target.rust']) {
+      assert.deepEqual(unsetCodes(formula, [bounded, bare]), [], formula);
+      assert.equal(unsetCodes(formula, [bare, bounded]).length, 1, formula);
+    }
   });
 
   it('carries no address on the issues that name no counter or action', () => {
