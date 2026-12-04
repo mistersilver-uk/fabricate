@@ -1130,6 +1130,17 @@ describe('The action card’s Preview materials (issue 3070)', () => {
     }
   });
 
+  it('reads a resting card from the rest it is given, and empty with none', async () => {
+    const run = workpieceModel('iterative-resting', { iterative: 'resting' });
+    const hammer = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
+    const note = (root) => root.querySelector('.workpiece-action-note').textContent.trim();
+    assert.equal(hammer.note, 'resting');
+    assert.equal(note(await cardHarness.mount({ card: hammer, rest: null })), '');
+    cardHarness.remount();
+    const rest = { label: 'Tempering', due: false, note: 'Tempering until Day 5' };
+    assert.equal(note(await cardHarness.mount({ card: hammer, rest })), 'Tempering until Day 5');
+  });
+
   it('draws an entry with no options as the Preview’s Uses chip, and no picker', async () => {
     const stoke = workpieceModel('iterative-cards').iterative.cards.find(
       (entry) => entry.actionId === 'stoke'

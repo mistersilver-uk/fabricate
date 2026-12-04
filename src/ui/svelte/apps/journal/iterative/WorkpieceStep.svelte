@@ -1,8 +1,20 @@
 <!-- Svelte 5 runes mode -->
-<!-- The live step's body (issue 3011, D-5): the workpiece's counters under its started-with and
-     saved caption, the step's results with the one the rules select now, its active statuses when
-     the run's terms define any, this session's circumstance while they are on, and one card per
-     Crafting Action. A redacted run draws no results, because they would name the recipe's yields. -->
+<!--
+  The live step's body (issue 3011, D-5): the workpiece's counters under its started-with and
+  saved caption, the step's results with the one the rules select now, its active statuses when
+  the run's terms define any, this session's circumstance while they are on, and one card per
+  Crafting Action. A redacted run draws no results, because they would name the recipe's yields.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `saving` | boolean | `false` | while this run's press saves |
+  | `now` | number | `NaN` | the journal's world time, which the supply is read at |
+  | `rest` | a `restReading` or `null` | `null` | the step's pending rest, read once by the view |
+  | `whenOf` | `(at) => string` | `() => ''` | words a world-time moment, as a waiting card names it |
+
+  Callbacks: `cardState`, `materialsOf`, `onPress` and `onChooseMaterial` belong to the view.
+-->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Kicker from '../../../components/Kicker.svelte';
@@ -35,15 +47,12 @@
     none: 'FABRICATE.App.Journal.Yields.None',
   });
 
-  /**
-   * `saving` while this run's press saves; the card callbacks belong to the view. `now` is the
-   * journal's world time, which the supply and a resting card are read at.
-   */
   let {
     iterative,
     saving = false,
-    services = null,
     now = NaN,
+    rest = null,
+    whenOf = () => '',
     cardState,
     materialsOf = () => [],
     onPress,
@@ -90,7 +99,7 @@
     {/if}
   </CounterSection>
   {#if iterative.statuses}<WorkpieceStatusRow statuses={iterative.statuses} />{/if}
-  {#if iterative.circumstance}<CircumstanceBanner {iterative} {services} {now} />{/if}
+  {#if iterative.circumstance}<CircumstanceBanner {iterative} {rest} />{/if}
   <section class="workpiece-step-section">
     <div class="workpiece-step-heading">
       <Kicker as="span">{localize(K.actions)}</Kicker>
@@ -112,8 +121,8 @@
         <ActionCard
           {card}
           state={cardState(card)}
-          {services}
-          {now}
+          {rest}
+          {whenOf}
           {onPress}
           materials={materialsOf(card)}
           {onChooseMaterial}

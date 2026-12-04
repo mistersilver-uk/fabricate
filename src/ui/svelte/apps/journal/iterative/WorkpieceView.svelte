@@ -14,8 +14,9 @@
   import StageNav from '../../../components/StageNav.svelte';
   import SessionsTable from './SessionsTable.svelte';
   import WorkpieceStep from './WorkpieceStep.svelte';
-  import { worldTimeLabel } from '../../../../presenters/worldTimeLabel.js';
+  import { worldTimeAt } from '../../../../presenters/worldTimeLabel.js';
   import { focusSettled } from './workpieceFocus.js';
+  import { restReading } from '../../../../presenters/iterative/iterativeRest.js';
   import {
     frozenFacts,
     frozenIo,
@@ -44,7 +45,8 @@
 
   /**
    * `runKey` is the journal's key for `run`, the one its busy and pressed state name; `now` is the
-   * journal's world time, which a resting step and the supply are read at.
+   * journal's world time, which a resting step and the supply are read at, and `whenOf` words a
+   * moment through the `services` calendar.
    */
   let { run, runKey = '', journal = null, services = null, now = 0 } = $props();
 
@@ -58,14 +60,8 @@
   const view = $derived(stepView(focus, viewed));
   const stage = $derived(stages[viewed] ?? null);
   const runStep = $derived(run.steps?.[viewed] ?? null);
-  const rest = $derived.by(() => {
-    const pending = iterative.rest;
-    if (!pending) return null;
-    const when = worldTimeLabel(services?.getWorldTimeComponents?.(pending.readyAt) ?? null, {
-      localize,
-    });
-    return { label: pending.label, due: now >= pending.readyAt, when };
-  });
+  const whenOf = $derived(worldTimeAt(services, localize));
+  const rest = $derived(restReading(iterative.rest, { now, whenOf, localize }));
   const heading = $derived(stepHeading(stage, view, localize, rest));
   const pressed = $derived(journal?.iterative?.pressed ?? null);
   const saving = $derived(pressed?.runKey === runKey);
@@ -110,8 +106,9 @@
   <WorkpieceStep
     {iterative}
     {saving}
-    {services}
     {now}
+    {rest}
+    {whenOf}
     {cardState}
     {materialsOf}
     onPress={press}

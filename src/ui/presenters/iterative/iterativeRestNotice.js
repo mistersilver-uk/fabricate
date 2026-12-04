@@ -2,9 +2,10 @@
  * The verdict notice of a resting step, built beside the journal's notice composer so the
  * composer keeps its small import closure.
  */
-import { worldTimeLabel } from '../worldTimeLabel.js';
+import { worldTimeAt } from '../worldTimeLabel.js';
 
 import { leadingNotice, verdictNotice } from './iterativeNotice.js';
+import { restReading } from './iterativeRest.js';
 import { timeLeftText } from './iterativeSupply.js';
 import { iterativeRestVerdict } from './iterativeVerdict.js';
 
@@ -16,13 +17,14 @@ export function iterativeRestNotice(run, localize, { now, services } = {}) {
   const rest = run?.iterative?.rest;
   if (!rest) return null;
   const stages = run.iterative.progress?.stages ?? [];
+  const reading = restReading(rest, { now, whenOf: worldTimeAt(services, localize), localize });
   return verdictNotice(
     iterativeRestVerdict({
       rest,
       goal: run.iterative.goal,
       step: stages[run.iterative.focusStepIndex]?.name ?? '',
-      due: Number.isFinite(now) && now >= rest.readyAt,
-      when: worldTimeLabel(services?.getWorldTimeComponents?.(rest.readyAt) ?? null, { localize }),
+      due: reading.due,
+      when: reading.when,
       left: timeLeftText(rest.readyAt - (now || 0), localize),
       localize,
     })

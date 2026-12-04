@@ -4,6 +4,8 @@
  * the refund setting and the step count, what stopping returns, and with refunds on that the
  * materials the step already used up stay spent.
  */
+import { restDue } from '../../../../presenters/iterative/iterativeRest.js';
+
 const K = Object.freeze({
   begin: 'FABRICATE.App.Journal.Iterative.Begin.Label',
   beginBusy: 'FABRICATE.App.Journal.Iterative.Begin.Busy',
@@ -35,10 +37,7 @@ function cancelPrompt(run, localize) {
 }
 
 /** Whether the step's rest is pending and not yet due at `now`. */
-const restingNow = (run, now) => {
-  const rest = run.iterative.rest;
-  return Boolean(rest) && !(Number.isFinite(now) && now >= rest.readyAt);
-};
+const restingNow = (run, now) => Boolean(run.iterative.rest) && !restDue(run.iterative.rest, now);
 
 /**
  * `{ run, begin, cancel }` for `RunActionBar`. `busy` is whether this run holds the journal's busy
