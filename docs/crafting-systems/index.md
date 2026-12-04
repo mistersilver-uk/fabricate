@@ -95,7 +95,7 @@ See [The Crafting Menu]({% link crafting/index.md %}).
 
 Changing the **recipe resolution mode** migrates your recipes to the new mode wherever it can, instead of deleting them all.
 Fabricate reshapes each recipe so it fits the new mode, and only removes a recipe when its structure cannot be made to fit.
-On **Crafting** > **Settings**, pressing a mode stages it and shows a warning under the mode cards, and nothing changes until you press the warning's Save button.
+On **Crafting** > **Settings**, pressing a mode stages it and shows a warning card directly below the resolution mode card, and nothing changes until you press the warning's Save button.
 There is no separate confirmation dialog.
 
 {: .note }
