@@ -558,14 +558,15 @@ export function iterativeCommandWorld({
  * `afterDescribe(fn)` runs `fn` once, after the next describe and before its take evaluates.
  */
 function installDescribeSeams(world) {
-  const describe = world.engine.describeIterativeAttemptCheck.bind(world.engine);
+  const describe = world.engine.describeIterativeAttemptCheck;
   let next = null;
   world.described = [];
   world.afterDescribe = (fn) => {
     next = fn;
   };
-  world.engine.describeIterativeAttemptCheck = async (args) => {
-    const descriptor = await describe(args);
+  // `this` is the receiver the command service calls on, so a station view's describe stays one.
+  world.engine.describeIterativeAttemptCheck = async function describeAndRecord(args) {
+    const descriptor = await describe.call(this, args);
     world.described.push(structuredClone(descriptor));
     const hook = next;
     next = null;
