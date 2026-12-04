@@ -829,6 +829,25 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(ruleBody(css, 'fabricate-app-nav'), /flex:\s*0 0 72px/, 'the rail is 72px');
     assert.match(
       ruleBody(css, 'fabricate-app-nav'),
+      /background:\s*var\(--fab-bg-1\)/,
+      'the rail paints the --fab-bg-1 level (design-system spec: rails sit on bg-1)'
+    );
+    const ownerDoc = root.ownerDocument;
+    ownerDoc.documentElement.style.setProperty('--fab-bg-1', 'rgb(1, 2, 3)');
+    const probe = ownerDoc.createElement('div');
+    probe.style.background = 'var(--fab-bg-1)';
+    ownerDoc.body.append(probe);
+    const rail = root.querySelector('.fabricate-app-nav');
+    assert.equal(getComputedStyle(probe).backgroundColor, 'rgb(1, 2, 3)', 'NON-VACUITY: the probe resolves the token');
+    assert.equal(
+      getComputedStyle(rail).backgroundColor,
+      getComputedStyle(probe).backgroundColor,
+      'the mounted rail computes the --fab-bg-1 colour'
+    );
+    probe.remove();
+    ownerDoc.documentElement.style.removeProperty('--fab-bg-1');
+    assert.match(
+      ruleBody(css, 'fabricate-app-nav'),
       /scrollbar-gutter:\s*stable/,
       'the gutter is reserved up front, so crossing the entry count that starts the scroll does '
         + 'not reflow the column'
@@ -874,9 +893,10 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.match(pipRule, /right:\s*-3px/, 'and its right edge, clear of the glyph');
     assert.match(
       pipRule,
-      /box-shadow:\s*0 0 0 2px var\(--fab-surface-soft\),\s*0 0 0 2px var\(--fab-bg-1\)/,
-      'a 2px ring in the rail ground separates the pip from the well it overhangs'
+      /box-shadow:\s*0 0 0 2px var\(--fab-bg-1\)\s*;/,
+      'a single 2px ring in the rail ground separates the pip from the well it overhangs'
     );
+    assert.doesNotMatch(pipRule, /--fab-surface-soft/, "the pip's ring is not the soft surface");
     assert.match(pipRule, /min-width:\s*16px/, 'the pip is at least 16px');
   });
 });

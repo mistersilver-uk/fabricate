@@ -55,7 +55,13 @@ async function journalBoxes(width, height, query = '') {
       const browse = document.querySelector('.journal-browse');
       return {
         host: box(document.querySelector('[data-host]')),
-        browse: { ...box(browse), rule: parseFloat(getComputedStyle(browse).borderRightWidth) },
+        browse: {
+          ...box(browse),
+          rule: parseFloat(getComputedStyle(browse).borderRightWidth),
+          display: getComputedStyle(browse).display,
+        },
+        grid: box(document.querySelector('.journal-view-grid')),
+        controls: box(document.querySelector('.journal-browse-controls')),
         filter: box(document.querySelector('[data-journal-status-filter]')),
         detail: { ...box(detail), rule: getComputedStyle(detail).borderTopWidth },
         active: section('active'),
@@ -151,6 +157,15 @@ for (const [label, width, stacked, expectedInset] of LAYOUTS) {
       }
     });
 
+    it('opens the browse controls --fab-space-3 below the grid top', () => {
+      assert.equal(
+        boxes.browse.display === 'contents',
+        stacked,
+        'NON-VACUITY: .journal-browse is display: contents only when stacked'
+      );
+      near(boxes.controls.top - boxes.grid.top, 12, "the controls' offset from the grid's top");
+    });
+
     it("keeps the status filter inside the column's inner edge", () => {
       const { box } = boxes.active;
       const inner = box.right - expectedInset;
@@ -171,6 +186,9 @@ for (const [label, width, stacked, expectedInset] of LAYOUTS) {
         }
       });
 
+      // With the 12px browse inset, the Active body's slack past its fourth row is 2.4px at 1240x880
+      // (268px body, 265.6px of rows). Stacked at 1024x880 the four rows (265.6px) overflow the
+      // 259px body by 6.6px and the list scrolls; no stacked test asserts them in view.
       it('keeps four rows of each list in view', () => {
         for (const [name, list] of Object.entries({
           active: boxes.active,

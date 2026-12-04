@@ -1400,3 +1400,111 @@ for (const version of [13, 14]) {
     }
   });
 }
+
+// A chat card states its own faces, RENDERED inside a layered host chat log (issue 3206)
+
+/** The host's layer order, declared before any sheet, with the module sheet in `layer(modules)`. */
+const HOST_LAYERS = '@layer reset, variables, elements, blocks, applications, system, modules;';
+const CARD_PAGE_STYLE = 'html,body{margin:0}';
+
+/** A host chat log whose system sheet sets `systemCss`, holding a crafting and a gathering card. */
+function layeredChatLogPage({ systemCss, rootCss = '' }) {
+  const moduleSheet = `@layer modules {${FABRICATE_CSS}}`;
+  const cards = [
+    buildCraftingChatContent({ ...NO_COMPLICATION_MODELS.crafting, check: PUBLIC_BARE }),
+    buildGatheringChatContent(NO_COMPLICATION_MODELS.gathering),
+  ];
+  return (
+    `<!doctype html><html><head><meta charset="utf-8"><style>${HOST_LAYERS}</style>` +
+    `<style>${FOUNDRY_CSS}</style><style>${systemCss}</style><style>${moduleSheet}</style>` +
+    `<style>${CARD_PAGE_STYLE}${rootCss}</style></head><body><ol>` +
+    cards
+      .map((html) => `<li class="chat-message"><div class="message-content">${html}</div></li>`)
+      .join('') +
+    '</ol></body></html>'
+  );
+}
+
+const CHAT_FACE_PROBES = Object.freeze([
+  ['craftLabel', '.fabricate-craft-chat__label'],
+  ['craftSubtitle', '.fabricate-craft-chat__subtitle'],
+  ['craftHeading', '.fabricate-craft-chat__heading'],
+  ['craftTitle', '.fabricate-craft-chat__title'],
+  ['rollValue', '.fabricate-craft-chat__roll-value'],
+  ['gatherLabel', '.fabricate-gather-chat__label'],
+  ['gatherTitle', '.fabricate-gather-chat__title'],
+  ['statValue', '.fabricate-gather-chat__stat-value'],
+]);
+
+/** First family of each probed element's computed `font-family`, unquoted, and its numerics. */
+async function chatFacesOf(page) {
+  return page.evaluate((probes) => {
+    return Object.fromEntries(
+      probes.map(([key, selector]) => {
+        const node = document.querySelector(selector);
+        if (!node) return [key, null];
+        const style = getComputedStyle(node);
+        const family = style.fontFamily.split(',', 1)[0].trim().replaceAll(/^["']|["']$/g, '');
+        return [key, { family, numeric: style.fontVariantNumeric }];
+      })
+    );
+  }, CHAT_FACE_PROBES);
+}
+
+const SYSTEM_FONT_CSS =
+  '@layer system { .chat-message .message-content, ' +
+  '.chat-message .message-content .fabricate-craft-chat, ' +
+  '.chat-message .message-content .fabricate-gather-chat { font-family: Roboto, sans-serif } }';
+
+async function chatFacesFor(options) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  try {
+    await page.setContent(layeredChatLogPage(options), { waitUntil: 'load' });
+    return await chatFacesOf(page);
+  } finally {
+    await page.close();
+  }
+}
+
+function assertProbesExist(faces) {
+  for (const [key] of CHAT_FACE_PROBES) {
+    assert.ok(Boolean(faces[key]), `NON-VACUITY: the ${key} element renders in the card`);
+  }
+}
+
+test('chat cards: a host system face loses to the card root, title and numeric faces', async () => {
+  const faces = await chatFacesFor({
+    systemCss: SYSTEM_FONT_CSS,
+    rootCss: ':root{--font-body:Signika,sans-serif}',
+  });
+  assertProbesExist(faces);
+  for (const key of ['craftLabel', 'craftSubtitle', 'craftHeading', 'gatherLabel']) {
+    assert.equal(faces[key].family, 'Signika', `${key} computes the UI face`);
+  }
+  for (const key of ['craftTitle', 'gatherTitle']) {
+    assert.equal(faces[key].family, 'Spectral', `${key} computes the serif face`);
+  }
+  for (const key of ['rollValue', 'statValue']) {
+    assert.equal(faces[key].family, 'JetBrains Mono', `${key} computes the mono face`);
+  }
+  assert.equal(faces.statValue.numeric, 'tabular-nums', 'the stat value aligns its digits');
+});
+
+test('chat cards: the system rule would win if the card sheet were not layered above it', async () => {
+  // The same host rule, unlayered, beats the card root: so the layered case above proves the
+  // module layer's position, not a selector that never reached the card.
+  const faces = await chatFacesFor({
+    systemCss: SYSTEM_FONT_CSS.replace('@layer system {', '@media all {'),
+    rootCss: ':root{--font-body:Signika,sans-serif}',
+  });
+  assertProbesExist(faces);
+  assert.equal(faces.craftLabel.family, 'Roboto', 'an unlayered host rule reaches the card root');
+});
+
+test('chat cards: with neither --font-body nor --font-primary the UI face is sans-serif', async () => {
+  const faces = await chatFacesFor({ systemCss: SYSTEM_FONT_CSS });
+  assertProbesExist(faces);
+  for (const key of ['craftLabel', 'craftSubtitle', 'craftHeading', 'gatherLabel']) {
+    assert.equal(faces[key].family, 'sans-serif', `${key} computes the generic fallback`);
+  }
+});

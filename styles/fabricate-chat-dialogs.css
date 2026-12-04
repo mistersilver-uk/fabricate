@@ -15,6 +15,7 @@
   flex-direction: column;
   gap: var(--fab-space-2);
   margin: 1px 0;
+  font-family: var(--font-body, var(--font-primary, sans-serif));
   padding: var(--fab-space-2);
   border: 1px solid var(--fab-overlay-dark-12);
   border-left: 3px solid var(--fab-accent-strong);
@@ -57,6 +58,7 @@
 .fabricate-craft-chat__title {
   margin: 0;
   border: none;
+  font-family: var(--fab-font-serif);
   font-size: 1.02em;
   font-weight: 700;
   line-height: 1.2;
@@ -85,6 +87,7 @@
 }
 
 .fabricate-craft-chat__roll-value {
+  font-family: var(--fab-font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
@@ -390,6 +393,8 @@
 }
 
 .fabricate-gather-chat__stat-value {
+  font-family: var(--fab-font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 

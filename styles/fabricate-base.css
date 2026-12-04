@@ -191,7 +191,7 @@
   --fab-cluster-gap: var(--fab-space-3);
 }
 
-/* The rail's count pip: filled, on the icon well's outer corner and ringed in the rail's ground so it never covers the glyph. The fill stays success for the run-ready meaning (maintainer ruling, 2026-09-19). */
+/* The rail's count pip: filled, on the icon well's outer corner, ringed in the rail's ground. The fill stays success for the run-ready meaning (maintainer ruling, 2026-09-19). */
 .fabricate-nav .fabricate-app-nav-count {
   position: absolute;
   top: -3px;
@@ -211,10 +211,8 @@
   color: var(--fab-on-success);
   background: var(--fab-success);
 
-  /* Two zero-blur rings separate the pip from the well it overhangs: the rail's ground is the surface over the shell ground. */
-  box-shadow:
-    0 0 0 2px var(--fab-surface-soft),
-    0 0 0 2px var(--fab-bg-1);
+  /* A 2px zero-blur ring in the rail's ground. */
+  box-shadow: 0 0 0 2px var(--fab-bg-1);
 }
 
 /* Journal fact cards share header geometry across active and recorded accounts. */

@@ -307,7 +307,7 @@
     padding: var(--fab-space-2) var(--fab-space-3);
     min-height: 64px;
     border-bottom: 1px solid var(--fab-border);
-    background: var(--fab-surface-soft);
+    background: var(--fab-bg-1);
     color: var(--fab-text);
     /* No overflow:hidden. The picker panel no longer renders in place — it is portaled to
        `.fabricate-app` (issue 1475) — but the bar's children still manage their own
