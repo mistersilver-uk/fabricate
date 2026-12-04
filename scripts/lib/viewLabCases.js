@@ -30,6 +30,7 @@ import { CASES as managerComponentsCases } from './view-lab-cases/managerCompone
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
 import { CASES as managerIterativeCases } from './view-lab-cases/managerIterative.js';
+import { CASES as managerIterativeSessionsAndChecksCases } from './view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { CASES as managerKnowledgeCases } from './view-lab-cases/managerKnowledge.js';
 import { CASES as managerRecipeEditorCases } from './view-lab-cases/managerRecipeEditor.js';
 import { CASES as managerRecipePreviewCases } from './view-lab-cases/managerRecipePreview.js';
@@ -43,6 +44,7 @@ import { CASES as playerGatheringAndCraftingCases } from './view-lab-cases/playe
 import { CASES as playerInventoryCases } from './view-lab-cases/playerInventory.js';
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
+import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
 import { CASES as worldCataloguesCases } from './view-lab-cases/worldCatalogues.js';
 import { CASES as worldToolCatalogueCases } from './view-lab-cases/worldToolCatalogue.js';
 import { CASES as worldToolEntryCases } from './view-lab-cases/worldToolEntry.js';
@@ -142,6 +144,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('managerEssences', managerEssencesCases),
   caseFile('managerGathering', managerGatheringCases),
   caseFile('managerIterative', managerIterativeCases),
+  caseFile('managerIterativeSessionsAndChecks', managerIterativeSessionsAndChecksCases),
   caseFile('managerWorldPartiesAndDowntime', managerWorldPartiesAndDowntimeCases),
   caseFile('managerWorldTravel', managerWorldTravelCases),
   caseFile('managerSystemTools', managerSystemToolsCases),
@@ -151,6 +154,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringAndCrafting', playerGatheringAndCraftingCases),
   caseFile('playerJournal', playerJournalCases),
   caseFile('playerJournalIterative', playerJournalIterativeCases),
+  caseFile('playerJournalIterativeSupply', playerJournalIterativeSupplyCases),
   caseFile('coverageMatrix', coverageMatrixCases),
   caseFile('canvasInteractables', canvasInteractablesCases),
   caseFile('managerRecipePreview', managerRecipePreviewCases),

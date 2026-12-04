@@ -63,7 +63,7 @@ const CHECK_WAIVERS = Object.freeze({
   },
   checkUnknownTier: {
     [CHECKS]:
-      'nothing on the route renders it; covered by managerIterative.js iterativeUnknownDifficultyTier (manager-iterative-difficulty-unknown)',
+      'nothing on the route renders it; covered by managerIterativeSessionsAndChecks.js iterativeUnknownDifficultyTier (manager-iterative-difficulty-unknown)',
     [EDITOR]: 'the unknown tier is on a library action, and the editor lists only recipe overrides',
   },
 });
