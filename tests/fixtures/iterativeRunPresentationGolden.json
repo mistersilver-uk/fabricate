@@ -6312,8 +6312,18 @@
             "check": "1d20",
             "set": null,
             "produces": {
-              "groups": 0,
-              "items": []
+              "groups": 1,
+              "items": [
+                {
+                  "id": "iw-temper-cooled-0",
+                  "actorUuid": null,
+                  "componentId": "iw-longsword",
+                  "itemUuid": null,
+                  "quantity": 1,
+                  "name": "Longsword",
+                  "img": "/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp"
+                }
+              ]
             },
             "startsWith": "",
             "endedWith": "",
@@ -6806,8 +6816,18 @@
             "check": "1d20",
             "set": null,
             "produces": {
-              "groups": 0,
-              "items": []
+              "groups": 1,
+              "items": [
+                {
+                  "id": "iw-temper-cooled-0",
+                  "actorUuid": null,
+                  "componentId": "iw-longsword",
+                  "itemUuid": null,
+                  "quantity": 1,
+                  "name": "Longsword",
+                  "img": "/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp"
+                }
+              ]
             },
             "startsWith": "",
             "endedWith": "",
@@ -7284,8 +7304,18 @@
             "check": "1d20",
             "set": null,
             "produces": {
-              "groups": 0,
-              "items": []
+              "groups": 1,
+              "items": [
+                {
+                  "id": "iw-temper-cooled-0",
+                  "actorUuid": null,
+                  "componentId": "iw-longsword",
+                  "itemUuid": null,
+                  "quantity": 1,
+                  "name": "Longsword",
+                  "img": "/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp"
+                }
+              ]
             },
             "startsWith": "",
             "endedWith": "",
@@ -10504,8 +10534,18 @@
             "check": "1d20",
             "set": null,
             "produces": {
-              "groups": 0,
-              "items": []
+              "groups": 1,
+              "items": [
+                {
+                  "id": "iw-temper-cooled-0",
+                  "actorUuid": null,
+                  "componentId": "iw-longsword",
+                  "itemUuid": null,
+                  "quantity": 1,
+                  "name": "Longsword",
+                  "img": "/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp"
+                }
+              ]
             },
             "startsWith": "",
             "endedWith": "",
@@ -20204,8 +20244,18 @@
             "check": "1d20",
             "set": null,
             "produces": {
-              "groups": 0,
-              "items": []
+              "groups": 1,
+              "items": [
+                {
+                  "id": "iw-temper-cooled-0",
+                  "actorUuid": null,
+                  "componentId": "iw-longsword",
+                  "itemUuid": null,
+                  "quantity": 1,
+                  "name": "Longsword",
+                  "img": "/@foundry-chrome/icons/weapons/swords/sword-guard-worn.webp"
+                }
+              ]
             },
             "startsWith": "",
             "endedWith": "",

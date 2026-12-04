@@ -414,6 +414,7 @@ test('a press is resolveAttempt plus appendAttemptEntry, its attempt id included
   assert.deepEqual(reply.iterative, {
     attempt: expected.log.at(-1),
     stepEnd: null,
+    rest: null,
     replayed: false,
   });
   assert.equal(reply.runRevision, 4);
