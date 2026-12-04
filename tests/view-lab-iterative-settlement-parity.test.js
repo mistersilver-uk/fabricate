@@ -92,6 +92,14 @@ const replyView = (reply) => ({
   rest: reply.iterative?.rest,
 });
 
+/** The check the engine resolved: its logged summary, with the circumstance bonus it prepared. */
+function preparedCheck(engine, descriptor) {
+  const check = engine.iterative?.attempt?.check ?? null;
+  const prepared = descriptor?.privateEvaluation?.checkConfig?.toolContributions ?? [];
+  const bonus = prepared.find((entry) => entry.source === 'circumstance')?.value ?? 0;
+  return check && { ...check, circumstanceBonus: bonus };
+}
+
 /** One press on both sides, compared; an unjournalled success moves each revision by exactly one. */
 async function press(sides, actionId, { hit = true, payload = {} } = {}) {
   const { world, container, labActor } = sides;
@@ -99,13 +107,14 @@ async function press(sides, actionId, { hit = true, payload = {} } = {}) {
   const attemptId = `press-${(sides.presses += 1)}`;
   const run = labRun(sides);
   const before = { engine: world.revision(), lab: run.runRevision };
+  const described = world.described.length;
   const engine = await world.take(actionId, { attemptId, payload });
   const lab = applyAttempt({
     container,
     run,
     actionId,
     attemptId,
-    check: engine.iterative?.attempt?.check ?? null,
+    check: preparedCheck(engine, world.described.slice(described).at(-1)),
     now: NOW,
     actor: labActor,
     materialChoices: payload.materialChoices,
@@ -121,7 +130,7 @@ async function press(sides, actionId, { hit = true, payload = {} } = {}) {
   const journalled = engine.iterative?.stepEnd || engine.iterative?.attempt.used.length > 0;
   if (!engine.success) assert.deepEqual(moved, { engine: 0, lab: 0 }, `${label}: no write`);
   else if (journalled)
-    assert.ok(moved.engine > 0 && moved.lab > 0, `${label}: ${JSON.stringify(moved)}`);
+    assert.ok(moved.engine > 0 && moved.lab === 1, `${label}: ${JSON.stringify(moved)}`);
   else assert.deepEqual(moved, { engine: 1, lab: 1 }, `${label}: one revision`);
   return engine;
 }
@@ -264,12 +273,24 @@ describe('the lab settles a step end as the engine does', () => {
     assert.ok(labRun(sides).steps[0].iterative.statuses.length > 0);
   });
 
-  it('S7: the circumstance is carried and logged alike', async () => {
-    const edit = (library) => ({ ...library, circumstances: workpieceCircumstances() });
-    const sides = await pair({ recipeId: 'iw-r-longsword', edit });
-    assert.ok(labRun(sides).steps[0].iterative.circumstanceId, 'the run begins in one');
-    const reply = await presses(sides, ['stoke', 'hammer', 'stoke']);
-    assert.ok(reply.iterative.attempt.circumstance, 'the press logs its circumstance');
+  it('S7: Good always follows Normal, and the next press logs the circumstance it ran in', async () => {
+    const good = {
+      circumstanceId: 'good',
+      always: true,
+      roll: '1d100',
+      range: { min: 1, max: 100 },
+    };
+    const circumstances = workpieceCircumstances({ normal: { next: good } });
+    const sides = await pair({
+      recipeId: 'iw-r-longsword',
+      edit: (lib) => ({ ...lib, circumstances }),
+    });
+    const ids = () => labRun(sides).steps[0].iterative.circumstanceId;
+    assert.equal(ids(), 'normal', 'the run begins Normal');
+    const first = await press(sides, 'stoke');
+    assert.deepEqual([first.iterative.attempt.circumstance.id, ids()], ['normal', 'good']);
+    const second = await press(sides, 'hammer');
+    assert.deepEqual([second.iterative.attempt.circumstance.id, ids()], ['good', 'normal']);
   });
 
   it('a terminal press counts statuses down and runs every-session effects alike', async () => {
@@ -318,15 +339,10 @@ describe('the lab settles a step end as the engine does', () => {
     assert.deepEqual(views(), settled);
   });
 
-  it('S8: a press on an archived run is refused as a failed operation', async () => {
+  it('S8: only the engine refuses a press on an archived run, as the lab has no such path', async () => {
     const sides = await pair({ recipeId: 'iw-r-spear' });
     await presses(sides, times(7, 'fitHilt'));
     const reply = await sides.world.take('fitHilt');
     assert.equal(reply.reason, 'operation-failed');
-    assert.equal(
-      sides.container.active[sides.world.runId],
-      undefined,
-      'the lab holds no active run'
-    );
   });
 });
