@@ -271,6 +271,16 @@ describe('iterative recipe Overview: the Counters table', () => {
     assert.equal(input.getAttribute('aria-invalid'), 'true', 'a start formula that cannot parse');
   });
 
+  it('reads a constant start formula as its value and a dice one as unresolved, drawing no die', async () => {
+    const world = ironworks();
+    await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
+    const reading = () => row('slag').querySelector('[data-expr-input-reading]');
+    assert.equal(reading().dataset.exprInputReading, 'unresolved', 'a die is never drawn');
+    await type(row('slag').querySelector('[data-recipe-option-formula]'), '2 + 3', 'the formula');
+    assert.equal(reading().dataset.exprInputReading, 'resolved');
+    assert.match(reading().textContent, /5/);
+  });
+
   it('stacks Rivet’s fault lines under each counter, each describing its invalid control', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-rivet'));

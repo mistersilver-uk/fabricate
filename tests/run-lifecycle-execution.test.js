@@ -19,6 +19,8 @@ import { CraftingRunManager, craftingStepHistoryEvidence  } from '../src/systems
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 import { transitionExecutionJournal } from '../src/systems/runExecutionJournal.js';
 import { historyEvidenceFields } from '../src/systems/runHistoryEvidence.js';
+import { normalizeRevision } from '../src/systems/runLifecycleState.js';
+import { normalizeRevision as journalRevision } from '../src/ui/presenters/runRevisionFields.js';
 import { buildSinglePromptData } from '../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { rollPromptTarget } from '../src/ui/svelte/apps/crafting/rollPromptTarget.js';
 
@@ -3269,4 +3271,11 @@ test('a rejected batched fizzle write that raced the record re-reads it before t
   await assert.rejects(execute(stageEffects(events, ['a', 'b'])), /write lost/);
   assert.deepEqual(journal().effects.map((effect) => effect.phase), ['applied', 'planned']);
   assert.equal(journal().status, 'planned');
+});
+
+test('a stored revision normalises to a non-negative safe integer, else 0', () => {
+  const cases = [[-1, 0], [1.5, 0], ['3', 3], [Number.NaN, 0], [2 ** 60, 0], [null, 0]];
+  for (const normalize of [normalizeRevision, journalRevision]) {
+    assert.deepEqual(cases.map(([given]) => normalize(given)), cases.map(([, want]) => want));
+  }
 });

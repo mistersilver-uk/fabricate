@@ -7,6 +7,7 @@ import { describe, it, mock } from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
 import { buildAttemptLibrary } from '../src/systems/iterative/attemptLibrary.js';
+import { evaluateIterativeExpression } from '../src/systems/iterative/expression.js';
 import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
@@ -237,6 +238,18 @@ describe('createPreviewRollDie', () => {
 
   it('refusingRollDie draws nothing', () => {
     assert.throws(() => refusingRollDie(6));
+  });
+
+  // Its thrown message is never observable: `drawFace` swallows every throw as roll-unavailable.
+  it('refusingRollDie makes a roll term roll-unavailable and leaves a die-free amount whole', () => {
+    const evaluate = (expression) =>
+      evaluateIterativeExpression(expression, {
+        profile: 'start',
+        roots: {},
+        rollDie: refusingRollDie,
+      });
+    assert.deepEqual(evaluate('1d6'), { ok: false, reason: 'roll-unavailable' });
+    assert.deepEqual(evaluate('2'), { ok: true, value: 2, dice: [] });
   });
 });
 
