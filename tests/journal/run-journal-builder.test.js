@@ -516,25 +516,25 @@ test('terminal multi-stage projection preserves the absent execution index for f
   assert.equal(model.steps.length, 2);
 });
 
-const THREE_STEPS = (statuses, extra = {}) =>
+const stepsOf = (statuses, extra = {}) =>
   statuses.map((status, index) => ({
     stepId: `s${index}`, stepName: `Name${index + 1}`, index, status, ...(index === 0 ? extra : {}),
   }));
 
-function labelOf(history) {
-  return makeBuilder({ history: [terminalCraftingRun({ steps: THREE_STEPS(...history) })] })
+function labelOf(statuses) {
+  return makeBuilder({ history: [terminalCraftingRun({ steps: stepsOf(statuses) })] })
     .buildListing({ actor: ACTOR, viewer: GM }).history[0].stepLabel;
 }
 
 test('a terminal run is labelled with the step it ended on', () => {
   const label = (index, name) =>
     `FABRICATE.App.Journal.Step.LabelNamed|{"index":${index},"count":3,"name":"${name}"}`;
-  assert.equal(labelOf([['succeeded', 'failed', 'pending']]), label(2, 'Name2'));
-  assert.equal(labelOf([['succeeded', 'succeeded', 'succeeded']]), label(3, 'Name3'));
+  assert.equal(labelOf(['succeeded', 'failed', 'pending']), label(2, 'Name2'));
+  assert.equal(labelOf(['succeeded', 'succeeded', 'succeeded']), label(3, 'Name3'));
 });
 
 test('a run that failed on its first of two steps has one attempt, so no label', () => {
-  const run = terminalCraftingRun({ steps: THREE_STEPS(['failed', 'pending']) });
+  const run = terminalCraftingRun({ steps: stepsOf(['failed', 'pending']) });
   const model = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM }).history[0];
   assert.equal(model.stepLabel, '');
 });
@@ -542,7 +542,7 @@ test('a run that failed on its first of two steps has one attempt, so no label',
 test('a closed run that ended early and owes a pick stays Active, labelled and anchored on its end', () => {
   const pick = { pendingAwardChoices: [{ choiceId: 'pick', alternatives: [{ kind: 'item' }] }] };
   const run = terminalCraftingRun({ status: 'failed',
-    steps: THREE_STEPS(['succeeded', 'failed', 'pending'], pick) });
+    steps: stepsOf(['succeeded', 'failed', 'pending'], pick) });
   const listing = makeBuilder({ history: [run] }).buildListing({ actor: ACTOR, viewer: GM });
   assert.equal(listing.history.length, 0);
   const [model] = listing.activeRuns;

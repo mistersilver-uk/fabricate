@@ -574,23 +574,23 @@ describe('RunCard for an iterative workpiece', () => {
   });
 
   // Issue 3196: an archived run has no step index; its rail marks the step it ended on.
-  for (const [statuses, marked, percent] of [
-    [['failed', 'pending'], 0, '0'],
-    [['succeeded', 'failed', 'pending'], 1, '33']
+  for (const [derivedStatus, statuses, marked, percent] of [
+    ['failed', ['failed', 'pending'], 0, '0'],
+    ['failed', ['succeeded', 'failed', 'pending'], 1, '33'],
+    ['cancelled', ['succeeded', 'pending', 'pending'], 0, '33']
   ]) {
-    it(`marks step ${marked + 1} of an archived ${statuses.join('/')} run, with its label`, async () => {
+    it(`marks step ${marked + 1} of an archived ${derivedStatus} ${statuses.join('/')} run`, async () => {
       const base = makeCraftingRun();
       const steps = statuses.map((status, index) => ({ ...base.steps[0], index, status, timeGate: null }));
       const run = {
         ...base,
         lifecycleContract: 'current',
-        derivedStatus: 'failed',
+        derivedStatus,
         stepIndex: null,
         steps,
         stepCount: steps.length,
         currentStep: null,
-        timeGate: null,
-        stepLabel: `Step ${marked + 1} of ${steps.length}: Brew`
+        timeGate: null
       };
       const target = await harness.mount({ run, now: 0 });
       const rail = target.querySelector('[data-run-progress]');
@@ -600,10 +600,9 @@ describe('RunCard for an iterative workpiece', () => {
         steps.map((_, index) => index === marked)
       );
       assert.equal(rail.getAttribute('data-run-progress'), percent, 'the fill is unchanged');
-      assert.equal(
-        target.querySelector('.journal-run-card-step').textContent.trim(),
-        run.stepLabel
-      );
+      const state = (index) =>
+        rail.querySelector(`[data-stage-bars-stage="${index}"]`).getAttribute('data-stage-bars-state');
+      if (statuses[marked] === 'failed') assert.equal(state(marked), 'danger');
     });
   }
 

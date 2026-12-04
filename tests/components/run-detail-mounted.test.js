@@ -1373,13 +1373,17 @@ describe('RunDetail mounted behavior', () => {
     const base = makeCraftingRun();
     const run = makeCraftingRun({
       stepIndex: null,
-      steps: [{ ...base.steps[0], status: 'succeeded' }, { ...base.steps[1], status: 'pending' }]
+      steps: [
+        { ...base.steps[0], status: 'succeeded' },
+        { ...base.steps[1], status: 'succeeded' },
+        { ...base.steps[1], index: 2, status: 'pending' }
+      ]
     });
     const target = await harness.mount({ run, now: 0, services: services() });
     const bars = [...target.querySelectorAll('[data-run-progress] [role="progressbar"]')];
     assert.deepEqual(
       bars.map((bar) => bar.getAttribute('aria-current') === 'step'),
-      [true, false]
+      [true, false, false]
     );
   });
 

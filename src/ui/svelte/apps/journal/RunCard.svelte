@@ -100,9 +100,11 @@
   const workpiece = $derived(run?.iterative?.progress ?? null);
   const stages = $derived(workpiece?.stages ?? (Array.isArray(run?.steps) ? run.steps : []));
   const showsStageRail = $derived((workpiece !== null || !hasGate) && stages.length > 1);
+  const closed = $derived(
+    ['succeeded', 'failed', 'cancelled'].includes(run?.derivedStatus ?? run?.status)
+  );
   // What the tracks draw, in one number for the `data-run-progress` hook: the stage rail reports
   // completed stages over total and a gated run keeps its clock fraction (issue 1648, UX2-5).
-  const closed = $derived(['succeeded', 'failed', 'cancelled'].includes(run?.derivedStatus));
   const currentStageIndex = $derived(
     !workpiece && closed
       ? runStageAnchor(run)

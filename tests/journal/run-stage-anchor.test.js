@@ -35,6 +35,16 @@ describe('runStageAnchor', () => {
     assert.equal(runStageAnchor({ stepIndex: 'abc', steps: steps('succeeded', 'failed') }), 1);
   });
 
+  it('treats a blank or boolean stepIndex as absent', () => {
+    const run = { steps: steps('succeeded', 'failed', 'pending') };
+    for (const stepIndex of ['', '  ', true, false])
+      assert.equal(runStageAnchor({ ...run, stepIndex }), 1);
+  });
+
+  it('is 0 when steps is not an array', () => {
+    assert.equal(runStageAnchor({ stepIndex: null, steps: 'nope' }), 0);
+  });
+
   it('falls back to the last stage when nothing executed', () => {
     assert.equal(runStageAnchor({ stepIndex: null, steps: steps('pending', 'pending') }), 1);
   });

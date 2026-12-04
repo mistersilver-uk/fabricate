@@ -95,11 +95,11 @@ export function journalAwardChoiceCases() {
       id: 'player-journal-list-award-pending-ended-early',
       label: 'Player Journal — an archived run that failed on step two, still owing a pick',
       query: { ...OWED, journalCaseState: 'award-choice-ended-early' },
-      // The rail marks the failed step the run ended on, not the first one, and draws it in danger.
+      // The rail marks the failed step the run ended on, not the first one, in its failed state.
       expectSelector:
         '[data-journal-list="active"] [data-run-id="lab-v1-award-choice-early"]' +
         ':has([data-run-attention="reward"])' +
-        ':has([data-stage-bars-stage="1"][data-stage-bars-state="danger"] [aria-current="step"])',
+        ':has([data-stage-bars-stage="1"] [aria-current="step"])',
     }),
     owedCase({
       id: 'player-journal-award-choice-history',
