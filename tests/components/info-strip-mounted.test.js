@@ -59,14 +59,26 @@ describe('InfoStrip', () => {
     assert.ok(named?.contains(kicker), 'the kicker names the group');
     assert.equal(named.textContent, 'Crafting check', 'and nothing else does');
     assert.ok(!strip.hasAttribute('aria-label'), 'one naming route, never two');
+    assert.ok(!strip.querySelector('.manager-chip'), 'no chip without a badge');
   });
 
-  it('is named by ariaLabelledBy when no kicker is drawn', async () => {
-    const root = await harness.mount({ facts: FACTS, ariaLabelledBy: 'outer', ariaLabel: 'X' });
+  it('is named by ariaLabelledBy when no kicker is drawn, its head holding only the badge', async () => {
+    const root = await harness.mount({
+      ariaLabelledBy: 'outer',
+      ariaLabel: 'X',
+      badge: { label: 'Optional', tone: 'neutral' },
+      facts: [],
+    });
     const strip = stripIn(root);
     assert.equal(strip.getAttribute('aria-labelledby'), 'outer');
     assert.ok(!strip.hasAttribute('aria-label'), 'one naming route, never two');
-    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head without a kicker');
+    const head = strip.querySelector('.fabricate-info-strip-head');
+    assert.deepEqual(
+      [...head.children].map((child) => [child.tagName, child.textContent]),
+      [['SPAN', 'Optional']]
+    );
+    assert.ok(head.firstElementChild.classList.contains('is-neutral'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-facts'), 'no facts wrapper');
   });
 
   it('is named by ariaLabel when it has neither a kicker nor ariaLabelledBy', async () => {
@@ -74,6 +86,7 @@ describe('InfoStrip', () => {
     const strip = stripIn(root);
     assert.equal(strip.getAttribute('aria-label'), 'Stamina');
     assert.ok(!strip.hasAttribute('aria-labelledby'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head without a kicker');
   });
 
   it('draws each fact as a decorative glyph, its optional label and its value, with its props', async () => {
@@ -174,85 +187,6 @@ describe('InfoStrip', () => {
     const strip = stripIn(root);
     assert.ok(strip.classList.contains('extra'));
     assert.equal(strip.getAttribute('data-strip-hook'), 'on');
-  });
-});
-
-/** The props each shipped form passes. */
-const SHIPPED_FORMS = {
-  kicker: { label: 'Crafting check', facts: FACTS },
-  badged: { label: 'Crafting check', badge: { label: 'Required', tone: 'info' }, facts: FACTS },
-  named: { ariaLabel: 'Stamina', facts: FACTS, class: 'extra', 'data-strip-hook': '' },
-  labelled: { ariaLabelledBy: 'outer', badge: { label: 'Optional', tone: 'neutral' }, facts: [] },
-};
-
-describe('InfoStrip shipped forms', () => {
-  before(() => harness.setup());
-  after(() => harness.teardown());
-  afterEach(() => harness.remount());
-
-  const mountForm = async (form) => stripIn(await harness.mount(SHIPPED_FORMS[form]));
-  const assertFacts = (strip) => {
-    const facts = [
-      ...strip.querySelectorAll(':scope .fabricate-info-strip-facts > .fabricate-info-strip-fact'),
-    ];
-    assert.equal(facts.length, 2);
-    const [dc, roll] = facts;
-    assert.equal(dc.hasAttribute('data-fact-dc'), true);
-    assert.equal(dc.querySelector(':scope > i').getAttribute('aria-hidden'), 'true');
-    assert.ok(!dc.querySelector('.fabricate-info-strip-label'), 'the DC fact has no label');
-    assert.equal(dc.querySelector('.fabricate-info-strip-value').textContent, 'DC 15');
-    assert.equal(roll.getAttribute('title'), '1d20 + @prof');
-    assert.equal(roll.querySelector(':scope > i').getAttribute('aria-hidden'), 'true');
-    assert.equal(roll.querySelector('.fabricate-info-strip-label').textContent, 'Roll');
-    assert.equal(roll.querySelector('.fabricate-info-strip-value').textContent, '1d20 + 2');
-  };
-
-  for (const form of Object.keys(SHIPPED_FORMS)) {
-    it(`${form} is a group holding nothing focusable`, async () => {
-      const strip = await mountForm(form);
-      assert.equal(strip.getAttribute('role'), 'group');
-      assert.equal(strip.querySelectorAll(FOCUSABLE).length, 0);
-    });
-  }
-
-  it('kicker names the group by its kicker, with no chip, and draws its facts', async () => {
-    const strip = await mountForm('kicker');
-    const head = strip.querySelector('.fabricate-info-strip-head');
-    assert.equal(labelOf(strip).textContent, 'Crafting check');
-    assert.equal(head.querySelectorAll('.fab-kicker').length, 1);
-    assert.ok(!head.querySelector('.manager-chip'), 'no chip');
-    assertFacts(strip);
-  });
-
-  it('badged adds an info-tone Required chip to the kicker form', async () => {
-    const strip = await mountForm('badged');
-    assert.equal(labelOf(strip).textContent, 'Crafting check');
-    const chip = strip.querySelector(':scope .fabricate-info-strip-head > .manager-chip');
-    assert.equal(chip.textContent, 'Required');
-    assert.ok(chip.classList.contains('is-info'));
-    assertFacts(strip);
-  });
-
-  it('named is labelled by aria-label alone, with no head, and carries its class and hook', async () => {
-    const strip = await mountForm('named');
-    assert.equal(strip.getAttribute('aria-label'), 'Stamina');
-    assert.ok(!strip.hasAttribute('aria-labelledby'));
-    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head');
-    assert.ok(strip.classList.contains('extra'));
-    assert.equal(strip.getAttribute('data-strip-hook'), '');
-    assertFacts(strip);
-  });
-
-  it('labelled is named by the outer id and holds only a neutral Optional chip', async () => {
-    const strip = await mountForm('labelled');
-    assert.equal(strip.getAttribute('aria-labelledby'), 'outer');
-    const head = strip.querySelector('.fabricate-info-strip-head');
-    assert.deepEqual(
-      [...head.children].map((child) => [child.tagName, child.textContent]),
-      [['SPAN', 'Optional']]
-    );
-    assert.ok(head.firstElementChild.classList.contains('is-neutral'));
-    assert.ok(!strip.querySelector('.fabricate-info-strip-facts'), 'no facts wrapper');
   });
 });
 
