@@ -5,6 +5,11 @@ name: "Foundry Parity Capture"
 # branch's code may read the Foundry secrets. The prototype is never needed here.
 on:
   workflow_dispatch:
+  # Temporary, removed before merge: GitHub only dispatches a workflow its default branch holds,
+  # so the first runs are started by pushes to the audit branch itself.
+  push:
+    branches: [test/3187-iterative-parity-audit]
+    paths: [scripts/foundry-smoke/parity/**, .github/workflows/foundry-parity-capture.yml]
 
 concurrency:
   group: foundry-parity-capture-${{ github.ref }}
