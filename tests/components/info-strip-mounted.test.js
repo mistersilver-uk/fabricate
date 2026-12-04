@@ -6,7 +6,6 @@ import { after, afterEach, before, describe, it } from 'node:test';
 import { fill } from '../../src/utils/fillPlaceholders.js';
 import { shippedLocalize } from '../helpers/checkEvidenceFixtures.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import {
   CHECK_CARD_COMPILED_MODULES,
   createMountedComponentHarness,
@@ -14,7 +13,6 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const STRIP = 'src/ui/svelte/components/InfoStrip.svelte';
-const STRIP_BASELINE = resolve(import.meta.dirname, '../fixtures/infoStripBaseline.json');
 
 const harness = createMountedComponentHarness({
   repoRoot,
@@ -179,7 +177,7 @@ describe('InfoStrip', () => {
   });
 });
 
-/** The props each shipped form passes, kept as the markup it drew before `badge.tint` and `note`. */
+/** The props each shipped form passes. */
 const SHIPPED_FORMS = {
   kicker: { label: 'Crafting check', facts: FACTS },
   badged: { label: 'Crafting check', badge: { label: 'Required', tone: 'info' }, facts: FACTS },
@@ -187,18 +185,74 @@ const SHIPPED_FORMS = {
   labelled: { ariaLabelledBy: 'outer', badge: { label: 'Optional', tone: 'neutral' }, facts: [] },
 };
 
-describe('InfoStrip without the badge tint or the note', () => {
+describe('InfoStrip shipped forms', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
   afterEach(() => harness.remount());
 
-  it('draws every shipped form as it drew before either existed', async () => {
-    const found = {};
-    for (const [form, props] of Object.entries(SHIPPED_FORMS)) {
-      found[form] = normalizedMarkup(await harness.mount(props));
-      harness.remount();
-    }
-    assertMatchesBaseline(STRIP_BASELINE, found);
+  const mountForm = async (form) => stripIn(await harness.mount(SHIPPED_FORMS[form]));
+  const assertFacts = (strip) => {
+    const facts = [
+      ...strip.querySelectorAll(':scope .fabricate-info-strip-facts > .fabricate-info-strip-fact'),
+    ];
+    assert.equal(facts.length, 2);
+    const [dc, roll] = facts;
+    assert.equal(dc.hasAttribute('data-fact-dc'), true);
+    assert.equal(dc.querySelector(':scope > i').getAttribute('aria-hidden'), 'true');
+    assert.ok(!dc.querySelector('.fabricate-info-strip-label'), 'the DC fact has no label');
+    assert.equal(dc.querySelector('.fabricate-info-strip-value').textContent, 'DC 15');
+    assert.equal(roll.getAttribute('title'), '1d20 + @prof');
+    assert.equal(roll.querySelector(':scope > i').getAttribute('aria-hidden'), 'true');
+    assert.equal(roll.querySelector('.fabricate-info-strip-label').textContent, 'Roll');
+    assert.equal(roll.querySelector('.fabricate-info-strip-value').textContent, '1d20 + 2');
+  };
+
+  for (const form of Object.keys(SHIPPED_FORMS)) {
+    it(`${form} is a group holding nothing focusable`, async () => {
+      const strip = await mountForm(form);
+      assert.equal(strip.getAttribute('role'), 'group');
+      assert.equal(strip.querySelectorAll(FOCUSABLE).length, 0);
+    });
+  }
+
+  it('kicker names the group by its kicker, with no chip, and draws its facts', async () => {
+    const strip = await mountForm('kicker');
+    const head = strip.querySelector('.fabricate-info-strip-head');
+    assert.equal(labelOf(strip).textContent, 'Crafting check');
+    assert.equal(head.querySelectorAll('.fab-kicker').length, 1);
+    assert.ok(!head.querySelector('.manager-chip'), 'no chip');
+    assertFacts(strip);
+  });
+
+  it('badged adds an info-tone Required chip to the kicker form', async () => {
+    const strip = await mountForm('badged');
+    assert.equal(labelOf(strip).textContent, 'Crafting check');
+    const chip = strip.querySelector(':scope .fabricate-info-strip-head > .manager-chip');
+    assert.equal(chip.textContent, 'Required');
+    assert.ok(chip.classList.contains('is-info'));
+    assertFacts(strip);
+  });
+
+  it('named is labelled by aria-label alone, with no head, and carries its class and hook', async () => {
+    const strip = await mountForm('named');
+    assert.equal(strip.getAttribute('aria-label'), 'Stamina');
+    assert.ok(!strip.hasAttribute('aria-labelledby'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-head'), 'no head');
+    assert.ok(strip.classList.contains('extra'));
+    assert.equal(strip.getAttribute('data-strip-hook'), '');
+    assertFacts(strip);
+  });
+
+  it('labelled is named by the outer id and holds only a neutral Optional chip', async () => {
+    const strip = await mountForm('labelled');
+    assert.equal(strip.getAttribute('aria-labelledby'), 'outer');
+    const head = strip.querySelector('.fabricate-info-strip-head');
+    assert.deepEqual(
+      [...head.children].map((child) => [child.tagName, child.textContent]),
+      [['SPAN', 'Optional']]
+    );
+    assert.ok(head.firstElementChild.classList.contains('is-neutral'));
+    assert.ok(!strip.querySelector('.fabricate-info-strip-facts'), 'no facts wrapper');
   });
 });
 
