@@ -11,10 +11,7 @@ import {
 } from '../../../../../../../models/iterativeStepConfig.js';
 import { Recipe } from '../../../../../../../models/Recipe.js';
 import { actorRollData } from '../../../../../../../systems/checkTarget.js';
-import {
-  buildAttemptLibrary,
-  stateFacts,
-} from '../../../../../../../systems/iterative/attemptLibrary.js';
+import { buildAttemptLibrary } from '../../../../../../../systems/iterative/attemptLibrary.js';
 import {
   chooseMaterialOptions,
   materialsOf,
@@ -33,9 +30,7 @@ import { materialAvailable } from '../../../../../../../systems/iterative/iterat
 import { consumedStartUnits } from '../../../../../../../systems/iterative/iterativeStartInputs.js';
 import { prepareIterativeStepStart } from '../../../../../../../systems/iterative/iterativeStepStart.js';
 import { appendAttemptEntry } from '../../../../../../../systems/iterative/iterativeStepState.js';
-import { stepOf } from '../../../../../../../systems/iterative/preflightAttempt.js';
 import {
-  endingRules,
   preflightAttempt,
   resolveAttempt,
 } from '../../../../../../../systems/iterative/resolveAttempt.js';
@@ -302,21 +297,12 @@ export function inspectDryRunAction(dryRun, actionId) {
   return { action, library, rollData, prerequisiteRollData };
 }
 
-/** The rules that ended the step: every success rule, or the first failure rule that holds. */
-function endedRules(kind, library, state) {
-  const step = stepOf(library);
-  if (kind === 'success') return cloneJson(arrayOrEmpty(step.success));
-  // Facts here follow the session countdown, which the runtime's end precedes; naming the deciding rules on the resolver's terminal would close that.
-  return cloneJson(endingRules({ ...step, success: [] }, stateFacts(state))?.rules ?? []);
-}
-
-function endStep(dryRun, { kind, resultGroupId }, library) {
+function endStep(dryRun, { kind, resultGroupId, rules }) {
   const groups = authoredStepGroups(dryRun.terms.recipe, dryRun.stepIndex);
   const group = groups.find((entry) => entry?.id === resultGroupId);
   const produced = group
     ? [...dryRun.produced, { stepIndex: dryRun.stepIndex, group: cloneJson(group) }]
     : dryRun.produced;
-  const rules = endedRules(kind, library, dryRun.state);
   return { ...dryRun, phase: 'ended', ended: { kind, resultGroupId, rules }, produced };
 }
 
@@ -364,7 +350,7 @@ export function takeDryRunAction(
     requestCount,
     last: { entry, checkResult },
   };
-  return outcome.terminal ? endStep(recorded, outcome.terminal, library) : recorded;
+  return outcome.terminal ? endStep(recorded, outcome.terminal) : recorded;
 }
 
 /** The number of steps the terms' recipe runs. */

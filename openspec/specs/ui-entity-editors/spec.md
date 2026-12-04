@@ -589,6 +589,7 @@ The dry run advances circumstances as a workpiece does, after each Crafting Sess
 A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen tier stands at its band value.
 The session log names the circumstance each session was worked in.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
+The rule is the one the crafting session judged when the attempt was made: a status that runs out at the end of that same session still counts as active for that judgement.
 A success on a step that rests states the rest that would follow, its duration and its name as authored, and the dry run never waits for it.
 After a success on a non-final step it offers the next step.
 Produced lists, by step, what each ended step's selected result set produces.

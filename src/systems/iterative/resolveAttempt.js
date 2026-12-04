@@ -101,6 +101,7 @@ function createContext(input) {
     circumstanceNextId: null,
     circumstanceRolls: [],
     ended: null,
+    endedRules: null,
     resultGroupId: null,
   });
 }
@@ -129,7 +130,12 @@ export function endingRules(step, facts) {
   return held ? { kind: 'failure', rules: [held] } : null;
 }
 
-const endOf = (ctx) => endingRules(ctx.step, draftFacts(ctx))?.kind ?? null;
+/** Judges the draft once and records the end kind with the rules that decided it. */
+function judgeEnd(ctx) {
+  const ending = endingRules(ctx.step, draftFacts(ctx));
+  ctx.ended = ending?.kind ?? null;
+  ctx.endedRules = ending?.rules ?? null;
+}
 
 /** A rolled summary has a finite value; a landed one has none, and only while the check is off. */
 const valueHolds = (check, library) =>
@@ -251,7 +257,7 @@ const PHASE_RUNNERS = {
     if (ctx.action.usesSession) ctx.draft.sessionCount += 1;
   },
   terminal(ctx) {
-    ctx.ended = endOf(ctx);
+    judgeEnd(ctx);
   },
   everySession(ctx) {
     const failure = everySessionPhase(ctx, draftFacts(ctx));
@@ -260,7 +266,7 @@ const PHASE_RUNNERS = {
   reclamp(ctx) {
     if (ctx.ended !== null) return;
     clampDraft(ctx);
-    ctx.ended = endOf(ctx);
+    judgeEnd(ctx);
   },
   countdown: (ctx) => COUNTDOWN_STEPS.reduce((refusal, step) => refusal ?? step(ctx), null),
   routing(ctx) {
@@ -312,7 +318,7 @@ function buildResult(ctx) {
       statusChanges: ctx.statusChanges,
       circumstance,
     },
-    terminal: terminal ? { ...terminal } : null,
+    terminal: terminal ? { ...terminal, rules: cloneJson(ctx.endedRules) } : null,
   };
 }
 
@@ -321,6 +327,7 @@ function buildResult(ctx) {
  * `{ success, outcomeId, value, circumstanceBonus? }`, or `{ ..., value: null, landed: true }` while
  * the library's check is off; `rollDie(faces)` returns an integer in `[1, faces]`. With `advance`
  * false the circumstance is never advanced, so no circumstance die is drawn.
+ * `terminal.rules` holds the deciding rules (judged before the countdown) and is never persisted.
  * @returns {{ ok: true, next: object, entry: object, terminal: object | null }
  *   | { ok: false, reason: string, detail: object }}
  */
