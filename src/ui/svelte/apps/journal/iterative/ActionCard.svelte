@@ -3,6 +3,16 @@
 <!-- One Crafting Action of the live step (issue 3011, D-9): a card `ListRow` whose press takes one
      Iterative Attempt. It names the action, whether it rolls, what it does, the one note that says
      why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives.
+     `materials` (issue 3070) are the card's materials: one with `options` is a `ChoiceOptionList`
+     beneath the chips, reporting a pick to `onChooseMaterial(actionId, materialId, optionId)`, one
+     with `options: null` the Preview's "Uses" chip, and any other a chip, danger when `short`.
+     The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
+     note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
+     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause.
+     `popup` (`{ id, expanded }`, issue 3144) makes the open button the anchor of a dialog it asks:
+     its `id`, `aria-haspopup`, `aria-expanded` and, while expanded, `aria-controls`. With none,
+     nothing is added.
+
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
