@@ -641,6 +641,25 @@ export const CASES = Object.freeze([
     expectSelector: '[data-system-overview] [data-overview-issue="iterativeSessionSupplyInvalid"]',
     sourceMatches: OVERVIEW_SOURCES,
   }),
+  // Crafting › Validation: the same report, reached through the rail and scrolled in its own route.
+  iterativeCase({
+    id: 'manager-iterative-validation',
+    label: 'Manager — Iterative Crafting Validation, blocking issues',
+    state: 'invalid',
+    steps: ['Crafting', { selector: '#manager-crafting-nav-validation' }],
+    expectView: 'iterative-validation',
+    expectSelector:
+      '[data-manager-view="iterative-validation"] [data-system-overview] [data-system-overview-group="action"]',
+    expectCenterHit:
+      '[data-overview-issue="iterativeUnknownCounter"] [data-overview-link="action"]',
+    expectScrollable: '.manager-system-overview-main',
+    // Short enough that the six-issue report overflows its route.
+    position: { width: 1280, height: 600 },
+    sourceMatches: [
+      ...OVERVIEW_SOURCES,
+      /^src\/ui\/svelte\/apps\/manager\/crafting\/craftingNav\.js$/,
+    ],
+  }),
   iterativeCase({
     id: 'manager-iterative-checks-crafting',
     label: 'Manager — Checks crafting, iterative',

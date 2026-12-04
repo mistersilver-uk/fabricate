@@ -643,6 +643,7 @@ Selecting a different system, or opening the page from the rail, resets the acti
 The renamed rail item uses the validation clipboard icon (`fas fa-clipboard-check`).
 There is no separate standalone Overview rail item; the validation list lives on the Validation tab.
 The rail item SHALL surface a count badge with the number of open critical-plus-warning issues when greater than zero.
+In an iterative system the same report is also offered as the Crafting Validation entry; that entry's badge counts blocking issues only, whereas the Systems item counts critical plus warning.
 
 ### Settings Tab
 

@@ -99,6 +99,7 @@
   import ManagerNavRail from './ManagerNavRail.svelte';
   import ManagerPageHeader from './ManagerPageHeader.svelte';
   import ManagerTitleBar from './ManagerTitleBar.svelte';
+  import SystemOverviewView from './SystemOverviewView.svelte';
   import {
     buildCraftingNavItems,
     activeCraftingTab as resolveActiveCraftingTab,
@@ -1586,6 +1587,7 @@
     resolutionMode: craftingResolutionMode,
     recipeCount,
     recipeItemCount,
+    validationBlockingCount: systemValidationReport.counts?.critical || 0,
     ...iterativeRoute.navCounts,
   });
   const craftingNavItems = $derived(buildCraftingNavItems(craftingNavArgs));
@@ -4326,6 +4328,12 @@
           />
         </section>
       </main>
+    {:else if currentView === 'iterative-validation' && selectedSystem}
+      <SystemOverviewView
+        report={systemValidationReport}
+        system={selectedSystem}
+        onSelectIssue={overviewLinks.selectIssue}
+      />
     {:else if isIterativeView(currentView) && selectedSystem}
       <IterativeLibraryRoute route={iterativeRoute} {currentView} {text} />
     {:else if isChecksRoute && selectedSystem}

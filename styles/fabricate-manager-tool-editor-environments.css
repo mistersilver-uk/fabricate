@@ -1920,6 +1920,13 @@
   gap: var(--fab-space-4);
 }
 
+/* Crafting › Validation has no editor shell around the report, so the report is the route's scroller and carries its inset. */
+.fabricate-manager[data-manager-view="iterative-validation"] .manager-system-overview-main {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--fab-space-4);
+}
+
 /* The counts rail's own inset. It used to inherit one from the `manager-section-header` it sat inside; as a direct child of the flex surface it would otherwise sit hard against the panel edge while every group below it is indented by its card padding (issue 1515). */
 .fabricate-manager .manager-system-overview-counts {
   padding: var(--fab-space-3) var(--fab-space-4) 0;

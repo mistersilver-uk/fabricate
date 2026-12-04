@@ -27,6 +27,7 @@ manager-system-edit-validation-statuses
 manager-system-edit-validation-iterative-ready
 manager-system-edit-validation-iterative
 manager-system-edit-validation-iterative-supply
+manager-iterative-validation
 manager-iterative-checks-crafting
 manager-iterative-difficulty-default
 manager-iterative-difficulty-tier

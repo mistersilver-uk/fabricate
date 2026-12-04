@@ -157,6 +157,8 @@ export function iterativeHeaderCopy({
       ),
     };
   }
+  if (currentView === 'iterative-validation')
+    return { title: text('FABRICATE.Admin.Manager.Nav.Validation', 'Validation'), subtitle: '' };
   if (currentView !== 'iterative-action-edit') return null;
   return {
     title: text('FABRICATE.Admin.Manager.Iterative.ActionEditTitle', 'Edit action'),

@@ -19,6 +19,7 @@ export const CRAFTING_VIEWS = Object.freeze([
   'iterative-actions',
   'iterative-action-edit',
   'iterative-sessions',
+  'iterative-validation',
 ]);
 
 /** The mode-conditional views in rail order, which is also the redirect's precedence order. */
@@ -37,6 +38,7 @@ const TAB_BY_VIEW = {
   'iterative-actions': 'actions',
   'iterative-action-edit': 'actions',
   'iterative-sessions': 'sessions',
+  'iterative-validation': 'validation',
 };
 
 /** The views of the iterative library, which share one full-width route family. */
@@ -51,6 +53,7 @@ export function buildCraftingNavItems({
   counterCount,
   actionCount,
   sessionsCount,
+  validationBlockingCount,
 } = {}) {
   const effect = craftingEffect(visibilityMode);
   const items = [
@@ -138,6 +141,19 @@ export function buildCraftingNavItems({
     labelKey: 'FABRICATE.Admin.Manager.Crafting.CraftingTabs.Settings',
     labelFallback: 'Settings',
   });
+
+  // Badged with blocking issues alone, as a rail issue marker rather than a record count.
+  if (resolutionMode === 'iterative') {
+    items.push({
+      id: 'validation',
+      view: 'iterative-validation',
+      icon: 'fas fa-list-check',
+      labelKey: 'FABRICATE.Admin.Manager.Nav.Validation',
+      labelFallback: 'Validation',
+      issueCount: validationBlockingCount ?? 0,
+      parentBadge: false,
+    });
+  }
 
   return items;
 }
