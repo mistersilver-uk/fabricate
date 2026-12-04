@@ -772,7 +772,7 @@ A landed action is not rolled: it records `success: true` with no value, and an 
 The check in the run's accepted terms decides whether a take lands, so switching the check afterwards does not change a started run.
 On Checks › Crafting the Landing Outcome is chosen under "When off, every session lands on", and the choice is staged and saved with the switch.
 **Check-off reading.** While the check is off, the recipe Preview's setup and latest session say every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
-While the check in the run's accepted terms is off, the Journal draws no Check tag on any card, a landed session reads "No check" in its notice and in Sessions, and the step's Check fact reads "No check"; each reading follows the accepted terms, never the live switch.
+While the check in the run's accepted terms is off, the Journal draws no Check tag on any card, a landed session reads "No check" in its notice and in Actions taken, and the step's Check fact reads "No check"; each reading follows the accepted terms, never the live switch.
 
 Canonical mapping: `iterative.check.landingOutcomeId`; `iterativeLandingUnknown` and `iterativeCheckOff` (`src/systems/iterative/checkLanding.js`); `CheckLandingField` (`src/ui/svelte/apps/manager/checks/iterative/CheckLandingField.svelte`); the `no-check` reply class (`src/ui/svelte/stores/iterativeAttempt.svelte.js`)
 
@@ -926,6 +926,18 @@ Canonical mapping: `AttemptEntry`, `appendAttemptEntry` and `findAttemptEntry` (
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
 
+## Attempt Log
+
+The Attempt Log is a started step's persisted, bounded record of its Iterative Attempts: the `log` of Attempt Entries plus the `compacted` fold of the older ones.
+It lives in the Iterative Step State and is bounded as described there: `log` keeps the newest 25 entries while the run is active and the newest 10 once it is archived, and `compacted` folds the rest.
+Its player view is the attempt table, headed "Actions taken", which draws the entries newest first and says how many earlier actions are not listed.
+The Attempt Log is the stored record, never the table, and the Preview reuses the same table for its own dry-run state.
+It is distinct from an **Attempt Entry**, which is one record in it.
+
+Canonical mapping: `log`, `compacted`, `appendAttemptEntry`, `ITERATIVE_LOG_LIMIT` and `ITERATIVE_ARCHIVE_LOG_LIMIT` (`src/systems/iterative/iterativeStepState.js`); the player view `attemptRows` in `src/ui/presenters/iterative/iterativeAttempts.js`, `attemptCheckKind` in `src/ui/presenters/iterative/attemptCheckKind.js` and `AttemptTable.svelte` in `src/ui/svelte/apps/journal/iterative/`; `FABRICATE.App.Journal.Iterative.Attempts.*` in `lang/en.json`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-journal-app/spec.md
+
 ## Crafting Session
 
 Its Attempt Entry carries `sessionNumber`, one above the `sessionCount` before the attempt.
@@ -1046,7 +1058,7 @@ GM copy uses it in the Counters subtitle, in the delete confirmations, which say
 Those notices count the system's active iterative runs, read from a store-owned memo (`activeIterativeRuns`), and say each workpiece keeps the terms it started with, so an edit applies only to workpieces started after the save.
 It is distinct from the alchemy **Workbench**, which holds submitted components rather than a run.
 **What the player sees.** The Journal's Active list row reads "Ready" only while an attempt can be taken, counts the focus step's completed sessions, and reads "No sessions" on an empty supply or the rest's name and ready moment while resting.
-The Workpiece view is the run detail: the header with "Step N of M" and the next session, one notice, per-step progress, the step browser, the viewed step's card with its counters, results and one card per allowed Crafting Action, Sessions, This run and guidance.
+The Workpiece view is the run detail: the header with "Step N of M" and the next session, one notice, per-step progress, the step browser, the viewed step's card with its counters, results and one card per allowed Crafting Action, Actions taken, This run and guidance.
 A card commits on press, so the view offers no primary or pause while a step is worked, and its one notice is ranked recovery, unsupported version, other blockers, the Iterative Attempt notice, then the shipped reward, choice and paused notices.
 
 Canonical mapping: no persisted name; the `IterativeCostUnaffordable`, `IterativeCheckMismatch`, `IterativeActionNotFound` and `IterativeNotReady` sentences (`FABRICATE.App.Journal.Reason.*` in `lang/en.json`), the `MidRunTitle` and `ActionInProgress` sentences (`FABRICATE.Admin.Manager.*`), `activeIterativeRuns` and `createActiveRunsMemo`

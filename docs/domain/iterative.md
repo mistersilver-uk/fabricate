@@ -89,6 +89,13 @@ The ids-and-numbers record of one Iterative Attempt in its step's log: attempt a
 
 [Notes](terms.md#attempt-entry)
 
+#### Attempt Log
+
+The step's persisted, bounded `log` of Attempt Entries plus its `compacted` fold of the older ones.
+Its player view is the attempt table, headed "Actions taken".
+
+[Notes](terms.md#attempt-log)
+
 #### Crafting Session
 
 An Iterative Attempt whose Crafting Action has `usesSession` set, the default, numbered by `sessionCount`.
