@@ -124,6 +124,24 @@ export async function openPlayerApp(page, actorId, tab) {
   await sizeApp(page, PLAYER_APP, PLAYER_SIZE);
 }
 
+/** The Journal list's widest page size, which holds every seeded workpiece on page 1. */
+export const JOURNAL_PAGE_SIZE = 12;
+
+/**
+ * Show every Active run on the Journal's first page. The soonest-ready sort breaks ties by the
+ * runs' random ids, so a paged list would put the selected run on a different page each capture;
+ * with one page the page cannot flip. Throws when a next page remains.
+ */
+export async function showEveryRun(page) {
+  const size = page
+    .locator(`${PLAYER_APP} button`)
+    .filter({ hasText: new RegExp(String.raw`^\s*${JOURNAL_PAGE_SIZE}\s*$`) })
+    .first();
+  if (await size.isVisible().catch(() => false)) await size.click();
+  const next = page.locator(`${PLAYER_APP} [data-pagination-next]:enabled`);
+  if ((await next.count()) > 0) throw new Error('the Journal still pages its Active runs');
+}
+
 /** Select the Journal's workpiece `runId` (in progress or finished) and wait for its body. */
 export async function selectWorkpiece(page, runId) {
   const card = page

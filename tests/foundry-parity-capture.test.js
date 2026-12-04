@@ -456,3 +456,37 @@ describe('mergeFontDefinitions and faceKey', () => {
     );
   });
 });
+
+describe('the Journal drive pins its list page', () => {
+  /** A page whose size button and enabled next-page controls are as given; records each click. */
+  const fakePage = ({ sizeVisible = true, nextCount = 0 } = {}) => {
+    const clicks = [];
+    const target = (selector) => ({
+      filter: () => target(`${selector} (filtered)`),
+      first: () => target(selector),
+      isVisible: async () => sizeVisible,
+      click: async () => {
+        clicks.push(selector);
+      },
+      count: async () => (selector.includes('data-pagination-next') ? nextCount : 0),
+    });
+    return { clicks, locator: target };
+  };
+
+  it('picks the widest page size, so the soonest-ready tie order cannot move the selected run', async () => {
+    const { JOURNAL_PAGE_SIZE, showEveryRun } =
+      await import('../scripts/foundry-smoke/parity/nav.mjs');
+    const page = fakePage();
+    await showEveryRun(page);
+    assert.equal(JOURNAL_PAGE_SIZE, 12);
+    assert.equal(page.clicks.length, 1, 'the size button was pressed once');
+  });
+
+  it('leaves a list with no size control alone, and throws while a next page remains', async () => {
+    const { showEveryRun } = await import('../scripts/foundry-smoke/parity/nav.mjs');
+    const fits = fakePage({ sizeVisible: false });
+    await showEveryRun(fits);
+    assert.deepEqual(fits.clicks, []);
+    await assert.rejects(showEveryRun(fakePage({ nextCount: 1 })), /still pages/);
+  });
+});
