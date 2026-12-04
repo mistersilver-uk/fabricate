@@ -22,7 +22,8 @@ const SURFACE_ORDER = Object.freeze([...new Set(SURFACE_BY_ID.values()), OTHER_S
 /** Frames grouped by surface, groups in registry order, members in their given order. */
 function groupBySurface(frames) {
   const groups = new Map(SURFACE_ORDER.map((surface) => [surface, []]));
-  for (const frame of frames) groups.get(SURFACE_BY_ID.get(frame.viewId) ?? OTHER_SURFACE).push(frame);
+  for (const frame of frames)
+    groups.get(SURFACE_BY_ID.get(frame.viewId) ?? OTHER_SURFACE).push(frame);
   return [...groups].filter(([, members]) => members.length > 0);
 }
 
@@ -49,7 +50,7 @@ export function largestFittingPrefix(total, fits) {
 }
 
 /** An id as plain list text: never `![`, `<img` or Markdown link syntax, so no matcher reads it. */
-const listText = (id) => String(id).replace(/[^\w.-]/g, '_');
+const listText = (id) => String(id).replaceAll(/[^\w.-]/g, '_');
 
 /** One `- <surface> (n): id, id` line per surface, under a bold heading. */
 export function compactListMarkdown(frames) {
@@ -73,9 +74,16 @@ export function countsLine({ embedded, total, indexUrl, runUrl, listed }) {
   );
 }
 
-const HTML_ESCAPES = Object.freeze({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' });
+const HTML_ESCAPES = Object.freeze({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+});
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+const escapeHtml = (value) =>
+  String(value ?? '').replaceAll(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 
 function figureHtml(frame, baseUrl) {
   const label = escapeHtml(frame.label);

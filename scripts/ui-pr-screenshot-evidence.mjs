@@ -1546,13 +1546,12 @@ function frameMarkdown(prNumber, alt, caption, url) {
   return caption ? `${image}\n\n> ${caption}` : image;
 }
 
-export { SCREENSHOT_BODY_MAX };
-
 /**
  * The PR body with the managed block capped at {@link SCREENSHOT_BODY_MAX} (issue 3195): every frame
  * when they fit, else the largest primary-first prefix (at least one frame) with a counts line and a
  * compact list of the rest, the list dropped only when one frame and it cannot fit together.
  */
+// ratchet-exempt(lint): the publisher's tested API, beside the other exports this script carries.
 export function buildCappedScreenshotBlock({ prNumber, uploaded = [], currentBody = '', librarySection = '', primaryCases = [], indexUrl, runUrl } = {}) {
   const total = uploaded.length;
   const bodyOf = (head, frames, tail) => upsertScreenshotsBlock(

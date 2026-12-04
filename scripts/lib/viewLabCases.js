@@ -1254,7 +1254,8 @@ export function mapChangedFilesToCases(files = [], { patches } = {}) {
 export function primaryCaseIds(files = [], { patches } = {}) {
   const patchByPath = normalizePatches(patches);
   const named = new Set();
-  for (const file of logicalPaths(files).filter(Boolean)) {
+  for (const file of logicalPaths(files)) {
+    if (!file) continue;
     if (!isLabInput(file)) {
       if (!(isUiFile(file) && BROAD_SIGNAL_PATTERN.test(file))) addCasesNaming(file, named);
       continue;
