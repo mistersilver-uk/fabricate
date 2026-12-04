@@ -19,6 +19,7 @@ import {
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
+import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 import { LAB_MODIFIER_STATES } from '../view-lab/world/labIterativeModifiers.js';
 
 import { disposeManagerSuite, managerComponent, managerModule } from './manager-mounted-shared.js';
@@ -427,6 +428,14 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     assert.equal(persisted().actionAdjustments[0].amount, '1 +');
     assert.ok(Boolean($(`${MODIFIER('halve')} .manager-iterative-fault`)), 'its mark shows');
     assert.equal($(`${MODIFIER('halve')} [data-iterative-amount]`).value, '1 +');
+  });
+
+  it('marks an amount that reads a circumstance the list lacks, while circumstances are on', async () => {
+    const library = structuredClone(LIBRARY);
+    library.actionAdjustments[0].amount = '@circumstance.ghost';
+    await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOn(library) });
+    const fault = `${MODIFIER('halve')} .manager-iterative-fault[data-issue-code="iterativeUnknownCircumstance"]`;
+    assert.ok(Boolean($(fault)), 'an unlisted @circumstance id is a fault on the amount');
   });
 
   it('adds While rules and switches All and Any; an empty While is a line, not a fault', async () => {

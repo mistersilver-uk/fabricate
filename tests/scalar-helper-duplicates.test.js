@@ -150,12 +150,27 @@ const isCountersFallback = (node) =>
   node.right.properties[0].value?.type === 'ArrayExpression';
 
 /** `rollDie: <identifier>` naming any die but the shared refusing one. */
-const isPrivateDie = (node) =>
+const isIdentifierDie = (node) =>
   node.type === 'Property' &&
   !node.shorthand &&
   node.key?.name === 'rollDie' &&
   node.value?.type === 'Identifier' &&
   node.value.name !== 'refusingRollDie';
+
+/** `rollDie: () => { throw … }`, a refusing die written out inline rather than shared. */
+const isRefusingInlineDie = (node) =>
+  node.type === 'Property' &&
+  node.key?.name === 'rollDie' &&
+  (node.value?.type === 'ArrowFunctionExpression' || node.value?.type === 'FunctionExpression') &&
+  [...walkNodes(node.value.body)].some((child) => child.type === 'ThrowStatement');
+
+/** Either private die; the inline form is judged only under `src/ui/` (see the test below). */
+const isPrivateDie = (node) => isIdentifierDie(node) || isRefusingInlineDie(node);
+
+const isRestReadingCall = (node) =>
+  node.type === 'CallExpression' && node.callee?.name === 'restReading';
+const importsFrom = (suffix) => (node) =>
+  node.type === 'ImportDeclaration' && String(node.source?.value).endsWith(suffix);
 
 test('the scan sees a real corpus', () => {
   // A throwing parse or a walk that stopped recursing passes every assertion over nothing.
@@ -277,7 +292,27 @@ test('the terminal run statuses, the absent iterative block and the refusing die
     [],
     'stage the write with iterativePatch'
   );
-  assert.deepEqual(sitesWhere(isPrivateDie, [EXPRESSION]), [], 'pass refusingRollDie');
+  assert.deepEqual(sitesWhere(isIdentifierDie, [EXPRESSION]), [], 'pass refusingRollDie');
+  assert.deepEqual(
+    sitesWhere(isPrivateDie, [EXPRESSION], 'src/ui/'),
+    [],
+    'pass refusingRollDie, not an inline die that throws, in the UI'
+  );
+});
+
+test('the journal reads the rest once, in WorkpieceView, and passes it down', () => {
+  const view = 'src/ui/svelte/apps/journal/iterative/WorkpieceView.svelte';
+  const files = (sites) => sites.map((site) => site.split(':', 1)[0]);
+  assert.deepEqual(files(sitesWhere(isRestReadingCall, [], 'src/ui/svelte/')), [view]);
+  const viewCalls = sitesWhere(isRestReadingCall, [], view);
+  assert.equal(viewCalls.length, 1, `WorkpieceView reads the rest once, found ${viewCalls.length}`);
+  const leaves = ['WorkpieceStep', 'ActionCard', 'CircumstanceBanner'].map(
+    (name) => `src/ui/svelte/apps/journal/iterative/${name}.svelte`
+  );
+  for (const suffix of ['/iterativeRest.js', '/worldTimeLabel.js']) {
+    const leaked = files(sitesWhere(importsFrom(suffix), [])).filter((file) => leaves.includes(file));
+    assert.deepEqual(leaked, [], `a leaf imports ${suffix} and reads the rest itself`);
+  }
 });
 
 test('the single-home gate and its structural checks can fail', () => {
@@ -298,4 +333,13 @@ test('the single-home gate and its structural checks can fail', () => {
     !nodes('run({ rollDie });').some(isPrivateDie),
     'a shorthand forwards a die it was given'
   );
+  assert.ok(nodes("run({ rollDie: () => { throw new Error('x'); } });").some(isPrivateDie));
+  assert.ok(nodes("run({ rollDie: function () { throw new Error('x'); } });").some(isPrivateDie));
+  assert.ok(
+    !nodes('run({ rollDie: () => 4 });').some(isPrivateDie),
+    'a die that returns is not refusing'
+  );
+  assert.ok(nodes('const r = restReading(rest, {});').some(isRestReadingCall));
+  const importer = "import { restReading } from '../x/iterativeRest.js';";
+  assert.ok(nodes(importer).some(importsFrom('/iterativeRest.js')));
 });
