@@ -51,9 +51,9 @@ const MODEL_KEYS = sorted([
   'multiStep',
   'noActions',
   'phase',
+  'prerequisites',
   'produced',
   'produces',
-  'requirements',
   'start',
   'status',
   'stepCount',
@@ -166,7 +166,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
     const second = model({ ...nextDryRunStep(ended), treatedAsMet: [] });
     assert.equal(second.stepIndex, 1);
     assert.deepEqual(
-      second.requirements.rows.map(({ id, met, treated: on }) => [id, met, on]),
+      second.prerequisites.rows.map(({ id, met, treated: on }) => [id, met, on]),
       [['steady', false, false]]
     );
     assert.deepEqual([second.start.disabled, second.start.noteState], [false, 'ready']);

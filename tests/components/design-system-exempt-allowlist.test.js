@@ -228,7 +228,7 @@ const ALLOWLIST = Object.freeze([
   ],
   [
     "the met or unmet glyph and its hidden verdict for a Character Prerequisite, shared by the recipe editor's Requirements tab and the recipe Preview's Requirements row rather than offered as a vocabulary member",
-    { 'src/ui/svelte/apps/manager/recipe/iterative/RequirementGlyph.svelte': 1 },
+    { 'src/ui/svelte/apps/manager/recipe/iterative/PrerequisiteGlyph.svelte': 1 },
   ],
   [
     "a composition of InspectorCard, Chip, Notice, EmptyState, Button, Kicker and StatBox for the component editor's Starting counters card rather than offered as a vocabulary member",

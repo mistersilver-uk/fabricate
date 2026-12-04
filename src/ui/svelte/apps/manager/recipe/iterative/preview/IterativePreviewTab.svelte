@@ -128,7 +128,7 @@
     movePreviewFocus(root, refused ? 'refused' : 'start');
   }
 
-  /** Takes the press at the tier it chose (Choose mode); a step-ending one focuses Next or the end, and a card it disables the next card. */
+  /** Takes the press at the outcome it chose (Choose mode); a step-ending one focuses Next or the end, and a card it disables the next card. */
   async function press(actionId, { outcomeId = null } = {}) {
     const pressed = planFor({ id: actionId });
     const reply = await controller.press(actionId, {
@@ -187,7 +187,7 @@
     {checkOff}
     resetNotice={controller.resetNotice}
     disabled={busy}
-    requirements={model?.requirements ?? null}
+    prerequisites={model?.prerequisites ?? null}
     onTreatAsMet={(id, on) => controller.treatAsMet(id, on)}
     {text}
     onChooseActor={chooseActor}

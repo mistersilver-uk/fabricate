@@ -584,11 +584,11 @@ describe('the Crafting Action editor (issue 3009)', () => {
     await openEditor('strike');
     await press('[data-iterative-effect="shape"] [data-sortable-disclosure]');
     assert.ok(
-      Boolean($('[data-iterative-effect-tier="hit"]')),
+      Boolean($('[data-iterative-effect-outcome="hit"]')),
       'a rolling action offers its tiers'
     );
     await press('[data-iterative-check-option="none"]');
-    assert.ok(!$('[data-iterative-effect-tier="hit"]'));
+    assert.ok(!$('[data-iterative-effect-outcome="hit"]'));
     assert.ok(!$('[data-iterative-effect-success]'));
     assert.ok(!$('[data-iterative-effect-compare-add]'));
     assert.ok(Boolean($('[data-iterative-effect-rules]')), 'workpiece rules stay');
@@ -640,7 +640,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       ),
       'the footnote sits above the workpiece rules'
     );
-    $('[data-iterative-effect-tier="hit"]').click();
+    $('[data-iterative-effect-outcome="hit"]').click();
     await settle();
     assert.deepEqual(route.actionDraft.effects[0].when.checkOutcomeIds, ['hit']);
     await press('[data-iterative-effect="shape"] [data-iterative-effect-success="no"]');
@@ -654,7 +654,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     );
     await press('[data-iterative-effect-compare-clear]');
     await press('[data-iterative-effect-success="any"]');
-    $('[data-iterative-effect-tier="hit"]').click();
+    $('[data-iterative-effect-outcome="hit"]').click();
     await settle();
     assert.deepEqual(
       route.actionDraft.effects[0].when,

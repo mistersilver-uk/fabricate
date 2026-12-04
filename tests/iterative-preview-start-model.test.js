@@ -482,7 +482,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
     const dryRun = withDryRunGate(bare, gate);
     const ready = startModel(dryRun);
     assert.deepEqual(
-      ready.requirements.rows.map(({ id, met }) => [id, met]),
+      ready.prerequisites.rows.map(({ id, met }) => [id, met]),
       [['steady', false]]
     );
     assert.deepEqual(
@@ -534,7 +534,7 @@ describe('the requirements and Start (issue 3088, D-9)', () => {
       Object.assign(globalThis, { game: previous });
     }
     assert.deepEqual(
-      ready.requirements.rows.map(({ id, met }) => [id, met]),
+      ready.prerequisites.rows.map(({ id, met }) => [id, met]),
       [['steady', true]]
     );
     assert.deepEqual([ready.start.disabled, ready.start.noteState], [false, 'ready']);

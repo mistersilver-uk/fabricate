@@ -42,8 +42,8 @@ export const setEffectAmount = (next, isStatus) => (entry) => {
   entry.amount = isStatus && next.trim() === '' ? '' : next;
 };
 
-/** The tier ids ticked after `id` is ticked or unticked, as `when.checkOutcomeIds`. */
-export const toggledTiers = (ticked, id, on) =>
+/** The outcome ids ticked after `id` is ticked or unticked, as `when.checkOutcomeIds`. */
+export const toggledOutcomes = (ticked, id, on) =>
   on ? [...ticked, id] : ticked.filter((held) => held !== id);
 
 /** The `when.success` a Succeeded, Failed or Either choice writes; Either is `undefined`. */

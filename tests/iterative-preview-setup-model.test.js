@@ -20,7 +20,7 @@ import {
 import { previewCheckPlan } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewCheck.js';
 import {
   previewCheckSentence,
-  previewRequirements,
+  previewPrerequisites,
 } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/previewSetupModel.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
@@ -316,7 +316,7 @@ describe('the start gate’s prerequisite ids', () => {
 });
 
 describe('the Requirements row (issue 3088, D-9)', () => {
-  const read = (dryRun) => previewRequirements({ dryRun, localize });
+  const read = (dryRun) => previewPrerequisites({ dryRun, localize });
   const started = (dryRun) => startDryRunStep(dryRun);
 
   it('reads None with no requirement, and no gate hint', () => {

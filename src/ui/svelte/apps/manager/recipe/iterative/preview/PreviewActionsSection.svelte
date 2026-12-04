@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Preview's running face: the Last session with its latest press, then the Actions heading,
-  the check's mode control, the action cards and the tier chooser. It renders its two sections
+  the check's mode control, the action cards and the outcome chooser. It renders its two sections
   with no wrapper, so they stay direct children of the step card's grid.
 
   Props:
@@ -10,23 +10,23 @@
   | `last` | `iterativePreviewModel().last` | required | The latest press as `PreviewLatestAttempt` reads it. |
   | `cards` | `iterativePreviewModel().cards` | required | One entry per allowed action. |
   | `checks` | `iterativePreviewModel().checks` | required | The mode control's labels, or `null` with no usable check. |
-  | `fxKey` | string | required | The key to the tier amounts, `''` for none. |
+  | `fxKey` | string | required | The key to the outcome amounts, `''` for none. |
   | `noActions` | string | required | The note shown when the step allows no action, `''` otherwise. |
   | `pendingActionId` | string \| `null` | `null` | The action whose Roll is awaited: its card is busy, and every other control is disabled. |
-  | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own tier. |
-  | `choosing` | string \| `null` | `null` | Bindable. The card whose tier chooser was asked for; the caller keeps it across faces. |
+  | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own outcome. |
+  | `choosing` | string \| `null` | `null` | Bindable. The card whose outcome chooser was asked for; the caller keeps it across faces. |
   | `lastOpened` | string \| `null` | `null` | Bindable. The card the chooser was last opened for; the caller keeps it across faces. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Callbacks:
-  - `onPress(actionId, { outcomeId })` — a press, at the tier it chose in Choose mode (`null` otherwise).
+  - `onPress(actionId, { outcomeId })` — a press, at the outcome it chose in Choose mode (`null` otherwise).
   - `onMode(mode)` — the check's mode.
 
   Invariants:
   - The Actions heading takes focus after a Start with no enabled card, so it sits in a wrapper with
     `tabindex="-1"` that declares `data-keyboard-focus` — pinned by
     `tests/components/recipe-preview-iterative-mounted.test.js`.
-  - In Choose mode a ready card with two or more tiers opens `PreviewTierChooser` instead of
+  - In Choose mode a ready card with two or more outcomes opens `PreviewOutcomeChooser` instead of
     pressing; it is open only while `choosing` names a card that still asks, and `choosing` is
     cleared the moment it stops doing so.
   - The chooser stays mounted across a close, so Escape or Cancel returns focus to its card.
@@ -36,7 +36,7 @@
   import SegmentedControl from '../../../../../components/SegmentedControl.svelte';
   import ActionCard from '../../../../journal/iterative/ActionCard.svelte';
   import PreviewLatestAttempt from './PreviewLatestAttempt.svelte';
-  import PreviewTierChooser from './PreviewTierChooser.svelte';
+  import PreviewOutcomeChooser from './PreviewOutcomeChooser.svelte';
 
   let {
     last,
@@ -95,13 +95,13 @@
     mode === 'choose' && views.some((entry) => entry.card.enabled && entry.choices.length >= 2)
   );
 
-  // A panel that stops being open (Roll, the check off, a restart, a busy card, fewer tiers)
+  // A panel that stops being open (Roll, the check off, a restart, a busy card, fewer outcomes)
   // forgets its card, so it never reappears when the cause goes.
   $effect(() => {
     if (choosing !== null && !opened) choosing = null;
   });
 
-  /** A press asks first when its card has a choice to make; else it is taken, at its lone tier. */
+  /** A press asks first when its card has a choice to make; else it is taken, at its lone outcome. */
   function press(actionId) {
     const entry = views.find((card) => card.actionId === actionId);
     const toggled = choosing === actionId;
@@ -181,7 +181,7 @@
     {/each}
   </div>
   {#key lastOpened}
-    <PreviewTierChooser
+    <PreviewOutcomeChooser
       open={opened !== null}
       anchorId={cardId(lastOpened ?? '')}
       actionName={opened?.card.name ?? ''}

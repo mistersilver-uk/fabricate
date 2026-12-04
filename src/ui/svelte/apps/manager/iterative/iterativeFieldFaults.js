@@ -104,7 +104,7 @@ export function costFaults(cost, entryFault, context) {
  * @param {object} effect The effect as drafted.
  * @param {object} action The action holding it, for its `check`.
  * @param {string|null} entryFault Its `'id'`-aware entry fault.
- * @param {{ counterIds: Set<string>, actionIds: Set<string>, tierIds: Set<string> }} context
+ * @param {{ counterIds: Set<string>, actionIds: Set<string>, libraryOutcomeIds: Set<string> }} context
  */
 export function effectFaults(effect, action, entryFault, context) {
   const parses = iterativeEntryFault('effect', effect) === null;
@@ -117,7 +117,7 @@ export function effectFaults(effect, action, entryFault, context) {
       const fault = ruleFault(rule, context);
       return fault ? [{ ...fault, field: 'rule' }] : [];
     }),
-    ...(arrayOrEmpty(effect?.when?.checkOutcomeIds).some((id) => !context.tierIds.has(id))
+    ...(arrayOrEmpty(effect?.when?.checkOutcomeIds).some((id) => !context.libraryOutcomeIds.has(id))
       ? [{ code: 'iterativeUnknownCheckOutcome' }]
       : []),
     ...(analysis ? analysisFaults(analysis, context) : []),

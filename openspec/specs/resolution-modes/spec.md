@@ -1255,16 +1255,16 @@ The gate evaluates a candidate as though its activation had already landed, whet
 ### Iterative Check Slot
 
 - An iterative system rolls `craftingCheck.routed`, and its `checkBreakage` is the routed slot's.
-- `success` and `outcomeId` come from the matched tier.
-  Routing first clamps a relative miss to the least demanding tier, as `routedByCheck` does, and a total that still matches no tier gives `success: false` and `outcomeId: null`.
+- `success` and `outcomeId` come from the matched Outcome Tier.
+  Routing first clamps a relative miss to the least demanding Outcome Tier, as `routedByCheck` does, and a total that still matches no Outcome Tier gives `success: false` and `outcomeId: null`.
 - `minSuccessOutcomeId`, `failureResultPolicy` and `breakToolsOnFail` are never read.
 - An action's check is measured against its Action Difficulty: the recipe's override for that action, else the action's own pick of a difficulty tier or a custom value, else the recipe's Check tier, else the check's default.
   A difficulty tier is one of `craftingCheck.routed.tiers`, and a custom value is read from the field the check's evaluation reads: `successes` under a count, `adjustment` for a character-value target, else `dc`.
   A custom value for another field is a Dormant Override, ignored and never cleared, and an override whose `difficulty` is empty, or names no tier and holds no value for that field, forces the check's default.
   A `fixed`-type routed check reads no difficulty.
   The prepared check captures the difficulty when the attempt is described, so the take never re-resolves it; a custom value is described as the difficulty tier `iterative-action-difficulty`, named after the action.
-- The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success tier by the check's worst-first ranking (the first authored success tier when none can be ranked).
-  An id naming no success tier of the active outcome list, or a check with no success tier, resolves no Landing Outcome.
+- The Landing Outcome is the success Outcome Tier `iterative.check.landingOutcomeId` names, else, when it is unset, the least demanding success Outcome Tier by the check's worst-first ranking (the first authored success Outcome Tier when none can be ranked).
+  An id naming no success Outcome Tier of the active outcome list, or a check with no success Outcome Tier, resolves no Landing Outcome.
 - While the iterative check in the run's accepted terms is off, an action that rolls the check is not rolled: it lands on the Landing Outcome with `success: true` and no value, and an action with no check is unchanged.
   The switch is read from the accepted terms, never the live system, so a run begun with the check on keeps rolling after it is turned off.
 - A landed attempt is not a checked attempt: it latches no `toolBreakOwed` and never promotes the step's evidence to `check`.
@@ -1364,7 +1364,7 @@ The gate evaluates a candidate as though its activation had already landed, whet
     A component list or ladder that nothing supplies judges nothing.
   - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
     It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
-  - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names a tier the routed crafting check does not define.
+  - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names an Outcome Tier the routed crafting check does not define.
   - `iterativeUnknownStatus`: a status effect's `statusId`, a status rule's `statusIds` in availability, effect `when` or every-session `when` rules, or an `@status.<id>` read in a cost, effect, Status Duration or Every-session Effect amount, names no library status.
   - `iterativeStatusNameInvalid`, a warning: a status has a blank label, or shares its trimmed, case-insensitive label with another status.
   - `iterativeInvalidEntry` also fires for a status or Every-session Effect kept as authored, and for a `statuses` or `everySession` that is not a list (`entityId: null`).

@@ -12,7 +12,7 @@ import { iterativeIssueTarget } from '../iterativeRecipeReadiness.js';
 import { dryRunCircumstances, dryRunStartBlocker, dryRunStartRefusal } from './iterativeDryRun.js';
 import { previewCards, rollingPlans } from './previewCardModel.js';
 import { previewCheckControls } from './previewRunModel.js';
-import { previewRequirements } from './previewSetupModel.js';
+import { previewPrerequisites } from './previewSetupModel.js';
 
 const K = Object.freeze({
   startCrafting: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.StartCrafting',
@@ -126,7 +126,7 @@ function circumstancePicker({ dryRun, localize }) {
 }
 
 /**
- * The start slice of the Preview model: `start`, `requirements`, `checks`, `cards`, `noActions`,
+ * The start slice of the Preview model: `start`, `prerequisites`, `checks`, `cards`, `noActions`,
  * `fxKey` and `circumstance`. `plan` is the dry run's `previewCheckPlan`, `planFor(action)` the one
  * for an action's own difficulty (default: `plan`) and `actorName` the character's.
  */
@@ -159,7 +159,7 @@ export function previewStartModel({
   const noActionsKey = multi ? K.noActionsStep : K.noActionsRecipe;
   return {
     start: startOf(ctx),
-    requirements: previewRequirements({ dryRun, localize }),
+    prerequisites: previewPrerequisites({ dryRun, localize }),
     checks: previewCheckControls({
       plan,
       others: rollingPlans({ stepTerms, planFor }),

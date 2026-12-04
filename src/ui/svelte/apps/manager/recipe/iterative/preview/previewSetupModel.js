@@ -90,10 +90,10 @@ function toggleOf(row, gating, localize) {
 
 /**
  * The Requirements row: `none` with no recipe requirement, a `fault` for a list that is not a list,
- * else one row per requirement with its verdict and toggle, and the gate hint. Judged as
+ * else one row per prerequisite with its verdict and toggle, and the gate hint. Judged as
  * `dryRunRequirements` judges; `null` with no union on the dry run's gate, so the card draws no row.
  */
-export function previewRequirements({ dryRun, localize }) {
+export function previewPrerequisites({ dryRun, localize }) {
   if (dryRun.gate?.prerequisites == null) return null;
   const label = localize(K.requirements);
   if (presentNonArray(dryRun.terms?.recipe?.iterative?.prerequisiteIds)) {

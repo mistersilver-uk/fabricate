@@ -72,8 +72,9 @@
   // hooks refresh, so a stale `false` would remove the pane's only way forward, while a live
   // primary costs at worst one click answered by the sentence the header already shows.
   const canCraft = $derived(craftability?.canCraft === true);
-  // An iterative recipe whose requirements the actor fails offers no start: craftability never
-  // consults the iterative start refusal. The header still reads the live craftability.
+  // An iterative recipe whose Character Prerequisites the actor fails offers no start:
+  // craftability never consults the iterative start refusal. The header still reads the live
+  // craftability.
   const startable = $derived(canCraft && !(recipe?.iterative?.requirements?.unmet?.length > 0));
   // An iterative recipe holding a workpiece continues it in the Journal rather than starting another.
   const workpiece = $derived(redacted ? null : (recipe?.iterative?.workpiece ?? null));

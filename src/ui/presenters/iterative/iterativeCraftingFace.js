@@ -105,8 +105,8 @@ function workpieceOf({ run, gm }) {
   };
 }
 
-/** The recipe's requirement ids `actor` fails, on its live roll data; none when it names none. */
-function unmetIds({ recipe, definitions, actor }) {
+/** The recipe's prerequisite ids `actor` fails, on its live roll data; none when it names none. */
+function unmetPrerequisiteIds({ recipe, definitions, actor }) {
   if (arrayOrEmpty(recipe?.iterative?.prerequisiteIds).length === 0) return [];
   return unmetRecipePrerequisites({ recipe, definitions, rollData: actorRollData(actor) });
 }
@@ -116,9 +116,9 @@ function unmetIds({ recipe, definitions, actor }) {
  * as the start refusal judges them, on its live roll data against the system's read union, named by
  * their definitions, or by id once gone. Nothing is judged with no actor.
  */
-function requirementsOf({ recipe, definitions, actor, localize }) {
+function prerequisitesOf({ recipe, definitions, actor, localize }) {
   if (!actor) return { unmet: [], actor: '', names: '' };
-  const ids = unmetIds({ recipe, definitions, actor });
+  const ids = unmetPrerequisiteIds({ recipe, definitions, actor });
   const named = new Map(arrayOrEmpty(definitions).map((entry) => [String(entry?.id), entry?.name]));
   const unmet = ids.map((id) => ({ id, name: named.get(id) || id }));
   const names = listText(
@@ -161,13 +161,13 @@ export function iterativeCraftingFace({
   return {
     goal,
     workpiece: null,
-    requirements: requirementsOf({ recipe, definitions, actor, localize }),
+    requirements: prerequisitesOf({ recipe, definitions, actor, localize }),
   };
 }
 
 /**
- * The browse row's iterative flags, `{ inProgress, requirementsUnmet }`: whether `craftingActor`
- * holds a workpiece of the recipe, else whether it fails a recipe requirement, judged as the face
+ * The browse row's iterative flags, `{ inProgress, prerequisitesUnmet }`: whether `craftingActor`
+ * holds a workpiece of the recipe, else whether it fails a recipe prerequisite, judged as the face
  * judges it. `definitionsFor(system)` is called only once the gates pass.
  */
 export function rowFlags({ recipe, system, craftingActor, holdsWorkpiece, definitionsFor }) {
@@ -175,8 +175,9 @@ export function rowFlags({ recipe, system, craftingActor, holdsWorkpiece, defini
   if (holdsWorkpiece(recipe.id)) return { inProgress: true };
   if (!craftingActor) return { inProgress: false };
   const definitions = definitionsFor(system);
-  const requirementsUnmet = unmetIds({ recipe, definitions, actor: craftingActor }).length > 0;
-  return { inProgress: false, requirementsUnmet };
+  const prerequisitesUnmet =
+    unmetPrerequisiteIds({ recipe, definitions, actor: craftingActor }).length > 0;
+  return { inProgress: false, prerequisitesUnmet };
 }
 
 /**
@@ -203,16 +204,16 @@ export function rowFlagsReader({ craftingActor, runManager, resolveDefinitions }
 
 /**
  * `model` with the iterative `face` (`iterativeCraftingFace` input) projected onto it. While the
- * actor fails a recipe requirement and nothing else blocks the start, its status is
- * `requirementsUnmet` and its one blocking reason the face's sentence, so the row, header and body
+ * actor fails a recipe prerequisite and nothing else blocks the start, its status is
+ * `PREREQUISITES_UNMET` and its one blocking reason the face's sentence, so the row, header and body
  * agree.
  */
-export function withRequirementStatus(model, face, localize) {
+export function withPrerequisiteStatus(model, face, localize) {
   const iterative = iterativeCraftingFace({ localize, ...face });
-  const requirements = iterative.requirements;
-  if (!requirements?.unmet?.length) return { ...model, iterative };
+  const prerequisites = iterative.requirements;
+  if (!prerequisites?.unmet?.length) return { ...model, iterative };
   if (model.browseStatus !== CRAFTING_BROWSE_STATUS.AVAILABLE) return { ...model, iterative };
-  const sentence = localize(UNMET_KEY, { actor: requirements.actor, names: requirements.names });
-  const browseStatus = CRAFTING_BROWSE_STATUS.REQUIREMENTS_UNMET;
+  const sentence = localize(UNMET_KEY, { actor: prerequisites.actor, names: prerequisites.names });
+  const browseStatus = CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET;
   return { ...model, iterative, browseStatus, blockingReasons: [sentence] };
 }

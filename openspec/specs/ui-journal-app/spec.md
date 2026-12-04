@@ -162,7 +162,7 @@ The header's mode reads "Iterative", except on a redacted run, which shows no mo
 ##### Hidden counters
 
 A viewer who is not a GM MUST see no hidden counter of the step a surface describes: a counter instance marked not visible and the step's own hidden counters are dropped from every card, chip, ledger, table row, rule, route, caption, notice and verdict, with their ids, labels and values.
-A requirement on a hidden counter reads "Its requirements aren’t met yet", a short cost on one reads "The workpiece can’t cover this yet" and never "No cost", and a hazard naming one is not listed.
+An availability rule on a hidden counter reads "Its requirements aren’t met yet", a short cost on one reads "The workpiece can’t cover this yet" and never "No cost", and a hazard naming one is not listed.
 The pane states how many counters are hidden.
 A GM sees every counter, the hidden ones marked "Hidden from players", and no hidden count.
 The run's persisted data is never filtered, and no copy promises secrecy.
@@ -192,7 +192,7 @@ A committed press is worded from the reloaded session row, never from the reply,
 When the reloaded revision is still below the reply's, the cards stay disabled until one further reload, and are released even if the revision stays low or the run is no longer listed.
 A press that ends a step keeps its verdict for the rest of the window, worded from the counters the viewer may see.
 
-A refused press reads the reply's own message, else a sentence naming the counter, cost or requirement it concerns when the viewer may see it, else the mapped sentence for its reason; each states that nothing was spent and the session was not counted, unless additional dice were bought.
+A refused press reads the reply's own message, else a sentence naming the counter, cost or availability rule it concerns when the viewer may see it, else the mapped sentence for its reason; each states that nothing was spent and the session was not counted, unless additional dice were bought.
 A `prerequisite-unmet` refusal names the character and the Character Prerequisites the pressed card names ("{actor} doesn’t meet {names}.", or "Needs {names}." with no actor named), else reads its mapped sentence; it never names a raw prerequisite id.
 A `recipe-prerequisite-unmet` start refusal reads its mapped sentence, which counts no session.
 A check that cannot roll states that nothing happened and who to ask; an effect whose dice cannot roll states which.
@@ -212,13 +212,13 @@ A past or future step's card is frozen: what it consumed and produced, or will c
 A single step draws no browser and no number, and a redacted run draws no results, step name, sub-line or browser, names no material, and a card whose materials it cannot cover reads "{actor} doesn’t carry what this action uses up"; its progress still reads the goal's counter and threshold, which its counter card already shows.
 
 A card commits on press, so no card is a primary and the pane offers neither a primary nor a pause while a step is worked; at a step's successful end with a later step, "Start step N" is its only primary.
-A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended or is resting; its time has not passed ("Waiting until" the world time); its setup needs the GM; the Character Prerequisites the character fails ("Needs {names}", muted, from the run's terms, or "Its requirements aren’t met yet" when one is not in them), and such a card cannot be taken; its unmet requirements; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
+A card names its action, whether it rolls the check, what it does and each cost and hazard it applies whatever its check gives and each material it uses up, else "No cost" with no material unless its setup needs the GM, and states the first of these that applies, in the authority's preflight order: it is saving; the step has ended or is resting; its time has not passed ("Waiting until" the world time); its setup needs the GM; the Character Prerequisites the character fails ("Needs {names}", muted, from the run's terms, or "Its requirements aren’t met yet" when one is not in them), and such a card cannot be taken; its unmet availability rules; a cost the workpiece cannot pay; a material the run's sources cannot cover ("Needs {alternatives}; {actor} carries {holdings}"); a hazard that already holds; whether it rolls the check.
 A material with one option is a chip stating its quantity and, for a component, how many the run's sources hold.
 A material with several options is a single-choice group, named for its action, offering each option with what is held.
 An option the sources cannot cover, counting what the action's other materials' choices take, cannot be chosen.
 The choice starts at the first option the sources cover, keeps the player's pick while it stays covered, is not persisted, and is disabled while any attempt saves and while its card cannot be taken.
 Pressing the card sends the choice shown.
-A cost whose formula cannot be read is a setup fault found while pricing, so it is named only once the requirements are met.
+A cost whose formula cannot be read is a setup fault found while pricing, so it is named only once its Character Prerequisites and availability rules are met.
 While an Iterative Attempt saves, the pressed card is busy, every other card and the cancel control are disabled, and the pane states which session is saving; once it settles, focus returns to the pressed card while it is enabled, else to the begin control, else to the first enabled card, and a step's start settles the same way.
 A committed attempt's notice carries what it checked, paid and changed, and what it used up when it used any, each as a chip, and a step's verdict carries what it gives.
 A paid or changed chip an Action Adjustment moved names its Action Adjustments, "{delta} ({adjustments})", from the run's terms; one on a counter hidden from the viewer is never drawn, and the recipe Preview's ledger reads the same.

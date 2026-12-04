@@ -31,7 +31,7 @@
       "scope": "shared",
       "why": [
         "The anchored popover: a non-modal `role=\"dialog\"` named by `ariaLabel` or its `title`, holding a caller's controls in its `body`, placed under or over an anchor the caller names by id.",
-        "Two independent importers: the published seam's adapter `publishedComponents.svelte.js`, for a companion, and the recipe Preview's `PreviewTierChooser.svelte`, so it is shared."
+        "Two independent importers: the published seam's adapter `publishedComponents.svelte.js`, for a companion, and the recipe Preview's `PreviewOutcomeChooser.svelte`, so it is shared."
       ]
     },
     {

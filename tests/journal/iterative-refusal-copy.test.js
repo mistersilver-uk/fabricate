@@ -22,7 +22,7 @@ const GENERIC = 'Crafting failed.';
 const UNSPENT = 'Nothing was spent and the session wasn’t counted.';
 const COUNTERS = { heat: 'Heat', fuel: 'Fuel' };
 const CARD = {
-  requirements: 'Heat 4 or more',
+  availability: 'Heat 4 or more',
   prerequisites: 'Steady hand',
   actorName: 'Akra',
   costEntries: { burn: 'fuel', hidden: 'qzxHidden' },
@@ -140,7 +140,7 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
   test('an action with no known requirements reads the mapped sentence', () => {
     const result = copy(
       { success: false, reason: 'action-unavailable', detail: {} },
-      { card: { requirements: '' } }
+      { card: { availability: '' } }
     );
     assert.equal(result, mapped('action-unavailable'));
   });

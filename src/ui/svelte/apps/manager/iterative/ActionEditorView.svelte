@@ -44,10 +44,10 @@
   const circumstanceReads = $derived(ruleCircumstances(route.circumstances));
   const circumstances = $derived(circumstanceReads.list);
   const circumstancesOn = $derived(circumstanceReads.on);
-  const tiers = $derived(routedOutcomeTierOptions(route.routedCheck));
+  const outcomes = $derived(routedOutcomeTierOptions(route.routedCheck));
   const context = $derived({
     ...ruleContext({ counterSources: counters, actions, statuses, circumstances, circumstancesOn }),
-    tierIds: new Set(tiers.map((tier) => tier.id)),
+    libraryOutcomeIds: new Set(outcomes.map((outcome) => outcome.id)),
   });
   const faults = $derived(draft ? actionLevelFaults(draft) : []);
   const materials = $derived({
@@ -156,7 +156,7 @@
       {statuses}
       {circumstances}
       {circumstancesOn}
-      {tiers}
+      {outcomes}
       {context}
       {faults}
       {text}

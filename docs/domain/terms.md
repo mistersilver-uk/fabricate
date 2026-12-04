@@ -744,7 +744,7 @@ An action is `{ id, label, description?, icon?, categories, usesSession, availab
 `availability` is `{ combine, rules }` over Counter Rules, defaulting to `{ combine: 'all', rules: [] }`.
 A cost is `{ id, counterId, amount, needsEnough }`, with `needsEnough` defaulting to `true`.
 `check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so an allowed one raises `iterativeCheckUnavailable` when that check has no active roll.
-An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcome tiers, the check's success, a rolled value and Counter Rules.
+An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcomes, the check's success, a rolled value and Counter Rules.
 A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
 A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.
 An action's categories are grouped in the Actions browser filter ignoring case and surrounding space, and an action with no non-blank category is under "No category".
@@ -755,19 +755,19 @@ The GM-facing screens shorten it to "action" inside the Actions screen and the C
 An action's and its cost's and effect's ids are minted once, at creation, by the same rule as a Counter's and are never rewritten.
 In the GM editor a "blocking" issue is a critical readiness issue only: the header pill, the notice and the browser chip count critical issues, a warning shows only as its field mark, and the browser's "Has issues" filter matches any issue.
 A blocking action still saves, and players cannot take it until it is fixed.
-Choosing No check clears every effect's outcome tiers, check success and check-value comparison from the staged edit, and discarding the edit restores them.
+Choosing No check clears every effect's outcomes, check success and check-value comparison from the staged edit, and discarding the edit restores them.
 An effect that still reads a check fact on an action with no check raises the warning `iterativeCheckFactWithoutCheck`.
 Deleting an action is WARNED, not BLOCKED, and follows the Counter delete rule: the confirmation names each recipe step that allows it and each `previousAction` rule that names it, never the action itself.
 
-Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFECT_OPS`, `normalizeEffectWhen`, `iterativeEntryFault` and `actionEntryFaults` (`src/systems/normalize/iterativeLibrary.js`), `Step.iterative.actions` (`src/models/iterativeStepConfig.js`), `createIterativeActionDraft` (`src/ui/svelte/apps/manager/iterative/iterativeActionDraft.svelte.js`)
+Canonical mapping: `CraftingSystem.iterative.actions[]`, `ACTION_CHECKS`, `EFFECT_OPS`, `normalizeEffectWhen`, `iterativeEntryFault` and `actionEntryFaults` (`src/systems/normalize/iterativeLibrary.js`), `Step.iterative.actions` (`src/models/iterativeStepConfig.js`), `createIterativeActionDraft` (`src/ui/svelte/apps/manager/iterative/iterativeActionDraft.svelte.js`); `unmetAvailabilityRules` (`src/ui/presenters/iterative/iterativeCards.js`), `prerequisitesOf` and `withPrerequisiteStatus` (`src/ui/presenters/iterative/iterativeCraftingFace.js`), `PrerequisiteGlyph.svelte` and `previewPrerequisites` (`previewSetupModel.js`) in `src/ui/svelte/apps/manager/recipe/iterative/`, `PreviewOutcomeChooser.svelte` in its `preview/`, `toggledOutcomes` (`src/ui/svelte/apps/manager/iterative/effectDraftEdits.js`), `libraryOutcomeIds` (`src/systems/iterative/iterativeReadiness.js`), `CRAFTING_BROWSE_STATUS.PREREQUISITES_UNMET` (`src/ui/presenters/craftingBrowseStatus.js`)
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-manager-shell/spec.md, openspec/specs/destructive-changes-and-migrations/spec.md
 
 ## Landing Outcome
 
-The Landing Outcome is the success Outcome Tier an iterative step's rolling Crafting Action lands on while the system's iterative check is switched off.
-It is `iterative.check.landingOutcomeId`, and when that is unset it is the least demanding success tier of the routed check.
-An id naming no success tier, or a check with no success tier, resolves no Landing Outcome, and readiness then raises the blocking `iterativeCheckLandingUnknown` while an action rolls.
+The Landing Outcome is the success outcome, the iterative name for an Outcome Tier, that an iterative step's rolling Crafting Action lands on while the system's iterative check is switched off.
+It is `iterative.check.landingOutcomeId`, and when that is unset it is the least demanding success outcome of the routed check.
+An id naming no success outcome, or a check with no success outcome, resolves no Landing Outcome, and readiness then raises the blocking `iterativeCheckLandingUnknown` while an action rolls.
 A landed action is not rolled: it records `success: true` with no value, and an action with no check is unchanged.
 The check in the run's accepted terms decides whether a take lands, so switching the check afterwards does not change a started run.
 On Checks › Crafting the Landing Outcome is chosen under "When off, every session lands on", and the choice is staged and saved with the switch.
@@ -791,10 +791,10 @@ An override row's Default forces the check's base difficulty, while the action's
 The card is hidden while the check is off or fixed, and an override of an action that no longer rolls or is no longer allowed stays with a warning.
 The prepared check captures the difficulty when the attempt is described, so a take never re-resolves it.
 The recipe Preview resolves each roll's difficulty as the run does and states what the roll was measured against, and the Journal's iterative Check fact names the check's formula and no recipe-wide DC, because each action resolves its own.
-**Choosable.** An outcome tier is choosable for a Crafting Action when the action can take it at its Action Difficulty, the difficulty the run would resolve for it.
-Tiers are therefore choosable per action, not per step: a custom pick that needs fewer successes can make a tier unreachable for that action while another action still takes it.
-**Choose note.** In the recipe Preview's Choose mode the outcome is chosen on each press, from the pressed action's own choosable tiers.
-An action with one choosable tier takes it without asking, and one with none is refused.
+**Choosable.** An outcome is choosable for a Crafting Action when the action can take it at its Action Difficulty, the difficulty the run would resolve for it.
+Outcomes are therefore choosable per action, not per step: a custom pick that needs fewer successes can make an outcome unreachable for that action while another action still takes it.
+**Choose note.** In the recipe Preview's Choose mode the outcome is chosen on each press, from the pressed action's own choosable outcomes.
+An action with one choosable outcome takes it without asking, and one with none is refused.
 The choice holds for that press only, and Roll mode and the check-off Landing Outcome are unchanged.
 A `fixed`-type routed check reads no difficulty.
 Distinct from a **Recipe Check Tier**, which is a recipe's own pick in the other routed modes: here it is only the third fallback.

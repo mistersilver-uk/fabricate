@@ -377,7 +377,7 @@ export class CraftingListingBuilder {
     const definitions = run || !craftingActor ? [] : resolveCharacterPrerequisiteLibrary(system);
     const components = resolvedComponentsFor(system);
     const face = { recipe, system, run, gm: isGM, actor: craftingActor, definitions, components };
-    return iterativeFace.withRequirementStatus(model, face, this.localize);
+    return iterativeFace.withPrerequisiteStatus(model, face, this.localize);
   }
 
   /**

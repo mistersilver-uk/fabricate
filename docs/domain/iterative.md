@@ -32,13 +32,14 @@ Removing one also drops its id from every step's hide and lock lists.
 #### Crafting Action
 
 A system-owned reusable choice in `CraftingSystem.iterative.actions[]` a player applies to an iterative step, with its availability rules, counter costs, materials, optional check and counter effects.
+Its availability (the `availability` Counter Rules) is distinct from the **Cheap Availability Projection** of crafting browse.
 Its categories group, and an Action Adjustment's category `from` matches them, ignoring case and surrounding space, while stored spellings are kept and Recipe and Component categories stay case-preserving.
 
 [Notes](terms.md#crafting-action)
 
 #### Landing Outcome
 
-The success Outcome Tier a rolling Crafting Action lands on while the iterative check is off, `iterative.check.landingOutcomeId`, else the least demanding success tier.
+The success Outcome Tier a rolling Crafting Action lands on while the iterative check is off, `iterative.check.landingOutcomeId`, else the least demanding success outcome.
 
 [Notes](terms.md#landing-outcome)
 

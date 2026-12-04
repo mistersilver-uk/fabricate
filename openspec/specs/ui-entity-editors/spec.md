@@ -526,15 +526,15 @@ An override of an action that no longer rolls or is no longer allowed stays, wit
 After Tools, an iterative recipe's editor offers a Requirements tab, which no other recipe has.
 It edits the Character Prerequisites a character must meet to start the recipe, as one checkbox row per world library entry, staged with the recipe, and a multi-step recipe's hint says they are checked when step 1 starts.
 An empty world library is stated, and "Manage prerequisites" opens World › Character prerequisites.
-A requirement the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
+A Character Prerequisite the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
 "Who can attempt it" lists every player character as a row stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy.
 Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players", and a world with no player characters says so.
 While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
 A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
 Each value a step sets that no definition names is listed with a Remove, even while the system defines none.
-A requirement list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
-Removing a gone requirement moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
-The editor judges a requirement as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
+A prerequisite list kept as authored but not a list is a danger notice whose Clear is its only fix: the library rows are disabled and every roster row is blocked, as the start refusal is.
+Removing a gone prerequisite moves focus to the next gone notice, else to the first library row, else to "Manage prerequisites".
+The editor judges a prerequisite as gone against the same Character Prerequisite union the start refusal reads, the world library with the system's legacy copy, in the tab, its Validation rows and its status alike.
 Beneath each component option of an iterative recipe's ingredients, a Starting counters line states the rules that option uses: its component's rules, "from the component’s rules", or "No change" when the component has none.
 A tag, essence or currency option draws no line.
 "Override for this recipe" stages a copy of the component's rules as the option's own, which reads "Set for this recipe" and edits its own rule rows, and an override with no rules reads "No change".
@@ -554,9 +554,9 @@ The character is one of the world's player characters, or No actor, which has no
 Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
 A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
 The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
-Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a requirement list that is not a list reads as a fault, never as none.
-While step 1 is ready, each unmet requirement offers "Treat as met", and only an unmet one does; once step 1 starts a treated row reads "Treated as met" and can no longer be changed, and the choice is dropped at Restart, a character change and a terms change.
-While a requirement is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements and how to simulate it anyway; a later step is never blocked by a requirement.
+Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
+While step 1 is ready, each unmet Character Prerequisite offers "Treat as met", and only an unmet one does; once step 1 starts a treated row reads "Treated as met" and can no longer be changed, and the choice is dropped at Restart, a character change and a terms change.
+While a Character Prerequisite is unmet and not treated as met, step 1 cannot be started and the Preview says the character doesn't meet the recipe's requirements and how to simulate it anyway; a later step is never blocked by one.
 Starting resolves the start values as a workpiece's first step does, and a later step starts with the counters the previous step ended with.
 Each step start then applies the Starting Counter Rules of what that step consumes, counting each ingredient's first component option at its quantity as available; a tag option contributes nothing, and an earlier step's contributions persist only through the counters it carried.
 Until the first press, the latest session names each counter a contribution moved, its started value and each component's contribution.
@@ -569,13 +569,13 @@ A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
 An outcome tier is choosable for an action when the action can take it at the difficulty the run would resolve for it.
-In Choose mode, pressing a checked action's card asks which of that action's choosable tiers the press takes, each tier stating what it changes.
-Picking a tier takes the action at it, and dismissing the question takes nothing.
-An action with exactly one choosable tier takes it without asking.
+In Choose mode, pressing a checked action's card asks which of that action's choosable outcomes the press takes, each outcome stating what it changes.
+Picking an outcome takes the action at it, and dismissing the question takes nothing.
+An action with exactly one choosable outcome takes it without asking.
 The choice holds for that press alone, and the next press asks again.
 Every outcome tier choosable for an action can be chosen for it, whether or not another action can take it.
-The key to the cards' per-tier amounts names the tiers only when every rolling action on the step has the same tiers in the same order.
-Without it, a card names each tier in its own line.
+The key to the cards' per-outcome amounts names the outcomes only when every rolling action on the step has the same outcomes in the same order.
+Without it, a card names each outcome in its own line.
 A roll states the difficulty it was measured against, resolved as the run resolves it: the recipe's override, else the action's own pick, else the recipe's Check tier, else the check's default.
 While the crafting check is off, the setup and the latest session say that every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
 A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
@@ -586,7 +586,7 @@ Actions taken lists the step's Iterative Attempts newest first, five per page.
 In a system with statuses, the active statuses follow the Counters table on every face, as the Workpiece draws them, and the log's Changed appends "· then …"; before a step starts, its rules read the statuses it carries and the circumstance it would start in.
 While circumstances are on, the running step card's head offers a Circumstance picker that sets the circumstance of the next session, each option described as players see it, and the pick changes only the dry run.
 The dry run advances circumstances as a workpiece does, after each Crafting Session, and the action cards draw no die for it.
-A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen tier stands at its band value.
+A rolled check carries the bonus of the circumstance in force and its ledger states it; Choose mode applies none, so a chosen outcome stands at its band value.
 Actions taken names the circumstance each Iterative Attempt was taken in.
 When a step ends, the Preview states whether it succeeded or failed, the rule that ended it, and what it produces.
 The rule is the one the crafting session judged when the attempt was made: a status that runs out at the end of that same session still counts as active for that judgement.

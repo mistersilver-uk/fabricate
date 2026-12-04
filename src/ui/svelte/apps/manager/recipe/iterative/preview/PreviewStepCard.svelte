@@ -9,18 +9,18 @@
   | --- | --- | --- | --- |
   | `model` | `iterativePreviewModel` output | required | The dry run as the step card reads it. |
   | `pendingActionId` | string \| `null` | `null` | The action whose Roll is awaited: its card is busy, and every other control is disabled. |
-  | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own tier. |
+  | `mode` | `'roll'` \| `'choose'` | `'roll'` | How a checked press decides its check; in Choose each press asks for its own outcome. |
   | `attemptsScope` | string | `''` | Names the dry run and step the attempts belong to, so their page resets with them. |
   | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Callbacks:
   - `onStart()`, `onPress(actionId, { outcomeId })` and `onNext()` — the step start, a press, at the
-    tier it chose in Choose mode (`null` otherwise), and the next step.
+    outcome it chose in Choose mode (`null` otherwise), and the next step.
   - `onMode(mode)` — the check's mode.
   - `onCircumstance(id)` — the next session's circumstance, picked in the head while running.
 
   Invariants:
-  - The tier chooser's state (`choosing`, `lastOpened`) lives here and is bound into
+  - The outcome chooser's state (`choosing`, `lastOpened`) lives here and is bound into
     `PreviewActionsSection`, so it keeps its lifetime across running, ended, Next and running again,
     and it is cleared whenever the step is not running — pinned by
     `tests/components/recipe-preview-iterative-mounted.test.js`.
@@ -56,7 +56,7 @@
 
   const uid = $props.id();
   const noteId = `${uid}-start-note`;
-  /** The card whose tier chooser was asked for, and the one it last opened for. */
+  /** The card whose outcome chooser was asked for, and the one it last opened for. */
   let choosing = $state(null);
   let lastOpened = $state(null);
 

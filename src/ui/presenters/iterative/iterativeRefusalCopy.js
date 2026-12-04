@@ -71,7 +71,7 @@ const LINES = Object.freeze({
     return localize(K.costUnaffordable, { amount: detail.amount, counter, value: detail.value });
   },
   'action-unavailable': ({ card, localize }) =>
-    clean(card?.requirements) && localize(K.actionUnavailable, { requirements: card.requirements }),
+    clean(card?.availability) && localize(K.actionUnavailable, { needs: card.availability }),
   'prerequisite-unmet': prerequisiteLine,
   'session-supply-empty': ({ localize }) => localize(K.supplyEmpty),
   'session-supply-unavailable': ({ localize }) => localize(K.supplyUnavailable),
@@ -108,7 +108,7 @@ function inVoice(sentence, audience, localize) {
 
 /**
  * The one sentence a refused `takeAction` reply reads. `card` is the pressed card (its
- * `requirements`, `prerequisites`, `costEntries`, `effectIds`, named `materials` and `actorName`),
+ * `availability`, `prerequisites`, `costEntries`, `effectIds`, named `materials` and `actorName`),
  * `counters` the viewer's `{ counterId: label }`, and `generic` the caller's fallback. Bought
  * dice are never refunded, so a refusal after a buy drops the unspent clause and states the spend
  * instead. `audience` is `player` or `gm`.

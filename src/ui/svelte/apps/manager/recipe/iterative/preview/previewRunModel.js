@@ -42,8 +42,8 @@ const K = Object.freeze({
 
 /**
  * The mode control, or `null` with no usable check: Roll or Choose. Choose is offered while any of
- * `[plan, ...others]` (the plans of the actions that roll) has a choosable tier; each press then
- * chooses among its own action's tiers.
+ * `[plan, ...others]` (the plans of the actions that roll) has a choosable outcome; each press then
+ * chooses among its own action's outcomes.
  */
 export function previewCheckControls({
   plan,

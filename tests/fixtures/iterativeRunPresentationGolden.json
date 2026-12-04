@@ -120,7 +120,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -153,7 +153,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -184,7 +184,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -214,7 +214,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -239,7 +239,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -664,7 +664,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -697,7 +697,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -728,7 +728,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -758,7 +758,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -783,7 +783,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -1076,7 +1076,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -1109,7 +1109,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -1140,7 +1140,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -1170,7 +1170,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -1195,7 +1195,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -1524,7 +1524,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -1549,7 +1549,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -1985,7 +1985,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -2018,7 +2018,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -2049,7 +2049,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -2079,7 +2079,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -2104,7 +2104,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -2453,7 +2453,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -2486,7 +2486,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -2517,7 +2517,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -2547,7 +2547,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -2572,7 +2572,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -2964,7 +2964,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -2997,7 +2997,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -3028,7 +3028,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -3058,7 +3058,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -3083,7 +3083,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -3492,7 +3492,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -3525,7 +3525,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -3556,7 +3556,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -3586,7 +3586,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -3611,7 +3611,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -3931,7 +3931,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -3965,7 +3965,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -3997,7 +3997,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -4028,7 +4028,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -4054,7 +4054,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -4479,7 +4479,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -4512,7 +4512,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -4543,7 +4543,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -4573,7 +4573,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -4598,7 +4598,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -5023,7 +5023,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -5056,7 +5056,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -5087,7 +5087,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -5117,7 +5117,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -5142,7 +5142,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -5426,7 +5426,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -5459,7 +5459,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -5490,7 +5490,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -5520,7 +5520,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -5545,7 +5545,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -5973,7 +5973,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -6008,7 +6008,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -6041,7 +6041,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -6073,7 +6073,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -6100,7 +6100,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -6477,7 +6477,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -6512,7 +6512,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -6545,7 +6545,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -6577,7 +6577,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -6604,7 +6604,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -6979,7 +6979,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -7012,7 +7012,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -7043,7 +7043,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -7073,7 +7073,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -7098,7 +7098,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -7467,7 +7467,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -7500,7 +7500,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -7531,7 +7531,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch", "kindle"]
@@ -7561,7 +7561,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -7586,7 +7586,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -8030,7 +8030,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -8063,7 +8063,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -8094,7 +8094,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -8124,7 +8124,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -8149,7 +8149,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -8586,7 +8586,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -8619,7 +8619,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -8650,7 +8650,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -8680,7 +8680,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -8705,7 +8705,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -9147,7 +9147,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -9180,7 +9180,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -9211,7 +9211,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -9241,7 +9241,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -9266,7 +9266,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -9713,7 +9713,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -9746,7 +9746,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -9777,7 +9777,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -9807,7 +9807,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -9832,7 +9832,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -10186,7 +10186,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -10221,7 +10221,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -10254,7 +10254,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -10286,7 +10286,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -10313,7 +10313,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -10737,7 +10737,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -10770,7 +10770,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -10801,7 +10801,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -10831,7 +10831,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -10856,7 +10856,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -11199,7 +11199,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -11232,7 +11232,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -11263,7 +11263,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -11293,7 +11293,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -11318,7 +11318,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -11743,7 +11743,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -11776,7 +11776,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -11839,7 +11839,7 @@
           ],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -11888,7 +11888,7 @@
           ],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -11913,7 +11913,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -12284,7 +12284,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -12317,7 +12317,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -12380,7 +12380,7 @@
           ],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -12443,7 +12443,7 @@
           ],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -12468,7 +12468,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -12857,7 +12857,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -12890,7 +12890,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -12921,7 +12921,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -12951,7 +12951,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -12976,7 +12976,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -13319,7 +13319,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -13352,7 +13352,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -13383,7 +13383,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -13413,7 +13413,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -13438,7 +13438,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -13792,7 +13792,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -13825,7 +13825,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -13856,7 +13856,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -13886,7 +13886,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -13911,7 +13911,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -14260,7 +14260,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -14293,7 +14293,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -14324,7 +14324,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -14354,7 +14354,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -14379,7 +14379,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -14765,7 +14765,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -14798,7 +14798,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -14829,7 +14829,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -14859,7 +14859,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -14884,7 +14884,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -15309,7 +15309,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -15342,7 +15342,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -15373,7 +15373,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -15403,7 +15403,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -15428,7 +15428,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -15767,7 +15767,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -15800,7 +15800,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -15831,7 +15831,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -15861,7 +15861,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -15886,7 +15886,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -16225,7 +16225,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -16258,7 +16258,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -16289,7 +16289,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -16319,7 +16319,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -16344,7 +16344,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -16679,7 +16679,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -16712,7 +16712,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -16743,7 +16743,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -16773,7 +16773,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -16798,7 +16798,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -17133,7 +17133,7 @@
           "materials": [],
           "actorName": "",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -17166,7 +17166,7 @@
           "materials": [],
           "actorName": "",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -17197,7 +17197,7 @@
           "materials": [],
           "actorName": "",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -17227,7 +17227,7 @@
           "materials": [],
           "actorName": "",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -17252,7 +17252,7 @@
           "materials": [],
           "actorName": "",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -17573,7 +17573,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -17606,7 +17606,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -17637,7 +17637,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -17667,7 +17667,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -17692,7 +17692,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -18031,7 +18031,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -18064,7 +18064,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -18095,7 +18095,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -18125,7 +18125,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -18150,7 +18150,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -18489,7 +18489,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -18522,7 +18522,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -18553,7 +18553,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -18583,7 +18583,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -18608,7 +18608,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -18970,7 +18970,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -19003,7 +19003,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -19034,7 +19034,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -19064,7 +19064,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -19089,7 +19089,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -19519,7 +19519,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -19552,7 +19552,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -19583,7 +19583,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -19613,7 +19613,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -19638,7 +19638,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -19905,7 +19905,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -19940,7 +19940,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -19973,7 +19973,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -20005,7 +20005,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -20032,7 +20032,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": true,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -20407,7 +20407,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -20440,7 +20440,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -20471,7 +20471,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -20501,7 +20501,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -20526,7 +20526,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
@@ -20951,7 +20951,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "wear": "integrity",
@@ -20984,7 +20984,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {
             "rest": "heat"
@@ -21015,7 +21015,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["warm", "scorch"]
@@ -21045,7 +21045,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "Shape ≥ 40",
+          "availability": "Shape ≥ 40",
           "prerequisites": "",
           "costEntries": {
             "soak": "heat"
@@ -21070,7 +21070,7 @@
           "materials": [],
           "actorName": "Akra",
           "noCost": false,
-          "requirements": "",
+          "availability": "",
           "prerequisites": "",
           "costEntries": {},
           "effectIds": ["seat"]
