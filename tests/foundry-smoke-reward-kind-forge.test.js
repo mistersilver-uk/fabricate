@@ -77,3 +77,17 @@ const AFTER_GRANT = [
 for (const { name, run } of learnedRollbackCases(seed, AFTER_GRANT)) {
   test(`${name} restores the prior learned recipes and rethrows`, () => run(assert));
 }
+
+for (const forcedDeletion of [false, true]) {
+  test(`a crafter with no learned flag has none after a rollback (${forcedDeletion ? 'V14 operator' : 'V13 -= key'})`, async () => {
+    const world = createSmokeWorld({ learned: null, forcedDeletion });
+    world.failAt('actor.createEmbeddedDocuments', 1);
+    const { error } = await seedIn(world, seed);
+    assert.equal(error.message, 'actor.createEmbeddedDocuments #1 failed');
+    assert.equal(Object.hasOwn(world.crafter.flags.fabricate.fabricate, 'learnedRecipes'), false);
+    const deletion = world.worldOps().find((entry) => entry.op === 'actor.update');
+    const [key] = Object.keys(deletion.args[0]);
+    assert.equal(key.endsWith('.-=learnedRecipes'), !forcedDeletion);
+    assert.ok(world.worldOps().every((entry) => entry.op !== 'actor.setFlag'));
+  });
+}

@@ -345,6 +345,8 @@ async function proveRewardPath(ctx, forge, path) {
 }
 
 async function restoreWorld(ctx, forge) {
+  const { crafterId } = ctx.shared.cleanup;
+  const { snapshot } = forge;
   try {
     await ctx.page.evaluate(
       async ({ crafterId, snapshot, gpPath }) => {
@@ -353,22 +355,19 @@ async function restoreWorld(ctx, forge) {
         await game.fabricate.getCurrencyConfigStore?.()?.load?.();
         await crafter.update({ [gpPath]: snapshot.gp });
         await crafter.unsetFlag('fabricate', 'companionEffect').catch(() => {});
-        // A dotted `unsetFlag` key can silently no-op on V14, so the delete is the forced form.
-        const Forced = foundry.data?.operators?.ForcedDeletion;
-        const parent = 'flags.fabricate.fabricate';
-        await crafter.update(
-          Forced
-            ? { [`${parent}.learnedRecipes`]: new Forced() }
-            : { [`${parent}.-=learnedRecipes`]: null }
-        );
-        if (snapshot.learned)
-          await crafter.setFlag('fabricate', 'fabricate.learnedRecipes', snapshot.learned);
+      },
+      { crafterId, snapshot, gpPath: GP_PATH }
+    );
+    await restoreLearnedRecipes(ctx.page, crafterId, snapshot.learned);
+    await ctx.page.evaluate(
+      ({ crafterId, learned }) => {
+        const crafter = game.actors.get(crafterId);
         const restored = crafter.getFlag('fabricate', 'fabricate.learnedRecipes') ?? null;
-        if (!foundry.utils.objectsEqual(restored ?? {}, snapshot.learned ?? {})) {
+        if (!foundry.utils.objectsEqual(restored ?? {}, learned ?? {})) {
           throw new Error(`learned recipes restored as ${JSON.stringify(restored)}`);
         }
       },
-      { crafterId: ctx.shared.cleanup.crafterId, snapshot: forge.snapshot, gpPath: GP_PATH }
+      { crafterId, learned: snapshot.learned }
     );
   } catch (error) {
     ctx.results.steps.push({ step: 'reward-kinds-restore', passed: false, error: error.message });

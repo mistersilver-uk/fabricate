@@ -326,7 +326,8 @@ export async function restoreLearnedRecipes(page, actorId, learned) {
   await page.evaluate(
     async ({ actorId, learned }) => {
       const actor = game.actors.get(actorId);
-      // A dotted `unsetFlag` key can silently no-op on V14, so the delete is the forced form.
+      // The forced form matches `forcedDeletionEntry` in src/config/flags.js and avoids V14's
+      // deprecation of a hand-built `-=` key.
       const Forced = foundry.data?.operators?.ForcedDeletion;
       const parent = 'flags.fabricate.fabricate';
       await actor.update(

@@ -29,12 +29,16 @@ function getProperty(object, path) {
   return path.split('.').reduce((value, key) => value?.[key], object);
 }
 
-/** Foundry's dotted write, a `-=` last segment deleting that key. */
+/** V14's `foundry.data.operators.ForcedDeletion`: a value that deletes the key it is written to. */
+class ForcedDeletion {}
+
+/** Foundry's dotted write; a `-=` last segment, or a `ForcedDeletion` value, deletes that key. */
 function setProperty(object, path, value) {
   const keys = path.split('.');
   const last = keys.pop();
   const parent = keys.reduce((node, key) => (node[key] ??= {}), object);
   if (last.startsWith('-=')) delete parent[last.slice(2)];
+  else if (value instanceof ForcedDeletion) delete parent[last];
   else parent[last] = value;
 }
 
@@ -61,8 +65,16 @@ function deleteStrict(collection, ids, what) {
   return ids.map((id) => ({ id }));
 }
 
-/** The world; `reorder(created)` answers each world-item batch, in request order by default. */
-export function createSmokeWorld({ reorder = (created) => created } = {}) {
+/**
+ * The world; `reorder(created)` answers each world-item batch, in request order by default.
+ * `learned` is the crafter's learned-recipes flag (`null` leaves it unset), and
+ * `forcedDeletion` offers V14's deletion operator.
+ */
+export function createSmokeWorld({
+  reorder = (created) => created,
+  learned = ['known'],
+  forcedDeletion = false,
+} = {}) {
   const ops = [];
   const faults = [];
   const counts = new Map();
@@ -106,7 +118,7 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
     id: 'crafter',
     type: 'character',
     system: { currency: { gp: 7 } },
-    flags: { fabricate: { fabricate: { learnedRecipes: ['known'] } } },
+    flags: { fabricate: { fabricate: learned === null ? {} : { learnedRecipes: learned } } },
     items: new FakeCollection(),
     getFlag(scope, key) {
       const value = getProperty(this.flags?.[scope], key);
@@ -236,7 +248,10 @@ export function createSmokeWorld({ reorder = (created) => created } = {}) {
     }),
     deleteDocuments: method('Macro.deleteDocuments', (list) => deleteStrict(macros, list, 'macro')),
   };
-  const foundry = { utils: { deepClone: structuredClone, getProperty } };
+  const foundry = {
+    utils: { deepClone: structuredClone, getProperty },
+    ...(forcedDeletion && { data: { operators: { ForcedDeletion } } }),
+  };
 
   return {
     ops,
