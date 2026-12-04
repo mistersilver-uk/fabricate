@@ -1,8 +1,8 @@
 /**
  * The two faces of an iterative recipe on the player Crafting tab (issue 3011): the goal it works
- * toward before a workpiece exists, with the recipe requirements the actor fails (issue 3088), and
- * the workpiece the actor's first active run of it holds. A viewer who is not a GM sees no hidden
- * counter in either, as on every other iterative surface.
+ * toward before a workpiece exists, with the recipe Character Prerequisites the actor fails (issue
+ * 3088), and the workpiece the actor's first active run of it holds. A viewer who is not a GM sees
+ * no hidden counter in either, as on every other iterative surface.
  */
 import { iterativeStepsOf } from '../../../models/iterativeStepConfig.js';
 import { actorRollData } from '../../../systems/checkTarget.js';
@@ -144,7 +144,7 @@ export function workpieceRecipeIds(runs) {
  * `{ goal, workpiece }` for an iterative recipe: `workpiece` is `null` until the actor's active
  * run of it exists, and `goal` always reads the recipe. Until then it also holds the `requirements`
  * the crafting `actor` fails; a run holds none, since only a new workpiece is judged. The caller
- * supplies the system's character-prerequisite `definitions` and published `components`.
+ * supplies the system's Character Prerequisite `definitions` and published `components`.
  */
 export function iterativeCraftingFace({
   recipe,
@@ -180,7 +180,7 @@ export function rowFlags({ recipe, system, craftingActor, holdsWorkpiece, defini
 }
 
 /**
- * `(recipe, system) => flags` for one browse pass. The actor's workpiece ids are read once, on the
+ * `(recipe, system) => flags` for one browse pass. The actor's Workpiece ids are read once, on the
  * first iterative row, and `resolveDefinitions(system)` once per system.
  */
 export function rowFlagsReader({ craftingActor, runManager, resolveDefinitions }) {

@@ -1,5 +1,5 @@
 /**
- * The crafting recipe body's workpiece kicker: "In progress: Step 2, Draw out the edge" on a
+ * The crafting recipe body's Workpiece kicker: "In progress: Step 2, Draw out the edge" on a
  * multi-step recipe, else the step's own name; an unnamed single step is "In progress" alone,
  * since there is no other step to number it against. Pure: `localize` is injected.
  */
