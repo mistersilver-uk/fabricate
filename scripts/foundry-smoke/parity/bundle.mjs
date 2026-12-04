@@ -12,6 +12,13 @@ import { dirname, join, normalize } from 'node:path';
 const descriptor = (value, fallback) =>
   /^[\w\s.-]+$/.test(String(value ?? '')) ? String(value) : fallback;
 
+/** A unicode-range descriptor, when the definition gives a well-formed one. */
+const unicodeRange = (value) =>
+  typeof value === 'string' &&
+  /^\s*U\+[\da-f?]+(-[\da-f]+)?(\s*,\s*U\+[\da-f?]+(-[\da-f]+)?)*\s*$/i.test(value)
+    ? ` unicode-range: ${value.trim()};`
+    : '';
+
 /**
  * `@font-face` rules for Foundry's font definitions (`CONFIG.fontDefinitions` and the `core.fonts`
  * setting). Foundry loads those through the FontFace API, so no sheet declares them and a static
@@ -26,14 +33,26 @@ export function fontFaceRules(definitions) {
       const src = urls.map((url) => `url(${JSON.stringify(url)})`).join(', ');
       rules.push(
         `@font-face { font-family: ${JSON.stringify(family)}; src: ${src}; ` +
-          `font-weight: ${descriptor(font.weight, '400')}; font-style: ${descriptor(font.style, 'normal')}; }`
+          `font-weight: ${descriptor(font.weight, '400')}; font-style: ${descriptor(font.style, 'normal')};` +
+          `${unicodeRange(font.unicodeRange)} }`
       );
     }
   }
   return rules.join('\n');
 }
 
-/** In-page: Foundry's font definitions, core and world, as `fontFaceRules` reads them. */
+/** Core and world font definitions together; Foundry loads both, so a shared family keeps both lists. */
+export function mergeFontDefinitions(core, world) {
+  const merged = {};
+  for (const source of [core, world]) {
+    for (const [family, definition] of Object.entries(source ?? {})) {
+      merged[family] = { fonts: [...(merged[family]?.fonts ?? []), ...(definition?.fonts ?? [])] };
+    }
+  }
+  return merged;
+}
+
+/** In-page: Foundry's core and world font definitions, as `mergeFontDefinitions` takes them. */
 export function fontDefinitions() {
   let world;
   try {
@@ -41,12 +60,22 @@ export function fontDefinitions() {
   } catch {
     world = undefined;
   }
-  return { ...globalThis.CONFIG?.fontDefinitions, ...world };
+  return { core: globalThis.CONFIG?.fontDefinitions, world };
+}
+
+const WEIGHT_KEYWORDS = { normal: '400', bold: '700' };
+
+/** A loaded face as one comparable key: its family unquoted, its weight as a number, its style. */
+export function faceKey({ family, weight, style }) {
+  const name = String(family).replaceAll(/^["']|["']$/g, '');
+  const heavy = WEIGHT_KEYWORDS[String(weight)] ?? String(weight);
+  return `${name}|${heavy}|${style}`;
 }
 
 /**
  * In-page: the document as static markup, and every same-origin URL it still needs. `fontRules`
- * declares the faces no sheet does; they go first, so a sheet's own face of a family still wins.
+ * declares the faces Foundry adds by script; they go last, as script-added faces follow the sheets'
+ * own in the live page's font set, so the later face wins for matching descriptors there too.
  */
 export function serializePage(fontRules = '') {
   const urls = new Set();
@@ -110,7 +139,7 @@ export function serializePage(fontRules = '') {
     });
   for (const sheet of document.adoptedStyleSheets ?? [])
     sheets.push(sheetText(sheet, document.baseURI));
-  if (fontRules) sheets.unshift(rewrite(fontRules, document.baseURI));
+  if (fontRules) sheets.push(rewrite(fontRules, document.baseURI));
 
   const clone = document.documentElement.cloneNode(true);
   for (const node of clone.querySelectorAll(
@@ -158,7 +187,8 @@ export function assetPath(href, origin) {
  * file name, the assets that could not be fetched and the sheets that could not be read.
  */
 export async function writeBundle({ page, id, outDir, saved }) {
-  const fontRules = fontFaceRules(await page.evaluate(fontDefinitions));
+  const { core, world } = await page.evaluate(fontDefinitions);
+  const fontRules = fontFaceRules(mergeFontDefinitions(core, world));
   const { html, urls, origin, unreadable } = await page.evaluate(serializePage, fontRules);
   const file = `${id}.html`;
   await writeFile(join(outDir, file), html);

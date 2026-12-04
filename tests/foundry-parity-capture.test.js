@@ -398,15 +398,61 @@ describe('fontFaceRules', () => {
           { urls: [''], weight: 400 },
         ],
       },
-      Amiri: { fonts: [{ urls: ['fonts/amiri/a.woff2'], style: 'italic', weight: '400;}x{' }] },
+      Amiri: {
+        fonts: [
+          {
+            urls: ['fonts/amiri/a.woff2'],
+            style: 'italic',
+            weight: '400;}x{',
+            unicodeRange: 'U+0600-06FF, U+FB50-FDFF',
+          },
+          { urls: ['fonts/amiri/b.woff2'], unicodeRange: 'U+0600;}x{' },
+        ],
+      },
       Editor: { editor: true },
     }).split('\n');
     assert.deepEqual(rules, [
       '@font-face { font-family: "Roboto Slab"; src: url("fonts/roboto-slab/a.woff2"), ' +
         'url("fonts/roboto-slab/a.ttf"); font-weight: 700; font-style: normal; }',
       '@font-face { font-family: "Amiri"; src: url("fonts/amiri/a.woff2"); ' +
-        'font-weight: 400; font-style: italic; }',
+        'font-weight: 400; font-style: italic; unicode-range: U+0600-06FF, U+FB50-FDFF; }',
+      '@font-face { font-family: "Amiri"; src: url("fonts/amiri/b.woff2"); ' +
+        'font-weight: 400; font-style: normal; }',
     ]);
     assert.equal(fontFaceRules(undefined), '');
+  });
+});
+
+describe('mergeFontDefinitions and faceKey', () => {
+  it('keeps both core and world faces of a shared family, and tolerates either side missing', async () => {
+    const { mergeFontDefinitions } = await import('../scripts/foundry-smoke/parity/bundle.mjs');
+    const a = { urls: ['core.woff2'] };
+    const b = { urls: ['world.woff2'] };
+    assert.deepEqual(
+      mergeFontDefinitions({ Roboto: { editor: true, fonts: [a] } }, { Roboto: { fonts: [b] } }),
+      { Roboto: { fonts: [a, b] } }
+    );
+    assert.deepEqual(mergeFontDefinitions(undefined, { Amiri: {} }), { Amiri: { fonts: [] } });
+    assert.deepEqual(mergeFontDefinitions(), {});
+  });
+
+  it('keys a face by unquoted family, numeric weight and style', async () => {
+    const { faceKey } = await import('../scripts/foundry-smoke/parity/bundle.mjs');
+    assert.equal(
+      faceKey({ family: '"Roboto Slab"', weight: 'bold', style: 'normal' }),
+      'Roboto Slab|700|normal'
+    );
+    assert.equal(
+      faceKey({ family: 'Roboto', weight: 'normal', style: 'italic' }),
+      'Roboto|400|italic'
+    );
+    assert.equal(
+      faceKey({ family: "'Amiri'", weight: '400', style: 'normal' }),
+      'Amiri|400|normal'
+    );
+    assert.notEqual(
+      faceKey({ family: 'Roboto', weight: '400', style: 'normal' }),
+      faceKey({ family: 'Roboto', weight: '700', style: 'normal' })
+    );
   });
 });

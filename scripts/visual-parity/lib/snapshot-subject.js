@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { assetPath } from '../../foundry-smoke/parity/bundle.mjs';
+import { assetPath, faceKey } from '../../foundry-smoke/parity/bundle.mjs';
 import { rectDrift } from '../../foundry-smoke/parity/manifest.mjs';
 
 import { installRuntime } from './page-runtime.js';
@@ -46,25 +46,19 @@ export async function serveCapture(page, dir, origin) {
 export async function openCapturedRow(page, row, origin) {
   await page.setViewportSize(row.viewport);
   await page.goto(`${origin}${PAGE_PREFIX}${encodeURIComponent(row.html)}`, { waitUntil: 'load' });
-  // Foundry loads its fonts eagerly; a static page loads a face only once text uses it, so ask for
-  // each one the live page had. Every one must then load, or the replay measures a fallback.
-  await page.evaluate(async (faces) => {
+  // Foundry loads its fonts eagerly; a static page loads a face only once text uses it, so load
+  // every declared face, whatever its unicode-range. Each face the live page had loaded, by family,
+  // weight and style, must then be loaded here, or the replay measures a fallback.
+  const loaded = await page.evaluate(async () => {
     const { fonts } = globalThis.document;
-    await Promise.all(
-      faces.map((family) =>
-        fonts.load(`16px ${/^["']/.test(family) ? family : JSON.stringify(family)}`).catch(() => [])
-      )
-    );
+    await Promise.all([...fonts].map((face) => face.load().catch(() => null)));
     await fonts.ready;
-  }, row.fontsLoaded ?? []);
-  const lost = await page.evaluate((faces) => {
-    const loaded = new Set(
-      [...globalThis.document.fonts]
-        .filter((face) => face.status === 'loaded')
-        .map((face) => face.family)
-    );
-    return faces.filter((family) => !loaded.has(family));
-  }, row.fontsLoaded ?? []);
+    return [...fonts]
+      .filter((face) => face.status === 'loaded')
+      .map(({ family, weight, style }) => ({ family, weight, style }));
+  });
+  const here = new Set(loaded.map(faceKey));
+  const lost = (row.fontsLoaded ?? []).filter((key) => !here.has(key));
   if (lost.length > 0) {
     throw new Error(
       `row ${row.id}: the replay did not load ${lost.join(', ')}, which the live page had`

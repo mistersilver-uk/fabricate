@@ -6,7 +6,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { writeBundle } from './bundle.mjs';
+import { faceKey, writeBundle } from './bundle.mjs';
 
 /** The families the capture expects Foundry to have loaded before anything is recorded. */
 const EXPECTED_FONTS = ['Signika'];
@@ -52,7 +52,7 @@ async function settleAndMirror(root) {
     dialogs,
     fonts: [...document.fonts]
       .filter((face) => face.status === 'loaded')
-      .map((face) => face.family),
+      .map(({ family, weight, style }) => ({ family, weight, style })),
   };
 }
 
@@ -99,7 +99,7 @@ export async function recordRow({
   const facts = await page.evaluate(settleAndMirror, root);
   if (facts.missing) throw new Error(`the window ${root} is not on the page`);
   const missingFonts = EXPECTED_FONTS.filter((family) =>
-    facts.fonts.every((loaded) => loaded.replaceAll(/["']/g, '') !== family)
+    facts.fonts.every((loaded) => loaded.family.replaceAll(/["']/g, '') !== family)
   );
   if (missingFonts.length > 0) {
     throw new Error(`fonts not loaded before the snapshot: ${missingFonts.join(', ')}`);
@@ -138,7 +138,7 @@ export async function recordRow({
     probe: probeFile,
     note,
     pngOnly,
-    fontsLoaded: [...new Set(facts.fonts)].sort((a, b) => a.localeCompare(b)),
+    fontsLoaded: [...new Set(facts.fonts.map(faceKey))].sort((a, b) => a.localeCompare(b)),
     unreadableSheets: bundle.unreadable,
   };
 }

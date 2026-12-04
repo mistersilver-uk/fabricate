@@ -48,9 +48,10 @@ The Foundry parity capture closes that gap without putting a prototype in CI.
 5. Run `extract`, `compare --json <file>` and `inventory --json <file>` as usual.
 
 A page bundle is the document's markup with every stylesheet inlined in cascade order (imported, layered and constructed sheets included) and the fonts and images they reference saved once under `assets/`.
+Foundry adds its own font definitions by script rather than by sheet, so the bundle writes them as `@font-face` rules after the sheets, where the live page's font set has them too.
 A bundle still drops shadow-root content, scroll offsets and hover or focus state, so the capture mirrors form values into markup before each snapshot and records the focused element and any open dialog in the manifest.
 A row whose state is a scroll position is marked `pngOnly`, and only its PNG stands for it.
-The replay fails when a face the live page had loaded does not load, and the manifest lists any asset that could not be fetched and any sheet that could not be read.
+The replay loads every declared face and fails when a face the live page had loaded, by family, weight and style, is not loaded, and the manifest lists any asset that could not be fetched and any sheet that could not be read.
 Two rows also record live computed styles (`<row>.probe.json`): check the replay against them before trusting a run.
 The capture runs on V14 only.
 
