@@ -44,6 +44,7 @@
   ></i>{/snippet}
 {#snippet introText()}{intro}{/snippet}
 
+<!-- ratchet-exempt(design-system): the spread carries only the caller's `data-crafting-*-section` hook -->
 <InspectorCard
   class={classes}
   title={headingText}

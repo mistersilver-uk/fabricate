@@ -280,6 +280,10 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
   ],
   [
+    "the spread carries only the caller's `data-crafting-*-section` hook",
+    { 'src/ui/svelte/apps/manager/crafting-settings/CraftingSettingsSection.svelte': 1 },
+  ],
+  [
     'a composition of the Medallion member and two text runs, shared by the crafting ' +
       "detail's two award lists rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': 1 },
