@@ -18,7 +18,6 @@ import {
   workpieceRuns,
 } from '../helpers/iterativeJournalListing.js';
 import { makeCraftingRun, makeGatheringRun, makeSucceededRun } from '../helpers/journal-fixtures.js';
-import { assertMatchesBaseline, normalizedMarkup } from '../helpers/markupBaseline.js';
 import { choosePageSize } from '../helpers/page-size-control.js';
 import { chooseSelectOption } from '../helpers/select-control.js';
 import {
@@ -38,7 +37,6 @@ import { seedIterativeWorkpieces } from '../view-lab/world/labIterativeRuns.js';
 import { seedSupplyEntries } from '../view-lab/world/labIterativeSupply.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
-const ACTIVE_LIST_BASELINE = resolve(import.meta.dirname, '../fixtures/activeRunsListBaseline.json');
 const english = JSON.parse(readFileSync(resolve(repoRoot, 'lang/en.json'), 'utf8'));
 const component = (name) => `src/ui/svelte/components/${name}.svelte`;
 const harness = createMountedComponentHarness({
@@ -482,23 +480,150 @@ describe('JournalView mounted behavior', () => {
     assert.equal(when('iw-run-made'), '1 session');
   });
 
-  it('draws the Active list of runs that are not iterative as it drew before the pool chip', async () => {
+  describe('the Active list of runs that are not iterative', () => {
+    const KEY = 'FABRICATE.App.Journal.';
     const runs = [makeCraftingRun(), makeGatheringRun()];
     const states = {
       populated: { activePageItems: runs, activeRuns: runs, activeCount: 2 },
       selected: { activePageItems: runs, activeRuns: runs, activeCount: 2, selectedRunKey: runs[0].key },
       paged: { activePageItems: runs, activeRuns: runs, activeCount: 9 },
       empty: {},
-      filtered: { search: 'nothing', kindFilter: ['salvage'] }
+      filtered: { search: 'nothing', kindFilter: ['salvage'] },
     };
-    const found = {};
-    for (const [state, overrides] of Object.entries(states)) {
-      const { store } = makeJournal(overrides);
+    const text = (node) => node.textContent.trim();
+    const mountList = async (state) => {
+      const { store } = makeJournal(states[state]);
       const target = await harness.mount({ services: makeServices(store) });
-      found[state] = normalizedMarkup(target.querySelector('[data-journal-list="active"]'));
-      harness.remount();
+      return target.querySelector('[data-journal-list="active"]');
+    };
+    const labelledBy = (list, element) =>
+      list.querySelector(`[id="${element.getAttribute('aria-labelledby')}"]`);
+    const assertBars = (bars) => {
+      for (const bar of bars)
+        for (const name of ['aria-valuemin', 'aria-valuemax', 'aria-valuenow'])
+          assert.ok(bar.hasAttribute(name), name);
+    };
+
+    /** The frame every state draws: title, sort, scroll body and pagination, and no iterative hook. */
+    const assertFrame = (list, { count, summary, page, next }) => {
+      const title = list.querySelector('h3#journal-active-runs-title');
+      assert.equal(text(title), `${KEY}ActiveRuns.Title${KEY}ActiveRuns.Count:{"count":${count}}`);
+      const sort = list.querySelector('[data-journal-sort="active"]');
+      assert.equal(sort.getAttribute('role'), 'combobox');
+      assert.equal(sort.getAttribute('aria-haspopup'), 'listbox');
+      assert.equal(sort.getAttribute('aria-expanded'), 'false');
+      assert.equal(text(labelledBy(list, sort)), `${KEY}ActiveRuns.Sort.Label`);
+      assert.equal(text(sort), `${KEY}ActiveRuns.Sort.SoonestReady`);
+      assert.ok(list.querySelector('[data-journal-list-scroll]'));
+
+      const compact = list.querySelector('[data-pagination-compact]');
+      assert.equal(compact.getAttribute('aria-label'), `${KEY}ActiveRuns.Title`);
+      assert.equal(
+        compact.querySelector('nav').getAttribute('aria-label'),
+        `${KEY}ActiveRuns.Title`
+      );
+      assert.equal(text(compact.querySelector('[data-pagination-summary]')), summary);
+      assert.equal(text(compact.querySelector('[data-pagination-page]')), page);
+      const previous = compact.querySelector('[data-pagination-prev]');
+      const following = compact.querySelector('[data-pagination-next]');
+      assert.equal(previous.getAttribute('aria-label'), 'Previous page');
+      assert.equal(following.getAttribute('aria-label'), 'Next page');
+      assert.equal(previous.disabled, true);
+      assert.equal(following.disabled, !next);
+      const group = compact.querySelector('[role="radiogroup"]');
+      assert.equal(text(labelledBy(list, group)), 'Per page');
+      const radios = [...group.querySelectorAll('input[type="radio"]')];
+      assert.deepEqual(
+        radios.map((radio) => [radio.value, radio.checked]),
+        [['4', true], ['6', false], ['12', false], ['25', false]]
+      );
+
+      for (const element of list.querySelectorAll('*'))
+        for (const attribute of element.getAttributeNames())
+          assert.ok(!attribute.startsWith('data-iterative-'), attribute);
+      assert.ok(!list.querySelector('[data-iterative-supply]'), 'no pool chip');
+    };
+
+    const assertCards = (list, selectedIndex = -1) => {
+      const items = [...list.querySelectorAll(':scope [role="list"] > [role="listitem"]')];
+      assert.equal(items.length, 2);
+      const expected = [
+        { id: 'run-craft-1', type: 'crafting', name: 'Healing Potion', subtitle: 'Alchemy', step: true, left: '16m 40s' },
+        { id: 'run-gather-1', type: 'gathering', name: 'Forage Herbs', subtitle: 'Wilds', step: false, left: '1h 23m 20s' },
+      ];
+      for (const [index, want] of expected.entries()) {
+        const item = items[index];
+        const card = item.querySelector('button.journal-run-card');
+        assert.equal(card.getAttribute('data-run-id'), want.id);
+        assert.equal(card.getAttribute('data-run-type'), want.type);
+        assert.equal(card.getAttribute('data-run-status'), 'waiting');
+        const selected = index === selectedIndex ? 'true' : 'false';
+        assert.equal(card.getAttribute('data-selected'), selected);
+        assert.equal(card.getAttribute('aria-pressed'), selected);
+        assert.equal(card.getAttribute('aria-label'), `${want.name}, ${KEY}Status.inProgress`);
+        const described = card.getAttribute('aria-describedby').split(' ');
+        assert.ok(described.length > 0);
+        for (const id of described) assert.ok(item.querySelector(`[id="${id}"]`), id);
+        const chip = card.querySelector('.journal-run-status');
+        assert.ok(chip.classList.contains('is-info'));
+        assert.equal(chip.querySelector('i').getAttribute('aria-hidden'), 'true');
+        assert.equal(text(chip), `${KEY}Status.inProgress`);
+        assert.equal(card.querySelector('.fab-medallion-img').getAttribute('alt'), '');
+        assert.equal(text(card.querySelector('.fabricate-list-row-name')), want.name);
+        assert.equal(text(card.querySelector('.journal-run-card-subtitle')), want.subtitle);
+        const step = card.querySelector('.journal-run-card-step');
+        assert.equal(step ? text(step) : null, want.step ? 'Step 1 of 2' : null);
+
+        const progress = item.querySelector('[data-run-progress="0"]');
+        const group = progress.querySelector('[role="group"]');
+        const bars = [...group.querySelectorAll('[role="progressbar"]')];
+        assertBars(bars);
+        if (want.type === 'crafting') {
+          assert.deepEqual(bars.map((bar) => bar.getAttribute('aria-label')), ['Brew', 'Bottle']);
+          for (const bar of bars) assert.ok(bar.hasAttribute('aria-valuetext'));
+        } else {
+          assert.equal(bars.length, 1);
+          assert.equal(bars[0].getAttribute('aria-label'), `${KEY}Progress.Label`);
+        }
+        assert.equal(
+          text(item.querySelector('[data-run-countdown]')),
+          `${KEY}Countdown.Remaining:{"time":"${want.left}"}`
+        );
+      }
+    };
+
+    const POPULATED = { count: 2, summary: 'Showing 1–2 of 2', page: 'Page 1 of 1', next: false };
+
+    it('draws the populated list with its two run cards', async () => {
+      const list = await mountList('populated');
+      assertFrame(list, POPULATED);
+      assertCards(list);
+    });
+
+    it('marks only the first card selected when its run is selected', async () => {
+      const list = await mountList('selected');
+      assertFrame(list, POPULATED);
+      assertCards(list, 0);
+    });
+
+    it('counts and pages a longer list', async () => {
+      const list = await mountList('paged');
+      assertFrame(list, { count: 9, summary: 'Showing 1–4 of 9', page: 'Page 1 of 3', next: true });
+    });
+
+    for (const [state, copy] of [
+      ['empty', 'Empty.Active'],
+      ['filtered', 'Empty.MatchingActive'],
+    ]) {
+      it(`says ${copy} when the ${state} list has no run`, async () => {
+        const list = await mountList(state);
+        assertFrame(list, { count: 0, summary: 'Showing 0–0 of 0', page: 'Page 1 of 1', next: false });
+        const empty = list.querySelector('[data-journal-empty="active"]');
+        assert.equal(text(empty), `${KEY}${copy}`);
+        assert.equal(empty.querySelector('i').getAttribute('aria-hidden'), 'true');
+        assert.ok(!list.querySelector('[role="list"]'));
+      });
     }
-    assertMatchesBaseline(ACTIVE_LIST_BASELINE, found);
   });
 
   it('gives each list its own page-size radio group, checked at the list\'s current size', async () => {
