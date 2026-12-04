@@ -11026,27 +11026,49 @@ test('the standalone specimen cases draw the entries that state a standalone roo
 
 test('primaryCaseIds is the named subset of a selection, without variants, broad signals, coverage or fallback (issue 3195)', () => {
   const named = 'src/ui/svelte/apps/manager/ToolsBrowserView.svelte';
-  const selection = selectedIds([named]);
+  const selection = selectedIds([named], {});
   const primary = primaryCaseIds([named]);
   assert.ok(primary.length > 0, `${named} names some case`);
-  assert.ok(primary.every((id) => selection.includes(id)), 'a subset of the selection');
-  assert.deepEqual(primary, selection.filter((id) => primary.includes(id)), 'in selection order');
+  assert.ok(
+    primary.every((id) => selection.includes(id)),
+    'a subset of the selection'
+  );
+  assert.deepEqual(
+    primary,
+    selection.filter((id) => primary.includes(id)),
+    'in selection order'
+  );
   for (const id of primary) {
     const viewCase = getCaseById(id);
     assert.ok(!viewCase.baseCaseId, `${id} is a theme variant`);
-    assert.ok(viewCase.sourceMatches.some((pattern) => pattern.test(named)), `${id} names ${named}`);
+    assert.ok(
+      viewCase.sourceMatches.some((pattern) => pattern.test(named)),
+      `${id} names ${named}`
+    );
   }
 
   for (const files of [['src/ui/theme.js'], ['src/ui/svelte/apps/NoCaseNamesThis.svelte']]) {
-    assert.ok(selectedIds(files).length > 0, `${files} selects broad-signal or fallback frames`);
+    assert.ok(
+      selectedIds(files, {}).length > 0,
+      `${files} selects broad-signal or fallback frames`
+    );
     assert.deepEqual(primaryCaseIds(files), [], `${files} names no case directly`);
   }
 
-  const themed = VIEW_LAB_CASES.find((viewCase) => viewCase.baseCaseId && isInlineCase(viewCase.baseCaseId));
+  const themed = VIEW_LAB_CASES.find(
+    (viewCase) => viewCase.baseCaseId && isInlineCase(viewCase.baseCaseId)
+  );
   const file = caseFile(themed.baseCaseId);
   const patched = file.patches([caseIdLine(themed.baseCaseId)]);
-  assert.ok(selectedIds([file.path], patched).includes(themed.id), 'the patch selects the variant too');
+  assert.ok(
+    selectedIds([file.path], patched).includes(themed.id),
+    'the patch selects the variant too'
+  );
   assert.deepEqual(primaryCaseIds([file.path], patched), [themed.baseCaseId]);
-  assert.deepEqual(primaryCaseIds([file.path]), [], 'an unattributable case-file change names nothing');
-  assert.ok(selectedIds([file.path]).some((id) => LAB_SURFACE_CASE_IDS.includes(id)));
+  assert.deepEqual(
+    primaryCaseIds([file.path]),
+    [],
+    'an unattributable case-file change names nothing'
+  );
+  assert.ok(selectedIds([file.path], {}).some((id) => LAB_SURFACE_CASE_IDS.includes(id)));
 });

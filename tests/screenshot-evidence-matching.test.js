@@ -40,6 +40,12 @@ import {
 } from '../scripts/ui-pr-screenshot-evidence.mjs';
 import { byCodePoint } from './helpers/codePointOrder.js';
 import {
+  compactListGroups,
+  embeddedCaseIds,
+  realCaseIds,
+  uploadedFrames,
+} from './helpers/screenshot-capped-frames.js';
+import {
   BLOCK_END,
   BLOCK_START,
   DEFAULT_HEAD_BRANCH,
@@ -54,12 +60,6 @@ import {
   workflowRun,
   writeGateCliInputs,
 } from './helpers/screenshot-gate-fakes.js';
-import {
-  compactListGroups,
-  embeddedCaseIds,
-  realCaseIds,
-  uploadedFrames,
-} from './helpers/screenshot-capped-frames.js';
 
 const PR = 1133;
 const REPO = 'misterpotts/fabricate';
@@ -2014,7 +2014,10 @@ describe('a render module selects the frames that draw it (issues 1790, 1891, 19
 describe('a capped screenshot block (issue 3195)', () => {
   /** 1,200 published frames for a head: unrelated filler, then this PR's selected cases. */
   function cappedBody(headSha, { primaryCases = EXPECTED_CASE_IDS } = {}) {
-    const ids = [...realCaseIds(1200 - EXPECTED_CASE_IDS.length, { exclude: EXPECTED_CASE_IDS }), ...EXPECTED_CASE_IDS];
+    const ids = [
+      ...realCaseIds(1200 - EXPECTED_CASE_IDS.length, { exclude: EXPECTED_CASE_IDS }),
+      ...EXPECTED_CASE_IDS,
+    ];
     const result = buildCappedScreenshotBlock({
       prNumber: PR,
       uploaded: uploadedFrames({ prNumber: PR, headSha, ids }),
@@ -2036,19 +2039,29 @@ describe('a capped screenshot block (issue 3195)', () => {
   it('fails a capped block whose embedded frames were drawn for another head', async () => {
     const body = cappedBody(PREVIOUS_HEAD);
     const gh = makeGhFake({ runs: [workflowRun({})], body });
-    const decision = await decide({ gh, clock: makeGateClock({ start: 0, step: 1_000 }), body });
+    const decision = await decide({ gh, clock: makeGateClock({ start: 0, step: 1000 }), body });
     assertFailedWith(decision, GATE_CODES.NO_FRAMES_FOR_THIS_HEAD);
   });
 
   it('never reads a compact-list id as a frame: an image-less block fails', async () => {
     const unordered = cappedBody(HEAD, { primaryCases: [] });
-    const list = unordered.slice(unordered.indexOf('**Only in the linked set**'), unordered.indexOf(BLOCK_END));
+    const list = unordered.slice(
+      unordered.indexOf('**Only in the linked set**'),
+      unordered.indexOf(BLOCK_END)
+    );
     const listOnly = upsertScreenshotsBlock('Some description.', list.trimEnd());
     const listed = compactListGroups(listOnly).flatMap((group) => group.ids);
-    assert.ok(EXPECTED_CASE_IDS.every((id) => listed.includes(id)), 'the selected cases are only listed');
+    assert.ok(
+      EXPECTED_CASE_IDS.every((id) => listed.includes(id)),
+      'the selected cases are only listed'
+    );
     assert.deepEqual(embeddedCaseIds(listOnly, PR), []);
     const gh = makeGhFake({ runs: [workflowRun({})], body: listOnly });
-    const decision = await decide({ gh, clock: makeGateClock({ start: 0, step: 1_000 }), body: listOnly });
+    const decision = await decide({
+      gh,
+      clock: makeGateClock({ start: 0, step: 1000 }),
+      body: listOnly,
+    });
     assertFailedWith(decision, GATE_CODES.CAPTURE_PUBLISHED_NOTHING);
   });
 });

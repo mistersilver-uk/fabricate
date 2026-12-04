@@ -16,6 +16,7 @@ import { deflateSync } from 'node:zlib';
 
 import { REMOVED_NOTE_KIND, captureManifest } from '../scripts/lib/primitiveLabCapture.js';
 import { addressKey } from '../scripts/lib/primitiveLabUnits.js';
+import { SCREENSHOT_BODY_MAX } from '../scripts/lib/screenshotBodyBudget.js';
 import { labelForCaseId } from '../scripts/lib/viewLabCases.js';
 
 // CODE POINT, not `localeCompare`: a recipe-id list compared by equality must order identically
@@ -29,7 +30,6 @@ import {
 import { alternativesOf } from './helpers/patternAlternatives.js';
 
 import {
-  SCREENSHOT_BODY_MAX,
   buildCappedScreenshotBlock,
   buildScreenshotMarkdown,
   cleanPrScreenshotEvidence,
@@ -52,6 +52,13 @@ import {
   VIEW_RECIPES,
   validateChangedFilesForCheck,
 } from '../scripts/ui-pr-screenshot-evidence.mjs';
+import {
+  CAPPED_BASE_URL,
+  compactListGroups,
+  embeddedCaseIds,
+  realCaseIds,
+  uploadedFrames,
+} from './helpers/screenshot-capped-frames.js';
 // The gate fakes are SHARED with tests/screenshot-evidence-matching.test.js rather than copied:
 // `sonar.cpd.exclusions` is inert under SonarCloud Automatic Analysis while `tests/**` duplication
 // counts against the new-code gate.
@@ -67,13 +74,6 @@ import {
   workflowRun,
   writeGateCliInputs,
 } from './helpers/screenshot-gate-fakes.js';
-import {
-  CAPPED_BASE_URL,
-  compactListGroups,
-  embeddedCaseIds,
-  realCaseIds,
-  uploadedFrames,
-} from './helpers/screenshot-capped-frames.js';
 
 // A `resolveDefaultBase`-shaped git runner: `rev-parse --verify --quiet <ref>` returns
 // status 0 only for a ref in `verifiable`, else status 1. Shared so the fallback-order
@@ -3283,7 +3283,7 @@ describe('capping the screenshot block (issue 3195)', () => {
   it('groups the compact list by case file', () => {
     const groups = compactListGroups(capped().body);
     assert.ok(groups.length > 1);
-    assert.ok(groups.every((group) => /^[a-z][A-Za-z]+$/.test(group.group)), groups.map((g) => g.group).join());
+    assert.ok(groups.every((group) => /^[a-z][A-Za-z]+$/.test(group.group)), groups.map((g) => g.group).join(','));
   });
 
   it('embeds the primary cases first, then the rest in their given order', () => {
