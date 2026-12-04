@@ -158,8 +158,8 @@ describe('settleRest', () => {
     const world = await restingWorld({ tools: ['tongs'] });
     const applied = [];
     world.overridePort({
-      tools: {
-        applyBreakage:
+      breakage: {
+        apply:
           (real) =>
           async (...args) => {
             applied.push(args[2]);

@@ -56,10 +56,10 @@ export function iterativeEnginePort(engine) {
         engine._spendCraftCurrencyVersioned(actor, recipe, spends),
     }),
     /** Tool breakage: the decision a check latches, and the use and breakage a step end applies. */
-    tools: facet({
-      breakageDecision: (system, recipe, checkResult) =>
+    breakage: facet({
+      decision: (system, recipe, checkResult) =>
         engine._resolveCraftingBreakageDecision(system, recipe, checkResult),
-      applyBreakage: (recipe, pairs, options) => engine._applyToolBreakage(recipe, pairs, options),
+      apply: (recipe, pairs, options) => engine._applyToolBreakage(recipe, pairs, options),
     }),
     /** Result-item creation and award finalization; `effectSeams()` is what the journal's effects run. */
     awards: facet({

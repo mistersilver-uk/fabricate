@@ -263,8 +263,8 @@ describe('Tools at an iterative step end', () => {
     await world.start();
     const applied = [];
     world.overridePort({
-      tools: {
-        applyBreakage:
+      breakage: {
+        apply:
           (real) =>
           async (...args) => {
             applied.push(args[2]);
@@ -296,8 +296,8 @@ describe('Tools at an iterative step end', () => {
     await world.start();
     const applied = [];
     world.overridePort({
-      tools: {
-        applyBreakage:
+      breakage: {
+        apply:
           (real) =>
           async (...args) => {
             applied.push(args[2]);

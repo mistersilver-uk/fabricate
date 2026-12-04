@@ -44,8 +44,8 @@ const MIRRORED = [
   ['materials.currencySeams', '_currencySeams', 0],
   ['materials.consume', '_consumeIngredients', 1],
   ['materials.spendCurrency', '_spendCraftCurrencyVersioned', 3],
-  ['tools.breakageDecision', '_resolveCraftingBreakageDecision', 3],
-  ['tools.applyBreakage', '_applyToolBreakage', 3],
+  ['breakage.decision', '_resolveCraftingBreakageDecision', 3],
+  ['breakage.apply', '_applyToolBreakage', 3],
   ['awards.effectSeams', '_rewardSeams', 0],
   ['chat.postCraftCard', '_postCraftChatMessage', 1],
   ['journal.captureEffects', '_captureVersionedEffectPrefixes', 3],
@@ -132,10 +132,10 @@ describe('a mirrored facet method', () => {
     });
   }
 
-  it('hands applyBreakage its options untouched', () => {
+  it('hands breakage.apply its options untouched', () => {
     const engine = fakeEngine(['_applyToolBreakage']);
     const options = { forceBreak: true, authority: 'checkDriven' };
-    iterativeEnginePort(engine).tools.applyBreakage('recipe', ['pair'], options);
+    iterativeEnginePort(engine).breakage.apply('recipe', ['pair'], options);
     assert.strictEqual(engine.calls[0].args[2], options);
     assert.deepStrictEqual(options, { forceBreak: true, authority: 'checkDriven' });
   });
