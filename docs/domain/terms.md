@@ -963,7 +963,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-mo
 ## Session Supply
 
 A Session Supply is the number of Crafting Sessions one character may still spend in one crafting system, stored on the actor per system and replenished by game time, GM adjustments or both, as the system's policy says.
-The Settings source label "GM grants" names the GM-adjustment source.
+The Sessions screen's source label "GM grants" names the GM-adjustment source.
 The policy is `CraftingSystem.iterative.sessionSupply`, `{ mode, start, every, unit, bankLimited, bankLimit }`, emitted only when authored, and an absent policy reads as `mode: 'none'`, which means no limit.
 `mode` is `none`, `time`, `gm` or `both`, `unit` is `hours` or `days`, and the defaults are `start: 3`, `every: 8`, `unit: 'hours'`, `bankLimited: true` and `bankLimit: 5`.
 A policy with a present field outside its range is kept whole as authored, because coercing it would hand out sessions the GM never granted.

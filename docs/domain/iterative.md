@@ -102,7 +102,7 @@ A system-defined counter change applied after each Crafting Session that does no
 
 #### Session Supply
 
-The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, by GM adjustments that accrue to a character's supply, or both, as the system's live policy sets.
+The Crafting Sessions a character may still spend in one crafting system, stored on the actor and replenished by game time, by GM adjustments to a character's supply, or both, as the system's live policy sets.
 
 [Notes](terms.md#session-supply)
 
