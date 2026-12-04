@@ -320,6 +320,12 @@ Those actions are not private, even when the run hides its details.
 The Journal reads the check settings the run started with, so a later change to the system's check does not alter that run.
 While the check is on, an action shows its outcome and value in the table, or reads as private when the run hides it.
 
+{% include screenshot.html case="player-journal-iterative-result" caption="The result of an attempt, after a failed check." %}
+
+{% include screenshot.html case="player-journal-iterative-routes" caption="A workpiece whose result set is routed by its Produced When lines." %}
+
+{% include screenshot.html case="player-journal-iterative-finished" caption="A finished workpiece, with its verdict and yield." %}
+
 ### Statuses on a workpiece
 
 When the run's terms define any [status]({% link crafting/recipes/iterative.md %}#statuses), the current step shows an **Active statuses** row above the cards.
@@ -402,6 +408,8 @@ It reads "No sessions to spend" at zero, "1 session to spend" for one, and "{n} 
 It reads "Sessions can't be counted" when the system's session settings cannot be read.
 The title starts with the system's name and a "·" only when two or more systems show.
 Under the title, a line says when the next session arrives, that the bank is full, or that the GM grants more.
+
+{% include screenshot.html case="player-journal-iterative-supply" caption="The sessions to spend, the next one in and the banked count." %}
 
 When the pool is empty, the workpiece's row carries a **No sessions** badge.
 Every action card then reads "No sessions left to spend" and cannot be taken.

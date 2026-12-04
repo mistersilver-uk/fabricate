@@ -509,6 +509,51 @@
       "case": "player-journal-iterative-cards-docs",
       "alt": "The Journal showing an iterative workpiece, with a card for each action the player can take and its cost.",
       "sha256": "ce31eabe4424432b4d270e285232cd9d345f007c767e570ad7abe571162ed368"
+    },
+    {
+      "case": "manager-iterative-sessions-time",
+      "alt": "The Sessions page with the Session supply card set to Game time, showing one session every 8 hours, a bank of up to 5 unspent sessions and the Character sessions table below.",
+      "sha256": "078cd1fd9924d46a0469ef64912352de4bba6ad55d98e45d08a84581f9db1908"
+    },
+    {
+      "case": "manager-iterative-modifiers",
+      "alt": "The Adjustments card on the Sessions page, with each adjustment's effect, the action it applies to, its amount, the While rule that gates it and a warning on an adjustment that matches no action.",
+      "sha256": "8248833180221335ea0177d03758afa286d44c741160e447774b6234beac440c"
+    },
+    {
+      "case": "manager-iterative-checks-crafting",
+      "alt": "The Crafting check page for an Iterative system, with the check switched on, the roll formula and what is actually rolled, and the preview and outcome panels beside them.",
+      "sha256": "01cebd475491b01afc5e450b8b9b71a6ea5afb0e07a1669fa2990be7b83c6a5a"
+    },
+    {
+      "case": "manager-recipe-edit-iterative-results-macros",
+      "alt": "A result set on the Results tab with a linked Result macro, where the Result macros block shows the macro that runs on the Iron Bar result and a button to unlink it.",
+      "sha256": "f7f2567d8779423a9f9fd63b93b44c4ba5354b089c5fe12d090e1b82892c674b"
+    },
+    {
+      "case": "manager-recipe-edit-iterative-validation",
+      "alt": "The Validation tab of an unfinished iterative recipe, reporting that it cannot be enabled, with two blocking issues under Steps and the passing checks for ingredients, results and requirements below.",
+      "sha256": "bbcc39114019efb97cd39b78348f1600d10c819d55534c6cb2e0b02ac81437d2"
+    },
+    {
+      "case": "player-journal-iterative-supply",
+      "alt": "The Journal with an Iterative workpiece selected, showing a chip above the Active list that reads 3 sessions to spend with the time of the next session and the bank limit, and Session 4 next in the workpiece header.",
+      "sha256": "841ac0c9ad92ce86ec0efa840a66f25981362bea194c2bf857de18660b972d27"
+    },
+    {
+      "case": "player-journal-iterative-result",
+      "alt": "The Journal detail of an Iterative workpiece after a failed Hammer attempt, with a notice giving the check as Failure 7, the costs paid and that nothing changed, above the step's counters and action cards.",
+      "sha256": "25ed8172a5a24b53def61f503574ac4a9aa2b1f368e8dc36ff58a6b47931e704"
+    },
+    {
+      "case": "player-journal-iterative-finished",
+      "alt": "The Journal detail of a finished Iterative workpiece, with a verdict that the step succeeded and produced a Spearhead, the materials used, the final counters and the Actions taken table.",
+      "sha256": "c34aac5b08216aae1e3f5367517bfd945bcdd616219c03bcab4bfc7f664a731e"
+    },
+    {
+      "case": "player-journal-iterative-routes",
+      "alt": "The Journal detail of an Iterative workpiece on its second step, listing the result sets Fine edge, Plain edge and Slag, with the Fine edge marked as the one it would produce now by its Integrity condition.",
+      "sha256": "4e0e06de4ab7baecd37f4182e2bff7a639f97addd1df0fc8b82f00a976ae16f8"
     }
   ]
 }
