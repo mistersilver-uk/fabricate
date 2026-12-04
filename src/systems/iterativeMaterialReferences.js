@@ -4,19 +4,17 @@
  * action, material and option ids, and a currency option's `unit`, are never remapped, and a
  * library newer than this build is left verbatim.
  */
-import { isPlainObject } from '../utils/scalars.js';
+import { arrayOrEmpty, isPlainObject } from '../utils/scalars.js';
 
 import { iterativeLibraryVersionUnsupported } from './normalize/iterativeLibrary.js';
-
-const listOf = (value) => (Array.isArray(value) ? value : []);
 
 /** Each material option whose `match` carries a `componentId`, as `{ action, match }`. */
 function componentMatches(system) {
   const library = system?.iterative;
   if (!isPlainObject(library) || iterativeLibraryVersionUnsupported(library)) return [];
-  return listOf(library.actions).flatMap((action) =>
-    listOf(action?.materials).flatMap((material) =>
-      listOf(material?.options)
+  return arrayOrEmpty(library.actions).flatMap((action) =>
+    arrayOrEmpty(action?.materials).flatMap((material) =>
+      arrayOrEmpty(material?.options)
         .map((option) => option?.match)
         .filter((match) => isPlainObject(match) && 'componentId' in match)
         .map((match) => ({ action, match }))
