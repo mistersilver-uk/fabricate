@@ -23,7 +23,7 @@
   - The outcome chooser's state (`choosing`, `lastOpened`) lives here and is bound into
     `PreviewActionsSection`, so it keeps its lifetime across running, ended, Next and running again,
     and it is cleared whenever the step is not running — pinned by
-    `tests/components/recipe-preview-iterative-mounted.test.js`.
+    `tests/components/recipe-preview-iterative-chooser-mounted.test.js`.
   - The Start button, and the faces' own focus wrappers, keep their `data-iterative-preview-*` hooks,
     which `previewFocus.js` reads.
 -->
