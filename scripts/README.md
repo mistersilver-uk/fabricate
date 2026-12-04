@@ -106,7 +106,7 @@ node scripts/foundry-test-down.mjs --clean
 node scripts/foundry-test-run.mjs
 
 # The narrow boot-and-assert arm (issue 1088): boot, join, confirm Fabricate loads,
-# assert a few version-sensitive API shapes, exit. Roughly a minute, not the ~34-minute walk.
+# assert a few version-sensitive API shapes, exit. Roughly a minute, not the full walk.
 npm run test:foundry:v13       # Foundry 13.351 + dnd5e 5.2.5
 npm run test:foundry:v14       # the default 14.365 build, same assertions
 ```
@@ -778,7 +778,7 @@ That is a one-off that can run past the compose healthcheck's grace period, and 
 ### The narrow V13 arm (`npm run test:foundry:v13`)
 
 `scripts/foundry-version-assert.mjs` boots the arm's Foundry, launches the smoke world, joins as Gamemaster, confirms Fabricate loads, asserts a handful of version-sensitive API shapes, and exits.
-It is deliberately **not** the ~34-minute walk: it answers "is Fabricate broken on V13?" in about a minute, which is the question that otherwise goes unanswered between releases because V13 is unexercised everywhere else.
+It is deliberately **not** the full walk (its expected length is `EXPECTED_WALK_MS_BY_PROFILE.full` in `scripts/lib/foundryRunBudget.js`): it answers "is Fabricate broken on V13?" in about a minute, which is the question that otherwise goes unanswered between releases because V13 is unexercised everywhere else.
 
 It writes `test-results/version-arm-<arm>.json` (`{ arm, expectedFoundryVersion, image, passed, failure, assertions[], pageErrors[], consoleErrors[] }`) and `test-results/version-arm-<arm>-console.log`.
 A run fails on any failing assertion, any `pageerror`, or any non-waived console error; the waiver list is one entry (`/favicon/i`) on purpose.
@@ -933,7 +933,7 @@ The label → phase registration lives in `scripts/lib/screenshotCaptureMap.js` 
 
 The orchestrator gives the in-browser run its own wall-clock budget (`FOUNDRY_RUN_TIMEOUT_MS`).
 When unset, the default is **profile-derived**: the expected walk duration for the resolved profile plus a fixed finalization grace (`scripts/lib/foundryRunBudget.js`), so the budget always clears a legitimately-passing walk *plus* its post-verdict `summary.json` write rather than SIGTERM-killing finalization on a green run.
-`rc`/`ci` keep today's 18-minute budget (headroom over the observed ~870-930s rc walk), while `full`/`screenshots` derive ~38 minutes — so the `full` walk no longer needs a manual `FOUNDRY_RUN_TIMEOUT_MS` override to finish teardown and write `summary.json`.
+`defaultRunTimeoutMs(profile)` there answers each profile's budget from `EXPECTED_WALK_MS_BY_PROFILE`, and `screenshots` gets the same budget as `full` — so the `full` walk no longer needs a manual `FOUNDRY_RUN_TIMEOUT_MS` override to finish teardown and write `summary.json`.
 On overrun, the run process is sent `SIGTERM` and the orchestrator proceeds to Docker teardown + artifact upload, so the 25-minute Actions budget can never preempt cleanup.
 An explicit `FOUNDRY_RUN_TIMEOUT_MS` (for example CI's pinned value) always wins; override locally if you need a longer or shorter cap:
 
@@ -962,9 +962,9 @@ A `passed: false` driven purely by `404` console noise with zero failed steps me
 
 A long `full` run can hit a transient Chromium renderer/page teardown at the tail — the message class `Target page, context or browser has been closed` (or `disconnected`/`crashed`).
 This is the same infra flake the Phase E Journal step and the process-level `unhandledRejection` guard already absorb.
-The Phase D0 manager walk now absorbs it too, but only after its last load-bearing capture (the `manager-crafting-settings-iterative-switch-out` milestone).
+The Phase D0 manager walk now absorbs it too, but only after its last load-bearing capture (the milestone: the last label of the last `D0_SKIPPABLE_SECTIONS` entry in `scripts/lib/screenshotCaptureMap.js`).
 
-`d0RequiredCapturesComplete` flips true immediately after the `manager-crafting-settings-iterative-switch-out` screenshot — the last genuine D0 capture, taken by the walk's last section, `iterative`.
+`d0RequiredCapturesComplete` flips true immediately after the screenshot of that last label — the last genuine D0 capture, taken by the walk's last section.
 A section added after it must take the milestone over, which `tests/foundry-smoke-scenarios.test.js` checks.
 A teardown after that milestone records the `screenshot-manager` step skipped (not failed) and the run continues.
 A teardown before it still records `screenshot-manager: false` and fails the run, because the later frames were genuinely never captured and a PR relying on them must not go green.
@@ -1007,7 +1007,7 @@ The container is cached between runs, so re-runs boot in ~5s.
 Copy `.env.foundry` from the main checkout (a fresh worktree does not carry it).
 The container identity (name, hostname, compose project, host port) is now derived deterministically from the worktree root by `scripts/lib/foundryRunIdentity.js`, so it is unique per worktree and no longer collides — the old pre-run/post-run `docker rm -f fabricate-foundry-test` dance is superseded and unnecessary.
 Tear a disposed worktree down with `npm run test:foundry:down -- --clean` so its per-worktree container and compose network are removed; that is a cleaner reclaim than the periodic `docker network prune -f` guard (which stays safe, since it only frees networks with no attached container — preserved stopped containers keep theirs in use).
-The default run budget is now profile-derived, so a local `full` walk (`npm run test:foundry`, no `FOUNDRY_RUN_TIMEOUT_MS`) already gets ~38 minutes and no longer needs a manual headroom override to finish teardown and write `summary.json`.
+The default run budget is now profile-derived, so a local `full` walk (`npm run test:foundry`, no `FOUNDRY_RUN_TIMEOUT_MS`) already gets `defaultRunTimeoutMs('full')` and no longer needs a manual headroom override to finish teardown and write `summary.json`.
 On a branch that predates this profile-derived default, still give the run `FOUNDRY_RUN_TIMEOUT_MS` headroom so the older flat 18-minute default does not trip the watchdog on an otherwise-passing full walk.
 - The `run` phase **wipes `test-results/`** at startup.
 Do **not** redirect run logs into `test-results/` (e.g. `... | Tee-Object test-results/x.log`) — on Windows the open log file can't be unlinked and the run dies with `EBUSY`.
