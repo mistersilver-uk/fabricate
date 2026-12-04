@@ -1,9 +1,4 @@
-/**
- * The iterative library's tail: the Sessions screen, the Every session and Statuses cards, the
- * system validation tab, the Checks crafting editor, and the Check, Circumstances, Adjustments and
- * Character prerequisites cards (issues 3081, 3088, 3089, 3090). Split from `managerIterative.js`
- * to keep both under the size gate; its `CASES` follow that module's in the flattened order.
- */
+/** The iterative library's Sessions screen, validation tab, Checks editor and Check, Circumstances, Adjustments and prerequisites cards. */
 
 import { chooseSelectOption } from './caseFactories.js';
 import { ITERATIVE_SOURCES, editorCase, iterativeCase } from './managerIterative.js';

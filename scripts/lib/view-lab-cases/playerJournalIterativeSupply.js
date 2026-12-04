@@ -1,9 +1,4 @@
-/**
- * The player Journal's iterative Session Supply, Post-goal Rest, Statuses, Circumstances and
- * Character prerequisites frames and the check-off cases (issues 3081, 3087, 3088, 3089, 3090).
- * Split from `playerJournalIterative.js` to keep both under the size gate; its `CASES` follow that
- * module's in the flattened order.
- */
+/** The player Journal's iterative supply, rest, status, circumstance, prerequisite and check-off frames. */
 
 import {
   BEGIN,
