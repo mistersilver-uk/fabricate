@@ -3,6 +3,35 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import {
+  HEAT_AT_TEN,
+  READINESS_LIBRARY,
+  READINESS_RECIPE,
+  readinessSystem,
+  clone,
+  codesAfter,
+  issuesAfter,
+  worldAfter,
+  ON_RECIPE,
+  onLibrary,
+  ON_HEAT,
+  ON_STOKE,
+  assertRaisedOn,
+  step,
+  componentOption,
+  currencyOption,
+  material,
+  cost,
+  relativeRouted,
+  MULTIPLY,
+  prerequisiteStore,
+  adjustment,
+  startRule,
+  useOre,
+  addressOf,
+  addressesOf,
+  multiStepRecipe,
+} from './helpers/iterativeReadinessFixtures.js';
 
 installFoundryEnv();
 
@@ -19,170 +48,6 @@ const {
 const { recipeExpressionCodes } = await import('../src/systems/iterative/expressionReadiness.js');
 const { iterativeStartBlockers } =
   await import('../src/systems/iterative/iterativeStartBlockers.js');
-
-const HEAT_AT_TEN = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
-
-/** A library that raises nothing: one bounded counter and one checked action. */
-const LIBRARY = {
-  counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
-  actions: [
-    {
-      id: 'stoke',
-      label: 'Stoke',
-      check: 'roll',
-      availability: { rules: [{ source: 'sessionCount', op: '<', value: 5 }] },
-      costs: [{ id: 'fuel', counterId: 'heat', amount: '1' }],
-      effects: [
-        {
-          id: 'warm',
-          when: { checkOutcomeIds: ['hit'], rules: [HEAT_AT_TEN] },
-          target: { kind: 'counter', counterId: 'heat' },
-          op: 'add',
-          amount: '1d4',
-        },
-      ],
-    },
-  ],
-};
-
-/** A single-step recipe that raises nothing against `LIBRARY`. */
-const RECIPE = {
-  id: 'r-blade',
-  name: 'Blade',
-  craftingSystemId: 'sys-it',
-  iterative: {
-    counters: [{ counterId: 'heat', start: 2, target: 12 }],
-    step: {
-      actions: { mode: 'only', actionIds: ['stoke'] },
-      hiddenCounterIds: ['heat'],
-      success: [HEAT_AT_TEN],
-      failure: [{ source: 'previousAction', actionIds: ['stoke'] }],
-    },
-  },
-  ingredientSets: [{ id: 'set-1', ingredientGroups: [] }],
-  resultGroups: [
-    { id: 'g-blade', name: 'Blade', results: [], producedWhen: [{ end: 'success' }] },
-    {
-      id: 'g-slag',
-      name: 'Slag',
-      role: 'failure',
-      results: [],
-      producedWhen: [{ end: 'failure' }],
-    },
-  ],
-};
-
-const clone = (value) => JSON.parse(JSON.stringify(value));
-
-function system({ library = LIBRARY, multiStep = true, routed = true } = {}) {
-  return {
-    id: 'sys-it',
-    name: 'Forge',
-    resolutionMode: 'iterative',
-    features: { multiStepRecipes: multiStep },
-    craftingCheck: {
-      routed: routed
-        ? {
-            type: 'fixed',
-            rollFormula: '1d20',
-            fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true }],
-          }
-        : {},
-    },
-    iterative: normalizeIterativeLibrary(library),
-  };
-}
-
-/** The system, recipe and references a world holds, after `edit` mutates a copy of the library and the recipe. */
-function worldAfter(edit = () => {}, options = {}) {
-  const library = clone(LIBRARY);
-  const recipe = clone(RECIPE);
-  const { references = {}, ...overrides } = edit({ library, recipe }) ?? {};
-  const sys = { ...system({ library, ...options }), ...overrides };
-  return { sys, recipe: new Recipe(recipe), references };
-}
-
-/** The issues a world raises, after `edit` mutates a copy of the library and the recipe. */
-function issuesAfter(edit = () => {}, options = {}) {
-  const { sys, recipe, references } = worldAfter(edit, options);
-  return evaluateIterativeReadiness(sys, [recipe], references);
-}
-
-function codesAfter(edit = () => {}, options = {}) {
-  return issuesAfter(edit, options).map((issue) => issue.code);
-}
-
-/** The scope of an issue on the recipe, or on the library counter or action `entityId`. */
-const ON_RECIPE = { kind: 'recipe', entityKind: 'recipe', entityId: 'r-blade' };
-const onLibrary = (entityKind, entityId) => ({ kind: 'system', entityKind, entityId });
-const ON_HEAT = onLibrary('counter', 'heat');
-const ON_STOKE = onLibrary('action', 'stoke');
-
-/** Asserts `edit` raises `code` on exactly the record `scope` names. */
-function assertRaisedOn(edit, code, scope) {
-  const issues = issuesAfter(edit);
-  const scoped = (issue) =>
-    issue.code === code && Object.entries(scope).every(([key, value]) => issue[key] === value);
-  const raised = issues.map((issue) => `${issue.code}@${issue.entityKind}:${issue.entityId}`);
-  assert.ok(issues.some(scoped), raised.join(', ') || 'no issue');
-}
-
-const step = (recipe) => recipe.iterative.step;
-const componentOption = (componentId, id = 'part') => ({
-  id,
-  quantity: 1,
-  match: { type: 'component', componentId },
-});
-const currencyOption = (unit, id = 'coin') => ({
-  id,
-  quantity: 1,
-  match: { type: 'currency', unit, amount: 5 },
-});
-const material = (...options) => ({ id: 'fuel', options });
-const cost = (library) => library.actions[0].costs[0];
-
-/** A relative routed check with one difficulty tier, `hard`, and the outcome `hit`. */
-const relativeRouted = (evaluation = null) => ({
-  type: 'relative',
-  rollFormula: '1d20',
-  dc: 12,
-  tiers: [{ id: 'hard', name: 'Hard', dc: 5, adjustment: 2, successes: null }],
-  relativeOutcomes: [{ id: 'hit', name: 'Hit', success: true, dc: 0 }],
-  ...(evaluation && { evaluation }),
-});
-const MULTIPLY = { product: 'sum', target: { source: 'attribute', adjustmentKind: 'multiply' } };
-
-/** A seeded world Character Prerequisite library holding `ids`, as the readiness seam takes it. */
-const prerequisiteStore = (...ids) => ({
-  characterLibraries: {
-    isSeeded: () => true,
-    listCharacterPrerequisites: () => ids.map((id) => ({ id, name: id })),
-  },
-});
-/** A well-formed Action Adjustment on stoke's heat cost, which `LIBRARY` holds. */
-const adjustment = (extra = {}) => ({
-  id: 'thrift',
-  name: 'Thrift',
-  op: 'subtract',
-  target: 'cost',
-  counterId: 'heat',
-  from: { kind: 'action', actionId: 'stoke' },
-  amount: '1',
-  ...extra,
-});
-const startRule = (extra = {}) => ({
-  id: 'warm',
-  counterId: 'heat',
-  op: 'add',
-  amount: '1',
-  ...extra,
-});
-/** Puts one component option on `ore`, holding `extra`, in the recipe's ingredient set. */
-const useOre = (recipe, extra = {}) => {
-  recipe.ingredientSets[0].ingredientGroups = [
-    { id: 'g-ore', options: [{ ...componentOption('ore'), ...extra }] },
-  ];
-};
 
 /** Each code with one minimal edit that raises it. */
 const FIRES = {
@@ -513,8 +378,8 @@ describe('the other inputs each code reads', () => {
   });
 
   it('raises nothing for a system in another mode', () => {
-    const sys = { ...system(), resolutionMode: 'simple' };
-    const recipe = clone(RECIPE);
+    const sys = { ...readinessSystem(), resolutionMode: 'simple' };
+    const recipe = clone(READINESS_RECIPE);
     recipe.iterative.counters = [];
     assert.deepEqual(evaluateIterativeReadiness(sys, [new Recipe(recipe)]), []);
   });
@@ -525,17 +390,20 @@ describe('iterativeStartBlockers', () => {
 
   /** Every issue of a world whose library and recipes each raise one issue of every scope. */
   function world(mode) {
-    const library = clone(LIBRARY);
+    const library = clone(READINESS_LIBRARY);
     library.counters[0].limit = 'sideways';
     library.actions.push({ id: 'quench', label: 'Quench', check: 'always' });
-    const recipe = clone(RECIPE);
+    const recipe = clone(READINESS_RECIPE);
     step(recipe).actions.mode = mode;
     step(recipe).lockedCounterIds = ['cold'];
     recipe.resultGroups[1].producedWhen = [{ end: 'success' }];
-    const other = { ...clone(RECIPE), id: 'r-other' };
+    const other = { ...clone(READINESS_RECIPE), id: 'r-other' };
     other.iterative.counters = [];
     const recipes = [new Recipe(recipe), new Recipe(other)];
-    return { issues: evaluateIterativeReadiness(system({ library }), recipes), recipe: recipes[0] };
+    return {
+      issues: evaluateIterativeReadiness(readinessSystem({ library }), recipes),
+      recipe: recipes[0],
+    };
   }
 
   it('the premise: the world raises counter, action, warning and other-recipe issues', () => {
@@ -567,26 +435,29 @@ describe('iterativeStartBlockers', () => {
   });
 
   it('ignores a critical counter issue on a counter the recipe does not use', () => {
-    const library = clone(LIBRARY);
+    const library = clone(READINESS_LIBRARY);
     library.counters.push({ id: 'cold', label: 'Cold', limit: 'sideways' });
-    const recipes = [new Recipe(clone(RECIPE))];
-    const issues = evaluateIterativeReadiness(system({ library }), recipes);
+    const recipes = [new Recipe(clone(READINESS_RECIPE))];
+    const issues = evaluateIterativeReadiness(readinessSystem({ library }), recipes);
     assert.deepEqual(issues.map(tag), ['iterativeInvalidEntry@counter:cold']);
     assert.deepEqual(iterativeStartBlockers(issues, recipes[0]), []);
   });
 
   it('answers iterativeVersionUnsupported for every recipe', () => {
-    const sys = { ...system(), iterative: { version: ITERATIVE_LIBRARY_VERSION + 1 } };
-    const issues = evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))]);
-    assert.deepEqual(iterativeStartBlockers(issues, clone(RECIPE)).map(tag), [
+    const sys = { ...readinessSystem(), iterative: { version: ITERATIVE_LIBRARY_VERSION + 1 } };
+    const issues = evaluateIterativeReadiness(sys, [new Recipe(clone(READINESS_RECIPE))]);
+    assert.deepEqual(iterativeStartBlockers(issues, clone(READINESS_RECIPE)).map(tag), [
       'iterativeVersionUnsupported@system:null',
     ]);
   });
 
   it('answers an unreadable session supply policy for every recipe, as a critical system issue', () => {
-    const library = { ...clone(LIBRARY), sessionSupply: { mode: 'time', unit: 'weeks' } };
-    const recipes = [new Recipe(clone(RECIPE)), new Recipe({ ...clone(RECIPE), id: 'r-other' })];
-    const issues = evaluateIterativeReadiness(system({ library }), recipes);
+    const library = { ...clone(READINESS_LIBRARY), sessionSupply: { mode: 'time', unit: 'weeks' } };
+    const recipes = [
+      new Recipe(clone(READINESS_RECIPE)),
+      new Recipe({ ...clone(READINESS_RECIPE), id: 'r-other' }),
+    ];
+    const issues = evaluateIterativeReadiness(readinessSystem({ library }), recipes);
     assert.deepEqual(issues.map(tag), ['iterativeSessionSupplyInvalid@system:null']);
     assert.equal(issues[0].severity, 'critical');
     assert.equal(issues[0].blocks, undefined, 'a library issue never blocks activation');
@@ -599,8 +470,10 @@ describe('iterativeStartBlockers', () => {
 
   it('raises nothing for an absent or readable policy', () => {
     for (const sessionSupply of [undefined, { mode: 'both', every: 2, unit: 'days' }]) {
-      const library = { ...clone(LIBRARY), sessionSupply };
-      const issues = evaluateIterativeReadiness(system({ library }), [new Recipe(clone(RECIPE))]);
+      const library = { ...clone(READINESS_LIBRARY), sessionSupply };
+      const issues = evaluateIterativeReadiness(readinessSystem({ library }), [
+        new Recipe(clone(READINESS_RECIPE)),
+      ]);
       assert.deepEqual(issues.map(tag), []);
     }
   });
@@ -667,9 +540,12 @@ describe('Modifiers, Recipe Values, prerequisites and start rules (E6, #3018)', 
     const store = prerequisiteStore('wise').characterLibraries;
     globalThis.game.fabricate = { getCharacterLibrariesStore: () => store };
     try {
-      const library = clone(LIBRARY);
+      const library = clone(READINESS_LIBRARY);
       library.actions[0].prerequisiteIds = ['strong'];
-      const refusal = iterativeStartRefusal(system({ library }), new Recipe(clone(RECIPE)));
+      const refusal = iterativeStartRefusal(
+        readinessSystem({ library }),
+        new Recipe(clone(READINESS_RECIPE))
+      );
       assert.equal(refusal?.reason, 'iterative-not-ready');
       assert.equal(refusal.detail.code, 'iterativeUnknownPrerequisite');
     } finally {
@@ -994,33 +870,6 @@ describe('needsIterativeSetup and the step-mode issue', () => {
   });
 });
 
-/** Each recipe-scoped issue as `code@stepIndex`, with `:stepId` when the step has one. */
-const addressOf = (issue) =>
-  `${issue.code}@${issue.stepIndex}${issue.stepId === null ? '' : `:${issue.stepId}`}`;
-
-/** `RECIPE` with its one step made two explicit steps; `edit` may adjust them. */
-function multiStepRecipe(edit = () => {}) {
-  const recipe = clone(RECIPE);
-  const stepOf = (id, name) => ({
-    id,
-    name,
-    iterative: clone(step(recipe)),
-    ingredientSets: clone(recipe.ingredientSets),
-    resultGroups: clone(recipe.resultGroups),
-  });
-  recipe.steps = [stepOf('s-1', 'Heat'), stepOf('s-2', 'Quench')];
-  delete recipe.iterative.step;
-  delete recipe.resultGroups;
-  delete recipe.ingredientSets;
-  edit(recipe);
-  return recipe;
-}
-
-const addressesOf = (recipe, sys = system()) =>
-  evaluateIterativeReadiness(sys, [new Recipe(recipe)])
-    .filter((issue) => issue.kind === 'recipe')
-    .map(addressOf);
-
 describe('step address (D-1)', () => {
   it('premise: the multi-step twin raises nothing', () => {
     assert.deepEqual(addressesOf(multiStepRecipe()), []);
@@ -1038,7 +887,7 @@ describe('step address (D-1)', () => {
       delete r.steps[1].id;
       r.steps[1].iterative.success = [];
     });
-    const issues = evaluateIterativeReadiness(system(), [recipe]);
+    const issues = evaluateIterativeReadiness(readinessSystem(), [recipe]);
     assert.deepEqual(issues.map(addressOf), ['iterativeNoSuccessRule@1']);
   });
 
@@ -1082,9 +931,9 @@ describe('step address (D-1)', () => {
   });
 
   it('keeps recipe-wide codes null on a multi-step recipe', () => {
-    const off = system({ multiStep: false });
+    const off = readinessSystem({ multiStep: false });
     assert.deepEqual(addressesOf(multiStepRecipe(), off), ['iterativeMultiStepOff@null']);
-    const unchecked = { ...system(), craftingCheck: { routed: {} } };
+    const unchecked = { ...readinessSystem(), craftingCheck: { routed: {} } };
     assert.deepEqual(addressesOf(multiStepRecipe(), unchecked), ['iterativeCheckUnavailable@null']);
     const noCounters = multiStepRecipe((r) => {
       r.iterative.counters = [];
@@ -1136,7 +985,7 @@ describe('iterativeNoAllowedActions', () => {
       r.steps[1].iterative.actions = { mode: 'only', actionIds: [] };
     });
     assert.deepEqual(addressesOf(recipe), ['iterativeNoAllowedActions@1:s-2']);
-    const [raised] = evaluateIterativeReadiness(system(), [new Recipe(recipe)]);
+    const [raised] = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
     assert.deepEqual(
       [raised.severity, raised.blocks, raised.message],
       ['critical', 'enable', "A step allows no actions, so it can't be worked."]
@@ -1151,12 +1000,12 @@ describe('iterativeStartOutOfBounds', () => {
     { id: 'slag', label: 'Slag', limit: 'none' },
   ];
   const codesWith = (counterId, instance, counters = COUNTERS) => {
-    const library = { ...clone(LIBRARY), counters: clone(counters) };
-    const recipe = clone(RECIPE);
+    const library = { ...clone(READINESS_LIBRARY), counters: clone(counters) };
+    const recipe = clone(READINESS_RECIPE);
     recipe.iterative.counters = [{ counterId, ...instance }];
     recipe.iterative.step.success = [{ ...HEAT_AT_TEN, counterId }];
     recipe.iterative.step.hiddenCounterIds = [];
-    return evaluateIterativeReadiness({ ...system({ library }), iterative: library }, [
+    return evaluateIterativeReadiness({ ...readinessSystem({ library }), iterative: library }, [
       new Recipe(recipe),
     ])
       .filter((issue) => issue.kind === 'recipe')
@@ -1205,9 +1054,9 @@ describe('iterativeStartOutOfBounds', () => {
   });
 
   it('is critical, blocks enabling and refuses the start like iterativeBoundsInverted', () => {
-    const recipe = clone(RECIPE);
+    const recipe = clone(READINESS_RECIPE);
     recipe.iterative.counters[0].start = 25;
-    const issues = evaluateIterativeReadiness(system(), [new Recipe(recipe)]);
+    const issues = evaluateIterativeReadiness(readinessSystem(), [new Recipe(recipe)]);
     const raised = issues.find((issue) => issue.code === 'iterativeStartOutOfBounds');
     assert.deepEqual(
       [raised.severity, raised.blocks, raised.nav.view, raised.message],
@@ -1554,15 +1403,19 @@ describe('Action Materials', () => {
     materials,
     { components = COMPONENTS, units = UNITS, currency = true } = {}
   ) {
-    const library = clone(LIBRARY);
+    const library = clone(READINESS_LIBRARY);
     library.actions[0].materials = materials;
     const sys = {
-      ...system({ library }),
+      ...readinessSystem({ library }),
       ...(components && { components }),
       requirements: { currency: { enabled: currency } },
     };
     const references = units ? { currencyUnits: units } : {};
-    return evaluateIterativeReadiness(sys, [new Recipe(clone(RECIPE))], references).filter(
+    return evaluateIterativeReadiness(
+      sys,
+      [new Recipe(clone(READINESS_RECIPE))],
+      references
+    ).filter(
       (issue) =>
         issue.code === 'iterativeUnknownMaterial' || issue.code === 'iterativeMaterialCurrencyOff'
     );
@@ -1628,15 +1481,15 @@ describe('Action Materials', () => {
   });
 
   it('refuses a new start whenever a step allows the action, and not otherwise', () => {
-    const library = clone(LIBRARY);
+    const library = clone(READINESS_LIBRARY);
     library.actions[0].materials = [material(componentOption('gone'))];
     library.actions.push({
       id: 'idle',
       label: 'Idle',
       materials: [material(currencyOption('gp'))],
     });
-    const sys = { ...system({ library }), components: COMPONENTS };
-    const recipe = new Recipe(clone(RECIPE));
+    const sys = { ...readinessSystem({ library }), components: COMPONENTS };
+    const recipe = new Recipe(clone(READINESS_RECIPE));
     const issues = evaluateIterativeReadiness(sys, [recipe], { currencyUnits: UNITS });
     const blockers = iterativeStartBlockers(issues, recipe, sys);
     assert.deepEqual(
@@ -1673,11 +1526,11 @@ describe('the check switch and Action Difficulty (#3019)', () => {
   /** A routed check with a success tier to land on and no roll formula. */
   const UNROLLABLE = { type: 'fixed', fixedOutcomes: [{ id: 'hit', name: 'Hit', success: true }] };
   const worldWith = ({ check, routed, editLibrary = () => {}, editRecipe = () => {} }) => {
-    const library = { ...clone(LIBRARY), ...(check && { check }) };
+    const library = { ...clone(READINESS_LIBRARY), ...(check && { check }) };
     editLibrary(library);
-    const recipe = clone(RECIPE);
+    const recipe = clone(READINESS_RECIPE);
     editRecipe(recipe);
-    const sys = system({ library });
+    const sys = readinessSystem({ library });
     if (routed) sys.craftingCheck = { routed };
     const recipes = [new Recipe(recipe)];
     return { issues: evaluateIterativeReadiness(sys, recipes), recipe: recipes[0] };
@@ -1723,7 +1576,7 @@ describe('the check switch and Action Difficulty (#3019)', () => {
     assert.deepEqual(iterativeStartBlockers(issues, recipe).map(tag), [
       'iterativeCheckLandingUnknown@system:null',
     ]);
-    const other = new Recipe({ ...clone(RECIPE), id: 'r-other' });
+    const other = new Recipe({ ...clone(READINESS_RECIPE), id: 'r-other' });
     assert.equal(iterativeStartBlockers(issues, other).length, 1);
   });
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
+import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
 
 installFoundryEnv();
 
@@ -93,19 +94,24 @@ const listed = (library, id) => block(library).list.find((entry) => entry.id ===
 const laterStep = (recipe) => recipe.steps[1].iterative;
 
 function issuesAfter(edit = () => {}) {
-  const library = clone(LIBRARY);
-  const recipe = clone(RECIPE);
-  edit({ library, recipe });
-  const system = {
-    id: 'sys-it',
-    name: 'Forge',
-    resolutionMode: 'iterative',
-    features: { multiStepRecipes: true },
-    craftingCheck: { routed: { type: 'fixed', rollFormula: '1d20', fixedOutcomes: [] } },
-    iterative: normalizeIterativeLibrary(library),
+  const world = createReadinessWorld({
+    library: LIBRARY,
+    recipe: RECIPE,
+    system: (library) => ({
+      id: 'sys-it',
+      name: 'Forge',
+      resolutionMode: 'iterative',
+      features: { multiStepRecipes: true },
+      craftingCheck: { routed: { type: 'fixed', rollFormula: '1d20', fixedOutcomes: [] } },
+      iterative: normalizeIterativeLibrary(library),
+    }),
+  })(edit);
+  const recipes = [new Recipe(world.recipe)];
+  return {
+    issues: evaluateIterativeReadiness(world.system, recipes),
+    recipe: recipes[0],
+    system: world.system,
   };
-  const recipes = [new Recipe(recipe)];
-  return { issues: evaluateIterativeReadiness(system, recipes), recipe: recipes[0], system };
 }
 
 const tagsAfter = (edit = () => {}) => issuesAfter(edit).issues.map(tag);
