@@ -212,13 +212,18 @@ describe('CraftingSettingsView (mounted)', () => {
     const FEATURE_KEYS = { multiStepRecipes: true, salvage: true, propertyMacros: true };
     const ITERATIVE = { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } };
     const body = (root) => root.querySelector('.crafting-settings-body');
+    /** Cards that hold another card. */
+    const nestedCards = (root) =>
+      [...root.querySelectorAll('.fabricate-card')].filter((one) =>
+        one.querySelector(':scope .fabricate-card')
+      ).length;
     const cardOf = (root, name) => root.querySelector(`[data-crafting-${name}-section]`);
 
     /** The nesting contract in one state: a card nests no card, and the warning is a sibling. */
     function assertNoNesting(root, label, { cards, warned = false }) {
       const all = root.querySelectorAll('.fabricate-card');
       assert.ok(all.length >= cards + (warned ? 1 : 0), `${label}: ${all.length} cards drawn`);
-      assert.equal(root.querySelectorAll('.fabricate-card .fabricate-card').length, 0, label);
+      assert.equal(nestedCards(root), 0, label);
       assert.ok(
         !cardOf(root, 'resolution').querySelector('[data-crafting-mode-change]'),
         `${label}: the warning is not inside the resolution card`
@@ -236,7 +241,7 @@ describe('CraftingSettingsView (mounted)', () => {
       const probe = globalThis.document.createElement('div');
       probe.innerHTML =
         '<section class="fabricate-card"><section class="fabricate-card"></section></section>';
-      assert.equal(probe.querySelectorAll('.fabricate-card .fabricate-card').length, 1);
+      assert.equal(nestedCards(probe), 1);
     });
 
     it('draws each section as one InspectorCard with its head, glyph, intro and body', async () => {
@@ -266,7 +271,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.ok(!cardOf(root, 'check').querySelector('.fab-card-leading'));
       assert.ok(!cardOf(root, 'features').querySelector('.fab-card-leading'));
       assert.ok(
-        cardOf(root, 'check').querySelector('.fab-card-trailing [data-crafting-open-checks]')
+        cardOf(root, 'check').querySelector(':scope .fab-card-trailing [data-crafting-open-checks]')
       );
       assert.ok(cardOf(root, 'features').querySelectorAll('.fabricate-toggle-card').length === 3);
       assert.ok(
@@ -356,7 +361,10 @@ describe('CraftingSettingsView (mounted)', () => {
       const rules = componentAstOf(SECTION_PATH).css.children.map((node) =>
         node.type === 'Rule' ? selectorText(node.prelude.children[0]) : ''
       );
-      assert.ok(!rules.some((rule) => rule.includes(':not')), 'no divider rule');
+      assert.ok(
+        rules.every((rule) => !rule.includes(':not')),
+        'no divider rule'
+      );
     });
   });
 
