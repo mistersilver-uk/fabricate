@@ -32,7 +32,9 @@ export async function serveCapture(page, dir, origin) {
     const { pathname } = new URL(href);
     if (pathname.startsWith(PAGE_PREFIX)) {
       const file = servedFile(root, `/${pathname.slice(PAGE_PREFIX.length)}`);
-      return file ? route.fulfill({ path: file, contentType: 'text/html' }) : route.abort();
+      return file
+        ? route.fulfill({ path: file, contentType: 'text/html; charset=utf-8' })
+        : route.abort();
     }
     const asset = assetPath(href, origin);
     const file = asset ? servedFile(root, `/${asset}`) : null;
