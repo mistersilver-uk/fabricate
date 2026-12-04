@@ -127,7 +127,7 @@ export async function openPlayerApp(page, actorId, tab) {
 export async function selectWorkpiece(page, runId) {
   const card = page
     .locator(
-      `${PLAYER_APP} .journal-run-card[data-run-id="${runId}"], ${PLAYER_APP} [data-history-run-id="${runId}"]`
+      `${PLAYER_APP} [data-run-id="${runId}"], ${PLAYER_APP} [data-history-run-id="${runId}"]`
     )
     .first();
   await card.waitFor({ state: 'visible', timeout: 15_000 });

@@ -229,6 +229,20 @@ async function seedRuns(page, ids, extra) {
   return runs;
 }
 
+/** How long one row's drive, or its restore, may take before the walk moves on without it. */
+const ROW_BUDGET_MS = 120_000;
+
+function withinRowBudget(promise, what) {
+  let timer;
+  const expiry = new Promise((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${what} took over ${ROW_BUDGET_MS}ms`)),
+      ROW_BUDGET_MS
+    );
+  });
+  return Promise.race([promise, expiry]).finally(() => clearTimeout(timer));
+}
+
 /** Answer any dialog a previous row left standing: Discard an unsaved prompt, else No. */
 async function clearDialogs(page) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -298,7 +312,7 @@ async function main() {
       try {
         await clearDialogs(page);
         await clearDialogs(c.player);
-        const shown = await row.drive(c);
+        const shown = await withinRowBudget(row.drive(c), `${row.id} drive`);
         if (shown.unreachable) {
           entries.push({ id: row.id, status: 'unreachable', reason: shown.unreachable });
           continue;
@@ -328,7 +342,7 @@ async function main() {
             }
           }
         }
-        if (shown.after) await shown.after();
+        if (shown.after) await withinRowBudget(shown.after(), `${row.id} restore`);
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
         entries.push({ id: row.id, status: 'threw', error: error.message });
