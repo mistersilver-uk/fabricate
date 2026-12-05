@@ -487,6 +487,30 @@ export const ROWS = Object.freeze([
   { id: 'P09', app: 'player', drive: (c) => journal(c, c.runs.spear) },
   { id: 'P10', app: 'player', drive: (c) => journal(c, c.runs.horseshoes) },
   {
+    id: 'P05a',
+    app: 'player',
+    startsFromSeed: true,
+    // Walked before P02, whose Hammer spends the Heat Hammer needs; its held roll writes nothing.
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      // A held write leaves the window's saving state behind it, so the client is reloaded.
+      const restore = () => restoreWrites(c.player).then(() => c.reloadPlayer());
+      await pressAction(c.player, 'hammer');
+      const roll = await rollPrompt(c.player);
+      await orRestore(restore, async () => {
+        await interceptWrites(c.player, 'hold');
+        await roll.click();
+      });
+      await expectOrRestore(
+        c.player,
+        `${PLAYER_APP} [data-iterative-card-state="busy"]`,
+        'a card waiting for its save',
+        restore
+      );
+      return { ...shown, after: restore };
+    },
+  },
+  {
     id: 'P02',
     app: 'player',
     async drive(c) {
@@ -517,29 +541,6 @@ export const ROWS = Object.freeze([
   },
   // ── Product-only rows: chat cards and the GM's Session Supply top-up ───────────────────────────
   { id: 'C04', app: 'gm', drive: (c) => chatLog(c, 'the last session card (the player’s Hammer)') },
-  {
-    id: 'P05a',
-    app: 'player',
-    startsFromSeed: true,
-    async drive(c) {
-      const shown = await journal(c, c.runs.longsword);
-      // A held write leaves the window's saving state behind it, so the client is reloaded.
-      const restore = () => restoreWrites(c.player).then(() => c.reloadPlayer());
-      await pressAction(c.player, 'hammer');
-      const roll = await rollPrompt(c.player);
-      await orRestore(restore, async () => {
-        await interceptWrites(c.player, 'hold');
-        await roll.click();
-      });
-      await expectOrRestore(
-        c.player,
-        `${PLAYER_APP} [data-iterative-card-state="busy"]`,
-        'a card waiting for its save',
-        restore
-      );
-      return { ...shown, after: restore };
-    },
-  },
   {
     id: 'P05b',
     app: 'player',
