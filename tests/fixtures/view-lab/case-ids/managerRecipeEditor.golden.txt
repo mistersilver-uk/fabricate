@@ -139,6 +139,7 @@ manager-recipe-edit-iterative-difficulty-override
 manager-recipe-edit-iterative-difficulty-override-narrow
 manager-recipe-edit-iterative-difficulty-custom
 manager-recipe-edit-iterative-difficulty-add
+manager-recipe-edit-iterative-difficulty-adder-none
 manager-recipe-edit-iterative-difficulty-inert
 manager-recipe-edit-iterative-difficulty-adjust
 manager-recipe-edit-iterative-difficulty-count

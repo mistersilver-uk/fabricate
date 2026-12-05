@@ -90,7 +90,8 @@ export function routeViews({ groups, state, nextIndex, ended, labels, localize, 
   rows.push(failureRoute(groups, facts, { localize, mapResult }));
   const reachedId = ended ? null : reachedRoute(groups, facts, nextIndex !== null);
   for (const route of rows) {
-    if (route.id === reachedId) route.title = localize(K.now, { title: route.title });
+    if (!route.fail && route.id === reachedId)
+      route.title = localize(K.now, { title: route.title });
   }
   return { rows, reachedId };
 }

@@ -401,6 +401,20 @@ export const CASES = Object.freeze([
     expectSelector: `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="ready"]`,
     expectCenterHit: [START],
   }),
+  // Issue 3211: step 2 running, Produces marking its success and its failure set Now.
+  previewCase({
+    id: 'manager-recipe-edit-iterative-preview-next-running',
+    steps: script('next-ready', [
+      { selector: START },
+      { selector: `${PREVIEW} [data-outcome-ladder]`, scroll: true },
+    ]),
+    label: 'Manager — Recipe edit iterative preview, step 2 running',
+    recipeId: 'iw-r-longsword',
+    expectSelector:
+      `${PREVIEW}[data-iterative-preview-step="1"][data-iterative-preview-phase="running"] ` +
+      '[data-outcome-ladder]:has(.is-failure[data-outcome-rolled]) ' +
+      '[data-outcome-rolled]:not(.is-failure)',
+  }),
   previewCase({
     id: 'manager-recipe-edit-iterative-preview-finished',
     steps: script('finished', [

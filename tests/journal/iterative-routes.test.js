@@ -28,6 +28,35 @@ describe('routeViews', () => {
       ]
     );
   });
+
+  it('says Now on the success row only, when one group is also the failure set', () => {
+    const both = [
+      { end: 'success', rules: [] },
+      { end: 'failure', rules: [] },
+    ];
+    const { rows, reachedId } = routeViews({
+      groups: [{ id: 'plain', name: 'Plain', producedWhen: both }],
+      state: {},
+      nextIndex: null,
+      ended: false,
+      labels: {},
+      localize,
+      mapResult: (result) => result,
+    });
+    assert.equal(reachedId, 'plain');
+    assert.deepEqual(
+      rows.map(({ id, fail }) => [id, fail]),
+      [
+        ['plain', false],
+        ['plain', true],
+      ]
+    );
+    assert.equal(
+      rows[0].title,
+      'On success. This is what it would give if the step ended this way now.'
+    );
+    assert.equal(rows[1].title, 'On failure.', 'the failure row does not borrow the Now title');
+  });
 });
 
 describe('routeLadderRows', () => {

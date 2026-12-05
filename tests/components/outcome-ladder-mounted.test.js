@@ -89,6 +89,28 @@ describe('OutcomeLadder reached tier and pass-through (issue 1644)', () => {
     );
   });
 
+  it('marks one tier per end kind by row, each pill named for its end', async () => {
+    const tiers = [
+      { id: 'fine', name: 'Fine', yields: [] },
+      { id: 'plain', name: 'Plain', reached: true, reachedName: 'Now (success)', yields: [] },
+      { id: 'plain', name: 'Plain', fail: true, reached: true, reachedName: 'Now (failure)' },
+    ];
+    const target = await ladder.mount({ tiers, reachedLabel: 'Now' });
+    const marked = reached(target);
+    assert.equal(target.querySelectorAll('[data-outcome-tier]').length, 3, 'one key per end kind');
+    assert.equal(target.querySelectorAll('[data-outcome-reached]').length, 2, 'two pills in all');
+    assert.deepEqual(
+      marked.map((tier) => tier.classList.contains('is-failure')),
+      [false, true]
+    );
+    assert.deepEqual(
+      marked.map(
+        (tier) => tier.querySelector(':scope [data-outcome-reached] .manager-chip-name').textContent
+      ),
+      ['Now (success)', 'Now (failure)']
+    );
+  });
+
   it('draws a bare band, named by its tone, only for a tier that has a band', async () => {
     const tiers = [
       { id: 'banded', name: 'Banded', band: '14+', yields: [] },

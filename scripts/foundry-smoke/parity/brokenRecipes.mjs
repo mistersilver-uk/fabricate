@@ -37,8 +37,8 @@ export function brokenRecipeSpecs({ iron, horseshoe }) {
   // Step 2 copies step 1's inputs and results, and takes the valid configuration step 1 broke.
   const steps = (faulty, { resultGroups = produce, copy = config() } = {}) =>
     [
-      { id: 's1', name: 'Shape the shoe', iterative: faulty },
-      { id: 's2', name: 'Finish the shoe', iterative: copy },
+      { id: 's1', name: 'Forge the blade', iterative: faulty },
+      { id: 's2', name: 'Hilt and fit', iterative: copy },
     ].map((step) => ({ ...step, ingredientSets, resultGroups }));
   const shape = [{ counterId: 'shape', start: 0, visible: true, target: 40 }];
   return {

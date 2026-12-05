@@ -17,7 +17,8 @@
   Invariants:
   - A row whose action no longer rolls or is no longer allowed stays, with a warning.
   - The adder offers only rolling, step-allowed actions with no override, prefilled from the
-    resolution with the override removed, and is not drawn when none remains.
+    resolution with the override removed; when none remains it stays focusable but `readonly`,
+    described by its visible reason.
 -->
 <script>
   import EmptyState from '../../../../components/EmptyState.svelte';
@@ -73,6 +74,26 @@
     })
   );
   const addable = $derived(overridableActions(recipe, actions));
+  const reasonId = `${uid}-add-reason`;
+  // With nothing to add, a live row means every rolling action the steps allow is overridden.
+  const adderReason = $derived.by(() => {
+    if (addable.length > 0) return null;
+    return rows.some((row) => row.lives)
+      ? {
+          state: 'covered',
+          text: text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.Empty',
+            'Every action uses its own difficulty in this recipe.'
+          ),
+        }
+      : {
+          state: 'none-rolls',
+          text: text(
+            'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.AddNone',
+            'No other action the steps allow rolls the check.'
+          ),
+        };
+  });
   const adderOptions = $derived([
     {
       value: ADD_SENTINEL,
@@ -204,13 +225,15 @@
         />
       {/each}
     </div>
-    {#if addable.length > 0}
+    <div class="manager-iterative-difficulty-adder">
       <Select
         value={ADD_SENTINEL}
         options={adderOptions}
         size="inline"
         showTick={false}
         {disabled}
+        readonly={adderReason !== null}
+        ariaDescribedBy={adderReason ? reasonId : ''}
         ariaLabel={text(
           'FABRICATE.Admin.Manager.Recipe.Iterative.Difficulty.AddLabel',
           'Override an action’s difficulty in this recipe'
@@ -218,7 +241,14 @@
         triggerProps={{ 'data-iterative-action-difficulty-add': '' }}
         onChange={add}
       />
-    {/if}
+      {#if adderReason}
+        <span
+          class="manager-muted"
+          id={reasonId}
+          data-iterative-action-difficulty-add-reason={adderReason.state}>{adderReason.text}</span
+        >
+      {/if}
+    </div>
   </InspectorCard>
 {/if}
 
@@ -227,6 +257,13 @@
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  .manager-iterative-difficulty-adder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
   }
 
   .manager-iterative-override-slot {

@@ -528,7 +528,7 @@ A set with no Produced-when line that produces it reads "{name} is never produce
 An unnamed set takes the "Set {n}" placeholder.
 While active workpieces of the recipe exist in the system, every tab except Preview and Validation states how many there are, and that they keep the terms they started with.
 The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the same rule as the library row, and while Ready is withheld it shows the row's own "Incomplete" or "Can't enable"; its subline names the Iterative mode and a multi-step recipe's step count.
-After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow, and is hidden while the check is off or fixed.
+After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow; when none remains, it shows its adder unavailable, with the reason as visible text, and is hidden while the check is off or fixed.
 The Check tier is the base for actions without their own difficulty.
 An override of an action that no longer rolls or is no longer allowed stays, with a warning.
 After Tools, an iterative recipe's editor offers a Requirements tab, which no other recipe has.
@@ -560,6 +560,9 @@ A terms change says so.
 It survives switching tabs.
 The character is one of the world's player characters, or No actor, which has no character values: its check reads each as 0, and a start, cost or effect amount that reads one refuses.
 Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
+The goal states each success and failure rule as the counter, its current value and its threshold, "needs {op} {value}" or "ends at {op} {value}", and whether it holds now; a success's rules all hold together and a failure's rules are alternatives.
+An end kind with no rule says so.
+Produces marks, for success and for failure, the first result set this step would produce if it ended that way now, and no result set of another step.
 A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
 The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
 Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
