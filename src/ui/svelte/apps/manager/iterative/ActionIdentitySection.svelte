@@ -13,6 +13,8 @@
 
   Invariants:
   - A blank description or icon drops its key, so a saved action carries no empty optional key.
+  - With at least one category in the system and all of them on the draft, a muted note under the
+    Add names the draft label; the Add stays enabled, because its panel is where one is removed.
   - Staged categories need Apply and then Save: the shared `SetPicker` buffers its choices.
 -->
 <script>
@@ -21,6 +23,7 @@
   import InspectorCard from '../../../components/InspectorCard.svelte';
   import SetPicker from '../../../components/SetPicker.svelte';
   import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+  import { interpolate } from '../checks/checksCopy.js';
   import InlineVocabularyAdd from '../InlineVocabularyAdd.svelte';
 
   import { actionCategoryNames, describeCategoryInput } from './actionCategories.js';
@@ -32,6 +35,7 @@
   const categories = $derived(arrayOrEmpty(draft.categories));
   const names = $derived(actionCategoryNames(actions, categories));
   const options = $derived(names.map((name) => ({ id: name, label: name })));
+  const inEveryCategory = $derived(names.length > 0 && names.every((n) => categories.includes(n)));
 
   function setOptional(key, value) {
     edit((action) => {
@@ -117,6 +121,17 @@
             action.categories = next;
           })}
       />
+      {#if inEveryCategory}
+        <p class="manager-iterative-note" data-iterative-categories-all>
+          {interpolate(
+            text(
+              'FABRICATE.Admin.Manager.Iterative.CategoriesAll',
+              '{label} is already in every category.'
+            ),
+            { label: draft.label ?? '' }
+          )}
+        </p>
+      {/if}
       {#if categories.length === 0}
         <span class="manager-iterative-none" data-iterative-categories-none
           >{text('FABRICATE.Admin.Manager.Iterative.CategoriesNone', 'None.')}</span

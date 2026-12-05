@@ -40,6 +40,7 @@ manager-iterative-action-edit-effect-fault
 manager-iterative-action-edit-free
 manager-iterative-action-edit-icon-picker
 manager-iterative-action-edit-category-create
+manager-iterative-action-edit-every-category
 manager-iterative-action-edit-discard-confirm
 manager-iterative-action-delete-in-use
 manager-iterative-action-edit-in-progress

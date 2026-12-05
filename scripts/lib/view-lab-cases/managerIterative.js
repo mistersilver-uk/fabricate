@@ -533,6 +533,17 @@ export const CASES = Object.freeze([
     expectSelector: '[data-iterative-action-categories] .manager-vocabulary-hint.is-warning',
   }),
   editorCase({
+    id: 'manager-iterative-action-edit-every-category',
+    label: 'Manager — Iterative action editor, every category chosen',
+    steps: [
+      { selector: '[data-iterative-category-add]', scroll: true },
+      { selector: '.fabricate-set-picker-popover [data-popover-option="Fire"]' },
+      { selector: '.fabricate-set-picker-popover [data-set-picker-apply]' },
+    ],
+    expectSelector: '[data-iterative-categories-all]',
+    expectCenterHit: '[data-iterative-category-add]:not([disabled])',
+  }),
+  editorCase({
     id: 'manager-iterative-action-edit-discard-confirm',
     label: 'Manager — Iterative action editor, discard prompt',
     steps: [
