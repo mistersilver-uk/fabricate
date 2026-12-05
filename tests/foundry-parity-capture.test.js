@@ -189,6 +189,81 @@ describe('the row table', () => {
   });
 });
 
+/** A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`. */
+function recordingPage(counts = {}) {
+  const selectors = [];
+  const evaluated = [];
+  const locator = (selector) => {
+    selectors.push(selector);
+    const handle = {
+      first: () => handle,
+      locator: (inner) => locator(`${selector} ${inner}`),
+      count: async () => counts[selector] ?? 0,
+      isVisible: async () => true,
+      isDisabled: async () => true,
+      click: async () => {},
+      fill: async () => {},
+      waitFor: async () => {},
+    };
+    return handle;
+  };
+  const page = {
+    locator,
+    evaluate: async (_fn, arg) => {
+      evaluated.push(arg);
+    },
+    setViewportSize: async () => {},
+    waitForTimeout: async () => {},
+  };
+  return { page, selectors, evaluated };
+}
+
+describe('the Crafting › Validation rows', () => {
+  const MANAGER = '#fabricate-crafting-system-manager';
+  const BADGE = '.fabricate-manager [data-crafting-nav-issues="validation"]';
+  const rowOf = async (id) =>
+    (await import('../scripts/foundry-smoke/parity/rows.mjs')).ROWS.find((row) => row.id === id);
+  const context = (page) => ({ gm: page, ids: { systemId: 'forge' } });
+
+  it('reaches G23 through the rail entry, breaking the routed check and restoring it', async () => {
+    const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    assert.equal('G23' in EXPECTED_UNREACHABLE, false);
+    const { page, selectors, evaluated } = recordingPage({ [MANAGER]: 1 });
+    const shown = await (await rowOf('G23')).drive(context(page));
+    for (const hook of [
+      '#manager-crafting-nav-validation',
+      '[data-manager-view="iterative-validation"]',
+      '[data-manager-view="iterative-validation"] [data-system-overview]',
+      '[data-crafting-nav-issues="validation"]',
+      '[data-manager-view="iterative-validation"] [data-overview-issue="iterativeCheckUnavailable"]',
+    ]) {
+      assert.ok(
+        selectors.some((selector) => selector.endsWith(hook)),
+        hook
+      );
+    }
+    const routedFormulas = () =>
+      evaluated.filter((arg) => arg?.routed).map((arg) => arg.routed.rollFormula);
+    assert.deepEqual(routedFormulas(), ['']);
+    assert.equal(shown.root, MANAGER);
+    await shown.after();
+    assert.equal(routedFormulas().length, 2);
+    assert.ok(routedFormulas()[1].length > 0);
+  });
+
+  it('keeps G22 unreachable only while the report carries a blocking issue', async () => {
+    const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const row = await rowOf('G22');
+    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 });
+    assert.deepEqual(await row.drive(context(blocked.page)), {
+      unreachable: EXPECTED_UNREACHABLE.G22,
+    });
+    assert.ok(blocked.selectors.includes('.fabricate-manager #manager-crafting-nav-validation'));
+    const clean = recordingPage({ [MANAGER]: 1 });
+    await assert.rejects(row.drive(context(clean.page)), /report is clean; capture it instead/);
+  });
+});
+
 describe('servedFile', () => {
   it(
     'serves a file inside the bundle and refuses every way out of it',
