@@ -247,6 +247,7 @@
   }
   .iterative-preview-goal-now {
     font-family: var(--fab-font-mono);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
   .iterative-preview-step-description {
