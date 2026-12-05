@@ -10,7 +10,7 @@
 
   Under `iterative` the card is "Steps": every step stays open with its iterative configuration
   after the description, its header counts its issues, and while the system's multi-step feature is
-  off a warning says the recipe cannot be started and "Add a step" is withheld.
+  off a warning says the recipe cannot be started and "Add step" is withheld.
 -->
 <script>
   import Callout from '../../components/Callout.svelte';
@@ -165,7 +165,7 @@
   <li class="manager-recipe-steps-add">
     <Button role="dashed" fullWidth data-recipe-step-add onclick={() => onAddStep()}>
       <i class="fas fa-plus" aria-hidden="true"></i>
-      <span>{text('FABRICATE.Admin.Manager.Recipe.AddStep', 'Add a step')}</span>
+      <span>{text('FABRICATE.Admin.Manager.Recipe.AddStep', 'Add step')}</span>
     </Button>
   </li>
 {/snippet}

@@ -392,29 +392,26 @@ function difficultyCases() {
       expectSelector: `${DIFFICULTY_ADD}[aria-expanded="true"]`,
     }),
     difficultyCase({
+      suffix: 'adder-none',
+      label: 'the adder with no action to offer',
+      state: 'checkAdderNone',
+      expectSelector: `${DIFFICULTY_CARD}:has(${DIFFICULTY_ADD}[aria-disabled="true"]) [data-iterative-action-difficulty-add-reason="none-rolls"]`,
+      expectCenterHit: DIFFICULTY_ADD,
+    }),
+    difficultyCase({
       suffix: 'inert',
       label: 'an override that does nothing',
       recipeId: 'iw-r-hinge',
       expectSelector: `${DIFFICULTY_ROW('quench')} .manager-iterative-fault`,
     }),
-    difficultyCase({
-      suffix: 'adjust',
-      label: 'a Difficulty Adjustment',
-      state: 'checkAdjust',
-      expectSelector: overrideField('adjustment'),
-    }),
-    difficultyCase({
-      suffix: 'count',
-      label: 'successes needed',
-      state: 'checkCount',
-      expectSelector: overrideField('successes'),
-    }),
-    difficultyCase({
-      suffix: 'under',
-      label: 'a Target',
-      state: 'checkUnder',
-      expectSelector: overrideField('target'),
-    }),
+    // An override row in each non-DC unit: `[suffix, label, state, unit]`.
+    ...[
+      ['adjust', 'a Difficulty Adjustment', 'checkAdjust', 'adjustment'],
+      ['count', 'successes needed', 'checkCount', 'successes'],
+      ['under', 'a Target', 'checkUnder', 'target'],
+    ].map(([suffix, label, state, unit]) =>
+      difficultyCase({ suffix, label, state, expectSelector: overrideField(unit) })
+    ),
     difficultyCase({
       suffix: 'off',
       label: 'hidden while the check is off',
@@ -2959,7 +2956,8 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-sword',
     steps: [SCROLL_TO(`${STEP_ROW('iw-sword-heat')} [data-iterative-step-part="counters"]`)],
     expectSelector:
-      `${STEP_ROW('iw-sword-heat')}:has([data-iterative-step-hide="slag"]:checked:disabled)` +
+      `${STEPS_CARD}:has([data-recipe-step-add]) [data-recipe-step-id="iw-sword-heat"]` +
+      ':has([data-iterative-step-hide="slag"]:checked:disabled)' +
       `:has([data-iterative-step-lock="temper"]:checked) [data-iterative-step-never-shown]`,
     expectCenterHit: `${STEP_ROW('iw-sword-heat')} ${STEP_END('failure')} [data-rule-row-preset]`,
     sourceMatches: ITERATIVE_STEPS_SOURCES,

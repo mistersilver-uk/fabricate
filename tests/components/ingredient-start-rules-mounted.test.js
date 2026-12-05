@@ -318,7 +318,7 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
     });
     await settle();
     assert.ok(
-      target.textContent.includes('Add a step in Overview to configure its ingredients.'),
+      target.textContent.includes('Use Add step in Overview to configure this section.'),
       'the hint names where steps are added'
     );
     assert.ok(!$('[data-recipe-section]'), 'and no ingredient section is drawn');

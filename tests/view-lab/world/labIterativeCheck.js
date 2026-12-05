@@ -174,10 +174,19 @@ function overrideRecipes(content) {
   );
 }
 
+/** Blade allows only `quench`, which never rolls, and overrides nothing: its adder has no action. */
+function adderNoneRecipes(content) {
+  const blade = content.recipes.find((entry) => entry.id === 'iw-r-blade');
+  if (!blade) return;
+  const step = { ...blade.iterative?.step, actions: { mode: 'only', actionIds: ['quench'] } };
+  blade.iterative = { ...blade.iterative, actionDifficulty: [], step };
+}
+
 /** Each state's library edit, routed check and, where it has one, recipe edit. */
 export const LAB_CHECK_STATES = Object.freeze({
   checkTiered: { library: tieredLibrary, routed: RELATIVE_CHECK, recipes: overrideRecipes },
   checkNoTiers: { library: tieredLibrary, routed: { ...RELATIVE_CHECK, tiers: [] } },
+  checkAdderNone: { library: tieredLibrary, routed: RELATIVE_CHECK, recipes: adderNoneRecipes },
   // Off, landing on Success; and off with a landing naming no outcome tier.
   checkOff: { library: offLibrary('success'), routed: RELATIVE_CHECK, recipes: overrideRecipes },
   checkOffNoLanding: { library: offLibrary('shattered'), routed: RELATIVE_CHECK },

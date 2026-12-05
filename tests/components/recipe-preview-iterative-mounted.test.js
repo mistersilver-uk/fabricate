@@ -29,6 +29,30 @@ import {
 
 installPreviewSuite();
 
+const TONES = ['is-positive', 'is-danger'];
+
+/** A goal row's kicker, then each chip's spoken text, tone class and glyph, and each join word. */
+function goalRow(card, kind) {
+  const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`);
+  return [...row.children].map((node) => {
+    const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
+    if (!node.matches('[data-iterative-preview-goal-rule]')) {
+      return node.querySelector('[aria-hidden="true"]')?.textContent ?? words;
+    }
+    const glyph = node.querySelector('i[aria-hidden="true"]');
+    const tone = TONES.find((name) => node.classList.contains(name)) ?? '';
+    const shape = [...glyph.classList].filter((name) => !name.startsWith('svelte-')).join(' ');
+    return [words, tone, shape];
+  });
+}
+
+/** A goal row as assistive technology reads it: every word but the `aria-hidden` ones. */
+function spokenRow(card, kind) {
+  const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`).cloneNode(true);
+  for (const hidden of row.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return row.textContent.replaceAll(/\s+/g, ' ').trim();
+}
+
 describe('the ready face', () => {
   it('draws Setup, the step chips and the step card in order, for the first character', async () => {
     const { writes } = await openPreview('iw-r-longsword');
@@ -56,7 +80,7 @@ describe('the ready face', () => {
     assert.match(card.textContent, /Not started/);
     assert.match($('[data-iterative-preview-check-sentence]').textContent, /Brenna rolls 1d20\./);
     const goal = card.querySelector('[role="group"][aria-label="Goal"]');
-    assert.match(goal.textContent, /Succeeds when\s*Shape 0 · needs ≥ 20/);
+    assert.match(goal.textContent, /Succeeds when\s*Shape, now 0, needs ≥ 20/);
     const heat = $('[data-iterative-preview-counter="heat"]');
     assert.match(heat.textContent, /Rolls when the step starts/, 'a formula start is unresolved');
     assert.match($('[data-iterative-preview-counter="shape"]').textContent, /Shape\s*0\s*0 to 100/);
@@ -457,17 +481,52 @@ describe('the step card, read closely', () => {
     assert.match(card().textContent, /This step tracks no counters./);
   });
 
+  it('tones and marks a goal rule only while it holds, joining with and and or', async () => {
+    const rule = (counterId, op, value) => ({ source: 'counter', counterId, op, value });
+    await openPreview('iw-r-longsword', {
+      edit: (draft) => {
+        const sessions = { source: 'sessionCount', op: '>=', value: 3 };
+        draft.steps[0].iterative.success = [rule('shape', '>=', 0), sessions];
+        draft.steps[0].iterative.failure = [rule('integrity', '<=', 12), rule('heat', '>=', 999)];
+      },
+    });
+    const card = $('[data-iterative-preview-step-card]');
+    assert.deepEqual(goalRow(card, 'success'), [
+      'Succeeds when',
+      ['Shape, now 0, needs ≥ 0, holds now', 'is-positive', 'fas fa-circle-check'],
+      'and',
+      ['3 or more sessions, not yet', '', 'fa-regular fa-circle'],
+    ]);
+    assert.equal(
+      spokenRow(card, 'success'),
+      'Succeeds when Shape, now 0, needs ≥ 0, holds now, and 3 or more sessions, not yet'
+    );
+    const [kicker, held, join, open] = goalRow(card, 'failure');
+    assert.deepEqual(
+      [kicker, held, join],
+      [
+        'Fails when',
+        ['Integrity, now 12, ends at ≤ 12, holds now', 'is-danger', 'fas fa-circle-xmark'],
+        'or',
+      ]
+    );
+    assert.deepEqual(open.slice(1), ['', 'fa-regular fa-circle'], 'an unheld rule takes no tone');
+    for (const chip of card.querySelectorAll('[data-iterative-preview-goal-rule]')) {
+      assert.ok(!chip.hasAttribute('title'), 'the state is in the text, not a title');
+    }
+  });
+
   it('states the goal, and what the step would produce now', async () => {
     await openPreview('iw-r-longsword');
     const card = $('[data-iterative-preview-step-card]');
-    assert.match(
-      card.querySelector('[data-iterative-preview-goal="success"]').textContent,
-      /Succeeds when\s*Shape 0 · needs ≥ 20/
-    );
-    assert.match(
-      card.querySelector('[data-iterative-preview-goal="failure"]').textContent,
-      /Fails when\s*Integrity 12 · ends at ≤ 0/
-    );
+    assert.deepEqual(goalRow(card, 'success'), [
+      'Succeeds when',
+      ['Shape, now 0, needs ≥ 20, not yet', '', 'fa-regular fa-circle'],
+    ]);
+    assert.deepEqual(goalRow(card, 'failure'), [
+      'Fails when',
+      ['Integrity, now 12, ends at ≤ 0, not yet', '', 'fa-regular fa-circle'],
+    ]);
     const tiers = [...card.querySelectorAll('[data-outcome-tier]')];
     assert.deepEqual(
       tiers.map((tier) => tier.getAttribute('data-outcome-tier')),

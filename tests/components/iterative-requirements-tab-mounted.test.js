@@ -180,6 +180,10 @@ describe('the Requirements tab', () => {
       ['pc-lark', 'pc-pell'],
       'player characters only, by name'
     );
+    assert.equal(
+      $('[data-iterative-attempt-hint]').textContent.trim(),
+      'Player characters in this world.'
+    );
     assert.equal(row('pc-pell').dataset.meets, 'true', 'rank 1 meets Trained through actor.system');
     assert.equal(
       row('pc-pell').querySelector('[data-iterative-attempt-verdict]').textContent.trim(),
@@ -298,6 +302,7 @@ describe('the Requirements tab', () => {
       'No player characters in this world.'
     );
     assert.ok(!$('[data-iterative-attempt-row]'));
+    assert.ok(!$('[data-iterative-attempt-hint]'), 'the empty state says it alone');
   });
 
   it('adds the step 1 sentence to the hint on a multi-step recipe only', async () => {

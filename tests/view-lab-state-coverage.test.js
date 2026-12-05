@@ -45,6 +45,12 @@ const CHECK_SCREENS = Object.freeze([CHECKS, EDITOR, ACTION]);
 
 /** `state -> screen -> reason`: the screens a check state has no surface on. */
 const CHECK_WAIVERS = Object.freeze({
+  checkAdderNone: {
+    [CHECKS]:
+      'the state edits one recipe’s allowed actions; Checks › Crafting draws the checkTiered check unchanged',
+    [ACTION]:
+      'the state edits one recipe’s allowed actions; the Action editor draws the checkTiered library unchanged',
+  },
   checkNoTiers: {
     [ACTION]:
       'the pick lists Default and Custom with the difficulty-tier entries absent; no element is unique to the state',

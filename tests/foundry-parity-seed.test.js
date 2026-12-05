@@ -141,6 +141,10 @@ test('every broken-recipe parity row names a seeded broken recipe (issue 3211)',
   assert.ok(keys.length > 0, 'rows.mjs declares broken-recipe rows');
   const specs = brokenRecipeSpecs({ iron: 'iron', horseshoe: 'horseshoe' });
   for (const key of keys) assert.ok(key in specs, `row key ${key} is a broken recipe spec`);
+  for (const spec of Object.values(specs)) {
+    const names = spec.steps.map((step) => step.name);
+    assert.deepEqual(names, ['Forge the blade', 'Hilt and fit'], 'the prototype’s step names');
+  }
   // The page receives the body as source text, so it must not name a module-scope binding.
   assert.doesNotMatch(String(seedBrokenRecipes), /\b(SHAPE_RULE|brokenRecipeSpecs|steps|config)\b/);
 });

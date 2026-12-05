@@ -377,6 +377,21 @@ async function chooseIn(selector, value) {
   await settle();
 }
 
+/** The adder stays focusable, refuses to open, and is described by its visible `reason`. */
+function assertAdderRefuses(state, reason) {
+  const adder = $c('[data-iterative-action-difficulty-add]');
+  assert.ok(Boolean(adder), 'the adder is still drawn');
+  assert.ok(!adder.disabled, 'never natively disabled, so it keeps focus');
+  assert.equal(adder.getAttribute('aria-disabled'), 'true');
+  const note = $c(`[data-iterative-action-difficulty-add-reason="${state}"]`);
+  assert.equal(note.textContent.trim(), reason);
+  assert.equal(adder.getAttribute('aria-describedby'), note.id);
+  adder.click();
+  flushSync();
+  assert.notEqual(adder.getAttribute('aria-expanded'), 'true', 'it refuses to open');
+  assert.ok(!document.querySelector('.fabricate-select-popover'), 'and lists nothing');
+}
+
 describe('Recipe Overview: the Action difficulty card', () => {
   before(async () => {
     Card = await managerComponent(CARD);
@@ -476,10 +491,7 @@ describe('Recipe Overview: the Action difficulty card', () => {
   it('offers only rolling, allowed, un-overridden actions, and none once all are overridden', async () => {
     const { patches, library } = await mountCard('checkTiered', 'iw-r-blade');
     const actionsBefore = structuredClone(library.actions);
-    assert.ok(
-      !$c('[data-iterative-action-difficulty-add]'),
-      'Blade allows only Strike, overridden'
-    );
+    assertAdderRefuses('covered', 'Every action uses its own difficulty in this recipe.');
     unmount(mounted);
     mounted = null;
     target.remove();
@@ -505,6 +517,12 @@ describe('Recipe Overview: the Action difficulty card', () => {
     assert.deepEqual(await offeredBy({ mode: 'only', actionIds: ['stoke'] }), ['stoke']);
     assert.equal(patches.length, 0, 'opening the adder writes nothing');
     assert.deepEqual(library.actions, actionsBefore, 'the library is never touched');
+  });
+
+  it('keeps the adder, refusing, when no action the steps allow rolls the check', async () => {
+    const { patches } = await mountCard('checkAdderNone', 'iw-r-blade');
+    assertAdderRefuses('none-rolls', 'No other action the steps allow rolls the check.');
+    assert.equal(patches.length, 0);
   });
 
   it('prefills an added override from the resolution without it, under a Check tier and without one', async () => {

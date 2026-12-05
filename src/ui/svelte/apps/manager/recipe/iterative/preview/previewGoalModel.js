@@ -35,6 +35,8 @@ const K = Object.freeze({
   needs: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNeeds',
   endsAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalEndsAt',
   holds: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalHolds',
+  notYet: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNotYet',
+  nowWord: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalNow',
   produces: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Produces',
   used: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedUp',
   usedNone: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.UsedNone',
@@ -48,25 +50,29 @@ const K = Object.freeze({
   countersRecipe: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CountersEmptyRecipe',
   unresolved: 'FABRICATE.Admin.Manager.Recipe.Iterative.StartUnresolved',
   now: 'FABRICATE.App.Journal.Iterative.Route.NowPill',
+  nowSuccess: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NowSuccess',
+  nowFailure: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NowFailure',
   quantity: 'FABRICATE.App.Journal.Quantity',
   noYield: 'FABRICATE.App.Journal.Yields.None',
   success: 'FABRICATE.Check.Evidence.Success',
   failure: 'FABRICATE.Check.Evidence.Failure',
 });
 
-/** Each rule kind's label, join, empty reading and the glyph a holding rule takes. */
+/** Each rule kind's label, join, empty reading, and the glyph and tone a holding rule takes. */
 const GOAL_KINDS = Object.freeze({
   success: {
     label: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.SucceedsWhen',
     join: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalAnd',
     none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoSuccessRule',
     held: 'fas fa-circle-check',
+    tone: 'positive',
   },
   failure: {
     label: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.FailsWhen',
     join: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.GoalOr',
     none: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoFailureRule',
     held: 'fas fa-circle-xmark',
+    tone: 'danger',
   },
 });
 
@@ -109,50 +115,48 @@ function stepChipsOf({ dryRun, terms, multi, localize }) {
   });
 }
 
-/** "{counter} {now} · needs {op} {value}", or a non-counter rule's own words. */
+/** A counter rule's counter, its value now and "needs {op} {value}", or a non-counter rule's words. */
 function ruleReading(rule, kind, ctx) {
   const { labels, localize, facts } = ctx;
   const counterId = ruleCounterId(rule);
-  if (!counterId) return ruleText(rule, labels, localize) ?? '';
-  const now = facts.counters.has(counterId) ? facts.counters.get(counterId) : DASH;
-  return localize(kind === 'success' ? K.needs : K.endsAt, {
+  if (!counterId) return { text: ruleText(rule, labels, localize) ?? '' };
+  return {
     counter: labels.counter(counterId) ?? counterId,
-    now,
-    op: RULE_SYMBOLS[rule.op],
-    value: iterativeNumber(rule.value),
-  });
+    now: facts.counters.has(counterId) ? String(facts.counters.get(counterId)) : DASH,
+    rule: localize(kind === 'success' ? K.needs : K.endsAt, {
+      op: RULE_SYMBOLS[rule.op],
+      value: iterativeNumber(rule.value),
+    }),
+  };
 }
 
-function ruleFacts(rules, kind, ctx) {
+/** One end kind's row: its label, join and empty reading, and each rule with whether it holds now. */
+function goalEnd(rules, kind, ctx) {
   const words = GOAL_KINDS[kind];
   const { localize } = ctx;
-  const list = arrayOrEmpty(rules);
-  if (list.length === 0) {
-    return [
-      { kind, icon: '', label: localize(words.label), value: localize(words.none), holds: false },
-    ];
-  }
-  return list.map((rule, index) => {
-    const holds = evaluateCounterRule(rule, ctx.facts);
-    const reading = ruleReading(rule, kind, ctx);
-    const fact = holds ? localize(K.holds, { fact: reading }) : reading;
-    return {
-      kind,
-      icon: holds ? words.held : UNHELD,
-      label: index === 0 ? localize(words.label) : '',
-      value: index === 0 ? fact : localize(words.join, { fact }),
-      holds,
-    };
-  });
+  return {
+    kind,
+    label: localize(words.label),
+    join: localize(words.join),
+    none: localize(words.none),
+    rules: arrayOrEmpty(rules).map((rule) => {
+      const holds = evaluateCounterRule(rule, ctx.facts);
+      return {
+        ...ruleReading(rule, kind, ctx),
+        holds,
+        icon: holds ? words.held : UNHELD,
+        tone: holds ? words.tone : '',
+        state: localize(holds ? K.holds : K.notYet),
+      };
+    }),
+  };
 }
 
 function goalOf(ctx) {
   return {
     ariaLabel: ctx.localize(K.goal),
-    facts: [
-      ...ruleFacts(ctx.step.success, 'success', ctx),
-      ...ruleFacts(ctx.step.failure, 'failure', ctx),
-    ],
+    nowWord: ctx.localize(K.nowWord),
+    ends: [goalEnd(ctx.step.success, 'success', ctx), goalEnd(ctx.step.failure, 'failure', ctx)],
   };
 }
 
@@ -169,11 +173,22 @@ function ladderYield(item, localize) {
 }
 
 /**
+ * Marks, while the step is not ended, each row it would produce if it ended now: the success route
+ * `routeViews` reached, and the failure row it selected.
+ */
+function markRow(row, reachedId, live, localize) {
+  const reached = live && (row.fail || row.id === reachedId);
+  if (!reached) return row;
+  return { ...row, reached, reachedName: localize(row.fail ? K.nowFailure : K.nowSuccess) };
+}
+
+/**
  * The journal's route strip (`routeViews`) over the shown state, labelled "Produces": a set that
  * produces nothing is not a route row, and the next step's start is never the one marked Now.
  */
 function producesOf(ctx) {
   const { dryRun, stepIndex, finalStep, state, labels, localize, reader } = ctx;
+  const live = dryRun.phase !== 'ended';
   const view = (ended) =>
     routeViews({
       groups: authoredStepGroups(ctx.terms.recipe, stepIndex),
@@ -184,15 +199,14 @@ function producesOf(ctx) {
       localize,
       mapResult: reader.one,
     });
-  const marked = view(dryRun.phase === 'ended');
+  const marked = view(!live);
   // Read unmarked, so neither the route nor its title says the next step's start is Now.
   const routes = marked.reachedId === NEXT_STEP_ROUTE ? view(true) : marked;
   return {
     label: localize(K.produces),
-    rows: routeLadderRows(routes, (item) => ladderYield(item, localize)).filter(
-      (row) => row.id !== NOTHING_ROUTE
-    ),
-    reachedId: routes.reachedId,
+    rows: routeLadderRows(routes, (item) => ladderYield(item, localize))
+      .filter((row) => row.id !== NOTHING_ROUTE)
+      .map((row) => markRow(row, routes.reachedId, live, localize)),
     reachedLabel: localize(K.now),
     emptyTierText: localize(K.noYield),
     successLabel: localize(K.success),

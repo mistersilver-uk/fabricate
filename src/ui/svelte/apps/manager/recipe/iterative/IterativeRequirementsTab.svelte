@@ -264,6 +264,12 @@
         data-iterative-attempt-empty
       />
     {:else}
+      <p class="manager-muted" data-iterative-attempt-hint>
+        {text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.AttemptHint',
+          'Player characters in this world.'
+        )}
+      </p>
       <div class="manager-iterative-attempt-roster" data-iterative-attempt-roster>
         {#each roster as row (row.id)}
           {@const meets = meetsOf(row)}
