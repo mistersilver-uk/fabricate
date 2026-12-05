@@ -3368,7 +3368,7 @@
               "MultiStepOffCombined": "{count} recipes keep their steps but run as one combined step until this is turned back on.",
               "MultiStepOffCombinedOne": "1 recipe keeps its steps but runs as one combined step until this is turned back on.",
               "PropertyMacros": "Let each recipe step run a script macro on every item it produces.",
-              "PropertyMacrosIterative": "Let each recipe step run a script macro on every item it produces, using the step’s final counter values.",
+              "PropertyMacrosIterative": "Adds a Result macros section to each recipe, using the step’s final counter values.",
               "Salvage": "Let characters break components down into other components, using the salvage resolution mode above."
             },
             "FeaturesHeading": "Features",
