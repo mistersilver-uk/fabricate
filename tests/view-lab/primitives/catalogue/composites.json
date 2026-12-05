@@ -2255,9 +2255,7 @@
     "path": "src/ui/svelte/components/OutcomeLadder.svelte",
     "undrawn": {
       "Success": "the status glyph’s accessible name; the drawing draws the glyph",
-      "Failure": "the status glyph’s accessible name; the drawing draws the glyph",
-      "Now (success)": "the pill’s accessible name; the drawing draws its visible Now",
-      "Now (failure)": "the pill’s accessible name; the drawing draws its visible Now"
+      "Failure": "the status glyph’s accessible name; the drawing draws the glyph"
     },
     "props": {
       "reachedLabel": "Now",
