@@ -69,7 +69,7 @@ const HOSTS = [
       onUpdate: write,
     }),
     caption: 'Circumstance',
-    ariaLabel: 'Name of Heat',
+    ariaLabel: 'Circumstance name: Heat',
     wrapper: true,
   },
   {

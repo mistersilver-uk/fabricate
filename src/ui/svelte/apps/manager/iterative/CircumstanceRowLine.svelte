@@ -87,7 +87,7 @@
       label={text('FABRICATE.Admin.Manager.Iterative.Circumstances.NameField', 'Circumstance')}
       ariaLabel={named(
         'FABRICATE.Admin.Manager.Iterative.Circumstances.NameLabel',
-        'Name of {label}'
+        'Circumstance name: {label}'
       )}
       size={30}
       faultId={nameNoteId}

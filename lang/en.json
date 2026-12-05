@@ -9800,7 +9800,7 @@
             "BonusLabel": "{label} check bonus",
             "NameEmpty": "Give this circumstance a name.",
             "NameDuplicate": "Another circumstance already has this name.",
-            "NameLabel": "Name of {label}",
+            "NameLabel": "Circumstance name: {label}",
             "TintLabel": "Colour for {label}",
             "NameField": "Circumstance",
             "Colour": "Colour",
