@@ -2040,7 +2040,7 @@ location-blocked, preserving existing worlds.
 The `travelActor` source token resolves live (Phase 3, shipped); World > Parties renders the
 live `Travel actor` source label.
 Token sensing maps Foundry Scene Regions onto
-Realms via each realm's `sceneMappings[].sceneRegionUuid`, authored at World > Travel > Map Region Links.
+Realms via each realm's `sceneMappings[].sceneRegionUuid`, authored at World > Realms & travel > Map Region Links.
 
 The gathering implementation checkpoints are in [the domain history](docs/domain/history.md#gathering-implementation-checkpoints).
 

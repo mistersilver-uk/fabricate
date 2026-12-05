@@ -1,7 +1,7 @@
 /**
  * The recipe editor's Validation rows for an iterative recipe: the route model's issues as
- * `ReadinessIssue`s, "Counters are set up", and one check per step owning that step's issues. It
- * has no local imports, so the readiness closure the Validation tab's suite hand-lists stays whole.
+ * `ReadinessIssue`s, "Counters are set up", one check per step owning that step's issues, one per
+ * result set and the Requirements pass. It has no local imports, so the readiness closure the Validation tab's suite hand-lists stays whole.
  */
 
 /** The step-scoped codes (`resolution-modes` § Iterative Validation), which a single step's check owns. */
@@ -98,10 +98,26 @@ function mappedIssue(issue, owner, { steps, counterIds }) {
   };
 }
 
+/** The Requirements pass row, only while every Character Prerequisite name resolved. */
+const requirementsChecks = (names) =>
+  Array.isArray(names)
+    ? [{ id: 'iterativeRequirements', satisfied: true, owners: [], prerequisiteNames: names }]
+    : [];
+
+/** One ownerless check per result set, holding while some Produced-when line routes to it. */
+const resultSetChecks = (sets) =>
+  (Array.isArray(sets) ? sets : []).map((set) => ({
+    id: `iterativeResultSet:${set.stepIndex ?? 'single'}:${set.setIndex}`,
+    satisfied: set.routes.length > 0,
+    owners: [],
+    resultSet: set,
+  }));
+
 /**
  * `{ checks, issues }` over `input`, the route model's `recipeReadinessInput`: `{ issues, steps,
- * counterIds }`, each step `{ index, id, name }` and `counterIds` the recipe's Counter Instance
- * ids. Each check names the issue ids it owns as `owners`, and holds when it owns none.
+ * counterIds, resultSets?, prerequisiteNames? }`, each step `{ index, id, name }` and `counterIds`
+ * the recipe's Counter Instance ids. Each check names the issue ids it owns as `owners`, and holds
+ * when it owns none; a result-set check owns none and holds while the set has a route.
  */
 export function iterativeRecipeReadiness(input) {
   const steps = Array.isArray(input?.steps) ? input.steps : [];
@@ -123,5 +139,13 @@ export function iterativeRecipeReadiness(input) {
     : steps.map((step) =>
         checkOf(stepCheckId(step.index), { stepIndex: step.index, stepName: step.name })
       );
-  return { checks: [checkOf(COUNTERS_CHECK), ...stepChecks], issues };
+  return {
+    checks: [
+      checkOf(COUNTERS_CHECK),
+      ...stepChecks,
+      ...resultSetChecks(input?.resultSets),
+      ...requirementsChecks(input?.prerequisiteNames),
+    ],
+    issues,
+  };
 }

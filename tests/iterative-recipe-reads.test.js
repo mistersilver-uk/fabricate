@@ -1,6 +1,7 @@
 /**
  * Which routes watch the store's run memo: the iterative editors in an iterative system, and
- * Crafting Settings in every mode, because a switch into `iterative` is refused while runs are active.
+ * Crafting Settings in every mode, because a switch into `iterative` is refused while runs are
+ * active; and the Requirements names the readiness input carries.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
@@ -9,7 +10,7 @@ import { createSvelteModuleCompiler } from './helpers/compile-svelte-module.js';
 
 const MODULE_PATH = 'src/ui/svelte/apps/manager/iterative/iterativeRecipeReads.svelte.js';
 
-describe('createIterativeRecipeReads.watchRuns', () => {
+describe('createIterativeRecipeReads', () => {
   let compiler;
   let createIterativeRecipeReads;
 
@@ -49,5 +50,23 @@ describe('createIterativeRecipeReads.watchRuns', () => {
     for (const mode of ['simple', 'iterative']) {
       assert.deepEqual(watched(mode, 'recipes'), [false, false], mode);
     }
+  });
+
+  /** The Requirements names the reads resolve for a recipe holding `prerequisiteIds` (issue 3205). */
+  function namesFor(prerequisiteIds) {
+    const reads = createIterativeRecipeReads({
+      section: () => null,
+      selectedSystem: () => ({ id: 'sys1', resolutionMode: 'iterative', iterative: {} }),
+      currentView: () => 'recipe-edit',
+      inputs: { references: { characterPrerequisites: [{ id: 'smith', name: 'Smithing' }] } },
+    });
+    const recipe = { id: 'r1', resultGroups: [], iterative: { prerequisiteIds } };
+    return reads.recipeReadinessInput(recipe).prerequisiteNames;
+  }
+
+  it('names the recipe’s prerequisites from the route’s library, and none it cannot resolve', () => {
+    assert.deepEqual(namesFor(['smith']), ['Smithing']);
+    assert.equal(namesFor(['gone']), null);
+    assert.deepEqual(namesFor([]), []);
   });
 });

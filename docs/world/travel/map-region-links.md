@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Map Region Links
-parent: Travel
+parent: Realms & travel
 grand_parent: World
 nav_order: 2
 ---

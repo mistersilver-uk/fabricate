@@ -379,7 +379,7 @@ export function registerWorldScopeCases() {
     }
     assert.equal(
       worldTravelItem('travel').querySelector('.manager-nav-label').textContent.trim(),
-      'Travel'
+      'Realms & travel'
     );
     // The realm count rides the parent.
     assert.equal(
@@ -514,7 +514,7 @@ export function registerWorldScopeCases() {
 
     assert.ok(target.querySelector('.manager-body').classList.contains('is-rail-collapsed'));
     assert.equal(worldNavItem('parties').getAttribute('aria-label'), 'Parties');
-    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Travel');
+    assert.equal(worldTravelItem('travel').getAttribute('aria-label'), 'Realms & travel');
     assert.equal(worldNavItem('parties').tagName, 'BUTTON');
     assert.equal(worldTravelItem('travel').tagName, 'BUTTON');
   });

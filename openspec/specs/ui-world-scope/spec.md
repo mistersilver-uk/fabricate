@@ -925,7 +925,7 @@ Travel AUTHORING is world scope and ungated; what is opt-in per system is PARTIC
 - A `Travel & Realms` toggle (default off) lives in System Settings as a feature tile beside
   Currency, matching the Currency precedent.
   Enabling it writes `gatheringRealmSettings.enabled = true`.
-  The tile's hint names World > Travel as where realms are authored, and says what the toggle
+  The tile's hint names World > Realms & travel as where realms are authored, and says what the toggle
   actually does — gate this system's environments on where the party is, and give them realm
   controls — rather than promising to reveal a navigation destination, which it no longer does.
 - When the toggle is off, World Travel and World Parties both remain fully available and no route
@@ -985,7 +985,7 @@ Shipped capabilities:
   At manager-container widths of 680px or less, each party card's body reflows through the named `fabricate-manager` container into one column, independent of the outer browser viewport; the card has no horizontal overflow and every editing control remains reachable.
 - The current-realm evidence component renders all three source states using the canonical labels `GM override`, `Travel actor`, and `No current realm`.
   The GM evidence panel renders the live `Travel actor` source label when a party's realm resolves from shipped token-derived sensing.
-- The World Travel group presents **Map Region Links** as a rail destination (`GatheringMapLinksTab.svelte`) that lists the Scene Regions on the active scene with a per-region realm picker (`MapRegionLinkPicker.svelte`) linking each scene region to at most one realm (single-valued per scene region, written by `adminStore.setMapRegionLink`).
+- The World Realms & travel group presents **Map Region Links** as a rail destination (`GatheringMapLinksTab.svelte`) that lists the Scene Regions on the active scene with a per-region realm picker (`MapRegionLinkPicker.svelte`) linking each scene region to at most one realm (single-valued per scene region, written by `adminStore.setMapRegionLink`).
   Because a region maps to at most one realm, re-pointing it must both detach and attach, and the store performs that as a SINGLE write (`setSceneRegionLink`) rather than one update per realm — against a setting-backed store a read-modify-write loop loses every iteration but the last.
 - Each stale member / travel-actor / override-realm reference gets a remove/clear action; "repair" means removing the stale reference and re-assigning through the normal pickers.
 - The route embeds the canonical **realm authoring surface** using a realm list + detail layout: the list creates/selects/deletes realms; the detail pane edits the selected realm's name, description, image, enabled, secret, and biomes (chosen from the system biome vocabulary).
@@ -1008,7 +1008,7 @@ Shipped capabilities:
   left unimported.
 
 Not yet shipped (later-phase follow-ups, kept out of canonical capability claims): realm discovery controls, and the player-facing travel/current-realm view.
-(Realm authoring — name/description/img/secret/biomes — ships under World > Travel > Realms and the environment realm-membership control under the environment editor; `sceneMappings` authoring ships via World > Travel > Map Region Links; only the legacy realm ordering and Phase 4 `modifiers` authoring remain reserved.)
+(Realm authoring — name/description/img/secret/biomes — ships under World > Realms & travel > Realms and the environment realm-membership control under the environment editor; `sceneMappings` authoring ships via World > Realms & travel > Map Region Links; only the legacy realm ordering and Phase 4 `modifiers` authoring remain reserved.)
 
 ## Canvas Interactables — Manage Interactables Panel (GM)
 

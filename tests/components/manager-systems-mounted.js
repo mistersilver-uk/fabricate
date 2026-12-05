@@ -494,7 +494,7 @@ export function registerSystemsCases() {
       'Essence Catalogue',
       'Tools Catalogue',
       'Parties',
-      'Travel',
+      'Realms & travel',
       'Rules & Resources',
       'Downtime',
     ]);
@@ -667,7 +667,7 @@ export function registerSystemsCases() {
         'Parties',
         // World > Travel (issue 1282) and World > Currency (issue 1278) sit under Parties and
         // are UNGATED, like Downtime.
-        'Travel',
+        'Realms & travel',
         'Rules & Resources',
         'Downtime',
       ]
@@ -813,7 +813,7 @@ export function registerSystemsCases() {
         'Essence Catalogue',
         'Tools Catalogue',
         'Parties',
-        'Travel',
+        'Realms & travel',
         'Rules & Resources',
         'Downtime',
       ]

@@ -33,5 +33,19 @@ export function splitPrerequisiteIds(ids, entries) {
   };
 }
 
+/**
+ * The names of `ids` in order, or `null` when the list is not a list or any id is not in `entries`
+ * (including when no library array was passed); an absent or empty list names nobody.
+ */
+export function prerequisiteNamesOf(ids, entries) {
+  if (prerequisiteListInvalid(ids)) return null;
+  const list = arrayOrEmpty(ids);
+  if (list.length === 0) return [];
+  const known = Array.isArray(entries) && splitPrerequisiteIds(list, entries).missing.length === 0;
+  return known
+    ? list.map((id) => prerequisiteName(entries.find((entry) => entry?.id === id)))
+    : null;
+}
+
 /** `{ prerequisiteIds }` for a non-empty list, else `{}`, since the key is emitted only when non-empty. */
 export const prerequisiteIdsPatch = (ids) => (ids.length > 0 ? { prerequisiteIds: [...ids] } : {});

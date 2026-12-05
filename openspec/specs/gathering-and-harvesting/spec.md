@@ -232,7 +232,7 @@ There are no other strategies and no per-environment configuration of the select
 GM authoring UI for blind environments shows each included task's calculated selection share as `weight / sum(included task weights) * 100`; the displayed percentage is informational and does not change the persisted weight shape.
 17. Reveal behaviour is set at the system level only — the system Gathering Rules `revealPolicy` / `revealScope` apply to every environment.
 Environments do not override them.
-18. `includedRealmIds`, `includedBiomeIds`, `excludedRealmIds`, and `excludedBiomeIds` are optional, opt-in location availability rules evaluated against the party's resolved current realms (see *Location-Aware Gathering*). `includedRealmIds` is the realm membership (multiple `GatheringRealm` ids) authored from World > Travel > Realms / the environment editor.
+18. `includedRealmIds`, `includedBiomeIds`, `excludedRealmIds`, and `excludedBiomeIds` are optional, opt-in location availability rules evaluated against the party's resolved current realms (see *Location-Aware Gathering*). `includedRealmIds` is the realm membership (multiple `GatheringRealm` ids) authored from World > Realms & travel > Realms / the environment editor.
 They are distinct from the inert legacy `region` string: `region` is a free-text tag string, is NOT a `GatheringRealm` id, no longer participates in composition matching, and is not editor-surfaced.
 The legacy `biomes` tag list remains a composition match dimension.
 An environment with none of the location fields (or only empty-after-normalization arrays) is not location-gated and preserves existing behavior.
@@ -263,7 +263,7 @@ The entire realm/travel/availability subsystem is gated by a per-system `gatheri
 When disabled, every runtime gate point — the engine location-block choke point, current-realm resolver, location-aware public API, selected-system Travel navigation, and environment realm selectors — behaves as if no environment is location-gated.
 World Party CRUD remains available.
 In Manager, parties are always reached through world-level `World > Parties`, and realm/map
-authoring through world-level `World > Travel`, which carries the `Realms | Map Region Links`
+authoring through world-level `World > Realms & travel`, which carries the `Realms | Map Region Links`
 tab strip.
 Both are reachable without a selected crafting system, because neither is a property of one.
 Ownership follows the navigation: the party list, the realm library and every Map Region Link are
@@ -283,7 +283,7 @@ GatheringRealm = {
   secret: boolean,    // default false
   biomes: string[],   // terrain/ecology traits from the system biome vocabulary
   sort?: number,
-  sceneMappings?: GatheringRealmSceneMapping[], // bridge to Foundry Scene Regions; member field names NOT renamed; authored via World > Travel > Map Region Links, applied at runtime by live sensing
+  sceneMappings?: GatheringRealmSceneMapping[], // bridge to Foundry Scene Regions; member field names NOT renamed; authored via World > Realms & travel > Map Region Links, applied at runtime by live sensing
   modifiers?: GatheringRealmModifier[],         // reserved for Phase 4 realm modifiers
 }
 ```
@@ -298,7 +298,7 @@ Realm ids are STABLE and must never be re-keyed by a merge or a migration: envir
 5. Secret realms may affect runtime availability, but their identity must not be disclosed to a non-GM viewer until the selected actor has discovered the realm or `GatheringRealmSettings.revealMode === "alwaysVisible"`.
 6. Disabled realms must not satisfy environment availability for non-GM users, except when a GM manual override explicitly includes a disabled realm for diagnostic/preview purposes.
 7. Stale realm ids in environments, party overrides, or discovery flags are ignored at runtime and surfaced to GMs as repair evidence.
-8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
+8. `sceneMappings` normalize, validate (unique ids, known enums, finite values), and round-trip; they are authored via World > Realms & travel > Map Region Links (single-valued per scene region, `adminStore.setMapRegionLink`) and are **applied at runtime** by shipped live token-derived sensing.
 Because one Foundry Scene Region maps to at most one realm, pointing a region at a realm both attaches it there and detaches it from wherever it was, and the store performs that as a SINGLE write: a read-modify-write loop over the realm list would lose every iteration but the last against a setting-backed store.
 `modifiers` normalize, validate, and round-trip but are **not yet applied at runtime** — realm modifier application (Phase 4) is not shipped.
 The `sceneMappings[].sceneRegionUuid`/`sceneUuid` fields name Foundry `RegionDocument` objects and are **not** renamed.
@@ -346,7 +346,7 @@ The realm library, the reveal mode and the modifier visibility are world scope (
 3. Unknown values are rejected at save/import boundaries and coerced to defaults when read from existing data. `enabled` must be a real boolean when present; only an explicit `true` enables the subsystem, and any non-boolean coerces to `false` on read.
 4. `enabled` decides CONSUMPTION, never authoring, and has exactly three jobs: whether the party's current location gates this system's environment access and availability in the engine, what this system's UI shows, and whether this system's environments offer the realm controls.
 When `false` (the default, including for all migrated systems), every environment in that system behaves as ungated (no location blocking), the location-aware public API returns null/false for it, and the Manager hides its environment realm selectors.
-It does NOT gate authoring: World > Travel and World > Parties stay reachable, current-realm resolution still runs, and Party CRUD remains available.
+It does NOT gate authoring: World > Realms & travel and World > Parties stay reachable, current-realm resolution still runs, and Party CRUD remains available.
 A shared `isGatheringRealmsEnabled(system)` helper is the single source of truth every gate reads.
 5. Because the library is world scope, more than one participating system is no longer ambiguous: there is one honest answer to "which realm is the party in", so the engine reports it rather than giving up.
 
