@@ -10662,6 +10662,41 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           Exactly one tier carries it &mdash; a row merged from several authored tiers carries it for any of them &mdash; and a failed roll marks none.
           Before a roll nothing is marked.</span>
         </div>
+      <div class="unit">
+        <span class="cap">before a step ends &mdash; one tier per end kind, by row</span>
+        <div style="display:grid;gap:var(--fab-space-2);max-width:460px">
+          <div style="border-radius:9px;overflow:hidden;background:var(--fab-bg-2);border:1px solid var(--fab-accent-border)">
+  <div style="display:flex;align-items:center;gap:var(--fab-space-2);padding:var(--fab-space-1) var(--fab-space-2);border-bottom:1px solid var(--fab-border);background:var(--fab-success-soft)">
+    <svg class="i" style="width:10px;height:10px;color:var(--fab-success-text)"><use href="#i-check-circle"></use></svg>
+    <span class="grow" style="font-size:11px;font-weight:600;color:var(--fab-success-text)">Plain blade</span>
+    <span style="display:inline-flex;align-items:center;gap:var(--fab-space-chip);padding:1px var(--fab-space-2);border-radius:999px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text);font-size:9px;font-weight:600;line-height:1.6"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;flex:none"></span>Now</span>
+  </div>
+  <div style="padding:var(--fab-space-2);display:flex;flex-wrap:wrap;gap:var(--fab-space-1)">
+    <span style="display:inline-flex;align-items:baseline;gap:var(--fab-space-chip);box-sizing:border-box;min-height:24px;max-width:100%;padding:var(--fab-space-2xs) var(--fab-space-2);border-radius:6px;background:var(--fab-surface-soft);border:1px solid var(--fab-border);font-size:10.5px;font-weight:500;color:var(--fab-text-secondary)">
+      <svg class="i" style="align-self:center;width:9px;height:9px;color:var(--fab-tag-slate)"><use href="#i-hammer"></use></svg>
+      <span style="line-height:18px">Longsword</span>
+      <span class="k-mono" style="font-size:10px">×1</span>
+    </span>
+  </div>
+</div>
+          <div style="border-radius:9px;overflow:hidden;background:var(--fab-bg-2);border:1px solid var(--fab-accent-border)">
+  <div style="display:flex;align-items:center;gap:var(--fab-space-2);padding:var(--fab-space-1) var(--fab-space-2);border-bottom:1px solid var(--fab-border);background:var(--fab-danger-soft)">
+    <svg class="i" style="width:10px;height:10px;color:var(--fab-danger-text)"><use href="#i-x-circle"></use></svg>
+    <span class="grow" style="font-size:11px;font-weight:600;color:var(--fab-danger-text)">Slag</span>
+    <span style="display:inline-flex;align-items:center;gap:var(--fab-space-chip);padding:1px var(--fab-space-2);border-radius:999px;border:1px solid var(--fab-accent-border);background:var(--fab-accent-soft);color:var(--fab-accent-text);font-size:9px;font-weight:600;line-height:1.6"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;flex:none"></span>Now</span>
+  </div>
+  <div style="padding:var(--fab-space-2);display:flex;flex-wrap:wrap;gap:var(--fab-space-1)">
+    <span style="display:inline-flex;align-items:baseline;gap:var(--fab-space-chip);box-sizing:border-box;min-height:24px;max-width:100%;padding:var(--fab-space-2xs) var(--fab-space-2);border-radius:6px;background:var(--fab-surface-soft);border:1px solid var(--fab-border);font-size:10.5px;font-weight:500;color:var(--fab-text-secondary)">
+      <svg class="i" style="align-self:center;width:9px;height:9px;color:var(--fab-tag-mist)"><use href="#i-hammer"></use></svg>
+      <span style="line-height:18px">Iron scrap</span>
+      <span class="k-mono" style="font-size:10px">×2</span>
+    </span>
+  </div>
+</div>
+        </div>
+        <span class="k-hint">A preview of a step still being worked marks, by row, what it would give if it ended each way now: one success tier and one failure tier, each pill named for its end (&ldquo;Now (success)&rdquo;, &ldquo;Now (failure)&rdquo;).
+          A group that is both is two rows, each marked once, and an ended step marks none.</span>
+        </div>
     </div>
     <div class="notes">
       <div>
@@ -10683,10 +10718,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>order</b> chance (default) | authored — authored keeps entry order and draws no cut</li>
         <li><b>roll</b> number | null — a recorded shared number permits the cut when all outcomes are known</li>
         <li><b>rollModel</b> shared (default) | perRow | unknown — only shared permits a cut; row-only history uses labels.evidence for each row's recorded fields</li>
-        <li><b>tiers</b> {id, ids?, name, band?, fail, emptyText?, yields[], props?, bandProps?, reachedProps?}[] — the ladder form; a tier with no band draws no band; each <code>props</code> object lands on the tier, its band or its pill as a caller&rsquo;s hooks</li>
+        <li><b>tiers</b> {id, ids?, name, band?, fail, emptyText?, yields[], reached?, reachedName?, props?, bandProps?, reachedProps?}[] — the ladder form; a tier with no band draws no band; each <code>props</code> object lands on the tier, its band or its pill as a caller&rsquo;s hooks</li>
         <li><b>yields</b> {id?, name, art|img, icon, tint, quantity, detail, props?}[] — each a chip led by its picture where <code>resolveCraftingArt</code> finds art, else its glyph; a name ellipsizes with its full name as its <code>title</code>; a group&rsquo;s name, at 600, keeps its full width while its members wrap at whitespace beside it; and <code>props</code> land on the chip</li>
         <li><b>emptyTierText</b> <span class="req">required</span> — a failing tier says what nothing means in the product’s words</li>
         <li><b>reachedId</b> string | null · <b>reachedLabel</b> — the first tier whose <code>ids</code>, else its <code>id</code>, contain the id carries the labelled pill and <code>data-outcome-rolled</code>; null marks none</li>
+        <li><b>tier.reached</b> · <b>tier.reachedName</b> — marks a tier by row, one per end kind, so a group&rsquo;s success and failure rows each carry their own pill, named for its end (&ldquo;Now (success)&rdquo;)</li>
         <li><b>label</b> · <b>hint</b> — the kicker and its sentence above the tiers · <b>successLabel</b> · <b>failureLabel</b> — a visually hidden name for each tier&rsquo;s status glyph, so pass and fail are not carried by the glyph alone · <b>class</b> plus a rest spread on the root, after the class</li>
       </ul>
       </div>

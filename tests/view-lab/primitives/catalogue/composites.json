@@ -2249,6 +2249,52 @@
     }
   },
   {
+    "spec": "<YieldScale> <OutcomeLadder>",
+    "cap": "before a step ends — one tier per end kind, by row",
+    "draws": ":scope > div",
+    "path": "src/ui/svelte/components/OutcomeLadder.svelte",
+    "undrawn": {
+      "Success": "the status glyph’s accessible name; the drawing draws the glyph",
+      "Failure": "the status glyph’s accessible name; the drawing draws the glyph",
+      "Now (success)": "the pill’s accessible name; the drawing draws its visible Now",
+      "Now (failure)": "the pill’s accessible name; the drawing draws its visible Now"
+    },
+    "props": {
+      "reachedLabel": "Now",
+      "successLabel": "Success",
+      "failureLabel": "Failure",
+      "tiers": [
+        {
+          "id": "plain",
+          "name": "Plain blade",
+          "reached": true,
+          "reachedName": "Now (success)",
+          "yields": [
+            {
+              "name": "Longsword",
+              "icon": "fas fa-hammer",
+              "quantity": "×1"
+            }
+          ]
+        },
+        {
+          "id": "slag",
+          "name": "Slag",
+          "fail": true,
+          "reached": true,
+          "reachedName": "Now (failure)",
+          "yields": [
+            {
+              "name": "Iron scrap",
+              "icon": "fas fa-hammer",
+              "quantity": "×2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "spec": "<EssencePool>",
     "cap": "two thresholds, one spend — a bar each, a source list once",
     "draws": ".k-well",

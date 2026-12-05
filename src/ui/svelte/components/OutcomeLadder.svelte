@@ -1,6 +1,8 @@
 <!-- Authored outcome bands preview possible yields, never confirmed historical awards. -->
 <!--
-  `reachedId` marks the first tier whose `ids` (else its `id`) contain it with a `reachedLabel` pill.
+  `reachedId` marks the first tier whose `ids` (else its `id`) contain it with a `reachedLabel` pill;
+  a tier with `reached: true` is marked too, so a caller marks one tier per end kind by row, and its
+  `reachedName` names that pill for a screen reader. A tier's key carries its end kind.
   A band is optional, a bare mono figure. `successLabel`/`failureLabel` name each tier's status
   glyph for a screen reader. Each yield is a wrapping chip led by its 14px picture where
   `resolveCraftingArt` finds art, else its 9px glyph. Each tier, its band, its pill and each yield
@@ -42,8 +44,8 @@
     </header>
   {/if}
   <div class="fab-outcome-tiers">
-    {#each tiers as tier, index (tier.id || `${tier.name}-${index}`)}
-      {@const isReached = index === reachedIndex}
+    {#each tiers as tier, index (`${tier.fail === true}:${tier.id || `${tier.name}-${index}`}`)}
+      {@const isReached = tier.reached === true || index === reachedIndex}
       {@const status = tier.fail ? failureLabel : successLabel}
       <article
         {...tier.props}
@@ -70,6 +72,7 @@
               density="list"
               tone="accent"
               icon="fas fa-circle"
+              ariaLabel={tier.reachedName ?? ''}
               data-outcome-reached>{reachedLabel}</Chip
             >
           {/if}

@@ -555,6 +555,9 @@ A terms change says so.
 It survives switching tabs.
 The character is one of the world's player characters, or No actor, which has no character values: its check reads each as 0, and a start, cost or effect amount that reads one refuses.
 Before a step starts, the Preview states its goal, what it would produce now, and each counter's start, bounds, target and whether players see it.
+The goal states each success and failure rule as the counter, its current value and its threshold, "needs {op} {value}" or "ends at {op} {value}", and whether it holds now; a success's rules all hold together and a failure's rules are alternatives.
+An end kind with no rule says so.
+Produces marks, for success and for failure, the first result set this step would produce if it ended that way now, and no result set of another step.
 A recipe that the start gate refuses cannot be started, and the Preview names the blocking issue and the tab that fixes it.
 The Setup card's Requirements row lists, on every step, each Character Prerequisite the recipe requires, judged against the character's live roll data and the live prerequisite library, never a copy; with none it reads "None, so anyone can attempt it."
 Each row states whether it is met, to assistive technology too, and a prerequisite the library no longer holds reads as an unknown requirement; a prerequisite list that is not a list reads as a fault, never as none.
