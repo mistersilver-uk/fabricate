@@ -538,6 +538,21 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal(outcomes.textContent.includes('Failure, Success'), true);
   });
 
+  it('reads a relative count check as measured against the successes needed', async () => {
+    await openEditor('strike', {
+      routed: {
+        type: 'relative',
+        rollFormula: '4d10',
+        evaluation: { product: 'count', pool: { die: 10, base: '4', threshold: '6', required: 2 } },
+        relativeOutcomes: [{ id: 'hit', name: 'Hit', dc: 0, success: true }],
+        fixedOutcomes: [],
+      },
+    });
+    const against = $('[data-iterative-check-fact="against"]');
+    assert.equal(against.textContent.includes('Successes needed'), true);
+    assert.equal(against.textContent.includes('Set per action.'), true);
+  });
+
   it('reads a count check that wins under its target', async () => {
     await openEditor('strike', {
       routed: {

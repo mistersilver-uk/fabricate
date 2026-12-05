@@ -118,6 +118,11 @@ describe('routedCheckStripModel', () => {
     );
   });
 
+  it('leaves a blank tier name out of the outcomes line, so no empty entry joins it', () => {
+    const routed = { ...RELATIVE, relativeOutcomes: tiers('A', '  ', 'B') };
+    assert.equal(fact(routed, 'outcomes').detail, 'A, B');
+  });
+
   it('draws no outcome line when the check has no tiers', () => {
     const outcomes = fact({ ...RELATIVE, relativeOutcomes: [] }, 'outcomes');
     assert.equal(outcomes.value, '0 outcomes');

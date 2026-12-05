@@ -109,7 +109,10 @@ function againstFact({ evaluation }, text) {
  */
 export function routedCheckStripModel(routed, text) {
   const facts = routedCheckFacts(routed);
-  const names = facts.tiers.map((tier) => tier.name).join(', ');
+  const names = facts.tiers
+    .map((tier) => tier.name.trim())
+    .filter(Boolean)
+    .join(', ');
   const against =
     routed?.type === 'fixed'
       ? []

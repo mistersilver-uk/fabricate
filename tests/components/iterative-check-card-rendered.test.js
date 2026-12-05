@@ -37,6 +37,7 @@ const CASES = Object.freeze({
   'pass-fail-880': [relative(['Failure', 'Success']), 880],
   'long-880': [relative(LONG_NAMES), 880],
   'long-280': [relative(LONG_NAMES), 280],
+  'token-280': [relative(['Failure', 'X'.repeat(60), 'Success']), 280],
 });
 
 describe('the routed check strip, drawn (issue 3210)', () => {
@@ -86,6 +87,14 @@ describe('the routed check strip, drawn (issue 3210)', () => {
         radius: style.borderTopLeftRadius,
         overflow: strip.scrollWidth - strip.clientWidth,
         facts: getComputedStyle(strip.querySelector('.fabricate-info-strip-facts')).display,
+        tracks: getComputedStyle(
+          strip.querySelector('.fabricate-info-strip-facts')
+        ).gridTemplateColumns.split(' ').length,
+        outcomesSpan: (() => {
+          const facts = strip.querySelector('.fabricate-info-strip-facts');
+          const outcomes = facts.querySelector('[data-fact="outcomes"]').getBoundingClientRect();
+          return Math.abs(outcomes.width - facts.getBoundingClientRect().width) < 1;
+        })(),
         details: details.map((detail) => {
           const fact = detail.closest('.fabricate-info-strip-fact');
           const value = fact.querySelector('.fabricate-info-strip-value');
@@ -109,6 +118,8 @@ describe('the routed check strip, drawn (issue 3210)', () => {
       assert.equal(drawn.radius, '9px');
       assert.equal(drawn.overflow, 0, 'no horizontal overflow');
       assert.equal(drawn.facts, 'grid', 'a detailed strip lays its facts out as a grid');
+      assert.ok(drawn.outcomesSpan, 'the Outcomes fact spans the full row');
+      if (name.endsWith('-880')) assert.ok(drawn.tracks > 1, `${drawn.tracks} grid tracks`);
       assert.equal(
         drawn.details.length,
         4,

@@ -5,7 +5,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | string | `''` | The kicker, already localized; when drawn it names the group. |
-  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), and attributes (hooks, `title`) spread on the fact. |
+  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it; in a detailed strip the last fact spans the row), and attributes (hooks, `title`) spread on the fact. |
   | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
@@ -125,6 +125,10 @@
   .fabricate-info-strip-facts--detailed {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+
+  .fabricate-info-strip-facts--detailed > .fabricate-info-strip-fact:last-child {
+    grid-column: 1 / -1;
   }
 
   .fabricate-info-strip-fact--detail {
