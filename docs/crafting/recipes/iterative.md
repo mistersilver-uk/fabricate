@@ -491,6 +491,7 @@ An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
 
 An Iterative system's Crafting menu ends with a **Validation** entry that opens that report, titled **Validation**, with each issue linking to its record.
+The report opens with a verdict card and groups its issues, with blocking issues above warnings; see [System Overview]({% link crafting-systems/system-overview.md %}).
 Its badge counts blocking issues only, and is absent when there are none.
 The **Overview** button in the rail still counts critical and warning issues.
 

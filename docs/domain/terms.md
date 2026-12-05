@@ -694,7 +694,7 @@ Its tiers card is "Action difficulty tiers", and each tier names the actions, re
 Its sections are The roll, Outcomes, Triggers and Modifiers, and it draws no On failure section, because those policies are inert for an iterative check.
 The rail's switch stages and saves the library's iterative check with Save checks, and beneath it "When off, every session lands on" stages the **Landing Outcome**, disabled while the check is on.
 While the check is off the shared off pane replaces the editor, says every session succeeds and keeps the difficulty and outcome tiers.
-The system's iterative issues are grouped under Counters and Actions in the Crafting › Validation report, which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
+The system's iterative issues are grouped under Counters, Actions, Sessions and Statuses, adjustments and values in the Crafting › Validation report (a shared validation surface that opens with a ready / ready with warnings / blocked verdict, lists blocking rows above warnings and shows a kind with no issue as a passing group), which the Crafting submenu of an iterative system opens, with a badge counting blocking issues only, and none of them blocks the system.
 While the saved mode is `iterative`, Crafting Settings adds a read-only Crafting check summary, which edits nothing and reads the saved mode, so a staged mode does not draw it.
 A change into or out of `iterative` is refused while the system has an active run, and Crafting Settings states that on each card the refusal applies to and disables Save.
 
