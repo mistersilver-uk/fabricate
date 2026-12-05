@@ -161,18 +161,26 @@ test('malformed shapes are skipped without throwing', () => {
   assert.deepEqual(collect(payload), []);
 });
 
-test('an empty uuid is skipped and a whitespace one is collected, like the sibling walkers', () => {
+test('an empty or whitespace uuid is skipped and a padded one is collected trimmed', () => {
   const payload = {
     recipes: [
       {
         id: 'r',
-        resultGroups: [{ results: [{ propertyMacroUuid: '' }, { propertyMacroUuid: ' ' }] }],
+        resultGroups: [
+          {
+            results: [
+              { propertyMacroUuid: '' },
+              { propertyMacroUuid: ' ' },
+              { propertyMacroUuid: '  Macro.p  ' },
+            ],
+          },
+        ],
       },
     ],
   };
   assert.deepEqual(
     collect(payload).map((d) => d.referenceValue),
-    [' ']
+    ['Macro.p']
   );
 });
 
@@ -223,8 +231,12 @@ test('3175 F1: an old export with a padded uuid imports trimmed, then collects a
     ],
   };
   const imported = await resolveImportReferences(oldExport, {
-    resolveUuid: async (u) => ({ uuid: u }),
+    resolveUuid: async (u) => (u === uuid('x') ? { uuid: u } : null),
   });
+  assert.deepEqual(
+    imported.unresolvedReferences.map((r) => [r.disposition, r.referenceValue]),
+    [['retained', uuid('x')]]
+  );
   const stored = Recipe.fromJSON(imported.resolved.recipes[0]).toJSON();
   const resultOf = (recipe) => recipe.steps[0].resultGroups[0].results[0];
   assert.equal(resultOf(stored).propertyMacroUuid, uuid('x'));

@@ -6,6 +6,8 @@
  * component's salvage results by the component.
  */
 
+import { trimString } from '../utils/scalars.js';
+
 // Equals `REFERENCE_KINDS.MACRO`, which the resolver (importing this module) owns; the test pins it.
 const MACRO_KIND = 'macro';
 
@@ -18,13 +20,15 @@ function resultsOf(groups) {
 function collectResults(results, owner, ownerType, descriptors) {
   for (const result of results) {
     for (const entry of [result, ...arrayOf(result?.alternatives)]) {
-      if (typeof entry?.propertyMacroUuid !== 'string' || !entry.propertyMacroUuid) continue;
+      // Trimmed as `Result` stores it, so a padded export resolves (issue 3175).
+      const referenceValue = trimString(entry?.propertyMacroUuid);
+      if (!referenceValue) continue;
       descriptors.push({
         kind: MACRO_KIND,
         ownerType,
         ownerId: owner.id ?? null,
         ownerName: owner.name ?? '',
-        referenceValue: entry.propertyMacroUuid,
+        referenceValue,
         set: (v) => {
           entry.propertyMacroUuid = v;
         },
