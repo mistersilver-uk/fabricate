@@ -487,7 +487,7 @@
     },
     {
       "case": "manager-crafting-settings-iterative-narrow-features",
-      "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Property macros switches.",
+      "alt": "The lower part of the Crafting Settings page of an Iterative system, showing the read-only Crafting check section with its Open Checks button and the Features section with the Multi-step recipes, Salvage and Result macros switches.",
       "sha256": "d8cfe4cd5eaf861038d53f0dae5baa3e1eb17dbdbfdaa18535ca697f664e157b"
     },
     {
