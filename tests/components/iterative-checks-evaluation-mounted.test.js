@@ -84,13 +84,24 @@ describe('Checks › Crafting, iterative evaluations (issue 3096)', () => {
   after(disposeManagerSuite);
 
   it('resolves every new case expectSelector against its lab state', async () => {
-    for (const [id, stateId] of [
+    const evaluationCases = VIEW_LAB_CASES.filter(
+      (viewCase) =>
+        viewCase.id.startsWith('manager-checks-iterative-') &&
+        LAB_CHECK_STATES[viewCase.query.iterative]?.routed.evaluation
+    );
+    const pairs = evaluationCases.map((viewCase) => [viewCase.id, viewCase.query.iterative]);
+    for (const expected of [
       ['manager-checks-iterative-adjust', 'checkAdjust'],
       ['manager-checks-iterative-count', 'checkCount'],
       ['manager-checks-iterative-under', 'checkUnder'],
     ]) {
+      assert.ok(
+        pairs.some(([id, stateId]) => id === expected[0] && stateId === expected[1]),
+        `the evaluation cases include ${expected[0]}`
+      );
+    }
+    for (const [id, stateId] of pairs) {
       const viewCase = caseOf(id);
-      assert.equal(viewCase.query.iterative, stateId, `${id} names its state`);
       await openChecks(routedOf(stateId));
       assert.ok(Boolean($(viewCase.expectSelector)), `${id}: ${viewCase.expectSelector}`);
     }

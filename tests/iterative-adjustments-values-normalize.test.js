@@ -1,8 +1,4 @@
-/**
- * The E6 iterative keys (`data-models` CraftingSystem 37, Step 4, Recipe 19, Ingredient): Action
- * Adjustments, Recipe Values, Starting Counter Rules and their recipe override, step values, and
- * Character Prerequisite ids. Each is emitted only when authored.
- */
+/** The adjustments-and-values iterative keys normalize, each emitted only when authored. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

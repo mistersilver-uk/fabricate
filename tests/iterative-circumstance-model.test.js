@@ -1,4 +1,4 @@
-/** Pins for the circumstance model and readiness branches no other test acts on (issue 3017). */
+/** The circumstance model and its readiness branches judge ranges, rules, refusals and defaults. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

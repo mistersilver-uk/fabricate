@@ -1,4 +1,4 @@
-/** Survivors of the #3019 P1 mutation pass: Action Difficulty resolution, the landing rank and the difficulty types. */
+/** Action Difficulty resolves a pick, ranks a landing and types its values strictly. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -38,7 +38,7 @@ const resolve = (action, recipeLike = recipe()) =>
   resolveActionDifficulty({ routed: ROUTED, recipe: recipeLike, action });
 const SYSTEM = { source: 'system', tierId: null, custom: null, label: null };
 
-describe('resolveActionDifficulty: survivors', () => {
+describe('resolveActionDifficulty', () => {
   it('answers the system default for a recipe Check tier the check no longer holds', () => {
     assert.deepEqual(resolve(hammer(undefined), recipe({ checkTierId: 'deleted' })), SYSTEM);
   });
@@ -81,7 +81,7 @@ describe('resolveActionDifficulty: survivors', () => {
   });
 });
 
-describe('landedCheckSummary: ranking survivors', () => {
+describe('landedCheckSummary: ranking', () => {
   const landed = (outcomeId) => ({ success: true, outcomeId, value: null, landed: true });
   const off = { enabled: false, landingOutcomeId: null };
 
@@ -123,7 +123,7 @@ describe('landedCheckSummary: ranking survivors', () => {
   });
 });
 
-describe('the difficulty types: survivors', () => {
+describe('the difficulty types', () => {
   it('keeps a zero as a value, never as an absent field', () => {
     const zeros = { dc: 0, adjustment: 0, successes: 0 };
     assert.equal(difficultyFault(zeros), null);

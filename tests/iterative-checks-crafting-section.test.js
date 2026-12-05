@@ -1,9 +1,4 @@
-/**
- * Gap tests for E7b P1 (#3087), Checks › Crafting for an iterative system: the tier usage text,
- * the activation's landing and error predicate, the section ids, the off-pane and record-noun copy,
- * the callout's labels and icons, readiness agreeing with the screen on an unknown landing, and
- * the per-session readout.
- */
+/** Checks › Crafting for an iterative system reads its tier usage, landing, section ids, copy, callout and per-session readout. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

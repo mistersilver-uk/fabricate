@@ -1,4 +1,4 @@
-/** Survivors of the #3019 P1 mutation pass: readiness on overrides, the terms snapshot, libraryOf and copy mode. */
+/** Action Difficulty readiness on overrides, the terms snapshot, libraryOf and copy mode hold their contracts. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -84,7 +84,7 @@ const issuesOf = ({ routed, library = {}, recipe = {} }) =>
     [new Recipe(recipeOf(recipe))]
   );
 
-describe('readiness on Action Difficulty: survivors', () => {
+describe('readiness on Action Difficulty', () => {
   it('grades a custom adjustment only when the check reads an adjustment', () => {
     const dormant = {
       ...ROUTED,
@@ -144,7 +144,7 @@ describe('readiness on Action Difficulty: survivors', () => {
   });
 });
 
-describe('the terms snapshot: survivors', () => {
+describe('the terms snapshot', () => {
   it('carries an action difficulty and the recipe overrides, as copies', () => {
     const actionDifficulty = [{ actionId: 'stoke', difficulty: { tierId: 'hard' } }];
     const iterative = {
@@ -170,7 +170,7 @@ describe('the terms snapshot: survivors', () => {
   });
 });
 
-describe('libraryOf: survivors', () => {
+describe('libraryOf', () => {
   function sectionOver(iterative) {
     const system = { id: 'sys', iterative: structuredClone(iterative) };
     const writes = [];
@@ -212,7 +212,7 @@ describe('libraryOf: survivors', () => {
   });
 });
 
-describe('copy mode: survivors', () => {
+describe('copy mode', () => {
   it('keeps a recipe override tier id and its empty forcing override', () => {
     const fixture = buildIterativeAuthoringFixture();
     const authored = fixture.recipes.find((recipe) => recipe.id === ITERATIVE_SINGLE_RECIPE_ID);
