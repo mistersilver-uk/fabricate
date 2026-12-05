@@ -169,8 +169,8 @@ function ladderYield(item, localize) {
 }
 
 /**
- * C7's route strip over the shown state, labelled "Produces": a set that produces nothing is not a
- * route row, and the next step's start is never the one marked Now, as `proto:2631` draws them.
+ * The journal's route strip (`routeViews`) over the shown state, labelled "Produces": a set that
+ * produces nothing is not a route row, and the next step's start is never the one marked Now.
  */
 function producesOf(ctx) {
   const { dryRun, stepIndex, finalStep, state, labels, localize, reader } = ctx;
@@ -219,7 +219,7 @@ function usedTotals(state) {
   return [...totals.values()];
 }
 
-/** The Used up strip: the step's totals, or what it counts before anything is used (`proto:2631`). */
+/** The Used up strip: the step's totals, or what it counts before anything is used. */
 function usedOf({ state, names, localize }) {
   const totals = usedTotals(state);
   const labels = totals.map((row) => materialLabel(row, names, localize));
