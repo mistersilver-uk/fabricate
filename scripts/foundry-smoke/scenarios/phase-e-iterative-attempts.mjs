@@ -5,11 +5,10 @@
  * with the "needs owner" message, and the player then reads the counters the GM wrote, the Journal
  * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
  * the crafter's one Coal under the player's material choice, and a second is refused
- * `material-short` with nothing written (issue 3070), and the Session Supply and Post-goal Rest
- * probes follow (issue 3081), then the Action Difficulty and landed-take probe (issue 3087) and
- * the circumstance probe on its own forge (issue 3090).
+ * `material-short` with nothing written. The Session Supply and Post-goal Rest probes follow,
+ * then the Action Difficulty and landed-take probe, and the circumstance probe on its own forge.
  * Asserted in every profile through `page.evaluate` alone; screenshot profiles also capture the
- * player's workpiece in the Journal and in Crafting (issue 3046).
+ * player's workpiece in the Journal and in Crafting.
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
@@ -179,7 +178,7 @@ export async function takeFrom(
   );
 }
 
-/** The workpiece the Journal listing offers `page`'s user, freshly read: what D-20 asserts of it. */
+/** The workpiece the Journal listing offers `page`'s user, freshly read. */
 async function readListing(page, { crafterId, runId }) {
   return await page.evaluate(
     ({ crafterId, runId }) => {
