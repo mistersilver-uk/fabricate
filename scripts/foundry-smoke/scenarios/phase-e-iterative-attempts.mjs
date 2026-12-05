@@ -6,7 +6,9 @@
  * listing's workpiece at the GM's revision, and a stale press refused. A `feed` action then uses up
  * the crafter's one Coal under the player's material choice, and a second is refused
  * `material-short` with nothing written. The Session Supply and Post-goal Rest probes follow,
- * then the Action Difficulty and landed-take probe, and the circumstance probe on its own forge.
+ * then the Action Difficulty and landed-take probe, the circumstance probe on its own forge, the
+ * result-macro and prerequisite probes, the status probe, which reloads the player client, and
+ * the GM page's dice-contract check.
  * Asserted in every profile through `page.evaluate` alone; screenshot profiles also capture the
  * player's workpiece in the Journal and in Crafting.
  */
