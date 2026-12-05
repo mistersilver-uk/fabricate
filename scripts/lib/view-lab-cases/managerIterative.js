@@ -463,6 +463,20 @@ export const CASES = Object.freeze([
     expectSelector: '[data-iterative-effect-no-check]',
   }),
   editorCase({
+    id: 'manager-iterative-action-edit-check-pass-fail',
+    label: 'Manager — Iterative action editor, check strip, pass or fail',
+    state: 'checkPassFail',
+    steps: [{ selector: '[data-iterative-check-facts]', scroll: true }],
+    expectSelector: '[data-iterative-check-fact="outcomes"][data-iterative-check-pass-fail]',
+  }),
+  editorCase({
+    id: 'manager-iterative-action-edit-check-attribute',
+    label: 'Manager — Iterative action editor, check strip, measured against a character value',
+    state: 'checkAdjust',
+    steps: [{ selector: '[data-iterative-check-facts]', scroll: true }],
+    expectSelector: '[data-iterative-check-fact="against"]',
+  }),
+  editorCase({
     id: 'manager-iterative-action-edit-check-count-under',
     label: 'Manager — Iterative action editor, check counts, under',
     state: 'countUnder',

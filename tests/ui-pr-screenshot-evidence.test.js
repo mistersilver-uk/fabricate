@@ -3493,7 +3493,7 @@ describe('capping the screenshot block (issue 3195)', () => {
       const dir = join(root, 'apps');
       mkdirSync(dir, { recursive: true });
       for (const id of IDS) writeFileSync(join(dir, `${id}.png`), 'p');
-      for (const [author, dropped] of [[AUTHOR_BODY, false], [`## Description\n\n${'x'.repeat(58_000)}`, true]]) {
+      for (const [author, dropped] of [[AUTHOR_BODY, false], [`## Description\n\n${'x'.repeat(70_000)}`, true]]) {
         const edits = [];
         const runGh = (args) => {
           if (args[1] === 'edit') edits.push(readFileSync(args[args.indexOf('--body-file') + 1], 'utf8'));

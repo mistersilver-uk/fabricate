@@ -5044,6 +5044,25 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <span class="k-hint"><code>note</code> is prose, not a figure: it inks <code>--fab-text-muted</code> in the body face, and the strip&rsquo;s name stays its kicker alone.</span>
         </div>
       <div class="unit">
+        <span class="cap">with detail &mdash; one muted line under a fact&rsquo;s value</span>
+        <div class="k-strip">
+          <span class="k-kicker">Crafting check</span>
+          <div class="k-facts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))">
+            <span class="k-fact" style="flex-wrap:wrap">
+              <svg class="i" aria-hidden="true"><use href="#i-star"/></svg>
+              <b>Higher is better</b>
+              <span style="flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--fab-text-muted)">The total must meet or beat the target.</span>
+            </span>
+            <span class="k-fact" style="flex-wrap:wrap">
+              <svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg>
+              <b>Pass or fail</b>
+              <span style="flex:1 0 100%;font-size:12px;line-height:1.45;color:var(--fab-text-muted)">Failure, Success</span>
+            </span>
+          </div>
+          </div>
+        <span class="k-hint"><code>detail</code> is prose under the value, read with it; a strip with any detailed fact lays its facts out as a grid.</span>
+        </div>
+      <div class="unit">
         <span class="cap">empty &mdash; says what the emptiness means</span>
         <div style="display:grid;gap:12px">
           <div class="k-empty">
@@ -5176,7 +5195,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <h5>InfoStrip API</h5>
         <ul>
           <li class="k-hint"><b>SHIPPED</b> &mdash; read from <code>components/InfoStrip.svelte</code>&rsquo;s <code>$props()</code>: the crafting check card, the gathering detail&rsquo;s stamina pool, the Crafting Action editor&rsquo;s Check card, the iterative recipe body&rsquo;s goal and workpiece strips, the recipe editor Preview&rsquo;s goal and the player Workpiece&rsquo;s circumstance banner are its six importers.</li>
-          <li><b>Props:</b> <b>label</b> the optional kicker at the head of the strip, already localized &middot; <b>badge</b> <code>{label, tone, tint?}</code>, a read-only state beside it drawn through the chip primitive in its own tone, which is how the worked example says the check is required; <code>tint</code>, a bare <code>--fab-tag-*</code> key, is forwarded to the chip&rsquo;s own <code>tint</code> for a state that IS a colour, as the circumstance banner&rsquo;s authored circumstance is &middot; <b>note</b> one muted prose line, already localized, drawn between the head and the facts, which never joins the group&rsquo;s name &middot; <b>facts</b> <code>[{icon, label?, value, props}]</code>, an ordered list, each a decorative glyph, an optional body-type label, a caller-formatted mono value, and <code>props</code> spread on the fact for its hook and its <code>title</code>.
+          <li><b>Props:</b> <b>label</b> the optional kicker at the head of the strip, already localized &middot; <b>badge</b> <code>{label, tone, tint?}</code>, a read-only state beside it drawn through the chip primitive in its own tone, which is how the worked example says the check is required; <code>tint</code>, a bare <code>--fab-tag-*</code> key, is forwarded to the chip&rsquo;s own <code>tint</code> for a state that IS a colour, as the circumstance banner&rsquo;s authored circumstance is &middot; <b>note</b> one muted prose line, already localized, drawn between the head and the facts, which never joins the group&rsquo;s name &middot; <b>facts</b> <code>[{icon, label?, value, detail?, props}]</code>, an ordered list, each a decorative glyph, an optional body-type label, a caller-formatted mono value, an optional <code>detail</code>, one muted prose line under the value that is read with it (a strip with any detailed fact lays its facts out as a grid), and <code>props</code> spread on the fact for its hook and its <code>title</code>.
             Caller-formatted is the contract: a strip is where a GM checks a figure, so the figure arrives already stated and no arithmetic happens here.
             There is no <code>tone</code>: the strip is never tinted, so a state is its badge&rsquo;s, and a fault is a danger notice after the strip.</li>
           <li><b>Long values and reading order:</b> a value is a caller-formatted figure, set in mono; a sentence-like value wraps in mono, and there is no per-fact type option to change that.

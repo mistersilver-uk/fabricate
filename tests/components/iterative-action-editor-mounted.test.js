@@ -503,12 +503,54 @@ describe('the Crafting Action editor (issue 3009)', () => {
       facts.querySelector('[data-iterative-check-fact="formula"]').textContent.includes('1d20'),
       true
     );
-    assert.equal(
-      facts.querySelector('[data-iterative-check-fact="outcomes"]').textContent.includes('1'),
-      true
-    );
+    const fact = (name) => facts.querySelector(`[data-iterative-check-fact="${name}"]`);
+    const lines = (name) => fact(name).querySelector('.fabricate-info-strip-detail')?.textContent;
+    assert.equal(fact('outcomes').textContent.includes('1 outcome'), true);
+    assert.equal(lines('product'), 'The dice are added into one total.');
+    assert.equal(lines('direction'), 'The total must meet or beat the target.');
+    assert.equal(lines('outcomes'), 'Hit', 'the tier names, in order');
+    assert.ok(!fact('against'), 'a `fixed`-type check is measured against nothing');
     await press('[data-iterative-open-checks]');
     assert.deepEqual(calls.views, ['iterative-action-edit', 'checks']);
+  });
+
+  it('reads a relative check measured against a fixed difficulty, with Pass or fail', async () => {
+    await openEditor('strike', {
+      routed: {
+        type: 'relative',
+        rollFormula: '1d20',
+        dc: 12,
+        relativeOutcomes: [
+          { id: 'failure', name: 'Failure', dc: -10, success: false },
+          { id: 'success', name: 'Success', dc: 0, success: true },
+        ],
+        fixedOutcomes: [],
+      },
+    });
+    const facts = $('[data-iterative-check-facts]');
+    const against = facts.querySelector('[data-iterative-check-fact="against"]');
+    assert.equal(against.textContent.includes('Measured against'), true);
+    assert.equal(against.textContent.includes('Fixed difficulty'), true);
+    assert.equal(against.textContent.includes('A DC, set per action.'), true);
+    const outcomes = facts.querySelector('[data-iterative-check-fact="outcomes"]');
+    assert.ok(outcomes.hasAttribute('data-iterative-check-pass-fail'));
+    assert.equal(outcomes.textContent.includes('Pass or fail'), true);
+    assert.equal(outcomes.textContent.includes('Failure, Success'), true);
+  });
+
+  it('reads a relative count check as measured against the successes needed', async () => {
+    await openEditor('strike', {
+      routed: {
+        type: 'relative',
+        rollFormula: '4d10',
+        evaluation: { product: 'count', pool: { die: 10, base: '4', threshold: '6', required: 2 } },
+        relativeOutcomes: [{ id: 'hit', name: 'Hit', dc: 0, success: true }],
+        fixedOutcomes: [],
+      },
+    });
+    const against = $('[data-iterative-check-fact="against"]');
+    assert.equal(against.textContent.includes('Successes needed'), true);
+    assert.equal(against.textContent.includes('Set per action.'), true);
   });
 
   it('reads a count check that wins under its target', async () => {

@@ -71,6 +71,12 @@ const UNDER_CHECK = Object.freeze({
   evaluation: { direction: 'under' },
 });
 
+/** A pass/fail check (issue 3210): the relative check with only its Failure and Success tiers. */
+const PASS_FAIL_CHECK = Object.freeze({
+  ...RELATIVE_CHECK,
+  relativeOutcomes: RELATIVE_CHECK.relativeOutcomes.slice(0, 2),
+});
+
 /** `stoke` rolls the check at the Delicate tier. */
 const tieredLibrary = (library) => ({
   ...library,
@@ -184,4 +190,5 @@ export const LAB_CHECK_STATES = Object.freeze({
   },
   checkUnder: { library: tieredLibrary, routed: UNDER_CHECK, recipes: overrideRecipes },
   checkUnknownTier: { library: unknownTierLibrary, routed: RELATIVE_CHECK },
+  checkPassFail: { library: tieredLibrary, routed: PASS_FAIL_CHECK },
 });
