@@ -438,7 +438,7 @@ async function captureSwitchOut(ctx, studio) {
   }
   await assertNoScreenshotOverlays(page);
   await screenshot(page, 'manager-crafting-settings-iterative-switch-out');
-  // Milestone (issue #807): the last load-bearing D0 capture has landed.
+  // The last load-bearing D0 capture is taken: the flag the phase's tolerate-or-fail `catch` reads.
   ctx.shared.d0RequiredCapturesComplete = true;
   await keepSavedMode(page, 'out', 'iterative');
   if ((await savedMode(page, studio.systemId)) !== 'iterative') {

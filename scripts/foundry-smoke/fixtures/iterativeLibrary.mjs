@@ -1,12 +1,10 @@
 /**
  * The iterative smoke fixtures the D0 studio and phase E's forge share, as plain data handed to
  * `page.evaluate`: the routed 1d20 check, the heat/fuel library with its stoke and hammer actions,
- * phase E's copy of it adding the free `steady`, the one-step recipe block that succeeds at 10
- * heat, phase E's relative difficulty check with its two rolling actions, phase E's status
- * patch (issue 3089): a `glowing` status, a `cool` every-session effect, `stoke` applying the
- * status and a free-of-cost session action `tend`, the circumstance probe's own library and
- * recipe block (issue 3090), and the prerequisite probe's library, prerequisite and recipe block
- * (issue 3088).
+ * phase E's copy of it adding the free `steady` and the `feed` action, the one-step recipe block
+ * that succeeds at 10 heat, phase E's relative difficulty check with its two rolling actions,
+ * phase E's status patch, the circumstance probe's library and recipe block, the result-macro
+ * recipe block, and the prerequisite probe's library, prerequisite and recipe block.
  */
 import { ITERATIVE_LIBRARY_VERSION } from '../../../src/systems/normalize/iterativeLibrary.js';
 
