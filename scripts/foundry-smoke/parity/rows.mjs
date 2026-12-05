@@ -2,7 +2,9 @@
  * The matrix rows posted on issue 3187, in the one order the capture walks them. Player rows come
  * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
  * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
- * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`.
+ * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`. A row
+ * whose drive must start from the seeded terms is `startsFromSeed`, so the walk runs `restoreSeed`
+ * before it; every writing row restores its own writes, and G10 leaves its library for G12 by design.
  */
 
 import {
@@ -220,15 +222,74 @@ async function restoreWrites(page) {
   });
 }
 
-/** Roll from the player's crafting-check prompt, when the press raised one. */
-async function answerRollPrompt(page) {
+/** Undo any row's leftovers: the player's held writes, then the seeded library and check. */
+export async function restoreSeed(c) {
+  await restoreWrites(c.player);
+  await c.awaitGm();
+  await c.gm.evaluate(
+    ({ systemId, library, check }) =>
+      game.fabricate
+        .getCraftingSystemManager()
+        .updateSystem(systemId, { iterative: library, craftingCheck: check }),
+    { systemId: c.ids.systemId, library: c.library, check: c.check }
+  );
+}
+
+/** The Roll button of the player's crafting-check prompt, once the press has raised it. */
+async function rollPrompt(page, timeout = 10_000) {
   const roll = page
     .locator(`${PLAYER_APP} button`)
     .filter({ hasText: /^\s*Roll\s*$/ })
     .first();
-  await roll.waitFor({ state: 'visible', timeout: 10_000 });
-  await roll.click();
+  await roll.waitFor({ state: 'visible', timeout });
+  return roll;
 }
+
+/** Roll from the player's crafting-check prompt, when the press raised one. */
+async function answerRollPrompt(page, timeout = 10_000) {
+  await (await rollPrompt(page, timeout)).click();
+}
+
+/** Whether a Journal card is the selected one, as its ListRow button states it. */
+async function isSelected(card) {
+  const pressed = await card.getAttribute('aria-pressed');
+  const current = await card.getAttribute('aria-current');
+  return pressed === 'true' || (current !== null && current !== 'false');
+}
+
+/**
+ * Set fields of the accepted routed check of Akra's run `runId` on the GM; answers the fields it
+ * replaced, an absent one as `null`, which a later write removes again.
+ */
+async function writeRunCheck(c, runId, fields) {
+  await c.awaitGm();
+  return c.gm.evaluate(
+    async ({ actorId, runId, fields }) => {
+      const manager = game.fabricate.getCraftingRunManager();
+      const actor = game.actors.get(actorId);
+      const run = structuredClone(manager.getActiveRun(actor, runId));
+      const routed = run?.termsSnapshot?.craftingCheck?.routed;
+      if (!routed) throw new Error(`run ${runId} has no accepted routed check`);
+      const prior = {};
+      for (const [key, value] of Object.entries(fields)) {
+        prior[key] = routed[key] ?? null;
+        if (value === null) delete routed[key];
+        else routed[key] = value;
+      }
+      await manager.updateRun(actor, run, { expectedRevision: run.runRevision });
+      return prior;
+    },
+    { actorId: c.ids.actorId, runId, fields }
+  );
+}
+
+/** A roll-under on a character value Akra does not have, so the check cannot set its target. */
+const UNRESOLVABLE_TARGET = {
+  evaluation: {
+    direction: 'under',
+    target: { source: 'attribute', expression: '@abilities.parity.value' },
+  },
+};
 
 async function pressAction(page, actionId) {
   await page
@@ -259,10 +320,11 @@ const characterValue = (check) => ({
     target: { source: 'attribute', expression: '@abilities.str.value' },
   },
 });
+const FAILURE = 'Failure';
 // Named as the seed names it, so every check row and restore keeps "Rolls the Smithing check".
 const SYSTEM_CHECK = {
   name: 'Smithing check',
-  ...relativeCheck('1d20 + @abilities.str.mod + @prof', ['Failure', 'Success', 'Great Success']),
+  ...relativeCheck('1d20 + @abilities.str.mod + @prof', [FAILURE, 'Success', 'Great Success']),
 };
 export const CHECK_VARIANTS = Object.freeze({
   G16a: { routed: SYSTEM_CHECK },
@@ -346,6 +408,7 @@ export function variantLibrary(variant, library) {
 const checkRow = (id) => ({
   id,
   app: 'gm',
+  startsFromSeed: true,
   async drive(c) {
     const variant = CHECK_VARIANTS[id];
     const library = variantLibrary(variant, c.library);
@@ -439,25 +502,54 @@ export const ROWS = Object.freeze([
   { id: 'P09', app: 'player', drive: (c) => journal(c, c.runs.spear) },
   { id: 'P10', app: 'player', drive: (c) => journal(c, c.runs.horseshoes) },
   {
+    id: 'P05a',
+    app: 'player',
+    startsFromSeed: true,
+    // Walked before P02, whose Hammer spends the Heat Hammer needs; its held roll writes nothing.
+    async drive(c) {
+      const shown = await journal(c, c.runs.longsword);
+      // A held write leaves the window's saving state behind it, so the client is reloaded.
+      const restore = () => restoreWrites(c.player).then(() => c.reloadPlayer());
+      await pressAction(c.player, 'hammer');
+      const roll = await rollPrompt(c.player);
+      await orRestore(restore, async () => {
+        await interceptWrites(c.player, 'hold');
+        await roll.click();
+      });
+      await expectOrRestore(
+        c.player,
+        `${PLAYER_APP} [data-iterative-card-state="busy"]`,
+        'a card waiting for its save',
+        restore
+      );
+      return { ...shown, after: restore };
+    },
+  },
+  {
     id: 'P02',
     app: 'player',
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
-      await c.player.evaluate(() => {
+      const title = `${PLAYER_APP} [data-iterative-notice="result"] .fab-notice-title`;
+      // The check rolls on the GM's client. From V12 Foundry maps u to ceil((1 - u) * faces), as
+      // iterativeRollDie.js does, so 0.999 is a die's lowest face.
+      await c.awaitGm();
+      await c.gm.evaluate(() => {
         CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
-        CONFIG.Dice.randomUniform = () => 0.95;
+        CONFIG.Dice.randomUniform = () => 0.999;
       });
       try {
         await pressAction(c.player, 'hammer');
         await answerRollPrompt(c.player);
-        await c.player
-          .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
-          .first()
-          .waitFor({ timeout: 30_000 });
+        await c.player.locator(title).first().waitFor({ timeout: 30_000 });
       } finally {
-        await c.player.evaluate(() => {
+        await c.gm.evaluate(() => {
           CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
         });
+      }
+      const read = (await c.player.locator(title).first().textContent()) ?? '';
+      if (!read.includes(` · ${FAILURE} (`)) {
+        throw new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`);
       }
       return shown;
     },
@@ -465,28 +557,9 @@ export const ROWS = Object.freeze([
   // ── Product-only rows: chat cards and the GM's Session Supply top-up ───────────────────────────
   { id: 'C04', app: 'gm', drive: (c) => chatLog(c, 'the last session card (the player’s Hammer)') },
   {
-    id: 'P05a',
-    app: 'player',
-    async drive(c) {
-      const shown = await journal(c, c.runs.longsword);
-      await interceptWrites(c.player, 'hold');
-      await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'normalise'));
-      await expectOrRestore(
-        c.player,
-        `${PLAYER_APP} [data-iterative-card-state="busy"]`,
-        'a card waiting for its save',
-        () => restoreWrites(c.player).then(() => c.reloadPlayer())
-      );
-      return {
-        ...shown,
-        // A held write leaves the window's saving state behind it, so the client is reloaded.
-        after: () => restoreWrites(c.player).then(() => c.reloadPlayer()),
-      };
-    },
-  },
-  {
     id: 'P05b',
     app: 'player',
+    startsFromSeed: true,
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       await c.awaitGm();
@@ -514,29 +587,40 @@ export const ROWS = Object.freeze([
   {
     id: 'P05c',
     app: 'player',
+    startsFromSeed: true,
+    // Live check edits never reach a begun run, so its accepted terms are rewritten instead. A
+    // blank formula reads as no check at all, so the target is made unresolvable.
     async drive(c) {
-      const shown = await journal(c, c.runs.longsword);
-      await interceptWrites(c.player, 'reject');
-      await pressAction(c.player, 'normalise');
-      await c.player.waitForTimeout(1500);
-      const notice = await c.player
-        .locator(`${PLAYER_APP} [data-iterative-notice]`)
-        .first()
-        .evaluate((node) => node.dataset.iterativeNotice, null, { timeout: 2000 })
-        .catch(() => null);
-      return {
-        ...shown,
-        note: `Normalise was pressed with the write made to throw; the window showed the notice "${notice ?? 'none'}".`,
-        after: () => restoreWrites(c.player),
-      };
+      const prior = await writeRunCheck(c, c.runs.longsword, UNRESOLVABLE_TARGET);
+      const restore = () => writeRunCheck(c, c.runs.longsword, prior);
+      const shown = await orRestore(restore, async () => {
+        const opened = await journal(c, c.runs.longsword);
+        await pressAction(c.player, 'hammer');
+        await answerRollPrompt(c.player, 5000).catch((error) => {
+          if (error?.name !== 'TimeoutError') throw error;
+        });
+        return opened;
+      });
+      await expectOrRestore(
+        c.player,
+        `${PLAYER_APP} [data-iterative-notice="check"]`,
+        'the check notice',
+        restore
+      );
+      return { ...shown, after: restore };
     },
   },
   {
     id: 'P06',
     app: 'player',
+    // Selecting a workpiece clears the resume notice, so the resumed card is selected only if not already.
     async drive(c) {
       await closePlayerApp(c.player);
-      return await journal(c, c.runs.longsword);
+      const shown = await journal(c, null);
+      const card = c.player.locator(`${PLAYER_APP} [data-run-id="${c.runs.longsword}"]`).first();
+      await card.waitFor({ state: 'visible', timeout: 15_000 });
+      if (!(await isSelected(card))) await selectWorkpiece(c.player, c.runs.longsword);
+      return shown;
     },
   },
   {
@@ -619,6 +703,7 @@ export const ROWS = Object.freeze([
   {
     id: 'P07',
     app: 'player',
+    startsFromSeed: true,
     async drive(c) {
       await c.awaitGm();
       await c.gm.evaluate(
@@ -979,6 +1064,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G06',
     app: 'gm',
+    startsFromSeed: true,
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
@@ -1008,6 +1094,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G10',
     app: 'gm',
+    // Not reseeded, and leaves its faulty library standing: G12 reads it and G13 restores it.
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
@@ -1074,6 +1161,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G14',
     app: 'gm',
+    startsFromSeed: true,
     async drive(c) {
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
       const shown = await orRestore(restore, async () => {
