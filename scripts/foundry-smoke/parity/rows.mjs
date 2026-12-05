@@ -50,9 +50,6 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
   G02:
     'The product’s Recipes library has no list/grid presentation toggle; the prototype draws one ' +
     'beside the recipe count.',
-  G22:
-    'The seeded Forgecraft holds the four faulty recipes G37–G41 read, so its Crafting › ' +
-    'Validation report always carries blocking issues; it has no ready state to capture.',
   G40:
     'The product routes an iterative result by producedWhen end and counter rules, not by check ' +
     'tier, so it has no "unrouted tier" state to reach.',
@@ -726,7 +723,21 @@ export const ROWS = Object.freeze([
   brokenRecipeRow('G37', 'empty'),
   brokenRecipeRow('G38', 'bounds'),
   brokenRecipeRow('G39', 'missing'),
-  { id: 'G22', app: 'gm', drive: (c) => blockedCraftingValidation(c, 'G22') },
+  {
+    id: 'G22',
+    app: 'gm',
+    async drive(c) {
+      await craftingValidation(c, () => selectSystem(c.gm, c.extra.ritualId, 'Ritual Circle'));
+      await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
+      if ((await c.gm.locator(VALIDATION_BADGE).count()) > 0) {
+        throw new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues');
+      }
+      return {
+        ...gm(c.gm),
+        note: 'Captured on Ritual Circle: Forgecraft carries the faulty Parity recipes G37–G41 need.',
+      };
+    },
+  },
   {
     id: 'G40',
     app: 'gm',
@@ -986,26 +997,15 @@ export const ROWS = Object.freeze([
 const VALIDATION_ROUTE = `${M}[data-manager-view="iterative-validation"]`;
 const VALIDATION_BADGE = `${M} [data-crafting-nav-issues="validation"]`;
 
-/** Forgecraft's Crafting › Validation report, opened from the Crafting rail group. */
-async function craftingValidation(c) {
+/** The Crafting › Validation report of the system `select` picks (Forgecraft by default). */
+async function craftingValidation(c, select = () => forge(c)) {
   await leaveEditors(c.gm);
-  await forge(c);
+  await select();
   await craftingSection(c.gm, 'validation', 'iterative-validation');
   await c.gm
     .locator(`${VALIDATION_ROUTE} [data-system-overview]`)
     .first()
     .waitFor({ timeout: 10_000 });
-}
-
-/** Unreachable only while the report carries a blocking issue; a clean report throws. */
-async function blockedCraftingValidation(c, id) {
-  await craftingValidation(c);
-  if ((await c.gm.locator(VALIDATION_BADGE).count()) === 0) {
-    throw new Error(
-      `${id}: Forgecraft's Crafting › Validation report is clean; capture it instead`
-    );
-  }
-  return { unreachable: EXPECTED_UNREACHABLE[id] };
 }
 
 /** The GM's chat sidebar, opened on the log, showing its newest cards. */

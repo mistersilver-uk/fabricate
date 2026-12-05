@@ -223,7 +223,11 @@ describe('the Crafting › Validation rows', () => {
   const BADGE = '.fabricate-manager [data-crafting-nav-issues="validation"]';
   const rowOf = async (id) =>
     (await import('../scripts/foundry-smoke/parity/rows.mjs')).ROWS.find((row) => row.id === id);
-  const context = (page) => ({ gm: page, ids: { systemId: 'forge' } });
+  const context = (page) => ({
+    gm: page,
+    ids: { systemId: 'forge' },
+    extra: { ritualId: 'ritual' },
+  });
 
   it('reaches G23 through the rail entry, breaking the routed check and restoring it', async () => {
     const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
@@ -251,16 +255,32 @@ describe('the Crafting › Validation rows', () => {
     assert.ok(routedFormulas()[1].length > 0);
   });
 
-  it('keeps G22 unreachable only while the report carries a blocking issue', async () => {
+  it('reaches G22 on Ritual Circle, a clean report, and throws on a blocking badge', async () => {
     const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    assert.equal('G22' in EXPECTED_UNREACHABLE, false);
     const row = await rowOf('G22');
-    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 });
-    assert.deepEqual(await row.drive(context(blocked.page)), {
-      unreachable: EXPECTED_UNREACHABLE.G22,
-    });
-    assert.ok(blocked.selectors.includes('.fabricate-manager #manager-crafting-nav-validation'));
     const clean = recordingPage({ [MANAGER]: 1 });
-    await assert.rejects(row.drive(context(clean.page)), /report is clean; capture it instead/);
+    const shown = await row.drive(context(clean.page));
+    assert.equal(shown.root, MANAGER);
+    assert.match(shown.note, /Ritual Circle/);
+    for (const hook of [
+      '[data-system-id="ritual"]',
+      '#manager-crafting-nav-validation',
+      '[data-manager-view="iterative-validation"] [data-system-overview]',
+      '[data-manager-view="iterative-validation"] [data-system-overview-empty]',
+      '[data-crafting-nav-issues="validation"]',
+    ]) {
+      assert.ok(
+        clean.selectors.some((selector) => selector.endsWith(hook)),
+        hook
+      );
+    }
+    assert.equal(
+      clean.selectors.some((selector) => selector.endsWith('[data-system-id="forge"]')),
+      false
+    );
+    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 });
+    await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
   });
 });
 
