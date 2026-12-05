@@ -765,7 +765,7 @@
   opacity: 0.62;
 }
 
-/* `frame="none"` (dense only): the row drops its own box, keeping padding, anatomy and ink, so a caller frames and divides a list of them. Last among the face blocks so it wins at equal specificity. */
+/* `frame="none"` (dense only): the row drops its own box, keeping padding, anatomy and ink, so a caller frames and divides a list of them. Last among the face blocks so it wins at equal specificity; it deliberately loses to the higher-specificity selected and hover washes, so a selected row keeps its wash. */
 .fabricate-list-row.is-frameless {
   border: 0;
   border-radius: 0;
