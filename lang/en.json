@@ -3989,6 +3989,7 @@
               "Empty": "Every action uses its own difficulty in this recipe.",
               "Add": "+ Override an action",
               "AddLabel": "Override an action’s difficulty in this recipe",
+              "AddNone": "No other action the steps allow rolls the check.",
               "Stop": "Stop overriding {action}",
               "Inert": "{action} doesn’t roll the check here, so this override does nothing.",
               "DetailAction": "The action uses {label} · {value}",

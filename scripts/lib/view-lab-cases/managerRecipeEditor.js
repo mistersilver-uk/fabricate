@@ -392,6 +392,13 @@ function difficultyCases() {
       expectSelector: `${DIFFICULTY_ADD}[aria-expanded="true"]`,
     }),
     difficultyCase({
+      suffix: 'adder-none',
+      label: 'the adder with no action to offer',
+      state: 'checkAdderNone',
+      expectSelector: `${DIFFICULTY_CARD}:has(${DIFFICULTY_ADD}[aria-disabled="true"]) [data-iterative-action-difficulty-add-reason="none-rolls"]`,
+      expectCenterHit: DIFFICULTY_ADD,
+    }),
+    difficultyCase({
       suffix: 'inert',
       label: 'an override that does nothing',
       recipeId: 'iw-r-hinge',
