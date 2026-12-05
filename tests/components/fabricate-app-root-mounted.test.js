@@ -493,7 +493,7 @@ describe('FabricateAppRoot (mounted, against a real player registry)', () => {
     assert.ok(clock, 'the Journal top bar contains the world clock');
     assert.equal(root.querySelector('.fabricate-app-actor-bar').style.background, 'transparent', 'the actor child releases its second translucent fill');
     assert.ok(clock.classList.contains('is-clock'));
-    assert.match(clock.textContent, /"day":14,"time":"08:00"/, 'it uses the existing calendar formatter');
+    assert.match(clock.textContent, /WorldClock\.Label.*Time\.ClockHeader.*"day":14,"time":"08:00"/s, 'the World clock label, then the clock-header formatter');
     assert.ok(clock.querySelector('button, input') === null, 'the clock is read-only');
 
     railButton(root, 'crafting').click();

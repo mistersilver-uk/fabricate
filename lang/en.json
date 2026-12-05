@@ -1828,7 +1828,7 @@
           "Label": "Progress"
         },
         "WorldClock": {
-          "Label": "World time",
+          "Label": "World clock",
           "FinishesStageAsTimePasses": "Finishes this stage as time passes"
         },
         "Notice": {
@@ -2063,7 +2063,8 @@
         "RolledAmount": "Rolled {formula} = {total}",
         "Time": {
           "DayWithPhase": "Day {day}, {phase}",
-          "DayWithClock": "Day {day} {time}"
+          "DayWithClock": "Day {day} {time}",
+          "ClockHeader": "Day {day} · {time}"
         },
         "RelativeTime": {
           "Today": "Today",
