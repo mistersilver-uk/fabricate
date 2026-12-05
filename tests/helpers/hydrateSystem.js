@@ -16,7 +16,9 @@ const NO_STORES = {
 
 /**
  * A fresh manager (`initialize()` runs once per manager) whose persisted systems are `raws`.
- * The recipe manager is `null` or has no `save`, so the legacy recipe-item migration is skipped.
+ * Keep the recipe manager `null` (or without `save`): one with `getRecipes` and `save` runs the
+ * legacy recipe-item migration, which this route never meant to exercise. `globalThis.game` must
+ * exist, and calls must not overlap, since the `game.settings.get` wrap is global.
  *
  * @param {object[]} raws
  * @param {{ seams?: object, recipeManager?: object|null }} [options]
@@ -44,7 +46,7 @@ export async function hydrateSystems(raws, { seams = {}, recipeManager = null } 
   return manager;
 }
 
-/** One raw system, hydrated; returns the manager's normalized system. */
+/** One raw system, hydrated; returns the manager's normalized system, looked up by `raw.id`. */
 export async function hydrateSystem(raw, options) {
   const manager = await hydrateSystems([raw], options);
   return manager.getSystem(raw.id);
