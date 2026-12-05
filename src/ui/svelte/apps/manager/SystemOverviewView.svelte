@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): the system validation report, shared by the System Overview Validation tab and Crafting › Validation; it converges onto `EditorValidationSurface` (#3205 slice 3) rather than being offered as a vocabulary member -->
+<!-- ratchet-exempt(design-system): the system validation report, shared by the System Overview Validation tab and Crafting › Validation; it converges onto `EditorValidationSurface` in slice 3 (issue 3205) rather than being offered as a vocabulary member -->
 <!--
   GM system-overview view. Renders the pure `evaluateSystemValidation` report
   (computed in the admin store from the selected system's recipes / environments

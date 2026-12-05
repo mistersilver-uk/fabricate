@@ -311,7 +311,7 @@ const ALLOWLIST = Object.freeze([
   ],
   [
     'the system validation report, shared by the System Overview Validation tab and Crafting › ' +
-      'Validation; it converges onto `EditorValidationSurface` (#3205 slice 3) rather than being ' +
+      'Validation; it converges onto `EditorValidationSurface` in slice 3 (issue 3205) rather than being ' +
       'offered as a vocabulary member',
     { 'src/ui/svelte/apps/manager/SystemOverviewView.svelte': 1 },
   ],
