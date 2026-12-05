@@ -54,6 +54,7 @@ Report any focused check that cannot run with the existing lane environment.
 - When the brief carries `file:line` references from an audit or an earlier capture, the tree has usually moved since.
 Re-verify every cited ref against the current tree before editing, skip any finding that no longer holds, and record each skip with its reason in the handoff.
 - Follow existing patterns, including the repo's ES module and Svelte 5 patterns, before inventing new ones.
+- Follow the [Code Conventions](../../../AGENTS.md#code-conventions) on issue citations, line-number references and exact-text assertions in every added line and test.
 Check the work packet's boundary against adjacent consumers and producers and report any contract mismatch with another work packet for integrated review rather than editing another lane's paths.
 - **Concision is part of the output.** New code carries only the comments `AGENTS.md` admits under "Observed failure mode: bloat", and a docblock states purpose and contract in at most six lines.
 - Extract before the lane returns instead of adding to a giant: a function over 100 lines, a `.js` module over 800 lines, or a `.svelte` component over 500 is oversized, and `tests/file-size-ratchet.test.js` fails a change that makes a unit oversized or grows one.

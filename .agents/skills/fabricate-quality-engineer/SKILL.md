@@ -79,6 +79,8 @@ PR-scoped screenshots are collected under `tmp/pr-screenshots/<number>/` (local 
 - Read a smoke `summary.json` carefully: `passed: false` trips on a failed `steps[]` entry OR on any un-waived `consoleErrors[]`, and the summary also carries the split counts `stepFailures` / `consoleErrorCount` (written in the harness `finally` block, so populated even on an early abort).
 Benign fixture-world `404 (Not Found)` asset misses populate `consoleErrors` and flip `passed` to false with zero failed steps; a known-benign console or `pageerror` line can be admitted per run via `--allowed-console-error-patterns` (appended to the in-source defaults, never replacing them), but a failing `steps[]` entry is never waivable and throws first.
 Distinguish that benign case (screenshots still valid, no regression) from a real failing step before flagging a defect or rejecting screenshot evidence.
+- Flag an issue citation, line-number reference or exact-text assertion in a test, comment or code as a finding under the [Code Conventions](../../../AGENTS.md#code-conventions).
+Recommend the replacement form the rule names: localization key and arguments, error code or type, the test's own input, or structure.
 - If confidence is low, file a clarification or investigation issue instead of overstating the defect.
 - Run the bloat checklist in `.agents/skills/fabricate-reviewer/SKILL.md` over the diff and report defects at `LOW` unless a shape also hides a behaviour risk.
 A test-file header that argues its design instead of stating its contract, or a new `Source.includes(` pin where an AST read would do, is a maintainability finding in its own right.
