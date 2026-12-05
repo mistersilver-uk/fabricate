@@ -10,7 +10,8 @@
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
 
   `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total
-  (default: `count` when a number, else `rows.length`).
+  (default: `count` when a number, else `rows.length`;
+  only a null or undefined `total` falls back, so `0` is a total).
 
   `rowTone(row)` answers `''`, `info` or `danger`, and writes `is-tone-info` or `is-tone-danger` on
   that row's `<tr>`; any other answer writes nothing, so a caller passing none renders as before. A

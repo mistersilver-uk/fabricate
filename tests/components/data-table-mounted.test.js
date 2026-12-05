@@ -493,4 +493,31 @@ describe('DataTable', () => {
     root = await harness.mount(base());
     assert.ok(!root.querySelector('.fabricate-data-table-footer'), 'no footer without a snippet');
   });
+
+  it('pages by `total`, else by a numeric `count`, else by the rows passed', async () => {
+    const pagerText = (root) => root.querySelector('.fabricate-pagination').textContent;
+    let root = await harness.mount(
+      base({
+        rows: rowsOf(6),
+        count: '4 of 36 characters',
+        total: 36,
+        perPage: 6,
+        perPageOptions: [6, 12],
+      })
+    );
+    assert.match(
+      root.querySelector('.fabricate-data-table-count').textContent,
+      /4 of 36 characters/
+    );
+    assert.match(pagerText(root), /of 36/, 'the pager totals 36 rows');
+    assert.match(pagerText(root), /1 of 6|Page 1.*6/, 'over 6 pages');
+    harness.remount();
+    root = await harness.mount(
+      base({ rows: rowsOf(6), count: 12, perPage: 6, perPageOptions: [6, 12] })
+    );
+    assert.match(pagerText(root), /of 12/, 'a numeric count with no total is the pager total');
+    harness.remount();
+    root = await harness.mount(base({ rows: rowsOf(7), perPage: 6, perPageOptions: [6, 12] }));
+    assert.match(pagerText(root), /of 7/, 'neither count nor total: the rows passed');
+  });
 });

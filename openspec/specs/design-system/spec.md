@@ -2792,7 +2792,7 @@ It closes with the standard pagination bar WHEN the record count can exceed a pa
 A column header MUST NOT appear sortable unless sorting it is meaningful.
 An empty table keeps its heading and count, drops the header row, and says what would put a row in it.
 
-Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its count exceeds the smallest page.
+Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its total exceeds the smallest page.
 `DataTable` gains `hint` and `footer`, and a caller that passes neither renders the HTML it rendered before.
 `DataTable` gains `pagerDensity`, `default` or `compact`, which it forwards to its pager's `density`; an omitted or unknown value reads `default`.
 `DataTable` gains `rowTone(row)`, answering `''`, `info` or `danger`, which writes `is-tone-info` or `is-tone-danger` on that row's `<tr>`; any other answer writes nothing, so a caller that passes none renders the HTML it rendered before.

@@ -84,11 +84,18 @@
       : counters
   );
   const duplicates = $derived(duplicateLibraryIds(counters));
+  let userChose = $state(false);
   const openId = $derived(
     counters.some((counter) => counter.id === expandedId)
       ? expandedId
-      : (counters.findLast((counter) => duplicates.has(counter.id))?.id ?? '')
+      : userChose
+        ? ''
+        : (counters.findLast((counter) => duplicates.has(counter.id))?.id ?? '')
   );
+  function toggle(id) {
+    userChose = true;
+    onExpand(id);
+  }
   const usage = $derived(
     new Map(
       counters.map((counter) => [
@@ -215,7 +222,7 @@
         expandable
         reorderable={!searching}
         expandedId={openId}
-        onToggle={onExpand}
+        onToggle={toggle}
         onReorder={(from, to) => onReorder(from, to)}
         onRemove={remove}
         data-iterative-counter-list

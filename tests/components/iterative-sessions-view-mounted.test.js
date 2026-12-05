@@ -240,6 +240,9 @@ describe('the Sessions screen', () => {
   it('reads a roster of one in the singular and an empty roster with no search', async () => {
     await open({ roster: rosterOf(1) });
     assert.equal(captionOf(), '1 of 1 character');
+    await search('nobody');
+    assert.equal(captionOf(), '0 of 1 character');
+    await search('');
     unmount(mounted);
     mounted = null;
     target.remove();

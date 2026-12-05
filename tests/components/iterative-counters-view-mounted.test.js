@@ -253,6 +253,28 @@ describe('the Counters screen', () => {
       );
     });
 
+    it('closes the auto-opened duplicate when the GM clicks it, in step with the route', async () => {
+      const { live } = await mountView({ iterative: library(['Slag', 'Heat', 'heat ', 'Iron']) });
+      const disclosure = rowOf('id2').querySelector('[data-sortable-disclosure]');
+      assert.equal(disclosure.getAttribute('aria-expanded'), 'true');
+      disclosure.click();
+      await settle();
+      assert.equal(live.get('expanded'), '');
+      assert.equal(disclosure.getAttribute('aria-expanded'), 'false');
+      assert.ok(!isOpen('id2'), 'it stays closed');
+    });
+
+    it('opens nothing again when the GM opens a row and closes it', async () => {
+      await mountView({ iterative: library(['Slag', 'Heat', 'heat ', 'Iron']) });
+      await open('id3');
+      assert.ok(isOpen('id3') && !isOpen('id2'));
+      await open('id3');
+      assert.deepEqual(
+        [0, 1, 2, 3].map((n) => isOpen(`id${n}`)),
+        [false, false, false, false]
+      );
+    });
+
     it('lets the GM open another row in its place', async () => {
       const { live } = await mountView({ iterative: library(['Slag', 'Heat', 'heat ', 'Iron']) });
       live.set('expanded', 'id3');
