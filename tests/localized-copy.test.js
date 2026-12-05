@@ -47,7 +47,7 @@ test('missing and namespace keys come back unchanged and make localized throw', 
     assert.equal(i18n.localize(key), key);
     assert.equal(i18n.format(key, { n: 1 }), key);
     assert.ok(!i18n.has(key));
-    assert.throws(() => localized(key), /Missing localization key/);
+    assert.throws(() => localized(key), { code: 'ERR_MISSING_LOCALIZATION_KEY' });
   }
 });
 

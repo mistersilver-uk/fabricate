@@ -15,6 +15,7 @@ const isPresent = (key) => typeof lookup(key) === 'string';
 function sortDeep(value) {
   if (Array.isArray(value)) return value.map(sortDeep);
   if (value === null || typeof value !== 'object') return value;
+  if (Object.getPrototypeOf(value) !== Object.prototype) return String(value);
   return Object.fromEntries(
     Object.keys(value)
       .sort((a, b) => a.localeCompare(b))
@@ -22,8 +23,8 @@ function sortDeep(value) {
   );
 }
 
-function token(key, data = {}) {
-  if (Object.keys(data).length === 0) return `⟦${key}⟧`;
+function token(key, data) {
+  if (data == null || Object.keys(data).length === 0) return `⟦${key}⟧`;
   const json = JSON.stringify(sortDeep(data))
     .replaceAll('⟦', String.raw`\u27e6`)
     .replaceAll('⟧', String.raw`\u27e7`);
@@ -32,7 +33,11 @@ function token(key, data = {}) {
 
 /** The token a keyed localizer renders for a present key; a missing key throws. */
 export function localized(key, data) {
-  if (!isPresent(key)) throw new Error(`Missing localization key: ${key}`);
+  if (!isPresent(key)) {
+    throw Object.assign(new Error(`Missing localization key: ${key}`), {
+      code: 'ERR_MISSING_LOCALIZATION_KEY',
+    });
+  }
   return token(key, data);
 }
 
@@ -41,7 +46,7 @@ export function createKeyedI18n() {
   return {
     lang: 'en',
     has: isPresent,
-    localize: (key) => (isPresent(key) ? token(key) : key),
+    localize: (key) => (isPresent(key) ? token(key, undefined) : key),
     format: (key, data) => (isPresent(key) ? token(key, data) : key),
     getListFormatter: ({ style, type } = {}) => ({
       format: (items) => token(LIST_KEY, { items: [...items], style, type }),
