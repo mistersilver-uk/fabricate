@@ -16,36 +16,45 @@ const textOf = (hasText) =>
     .replaceAll(String.raw`\s`, '')
     .replaceAll(/[^A-Za-z]/g, '');
 
-/** The player client's Foundry: the app opens, and every window places and closes. */
-const PLAYER_GLOBALS = Object.freeze({
-  game: {
-    fabricate: {
-      setSelectedGatheringActorId: async () => {},
-      api: { getFabricateAppClass: () => ({ show: async () => {} }) },
+/** The player client's Foundry: the app opens, every window places and closes, and the socket emits. */
+function playerGlobals() {
+  const socket = {
+    emitted: [],
+    emit(channel) {
+      socket.emitted.push(channel);
+      return socket;
     },
-  },
-  foundry: {
-    applications: {
-      instances: new Map([
-        [
-          'app',
-          {
-            element: { id: 'fabricate-app', matches: () => true },
-            setPosition: async () => {},
-            close: async () => {},
-          },
-        ],
-      ]),
+  };
+  const app = {
+    element: { id: 'fabricate-app', matches: () => true },
+    setPosition: async () => {},
+    close: async () => {},
+  };
+  return {
+    game: {
+      socket,
+      fabricate: {
+        setSelectedGatheringActorId: async () => {},
+        api: { getFabricateAppClass: () => ({ show: async () => {} }) },
+      },
     },
-  },
-});
+    foundry: { applications: { instances: new Map([['app', app]]) } },
+  };
+}
 
 /**
  * A page that logs every locator action as `action selector`; `waitFor` rejects for a selector in
  * `failing` (or `sel@state`), and `evaluate` runs its function with `globals` installed on
- * `globalThis`. A `filter({ hasText })` locator is named `selector@text`.
+ * `globalThis` (logged as `evaluate`). A `filter({ hasText })` locator is named `selector@text`,
+ * and `onClick(selector)` runs on every click.
  */
-function livePage({ failing = [], texts = {}, attributes = {}, globals = PLAYER_GLOBALS } = {}) {
+function livePage({
+  failing = [],
+  texts = {},
+  attributes = {},
+  globals = playerGlobals(),
+  onClick = () => {},
+} = {}) {
   const actions = [];
   const locator = (selector) => {
     const act = (action) => {
@@ -60,7 +69,10 @@ function livePage({ failing = [], texts = {}, attributes = {}, globals = PLAYER_
       textContent: async () => texts[selector] ?? '',
       getAttribute: async (name) => attributes[selector]?.[name] ?? null,
       scrollIntoViewIfNeeded: async () => {},
-      click: async () => act('click'),
+      click: async () => {
+        act('click');
+        onClick(selector);
+      },
       waitFor: async ({ state } = {}) => {
         act('wait');
         if (failing.includes(selector) || failing.includes(`${selector}@${state}`)) {
@@ -73,6 +85,7 @@ function livePage({ failing = [], texts = {}, attributes = {}, globals = PLAYER_
   const page = {
     locator,
     evaluate: async (fn, arg) => {
+      actions.push('evaluate');
       const saved = Object.keys(globals).map((key) => [key, globalThis[key]]);
       Object.assign(globalThis, globals);
       try {
@@ -173,5 +186,134 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
       /no accepted routed check/
     );
     assert.equal(bare.writes.length, 0);
+  });
+});
+
+describe('P02, a failed Hammer read from the GM’s rigged dice', () => {
+  const TITLE = `${PLAYER_APP} [data-iterative-notice="result"] .fab-notice-title`;
+  const HAMMER = '[data-iterative-action="hammer"]';
+  const drive = async ({ title = 'Session 3 · Hammer · Failure (4)', failing = [] } = {}) => {
+    const original = () => 0.5;
+    const CONFIG = { Dice: { randomUniform: original } };
+    const gm = livePage({ globals: { CONFIG } });
+    const rolledWith = [];
+    const player = livePage({
+      failing,
+      texts: { [TITLE]: title },
+      onClick: (selector) => {
+        if (selector.includes(HAMMER) || selector === ROLL)
+          rolledWith.push(CONFIG.Dice.randomUniform());
+      },
+    });
+    const c = {
+      gm: gm.page,
+      player: player.page,
+      ids: { actorId: 'akra' },
+      runs: { longsword: 'sword' },
+      awaitGm: async () => {},
+    };
+    const shown = (await rowOf('P02')).drive(c);
+    return { shown, CONFIG, original, rolledWith, player };
+  };
+
+  it('rolls on the GM at 0.999 and restores its dice once the failure shows', async () => {
+    const { shown, CONFIG, original, rolledWith, player } = await drive();
+    assert.equal((await shown).root, PLAYER_APP);
+    assert.deepEqual(rolledWith, [0.999, 0.999], 'the press and the Roll both see the rigged dice');
+    assert.equal(CONFIG.Dice.randomUniform, original);
+    assert.ok(player.actions.includes(`wait ${TITLE}`));
+  });
+
+  it('restores the dice and fails when the result is not the failure, or never shows', async () => {
+    const success = await drive({ title: 'Session 3 · Hammer · Success (14)' });
+    await assert.rejects(success.shown, /not the Failure outcome/);
+    assert.equal(success.CONFIG.Dice.randomUniform, success.original);
+    const silent = await drive({ failing: [TITLE] });
+    await assert.rejects(silent.shown, /timed out/);
+    assert.equal(silent.CONFIG.Dice.randomUniform, silent.original);
+  });
+});
+
+describe('P05a, a card held saving by a write that never leaves', () => {
+  /** Emit on the player's socket in-page, where its intercept reads `game`. */
+  const emit = (player, channel) => player.page.evaluate((name) => game.socket.emit(name), channel);
+  const BUSY = `${PLAYER_APP} [data-iterative-card-state="busy"]`;
+  const drive = (failing = []) => {
+    const globals = playerGlobals();
+    const player = livePage({ globals, failing });
+    const reloads = [];
+    const c = {
+      player: player.page,
+      ids: { actorId: 'akra' },
+      runs: { longsword: 'sword' },
+      awaitGm: async () => {},
+      reloadPlayer: async () => {
+        reloads.push('reload');
+      },
+    };
+    return {
+      shown: rowOf('P05a').then((row) => row.drive(c)),
+      player,
+      socket: globals.game.socket,
+      reloads,
+    };
+  };
+
+  it('presses Hammer, holds writes only once the Roll prompt shows, then rolls into busy', async () => {
+    const { shown, player, socket, reloads } = drive();
+    const { after } = await shown;
+    const { actions } = player;
+    const press = actions.findIndex((line) => line.includes('[data-iterative-action="hammer"]'));
+    const prompt = actions.indexOf(`wait ${ROLL}`);
+    const roll = actions.indexOf(`click ${ROLL}`);
+    assert.ok(press < prompt && prompt < roll, 'Hammer, the prompt, then Roll');
+    assert.ok(actions.lastIndexOf('evaluate', roll) > prompt, 'writes are held between them');
+    assert.ok(actions.indexOf(`wait ${BUSY}`) > roll);
+    await emit(player, 'module.fabricate');
+    await emit(player, 'module.other');
+    assert.deepEqual(socket.emitted, ['module.other'], 'the Fabricate write is held');
+    await after();
+    await emit(player, 'module.fabricate');
+    assert.deepEqual(socket.emitted, ['module.other', 'module.fabricate']);
+    assert.equal(reloads.length, 1);
+  });
+
+  it('restores writes and reloads the player when the card never shows busy', async () => {
+    const { shown, player, socket, reloads } = drive([BUSY]);
+    await assert.rejects(shown, /a card waiting for its save/);
+    await emit(player, 'module.fabricate');
+    assert.deepEqual(socket.emitted, ['module.fabricate']);
+    assert.equal(reloads.length, 1);
+  });
+});
+
+describe('P06, the resumed workpiece kept as the Journal reopens it', () => {
+  const CARD = `${PLAYER_APP} [data-run-id="sword"]`;
+  const SELECT = `${CARD}, ${PLAYER_APP} [data-history-run-id="sword"]`;
+  const drive = async (attributes) => {
+    const player = livePage({ attributes: { [CARD]: attributes } });
+    const c = {
+      player: player.page,
+      ids: { actorId: 'akra' },
+      runs: { longsword: 'sword' },
+      awaitGm: async () => {},
+    };
+    const shown = await (await rowOf('P06')).drive(c);
+    assert.equal(shown.root, PLAYER_APP);
+    return player.actions;
+  };
+
+  it('leaves a selected card alone, so the resume notice stands', async () => {
+    for (const attributes of [{ 'aria-pressed': 'true' }, { 'aria-current': 'true' }]) {
+      const actions = await drive(attributes);
+      assert.ok(actions.includes(`wait ${CARD}`), JSON.stringify(attributes));
+      assert.ok(!actions.includes(`click ${SELECT}`), JSON.stringify(attributes));
+    }
+  });
+
+  it('selects the card only when it is not selected', async () => {
+    for (const attributes of [{ 'aria-pressed': 'false' }, { 'aria-current': 'false' }, {}]) {
+      assert.ok((await drive(attributes)).includes(`click ${SELECT}`), JSON.stringify(attributes));
+    }
   });
 });

@@ -220,14 +220,26 @@ async function restoreWrites(page) {
   });
 }
 
-/** Roll from the player's crafting-check prompt, when the press raised one. */
-async function answerRollPrompt(page, timeout = 10_000) {
+/** The Roll button of the player's crafting-check prompt, once the press has raised it. */
+async function rollPrompt(page, timeout = 10_000) {
   const roll = page
     .locator(`${PLAYER_APP} button`)
     .filter({ hasText: /^\s*Roll\s*$/ })
     .first();
   await roll.waitFor({ state: 'visible', timeout });
-  await roll.click();
+  return roll;
+}
+
+/** Roll from the player's crafting-check prompt, when the press raised one. */
+async function answerRollPrompt(page, timeout = 10_000) {
+  await (await rollPrompt(page, timeout)).click();
+}
+
+/** Whether a Journal card is the selected one, as its ListRow button states it. */
+async function isSelected(card) {
+  const pressed = await card.getAttribute('aria-pressed');
+  const current = await card.getAttribute('aria-current');
+  return pressed === 'true' || (current !== null && current !== 'false');
 }
 
 /** Set the accepted check formula of Akra's run `runId` on the GM; answers the one it replaced. */
@@ -279,9 +291,10 @@ const characterValue = (check) => ({
   },
 });
 // Named as the seed names it, so every check row and restore keeps "Rolls the Smithing check".
+const FAILURE = 'Failure';
 const SYSTEM_CHECK = {
   name: 'Smithing check',
-  ...relativeCheck('1d20 + @abilities.str.mod + @prof', ['Failure', 'Success', 'Great Success']),
+  ...relativeCheck('1d20 + @abilities.str.mod + @prof', [FAILURE, 'Success', 'Great Success']),
 };
 export const CHECK_VARIANTS = Object.freeze({
   G16a: { routed: SYSTEM_CHECK },
@@ -462,21 +475,25 @@ export const ROWS = Object.freeze([
     app: 'player',
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
-      await c.player.evaluate(() => {
+      const title = `${PLAYER_APP} [data-iterative-notice="result"] .fab-notice-title`;
+      // The check rolls on the GM's client, and 0.999 is a die's lowest face.
+      await c.awaitGm();
+      await c.gm.evaluate(() => {
         CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
-        CONFIG.Dice.randomUniform = () => 0.95;
+        CONFIG.Dice.randomUniform = () => 0.999;
       });
       try {
         await pressAction(c.player, 'hammer');
         await answerRollPrompt(c.player);
-        await c.player
-          .locator(`${PLAYER_APP} [data-iterative-notice="result"]`)
-          .first()
-          .waitFor({ timeout: 30_000 });
+        await c.player.locator(title).first().waitFor({ timeout: 30_000 });
       } finally {
-        await c.player.evaluate(() => {
+        await c.gm.evaluate(() => {
           CONFIG.Dice.randomUniform = CONFIG.Dice.parityOriginal;
         });
+      }
+      const read = (await c.player.locator(title).first().textContent()) ?? '';
+      if (!read.includes(` · ${FAILURE} (`)) {
+        throw new Error(`the result notice reads "${read}", not the ${FAILURE} outcome`);
       }
       return shown;
     },
@@ -488,19 +505,21 @@ export const ROWS = Object.freeze([
     app: 'player',
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
-      await interceptWrites(c.player, 'hold');
-      await pressAction(c.player, 'stoke').catch(() => pressAction(c.player, 'normalise'));
+      // A held write leaves the window's saving state behind it, so the client is reloaded.
+      const restore = () => restoreWrites(c.player).then(() => c.reloadPlayer());
+      await pressAction(c.player, 'hammer');
+      const roll = await rollPrompt(c.player);
+      await orRestore(restore, async () => {
+        await interceptWrites(c.player, 'hold');
+        await roll.click();
+      });
       await expectOrRestore(
         c.player,
         `${PLAYER_APP} [data-iterative-card-state="busy"]`,
         'a card waiting for its save',
-        () => restoreWrites(c.player).then(() => c.reloadPlayer())
+        restore
       );
-      return {
-        ...shown,
-        // A held write leaves the window's saving state behind it, so the client is reloaded.
-        after: () => restoreWrites(c.player).then(() => c.reloadPlayer()),
-      };
+      return { ...shown, after: restore };
     },
   },
   {
@@ -555,9 +574,14 @@ export const ROWS = Object.freeze([
   {
     id: 'P06',
     app: 'player',
+    // Selecting a workpiece clears the resume notice, so the resumed card is selected only if not already.
     async drive(c) {
       await closePlayerApp(c.player);
-      return await journal(c, c.runs.longsword);
+      const shown = await journal(c, null);
+      const card = c.player.locator(`${PLAYER_APP} [data-run-id="${c.runs.longsword}"]`).first();
+      await card.waitFor({ state: 'visible', timeout: 15_000 });
+      if (!(await isSelected(card))) await selectWorkpiece(c.player, c.runs.longsword);
+      return shown;
     },
   },
   {
