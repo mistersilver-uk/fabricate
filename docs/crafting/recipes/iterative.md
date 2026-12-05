@@ -277,7 +277,7 @@ Remove the option and choose another.
 - A currency option while the system's currency is turned off is marked too.
   It blocks only when every option of its material is currency, because the character could still use another option.
   Otherwise it is a warning, and the currency option never counts as available.
-- Both appear under **Actions** in the system's Validation tab.
+- Both appear under **Actions** in the system's validation report, opened from **Validation** in the Crafting menu.
 
 Deleting a component never changes the actions that use it as a material.
 Each option that names it becomes a blocking issue instead.
@@ -477,9 +477,13 @@ A start formula offers `@recipe` and not counters or the session count.
 
 The **Sessions** item in the Crafting menu counts every-session effects, statuses and Adjustments, plus circumstances while the Circumstances switch is on.
 Recipe values are not counted.
-A status, adjustment or recipe value issue is listed under **Statuses, adjustments and values** in the system's Validation tab.
+A status, adjustment or recipe value issue is listed under **Statuses, adjustments and values** in the system's validation report.
 An every-session issue is listed under **Sessions**.
 Both link to the Sessions screen with **Open sessions**.
+
+An Iterative system's Crafting menu ends with a **Validation** entry that opens that report, titled **Validation**, with each issue linking to its record.
+Its badge counts blocking issues only, and is absent when there are none.
+The **Overview** button in the rail still counts critical and warning issues.
 
 ---
 
@@ -820,7 +824,7 @@ A recipe in an Iterative system carries one of three statuses in the recipe edit
 The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
 An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
-The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's Validation tab, and none of them hides the system from players.
+The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's validation report, and none of them hides the system from players.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-validation" caption="The Validation tab, with the blocking issues of an unfinished recipe." %}
 
