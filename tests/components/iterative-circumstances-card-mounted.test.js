@@ -349,6 +349,10 @@ describe('the Sessions screen: Circumstances', () => {
     assert.ok(field('roll').contains($(`${ROW('normal')} [data-iterative-circumstance-odds]`)));
     assert.ok(field('bonus').contains($(`${ROW('normal')} [data-iterative-circumstance-bonus]`)));
     assert.ok(field('colour').contains($(`${ROW('normal')} .manager-color-picker-trigger`)));
+    const rollGroup = field('roll');
+    assert.equal(rollGroup.getAttribute('role'), 'group', 'the two range ends form one group');
+    const namedBy = document.querySelector(`#${rollGroup.getAttribute('aria-labelledby')}`);
+    assert.equal(namedBy?.textContent.trim(), 'Circumstance roll', 'named by its visible caption');
   });
 
   it('closes a Roll again follower with “on the circumstance roll.”, and only then', async () => {

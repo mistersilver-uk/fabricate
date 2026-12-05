@@ -69,6 +69,7 @@
 
   const range = $derived(circumstance.range ?? { min: null, max: null });
   const oddsId = $derived(`iterative-circumstance-odds-${circumstance.id}`);
+  const rollCaptionId = $derived(`iterative-circumstance-roll-${circumstance.id}`);
   const rangeEnd = (hook) => ({
     [hook]: '',
     'aria-describedby': [oddsId, rangeFaultId].filter(Boolean).join(' '),
@@ -111,8 +112,15 @@
       />
     </div>
   </Field>
-  <Field as="div" data-iterative-circumstance-field="roll">
-    <span>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Roll', 'Circumstance roll')}</span>
+  <Field
+    as="div"
+    role="group"
+    aria-labelledby={rollCaptionId}
+    data-iterative-circumstance-field="roll"
+  >
+    <span id={rollCaptionId}
+      >{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Roll', 'Circumstance roll')}</span
+    >
     <div class="manager-iterative-circumstance-range">
       <Stepper
         value={range.min}
