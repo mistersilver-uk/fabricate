@@ -1,5 +1,5 @@
 /**
- * What a player reads of a workpiece's Workpiece Statuses (issue 3089, D-7): the statuses row's
+ * What a player reads of a workpiece's Workpiece Statuses (issue 3089): the statuses row's
  * chips, one per active status in library order, and the sentences a session's result says of the
  * statuses it applied, removed or ended. A status is never hidden from a player.
  */

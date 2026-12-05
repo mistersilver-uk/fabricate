@@ -1,7 +1,8 @@
 /**
- * What the Workpiece view's step card says about one step (issue 3011, D-5): whether it is the
- * live step or a frozen past or future one, its tag and sub-line, and a frozen card's facts and
- * inputs and outputs. Pure: `localize` is injected, and every string is already filtered (D18).
+ * What the Workpiece view's step card says about one step (issue 3011): whether it is the live step
+ * or a frozen past or future one, its tag and sub-line, and a frozen card's facts and inputs and
+ * outputs. Pure: `localize` is injected, and every string is already filtered by
+ * `hiddenCounterIds`.
  * `formats` is `{ duration(seconds, { localize }), stageEvidence(runStep, localize),
  * quantity(quantity, localize) }`, the Svelte-side formatters this module does not import.
  */

@@ -1,15 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of RuleRow, Select, Stepper and SetPicker over C2's CounterRule, shared by the action editor and recipe authoring rather than offered as a vocabulary member -->
 <!--
-  The list of `CounterRule`s a Crafting Action's availability, an effect's workpiece rules and, in
-  C6, a recipe step's rules share: one inline `RuleRow` per rule, and the dashed "Rule" adder. It is
-  the one `RuleRow` wrapper for `CounterRule`s, so a caller never builds a rule row itself.
+  The list of `CounterRule`s a Crafting Action's availability, an effect's workpiece rules,
+  a recipe step's rules (`IterativeStepConfig.svelte`) and a result set's Produced when lines
+  (`ProducedWhenLines.svelte`) share: one inline `RuleRow` per rule, and the dashed "Rule" adder.
+  It is the one `RuleRow` wrapper for `CounterRule`s, so a caller never builds a rule row itself.
 
-  Props (the contract C6 imports):
+  Props (the contract `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` import):
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `rules` / `combine` | `CounterRule[]` / `'all'` \| `'any'` | `[]` / `'all'` | the rules as drafted, and how they combine |
-  | `counterSources` | `{ id, label }[]` | `[]` | the counter sources, a PROP: a caller narrows it, so it is never read from the store |
+  | `counterSources` | `{ id, label }[]` | `[]` | the counter sources, which a caller narrows, so it is never read from the store |
   | `actions` | `{ id, label }[]` | `[]` | the actions a Previous action rule may name |
   | `statuses` | `{ id, label }[]` | unset | the statuses an Active status rule may name; the source is offered only when it is non-empty, and a rule that already names one keeps its row; unset judges no status rule's ids, `[]` marks every one unknown |
   | `circumstances` | `{ id, label }[]` | unset | the circumstances a Circumstance rule may name, listed on or off; unset judges no circumstance rule |
@@ -17,20 +18,19 @@
   | `combineControl` | boolean | `true` | `false` hides the All/Any control, for a caller whose `combine` is set elsewhere |
   | `sourceScope` | `'library'` \| `'step'` | `'library'` | `'step'` words a rule whose counter is not among `counterSources` as "{Counter} isn't tracked in this step." and its source as "{Counter} (not tracked)"; the rule still renders, with its stored id, and keeps its remove control |
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
-  | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first, as the prototype joins success rules with "and" and failure rules with "or" |
-  | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; C6 passes "Condition" |
+  | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
+  | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
   | `emptyText` / `ariaLabel` | strings | `''` | the line under an empty list, and the list's name |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onChange({ rules, combine })` | function | no-op | every edit, as the whole next list and combine |
 
   Invariants:
-  - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, then
-    Previous action, then Active status, then Circumstance. A counter or Session number then takes
-    an op and a value; Previous action takes a `SetPicker` of actions and has no "is not", because
-    the rule carries only `actionIds`; Active status takes an includes / doesn't include `Select`
-    (`op` `in` or `notIn`) and a `SetPicker` of statuses; Circumstance takes an is / is not
-    `Select` and a `SetPicker` of circumstances.
+  - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, Previous
+    action, Active status, then Circumstance. A counter or Session number takes an op and a value;
+    Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries
+    only `actionIds`; Active status takes an includes / doesn't include `Select` and a `SetPicker`
+    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances.
   - A rule that does not parse, or names a counter, action, status or circumstance the lists lack,
     draws its mark, which describes its source; a Circumstance rule while circumstances are off
     draws a warning instead, and its source `Select` is not marked invalid.
