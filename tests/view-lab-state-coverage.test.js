@@ -137,23 +137,60 @@ const STATE_MAPS = Object.freeze({
   LAB_ITERATIVE_RECIPE_STATES, // the recipe rows, with the recipe maps above spread into it
 });
 
-/** `map -> state -> reason`, each naming the packet it waits for. Empty while every state has a case. */
-const DEFERRED = Object.freeze({});
+/** `map -> state -> reason`: a state no case names, and why. Empty while every state has a case. */
+const EXCLUDED_STATES = Object.freeze({});
 
-test('every Rest, circumstance, status and other lab state is named by a case, or deferred to a packet', () => {
+/**
+ * Each audited state that no case names and no exclusion excuses, each exclusion with a blank
+ * reason, and each exclusion that is stale: its state is named, or is no state of its map.
+ */
+function unnamedStates(maps, exclusions, isNamed) {
   const missing = [];
-  for (const [mapName, map] of Object.entries(STATE_MAPS)) {
-    const deferred = DEFERRED[mapName] ?? {};
+  for (const [mapName, map] of Object.entries(maps)) {
+    const excluded = exclusions[mapName] ?? {};
     for (const key of Object.keys(map)) {
-      if (deferred[key]) {
-        assert.match(deferred[key], /\bP[89]\b/, `${mapName}.${key}: the waiver names its packet`);
-        assert.equal(screensNaming(key).size, 0, `${mapName}.${key}: now covered, drop the waiver`);
-      } else if (screensNaming(key).size === 0) {
-        missing.push(`${mapName}.${key}`);
+      if (!Object.hasOwn(excluded, key)) {
+        if (!isNamed(key)) missing.push(`${mapName}.${key}`);
+      } else if (!String(excluded[key] ?? '').trim()) {
+        missing.push(`${mapName}.${key}: the exclusion gives no reason`);
+      } else if (isNamed(key)) {
+        missing.push(`${mapName}.${key}: a case now names it, drop the exclusion`);
       }
     }
+    for (const key of Object.keys(excluded)) {
+      if (!Object.hasOwn(map, key)) missing.push(`${mapName}.${key}: no such state`);
+    }
   }
-  assert.deepEqual(missing, []);
+  for (const mapName of Object.keys(exclusions)) {
+    if (!Object.hasOwn(maps, mapName)) missing.push(`${mapName}: no audited map`);
+  }
+  return missing;
+}
+
+test('every state of every audited map is named by a case, or excluded with a reason', () => {
+  const isNamed = (key) => screensNaming(key).size > 0;
+  assert.deepEqual(unnamedStates(STATE_MAPS, EXCLUDED_STATES, isNamed), []);
+});
+
+test('the guard reports an unnamed state, a blank reason and a stale exclusion', () => {
+  const maps = { LAB_PROBE_STATES: { named: {}, unnamed: {}, excused: {}, blank: {}, stale: {} } };
+  const exclusions = {
+    LAB_PROBE_STATES: {
+      excused: 'no screen draws it',
+      blank: '  ',
+      stale: 'a case names it',
+      gone: 'no such state',
+    },
+    LAB_GONE_STATES: { any: 'no such map' },
+  };
+  const isNamed = (key) => key === 'named' || key === 'stale';
+  assert.deepEqual(unnamedStates(maps, exclusions, isNamed), [
+    'LAB_PROBE_STATES.unnamed',
+    'LAB_PROBE_STATES.blank: the exclusion gives no reason',
+    'LAB_PROBE_STATES.stale: a case now names it, drop the exclusion',
+    'LAB_PROBE_STATES.gone: no such state',
+    'LAB_GONE_STATES: no audited map',
+  ]);
 });
 
 /** The `LAB_*_STATES` exports no audit above names, each with why it is not an E3-E8 surface. */
