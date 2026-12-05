@@ -226,7 +226,7 @@ describe('Action editor: the difficulty field', () => {
     assert.ok(!$('p.manager-iterative-difficulty-title'));
   });
 
-  it('stands the caption, picker and notes in a Well, the hint under it, then bands and ladder (issue 3210)', async () => {
+  it('stands the caption and its hint, the picker and notes in a Well, then bands and ladder (issue 3210)', async () => {
     await open(RELATIVE, { difficulty: { tierId: 'gone', successes: 3 } });
     const section = $('[data-iterative-difficulty-section]');
     const well = section.querySelector(':scope > .fab-well');
@@ -239,17 +239,21 @@ describe('Action editor: the difficulty field', () => {
       assert.ok(Boolean(well.querySelector(hook)), `${hook} stands in the well`);
     }
     assert.ok(Boolean(well.querySelector('[data-issue-code="iterativeUnknownDifficultyTier"]')));
+    const caption = well.querySelector('.manager-iterative-caption');
+    const hint = caption.querySelector('[data-iterative-difficulty-hint]');
+    assert.ok(Boolean(hint), 'the hint is the caption block’s second line, inside the well');
+    assert.equal(caption.lastElementChild, hint);
+    assert.ok(
+      caption.compareDocumentPosition(well.querySelector(PICK)) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the picker follows the caption and its hint'
+    );
     const order = [...section.children].map((child) =>
-      [
-        'fab-well',
-        'iterativeDifficultyHint',
-        'iterativeDifficultyBands',
-        'iterativeDifficultyOutcomes',
-      ].find((mark) => child.classList.contains(mark) || mark in child.dataset)
+      ['fab-well', 'iterativeDifficultyBands', 'iterativeDifficultyOutcomes'].find(
+        (mark) => child.classList.contains(mark) || mark in child.dataset
+      )
     );
     assert.deepEqual(order.filter(Boolean), [
       'fab-well',
-      'iterativeDifficultyHint',
       'iterativeDifficultyBands',
       'iterativeDifficultyOutcomes',
     ]);

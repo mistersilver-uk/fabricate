@@ -82,6 +82,9 @@
             { unit: unitLabel(routed, text) }
           )}
         </Kicker>
+        <p class="manager-iterative-note" id={`${selectId}-hint`} data-iterative-difficulty-hint>
+          {fieldHint(routed, text)}
+        </p>
       </div>
       <ActionDifficultyPick
         {routed}
@@ -105,9 +108,6 @@
       {/each}
     </div>
   </Well>
-  <p class="manager-iterative-note" id={`${selectId}-hint`} data-iterative-difficulty-hint>
-    {fieldHint(routed, text)}
-  </p>
   {#if picture.bands.length > 0}
     <ThresholdBandStrip
       readonly
