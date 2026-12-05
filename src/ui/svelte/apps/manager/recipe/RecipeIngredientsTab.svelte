@@ -135,7 +135,7 @@
       <p class="manager-muted">
         {text(
           'FABRICATE.Admin.Manager.Recipe.NoStepsHint',
-          'Use Add step in Overview to configure its ingredients.'
+          'Use Add step in Overview to configure this section.'
         )}
       </p>
     {:else}

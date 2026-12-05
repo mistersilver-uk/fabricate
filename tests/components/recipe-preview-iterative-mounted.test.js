@@ -36,12 +36,21 @@ function goalRow(card, kind) {
   const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`);
   return [...row.children].map((node) => {
     const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
-    if (!node.matches('[data-iterative-preview-goal-rule]')) return words;
+    if (!node.matches('[data-iterative-preview-goal-rule]')) {
+      return node.querySelector('[aria-hidden="true"]')?.textContent ?? words;
+    }
     const glyph = node.querySelector('i[aria-hidden="true"]');
     const tone = TONES.find((name) => node.classList.contains(name)) ?? '';
     const shape = [...glyph.classList].filter((name) => !name.startsWith('svelte-')).join(' ');
     return [words, tone, shape];
   });
+}
+
+/** A goal row as assistive technology reads it: every word but the `aria-hidden` ones. */
+function spokenRow(card, kind) {
+  const row = card.querySelector(`[data-iterative-preview-goal="${kind}"]`).cloneNode(true);
+  for (const hidden of row.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return row.textContent.replaceAll(/\s+/g, ' ').trim();
 }
 
 describe('the ready face', () => {
@@ -488,6 +497,10 @@ describe('the step card, read closely', () => {
       'and',
       ['3 or more sessions, not yet', '', 'fa-regular fa-circle'],
     ]);
+    assert.equal(
+      spokenRow(card, 'success'),
+      'Succeeds when Shape, now 0, needs ≥ 0, holds now, and 3 or more sessions, not yet'
+    );
     const [kicker, held, join, open] = goalRow(card, 'failure');
     assert.deepEqual(
       [kicker, held, join],

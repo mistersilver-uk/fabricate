@@ -123,7 +123,11 @@
         <div class="iterative-preview-goal-row" data-iterative-preview-goal={end.kind}>
           <Kicker as="span">{end.label}</Kicker>
           {#each end.rules as rule, index (index)}
-            {#if index > 0}<span class="iterative-preview-goal-aside">{end.join}</span>{/if}
+            {#if index > 0}<span class="iterative-preview-goal-aside"
+                ><span aria-hidden="true">{end.join}</span><span class="visually-hidden"
+                  >, {end.join}</span
+                ></span
+              >{/if}
             <Chip tone={rule.tone} data-iterative-preview-goal-rule={rule.holds ? 'holds' : 'open'}>
               <i class={rule.icon} aria-hidden="true"></i>
               {#if rule.counter}{rule.counter}<span class="visually-hidden"
