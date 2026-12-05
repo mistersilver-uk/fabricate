@@ -72,9 +72,19 @@
     statuses.find((status) => status.id === effect.target?.statusId)?.label ??
     effect.target?.statusId ??
     '';
+  const labelIn = (list) => (id) => list?.find((held) => held.id === id)?.label || id;
+  const ruleLabels = $derived({
+    counter: labelIn(counters),
+    action: labelIn(actions),
+    status: labelIn(statuses),
+    circumstance: labelIn(circumstances),
+  });
+  const outcomeName = (id) => outcomes.find((outcome) => outcome.id === id)?.name || id;
   const names = (effect) => ({
     counterLabel: counterLabel(effect),
     statusLabel: statusLabel(effect),
+    outcomeName,
+    ruleLabels,
   });
   const counterLabel = (effect) =>
     counters.find((counter) => counter.id === effect.target?.counterId)?.label ??

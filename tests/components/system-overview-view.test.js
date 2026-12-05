@@ -31,6 +31,9 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/manager/iterative/everySessionName.js',
     'src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js',
     'src/ui/svelte/apps/manager/checks/checksCopy.js',
+    'src/ui/presenters/iterative/iterativeRuleText.js',
+    'src/systems/normalize/iterativeCounterRule.js',
+    'src/systems/normalize/iterativeRecord.js',
     'src/utils/scalars.js'
   ],
   compiledModules: [

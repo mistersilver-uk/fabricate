@@ -94,6 +94,8 @@ function expectedIssues() {
     RECIPES
   ).filter((issue) => issue.entityKind === 'action' && issue.entityId === draft.id);
 }
+const summaryOf = (id) =>
+  $(`[data-iterative-effect="${id}"] .manager-iterative-effect-summary`).textContent.trim();
 const $state_snapshot = (value) => JSON.parse(JSON.stringify(value));
 
 describe('the Crafting Action editor (issue 3009)', () => {
@@ -643,7 +645,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
       rules: [{ source: 'sessionCount', op: '>=', value: 1 }],
     });
     assert.ok(!$('[data-issue-code="iterativeCheckFactWithoutCheck"]'), 'nothing hidden is left');
-    assert.ok($('[data-iterative-effect="shape"]').textContent.includes('when 1 condition holds'));
+    assert.match(summaryOf('shape'), /· when 1 or more sessions$/);
     assert.equal(calls.updates.length, 0, 'the switch is staged');
     assert.equal(await route.exitGuards['iterative-action-edit'].finish('discard'), true);
     route.openAction('strike');
@@ -656,8 +658,16 @@ describe('the Crafting Action editor (issue 3009)', () => {
     library.actions[1].effects = [effect('glow', { when: { combine: 'all', success: true } })];
     await openEditor('quench', { library });
     const row = $('[data-iterative-effect="glow"]');
-    assert.ok(row.textContent.includes('when 1 condition holds'), 'never "every session"');
+    assert.match(summaryOf('glow'), /· when Succeeded$/, 'never "every session"');
     assert.ok(row.querySelector('[data-issue-code="iterativeCheckFactWithoutCheck"].is-warning'));
+  });
+
+  it('names the outcome a collapsed effect applies on', async () => {
+    const library = structuredClone(LIBRARY);
+    library.actions[0].effects[0].when = { combine: 'all', checkOutcomeIds: ['hit'] };
+    await openEditor('strike', { library });
+    assert.match(summaryOf('shape'), /· when Hit$/);
+    assert.ok(!summaryOf('shape').includes('undefined'));
   });
 
   it('applies tiers, success and a value compare, and follows All or Any with its sentence', async () => {

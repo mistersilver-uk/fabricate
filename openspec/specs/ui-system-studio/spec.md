@@ -1734,6 +1734,10 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   An effect naming a status the Sessions screen lacks marks its target.
   The mark says the status is not set up in Sessions and asks for another.
 - When it applies covers the outcome tiers, check success or failure, a check-value comparison and workpiece rules, all combined by the effect's All or Any.
+- A collapsed effect reads its change, then "every session" with no condition, else "when" and its conditions named.
+  The conditions are joined by "and" for All and by "or" for Any.
+  Its outcomes are named and joined by "or", then the check's success fact reads "Succeeded" or its failure fact "Failed", then the check-value comparison, and each workpiece rule as its sentence.
+  A caller that names no outcomes, the Recipe Preview, keeps the counted form "when {n} conditions hold".
 - An effect that reads a check fact on a Crafting Action with no check is shown as a warning.
 - "Duplicate" copies the Crafting Action under a new id, and "Delete" removes it after confirmation.
 - While active workpieces of the system can use the saved Crafting Action, the editor states how many there are, and that they keep the version they started with.
