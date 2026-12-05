@@ -1,0 +1,50 @@
+# The Claude Design canvas
+
+Fabricate's design prototypes live on the maintainer's Claude Design canvas, <https://claude.ai/artifact/NKhBeFceirRcmHnxCfYxhQ>.
+The canvas is the first and only source for a prototype.
+No prototype, spec or fixture is committed to the repository or kept under a local path in a worktree.
+
+## Reading a page
+
+Read the canvas with the Artifact tool's `read` action, with `url` set to the canvas and `out_dir` set to the session scratchpad.
+
+1. Read `path: project/compat.json` first.
+   It lists every page by `path`, with its title and kind, and names the entry page.
+2. Read the page itself by `path`.
+3. Read every script and stylesheet the page loads, each by its own `path`, so the page renders from the scratchpad without the canvas.
+
+Record the canvas version the `read` result reports.
+A page read at one version is evidence about that version only, so every citation carries it.
+Never write a page, script or stylesheet into the repository or a worktree.
+
+## Citing a page
+
+A page link has the form `<canvas url>#page-<page path>`, with the page path percent-encoded, so a space is `%20`.
+Issues, deltas, reference matrices and PR bodies cite a prototype by its page link plus the canvas version.
+That pair is the page's stable identity in the reference matrix of `visual-evidence-and-reuse.md`.
+
+Pages under `archive/`, `scratch/` and `uploads/`, and superseded versions of a page, are never authority unless the issue names them.
+
+## What the prototype decides
+
+The prototype governs landmarks, states, their order and their copy.
+It never adds or removes product behaviour: a control, state or flow the prototype draws and the product's specs do not require is escalated, not built.
+
+The repository's design-system spec, `openspec/specs/design-system/spec.md`, governs every visual property: type, colour and the token a role resolves to, geometry, spacing and which primitive draws a control.
+That holds where the canvas's own `design-system/` pages differ from it.
+A conflict is escalated before implementation and recorded as a deviation with its reason, per control and per state.
+
+A raw colour under `src/ui/**` or `styles/` fails the colour gate (`tests/components/theme-colour-contract.test.js`), so a prototype hex with no token is an escalation rather than a literal.
+
+## Who reads the canvas
+
+The Claude bindings of the implementer, the UX designer and the quality engineer carry the Artifact tool and read the canvas themselves.
+
+The reviewer stays read-only: the Artifact tool can also publish and delete, which its sandbox forbids.
+Codex bindings have no Artifact tool at all.
+For every such binding the driver reads the pages into the scratchpad and puts their scratchpad paths and the canvas version in the brief.
+A binding handed no pages records the prototype as unavailable and keeps visual approval pending.
+
+## Measuring against a page
+
+`prototype-parity-measurement.md` is the protocol that measures a screen against a canvas page, and `scripts/visual-parity/README.md` is its operating manual.
