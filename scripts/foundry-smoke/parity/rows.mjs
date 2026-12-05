@@ -221,13 +221,32 @@ async function restoreWrites(page) {
 }
 
 /** Roll from the player's crafting-check prompt, when the press raised one. */
-async function answerRollPrompt(page) {
+async function answerRollPrompt(page, timeout = 10_000) {
   const roll = page
     .locator(`${PLAYER_APP} button`)
     .filter({ hasText: /^\s*Roll\s*$/ })
     .first();
-  await roll.waitFor({ state: 'visible', timeout: 10_000 });
+  await roll.waitFor({ state: 'visible', timeout });
   await roll.click();
+}
+
+/** Set the accepted check formula of Akra's run `runId` on the GM; answers the one it replaced. */
+async function writeRunFormula(c, runId, rollFormula) {
+  await c.awaitGm();
+  return c.gm.evaluate(
+    async ({ actorId, runId, rollFormula }) => {
+      const manager = game.fabricate.getCraftingRunManager();
+      const actor = game.actors.get(actorId);
+      const run = structuredClone(manager.getActiveRun(actor, runId));
+      const routed = run?.termsSnapshot?.craftingCheck?.routed;
+      if (!routed) throw new Error(`run ${runId} has no accepted routed check`);
+      const prior = routed.rollFormula;
+      routed.rollFormula = rollFormula;
+      await manager.updateRun(actor, run, { expectedRevision: run.runRevision });
+      return prior;
+    },
+    { actorId: c.ids.actorId, runId, rollFormula }
+  );
 }
 
 async function pressAction(page, actionId) {
@@ -514,21 +533,23 @@ export const ROWS = Object.freeze([
   {
     id: 'P05c',
     app: 'player',
+    // Live check edits never reach a begun run, so its accepted terms are rewritten instead.
     async drive(c) {
-      const shown = await journal(c, c.runs.longsword);
-      await interceptWrites(c.player, 'reject');
-      await pressAction(c.player, 'normalise');
-      await c.player.waitForTimeout(1500);
-      const notice = await c.player
-        .locator(`${PLAYER_APP} [data-iterative-notice]`)
-        .first()
-        .evaluate((node) => node.dataset.iterativeNotice, null, { timeout: 2000 })
-        .catch(() => null);
-      return {
-        ...shown,
-        note: `Normalise was pressed with the write made to throw; the window showed the notice "${notice ?? 'none'}".`,
-        after: () => restoreWrites(c.player),
-      };
+      const prior = await writeRunFormula(c, c.runs.longsword, '');
+      const restore = () => writeRunFormula(c, c.runs.longsword, prior);
+      const shown = await orRestore(restore, async () => {
+        const opened = await journal(c, c.runs.longsword);
+        await pressAction(c.player, 'hammer');
+        await answerRollPrompt(c.player, 5000).catch(() => {});
+        return opened;
+      });
+      await expectOrRestore(
+        c.player,
+        `${PLAYER_APP} [data-iterative-notice="check"]`,
+        'the check notice',
+        restore
+      );
+      return { ...shown, after: restore };
     },
   },
   {
