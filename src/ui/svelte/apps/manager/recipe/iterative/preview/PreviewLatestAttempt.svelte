@@ -10,6 +10,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `last` | `previewLast` output | required | The latest press as the running face reads it. |
+  | `text` | `(key, fallback) => string` | required | The editor's localizer. |
 
   Invariants:
   - The idle line is not a live region, and the `Notice` stays mounted from the first press on,
@@ -17,13 +18,15 @@
 -->
 <script>
   import { executedCheckDisplay } from '../../../../../../presenters/checkDisplay.js';
+  import Chip from '../../../../../components/Chip.svelte';
   import EmptyState from '../../../../../components/EmptyState.svelte';
+  import Kicker from '../../../../../components/Kicker.svelte';
   import Notice from '../../../../../components/Notice.svelte';
   import CheckEvidenceRows from '../../../../crafting/detail/CheckEvidenceRows.svelte';
   import AttemptLedger from '../../../../journal/iterative/AttemptLedger.svelte';
   import StartedSentence from '../../../../journal/iterative/StartedSentence.svelte';
 
-  let { last } = $props();
+  let { last, text } = $props();
 
   const display = $derived(last.raw ? executedCheckDisplay(last.raw) : null);
   const started = $derived(last.started ?? null);
@@ -40,6 +43,12 @@
   {#if display}<CheckEvidenceRows check={display} />{/if}
   {#if last.chosen}<p class="iterative-preview-chosen">{last.chosen}</p>{/if}
   {#if last.ledger}<AttemptLedger row={last.ledger} />{/if}
+  {#if last.outcome}<p class="iterative-preview-outcome" data-iterative-preview-outcome>
+      <Kicker as="span"
+        >{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.OutcomeLabel', 'Outcome')}</Kicker
+      >
+      <Chip density="row" tone={last.outcome.tone}>{last.outcome.label}</Chip>
+    </p>{/if}
 {/snippet}
 
 {#if last.state === 'idle'}
@@ -69,5 +78,12 @@
 <style>
   .iterative-preview-chosen {
     margin: 0;
+  }
+  .iterative-preview-outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fab-space-2);
+    margin: var(--fab-space-1) 0 0;
   }
 </style>

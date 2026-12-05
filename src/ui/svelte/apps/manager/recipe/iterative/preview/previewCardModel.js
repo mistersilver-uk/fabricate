@@ -34,12 +34,24 @@ import { cloneRollData } from '../../../checks/checkPreview.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
 import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';
 
-import { choosablePreviewOutcomes, chosenCheckSummary } from './previewCheck.js';
+import {
+  choosablePreviewOutcomes,
+  chosenCheckSummary,
+  previewAgainst,
+  previewCheckUsable,
+} from './previewCheck.js';
 
 const K = Object.freeze({
   take: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.Take',
   takeBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeBusy',
   rolling: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRolling',
+  noCheck: 'FABRICATE.App.Journal.Iterative.Card.NoCheck',
+  noCost: 'FABRICATE.App.Journal.Iterative.Card.NoCost',
+  rollsCheck: 'FABRICATE.App.Journal.Iterative.Card.Rolls',
+  checkName: 'FABRICATE.App.Journal.Iterative.Card.CheckName',
+  costs: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCosts',
+  cost: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCost',
+  rollsDc: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRollsDc',
   noChange: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoChange',
   takeAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAt',
   takeAtBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAtBusy',
@@ -51,11 +63,38 @@ const K = Object.freeze({
   generic: 'FABRICATE.App.Journal.Reason.OperationFailed',
 });
 
+const SUB_LINE_NOTES = new Set(['rolls', 'none', 'hazard']);
+
+/** "Rolls DC 10" while the action's own plan reads a target, else "Rolls the {check}", or "No check". */
+function rollsText(card, ctx, action) {
+  const { localize } = ctx;
+  if (!card.check) return localize(K.noCheck);
+  const plan = ctx.planFor(action);
+  const { kind, target } = previewCheckUsable(plan) ? previewAgainst(plan) : {};
+  if (kind !== 'count' && Number.isFinite(target)) return localize(K.rollsDc, { dc: target });
+  return localize(K.rollsCheck, { check: ctx.checkName || localize(K.checkName) });
+}
+
+/** "Costs Heat 5, Integrity 3 · Rolls DC 10", led by the hazard that holds now. */
+function subLine(card, ctx, action) {
+  const { localize } = ctx;
+  const costs = card.costs.map(({ counterId, amount }) =>
+    localize(K.cost, { counter: ctx.labels.counter(counterId), amount })
+  );
+  const paid = costs.length > 0 ? localize(K.costs, { costs: commaText(costs, localize) }) : '';
+  const lead = card.note === 'hazard' ? card.noteText : '';
+  const free = card.noCost ? localize(K.noCost) : '';
+  return [lead, paid || free, rollsText(card, ctx, action)].filter(Boolean).join(' · ');
+}
+
 /**
  * The sub-line: the card's own note, except a setup fault, which reads in the GM's words.
  */
-function noteOf(card, ctx) {
+function noteOf(card, ctx, action) {
   const { localize } = ctx;
+  if (SUB_LINE_NOTES.has(card.note)) {
+    return { text: subLine(card, ctx, action), tone: card.noteTone };
+  }
   if (card.note !== 'setup') return { text: card.noteText ?? '', tone: card.noteTone };
   const result = { success: false, reason: card.reason, detail: card.setupDetail };
   const sentence = iterativeRefusalCopy(result, {
@@ -115,22 +154,33 @@ function outcomeReading(action, check, ctx) {
   return { refused: false, changed: chips, text: words || localize(K.noChange) };
 }
 
-/** The one counter every outcome changes alone, or `null`. */
-function singleCounter(readings) {
-  if (readings.some((reading) => reading.refused)) return null;
-  const ids = new Set(readings.flatMap((reading) => reading.changed.map((chip) => chip.counterId)));
-  return ids.size === 1 ? [...ids][0] : null;
-}
-
 const signed = (delta) => (delta === 0 ? '0' : formatSigned(delta, { plus: true }));
 
-/** The collapsed line: one text when every outcome reads alike, else the amounts while the key shows. */
+/**
+ * The one counter whose amount differs between outcomes, with the chips every outcome shares, or
+ * `null` when a reading is refused or none or several counters vary.
+ */
+function keyedCounter(readings) {
+  if (readings.some((reading) => reading.refused)) return null;
+  const deltaOf = (reading, id) =>
+    reading.changed.find((chip) => chip.counterId === id)?.delta ?? 0;
+  const ids = new Set(readings.flatMap((reading) => reading.changed.map((chip) => chip.counterId)));
+  const alike = (id) =>
+    readings.every((reading) => deltaOf(reading, id) === deltaOf(readings[0], id));
+  const varying = [...ids].filter((id) => !alike(id));
+  if (varying.length !== 1) return null;
+  const shared = readings[0].changed.filter((chip) => chip.counterId !== varying[0]);
+  return { id: varying[0], shared: shared.map((chip) => chip.label), deltaOf };
+}
+
+/** The collapsed line: one text when every outcome reads alike, else the keyed amounts while the key shows. */
 function effectLine(readings, perOutcome, { labels, localize }, keyed) {
   if (new Set(readings.map((reading) => reading.text)).size === 1) return readings[0].text;
-  const counterId = keyed ? singleCounter(readings) : null;
-  if (!counterId) return perOutcome.join(' · ');
-  const values = readings.map((reading) => signed(reading.changed[0]?.delta ?? 0)).join(' / ');
-  return localize(K.single, { counter: labels.counter(counterId), values });
+  const found = keyed ? keyedCounter(readings) : null;
+  if (!found) return perOutcome.join(' · ');
+  const values = readings.map((reading) => signed(found.deltaOf(reading, found.id))).join(' / ');
+  const lead = localize(K.single, { counter: labels.counter(found.id), values });
+  return commaText([lead, ...found.shared], localize);
 }
 
 const NO_CHECK_CASES = Object.freeze([{ id: '', outcome: '', check: null }]);
@@ -176,7 +226,7 @@ function usesOf(action, { names, localize }) {
 function previewCard(card, ctx, shared) {
   const action = ctx.stepTerms.actions.find((entry) => entry?.id === card.actionId);
   const { localize } = ctx;
-  const note = noteOf(card, ctx);
+  const note = noteOf(card, ctx, action);
   const { choices, ...effect } = effectOf(action, ctx, shared.get(action.id));
   const [only] = choices.length === 1 ? choices : [null];
   return {

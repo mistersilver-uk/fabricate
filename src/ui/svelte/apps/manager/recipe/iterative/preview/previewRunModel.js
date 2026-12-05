@@ -137,6 +137,9 @@ function resultOf(last, ctx, ledger) {
     against:
       check === 'rolled' && checkResult.against ? againstText(checkResult.against, localize) : '',
     checkOff: landed ? { value: '—', label: localize(K.checkOffLabel) } : null,
+    outcome: entry.check
+      ? { label: outcome, tone: entry.check.success ? 'positive' : 'danger' }
+      : null,
     ledger,
   };
 }
