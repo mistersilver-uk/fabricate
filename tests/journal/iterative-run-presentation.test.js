@@ -1073,16 +1073,17 @@ describe('a step resting after its goal', () => {
     assert.ok(redacted.iterative.progress.stages.every((stage) => stage.rest === null));
   });
 
-  test('every card reads the resting note with the rest’s own ready moment', () => {
+  test('every card reads the resting note and leaves the rest’s name and moment to the rest', () => {
     const { cards } = resting().iterative;
     assert.ok(cards.length > 0);
     for (const card of cards) {
       assert.deepEqual(
-        [card.note, card.enabled, card.reason, card.restLabel, card.availableAt],
-        ['resting', false, 'step-ended', 'Tempering', 1_209_600 + 18 * 3600],
+        [card.note, card.enabled, card.reason, 'restLabel' in card, 'availableAt' in card],
+        ['resting', false, 'step-ended', false, false],
         card.actionId
       );
     }
+    assert.equal(typeof card(model('iterative-waiting'), 'hammer').availableAt, 'number');
   });
 
   test('a rest that is due is still pending, until the GM’s client settles it', () => {

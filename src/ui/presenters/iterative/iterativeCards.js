@@ -339,10 +339,6 @@ function cardOf(action, context, options) {
       note.note === 'setup' && { setupDetail: refusal?.detail ?? {} }),
     free: action.usesSession === false,
     ...(note.note === 'waiting' && { availableAt: context.availableAt }),
-    ...(note.note === 'resting' && {
-      availableAt: context.rest.readyAt,
-      restLabel: context.rest.label,
-    }),
     costs: chips,
     hazards: hazards.map(({ rule, ...chip }) => chip),
     materials: materials.named,

@@ -5953,8 +5953,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "wear",
@@ -5994,8 +5992,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "rest",
@@ -6028,8 +6024,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [
             {
@@ -6059,8 +6053,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "soak",
@@ -6093,8 +6085,6 @@
           "noteTone": "muted",
           "busyNote": "Working… waiting for the save",
           "free": true,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [],
           "materials": [],
@@ -6457,8 +6447,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1206000,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "wear",
@@ -6498,8 +6486,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1206000,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "rest",
@@ -6532,8 +6518,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1206000,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [
             {
@@ -6563,8 +6547,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1206000,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "soak",
@@ -6597,8 +6579,6 @@
           "noteTone": "muted",
           "busyNote": "Working… waiting for the save",
           "free": true,
-          "availableAt": 1206000,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [],
           "materials": [],
@@ -10166,8 +10146,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "wear",
@@ -10207,8 +10185,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "rest",
@@ -10241,8 +10217,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [
             {
@@ -10272,8 +10246,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "soak",
@@ -10306,8 +10278,6 @@
           "noteTone": "muted",
           "busyNote": "Working… waiting for the save",
           "free": true,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [],
           "materials": [],
@@ -19885,8 +19855,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "wear",
@@ -19926,8 +19894,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "rest",
@@ -19960,8 +19926,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [
             {
@@ -19991,8 +19955,6 @@
           "noteTone": "muted",
           "busyNote": "Working session 2… waiting for the save",
           "free": false,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [
             {
               "costId": "soak",
@@ -20025,8 +19987,6 @@
           "noteTone": "muted",
           "busyNote": "Working… waiting for the save",
           "free": true,
-          "availableAt": 1274400,
-          "restLabel": "Tempering",
           "costs": [],
           "hazards": [],
           "materials": [],
@@ -21712,17 +21672,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -21827,8 +21788,7 @@
         "current": 0,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "succeeded",
     "stepLabel": "1 session",
@@ -21923,17 +21883,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -22082,8 +22043,7 @@
         "current": 0,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "failed",
     "stepLabel": "2 sessions",
@@ -22178,17 +22138,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -22337,8 +22298,7 @@
         "current": 1,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "failed",
     "stepLabel": "4 sessions",
@@ -22456,17 +22416,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -22615,8 +22576,7 @@
         "current": 0,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "failed",
     "stepLabel": "2 sessions",
@@ -22640,17 +22600,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -22753,8 +22714,7 @@
         "current": 0,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "failed",
     "stepLabel": "2 sessions",
@@ -22872,17 +22832,18 @@
       "startedLine": null,
       "compactedCount": 0,
       "boundary": null,
-      "cards": [],
       "rest": null,
       "restHint": "",
       "supply": null,
       "statuses": null,
       "circumstance": null,
       "materialJudge": null,
-      "usedMaterials": false,
       "nextSession": null,
-      "counterLabels": {},
       "routes": null,
+      "goal": null,
+      "cards": [],
+      "counterLabels": {},
+      "usedMaterials": false,
       "attempts": [
         {
           "attempt": 2,
@@ -23031,8 +22992,7 @@
         "current": 0,
         "percent": 0,
         "note": ""
-      },
-      "goal": null
+      }
     },
     "derivedStatus": "failed",
     "stepLabel": "2 sessions",
