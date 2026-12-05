@@ -43,7 +43,7 @@
   {#if display}<CheckEvidenceRows check={display} />{/if}
   {#if last.chosen}<p class="iterative-preview-chosen">{last.chosen}</p>{/if}
   {#if last.ledger}<AttemptLedger row={last.ledger} />{/if}
-  {#if last.outcome}<p class="iterative-preview-outcome" data-iterative-preview-outcome>
+  {#if last.outcome}<p class="iterative-preview-outcome" data-iterative-preview-last-outcome>
       <Kicker as="span"
         >{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.OutcomeLabel', 'Outcome')}</Kicker
       >

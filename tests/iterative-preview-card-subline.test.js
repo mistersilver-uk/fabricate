@@ -80,6 +80,21 @@ describe('the sub-line', () => {
     assert.equal(read.card.noteTone, 'danger');
   });
 
+  it('lists several costs in order, comma-joined', () => {
+    const costs = [
+      { id: 'warm', counterId: 'heat', amount: '5', needsEnough: false },
+      { id: 'burn', counterId: 'fuel', amount: '3' },
+    ];
+    assert.equal(cardOf([rolls({ costs })]).note, 'Costs Heat 5, Fuel 3 · Rolls DC 10');
+  });
+
+  it('does not lead with a hazard that does not hold, and stays muted', () => {
+    const hazard = effect('hiss', 'heat', '1', { combine: 'all', rules: [atLeast('heat', 99)] });
+    const read = cardOf([rolls({ costs: cost('3'), effects: [hazard] })]);
+    assert.equal(read.note, 'Costs Fuel 3 · Rolls DC 10');
+    assert.equal(read.card.noteTone, 'muted');
+  });
+
   it('shows the disabled reason, not the costs, for a cost the piece cannot pay', () => {
     const read = cardOf([rolls({ costs: cost('99') })]);
     assert.match(read.note, /^Needs 99 Fuel; the piece has \d+$/);

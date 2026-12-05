@@ -158,7 +158,10 @@ describe('a press', () => {
     assert.match(notice.textContent, /Session 1 · Stoke the forge/);
     assert.match(notice.textContent, /Stoke the forge rolls no check, so its effects apply/);
     assert.match(notice.querySelector('[data-iterative-ledger]').textContent, /Heat \+25/);
-    assert.ok(!notice.querySelector('[data-iterative-preview-outcome]'), 'no check, no outcome');
+    assert.ok(
+      !notice.querySelector('[data-iterative-preview-last-outcome]'),
+      'no check, no outcome'
+    );
     assert.equal(controller.dryRun.requestCount, 1);
     assert.ok(document.activeElement === openButton('stoke'), 'focus stays on the card');
     await press('stoke');
@@ -176,7 +179,7 @@ describe('a press', () => {
     const notice = $('[data-iterative-preview-last="result"]');
     assert.match(notice.textContent, /Success, counts as success\./);
     assert.match(notice.textContent, /Outcome chosen: Success/);
-    const outcome = notice.querySelector('[data-iterative-preview-outcome]');
+    const outcome = notice.querySelector('[data-iterative-preview-last-outcome]');
     assert.equal(outcome.textContent.replaceAll(/\s+/g, ' ').trim(), 'Outcome Success');
     assert.ok(outcome.querySelector('.manager-chip.is-positive'), 'a success is toned positive');
     const ledger = notice.querySelector('[data-iterative-ledger]');
