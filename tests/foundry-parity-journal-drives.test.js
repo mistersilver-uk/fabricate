@@ -44,11 +44,16 @@ function playerGlobals() {
   };
 }
 
+/** Playwright's own timeout error, which a missing Roll prompt raises. */
+class TimeoutError extends Error {
+  name = 'TimeoutError';
+}
+
 /**
  * A page that logs every locator action as `action selector`; `waitFor` rejects for a selector in
- * `failing` (or `sel@state`), and `evaluate` runs its function with `globals` installed on
+ * `failing` (or `sel@state`) with Playwright's `TimeoutError`, and `evaluate` runs its function with `globals` installed on
  * `globalThis` (logged as `evaluate`). A `filter({ hasText })` locator is named `selector@text`,
- * and `onClick(selector)` runs on every click.
+ * and `onClick(selector)` runs on every click (a throw from it fails the click).
  */
 function livePage({
   failing = [],
@@ -78,7 +83,7 @@ function livePage({
       waitFor: async ({ state } = {}) => {
         act('wait');
         if (failing.includes(selector) || failing.includes(`${selector}@${state}`)) {
-          throw new Error(`timed out waiting for ${selector}`);
+          throw new TimeoutError(`timed out waiting for ${selector}`);
         }
       },
     };
@@ -188,6 +193,21 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
       /no accepted routed check/
     );
     assert.equal(bare.writes.length, 0);
+  });
+
+  it('fails and restores when the Roll prompt shows but its click fails', async () => {
+    const runs = runManagerOf(longsword);
+    const gm = livePage({ globals: gmGlobals(runs.manager) });
+    const player = livePage({
+      onClick: (selector) => {
+        if (selector === ROLL) throw new Error('the click missed');
+      },
+    });
+    await assert.rejects(
+      (await rowOf('P05c')).drive(context(gm.page, player.page)),
+      /the click missed/
+    );
+    assert.equal(runs.stored().termsSnapshot.craftingCheck.routed.rollFormula, '1d20 + 3');
   });
 });
 
@@ -322,7 +342,10 @@ describe('P06, the resumed workpiece kept as the Journal reopens it', () => {
 
 describe('the walk restores before a writing row and after every recorded one', () => {
   const load = () => import('../scripts/foundry-smoke/parity/walk.mjs');
-  const walk = async (row, { record = async () => {}, shown = { root: PLAYER_APP } } = {}) => {
+  const walk = async (
+    row,
+    { record = async () => {}, after = async () => {}, shown = { root: PLAYER_APP } } = {}
+  ) => {
     const { walkRow } = await load();
     const log = [];
     const note = async (entry) => {
@@ -334,7 +357,13 @@ describe('the walk restores before a writing row and after every recorded one', 
       reseed: () => note('reseed'),
       drive: async () => {
         await note('drive');
-        return { ...shown, after: () => note('after') };
+        return {
+          ...shown,
+          after: async () => {
+            await note('after');
+            await after();
+          },
+        };
       },
       record: async (recorded) => {
         log.push(`record ${recorded.root}`);
@@ -369,6 +398,26 @@ describe('the walk restores before a writing row and after every recorded one', 
     }
   });
 
+  it('fails the row when its restore fails, joining a failed record’s message', async () => {
+    const broke = async () => {
+      throw new Error('restore broke');
+    };
+    const lone = await walk({ id: 'P05a' }, { after: broke });
+    await assert.rejects(lone.outcome, { message: 'restore broke' });
+    const both = await walk(
+      { id: 'P05a' },
+      {
+        after: broke,
+        record: async () => {
+          throw new Error('the record threw');
+        },
+      }
+    );
+    await assert.rejects(both.outcome, {
+      message: 'the record threw; its restore then failed: restore broke',
+    });
+  });
+
   it('records an unreachable row and neither records nor restores it', async () => {
     const { outcome, log, entries } = await walk({ id: 'G40' }, { shown: { unreachable: 'none' } });
     await outcome;
@@ -376,7 +425,7 @@ describe('the walk restores before a writing row and after every recorded one', 
     assert.deepEqual(log, ['drive']);
   });
 
-  it('marks exactly the rows that edit terms or write as starting from the seed', async () => {
+  it('marks exactly the rows that must start from the seeded terms', async () => {
     const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
     const seeded = ROWS.filter((row) => row.startsFromSeed).map((row) => row.id);
     const checks = 'abcdefghij'.split('').map((letter) => `G16${letter}`);

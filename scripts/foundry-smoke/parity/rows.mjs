@@ -2,8 +2,9 @@
  * The matrix rows posted on issue 3187, in the one order the capture walks them. Player rows come
  * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
  * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
- * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`; a row
- * that edits terms or writes is `startsFromSeed`, so the walk runs `restoreSeed` before it.
+ * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`. A row
+ * whose drive must start from the seeded terms is `startsFromSeed`, so the walk runs `restoreSeed`
+ * before it; every writing row restores its own writes, and G10 leaves its library for G12 by design.
  */
 
 import {
@@ -304,8 +305,8 @@ const characterValue = (check) => ({
     target: { source: 'attribute', expression: '@abilities.str.value' },
   },
 });
-// Named as the seed names it, so every check row and restore keeps "Rolls the Smithing check".
 const FAILURE = 'Failure';
+// Named as the seed names it, so every check row and restore keeps "Rolls the Smithing check".
 const SYSTEM_CHECK = {
   name: 'Smithing check',
   ...relativeCheck('1d20 + @abilities.str.mod + @prof', [FAILURE, 'Success', 'Great Success']),
@@ -491,7 +492,8 @@ export const ROWS = Object.freeze([
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       const title = `${PLAYER_APP} [data-iterative-notice="result"] .fab-notice-title`;
-      // The check rolls on the GM's client, and 0.999 is a die's lowest face.
+      // The check rolls on the GM's client. From V12 Foundry maps u to ceil((1 - u) * faces), as
+      // iterativeRollDie.js does, so 0.999 is a die's lowest face.
       await c.awaitGm();
       await c.gm.evaluate(() => {
         CONFIG.Dice.parityOriginal ??= CONFIG.Dice.randomUniform;
@@ -577,7 +579,9 @@ export const ROWS = Object.freeze([
       const shown = await orRestore(restore, async () => {
         const opened = await journal(c, c.runs.longsword);
         await pressAction(c.player, 'hammer');
-        await answerRollPrompt(c.player, 5000).catch(() => {});
+        await answerRollPrompt(c.player, 5000).catch((error) => {
+          if (error?.name !== 'TimeoutError') throw error;
+        });
         return opened;
       });
       await expectOrRestore(
@@ -1073,6 +1077,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G10',
     app: 'gm',
+    // Not reseeded, and leaves its faulty library standing: G12 reads it and G13 restores it.
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
