@@ -62,7 +62,7 @@ const kickerOf = (target) =>
   ).replaceAll('\\', '');
 const SESSION_NEXT = 'FABRICATE.App.Journal.Iterative.Meta.SessionNext';
 
-describe('IterativeRecipeBody — the Crafting tab faces (issue 3011)', () => {
+describe('IterativeRecipeBody — the Crafting tab faces', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);
@@ -309,7 +309,7 @@ describe('IterativeRecipeBody — the Crafting tab faces (issue 3011)', () => {
   });
 });
 
-describe('IterativeRecipeBody — unmet recipe requirements (issue 3088, D-10)', () => {
+describe('IterativeRecipeBody — unmet recipe requirements', () => {
   before(harness.setup);
   after(harness.teardown);
   afterEach(harness.remount);

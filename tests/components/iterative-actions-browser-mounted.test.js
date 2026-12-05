@@ -101,7 +101,7 @@ async function press(key) {
   await settle();
 }
 
-describe('the Actions browser (issue 3009)', () => {
+describe('the Actions browser', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });

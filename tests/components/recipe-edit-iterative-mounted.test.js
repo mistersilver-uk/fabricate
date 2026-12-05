@@ -747,7 +747,7 @@ describe('iterative recipe Overview: a single step’s Working the recipe card',
   });
 });
 
-describe('iterative recipe Overview: the section shells are single cards (issue 3044)', () => {
+describe('iterative recipe Overview: the section shells are single cards', () => {
   it('draws Step mode and Working the recipe as one card each on a single step', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-hinge'));
@@ -766,7 +766,7 @@ describe('iterative recipe Overview: the section shells are single cards (issue 
   });
 });
 
-describe('iterative recipe Overview: the Action difficulty card (issue 3087)', () => {
+describe('iterative recipe Overview: the Action difficulty card', () => {
   const DIFFICULTY = '[data-iterative-action-difficulty]';
 
   it('follows the steps card, and the Check tier says what it is the base for', async () => {
@@ -834,7 +834,7 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.equal(joiner('failure'), 'or');
   });
 
-  it('lists each step’s circumstances, keeps step 1’s start and writes step 2’s list (issue 3090)', async () => {
+  it('lists each step’s circumstances, keeps step 1’s start and writes step 2’s list', async () => {
     const world = ironworks('stepCircumstances');
     const { calls } = await mountWithHandlers(world, await draftOf(world, 'iw-r-sword'));
     const box = (step, id) =>
@@ -941,7 +941,7 @@ describe('iterative recipe Overview: the Steps card', () => {
   });
 });
 
-describe('the duration steppers outside a rest (issue 3081)', () => {
+describe('the duration steppers outside a rest', () => {
   it('keep the Overview duration reading Instant, with no rest and no label of their own', async () => {
     const world = ironworks();
     await mountEditor(world, await draftOf(world, 'iw-r-blade'), { iterative: null });
@@ -1209,7 +1209,7 @@ describe('iterative recipe Validation', () => {
     }
   });
 
-  it('lands View on a later step’s circumstance list when it allows none (issue 3090)', async () => {
+  it('lands View on a later step’s circumstance list when it allows none', async () => {
     const world = ironworks('stepNoCircumstance');
     const list = '[data-recipe-step-id="iw-sword-etch"] [data-iterative-step-circumstances]';
     const focused = await focusedByView(
@@ -1229,7 +1229,7 @@ describe('iterative recipe Validation', () => {
     return document.activeElement;
   }
 
-  it('lands View on the counter row an issue addresses, at its first faulted control (issue 3038)', async () => {
+  it('lands View on the counter row an issue addresses, at its first faulted control', async () => {
     const world = ironworks();
     const cases = [
       [
@@ -1302,7 +1302,7 @@ describe('iterative recipe Validation', () => {
     assert.deepEqual(warnings, []);
   });
 
-  it('lands View on the step for a step rule that names a removed counter (issue 3038)', async () => {
+  it('lands View on the step for a step rule that names a removed counter', async () => {
     const world = ironworks();
     const draft = await draftOf(world, 'iw-r-sword');
     draft.steps[0].iterative.success = [
@@ -1429,7 +1429,7 @@ describe('the mid-run banner', () => {
   });
 });
 
-describe('iterative recipe editor: the Requirements tab route and step values (issue 3088)', () => {
+describe('iterative recipe editor: the Requirements tab route and step values', () => {
   const QUALITY = { id: 'quality', label: 'Quality', defaultValue: 2 };
   const withValues = (world, recipeValues) => {
     world.system.iterative = { ...world.system.iterative, recipeValues };

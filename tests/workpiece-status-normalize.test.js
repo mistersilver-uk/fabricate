@@ -232,7 +232,7 @@ describe('a status rule', () => {
     assert.equal(evaluateCounterRule(rule('notIn'), noStatuses), true, 'absent facts hold none');
   });
 
-  it('normalizes through every rule list, an E6 Modifier While included (cross test)', () => {
+  it('normalizes through every rule list, an Action Adjustment’s While included', () => {
     const status = { source: 'status', statusIds: ['molten'] };
     const library = normalized({
       actions: [{ id: 'quench', label: 'Quench', availability: { rules: [status] } }],
@@ -308,7 +308,7 @@ describe('the previous library version', () => {
   });
 });
 
-describe('QE gaps: kept-as-authored lists, rule shape and every-session faults (#3016)', () => {
+describe('kept-as-authored lists, rule shape and every-session faults', () => {
   it('keeps a falsy present non-array list as authored, and an object as a copy', () => {
     for (const value of [false, 0, '']) {
       const library = normalized({ statuses: value, everySession: value });

@@ -403,7 +403,7 @@ describe('a terminal attempt that landed', () => {
   });
 });
 
-describe('result macros on a terminal award (#3020)', () => {
+describe('result macros on a terminal award', () => {
   const persistedHeat = (world) =>
     historyRun(world).steps[0].iterative.counters.find((row) => row.counterId === 'heat').value;
 
@@ -446,7 +446,7 @@ describe('result macros on a terminal award (#3020)', () => {
   });
 });
 
-describe('a terminal attempt with statuses and every-session effects (#3016)', () => {
+describe('a terminal attempt with statuses and every-session effects', () => {
   it('persists the ending session countdown, and runs no every-session effect on it', async () => {
     const library = forgeLibrary();
     library.statuses = [{ id: 'gleam', label: 'Gleam', maxStacks: 1 }];

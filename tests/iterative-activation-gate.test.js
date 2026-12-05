@@ -153,7 +153,7 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(iterativeActivationIssues(lab.system, hinge), []);
   });
 
-  it('counts a recipe’s E6 faults, never a Modifier’s or a step value warning (#3018)', async () => {
+  it('counts a recipe’s Character Prerequisite faults, never an Action Adjustment’s or a step value warning', async () => {
     const lab = await hydratedLabWorld('authoring');
     const stored = lab.manager.systems.get(lab.system.id);
     stored.iterative.actionAdjustments = [{ id: 'thrift', op: 'divide' }];

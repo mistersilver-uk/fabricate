@@ -790,7 +790,7 @@ describe('normalization is idempotent across the corpus', () => {
   });
 });
 
-describe('the check switch and Action Difficulty (#3019)', () => {
+describe('the check switch and Action Difficulty', () => {
   const hydratedLibrary = async (extra) =>
     (await hydrated({ iterative: { version: ITERATIVE_LIBRARY_VERSION - 1, ...extra } })).iterative;
   const hydratedAction = async (difficulty) =>

@@ -189,7 +189,7 @@ const finishStep = (dryRun) => {
   return dry;
 };
 
-describe('the recipe requirements (issue 3088, D-9)', () => {
+describe('the recipe requirements', () => {
   it('judges each requirement on the character’s live roll data, never a clone', () => {
     assert.deepEqual(rowsOf(required(['steady', 'guild'])), [
       ['steady', false, false],
@@ -309,7 +309,7 @@ describe('the start gate’s prerequisite ids', () => {
   });
 });
 
-describe('the Requirements row (issue 3088, D-9)', () => {
+describe('the Requirements row', () => {
   const read = (dryRun) => previewPrerequisites({ dryRun, localize });
   const started = (dryRun) => startDryRunStep(dryRun);
 

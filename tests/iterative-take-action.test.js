@@ -982,7 +982,7 @@ describe('an Iterative Attempt while the check is off, the gaps', () => {
   });
 });
 
-describe('an Iterative Attempt with statuses and every-session effects (#3016)', () => {
+describe('an Iterative Attempt with statuses and every-session effects', () => {
   /** Stoke applies molten for 2 sessions while it is inactive; every session puts one fuel back. */
   function statusLibrary() {
     const library = forgeLibrary();
@@ -1071,7 +1071,7 @@ describe('an Iterative Attempt with statuses and every-session effects (#3016)',
   });
 });
 
-describe('a Crafting Session in a circumstance (issue 3017)', () => {
+describe('a Crafting Session in a circumstance', () => {
   /** Normal 1–50 and Good 51–100 on a d100, starting in Normal. */
   const circumstanceLibrary = () => ({
     ...forgeLibrary(),
@@ -1134,7 +1134,7 @@ describe('a Crafting Session in a circumstance (issue 3017)', () => {
   });
 });
 
-describe('an Iterative Attempt gated by Character Prerequisites (#3018)', () => {
+describe('an Iterative Attempt gated by Character Prerequisites', () => {
   const SMITH = { id: 'smith', name: 'Smith', path: 'skill', op: 'gte', value: 5 };
 
   /** The forge with `ids` on stoke and hammer, the smith prerequisite in the system's legacy copy. */

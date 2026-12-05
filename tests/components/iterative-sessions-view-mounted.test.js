@@ -175,7 +175,7 @@ async function search(term) {
 }
 const stepUp = (id) => press(`[data-iterative-supply-row="${id}"] [data-stepper-increment]`);
 
-describe('the Sessions screen (issue 3081)', () => {
+describe('the Sessions screen', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));

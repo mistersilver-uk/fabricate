@@ -422,7 +422,7 @@ ${hit}`,
   });
 });
 
-describe('Used up, and what a card uses (issue 3070)', () => {
+describe('Used up, and what a card uses', () => {
   it('gives each card one Uses chip and no materials note, every material counted as held', () => {
     const { dryRun, startModel } = materialPreview();
     const running = startModel(startDryRunStep(dryRun));
@@ -441,7 +441,7 @@ describe('Used up, and what a card uses (issue 3070)', () => {
   });
 });
 
-describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)', () => {
+describe('the circumstance picker, the ledger’s bonus and the log', () => {
   it('offers the step’s circumstances while running, each described, the one in force picked', () => {
     const { dryRun, startModel } = circumstanceRun(system(circumstanceLibrary()));
     assert.deepEqual(startModel(dryRun).circumstance, {
@@ -466,7 +466,7 @@ describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)
 
 const TREAT_HINT = 'Turn on Treat as met in Setup to simulate it anyway.';
 
-describe('the requirements and Start (issue 3088, D-9)', () => {
+describe('the requirements and Start', () => {
   const prerequisites = [STEADY_HAND];
   const multi = { ...system(), features: { multiStepRecipes: true } };
 

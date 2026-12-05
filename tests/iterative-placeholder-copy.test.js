@@ -86,7 +86,7 @@ function forgeCards(localize) {
   return Object.fromEntries(cards.map((card) => [card.actionId, card]));
 }
 
-describe('an unavailable card and its refusal (#3161 PR-4)', () => {
+describe('an unavailable card and its refusal', () => {
   test('Card.Needs takes {needs}, for an unmet availability rule and a prerequisite alike', () => {
     const { calls, localize } = recordingLocalize();
     const cards = forgeCards(localize);
@@ -160,7 +160,7 @@ const rolling = (id, extra = {}) =>
   });
 const cardOf = (preview, id) => preview.cards.find((entry) => entry.actionId === id);
 
-describe('the Preview’s outcome copy (#3161 PR-4)', () => {
+describe('the Preview’s outcome copy', () => {
   test('EffectOutcome and FxKey take {outcome} and {outcomes}', () => {
     const { calls, localize } = recordingLocalize();
     const preview = previewOf([rolling('one'), rolling('two')], localize);

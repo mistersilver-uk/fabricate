@@ -172,7 +172,7 @@ afterEach(() => {
 
 after(() => disposeManagerSuite());
 
-describe('the Requirements tab (issue 3088)', () => {
+describe('the Requirements tab', () => {
   it('judges a pf2e actor.-rooted requirement on each player character’s live roll data', async () => {
     await mountTab(recipeOf(['trained']));
     assert.deepEqual(
@@ -316,7 +316,7 @@ describe('the Requirements tab (issue 3088)', () => {
   });
 });
 
-describe('the Requirements tab over the manager projection (issue 3088 review M1)', () => {
+describe('the Requirements tab over the manager projection', () => {
   const LEGACY = Object.freeze({
     id: 'legacy',
     name: 'Old guild mark',

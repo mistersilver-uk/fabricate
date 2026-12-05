@@ -91,7 +91,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const untrained = { ...pf2eCharacter(0), name: 'Akra' };
 const trained = { ...pf2eCharacter(2), name: 'Bryn' };
 
-describe('iterativeCraftingFace — injected definitions and components (issue 3167)', () => {
+describe('iterativeCraftingFace — injected definitions and components', () => {
   it('names the unmet requirement from injected definitions, not the system', () => {
     const system = { ...systemOf(), characterPrerequisites: [] };
     const result = face.iterativeCraftingFace({
@@ -111,7 +111,7 @@ describe('iterativeCraftingFace — injected definitions and components (issue 3
   });
 });
 
-describe('rowFlagsReader — one resolve and one run read a pass (issue 3167)', () => {
+describe('rowFlagsReader — one resolve and one run read a pass', () => {
   const readerFor = ({ craftingActor, runs = [] }) => {
     const counts = { resolves: [], reads: 0 };
     const reader = face.rowFlagsReader({
@@ -157,7 +157,7 @@ describe('rowFlagsReader — one resolve and one run read a pass (issue 3167)', 
   });
 });
 
-describe('the builder detail equals the face given the same values (issue 3167)', () => {
+describe('the builder detail equals the face given the same values', () => {
   const detailOf = ({ recipe, system, runs = [], craftingActor }) => {
     const craftingSystemManager = { getSystem: () => system, getRecipeItemDefinition: () => null };
     const builder = new CraftingListingBuilder({

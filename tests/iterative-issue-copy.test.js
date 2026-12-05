@@ -215,7 +215,7 @@ test('a named key that resolves to a non-string reads the unnamed message', () =
   );
 });
 
-test('each material mark reads its lang sentence, its place and its subject (issue 3070)', () => {
+test('each material mark reads its lang sentence, its place and its subject', () => {
   const { faultSentence } = faultCopy;
   const shipped = (key, fallback) => {
     assert.equal(lookup(key), fallback, `${key} reads differently in lang/en.json`);
@@ -247,7 +247,7 @@ test('each material mark reads its lang sentence, its place and its subject (iss
   );
 });
 
-test('overviewIssueGroup reads only its own table, so an inherited name is a plain system issue (#3016 QE)', () => {
+test('overviewIssueGroup reads only its own table, so an inherited name is a plain system issue', () => {
   for (const entityKind of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
     assert.equal(overviewIssueGroup({ kind: 'system', entityKind }), 'system', entityKind);
   }

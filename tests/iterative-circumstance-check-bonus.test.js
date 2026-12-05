@@ -380,7 +380,7 @@ const settledDeltas = (evaluation, contributions) => {
 const interpolating = (key, data = {}) =>
   shippedLocalize(key).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ''));
 
-describe('the Preview’s arguments agree with the runtime’s prepared check (issue 3090)', () => {
+describe('the Preview’s arguments agree with the runtime’s prepared check', () => {
   const countRouted = (modifierDestination) => ({
     ...RELATIVE_ROUTED_CHECK,
     type: 'fixed',

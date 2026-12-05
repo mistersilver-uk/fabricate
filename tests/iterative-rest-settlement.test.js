@@ -572,7 +572,7 @@ describe('the rest scan', () => {
   });
 });
 
-describe('result macros on a rested award (#3020)', () => {
+describe('result macros on a rested award', () => {
   /** Each macro call of one step ended by `finisher`, unrested or after its rest, then its pick. */
   async function macroCalls(finisher, rested) {
     const world = macroWorld({ choice: true, tools: ['tongs'], ...(rested && { rest: COOLING }) });

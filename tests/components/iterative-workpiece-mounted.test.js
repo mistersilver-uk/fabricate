@@ -757,7 +757,7 @@ describe('The Workpiece sessions', () => {
   });
 });
 
-describe('The Workpiece materials (issue 3070)', () => {
+describe('The Workpiece materials', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
@@ -968,7 +968,7 @@ describe('The Workpiece materials (issue 3070)', () => {
   });
 });
 
-describe('The action card’s Preview materials (issue 3070)', () => {
+describe('The action card’s Preview materials', () => {
   const cardHarness = createMountedComponentHarness({
     repoRoot,
     tmpPrefix: 'fabricate-action-card-',
@@ -1177,7 +1177,7 @@ const mountAt = (run, now, journal = journalFor(run)) =>
   harness.mount({ run, journal, services: services(), now });
 const setNow = (now) => harness.setProps({ now });
 
-describe('The Workpiece view under a Session Supply (issue 3081)', () => {
+describe('The Workpiece view under a Session Supply', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
@@ -1306,7 +1306,7 @@ describe('The Workpiece view under a Session Supply (issue 3081)', () => {
   });
 });
 
-describe('The Workpiece view of a step resting after its goal (issue 3081)', () => {
+describe('The Workpiece view of a step resting after its goal', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
@@ -1456,7 +1456,7 @@ describe('The Workpiece view of a step resting after its goal (issue 3081)', () 
   });
 });
 
-describe('The Workpiece statuses and every-session effects (issue 3089)', () => {
+describe('The Workpiece statuses and every-session effects', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
@@ -1582,7 +1582,7 @@ describe('The Workpiece statuses and every-session effects (issue 3089)', () => 
   });
 });
 
-describe('The Workpiece circumstance (issue 3090)', () => {
+describe('The Workpiece circumstance', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();
@@ -1871,7 +1871,7 @@ describe('The Workpiece circumstance (issue 3090)', () => {
   });
 });
 
-describe('The Workpiece prerequisites, contributions and Modifiers (issue 3088, D-10)', () => {
+describe('The Workpiece prerequisites, contributions and Modifiers', () => {
   before(async () => {
     await harness.setup();
     installWorkpieceEnv();

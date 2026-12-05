@@ -567,7 +567,7 @@ describe('the start contributions a step state records', () => {
   });
 });
 
-describe('the terms snapshot of the E6 keys', () => {
+describe('the terms snapshot of the Action Adjustment, Recipe Value, Character Prerequisite and component rule keys', () => {
   const STRONG = { id: 'strong', name: 'Strong', type: 'formula', formula: '@str >= 2' };
   const KEEN = { id: 'keen', name: 'Keen', type: 'formula', formula: '@wis >= 2' };
   const adjustment = (id, from) => ({ id, op: 'add', target: 'cost', amount: '1', from });
@@ -789,7 +789,7 @@ describe('a landed attempt in the log', () => {
   });
 });
 
-describe('statuses, every-session rows and status changes (#3016)', () => {
+describe('statuses, every-session rows and status changes', () => {
   const MOLTEN = { statusId: 'molten', remaining: 2, stacks: 1 };
   const entryOf = (attempt, extra = {}) => ({
     attempt,
@@ -880,7 +880,7 @@ describe('statuses, every-session rows and status changes (#3016)', () => {
   });
 });
 
-describe('the circumstance a step state holds (issue 3017)', () => {
+describe('the circumstance a step state holds', () => {
   const COMPACTED_KEYS = ['attempts', 'sessions', 'paid', 'changed', 'used', 'everySession'];
   const CIRCUMSTANCE = {
     id: 'good',

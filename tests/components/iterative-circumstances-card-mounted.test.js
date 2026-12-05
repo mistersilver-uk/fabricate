@@ -209,7 +209,7 @@ async function choose(selector, value) {
 }
 const openRow = (id) => press(`${ROW(id)} [data-sortable-disclosure]`);
 
-describe('the Sessions screen: Circumstances (issue 3090)', () => {
+describe('the Sessions screen: Circumstances', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     Card = await managerComponent(CARD);

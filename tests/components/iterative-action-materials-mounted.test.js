@@ -64,7 +64,7 @@ const focusSettles = async () => {
 
 after(disposeManagerSuite);
 
-describe('Action Materials in the action editor (issue 3070)', () => {
+describe('Action Materials in the action editor', () => {
   before(() => editor.load());
   afterEach(() => editor.close());
 
@@ -435,7 +435,7 @@ describe('Action Materials in the action editor (issue 3070)', () => {
   });
 });
 
-describe('the Actions browser the route draws (issue 3070)', () => {
+describe('the Actions browser the route draws', () => {
   let Route;
   let host;
   let mounted;
@@ -499,7 +499,7 @@ describe('the Actions browser the route draws (issue 3070)', () => {
   });
 });
 
-describe('ChoiceGroup’s kindsAllowed and orHint (issue 3070)', () => {
+describe('ChoiceGroup’s kindsAllowed and orHint', () => {
   let ChoiceGroup;
   let host;
   let mounted;

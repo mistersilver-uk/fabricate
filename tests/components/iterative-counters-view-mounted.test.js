@@ -141,7 +141,7 @@ async function type(input, value, { commit = true } = {}) {
   await settle();
 }
 
-describe('the Counters screen (issue 3009)', () => {
+describe('the Counters screen', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });
@@ -367,7 +367,7 @@ describe('the Counters screen (issue 3009)', () => {
     assert.deepEqual(rowIds(), ['iron', 'heat', 'slag']);
   });
 
-  it('counts and lists the Modifiers and start rules naming a counter (E6, #3018)', async () => {
+  it('counts and lists the Modifiers and start rules naming a counter', async () => {
     const library = {
       ...LIBRARY,
       actionAdjustments: [

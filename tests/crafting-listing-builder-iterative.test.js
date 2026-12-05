@@ -187,7 +187,7 @@ const stepOf = (id, { hidden = [], results = [{ componentId: 'c1', quantity: 1 }
   },
 });
 
-describe('CraftingListingBuilder — the iterative face (issue 3011)', () => {
+describe('CraftingListingBuilder — the iterative face', () => {
   it('leaves a non-iterative model exactly as the model builder made it, with no extra run read', () => {
     const plain = recipeOf({ mode: 'simple' });
     const faced = makeBuilder({ recipe: plain, mode: 'simple' });
@@ -226,7 +226,7 @@ describe('CraftingListingBuilder — the iterative face (issue 3011)', () => {
     assert.ok(!JSON.stringify(iterative).includes('Qzx-Hidden-Fit'));
   });
 
-  it('names a Workpiece Status a step’s rules read in the goal (issue 3089)', () => {
+  it('names a Workpiece Status a step’s rules read in the goal', () => {
     const glowing = { source: 'status', op: 'in', statusIds: ['glowing'] };
     const steps = [
       {
@@ -432,7 +432,7 @@ describe('CraftingListingBuilder — the iterative face (issue 3011)', () => {
   });
 });
 
-describe('CraftingListingBuilder — an iterative row in progress (issue 3011)', () => {
+describe('CraftingListingBuilder — an iterative row in progress', () => {
   /** The listing pass over `recipes`, each visible under `reason`. */
   function listing({ recipes, runs = [], mode = 'iterative', reason = 'ok', actor = ACTOR }) {
     const made = makeBuilder({ recipe: recipes[0], runs, mode });
@@ -470,7 +470,7 @@ describe('CraftingListingBuilder — an iterative row in progress (issue 3011)',
   });
 });
 
-describe('CraftingListingBuilder — the recipe requirements a new workpiece needs (issue 3088)', () => {
+describe('CraftingListingBuilder — the recipe requirements a new workpiece needs', () => {
   /** The recipe requiring Trained crafter, held only in the system's legacy list. */
   const required = () => {
     const recipe = recipeOf();

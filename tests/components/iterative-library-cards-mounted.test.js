@@ -282,7 +282,7 @@ function over(card) {
   };
 }
 
-describe('the Sessions library cards (issue 3168)', () => {
+describe('the Sessions library cards', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));

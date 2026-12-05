@@ -74,7 +74,7 @@ const typeCustom = async (value, selector = CUSTOM) => {
   await settle();
 };
 
-describe('Action editor: the difficulty field (issue 3087)', () => {
+describe('Action editor: the difficulty field', () => {
   before(() => editor.load());
   afterEach(() => editor.close());
 
@@ -311,7 +311,7 @@ async function chooseIn(selector, value) {
   await settle();
 }
 
-describe('Recipe Overview: the Action difficulty card (issue 3087)', () => {
+describe('Recipe Overview: the Action difficulty card', () => {
   before(async () => {
     Card = await managerComponent(CARD);
   });
@@ -342,7 +342,7 @@ describe('Recipe Overview: the Action difficulty card (issue 3087)', () => {
     assert.deepEqual(library.actions, actionsBefore, 'an override write never touches an action');
   });
 
-  it('draws an override row in the adjustment unit and writes a difficulty tier or a custom adjustment through it (issue 3096)', async () => {
+  it('draws an override row in the adjustment unit and writes a difficulty tier or a custom adjustment through it', async () => {
     const { patches } = await mountCard('checkAdjust', 'iw-r-blade');
     const field = `${ROW('strike')} [data-iterative-difficulty-field="adjustment"]`;
     assert.ok(Boolean($c(field)), 'the lab case asserts this selector');
