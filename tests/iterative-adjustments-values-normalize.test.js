@@ -6,8 +6,7 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 
 installFoundryEnv();
 
-const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
-const { RecipeManager } = await import('../src/systems/RecipeManager.js');
+const { hydrateSystem } = await import('./helpers/hydrateSystem.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { Ingredient } = await import('../src/models/Ingredient.js');
 const { actionListsHold, ITERATIVE_LIBRARY_VERSION, normalizeIterativeLibrary } =
@@ -18,8 +17,7 @@ const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
 const { importModeRefusal } = await import('../src/systems/resolutionModeAvailability.js');
 
-const manager = new CraftingSystemManager(new RecipeManager({}));
-const normalizeSystem = (system) => manager._normalizeSystem({ id: 'sys-e6', ...system });
+const hydrated = (system) => hydrateSystem({ id: 'sys-e6', ...system });
 const recipeJson = (data) => new Recipe({ id: 'r-e6', name: 'E6', ...data }).toJSON();
 const library = (extra = {}) => normalizeIterativeLibrary({ counters: [], actions: [], ...extra });
 const twice = (value, normalize) => normalize(JSON.parse(JSON.stringify(value)));
@@ -41,8 +39,8 @@ const componentOption = (extra = {}) => ({
 });
 
 describe('an absent key stays absent', () => {
-  it('on the library, an action, a recipe, a step and an ingredient option', () => {
-    const read = normalizeSystem({ iterative: { counters: [], actions: [{ id: 'stoke' }] } });
+  it('on the library, an action, a recipe, a step and an ingredient option', async () => {
+    const read = await hydrated({ iterative: { counters: [], actions: [{ id: 'stoke' }] } });
     for (const key of ['actionAdjustments', 'recipeValues', 'componentRules']) {
       assert.ok(!Object.hasOwn(read.iterative, key), key);
     }

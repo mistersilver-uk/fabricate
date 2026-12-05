@@ -6,8 +6,7 @@ import { installFoundryEnv } from './helpers/foundryEnv.js';
 
 installFoundryEnv();
 
-const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
-const { RecipeManager } = await import('../src/systems/RecipeManager.js');
+const { hydrateSystem } = await import('./helpers/hydrateSystem.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { snapshotRunTerms } = await import('../src/systems/runTerms.js');
 const { normalizeComponent } = await import('../src/systems/normalize/components.js');
@@ -26,8 +25,7 @@ const {
   normalizeStepIterative,
 } = await import('../src/models/iterativeStepConfig.js');
 
-const manager = new CraftingSystemManager(new RecipeManager({}));
-const normalizeSystem = (system) => manager._normalizeSystem({ id: 'sys-it', ...system });
+const hydrated = (system) => hydrateSystem({ id: 'sys-it', ...system });
 const recipeJson = (data) => new Recipe({ id: 'r-it', name: 'Iterative', ...data }).toJSON();
 
 const RULE_HEAT = { source: 'counter', counterId: 'heat', op: '>=', value: 10 };
@@ -87,8 +85,8 @@ const NOISY_RECIPE = {
 };
 
 describe('the library normalizer', () => {
-  it('drops every unknown key at every level and emits the defaults', () => {
-    assert.deepEqual(normalizeSystem({ iterative: NOISY_LIBRARY }).iterative, {
+  it('drops every unknown key at every level and emits the defaults', async () => {
+    assert.deepEqual((await hydrated({ iterative: NOISY_LIBRARY })).iterative, {
       version: ITERATIVE_LIBRARY_VERSION,
       counters: [{ id: 'heat', label: 'Heat', limit: 'perRecipe', min: 0, max: 20 }],
       actions: [
@@ -147,9 +145,9 @@ describe('the library normalizer', () => {
     });
   });
 
-  it('normalizes an absent, null or non-object library to absent, persisting no key', () => {
+  it('normalizes an absent, null or non-object library to absent, persisting no key', async () => {
     for (const iterative of [undefined, null, 'iterative', ['a']]) {
-      assert.ok(!('iterative' in normalizeSystem({ iterative })), String(iterative));
+      assert.ok(!('iterative' in (await hydrated({ iterative }))), String(iterative));
     }
   });
 
@@ -268,13 +266,13 @@ describe('the library normalizer', () => {
     assert.deepEqual(blank, { id: 'cold', label: '', limit: 'none', min: null, max: 4 });
   });
 
-  it('keeps a library whose version is above this build verbatim', () => {
+  it('keeps a library whose version is above this build verbatim', async () => {
     const future = {
       version: ITERATIVE_LIBRARY_VERSION + 1,
       counters: [{ id: 'heat', aura: 'blue' }],
       futureKey: { a: 1 },
     };
-    assert.deepEqual(normalizeSystem({ iterative: future }).iterative, future);
+    assert.deepEqual((await hydrated({ iterative: future })).iterative, future);
   });
 });
 
@@ -742,10 +740,10 @@ describe('normalization is idempotent across the corpus', () => {
     },
   ];
 
-  it('normalize(normalize(x)) deep-equals normalize(x) for systems', () => {
+  it('normalize(normalize(x)) deep-equals normalize(x) for systems', async () => {
     for (const system of systems) {
-      const once = normalizeSystem(system);
-      assert.deepEqual(normalizeSystem(JSON.parse(JSON.stringify(once))), once);
+      const once = await hydrated(system);
+      assert.deepEqual(await hydrated(JSON.parse(JSON.stringify(once))), once);
     }
   });
 
@@ -792,53 +790,70 @@ describe('normalization is idempotent across the corpus', () => {
   });
 });
 
-describe('the check switch and Action Difficulty (#3019)', () => {
-  const library = (extra) =>
-    normalizeSystem({ iterative: { version: ITERATIVE_LIBRARY_VERSION - 1, ...extra } }).iterative;
-  const actionWith = (difficulty) =>
-    library({ actions: [{ id: 'hammer', label: 'Hammer', check: 'roll', difficulty }] }).actions[0];
+describe('the check switch and Action Difficulty (#3019)', async () => {
+  const hydratedLibrary = async (extra) =>
+    (await hydrated({ iterative: { version: ITERATIVE_LIBRARY_VERSION - 1, ...extra } })).iterative;
+  const hydratedAction = async (difficulty) =>
+    (
+      await hydratedLibrary({
+        actions: [{ id: 'hammer', label: 'Hammer', check: 'roll', difficulty }],
+      })
+    ).actions[0];
   const overridesOf = (actionDifficulty) =>
     normalizeRecipeIterative({ counters: [], actionDifficulty }).actionDifficulty;
 
-  it('reads a previous-version library as current, with no check and no difficulty', () => {
-    const read = library({ actions: [{ id: 'hammer', label: 'Hammer', check: 'roll' }] });
+  it('reads a previous-version library as current, with no check and no difficulty', async () => {
+    const read = await hydratedLibrary({
+      actions: [{ id: 'hammer', label: 'Hammer', check: 'roll' }],
+    });
     assert.equal(read.version, ITERATIVE_LIBRARY_VERSION);
     assert.ok(!Object.hasOwn(read, 'check'));
     assert.ok(!Object.hasOwn(read.actions[0], 'difficulty'));
   });
 
-  it('emits no check for an absent, null or non-object block', () => {
+  it('emits no check for an absent, null or non-object block', async () => {
     for (const check of [undefined, null, 'off', false, 0, ['off']]) {
-      assert.ok(!Object.hasOwn(library({ check }), 'check'), JSON.stringify(check));
+      assert.ok(!Object.hasOwn(await hydratedLibrary({ check }), 'check'), JSON.stringify(check));
     }
   });
 
-  it('coerces an authored check, off only for exactly false', () => {
-    assert.deepEqual(library({ check: { enabled: false, landingOutcomeId: ' hit ' } }).check, {
-      enabled: false,
-      landingOutcomeId: 'hit',
-    });
+  it('coerces an authored check, off only for exactly false', async () => {
+    assert.deepEqual(
+      (await hydratedLibrary({ check: { enabled: false, landingOutcomeId: ' hit ' } })).check,
+      {
+        enabled: false,
+        landingOutcomeId: 'hit',
+      }
+    );
     for (const enabled of [undefined, null, 'false', 0, '', true]) {
-      assert.deepEqual(library({ check: { enabled, landingOutcomeId: 7, junk: 1 } }).check, {
-        enabled: true,
-        landingOutcomeId: null,
-      });
+      assert.deepEqual(
+        (await hydratedLibrary({ check: { enabled, landingOutcomeId: 7, junk: 1 } })).check,
+        {
+          enabled: true,
+          landingOutcomeId: null,
+        }
+      );
     }
   });
 
-  it('keeps a well-formed difficulty with its known keys, a tierId trimmed', () => {
-    assert.deepEqual(actionWith({ tierId: ' hard ', junk: 1 }).difficulty, { tierId: 'hard' });
+  it('keeps a well-formed difficulty with its known keys, a tierId trimmed', async () => {
+    assert.deepEqual((await hydratedAction({ tierId: ' hard ', junk: 1 })).difficulty, {
+      tierId: 'hard',
+    });
     const custom = { dc: 18, adjustment: -1.5, successes: 3 };
-    assert.deepEqual(actionWith(custom).difficulty, custom);
+    assert.deepEqual((await hydratedAction(custom)).difficulty, custom);
   });
 
-  it('emits no difficulty for an absent, null or empty one', () => {
+  it('emits no difficulty for an absent, null or empty one', async () => {
     for (const difficulty of [undefined, null, {}, { tierId: null, dc: undefined }]) {
-      assert.ok(!Object.hasOwn(actionWith(difficulty), 'difficulty'), JSON.stringify(difficulty));
+      assert.ok(
+        !Object.hasOwn(await hydratedAction(difficulty), 'difficulty'),
+        JSON.stringify(difficulty)
+      );
     }
   });
 
-  it('keeps a malformed difficulty as authored and faults it, never coercing it', () => {
+  it('keeps a malformed difficulty as authored and faults it, never coercing it', async () => {
     const malformed = [
       ['difficulty', 'hard'],
       ['difficulty', [{ tierId: 'hard' }]],
@@ -852,7 +867,7 @@ describe('the check switch and Action Difficulty (#3019)', () => {
       ['successes', { successes: 1.5 }],
     ];
     for (const [fault, difficulty] of malformed) {
-      const action = actionWith(difficulty);
+      const action = await hydratedAction(difficulty);
       const expected = JSON.parse(JSON.stringify(difficulty));
       assert.deepEqual(action.difficulty, expected, JSON.stringify(difficulty));
       assert.deepEqual(
@@ -861,7 +876,7 @@ describe('the check switch and Action Difficulty (#3019)', () => {
         JSON.stringify(difficulty)
       );
     }
-    assert.deepEqual(actionWith({ dc: 'x', junk: 1 }).difficulty, { dc: 'x' });
+    assert.deepEqual((await hydratedAction({ dc: 'x', junk: 1 })).difficulty, { dc: 'x' });
   });
 
   it('keeps one override per action in authored order, an empty difficulty kept', () => {
@@ -893,7 +908,7 @@ describe('the check switch and Action Difficulty (#3019)', () => {
     assert.ok(!Object.hasOwn(normalizeRecipeIterative({}), 'actionDifficulty'));
   });
 
-  it('rides Recipe.toJSON, and a second normalization changes nothing', () => {
+  it('rides Recipe.toJSON, and a second normalization changes nothing', async () => {
     const iterative = {
       counters: [],
       actionDifficulty: [
@@ -904,7 +919,7 @@ describe('the check switch and Action Difficulty (#3019)', () => {
     const once = recipeJson({ iterative });
     assert.deepEqual(once.iterative.actionDifficulty, iterative.actionDifficulty);
     assert.deepEqual(recipeJson(JSON.parse(JSON.stringify(once))), once);
-    const system = normalizeSystem({
+    const system = await hydrated({
       iterative: {
         check: { enabled: false, landingOutcomeId: 'hit' },
         actions: [
@@ -913,6 +928,6 @@ describe('the check switch and Action Difficulty (#3019)', () => {
         ],
       },
     });
-    assert.deepEqual(normalizeSystem(JSON.parse(JSON.stringify(system))), system);
+    assert.deepEqual(await hydrated(JSON.parse(JSON.stringify(system))), system);
   });
 });

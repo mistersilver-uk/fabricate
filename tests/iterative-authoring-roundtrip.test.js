@@ -6,7 +6,7 @@ const { makeHarness, exportCurrent } = await import('./helpers/authoringExportHa
 const { validateImportData, prepareForImport } =
   await import('../src/systems/CraftingSystemExporter.js');
 const { CompendiumImporter } = await import('../src/systems/CompendiumImporter.js');
-const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { hydrateSystem } = await import('./helpers/hydrateSystem.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { FIXTURE_SYSTEM_ID, normalizeExportEnvelope } =
   await import('./helpers/fullAuthoringFixture.js');
@@ -131,10 +131,7 @@ describe('keep-mode round trip of an iterative system', () => {
       'the second export carries every authored key'
     );
 
-    const persisted = new CraftingSystemManager(
-      { getRecipes: () => [] },
-      { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
-    )._normalizeSystem(second.system);
+    const persisted = await hydrateSystem(second.system);
     const iterativeRecipes = second.recipes.filter((recipe) =>
       [ITERATIVE_SINGLE_RECIPE_ID, ITERATIVE_MULTI_RECIPE_ID].includes(recipe.id)
     );
