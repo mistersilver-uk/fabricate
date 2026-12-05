@@ -387,6 +387,20 @@ describe('the standalone specimen table', () => {
     }
   });
 
+  it('draws the titled well’s title line in both hosts (issue 3212)', async () => {
+    const titled = SPECIMENS.filter(({ id }) => id === 'well-titled');
+    assert.equal(titled.length, 1, 'one titled well specimen');
+    const markup = await mountSpecimens(titled);
+    const { document } = new Window();
+    for (const palette of PALETTES) {
+      for (const [host, { target }] of Object.entries(markup[palette]['well-titled'])) {
+        document.body.innerHTML = target;
+        const line = document.body.querySelector('.fab-well-title');
+        assert.equal(line?.textContent, 'The step has ended', `${palette} ${host}`);
+      }
+    }
+  });
+
   it('lays every scoped component of the closures', () => {
     assert.ok(SCOPED.length > 2, 'the closures state scoped rules');
     assert.ok(!Object.hasOwn(entryNamed('EditorTabs').props, 'badges'), 'badges is unpublished');

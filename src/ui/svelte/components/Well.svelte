@@ -30,10 +30,7 @@
   const uid = $props.id();
   const titleId = `${uid}-title`;
   const classes = $derived(['fab-well', extraClass].filter(Boolean).join(' '));
-  const naming = $derived({
-    ...(label && { role: 'group', 'aria-label': label }),
-    ...(title && { 'aria-describedby': titleId }),
-  });
+  const naming = $derived(label ? { role: 'group', 'aria-label': label } : {});
 </script>
 
 <div
@@ -43,6 +40,7 @@
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
   class:is-tone-info={tone === 'info'}
+  aria-describedby={title ? titleId : undefined}
   {...naming}
   {...rest}
 >

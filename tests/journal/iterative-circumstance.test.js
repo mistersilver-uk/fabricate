@@ -178,8 +178,8 @@ describe('the statuses row beside an ended step’s banner (issue 3212)', () => 
     );
   });
 
-  test('a system without statuses and a closed record draw no statuses row', () => {
+  // A closed record's missing row is held by iterative-workpiece-record-mounted, over archived terms.
+  test('a system without statuses draws no statuses row', () => {
     assert.equal(ended('workpiece').statuses, null);
-    assert.equal(workpieceModel('iterative-record').iterative.statuses, null, 'a closed record');
   });
 });
