@@ -102,18 +102,6 @@ describe('2422 the manager title band keeps its height', () => {
     }
   });
 
-  it('draws the band 33px tall', () => {
-    for (const [state, height] of Object.entries(heights)) assert.equal(height, 33, state);
-  });
-
-  it('ellipsizes a long caption on one line inside a narrow band, its full text in the title', () => {
-    assert.ok(long.ellipsized, 'anti-vacuity: the caption outruns the band');
-    assert.equal(long.lines, 1, 'the caption stays on one line');
-    assert.ok(!long.bandOverflows, 'the band does not overflow');
-    assert.ok(long.statusRight <= long.bandRight + 0.5, 'the status line ends inside the band');
-    assert.equal(long.title, LONG_CAPTION);
-  });
-
   after(() => {
     for (const key of Object.keys(markup)) delete markup[key];
     for (const key of Object.keys(heights)) delete heights[key];
@@ -126,5 +114,17 @@ describe('2422 the manager title band keeps its height', () => {
       1,
       `the band's height moves with its content: ${JSON.stringify(heights)}`
     );
+  });
+
+  it('draws the band 33px tall', () => {
+    for (const [state, height] of Object.entries(heights)) assert.equal(height, 33, state);
+  });
+
+  it('ellipsizes a long caption on one line inside a narrow band, its full text in the title', () => {
+    assert.ok(long.ellipsized, 'anti-vacuity: the caption outruns the band');
+    assert.equal(long.lines, 1, 'the caption stays on one line');
+    assert.ok(!long.bandOverflows, 'the band does not overflow');
+    assert.ok(long.statusRight <= long.bandRight + 0.5, 'the status line ends inside the band');
+    assert.equal(long.title, LONG_CAPTION);
   });
 });
