@@ -552,6 +552,24 @@ Choose a success tier under **When off, every session lands on** to clear it.
 In the Action editor, the **Check** section of an action that rolls the check shows a difficulty control.
 Its title names the check's unit, such as **DC · this action**, **Target · this action**, **Successes needed · this action** or **Difficulty adjustment · this action**.
 It appears only while the check is on and reads a difficulty.
+The title, the pick, and any fault or kept-value note sit together in one well.
+
+Under the well, a hint says what the number is for the check's unit.
+
+- A DC check reads:
+  **The total to meet or beat.**
+  **Pick one of the check's difficulty tiers, or set your own DC.**
+- A roll-under check reads:
+  **The total to stay at or under.**
+  **Pick one of the check's difficulty tiers, or set your own target.**
+- A successes check reads **Net successes this action needs to succeed.**
+- An adjustment check reads one of two lines.
+  Add reads **Added to the character's value before rolling under it.**
+  **Negative is harder.**
+  Multiply by reads **Multiplies the character's value before rolling under it.**
+  **Below 1 is harder.**
+
+Screen readers announce the hint with the pick.
 
 The pick has three kinds of choice.
 
@@ -562,7 +580,7 @@ The pick has three kinds of choice.
   The number is a field that is enabled only on Custom.
   On any other pick it shows the value that pick resolves to, so choosing Custom starts from the number you were just looking at.
 
-Under the pick, the bands and the outcome ladder show what the check gives at that difficulty.
+Under the hint, the bands and the outcome ladder show what the check gives at that difficulty.
 Under an adjustment check, an example says what target a character value of 10 gives at the chosen adjustment.
 
 A pick writes either a tier or a custom value, never both.
