@@ -44,8 +44,8 @@ export function normalizeQuantityFormula(value) {
   return text.length > 0 ? text : null;
 }
 
-/** A stored property macro uuid: a string trimmed, blank as `null`; a non-string is kept so
- *  `validate` still refuses it (`data-models` Result). */
+/** A stored property macro uuid: a string trimmed, blank as `null`; any other falsy value is
+ *  `null`, and a truthy non-string is kept so `validate` still refuses it (`data-models` Result). */
 export function normalizePropertyMacroUuid(value) {
   return typeof value === 'string' ? value.trim() || null : value || null;
 }
