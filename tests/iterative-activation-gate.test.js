@@ -12,7 +12,7 @@ console.debug = () => {};
 
 const { Recipe } = await import('../src/models/Recipe.js');
 const { CompendiumImporter } = await import('../src/systems/CompendiumImporter.js');
-const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { hydrateSystems } = await import('./helpers/hydrateSystem.js');
 const { iterativeActivationIssues } =
   await import('../src/systems/iterative/iterativeCraftGate.js');
 const { evaluateIterativeReadiness } =
@@ -34,20 +34,14 @@ const { buildExportPayload, prepareForImport } =
 const { normalizeExportEnvelope } = await import('./helpers/fullAuthoringFixture.js');
 
 /** A real `RecipeManager` and `CraftingSystemManager` over `systems` and `recipes`, saving nowhere. */
-function world({ systems = [], recipes = [] } = {}) {
+async function hydratedWorld({ systems = [], recipes = [] } = {}) {
   const recipeManager = new RecipeManager();
   recipeManager.initialized = true;
   recipeManager.save = async () => {};
-  recipeManager._cleanupFlagsAfterRecipeMutation = async () => {};
-  const manager = new CraftingSystemManager(recipeManager, {
-    componentScopeStore: null,
-    essenceScopeStore: null,
-    toolScopeStore: null,
-    characterLibrariesStore: null,
-  });
-  manager.initialized = true;
+  // Hydrated with no recipe manager, so the legacy recipe-item migration is skipped.
+  const manager = await hydrateSystems(systems);
+  manager.recipeManager = recipeManager;
   manager.save = async () => {};
-  for (const system of systems) manager.systems.set(system.id, manager._normalizeSystem(system));
   for (const entry of recipes) recipeManager.recipes.set(entry.id, new Recipe(entry));
   const modes = new ResolutionModeService(manager);
   globalThis.game.fabricate = {
@@ -58,9 +52,9 @@ function world({ systems = [], recipes = [] } = {}) {
 }
 
 /** The lab's Ironworks under `library` and recipe `state`, as a real pair of managers holds it. */
-function labWorld(state, library = 'populated') {
+async function hydratedLabWorld(state, library = 'populated') {
   const { persisted, recipes } = ironworksWorld({ library, recipes: state });
-  const pair = world({ systems: [persisted], recipes });
+  const pair = await hydratedWorld({ systems: [persisted], recipes });
   return { ...pair, system: pair.manager.getSystem(persisted.id), ids: recipes.map((r) => r.id) };
 }
 
@@ -90,8 +84,8 @@ const COUNTS = {
 
 describe('iterativeNotReady agrees with the editor', () => {
   for (const state of ['authoring', 'noLibrary', 'multiStepOff', 'chain']) {
-    it(`appears exactly when the editor counts an enable blocker, under ${state}`, () => {
-      const lab = labWorld(state);
+    it(`appears exactly when the editor counts an enable blocker, under ${state}`, async () => {
+      const lab = await hydratedLabWorld(state);
       for (const id of lab.ids) {
         const recipe = recipeOf(lab, id);
         const count = editorBlockers(lab.system, recipe);
@@ -107,8 +101,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     });
   }
 
-  it('counts Blade 0, Ingot 2, Nail 2, Hinge 0, Rivet 3, Sword 1, Chain Link 0', () => {
-    const lab = labWorld('chain');
+  it('counts Blade 0, Ingot 2, Nail 2, Hinge 0, Rivet 3, Sword 1, Chain Link 0', async () => {
+    const lab = await hydratedLabWorld('chain');
     const counted = Object.fromEntries(
       lab.ids.map((id) => [
         id,
@@ -116,7 +110,7 @@ describe('iterativeNotReady agrees with the editor', () => {
       ])
     );
     assert.deepEqual(counted, { ...COUNTS.authoring, ...COUNTS.chain });
-    const off = labWorld('multiStepOff');
+    const off = await hydratedLabWorld('multiStepOff');
     assert.deepEqual(iterativeActivationIssues(off.system, recipeOf(off, 'iw-r-sword')), [
       {
         code: 'iterativeNotReady',
@@ -127,8 +121,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     ]);
   });
 
-  it('a library issue never blocks: inverted temper bounds leave Blade activatable', () => {
-    const lab = labWorld('authoring', 'inverted');
+  it('a library issue never blocks: inverted temper bounds leave Blade activatable', async () => {
+    const lab = await hydratedLabWorld('authoring', 'inverted');
     const blade = recipeOf(lab, 'iw-r-blade');
     assert.ok(
       evaluateIterativeReadiness(lab.system, [blade]).some(
@@ -139,8 +133,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(lab.recipeManager.canActivateRecipe(blade).issues, []);
   });
 
-  it('an unreadable session supply policy never blocks activation', () => {
-    const lab = labWorld('authoring');
+  it('an unreadable session supply policy never blocks activation', async () => {
+    const lab = await hydratedLabWorld('authoring');
     const stored = lab.manager.systems.get(lab.system.id);
     stored.iterative.sessionSupply = { mode: 'gm', bankLimit: 0 };
     const blade = recipeOf(lab, 'iw-r-blade');
@@ -149,8 +143,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(lab.recipeManager.canActivateRecipe(blade).issues, []);
   });
 
-  it('a warning never counts: Hinge raises one and stays at 0', () => {
-    const lab = labWorld('authoring');
+  it('a warning never counts: Hinge raises one and stays at 0', async () => {
+    const lab = await hydratedLabWorld('authoring');
     const hinge = recipeOf(lab, 'iw-r-hinge');
     assert.deepEqual(
       evaluateIterativeReadiness(lab.system, [hinge]).map((issue) => issue.severity),
@@ -159,8 +153,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     assert.deepEqual(iterativeActivationIssues(lab.system, hinge), []);
   });
 
-  it('counts a recipe’s E6 faults, never a Modifier’s or a step value warning (#3018)', () => {
-    const lab = labWorld('authoring');
+  it('counts a recipe’s E6 faults, never a Modifier’s or a step value warning (#3018)', async () => {
+    const lab = await hydratedLabWorld('authoring');
     const stored = lab.manager.systems.get(lab.system.id);
     stored.iterative.actionAdjustments = [{ id: 'thrift', op: 'divide' }];
     const blade = recipeOf(lab, 'iw-r-blade');
@@ -181,8 +175,8 @@ describe('iterativeNotReady agrees with the editor', () => {
     );
   });
 
-  it('adds nothing outside an iterative system', () => {
-    const lab = labWorld('authoring');
+  it('adds nothing outside an iterative system', async () => {
+    const lab = await hydratedLabWorld('authoring');
     const simple = { ...lab.system, resolutionMode: 'simple' };
     assert.deepEqual(iterativeActivationIssues(simple, recipeOf(lab, 'iw-r-ingot')), []);
   });
@@ -200,8 +194,8 @@ function editorReadiness(system, recipe) {
 describe('the live editor readiness agrees with activation, over every library and recipe state', () => {
   for (const library of Object.keys(LAB_ITERATIVE_STATES)) {
     for (const state of ['authoring', 'noLibrary', 'multiStepOff', 'chain']) {
-      it(`${library} library, ${state} recipes`, () => {
-        const lab = labWorld(state, library);
+      it(`${library} library, ${state} recipes`, async () => {
+        const lab = await hydratedLabWorld(state, library);
         for (const id of lab.ids) {
           const recipe = recipeOf(lab, id);
           const { issues } = editorReadiness(lab.system, recipe);
@@ -220,7 +214,7 @@ describe('the live editor readiness agrees with activation, over every library a
 
 describe('every activation path refuses a not-ready recipe', () => {
   it('the enable transition', async () => {
-    const lab = labWorld('chain');
+    const lab = await hydratedLabWorld('chain');
     await assert.rejects(
       lab.recipeManager.updateRecipe('iw-r-nail', { enabled: true }),
       (error) =>
@@ -231,7 +225,7 @@ describe('every activation path refuses a not-ready recipe', () => {
   });
 
   it('the bulk write', async () => {
-    const lab = labWorld('chain');
+    const lab = await hydratedLabWorld('chain');
     const result = await lab.manager.applyBulkEditToRecipes(
       LAB_SYSTEM_IDS.IRONWORKS,
       ['iw-r-nail', 'iw-r-chain'],
@@ -242,7 +236,7 @@ describe('every activation path refuses a not-ready recipe', () => {
   });
 
   it('a strict create, while a drafting create is born disabled', async () => {
-    const lab = labWorld('chain');
+    const lab = await hydratedLabWorld('chain');
     const nail = { ...recipeOf(lab, 'iw-r-nail').toJSON(), id: 'iw-r-nail-2', enabled: true };
     await assert.rejects(
       lab.recipeManager.createRecipe(nail, { notify: false }),
@@ -257,11 +251,14 @@ describe('every activation path refuses a not-ready recipe', () => {
 });
 
 /** The iterative authoring fixture's system and its Forged Shield, which is not ready. */
-function shieldWorld({ stored = null, mode = 'iterative' } = {}) {
+async function hydratedShieldWorld({ stored = null, mode = 'iterative' } = {}) {
   const fixture = buildIterativeAuthoringFixture();
   const system = { ...fixture.system, resolutionMode: mode };
   const shield = fixture.recipes.find((entry) => entry.id === ITERATIVE_MULTI_RECIPE_ID);
-  const pair = world({ systems: [system], recipes: stored ? [{ ...shield, ...stored }] : [] });
+  const pair = await hydratedWorld({
+    systems: [system],
+    recipes: stored ? [{ ...shield, ...stored }] : [],
+  });
   return { ...pair, system, shield };
 }
 
@@ -285,8 +282,8 @@ describe('an import stores a not-ready recipe disabled', () => {
     globalThis.game.user.isGM = true;
   });
 
-  it('the premise: Forged Shield is refused for iterativeNotReady alone', () => {
-    const shieldOnly = shieldWorld({ stored: {} });
+  it('the premise: Forged Shield is refused for iterativeNotReady alone', async () => {
+    const shieldOnly = await hydratedShieldWorld({ stored: {} });
     const activation = shieldOnly.recipeManager.canActivateRecipe(ITERATIVE_MULTI_RECIPE_ID);
     assert.deepEqual(
       activation.issues.map((issue) => issue.code),
@@ -295,14 +292,14 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('RecipeManager.importRecipes stores it disabled, skipping nothing', async () => {
-    const shieldOnly = shieldWorld();
+    const shieldOnly = await hydratedShieldWorld();
     const report = await shieldOnly.recipeManager.importRecipes([shieldOnly.shield]);
     assert.deepEqual([report.imported, report.skipped, report.conflicts], [1, 0, []]);
     assert.equal(shieldOnly.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID).enabled, false);
   });
 
   it('a system import creates it disabled, not in errors', async () => {
-    const fresh = shieldWorld();
+    const fresh = await hydratedShieldWorld();
     fresh.manager.systems.clear();
     const summary = await importerOf(fresh).importFromPackData(packOf(fresh));
     assert.deepEqual(summary.recipes.errors, []);
@@ -312,7 +309,7 @@ describe('an import stores a not-ready recipe disabled', () => {
 
   for (const enabled of [false, true]) {
     it(`an overwrite of a stored ${enabled ? 'enabled' : 'disabled'} copy stores it disabled`, async () => {
-      const overwrite = shieldWorld({ stored: { enabled } });
+      const overwrite = await hydratedShieldWorld({ stored: { enabled } });
       const summary = await importerOf(overwrite).importFromPackData(packOf(overwrite), {
         overwriteExisting: true,
       });
@@ -322,7 +319,7 @@ describe('an import stores a not-ready recipe disabled', () => {
   }
 
   it('a payload with another issue too keeps today’s conflict and error', async () => {
-    const both = shieldWorld();
+    const both = await hydratedShieldWorld();
     const broken = structuredClone(both.shield);
     broken.steps[1].ingredientSets = [];
     const report = await both.recipeManager.importRecipes([broken]);
@@ -332,7 +329,7 @@ describe('an import stores a not-ready recipe disabled', () => {
     );
     assert.equal(both.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID), null);
 
-    const fresh = shieldWorld();
+    const fresh = await hydratedShieldWorld();
     fresh.manager.systems.clear();
     const summary = await importerOf(fresh).importFromPackData(packOf(fresh, broken));
     assert.equal(summary.recipes.errors.length, 1);
@@ -340,7 +337,7 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('a payload refused for one other reason is refused, never stored disabled', async () => {
-    const one = shieldWorld({ mode: 'routedByCheck' });
+    const one = await hydratedShieldWorld({ mode: 'routedByCheck' });
     const bare = structuredClone(one.shield);
     bare.steps = [{ ...bare.steps[0] }];
     bare.steps[0].resultGroups = bare.steps[0].resultGroups.map((group, index) =>
@@ -355,7 +352,7 @@ describe('an import stores a not-ready recipe disabled', () => {
     assert.deepEqual([report.imported, report.skipped], [0, 1]);
     assert.equal(one.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID), null);
 
-    const fresh = shieldWorld({ mode: 'routedByCheck' });
+    const fresh = await hydratedShieldWorld({ mode: 'routedByCheck' });
     fresh.manager.systems.clear();
     const summary = await importerOf(fresh).importFromPackData(packOf(fresh, bare));
     assert.equal(summary.recipes.errors.length, 1);
@@ -363,7 +360,7 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('a payload the gate cannot read fails alone and the rest still import', async () => {
-    const fresh = shieldWorld();
+    const fresh = await hydratedShieldWorld();
     fresh.manager.systems.clear();
     const bad = { ...structuredClone(fresh.shield), id: 'recipe-bad', name: 'Bad', steps: [null] };
     const pack = packOf(fresh);
@@ -378,20 +375,20 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('a ready recipe, and any recipe outside iterative, keeps its enabled flag', async () => {
-    const lab = labWorld('chain');
+    const lab = await hydratedLabWorld('chain');
     const chain = recipeOf(lab, 'iw-r-chain').toJSON();
     lab.recipeManager.recipes.delete('iw-r-chain');
     await lab.recipeManager.importRecipes([chain]);
     assert.equal(lab.recipeManager.getRecipe('iw-r-chain').enabled, true);
 
-    const routed = shieldWorld({ mode: 'routedByCheck' });
+    const routed = await hydratedShieldWorld({ mode: 'routedByCheck' });
     const flat = { ...structuredClone(routed.shield), steps: [routed.shield.steps[0]] };
     await routed.recipeManager.importRecipes([flat]);
     assert.equal(routed.recipeManager.getRecipe(ITERATIVE_MULTI_RECIPE_ID).enabled, true);
   });
 
   it('an overwrite moving a routedByCheck system into iterative stores it disabled', async () => {
-    const moved = shieldWorld({ mode: 'routedByCheck', stored: { enabled: true } });
+    const moved = await hydratedShieldWorld({ mode: 'routedByCheck', stored: { enabled: true } });
     const pack = packOf(moved);
     pack.system.resolutionMode = 'iterative';
     const summary = await importerOf(moved).importFromPackData(pack, { overwriteExisting: true });
@@ -401,10 +398,10 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('an overwrite judges the record it stores, so a ready copy keeps its enabled flag', async () => {
-    const { shield } = shieldWorld();
+    const { shield } = await hydratedShieldWorld();
     const iterative = structuredClone(shield.iterative);
     iterative.counters.push({ counterId: 'ember', start: 0, visible: true });
-    const ready = shieldWorld({ stored: { iterative, enabled: true } });
+    const ready = await hydratedShieldWorld({ stored: { iterative, enabled: true } });
     assert.equal(ready.recipeManager.canActivateRecipe(ITERATIVE_MULTI_RECIPE_ID).valid, true);
     // The payload alone has no Counter Instances, so it is not ready; the merged record is.
     const { iterative: _iterative, enabled: _enabled, ...payload } = structuredClone(shield);
@@ -416,7 +413,7 @@ describe('an import stores a not-ready recipe disabled', () => {
   });
 
   it('a system import outside iterative never runs the activation check', async () => {
-    const routed = shieldWorld({ mode: 'routedByCheck' });
+    const routed = await hydratedShieldWorld({ mode: 'routedByCheck' });
     routed.manager.systems.clear();
     let checks = 0;
     const canActivate = routed.recipeManager.canActivateRecipe.bind(routed.recipeManager);
@@ -436,7 +433,7 @@ describe('an import stores a not-ready recipe disabled', () => {
     const ready = structuredClone({ ...shield, id: 'recipe-ready-shield', name: 'Ready Shield' });
     ready.iterative.counters.push({ counterId: 'ember', start: 0, visible: true });
     const recipes = [shield, ready];
-    const pair = world({ systems: [fixture.system], recipes });
+    const pair = await hydratedWorld({ systems: [fixture.system], recipes });
     const exportNow = () =>
       buildExportPayload(
         pair.manager.getSystem(fixture.system.id),

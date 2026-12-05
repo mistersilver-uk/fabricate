@@ -1,6 +1,6 @@
 /** The expression-validity readiness codes (`resolution-modes` § Iterative Validation). */
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 
 import { installFoundryEnv } from './helpers/foundryEnv.js';
 import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
@@ -8,7 +8,7 @@ import { createReadinessWorld } from './helpers/iterativeReadinessWorld.js';
 installFoundryEnv();
 
 const { Recipe } = await import('../src/models/Recipe.js');
-const { CraftingSystemManager } = await import('../src/systems/CraftingSystemManager.js');
+const { hydrateSystem } = await import('./helpers/hydrateSystem.js');
 const { normalizeIterativeLibrary } = await import('../src/systems/normalize/iterativeLibrary.js');
 const { evaluateIterativeReadiness, ITERATIVE_READINESS_MESSAGES } =
   await import('../src/systems/iterative/iterativeReadiness.js');
@@ -533,30 +533,32 @@ describe('severity and blocking', () => {
 });
 
 describe('through evaluateSystemValidation', () => {
-  const manager = new CraftingSystemManager({ getRecipes: () => [] });
   const library = clone(LIBRARY);
   stoke(library).costs[0].amount = '1d4';
   inspect(library).effects[0].amount = '@check.value';
   stoke(library).effects[0].amount = '1d6x>=1';
   const recipe = clone(RECIPE);
   recipe.iterative.counters[0].startFormula = '@counter.heat';
-  const normalized = manager._normalizeSystem({
-    id: 'sys-it',
-    name: 'Forge',
-    resolutionMode: 'iterative',
-    components: [{ id: 'blade', name: 'Blade', difficulty: 2 }],
-    iterative: library,
-  });
   const NEW_CODES = new Set([
     'iterativeInvalidExpression',
     'iterativeExplodeUnbounded',
     'iterativeExpressionBoundUnset',
     'iterativeCheckFactWithoutCheck',
   ]);
-  const issues = evaluateSystemValidation(normalized, {
-    recipes: [new Recipe(recipe)],
-    components: [],
-  }).issues.filter((issue) => NEW_CODES.has(issue.code));
+  let issues;
+  before(async () => {
+    const normalized = await hydrateSystem({
+      id: 'sys-it',
+      name: 'Forge',
+      resolutionMode: 'iterative',
+      components: [{ id: 'blade', name: 'Blade', difficulty: 2 }],
+      iterative: library,
+    });
+    issues = evaluateSystemValidation(normalized, {
+      recipes: [new Recipe(recipe)],
+      components: [],
+    }).issues.filter((issue) => NEW_CODES.has(issue.code));
+  });
 
   it('the premise: every new code reaches the report', () => {
     assert.ok(has(issues, 'iterativeInvalidExpression', 'system'));

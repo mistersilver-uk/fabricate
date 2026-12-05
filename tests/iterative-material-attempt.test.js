@@ -638,8 +638,15 @@ describe('a material effect that fails', () => {
       confirmed: [{ unit: 'sp', amount: 2 }],
       uncertain: true,
     });
-    const journal = world.run().executionJournal;
-    const evidence = new RunJournalBuilder({})._recoveryEvidence(journal, true, 'forge');
+    // The Journal's own projection of the live run, as a GM reads it.
+    const run = world.run();
+    const listing = new RunJournalBuilder({
+      craftingRunManager: { getActiveRuns: () => [run], getRunHistory: () => [] },
+      getResultItem: () => null,
+      getComponent: () => null,
+      getSystem: () => world.system,
+    }).buildListing({ actor: world.actor, viewer: { id: 'gm', isGM: true } });
+    const { recoveryEvidence: evidence } = listing.activeRuns[0];
     const spend = evidence.effects.find((effect) => effect.kind === 'spendCurrency');
     assert.deepEqual(spend.receipt, { items: [], currencies: [{ unit: 'sp', amount: 2 }] });
   });
