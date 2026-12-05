@@ -97,6 +97,7 @@ const SCAN_HELPERS = Object.freeze({
   'tests/helpers/iterativePreviewWorld.js': 'fixture',
   'tests/helpers/labFixtureLiterals.js': 'ast',
   'tests/helpers/langBackedI18n.js': 'fixture',
+  'tests/helpers/localizedCopy.js': 'fixture',
   'tests/helpers/logicalStylesheet.js': 'corpus',
   'tests/helpers/manager/managerCompile.js': 'fixture',
   'tests/helpers/manager/managerLocalization.js': 'fixture',
