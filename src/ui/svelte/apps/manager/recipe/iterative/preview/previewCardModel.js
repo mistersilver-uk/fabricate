@@ -1,8 +1,8 @@
 /**
  * The Preview's action cards (`ui-entity-editors` § Iterative Recipe Preview): the journal
- * `ActionCard`'s card for each allowed action, with the GM's sub-line, an effect line read from dry resolutions, one per
- * choosable check outcome, each passing `refusingRollDie`, so building a card draws no die, and the
- * materials it uses up, every one counted as held (issue 3070).
+ * `ActionCard`'s card for each allowed action, with the GM's sub-line, an effect line read from dry
+ * resolutions, one per choosable check outcome, each passing `refusingRollDie`, so building a card
+ * draws no die, and the materials it uses up, every one counted as held (issue 3070).
  */
 import { actorRollData } from '../../../../../../../systems/checkTarget.js';
 import {

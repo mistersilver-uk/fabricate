@@ -68,8 +68,9 @@ function analysisFaults(analysis, context) {
 }
 
 /**
- * The marks one amount or formula earns under an `ITERATIVE_EXPRESSION_PROFILES` profile (`cost`, `effect`, `start`): its
- * parse reason, an explosion that cannot stop, and a counter it reads that `counterIds` does not hold.
+ * The marks one amount or formula earns under an `ITERATIVE_EXPRESSION_PROFILES` profile (`cost`,
+ * `effect`, `start`): its parse reason, an explosion that cannot stop, and a counter it reads that
+ * `counterIds` does not hold.
  * @param {string} text The expression as typed.
  * @param {string} profile A key of `ITERATIVE_EXPRESSION_PROFILES`.
  * @param {{ counterIds: Set<string> }} context The counters the expression may read.
