@@ -995,7 +995,7 @@ describe('CraftingSettingsView (mounted)', () => {
     it('names the Result macros section, with the final counter values, in saved Iterative only', async () => {
       const plain = 'Let each recipe step run a script macro on every item it produces.';
       const iterative =
-        'Adds a Result macros section to each recipe, using the step’s final counter values.';
+        'Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values.';
       const sub = (root) =>
         root.querySelector('[data-crafting-feature-property-macros-sub]').textContent.trim();
       for (const mode of ALL_MODES) {

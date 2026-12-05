@@ -241,6 +241,7 @@ export const STANDALONE_SPECIMENS = Object.freeze({
     'button-size-24': button({ size: '24', children: 'Add tier', onclick: press }),
     'button-size-26': button({ size: '26', children: 'Claim', onclick: press }),
     'button-size-28': button({ size: '28', children: 'Add choice', onclick: press }),
+    'button-size-30': button({ size: '30', children: 'Any action', onclick: press }),
     'button-size-38': button({ size: '38', children: 'Register item', onclick: press }),
     'button-disabled': disabledButton({ disabled: true, children: 'Not yet', onclick: press }),
     'button-busy': {

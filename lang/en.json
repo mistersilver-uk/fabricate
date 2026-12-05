@@ -3368,7 +3368,7 @@
               "MultiStepOffCombined": "{count} recipes keep their steps but run as one combined step until this is turned back on.",
               "MultiStepOffCombinedOne": "1 recipe keeps its steps but runs as one combined step until this is turned back on.",
               "PropertyMacros": "Let each recipe step run a script macro on every item it produces.",
-              "PropertyMacrosIterative": "Adds a Result macros section to each recipe, using the step’s final counter values.",
+              "PropertyMacrosIterative": "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values.",
               "Salvage": "Let characters break components down into other components, using the salvage resolution mode above."
             },
             "FeaturesHeading": "Features",
@@ -3425,8 +3425,8 @@
               "StepScope": "{recipe}, step {step}",
               "Switching": "Switching…",
               "TierLinksHead": "Outcome-tier assignments are kept, unused:",
-              "TierLinksMany": "{count} links from check tiers to result sets. The result sets themselves stay.",
-              "TierLinksOne": "1 link from check tiers to result sets. The result sets themselves stay.",
+              "TierLinksMany": "{count} links from check tiers to result sets.",
+              "TierLinksOne": "1 link from check tiers to result sets.",
               "Title": "Switch {system} to {mode}?"
             }
           },

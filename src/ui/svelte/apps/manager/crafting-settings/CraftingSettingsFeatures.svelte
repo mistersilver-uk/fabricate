@@ -104,7 +104,7 @@
           mode === 'iterative'
             ? text(
                 'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacrosIterative',
-                'Adds a Result macros section to each recipe, using the step’s final counter values.'
+                'Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values.'
               )
             : text(
                 'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacros',

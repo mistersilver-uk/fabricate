@@ -68,7 +68,7 @@ describe('a switch into Iterative', () => {
         ['success', 'fas fa-check'],
         ['warning', 'fas fa-flag'],
         ['warning', 'fas fa-layer-group'],
-        ['info', 'fas fa-layer-group'],
+        ['info', 'fas fa-table-list'],
         ['info', 'fas fa-box-archive'],
         ['info', 'fas fa-arrow-right'],
       ]
@@ -78,7 +78,7 @@ describe('a switch into Iterative', () => {
       'Every recipe is marked Needs iterative setup. A recipe can’t be crafted until it has counters and each step has a success rule.',
       '1 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Multi, step 2 (b2).',
       RESULT_SETS,
-      'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets. The result sets themselves stay.',
+      'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets.',
       'Next: add counters, then actions, then set up each recipe step.',
     ]);
     assert.equal(warning.blocked, '');
@@ -89,10 +89,7 @@ describe('a switch into Iterative', () => {
     assert.equal(rowOf(many, 'needsSetup').head, '2 recipes are marked Needs iterative setup.');
     const one = warn('simple', 'iterative', { migrated: 2, needsSetup: 1, inertTierLinks: 1 });
     assert.equal(rowOf(one, 'needsSetup').head, '1 recipe is marked Needs iterative setup.');
-    assert.equal(
-      rowOf(one, 'tierLinks').text,
-      '1 link from check tiers to result sets. The result sets themselves stay.'
-    );
+    assert.equal(rowOf(one, 'tierLinks').text, '1 link from check tiers to result sets.');
     const single = warn('simple', 'iterative', { migrated: 1 });
     assert.equal(
       line(rowOf(single, 'kept')),
@@ -117,7 +114,7 @@ describe('a switch into Iterative', () => {
       assert.ok(row, `the row is drawn at ${inertTierLinks} tier links`);
       assert.deepEqual(
         [row.tone, row.icon, row.head, row.text],
-        ['info', 'fas fa-layer-group', '', RESULT_SETS]
+        ['info', 'fas fa-table-list', '', RESULT_SETS]
       );
     }
     assert.ok(

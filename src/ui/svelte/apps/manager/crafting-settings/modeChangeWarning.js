@@ -132,7 +132,7 @@ function resultSetsRow(text) {
     'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.ResultSets',
     'Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.'
   );
-  return row('resultSets', 'info', 'fa-layer-group', '', sentence);
+  return row('resultSets', 'info', 'fa-table-list', '', sentence);
 }
 
 function intoRows(summary, mode, runCount, text) {
@@ -201,11 +201,11 @@ function intoRows(summary, mode, runCount, text) {
           summary.inertTierLinks,
           text(
             'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.TierLinksOne',
-            '1 link from check tiers to result sets. The result sets themselves stay.'
+            '1 link from check tiers to result sets.'
           ),
           text(
             'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.TierLinksMany',
-            '{count} links from check tiers to result sets. The result sets themselves stay.'
+            '{count} links from check tiers to result sets.'
           )
         )
       )

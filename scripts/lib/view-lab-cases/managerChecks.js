@@ -3006,9 +3006,8 @@ export const CASES = Object.freeze([
       label: `the Preview as note with no actor${suffix ? ' at 880px' : ''}`,
       state: 'checkTiered',
       steps: [{ selector: '[data-checks-preview-actor-summary]', scroll: true }],
-      expectSelector: suffix
-        ? '[data-checks-rail] [data-checks-preview-as] [data-checks-preview-actor-summary]'
-        : '[data-checks-preview-as] [data-checks-preview-actor-summary]',
+      // Both rail-scoped; the narrow one roots at the manager so each iterative case owns its selector.
+      expectSelector: `${suffix ? '.fabricate-manager ' : ''}[data-checks-rail] [data-checks-preview-as] [data-checks-preview-actor-summary]`,
       position: { width, height: 820 },
       kinds: suffix
         ? ['manager', 'checks', 'iterative', 'responsive']
