@@ -46,6 +46,13 @@ test('a hand-built daysPerYear of zero falls back to the within-year day', () =>
   );
 });
 
+test('a negative daysPerYear falls back to the within-year day', () => {
+  assert.equal(
+    worldClockLabel({ year: 3, daysPerYear: -365, day: 4, hour: 8, minute: 0 }, { localize }),
+    `${KEY}|{"day":5,"time":"08:00"}`
+  );
+});
+
 test('a day-only calendar reads 00:00', () => {
   assert.equal(worldClockLabel({ day: 9 }, { localize }), `${KEY}|{"day":10,"time":"00:00"}`);
 });
