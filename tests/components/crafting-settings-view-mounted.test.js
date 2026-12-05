@@ -858,19 +858,19 @@ describe('CraftingSettingsView (mounted)', () => {
       );
     });
 
-    it('names a check with a Check Name over its strip, as text, and draws no note without one', async () => {
-      const name = '<b>Smithing</b> check';
-      const note = (root) => section(root).querySelector('.fabricate-info-strip-note');
-      const { root } = await mountSettings({
-        system: { resolutionMode: 'iterative', craftingCheck: { routed: { ...ROUTED, name } } },
-      });
-      assert.equal(note(root)?.textContent, `Rolls the ${name}`);
-      assert.ok(!note(root).querySelector('b'), 'the name renders as text');
-      harness.remount();
-      const unnamed = await mountSettings({
-        system: { resolutionMode: 'iterative', craftingCheck: { routed: ROUTED } },
-      });
-      assert.ok(!note(unnamed.root), 'with no name the strip draws no note');
+    it('draws no note and no kicker on the strip, whether or not the check is named', async () => {
+      for (const routed of [{ ...ROUTED, name: 'Smithing check' }, ROUTED]) {
+        const { root } = await mountSettings({
+          system: { resolutionMode: 'iterative', craftingCheck: { routed } },
+        });
+        assert.ok(section(root).querySelector('[data-iterative-check-facts]'), 'the strip draws');
+        assert.ok(!section(root).querySelector('.fabricate-info-strip-note'), 'no note');
+        assert.ok(
+          !section(root).textContent.includes('Smithing check'),
+          'the heading names the strip, not the check name'
+        );
+        harness.remount();
+      }
     });
 
     it('reads Not set up with no usable roll', async () => {

@@ -48,7 +48,7 @@ The Check card's strip frame belongs to the routed-check strip, not to the card.
 In an `iterative` system, Crafting Settings renders a read-only Crafting check card after the Salvage resolution mode card.
 It carries an Open Checks button that routes to Checks, the intro "One check for the whole system.
 Each action either rolls it or doesn’t.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
-Where the routed check has a name, the strip's note reads "Rolls the {name}", and with none the strip draws no note.
+The strip draws no note, and its group stays named by the "Crafting check" section heading.
 It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
 
 ### Crafting Settings Features
@@ -1740,7 +1740,9 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   The routed check's strip states the roll, What the roll produces, Which way is better, and Outcomes.
   A relative check's strip also states Measured against, and a `fixed`-type check's strip does not.
   Each value has one line under it saying what it means.
-  A two-outcome check reads "Pass or fail", and every check lists its outcomes in order.
+  The strip comes after the callout and before the difficulty, the bands and the outcome ladder.
+  Its label is the routed check's Check Name, and "Crafting check" when it has none.
+  The Outcomes fact reads "{n} outcome tiers", "1 outcome" for one and "Pass or fail" for two, and every check lists its outcomes in order.
 - While the Crafting Action rolls a usable relative check that is on, Check offers its difficulty: the action picks Default, a difficulty tier or Custom, and sees the bands and the outcome ladder at that difficulty.
   The difficulty's caption, the hint under it naming what the number is, its picker, and any fault or kept-value note stand in a well.
   The bands and the outcome ladder follow the well.
