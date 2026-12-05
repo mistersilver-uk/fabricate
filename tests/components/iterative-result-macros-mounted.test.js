@@ -244,6 +244,23 @@ describe('iterative Result macros', () => {
     assert.equal(writes.at(-1)[0].results[1].propertyMacroUuid, null);
   });
 
+  it('titles a macro that no longer resolves as missing, with its uuid under it and how to relink', async () => {
+    await mountSection([
+      set([{ id: 'r1', componentId: 'bar', quantity: 1, propertyMacroUuid: RETIRED }]),
+    ]);
+    assert.equal(zone('r1').querySelector('strong')?.textContent.trim(), 'Missing macro');
+    assert.equal(
+      zone('r1').querySelector('[data-item-drop-zone-uuid]')?.textContent.trim(),
+      RETIRED
+    );
+    const hint = [...zone('r1').querySelectorAll('small')].map((line) => line.textContent.trim());
+    assert.ok(
+      hint.includes('Drop a script macro here to relink it, or unlink it.'),
+      hint.join(' | ')
+    );
+    assert.ok(Boolean(zone('r1').querySelector('[data-iterative-result-macro-unlink]')));
+  });
+
   it('draws no zone on a currency result, says so for a set with none, and numbers a repeat', async () => {
     await mountSection([
       set([

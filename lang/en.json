@@ -3970,7 +3970,9 @@
               "MissingComponent": "a missing component",
               "Unlink": "Unlink macro from {item}",
               "Linked": "Runs on {item}, with this step’s final counter values.",
-              "Missing": "This macro no longer resolves, so {item} is made unchanged."
+              "Missing": "This macro no longer resolves, so {item} is made unchanged.",
+              "MissingName": "Missing macro",
+              "MissingHint": "Drop a script macro here to relink it, or unlink it."
             },
             "MidRunTitle": "{count} workpieces of {recipe} are in progress.",
             "MidRunTitleOne": "1 workpiece of {recipe} is in progress.",
