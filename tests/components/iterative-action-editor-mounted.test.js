@@ -99,7 +99,7 @@ const summaryOf = (id) =>
   $(`[data-iterative-effect="${id}"] .manager-iterative-effect-summary`).textContent.trim();
 const $state_snapshot = (value) => JSON.parse(JSON.stringify(value));
 
-describe('the Crafting Action editor (issue 3009)', () => {
+describe('the Crafting Action editor', () => {
   before(() => editor.load());
 
   afterEach(() => editor.close());
@@ -958,7 +958,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal(calls.updates.length, 0);
   });
 
-  describe('status effects and the Active status rule (issue 3089)', () => {
+  describe('status effects and the Active status rule', () => {
     const STATUSES = [
       { id: 'roaring', label: 'Roaring', maxStacks: 1 },
       { id: 'veneration', label: 'Veneration', maxStacks: 2 },
@@ -1151,7 +1151,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   });
 
-  describe('the Circumstance rule source and tokens (issue 3090)', () => {
+  describe('the Circumstance rule source and tokens', () => {
     const withCircumstances = (state = 'circumstancesOn', rules = []) => {
       const library = LAB_CIRCUMSTANCE_STATES[state](structuredClone(LIBRARY));
       library.actions[1].availability.rules = rules;
@@ -1276,7 +1276,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   });
 
-  describe('the in-progress note (issue 3010)', () => {
+  describe('the in-progress note', () => {
     const run = (actionIds, craftingSystemId = 'ironworks') => ({
       recipeId: 'r-blade',
       craftingSystemId,
@@ -1317,7 +1317,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   });
 
-  describe('Character prerequisites (issue 3088)', () => {
+  describe('Character prerequisites', () => {
     const TRAINED = {
       id: 'trained',
       name: 'Trained crafter',
@@ -1500,7 +1500,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
   });
 
-  describe('CounterRuleList, as recipe authoring will mount it (issue 3009)', () => {
+  describe('CounterRuleList, as recipe authoring will mount it', () => {
     let List;
     let host;
     let listMounted;
