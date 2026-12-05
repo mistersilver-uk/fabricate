@@ -398,9 +398,17 @@ describe('the evaluation reaches the stack, the editors and the preview (issue 2
     );
   });
 
-  it('draws the Name field on the crafting routed check only (issue 3210)', async () => {
+  it('draws the Name field on an iterative system’s crafting check only (issue 3210)', async () => {
     const card = (root) => root.querySelector('[data-check-name-card]');
-    assert.ok(card(await mountChecks()), 'the crafting check offers a Name');
+    const iterative = await mountChecks({ resolutionMode: 'iterative' });
+    assert.ok(iterative.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]'));
+    assert.ok(card(iterative), 'an iterative crafting check offers a Name');
+    harness.remount();
+    const routedByCheck = await mountChecks();
+    assert.ok(
+      routedByCheck.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]')
+    );
+    assert.ok(!card(routedByCheck), 'a routedByCheck crafting check offers none');
     harness.remount();
     const salvage = await mountChecks({
       activity: 'salvage',

@@ -111,7 +111,8 @@ The check only gates whether the craft succeeds, and it is optional, so with no 
 
 ### Naming the check
 
-The crafting check's **Name** card, above Formula on The roll, gives the check an optional name of up to 60 characters.
+On an iterative system, the crafting check's **Name** card, above Formula on The roll, gives the check an optional name of up to 60 characters.
+Other crafting modes don't show the card, because only iterative actions read the name, and a name set earlier is kept.
 End it with a noun, such as "Smithing check", because an iterative action's Check card, the journal's action cards and the GM's Recipe Preview read "Rolls the Smithing check".
 The Crafting Settings check card shows that line only once the check is named.
 Leave the name blank and the action editor, the journal and the preview read "Rolls the crafting check".

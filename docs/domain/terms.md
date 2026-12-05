@@ -2650,9 +2650,10 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/gatherin
 
 ## Check Name
 
-It is a trimmed non-blank string of at most 60 characters that includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; format characters (`\p{Cf}`) are removed and each whitespace run becomes one space, a longer name is cut to 60 code points after trimming, and one with no visible character or not a string emits no key.
-It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes, so a salvage or gathering routed check drops it, and the Checks Studio's crafting draft clone copies it the same way.
-It renders as text, and with none every surface keeps its earlier copy ("Rolls the crafting check").
+It includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; its normalization rules are stated once, in openspec/specs/data-models/spec.md § Check evaluation record.
+It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes in every resolution mode, so a salvage or gathering routed check drops it; the Name field is offered only on an iterative system's crafting check.
+The Checks Studio's crafting draft clone keeps the raw typed string when it is non-blank, and persistence normalizes it on save.
+It renders as text; with none, every surface reads the `FABRICATE.App.Journal.Iterative.Card.CheckName` lang key ("crafting check") as the fallback noun, so its earlier copy is unchanged.
 No migration adds it, and a version that predates it drops it on its next save.
 The key is cleared by omission: for settings-array-backed crafting data, `updateSystem` runs `_normalizeSystem`, which rebuilds the record, and `game.settings.set` replaces the whole stored value, so an optional key left out is gone, where `Document.update` is a merge and needs `-=key`.
 

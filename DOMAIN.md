@@ -1451,7 +1451,7 @@ A **Check Breakage trigger's** `outcome` (`'success' | 'failure' | 'none'`, defa
 
 #### Check Name
 
-The optional, GM-authored display name of a crafting system's routed check (`craftingCheck.routed.name`), read only by copy such as "Rolls the {name}"; it never routes, matches or keys anything and never replaces an id.
+The optional, GM-authored display name of a crafting system's routed check (`craftingCheck.routed.name`), read only by iterative copy such as "Rolls the {name}" and offered on an iterative system's crafting check; it never routes, matches or keys anything and never replaces an id.
 
 [Notes](docs/domain/terms.md#check-name)
 

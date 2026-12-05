@@ -513,7 +513,7 @@ Checks studio drafts carry the normalized record and the tier and outcome siblin
 Each of the eight subobjects also carries `offerSituationalBonus`, `true` unless explicitly `false`, which survives drafts, draft clones, the mode-change copy across the `routedByIngredients` boundary, save, schema-6 export/import and the prepared `checkConfig`.
 It decides only whether the roll prompt shows the situational-bonus field; `allowsSituationalModifier` stays the authority gate, so a programmatic, companion or prepared bonus still applies when it is `false`.
 Recipe difficulty tiers retain finite nullable `adjustment` and integer nullable `successes` beside their existing DC fields; relative outcome rows retain their finite nullable `adjustment` sibling.
-The crafting check's `routed` object MAY carry `name`, a trimmed non-blank string of at most 60 characters, omitted when not authored; it never routes.
+The crafting check's `routed` object MAY carry `name`, a trimmed non-blank string of at most 60 characters, omitted when not authored; it never routes, and it is kept whatever the system's resolution mode.
 Format characters (`\p{Cf}`) are removed and each whitespace run becomes one space; a longer name is cut to 60 code points after trimming, never refused, and one with no visible character or not a string emits no key; the salvage and gathering `routed` objects never carry it.
 The Checks studio's crafting draft copies a non-blank `name` and drops a blank one, and schema-6 export/import preserves it without a migration; an older version drops it on its next save.
 Component salvage and gathering task overrides retain `adjustmentOverride` and `successesOverride` beside `dcOverride`, including through their save projections.

@@ -1372,7 +1372,6 @@
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
-              showName
               {resolutionMode}
               section={activeSection}
               {foundrySystemId}
@@ -1409,7 +1408,7 @@
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
-              showName
+              showName={resolutionMode === 'iterative'}
               {resolutionMode}
               section={activeSection}
               {foundrySystemId}
