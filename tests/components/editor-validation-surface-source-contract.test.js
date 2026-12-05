@@ -284,6 +284,7 @@ test('the sites hooking the row action are exactly the listed tabs, and none res
   assert.deepEqual(
     withHook,
     [
+      'src/ui/svelte/apps/manager/SystemOverviewView.svelte',
       'src/ui/svelte/apps/manager/component/ComponentRulesValidationTab.svelte',
       'src/ui/svelte/apps/manager/environment/EnvironmentValidationTab.svelte',
       'src/ui/svelte/apps/manager/gathering-task/GatheringTaskValidationTab.svelte',

@@ -79,7 +79,7 @@ export default {
       if ((await taskRow.locator('[data-overview-link="task"]').count()) === 0) {
         throw new Error('System overview task row is missing its environment deep-link button.');
       }
-      // The validation tab is a kind-grouped list view (`.manager-system-overview-row`), not a
+      // The validation tab is a kind-grouped list view (`.manager-recipe-val-row`), not a
       // table — assertManagerLayoutStable requires a table-row/edit-form selector and would
       // throw "no table rows" here (as the gathering Settings form capture also skips it).
       await assertNoScreenshotOverlays(page);

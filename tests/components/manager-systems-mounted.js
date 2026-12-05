@@ -1729,27 +1729,25 @@ export function registerSystemsCases() {
       target.querySelector('[data-system-overview-blocker]'),
       'the validation list keeps its blocker note'
     );
-    // THE COUNTS STAY ON THE VALIDATION SURFACE.
+    // THE COUNTS ARE THE SHARED SURFACE'S, INSIDE THE VALIDATION CONTAINER.
     const overviewCounts = target.querySelector('[data-system-overview-counts]');
-    assert.ok(overviewCounts, 'the warning/blocking summary badges render');
-    assert.ok(
-      overviewCounts.parentElement?.hasAttribute('data-system-overview'),
-      'the counts row is a direct child of the validation surface, not of a page header'
-    );
-    // THE VOCABULARY IS CLOSED AND THIS SURFACE RENDERS THE SUBSET IT CAN SUPPLY.
+    assert.ok(overviewCounts, 'the passing/warning/blocking tiles render');
+    const countsHost = overviewCounts.closest('[data-editor-validation-surface]')?.parentElement;
+    assert.ok(countsHost?.hasAttribute('data-system-overview'), 'counts sit in the hosted surface');
+    // THE VOCABULARY IS CLOSED: pass, then warning, then blocking.
     assert.deepEqual(
       [...overviewCounts.querySelectorAll('[data-overview-count]')].map((chip) =>
         chip.getAttribute('data-overview-count')
       ),
-      ['warning', 'blocking'],
-      'the counts render the spec vocabulary it can supply, in the spec order'
+      ['passing', 'warning', 'blocking'],
+      'the counts render the spec vocabulary, in the spec order'
     );
     assert.deepEqual(
       [...target.querySelectorAll('[data-overview-issue]')].map((row) =>
-        row.querySelector('[data-overview-severity]')?.getAttribute('data-overview-severity')
+        row.getAttribute('data-overview-severity')
       ),
       ['critical', 'warning'],
-      'every issue stays listed under its group with its own severity chip, counted or not'
+      'every issue stays listed under its group with its own severity, counted or not'
     );
 
     const recipeLink = target.querySelector(

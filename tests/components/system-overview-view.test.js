@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, it, before, after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { readStylesheet } from '../../scripts/lib/stylesheetSource.js';
 import { CASES as HEAD_CASES } from '../../scripts/lib/view-lab-cases/managerIterative.js';
 import { CASES as TAIL_CASES } from '../../scripts/lib/view-lab-cases/managerIterativeSessionsAndChecks.js';
 import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
@@ -26,6 +27,13 @@ const harness = createMountedComponentHarness({
   rawModules: [
     ...FOUNDRY_BRIDGE_RAW_MODULES,
     'src/ui/svelte/apps/manager/systemOverviewDeepLinks.js',
+    'src/ui/svelte/apps/manager/systemValidationGroups.js',
+    'src/ui/presenters/iterative/iterativeRest.js',
+    'src/models/iterativeStepConfig.js',
+    'src/systems/normalize/iterativeAdjustments.js',
+    'src/systems/iterative/actionCategory.js',
+    'src/systems/normalize/iterativeCheck.js',
+    'src/systems/normalize/checkEvaluation.js',
     'src/ui/svelte/apps/manager/iterative/iterativeFaultCopy.js',
     'src/ui/svelte/apps/manager/iterative/counterRuleSources.js',
     'src/ui/svelte/apps/manager/iterative/everySessionName.js',
@@ -37,19 +45,35 @@ const harness = createMountedComponentHarness({
     'src/utils/scalars.js'
   ],
   compiledModules: [
-    // The manager's ONE chip (issue 883). A `.svelte` the tree renders but the
-    // harness omits HANGS the suite (# cancelled) rather than failing it.
+    // A `.svelte` the tree renders but the harness omits HANGS the suite (# cancelled).
     'src/ui/svelte/components/Chip.svelte',
-    // THE manager's labelled push-button (issue 1118). Named AHEAD of the conversion that
-    // puts it in this tree: `SystemOverviewView`'s deep-link control is one of the sweep's
-    // forgotten-role repairs, and the moment it becomes a `<Button>` an omission here
-    // costs a HUNG suite reported as `# cancelled`, not a failing one. Compiling a module the
-    // tree does not yet render is free; discovering the omission from a cancelled count is not.
     'src/ui/svelte/components/Button.svelte',
+    'src/ui/svelte/components/Kicker.svelte',
+    'src/ui/svelte/components/EditorValidationSurface.svelte',
     'src/ui/svelte/apps/manager/SystemOverviewView.svelte'
   ],
   componentPath: 'src/ui/svelte/apps/manager/SystemOverviewView.svelte'
 });
+
+const ITERATIVE = { resolutionMode: 'iterative' };
+
+/** The groups carrying issues, in drawn order; passing groups are read separately. */
+function groupOrder(target, { passing = false } = {}) {
+  return [...target.querySelectorAll('[data-system-overview-group]')]
+    .filter((group) => passing === Boolean(group.querySelector('[data-overview-clear]')))
+    .map((group) => group.getAttribute('data-system-overview-group'));
+}
+
+/** Mounts with the shipped en.json copy, so a verb the surface localizes reads as a GM sees it. */
+async function mountShipped(props) {
+  const original = globalThis.game.i18n.localize;
+  globalThis.game.i18n.localize = shippedString;
+  try {
+    return await harness.mount(props);
+  } finally {
+    globalThis.game.i18n.localize = original;
+  }
+}
 
 function flushRender() {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -181,7 +205,7 @@ describe('SystemOverviewView (mounted)', () => {
       report: { issues: [issue('cool'), issue('warm'), issue('gone')], counts: { critical: 3, warning: 0, info: 0, blockers: 0 } },
       system: { iterative: library }
     });
-    const names = [...target.querySelectorAll('.manager-system-overview-entity')].map((el) => el.textContent);
+    const names = [...target.querySelectorAll(':scope [data-overview-issue] .manager-recipe-val-title')].map((el) => el.textContent);
     assert.deepEqual(names, ['Decrement Heat by 1', 'The piece warms.', 'gone']);
     harness.remount();
   });
@@ -230,7 +254,7 @@ describe('SystemOverviewView (mounted)', () => {
         `the ${kind} deep link takes the ghost role, got ${link.className}`
       );
       assert.ok(
-        link.classList.contains('manager-system-overview-link'),
+        link.classList.contains('manager-recipe-val-view'),
         `and keeps its pass-through class, got ${link.className}`
       );
     }
@@ -241,7 +265,9 @@ describe('SystemOverviewView (mounted)', () => {
     const selected = [];
     const target = await harness.mount({
       report: populatedReport,
-      onSelectIssue: (issue) => selected.push(issue)
+      onSelectIssue: (issue) => {
+        selected.push(issue);
+      }
     });
 
     const recipeLink = target.querySelector('[data-overview-issue="noResultGroup"] [data-overview-link="recipe"]');
@@ -260,7 +286,9 @@ describe('SystemOverviewView (mounted)', () => {
     const selected = [];
     const target = await harness.mount({
       report: populatedReport,
-      onSelectIssue: (issue) => selected.push(issue)
+      onSelectIssue: (issue) => {
+        selected.push(issue);
+      }
     });
 
     const taskLink = target.querySelector('[data-overview-issue="taskNoDescription"] [data-overview-link="task"]');
@@ -332,10 +360,8 @@ describe('SystemOverviewView (mounted)', () => {
   };
 
   it('lists the library groups after the system blockers and before the recipes', async () => {
-    const target = await harness.mount({ report: iterativeReport });
-    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
-      group.getAttribute('data-system-overview-group')
-    );
+    const target = await harness.mount({ report: iterativeReport, system: ITERATIVE });
+    const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'recipe']);
     const system = target.querySelector('[data-system-overview-group="system"]');
     assert.ok(
@@ -348,6 +374,7 @@ describe('SystemOverviewView (mounted)', () => {
 
   it('lists the unreadable supply policy as Sessions, after Actions and with no link (issue 3081)', async () => {
     const target = await harness.mount({
+      system: ITERATIVE,
       report: {
         ...iterativeReport,
         issues: [
@@ -356,9 +383,7 @@ describe('SystemOverviewView (mounted)', () => {
         ]
       }
     });
-    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
-      group.getAttribute('data-system-overview-group')
-    );
+    const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'recipe']);
     const sessions = target.querySelector('[data-system-overview-group="sessions"]');
     assert.ok(sessions.querySelector('[data-overview-issue="iterativeSessionSupplyInvalid"]'));
@@ -367,7 +392,8 @@ describe('SystemOverviewView (mounted)', () => {
   });
 
   it('lists Action Adjustment and Recipe Value issues as Statuses, adjustments and values, after Sessions (#3018)', async () => {
-    const target = await harness.mount({
+    const target = await mountShipped({
+      system: ITERATIVE,
       report: {
         ...iterativeReport,
         issues: [
@@ -378,9 +404,7 @@ describe('SystemOverviewView (mounted)', () => {
         ]
       }
     });
-    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
-      group.getAttribute('data-system-overview-group')
-    );
+    const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
     const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
     assert.match(statuses.textContent, /Statuses, adjustments and values/);
@@ -403,7 +427,7 @@ describe('SystemOverviewView (mounted)', () => {
     const heading = async () => {
       const target = await harness.mount({ report });
       const group = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
-      const text = group.querySelector('.manager-card-title').firstChild.textContent.trim();
+      const text = group.querySelector('.manager-recipe-val-group-label').textContent.trim();
       harness.remount();
       return text;
     };
@@ -446,7 +470,8 @@ describe('SystemOverviewView (mounted)', () => {
   });
 
   it('lists status issues as Statuses, adjustments and values and every-session ones under Sessions (#3016)', async () => {
-    const target = await harness.mount({
+    const target = await mountShipped({
+      system: ITERATIVE,
       report: {
         ...iterativeReport,
         issues: [
@@ -456,9 +481,7 @@ describe('SystemOverviewView (mounted)', () => {
         ]
       }
     });
-    const order = [...target.querySelectorAll('[data-system-overview-group]')].map((group) =>
-      group.getAttribute('data-system-overview-group')
-    );
+    const order = groupOrder(target);
     assert.deepEqual(order, ['system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe']);
     const statuses = target.querySelector('[data-system-overview-group="statusesAdjustmentsAndValues"]');
     assert.match(statuses.textContent, /Statuses, adjustments and values/);
@@ -555,7 +578,7 @@ describe('SystemOverviewView (mounted)', () => {
 
   it('links a counter row to Open counter and an action row to Open action', async () => {
     const selected = [];
-    const target = await harness.mount({
+    const target = await mountShipped({
       report: iterativeReport,
       onSelectIssue: (issue) => {
         selected.push(issue);
@@ -584,15 +607,89 @@ describe('SystemOverviewView (mounted)', () => {
     harness.remount();
   });
 
-  it('shows the empty state when no issues are present', async () => {
+  it('draws every checked kind as a passing group when no issues are present', async () => {
     const target = await harness.mount({
-      report: { issues: [], counts: { critical: 0, warning: 0, info: 0, blockers: 0 }, blocksSystem: false }
+      report: { issues: [], counts: { critical: 0, warning: 0, info: 0, blockers: 0 }, blocksSystem: false },
+      system: ITERATIVE
     });
-    assert.ok(target.querySelector('[data-system-overview-empty]'), 'empty state renders');
-    assert.ok(target.querySelector('[data-system-overview-group]') === null, 'no groups rendered');
+    assert.ok(target.querySelector('[data-system-overview-empty]'), 'the clean report is marked');
+    assert.deepEqual(groupOrder(target), [], 'no group carries an issue');
+    assert.deepEqual(groupOrder(target, { passing: true }), [
+      'system', 'counter', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe'
+    ]);
+    assert.equal(target.querySelector('[data-overview-count="passing"]').textContent.trim(), '6');
     assert.ok(
       target.querySelector('[data-system-overview-blocker]') === null,
       'no blocker banner with no blocker'
+    );
+    harness.remount();
+  });
+
+  it('draws a group with an issue as blocking and leaves the rest passing', async () => {
+    const target = await harness.mount({
+      report: { ...iterativeReport, issues: [iterativeReport.issues[2]] },
+      system: ITERATIVE
+    });
+    assert.deepEqual(groupOrder(target), ['counter']);
+    assert.deepEqual(groupOrder(target, { passing: true }), [
+      'system', 'action', 'sessions', 'statusesAdjustmentsAndValues', 'recipe'
+    ]);
+    assert.ok(!target.querySelector('[data-system-overview-empty]'), 'a report with an issue is not clean');
+    harness.remount();
+  });
+
+  it('reads the verdict and the warning and blocking tiles from the rows it draws', async () => {
+    const target = await harness.mount({ report: populatedReport, system: { name: 'Ironworks' } });
+    const summary = target.querySelector('[data-editor-validation-summary]');
+    assert.equal(summary.getAttribute('data-editor-validation-summary'), 'block');
+    assert.match(summary.textContent, /Ironworks isn’t ready: 3 blocking issues/);
+    assert.match(summary.textContent, /Players can’t use it/, 'the report blocks the system');
+    const tile = (name) =>
+      target.querySelector(`[data-overview-count="${name}"]`).textContent.trim();
+    assert.deepEqual([tile('warning'), tile('blocking')], ['2', '3']);
+    harness.remount();
+  });
+
+  it('softens the subtitle when criticals do not block the system', async () => {
+    const target = await harness.mount({
+      report: { ...populatedReport, blocksSystem: false },
+      system: { name: 'Ironworks' }
+    });
+    const summary = target.querySelector('[data-editor-validation-summary]');
+    assert.ok(!/can’t use it/.test(summary.textContent));
+    assert.match(summary.textContent, /Fix the blocking issues/);
+    harness.remount();
+  });
+
+  it('sorts a blocking row above a warning in the same group, however the report lists them', async () => {
+    const recipe = (severity, code) => ({ ...populatedReport.issues[1], severity, code });
+    const target = await harness.mount({
+      report: {
+        issues: [recipe('warning', 'noName'), recipe('critical', 'noResultGroup')],
+        counts: { critical: 1, warning: 1, info: 0, blockers: 0 },
+        blocksSystem: false
+      }
+    });
+    const rows = [
+      ...target.querySelectorAll(':scope [data-system-overview-group="recipe"] [data-overview-issue]')
+    ].map((row) => row.getAttribute('data-overview-severity'));
+    assert.deepEqual(rows, ['critical', 'warning']);
+    harness.remount();
+  });
+
+  it('hands the whole issue to onSelectIssue through a row id, not the group kind', async () => {
+    const selected = [];
+    const target = await harness.mount({
+      report: populatedReport,
+      onSelectIssue: (issue) => {
+        selected.push(issue);
+      }
+    });
+    for (const link of target.querySelectorAll('[data-overview-link]')) link.click();
+    await flushRender();
+    assert.deepEqual(
+      selected.map((issue) => issue.code),
+      ['noResultGroup', 'noScene', 'taskNoDescription', 'invalidSalvage']
     );
     harness.remount();
   });
@@ -611,5 +708,18 @@ describe('the Validation deep links to Sessions (#3089)', () => {
     selectIssue({ kind: 'system', entityKind: 'actionAdjustment', entityId: 'halve' });
     selectIssue({ kind: 'system', entityKind: 'recipeValue', entityId: 'quality' });
     assert.deepEqual(opened, ['roaring', 'cool', 'halve', 'quality']);
+  });
+});
+
+describe('the Validation route scroller rule', () => {
+  const rule = readStylesheet().match(
+    /\.fabricate-manager\[data-manager-view="iterative-validation"\] \.manager-system-validation \{([^}]*)\}/
+  );
+
+  it('keeps the route scrolling inside its row at a 16px inset', () => {
+    assert.ok(rule, 'the rule exists on the surface container');
+    assert.match(rule[1], /overflow-y:\s*auto/);
+    assert.match(rule[1], /min-height:\s*0/);
+    assert.match(rule[1], /padding:\s*var\(--fab-space-4\)/);
   });
 });
