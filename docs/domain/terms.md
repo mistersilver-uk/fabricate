@@ -743,7 +743,7 @@ An action is `{ id, label, description?, icon?, categories, usesSession, availab
 `usesSession` defaults to `true`, and an action with `usesSession: false` is a free action.
 `availability` is `{ combine, rules }` over Counter Rules, defaulting to `{ combine: 'all', rules: [] }`.
 A cost is `{ id, counterId, amount, needsEnough }`, with `needsEnough` defaulting to `true`.
-`check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so an allowed one raises `iterativeCheckUnavailable` when that check has no active roll.
+`check` is `'roll'` or `'none'` (the default), and a `'roll'` action reads the routed crafting check, so it raises `iterativeActionCheckUnavailable`, and a recipe that allows it `iterativeCheckUnavailable`, when that check has no active roll.
 An effect changes one counter by `add`, `subtract` or `set` with an `amount`, under an `EffectWhen` that may read check outcomes, the check's success, a rolled value and Counter Rules.
 A step allows every action under `actions.mode: 'all'` and only the named ones under `'only'`, so `{ mode: 'only', actionIds: [] }` allows none and raises the blocking `iterativeNoAllowedActions`.
 A cost, effect, material or material option that does not parse is kept as authored and raises the blocking `iterativeInvalidEntry`, and is never dropped.

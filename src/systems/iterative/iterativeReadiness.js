@@ -140,6 +140,9 @@ function actionCodes(action, context) {
     ...adjustments.prerequisiteCodes(action.prerequisiteIds, context),
     ...statuses.statusActionCodes(action, context),
     ...circumstances.circumstanceRuleCodes(rules, context),
+    ...(action.check === 'roll' && context.check.enabled && !context.routedCheckActive
+      ? ['iterativeActionCheckUnavailable']
+      : []),
   ];
 }
 

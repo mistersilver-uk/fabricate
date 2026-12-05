@@ -19,6 +19,8 @@ export const ITERATIVE_ISSUE_KEYS = Object.freeze({
   iterativeInvalidEntry: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeInvalidEntry',
   iterativeCheckUnavailable:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCheckUnavailable',
+  iterativeActionCheckUnavailable:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeActionCheckUnavailable',
   iterativeMultiStepOff: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeMultiStepOff',
   iterativeSuccessLineOnFailureGroup:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeSuccessLineOnFailureGroup',
@@ -111,15 +113,25 @@ export const ITERATIVE_ISSUE_NAMED_KEYS = Object.freeze({
   iterativeUnknownAction: 'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeUnknownActionNamed',
   iterativeCheckUnavailable:
     'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeCheckUnavailableNamed',
+  iterativeActionCheckUnavailable:
+    'FABRICATE.Admin.Manager.SystemOverview.IssueIterativeActionCheckUnavailableNamed',
 });
 
-const ACTION_NAMED_CODES = new Set(['iterativeUnknownAction', 'iterativeCheckUnavailable']);
+const ACTION_NAMED_CODES = new Set([
+  'iterativeUnknownAction',
+  'iterativeCheckUnavailable',
+  'iterativeActionCheckUnavailable',
+]);
+
+/** A library issue names its action as `entityName`; a recipe issue's `entityName` is the recipe. */
+const libraryActionName = (issue) =>
+  issue.code === 'iterativeActionCheckUnavailable' ? issue.entityName : undefined;
 
 /** The named sentence of `issue`, or `''` when it has no named key, no name, or the key does not resolve. */
 function namedSentence(issue, text) {
   if (!Object.hasOwn(ITERATIVE_ISSUE_NAMED_KEYS, issue.code)) return '';
   const action = ACTION_NAMED_CODES.has(issue.code);
-  const name = action ? issue.actionName : issue.counterName;
+  const name = action ? (issue.actionName ?? libraryActionName(issue)) : issue.counterName;
   if (typeof name !== 'string' || name === '') return '';
   const template = text(ITERATIVE_ISSUE_NAMED_KEYS[issue.code], '');
   const placeholder = action ? '{action}' : '{counter}';
