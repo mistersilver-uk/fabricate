@@ -8,6 +8,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `status` | `{ id, label, description?, maxStacks }` | — | the persisted Status |
+  | `applied` | number | `0` | how many actions apply the status, drawn as its usage line |
   | `statuses` | the library's Statuses | `[]` | read for the name rule |
   | `systemName` | string | `''` | named by the duplicate-name sentence |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -21,11 +22,13 @@
   import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
+  import { interpolate } from '../checks/checksCopy.js';
 
   import LibraryNameField from './LibraryNameField.svelte';
 
   let {
     status,
+    applied = 0,
     statuses = [],
     systemName = '',
     text = (_key, fallback) => fallback,
@@ -36,6 +39,16 @@
   const stacks = $derived(
     stepperLabels(text('FABRICATE.Admin.Manager.Iterative.StatusStacks', 'Max stacks'))
   );
+  const usage = $derived(
+    applied === 0
+      ? text('FABRICATE.Admin.Manager.Iterative.StatusUsageNone', 'Not applied by any action yet')
+      : applied === 1
+        ? text('FABRICATE.Admin.Manager.Iterative.StatusUsageOne', 'Applied by 1 action')
+        : interpolate(
+            text('FABRICATE.Admin.Manager.Iterative.StatusUsage', 'Applied by {count} actions'),
+            { count: applied }
+          )
+  );
 </script>
 
 <div class="manager-iterative-status-body" data-iterative-status-body={status.id}>
@@ -45,7 +58,7 @@
     kind="status"
     {systemName}
     hook="data-iterative-status-name"
-    label={text('FABRICATE.Admin.Manager.Iterative.NameField', 'Name')}
+    label={text('FABRICATE.Admin.Manager.Iterative.Statuses.NameField', 'Status')}
     faultId={nameId}
     {text}
     onCommit={(label) => onUpdate({ label })}
@@ -79,6 +92,8 @@
       />
     </div>
   </Field>
+
+  <p class="manager-iterative-status-usage" data-iterative-status-usage>{usage}</p>
 </div>
 
 <style>
@@ -86,5 +101,11 @@
     display: grid;
     gap: var(--fab-space-3);
     min-width: 0;
+  }
+
+  .manager-iterative-status-usage {
+    margin: 0;
+    color: var(--fab-text-subtle);
+    font-size: 0.66rem;
   }
 </style>

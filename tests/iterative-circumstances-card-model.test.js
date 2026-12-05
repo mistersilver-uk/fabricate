@@ -1,4 +1,4 @@
-/** The Circumstances card's reads: the block's shape, the readiness faults and the open row. */
+/** The Circumstances card's reads: the block's shape, the readiness faults and the start options. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -13,8 +13,6 @@ import {
   blockFaults,
   circumstanceBlock,
   circumstanceFaults,
-  firstFaultedId,
-  openCircumstanceId,
   rangeFaulted,
   rowFaults,
   startOptions,
@@ -129,26 +127,6 @@ test('rowFaults lists a row range faults first', () => {
   assert.deepEqual(rowFaults(faults, 'zz'), []);
   assert.equal(rangeFaulted(faults, 'a'), true);
   assert.equal(rangeFaulted(faults, 'b'), false);
-});
-
-test('firstFaultedId picks the first row with a critical fault, never a warning', () => {
-  const list = [entry('a', 'A'), entry('b', 'B'), entry('c', 'C')];
-  const faults = [
-    { code: 'x', recordId: 'a', severity: 'warning' },
-    { code: 'x', recordId: 'c', severity: 'critical' },
-    { code: 'x', recordId: 'b', severity: 'critical' },
-  ];
-  assert.equal(firstFaultedId(list, faults), 'b');
-  assert.equal(firstFaultedId(list, faults.slice(0, 1)), '');
-  assert.equal(firstFaultedId([], faults), '');
-});
-
-test('openCircumstanceId opens the faulted row on arrival, then the GM choice while it exists', () => {
-  const list = [entry('a', 'A'), entry('b', 'B')];
-  assert.equal(openCircumstanceId(null, list, 'b'), 'b');
-  assert.equal(openCircumstanceId('a', list, 'b'), 'a');
-  assert.equal(openCircumstanceId('', list, 'b'), '', 'closing every row stays closed');
-  assert.equal(openCircumstanceId('gone', list, 'b'), '');
 });
 
 test('startOptions names each circumstance by its label, else its id', () => {

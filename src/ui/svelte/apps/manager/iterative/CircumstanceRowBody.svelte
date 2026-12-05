@@ -156,6 +156,13 @@
         optionDataAttr="data-iterative-circumstance-follow-mode"
         onChange={(mode) => writeNext({ always: mode === 'always' })}
       />
+    {:else}
+      <IterativeWord
+        >{text(
+          'FABRICATE.Admin.Manager.Iterative.Circumstances.RollAgainTail',
+          'on the circumstance roll.'
+        )}</IterativeWord
+      >
     {/if}
   </div>
   {#if follow === 'rolled'}
