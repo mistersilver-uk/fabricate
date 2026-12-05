@@ -235,7 +235,11 @@ describe('the check switch and Action Difficulty', () => {
         (issue) => issue.severity === 'critical'
       );
       const byCode = (code) => critical.filter((issue) => issue.code === code).length;
-      assert.equal(rolling.length, 1);
+      assert.deepEqual(
+        rolling.map((held) => held.id),
+        ['strike'],
+        'strike rolls; stoke and quench do not'
+      );
       assert.equal(byCode('iterativeActionCheckUnavailable'), rolling.length);
       assert.equal(byCode('iterativeCheckUnavailable'), 1, 'one lab recipe allows strike');
       assert.equal(critical.length, 2, 'the Validation count: 1 rolling action plus 1 recipe');

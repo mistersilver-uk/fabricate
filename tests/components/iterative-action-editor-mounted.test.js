@@ -19,6 +19,7 @@ import {
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -816,6 +817,11 @@ describe('the Crafting Action editor (issue 3009)', () => {
     };
 
     it('reads the draft label once every category the system uses is on the action', async () => {
+      useShippedLocalization();
+      assert.equal(
+        shippedString('FABRICATE.Admin.Manager.Iterative.CategoriesAll'),
+        '{label} is already in every category.'
+      );
       const { route } = await openEditor('strike');
       assert.ok(!$(note), 'Forging of Forging and Fire is chosen: partly chosen shows no note');
       route.editAction((d) => {
@@ -1436,6 +1442,11 @@ describe('the Crafting Action editor (issue 3009)', () => {
     });
 
     it('labels the Add "Prerequisite" and describes each Remove by its id', async () => {
+      useShippedLocalization();
+      assert.equal(
+        shippedString('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd'),
+        'Prerequisite'
+      );
       await openEditor('strike', gated(['gone']));
       assert.equal(
         $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),
