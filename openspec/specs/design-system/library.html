@@ -136,6 +136,7 @@ a{color:var(--fab-accent)}
 .k-btn.primary{background:var(--fab-success);color:var(--fab-on-accent);border-color:var(--fab-success-border)}
 .k-btn.ghost{background:transparent;color:var(--fab-text-muted);border-color:var(--fab-border)}
 .k-btn.r28{height:28px;min-height:28px;border-radius:7px}
+.k-btn.r30{height:30px;min-height:30px;border-radius:7px}
 .k-btn.busy{opacity:.7;cursor:progress}
 /* A busy control takes no hover: the rest paint of each role, held. */
 .k-btn.busy:hover{background:var(--fab-surface-soft);color:var(--fab-text-secondary);border-color:var(--fab-border)}
@@ -1765,6 +1766,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <button class="k-btn dashed r28"><svg class="i"><use href="#i-plus"/></svg>Alternative</button>
         <span class="k-hint">the stepper&rsquo;s 28 beside it, at radius 7</span>
       </div>
+      <div class="unit">
+        <span class="cap">30 · a trigger beside inline selects</span>
+        <button class="k-btn r30">Any action</button>
+        <span class="k-hint">level with the row&rsquo;s 30px inline selects, at radius 7</span>
+      </div>
     </div>
     <div class="notes">
       <div>
@@ -1772,6 +1778,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>38</b> · radius 9 · padding 0 <code>--fab-space-4</code> · icon 11 &mdash; the page header&rsquo;s actions</li>
           <li><b>34</b> · radius 9 · padding 0 <code>--fab-space-3</code> · 11.52px &mdash; everything in the body; the ghost keeps a <code>--fab-border</code> edge at rest</li>
+          <li><b>30</b> · radius 7 &mdash; a trigger that shares a row with <code>inline</code> selects; touch-reachable, unlike the dense 24 and 26</li>
           <li><b>28</b> · radius 7 &mdash; a choice group&rsquo;s Alternative adder</li>
           <li><b>busy</b> opacity .7 · <code>cursor: progress</code> · no hover; a spinner glyph is the caller&rsquo;s optional decoration, never the only signal</li>
           <li><b>icon</b> 34&times;34 · radius 9; the rungs <b>28</b> · radius 7 (the pager, and the <code>ghost</code> role&rsquo;s own geometry), <b>26</b> · radius 7 (the Modal close) and <b>24</b> · radius 6 (a dense row&rsquo;s control), drawn as <code>.s28</code>, <code>.s26</code> and <code>.s24</code>; BulkStagingInset&rsquo;s 22px inline arrows are that inset&rsquo;s own drawing, not a rung</li>
@@ -1791,7 +1798,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li><b>title</b> · <b>data-tooltip</b> · <b>data-tooltip-html</b> · <b>data-tooltip-text</b> · <b>data-locked</b> &mdash; a caller&rsquo;s own, written back beside the spread; any of them suppresses <b>tooltip</b></li>
           <li><b>children</b> snippet · <b>element</b> bindable &mdash; the rendered DOM node, since <code>bind:this</code> on a component yields the instance</li>
           <li><b>icon</b> a Font Awesome class drawn before the label, hidden from assistive technology; the icon-only form is <code>IconButton</code>, so no <code>iconOnly</code></li>
-          <li><b>size</b> &lsquo;&rsquo; | 24 | 26 | 28 | 38 = &lsquo;&rsquo; — &lsquo;&rsquo; draws 34 at radius 9, 38 at radius 9 (the page header&rsquo;s actions), 28 at radius 7 (a choice group&rsquo;s Alternative adder), 26 at radius 7 and 24 at radius 6 (a dense row&rsquo;s adders and step buttons), each keeping the 12px inline padding; an unrecognised value draws 34</li>
+          <li><b>size</b> &lsquo;&rsquo; | 24 | 26 | 28 | 30 | 38 = &lsquo;&rsquo; — &lsquo;&rsquo; draws 34 at radius 9, 38 at radius 9 (the page header&rsquo;s actions), 30 at radius 7 (a trigger sharing a row with inline selects), 28 at radius 7 (a choice group&rsquo;s Alternative adder), 26 at radius 7 and 24 at radius 6 (a dense row&rsquo;s adders and step buttons), each keeping the 12px inline padding; an unrecognised value draws 34</li>
           <li><b>busy</b> — <code>aria-disabled</code> + <code>aria-busy</code>, never <code>disabled</code>, so focus and arm state survive and the press is swallowed; the caller changes the label, because the primitive draws none</li>
           <li><b>unavailable</b> — the readable disabled form: <code>aria-disabled</code> + <code>is-unavailable</code>, never <code>disabled</code>, so the control keeps focus and its tab stop, draws the disabled face and swallows the press as <b>busy</b> does; the caller states why through <b>description</b></li>
           <li><b>pressed</b> true | false | absent — a toggle: writes <code>aria-pressed</code>, and true draws a solid accent tile in the ink drawn on the accent, kept beside <code>disabled</code> and drawn in Highlight under forced colours; a toggle is neutral or ghost</li>

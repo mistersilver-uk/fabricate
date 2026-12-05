@@ -32,6 +32,8 @@ function warn(fromMode, toMode, summary = {}, runCount = 0) {
 }
 const rowIds = (warning) => warning.rows.map((row) => row.id);
 const rowOf = (warning, id) => warning.rows.find((row) => row.id === id);
+const RESULT_SETS =
+  'Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.';
 const line = (row) => [row.head, row.text].filter(Boolean).join(' ');
 
 describe('a switch into Iterative', () => {
@@ -52,13 +54,21 @@ describe('a switch into Iterative', () => {
       [warning.keepLabel, warning.applyLabel],
       ['Keep Routed by check', 'Switch to Iterative']
     );
-    assert.deepEqual(rowIds(warning), ['kept', 'needsSetup', 'droppedSets', 'tierLinks', 'next']);
+    assert.deepEqual(rowIds(warning), [
+      'kept',
+      'needsSetup',
+      'droppedSets',
+      'resultSets',
+      'tierLinks',
+      'next',
+    ]);
     assert.deepEqual(
       warning.rows.map((row) => [row.tone, row.icon]),
       [
         ['success', 'fas fa-check'],
         ['warning', 'fas fa-flag'],
         ['warning', 'fas fa-layer-group'],
+        ['info', 'fas fa-table-list'],
         ['info', 'fas fa-box-archive'],
         ['info', 'fas fa-arrow-right'],
       ]
@@ -67,7 +77,8 @@ describe('a switch into Iterative', () => {
       '3 recipes kept with their steps, ingredients, tools, time gates and result sets.',
       'Every recipe is marked Needs iterative setup. A recipe can’t be crafted until it has counters and each step has a success rule.',
       '1 recipe(s) will keep only their first ingredient set; these ingredient sets will be dropped: Multi, step 2 (b2).',
-      'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets. The result sets themselves stay.',
+      RESULT_SETS,
+      'Outcome-tier assignments are kept, unused: 7 links from check tiers to result sets.',
       'Next: add counters, then actions, then set up each recipe step.',
     ]);
     assert.equal(warning.blocked, '');
@@ -78,10 +89,7 @@ describe('a switch into Iterative', () => {
     assert.equal(rowOf(many, 'needsSetup').head, '2 recipes are marked Needs iterative setup.');
     const one = warn('simple', 'iterative', { migrated: 2, needsSetup: 1, inertTierLinks: 1 });
     assert.equal(rowOf(one, 'needsSetup').head, '1 recipe is marked Needs iterative setup.');
-    assert.equal(
-      rowOf(one, 'tierLinks').text,
-      '1 link from check tiers to result sets. The result sets themselves stay.'
-    );
+    assert.equal(rowOf(one, 'tierLinks').text, '1 link from check tiers to result sets.');
     const single = warn('simple', 'iterative', { migrated: 1 });
     assert.equal(
       line(rowOf(single, 'kept')),
@@ -90,12 +98,34 @@ describe('a switch into Iterative', () => {
   });
 
   it('omits the setup, tier-link and run rows at zero', () => {
-    assert.deepEqual(rowIds(warn('simple', 'iterative', { migrated: 2 })), ['kept', 'next']);
+    assert.deepEqual(rowIds(warn('simple', 'iterative', { migrated: 2 })), [
+      'kept',
+      'resultSets',
+      'next',
+    ]);
+  });
+
+  it('states what the result sets become whether or not tier links are kept', () => {
+    for (const inertTierLinks of [0, 3]) {
+      const row = rowOf(
+        warn('routedByCheck', 'iterative', { migrated: 1, inertTierLinks }),
+        'resultSets'
+      );
+      assert.ok(row, `the row is drawn at ${inertTierLinks} tier links`);
+      assert.deepEqual(
+        [row.tone, row.icon, row.head, row.text],
+        ['info', 'fas fa-table-list', '', RESULT_SETS]
+      );
+    }
+    assert.ok(
+      !rowOf(warn('iterative', 'simple', { migrated: 1 }), 'resultSets'),
+      'only into Iterative'
+    );
   });
 
   it('states the runs in progress before Next, and blocks', () => {
     const many = warn('simple', 'iterative', { migrated: 1 }, 2);
-    assert.deepEqual(rowIds(many), ['kept', 'runs', 'next']);
+    assert.deepEqual(rowIds(many), ['kept', 'resultSets', 'runs', 'next']);
     assert.deepEqual(
       [rowOf(many, 'runs').tone, rowOf(many, 'runs').icon, line(rowOf(many, 'runs'))],
       [

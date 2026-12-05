@@ -3368,7 +3368,7 @@
               "MultiStepOffCombined": "{count} recipes keep their steps but run as one combined step until this is turned back on.",
               "MultiStepOffCombinedOne": "1 recipe keeps its steps but runs as one combined step until this is turned back on.",
               "PropertyMacros": "Let each recipe step run a script macro on every item it produces.",
-              "PropertyMacrosIterative": "Let each recipe step run a script macro on every item it produces, using the step’s final counter values.",
+              "PropertyMacrosIterative": "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values.",
               "Salvage": "Let characters break components down into other components, using the salvage resolution mode above."
             },
             "FeaturesHeading": "Features",
@@ -3409,6 +3409,7 @@
               "NextText": "add counters, then actions, then set up each recipe step.",
               "OutBody": "Switching back restores the iterative setup.",
               "OutBodyDeletes": "Switching back restores the iterative setup, except for the recipes deleted below.",
+              "ResultSets": "Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.",
               "RunsIntoMany": "{count} crafting runs are in progress.",
               "RunsIntoOne": "1 crafting run is in progress.",
               "RunsIntoTextMany": "They can’t continue under Iterative.",
@@ -3424,8 +3425,8 @@
               "StepScope": "{recipe}, step {step}",
               "Switching": "Switching…",
               "TierLinksHead": "Outcome-tier assignments are kept, unused:",
-              "TierLinksMany": "{count} links from check tiers to result sets. The result sets themselves stay.",
-              "TierLinksOne": "1 link from check tiers to result sets. The result sets themselves stay.",
+              "TierLinksMany": "{count} links from check tiers to result sets.",
+              "TierLinksOne": "1 link from check tiers to result sets.",
               "Title": "Switch {system} to {mode}?"
             }
           },
@@ -3969,7 +3970,9 @@
               "MissingComponent": "a missing component",
               "Unlink": "Unlink macro from {item}",
               "Linked": "Runs on {item}, with this step’s final counter values.",
-              "Missing": "This macro no longer resolves, so {item} is made unchanged."
+              "Missing": "This macro no longer resolves, so {item} is made unchanged.",
+              "MissingName": "Missing macro",
+              "MissingHint": "Drop a script macro here to relink it, or unlink it."
             },
             "MidRunTitle": "{count} workpieces of {recipe} are in progress.",
             "MidRunTitleOne": "1 workpiece of {recipe} is in progress.",

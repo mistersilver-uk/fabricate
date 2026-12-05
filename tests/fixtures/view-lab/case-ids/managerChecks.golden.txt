@@ -147,6 +147,9 @@ manager-checks-validation-advantage
 manager-checks-validation-advantage-reference
 manager-checks-iterative-roll
 manager-checks-iterative-no-tiers
+manager-checks-iterative-no-tiers-narrow
+manager-checks-routed-no-tiers
+manager-checks-routed-no-tiers-narrow
 manager-checks-iterative-name
 manager-checks-iterative-callout
 manager-checks-iterative-outcomes
@@ -156,6 +159,8 @@ manager-checks-iterative-off
 manager-checks-iterative-landing-open
 manager-checks-iterative-landing-unknown
 manager-checks-iterative-preview-against
+manager-checks-iterative-preview-as-note
+manager-checks-iterative-preview-as-note-narrow
 manager-checks-iterative-test-roll
 manager-checks-iterative-adjust
 manager-checks-iterative-count

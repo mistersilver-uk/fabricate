@@ -160,7 +160,7 @@
 
 <div class="manager-checks-card-body is-stack">
   {#if list.length === 0}
-    <p class="manager-muted" data-tiers-empty>
+    <p class="manager-checks-card-description" data-tiers-empty>
       {emptyText ||
         (count
           ? text(

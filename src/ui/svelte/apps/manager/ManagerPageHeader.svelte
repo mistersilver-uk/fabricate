@@ -134,8 +134,8 @@
           {/if}
         </div>
       {:else if header.headingVariant === 'component-edit'}
-        <!-- The component editor's identity header, which must match the recipe editor's
-             exactly, so it reuses that block's classes wholesale (issue 676). -->
+        <!-- The component editor's identity header reuses the recipe editor's block classes
+             wholesale (issue 676); its subline is clamped to one line, where the recipe's wraps. -->
         <div class="manager-recipe-edit-heading" data-component-edit-heading>
           <Medallion art={componentForEdit.img} alt="" icon="fas fa-cube" size={38} />
           <div class="manager-recipe-edit-heading-copy">

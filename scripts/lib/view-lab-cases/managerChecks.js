@@ -2898,6 +2898,34 @@ export const CASES = Object.freeze([
     expectSelector: '[data-routed-tiers] [data-tiers-empty]',
     expectCenterHit: '[data-routed-tiers] [data-add-tier]',
   }),
+  // The no-tiers line in the card lede's type, iterative at 880 and routed at 1280 and 880.
+  iterativeChecksCase({
+    id: 'manager-checks-iterative-no-tiers-narrow',
+    label: 'no difficulty tiers at 880px',
+    state: 'checkNoTiers',
+    steps: [{ selector: '[data-routed-tiers]', scroll: true }],
+    expectSelector: '[data-routed-tiers]:has([data-add-tier]) [data-tiers-empty]',
+    position: { width: 880, height: 820 },
+    kinds: ['manager', 'checks', 'iterative', 'responsive'],
+  }),
+  ...[
+    { suffix: '', width: 1280 },
+    { suffix: '-narrow', width: 880 },
+  ].map(({ suffix, width }) =>
+    managerCase({
+      id: `manager-checks-routed-no-tiers${suffix}`,
+      label: `Manager — Checks crafting, routed, no difficulty tiers${suffix ? ' at 880px' : ''}`,
+      reaches: 'beyond',
+      smokeLabels: [],
+      query: { system: 'lab-runework' },
+      steps: [...PARITY_NAV, { selector: '[data-routed-tiers]', scroll: true }],
+      expectView: 'checks-crafting',
+      expectSelector: '[data-routed-tiers] [data-tiers-empty]',
+      position: { width, height: 820 },
+      kinds: suffix ? ['manager', 'checks', 'responsive'] : ['manager', 'checks'],
+      sourceMatches: PARITY_SOURCES,
+    })
+  ),
   iterativeChecksCase({
     id: 'manager-checks-iterative-name',
     label: 'the check name',
@@ -2968,6 +2996,24 @@ export const CASES = Object.freeze([
       ' [data-checks-preview-record][aria-expanded="true"]',
     expectCenterHit: '.fabricate-select-popover [data-popover-option="delicate"]',
   }),
+  // The Preview as note with no actor chosen, whose closing "0." keeps a word beside it.
+  ...[
+    { suffix: '', width: 1280 },
+    { suffix: '-narrow', width: 880 },
+  ].map(({ suffix, width }) =>
+    iterativeChecksCase({
+      id: `manager-checks-iterative-preview-as-note${suffix}`,
+      label: `the Preview as note with no actor${suffix ? ' at 880px' : ''}`,
+      state: 'checkTiered',
+      steps: [{ selector: '[data-checks-preview-actor-summary]', scroll: true }],
+      // Both rail-scoped; the narrow one roots at the manager so each iterative case owns its selector.
+      expectSelector: `${suffix ? '.fabricate-manager ' : ''}[data-checks-rail] [data-checks-preview-as] [data-checks-preview-actor-summary]`,
+      position: { width, height: 820 },
+      kinds: suffix
+        ? ['manager', 'checks', 'iterative', 'responsive']
+        : ['manager', 'checks', 'iterative'],
+    })
+  ),
   iterativeChecksCase({
     id: 'manager-checks-iterative-test-roll',
     label: 'a test roll and its chances',

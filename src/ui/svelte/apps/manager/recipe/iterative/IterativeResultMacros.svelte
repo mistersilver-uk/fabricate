@@ -85,6 +85,12 @@
 
   const missing = (row) => Boolean(row.uuid) && resolved[row.uuid]?.missing === true;
 
+  /** A missing macro is named as missing, never by its raw uuid, which draws on its own line. */
+  const macroName = (row) =>
+    missing(row)
+      ? text('FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.MissingName', 'Missing macro')
+      : (resolved[row.uuid]?.name ?? '');
+
   function subline(row) {
     if (!row.uuid) return '';
     return missing(row)
@@ -168,7 +174,7 @@
   {#each rows as row (row.key)}
     <div class="manager-iterative-result-macro-row">
       <ItemDropZone
-        value={row.uuid ? { uuid: row.uuid, name: resolved[row.uuid]?.name ?? '' } : null}
+        value={row.uuid ? { uuid: row.uuid, name: macroName(row) } : null}
         kind="iterative-result-macro"
         documentType="Macro"
         state={missing(row) ? 'missing' : undefined}
@@ -182,15 +188,20 @@
             item: itemOf(row),
           }
         )}
-        hint={row.uuid
+        hint={missing(row)
           ? text(
-              'FABRICATE.Admin.Manager.Essence.Macro.ReplaceHint',
-              'Drop another Macro here to replace the linked script.'
+              'FABRICATE.Admin.Manager.Recipe.Iterative.ResultMacros.MissingHint',
+              'Drop a script macro here to relink it, or unlink it.'
             )
-          : text(
-              'FABRICATE.Admin.Manager.Essence.Macro.EmptyHint',
-              'Drop a script Macro from this world or an installed compendium.'
-            )}
+          : row.uuid
+            ? text(
+                'FABRICATE.Admin.Manager.Essence.Macro.ReplaceHint',
+                'Drop another Macro here to replace the linked script.'
+              )
+            : text(
+                'FABRICATE.Admin.Manager.Essence.Macro.EmptyHint',
+                'Drop a script Macro from this world or an installed compendium.'
+              )}
         subline={subline(row)}
         unlinkLabel={fill(
           text(

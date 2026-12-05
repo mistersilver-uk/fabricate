@@ -424,6 +424,17 @@
     "content": ["Alternative"]
   },
   {
+    "spec": "<Button> <IconButton>",
+    "cap": "30 · a trigger beside inline selects",
+    "draws": ".k-btn",
+    "path": "src/ui/svelte/components/Button.svelte",
+    "props": {
+      "role": "neutral",
+      "size": "30"
+    },
+    "content": ["Any action"]
+  },
+  {
     "spec": "<ArmedDangerButton>",
     "cap": "arm, then confirm — three faces",
     "draws": ".k-btn",

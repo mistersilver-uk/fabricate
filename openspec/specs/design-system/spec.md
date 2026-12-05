@@ -1000,7 +1000,8 @@ The search field is 38 at radius 9 on every non-compact site of Fabricate's own,
 The two gathering typeaheads draw the compact box through `Typeahead`, which passes `density` through to its field, and as typeahead opt-outs they add no site to its four.
 A `Select` that shares a row with a non-compact search takes the `form` rung, so the row is one 38px shell; a select on a toolbar's second row keeps `toolbar`.
 The `Select` `toolbar` rung is 34px at radius 9, 11.5px at weight 600, the literal weight of the sort-direction `Button` sharing its `FilterBar` row.
-`Button`'s `size` names a rung by its height: `''` draws the manager button's 34, `'38'` the page header's actions and `'28'` a choice group's `Alternative` adder, each at its band's corner.
+`Button`'s `size` names a rung by its height: `''` draws the manager button's 34, `'38'` the page header's actions, `'30'` a trigger that shares a row with `inline` selects, and `'28'` a choice group's `Alternative` adder, each at its band's corner.
+`Button`'s `'30'` rung draws a row's inline trigger at its band's corner, and it is a touch-reachable rung, not one of the dense non-touch rungs `'24'` and `'26'`.
 `Field`'s `size` names its text-like or number input's rung by its height, 26, 28, 30, 34 or 38 with 38 the default, each at its band's corner, and leaves the ladder's 44 out; its `face` draws that control in the serif or mono face of `ui-visual-style`'s type ladder, and its `type` of `'number'` draws a number input with no step buttons.
 `Field`'s `align` of `'center'` or `'end'` draws that control's text and placeholder centred or at the inline end, a logical edge that is the left one right to left, and moves no box, ring or colour; it reaches no `<select>`, `Select`, `SearchField` or `Stepper` in the field.
 `Kicker`'s `for`, a non-blank string, draws the kicker as a `<label>` carrying `for` in the kicker's own type, so the caption names the control it points at, and draws no `id`.

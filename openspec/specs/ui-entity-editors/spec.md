@@ -506,7 +506,8 @@ With multi-step recipes turned off, an iterative multi-step recipe is never pres
 In an iterative system, Results lists each scope's result sets in a reorderable list, checked top to bottom, and marks the failure set.
 Each set states its Produced when lines, each a Success or Failure end with rules that all hold.
 A set with no line says it is never produced, and a scope with no set says it produces nothing.
-While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro and names a macro that no longer resolves.
+While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro.
+A zone whose macro no longer resolves is named "Missing macro", shows the macro's uuid under that name, and hints "Drop a script macro here to relink it, or unlink it."
 A zone shows the linked macro's current name, so renaming the Macro updates it while the link stays by uuid.
 A non-script or missing drop is refused with its reason, announced in that row's live region.
 An item name two rows share, two unnamed rows, or two rows whose component is missing carry each row's position among the set's component results.

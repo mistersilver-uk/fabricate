@@ -413,6 +413,21 @@ function seedRoutingMultistep(content) {
   ];
 }
 
+/** `routed-failure-set`: Runework's Runeblade gains a failure result set with no line, beside its
+ *  two tier-linked sets, for a switch into Iterative from Routed by check. */
+function seedRoutedFailureSet(content) {
+  const { recipe } = recipeAndSystem(content, 'rw-r-blade', 'routed-failure-set');
+  recipe.resultGroups = [
+    ...recipe.resultGroups,
+    {
+      id: 'rw-grp-failure',
+      name: 'Cracked Blank',
+      role: 'failure',
+      results: [{ componentId: 'rw-bar', quantity: 1 }],
+    },
+  ];
+}
+
 /** `failure-policy-never` (issue 2514): Verrin Alchemy produces nothing on a failed check, and the
  *  Elixir of Vigour keeps its failure set, which the editor then draws with the policy note. */
 function seedFailurePolicyNever(content) {
@@ -442,6 +457,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'routed-default': seedRoutedDefault,
   'routed-check-stale': seedRoutedCheckStale,
   'routed-check-no-success': seedRoutedCheckNoSuccess,
+  'routed-failure-set': seedRoutedFailureSet,
   'check-two-sets': seedCheckTwoSets,
   'routing-fixed': seedRoutingFixed,
   'routing-fixed-permitted': seedRoutingFixedPermitted,
@@ -1044,7 +1060,8 @@ export function labLocalizer(shippedLocalize, longTravelLabels) {
  *   holds, `reward-duplicate` for its first result listed twice, `reward-group` for it leaving a pick of up to two (issue 1773), `reward-group-rolled`
  *   for two groups drawn by roll, `reward-tiers` for a Runeblade tier paying a commission, or one
  *   of issue 2512's routing states: `routed-shared`, `routed-shared-long`, `routed-unreachable`,
- *   `routed-default`, `routed-check-stale`, `routed-check-no-success` or `check-two-sets`; or
+ *   `routed-default`, `routed-check-stale`, `routed-check-no-success`, `routed-failure-set` or
+ *   `check-two-sets`; or
  *   issue 2514's `failure-policy-never`.
  * @param {string|null} [options.subjectModifierPicks] `suppressed` authors a custom pick on the
  *   herbalism salvage component and gathering task, `missing` one naming a deleted modifier. See {@link seedSubjectModifierPicks}.

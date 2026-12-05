@@ -1008,6 +1008,18 @@ export const CASES = Object.freeze([
       ' [data-crafting-mode-change-apply]',
     expectCenterHit: ['[data-crafting-mode-change-keep]', '[data-crafting-mode-change-apply]'],
   }),
+  // From Routed by check: the result-set row over a failure set with no line, and two tier links.
+  craftingSettingsCase({
+    id: 'manager-crafting-settings-routed-switch-in',
+    label: 'Manager — Crafting settings, switching into Iterative from Routed by check',
+    query: { system: 'lab-runework', resultRowState: 'routed-failure-set' },
+    position: { width: 1280, height: 1000 },
+    press: 'iterative',
+    scrollTo: '[data-crafting-mode-change-row="resultSets"]',
+    expectSelector:
+      '[data-crafting-mode-change="into"]:has([data-crafting-mode-change-row="tierLinks"])' +
+      ' [data-crafting-mode-change-row="resultSets"]',
+  }),
   craftingSettingsCase({
     id: 'manager-crafting-settings-iterative-switch-out',
     label: 'Manager — Crafting settings, switching out of Iterative',
@@ -1110,6 +1122,15 @@ export const CASES = Object.freeze([
     scrollTo: FEATURES_SECTION,
     expectSelector: '[data-crafting-feature-multi-step-recipes][aria-pressed="false"]',
     expectCenterHit: '[data-crafting-feature-multi-step-recipes]',
+  }),
+  // The guard turning Multi-step off asks before it, standing over the page with Keep on, its default, focused.
+  craftingSettingsAtRest({
+    id: 'manager-crafting-settings-iterative-multistep-guard',
+    label: 'Manager — Crafting settings, the Disable multi-step recipes? guard open',
+    query: { ...IRONWORKS, iterativeRecipes: 'authoring', dialog: 'open' },
+    steps: [{ selector: '[data-crafting-feature-multi-step-recipes]' }],
+    scrollTo: FEATURES_SECTION,
+    expectSelector: '.application.dialog:has(button[data-action="no"][autofocus]):has(ul li)',
   }),
   craftingSettingsAtRest({
     id: 'manager-crafting-settings-alchemy',

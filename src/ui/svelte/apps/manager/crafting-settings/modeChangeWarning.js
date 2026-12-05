@@ -126,6 +126,15 @@ function intoRunsRow(runCount, text) {
   );
 }
 
+/** Into Iterative, every switch states what its result sets become. */
+function resultSetsRow(text) {
+  const sentence = text(
+    'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.ResultSets',
+    'Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.'
+  );
+  return row('resultSets', 'info', 'fa-table-list', '', sentence);
+}
+
 function intoRows(summary, mode, runCount, text) {
   const kept = summary.migrated;
   const rows = [
@@ -177,7 +186,7 @@ function intoRows(summary, mode, runCount, text) {
     );
     rows.push(row('needsSetup', 'warning', 'fa-flag', head, detail));
   }
-  rows.push(...migrationRows(summary, mode, text, { withMigrate: false }));
+  rows.push(...migrationRows(summary, mode, text, { withMigrate: false }), resultSetsRow(text));
   if (summary.inertTierLinks > 0) {
     rows.push(
       row(
@@ -192,11 +201,11 @@ function intoRows(summary, mode, runCount, text) {
           summary.inertTierLinks,
           text(
             'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.TierLinksOne',
-            '1 link from check tiers to result sets. The result sets themselves stay.'
+            '1 link from check tiers to result sets.'
           ),
           text(
             'FABRICATE.Admin.Manager.Crafting.Settings.ModeChange.TierLinksMany',
-            '{count} links from check tiers to result sets. The result sets themselves stay.'
+            '{count} links from check tiers to result sets.'
           )
         )
       )

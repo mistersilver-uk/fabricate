@@ -419,6 +419,18 @@ describe('Recipe Overview: the Action difficulty card', () => {
     assert.deepEqual(rowOf(patches, 'strike').difficulty, { adjustment: 2 });
   });
 
+  it('writes a custom adjustment of zero as 0, not as unset, and reads it back as 0', async () => {
+    const { patches } = await mountCard('checkAdjust', 'iw-r-blade');
+    await chooseIn(pickIn('strike'), '__custom');
+    const custom = $c(`${ROW('strike')} ${CUSTOM}`);
+    setInputValue(custom, '0');
+    custom.dispatchEvent(new Event('blur'));
+    await settle();
+    const written = rowOf(patches, 'strike').difficulty.adjustment;
+    assert.ok(Object.is(written, 0), `the recipe stores 0, not ${written}`);
+    assert.equal($c(`${ROW('strike')} ${CUSTOM}`).value, '0');
+  });
+
   it('names each control by unit and action, and ties a fault to its Select', async () => {
     const iterative = {
       actionDifficulty: [{ actionId: 'strike', difficulty: { tierId: 'gone' } }],

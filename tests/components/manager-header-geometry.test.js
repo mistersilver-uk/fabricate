@@ -5,7 +5,8 @@
  *  1. The `Unsaved` chip takes the geometry of the buttons it sits beside in full: height,
  *     corner, type size and inline padding. A chip matching only one of the four reads as a
  *     further control drawn wrong.
- *  2. A long identity subtitle or title truncates on one line, so the action cluster never wraps.
+ *  2. A long identity subtitle or title truncates on one line, so the action cluster never wraps,
+ *     except the recipe editor's subline, which wraps without moving the actions.
  *  3. The Premium advert gives way first: it compacts, then goes, so the heading keeps 320px and
  *     `Add from catalogue` stays on screen and on one row at every manager width.
  */
@@ -71,7 +72,11 @@ const LONG_SUBTITLE =
  * @param {string} [title]
  * @returns {string}
  */
-function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
+function header(
+  subtitle,
+  title = 'Nimithernian Institute for the Arcane',
+  sublineHook = 'data-downtime-chrome-subline'
+) {
   return `
 <header class="fabricate-page-header manager-header">
   <nav class="manager-breadcrumbs"><span>World</span></nav>
@@ -80,7 +85,7 @@ function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
       <span class="fab-medallion" style="width:44px;height:44px"></span>
       <div class="manager-recipe-edit-heading-copy">
         <h1 class="manager-title">${title}</h1>
-        <p class="manager-subtitle" data-downtime-chrome-subline>${subtitle}</p>
+        <p class="manager-subtitle" ${sublineHook}>${subtitle}</p>
       </div>
     </div>
   </div>
@@ -105,8 +110,8 @@ function header(subtitle, title = 'Nimithernian Institute for the Arcane') {
  * @param {string} subtitle
  * @returns {string}
  */
-function pageFor(subtitle, title) {
-  return pageAround(header(subtitle, title));
+function pageFor(subtitle, title, sublineHook) {
+  return pageAround(header(subtitle, title, sublineHook));
 }
 
 /**
@@ -140,13 +145,14 @@ function pageAround(markup, { width = 1040, extraCss = '', view = '' } = {}) {
  * Measure one composed header.
  *
  * @param {string} subtitle
+ * @param {{title?: string, sublineHook?: string}} [heading] the title, and the subline's hook
  * @returns {Promise<object>}
  */
-async function measure(subtitle, title) {
+async function measure(subtitle, { title, sublineHook } = {}) {
   const browser = await borrowBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await page.setContent(pageFor(subtitle, title), { waitUntil: 'load' });
+    await page.setContent(pageFor(subtitle, title, sublineHook), { waitUntil: 'load' });
     return await page.evaluate(() => {
       const round = (element) => Math.round(element.getBoundingClientRect().height);
       const chip = document.querySelector('.manager-chip');
@@ -324,11 +330,21 @@ test('a long identity subtitle truncates rather than wrapping the action cluster
   );
 });
 
+test('the recipe editor’s subline wraps whole, and the action cluster stays on one row', async () => {
+  const measured = await measure(LONG_SUBTITLE, { sublineHook: 'data-recipe-edit-subline' });
+  assert.ok(
+    measured.sublineHeight > Math.ceil(measured.sublineLine) + 1,
+    `the subline stayed on one ${measured.sublineHeight}px line`
+  );
+  assert.equal(measured.sublineOverflows, false, 'nothing of the subline is cut');
+  assert.equal(new Set(measured.actionTops).size, 1, 'the action cluster stays on one row');
+});
+
 test('a long identity TITLE does not wrap the action cluster either', () =>
-  measure(
-    'Training · 8 days total',
-    'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines'
-  ).then((measured) => {
+  measure('Training · 8 days total', {
+    title:
+      'The Most Serene and Ancient Nimithernian Institute for the Study of the Arcane Arts and Allied Disciplines',
+  }).then((measured) => {
     // **A SEPARATE CASE, AND IT HAD TO BE.** The subtitle clamp above fixes the reported defect
     // on its own -- driven mutation proved that the header's two `flex` rules changed nothing
     // for it -- and they are not therefore redundant: they are what a long TITLE needs.

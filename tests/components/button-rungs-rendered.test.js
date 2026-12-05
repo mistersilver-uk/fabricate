@@ -41,6 +41,7 @@ const BUTTON_RUNGS = Object.freeze({
   24: [24, 6],
   26: [26, 7],
   28: [28, 7],
+  30: [30, 7],
   38: [38, 9],
 });
 /** Each `IconButton` rung's side and corner, `''` the default 34. */
