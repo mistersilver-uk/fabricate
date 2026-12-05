@@ -18,7 +18,10 @@
   import { localize } from '../../../util/foundryBridge.js';
   import { localizeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
   import { fill } from '../../../../../utils/fillPlaceholders.js';
-  import { iterativeIssueSentence } from '../iterative/iterativeFaultCopy.js';
+  import {
+    iterativeIssueSentence,
+    iterativeProvenanceLabel,
+  } from '../iterative/iterativeFaultCopy.js';
   import {
     countRecipeReadiness,
     evaluateRecipeReadiness,
@@ -218,7 +221,15 @@
     'The last step has at least one result set',
   ];
 
-  function checkLabel(id) {
+  // The iterative Requirements pass and the per-result-set rows, worded from their own payload.
+  const PROVENANCE_CATEGORY = {
+    iterativeRequirements: 'requirements',
+    iterativeResultSet: 'results',
+  };
+  const provenanceCategory = (id) => PROVENANCE_CATEGORY[id.split(':')[0]];
+
+  function checkLabel(id, check) {
+    if (provenanceCategory(id)) return iterativeProvenanceLabel(check, text);
     if (isIterativeCheck(id)) return iterativeCheckLabel(id);
     const iterativeGroup = iterativeReadiness && id === 'hasResultGroup';
     const meta = iterativeGroup ? ITERATIVE_RESULT_GROUP_LABEL : CHECK_LABELS[id] || [id, id];
@@ -278,8 +289,10 @@
 
   /** The group a row joins: an iterative check, or an iterative issue on Overview, joins Steps. */
   function rowCategory(checkId, issue) {
-    if (checkId)
-      return isIterativeCheck(checkId) ? 'steps' : CHECK_CATEGORY[checkId] || 'requirements';
+    if (checkId) {
+      if (isIterativeCheck(checkId)) return 'steps';
+      return provenanceCategory(checkId) || CHECK_CATEGORY[checkId] || 'requirements';
+    }
     if (issue?.iterativeCode && issue.target === 'overview') return 'steps';
     return ISSUE_TARGET_GROUP[issue?.target] || 'requirements';
   }
@@ -288,12 +301,13 @@
   // check claimed. The pairing and the STATUS come from {@link recipeValidationRowStates} and
   // this maps them onto copy, taking the status verbatim so the tab strip's badge cannot report
   // a number this list contradicts.
+  const checksById = $derived(new Map(readiness.checks.map((check) => [check.id, check])));
   const rows = $derived(
     recipeValidationRowStates(readiness).map(({ checkId, issue, status }) => ({
       id: checkId,
       category: rowCategory(checkId, issue),
       status,
-      title: checkId ? checkLabel(checkId) : issueTitle(issue),
+      title: checkId ? checkLabel(checkId, checksById.get(checkId)) : issueTitle(issue),
       detail: checkId && issue ? issueTitle(issue) : '',
       dataAttrs: rowAttrs(checkId, checkId ? status === 'pass' : false, issue ? issue.id : ''),
       target: issue ? issue.target || '' : '',

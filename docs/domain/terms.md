@@ -1130,6 +1130,16 @@ Canonical mapping: `ResultGroup.producedWhen`, `PRODUCED_WHEN_ENDS`, `normalizeP
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/resolution-modes/spec.md, openspec/specs/ui-entity-editors/spec.md
 
+## Route (Iterative)
+
+A route's ordinal counts only the lines `producedWhenLineFault` accepts, restarts at each step, and runs across the step's sets in authored order: sets top to bottom, then each set's lines.
+It is the authored position, not the order the Preview ladder draws.
+A set with no such line has no route, and the Validation tab warns that it is never produced without blocking enabling.
+
+Canonical mapping: `iterativeReadinessInput` (`src/ui/model/iterativeRecipeIssues.js`), `iterativeRecipeReadiness` (`src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js`)
+
+Spec reference: openspec/specs/ui-entity-editors/spec.md
+
 ## Result Macro
 
 A Result Macro is a result's own property macro, the GM-authored script Macro a component result links through `propertyMacroUuid` to rewrite the item it makes before creation.

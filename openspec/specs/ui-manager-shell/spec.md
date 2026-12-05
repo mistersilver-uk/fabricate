@@ -132,6 +132,9 @@ Selected-system navigation:
   It sits inside the World navigation section beside `Parties` and `Currency`, and like them it is
   UNGATED: it is not hidden by any crafting system's toggles and stays reachable with no system
   selected, because a GM authors the world's geography before a system opts in.
+  It is labelled **Realms & travel** (issue 3205): its visible label, accessible name and breadcrumb
+  crumb, with toggles reading "Expand Realms & travel" and "Collapse Realms & travel"; its ids,
+  `data-world-nav-item` (`travel`), children and routes keep the `travel` token.
   Its children are `Realms` and `Map Region Links`, and it starts collapsed.
   Activating Travel from outside a child expands it and opens Realms; activating it from either child
   preserves that child.

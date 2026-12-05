@@ -13,6 +13,8 @@ import {
   iterativeStatusPill,
 } from '../../../../model/iterativeRecipeIssues.js';
 
+import { prerequisiteNamesOf } from './prerequisitePicks.js';
+
 /**
  * The routes that state how many runs are in progress, and Sessions, whose roster re-reads with the
  * memo. Crafting Settings reads the counts in every mode, because a switch into `iterative` is
@@ -72,7 +74,13 @@ export function createIterativeRecipeReads({ section, selectedSystem, currentVie
     recipeIssues,
     /** The selected system's live Property macros switch, which draws the Results tab's macro zones. */
     propertyMacrosOn: () => selectedSystem()?.features?.propertyMacros === true,
-    recipeReadinessInput: (recipe) => iterativeReadinessInput(recipeIssues(recipe), recipe),
+    recipeReadinessInput: (recipe) =>
+      iterativeReadinessInput(recipeIssues(recipe), recipe, {
+        prerequisiteNames: prerequisiteNamesOf(
+          recipe?.iterative?.prerequisiteIds,
+          inputs?.references?.characterPrerequisites
+        ),
+      }),
     /** The header's status: `null` outside iterative, and `{ id: 'withheld' }` while Ready is withheld. */
     recipeHeaderStatus: (draft) =>
       draft && iterativeSystem

@@ -480,7 +480,7 @@
                         <small
                           >{text(
                             'FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms',
-                            "Gates this system's environments on where the party is, and gives them realm controls. Realms themselves are authored under World > Travel and shared by every system that turns this on."
+                            "Gates this system's environments on where the party is, and gives them realm controls. Realms themselves are authored under World > Realms & travel and shared by every system that turns this on."
                           )}</small
                         >
                       </div>

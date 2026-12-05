@@ -66,7 +66,7 @@ describe('Travel & Realms participation toggle', () => {
   it('the hint names World > Travel as where realms are authored and states what the toggle does', () => {
     const hint = lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms;
     assert.equal(typeof hint, 'string');
-    assert.ok(hint.includes('World > Travel'), 'the hint sends the GM to the world route to author realms');
+    assert.ok(hint.includes('World > Realms & travel'), 'the hint sends the GM to the world route to author realms');
     assert.ok(
       hint.includes('where the party is'),
       'the hint states the location gate this toggle actually applies'

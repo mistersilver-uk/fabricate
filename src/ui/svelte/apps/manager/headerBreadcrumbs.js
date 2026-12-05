@@ -48,7 +48,7 @@ function worldTravelCrumbs({ text, worldTravelTab }) {
       ? text('FABRICATE.Admin.Manager.Travel.Tabs.MapLinks', 'Map Region Links')
       : text('FABRICATE.Admin.Manager.Travel.Tabs.Realms', 'Realms');
   return [
-    here(text('FABRICATE.Admin.Manager.World.TravelNav', 'Travel')),
+    here(text('FABRICATE.Admin.Manager.World.TravelNav', 'Realms & travel')),
     here(tab, { 'data-breadcrumb-world-travel-tab': worldTravelTab }),
   ];
 }

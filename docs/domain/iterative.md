@@ -164,6 +164,13 @@ A line's rules may read any of the five Counter Rule sources: a Counter, the ses
 
 [Notes](terms.md#produced-when)
 
+#### Route (Iterative)
+
+The n-th well-formed Produced-when line of a step, counted top to bottom across its result sets; the recipe Validation tab names each set's sources as "step n route m", or "route m" without explicit steps.
+It is not an Ingredient route.
+
+[Notes](terms.md#route-iterative)
+
 #### Result Macro
 
 A component Result's `propertyMacroUuid`, a script Macro that rewrites the item the result makes, run only while `features.propertyMacros` is on.

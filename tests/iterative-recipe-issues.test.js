@@ -208,7 +208,8 @@ describe('the pill and the readiness input', () => {
     const issues = issuesOf(byId('iw-r-sword'));
     const instances = byId('iw-r-sword').iterative.counters;
     assert.ok(instances.length > 0, 'premise: the sword carries Counter Instances');
-    assert.deepEqual(iterativeReadinessInput(issues, byId('iw-r-sword')), {
+    const { resultSets, ...input } = iterativeReadinessInput(issues, byId('iw-r-sword'));
+    assert.deepEqual(input, {
       issues,
       counterIds: instances.map((instance) => instance.counterId),
       steps: [
@@ -216,6 +217,10 @@ describe('the pill and the readiness input', () => {
         { index: 1, id: 'iw-sword-etch', name: 'Etch the fuller' },
       ],
     });
+    assert.deepEqual(
+      resultSets.map((set) => set.routes.map((route) => [route.step, route.route])),
+      [[[0, 1]], [[0, 2]], [[1, 1]]]
+    );
     assert.deepEqual(iterativeReadinessInput([], byId('iw-r-blade')).steps, []);
     assert.deepEqual(iterativeReadinessInput([], { id: 'bare' }).counterIds, []);
     assert.deepEqual(iterativeReadinessInput([], null).counterIds, []);

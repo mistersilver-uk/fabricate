@@ -323,7 +323,7 @@
                   >
                     {text(
                       'FABRICATE.Admin.Manager.EnvironmentEditor.Overview.RealmsEmpty',
-                      'No realms yet. Create them under World > Travel first \u2014 they are shared by every crafting system.'
+                      'No realms yet. Create them under World > Realms & travel first \u2014 they are shared by every crafting system.'
                     )}
                   </p>
                 {:else}

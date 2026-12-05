@@ -362,3 +362,68 @@ export const untrackedCounterSentence = (counter, text) =>
     ),
     { counter }
   );
+
+/** A result set's name, or the "Set {n}" placeholder for a blank one. */
+const resultSetName = ({ name, setIndex }, text) =>
+  name ||
+  interpolate(
+    text('FABRICATE.Admin.Manager.Component.SalvageEditor.GroupNamePlaceholder', 'Set {n}'),
+    { n: setIndex + 1 }
+  );
+
+/** "step {n} route {m}", or "route {m}" in a recipe without explicit steps. */
+const routeSource = ({ step, route }, text) =>
+  step === null
+    ? interpolate(
+        text('FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeResultSetRoute', 'route {m}'),
+        { m: route }
+      )
+    : interpolate(
+        text(
+          'FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeResultSetStepRoute',
+          'step {n} route {m}'
+        ),
+        { n: step + 1, m: route }
+      );
+
+function resultSetSentence(set, text) {
+  const name = resultSetName(set, text);
+  if (set.routes.length === 0) {
+    return interpolate(
+      text(
+        'FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeResultSetNeverProduced',
+        '{name} is never produced'
+      ),
+      { name }
+    );
+  }
+  const sources = set.routes.map((route) => routeSource(route, text)).join(', ');
+  return interpolate(
+    text(
+      'FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeResultSetProduced',
+      '{name}: produced by {sources}'
+    ),
+    { name, sources }
+  );
+}
+
+/** The Validation row words for an `iterativeRequirements` or `iterativeResultSet:*` check, else `''`. */
+export function iterativeProvenanceLabel(check, text) {
+  if (check?.id === 'iterativeRequirements') {
+    const names = check.prerequisiteNames ?? [];
+    return names.length > 0
+      ? interpolate(
+          text(
+            'FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeRequires',
+            'Requires {names}'
+          ),
+          { names: names.join(', ') }
+        )
+      : text(
+          'FABRICATE.Admin.Manager.Recipe.Validation.CheckIterativeAnyCharacter',
+          'Any character can attempt it'
+        );
+  }
+  const isSet = String(check?.id ?? '').startsWith('iterativeResultSet:');
+  return isSet && check.resultSet ? resultSetSentence(check.resultSet, text) : '';
+}
