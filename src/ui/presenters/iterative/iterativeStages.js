@@ -122,6 +122,7 @@ export function stageOf(index, track) {
       localize
     ),
     check: live ? (track.checkLabel ?? null) : null,
+    ...(live && track.checkName && { checkName: track.checkName }),
     set: !redacted && live && set ? (set.name ?? null) : null,
     produces:
       !redacted && live

@@ -23,6 +23,7 @@ import {
 import {
   allowedActions,
   cardViews,
+  deltaText,
 } from '../../../../../../presenters/iterative/iterativeCards.js';
 import { namedMaterials } from '../../../../../../presenters/iterative/iterativeMaterials.js';
 import {
@@ -32,7 +33,11 @@ import {
 import { commaText } from '../../../../../../presenters/iterative/iterativeRuleText.js';
 import { cloneRollData } from '../../../checks/checkPreview.js';
 import { formatSigned } from '../../../checks/checksCopy.js';
-import { effectSummary } from '../../../iterative/iterativeEffectCopy.js';
+import {
+  conditionCount,
+  effectSummary,
+  statusChangeLine,
+} from '../../../iterative/iterativeEffectCopy.js';
 
 import {
   choosablePreviewOutcomes,
@@ -109,13 +114,59 @@ function noteOf(card, ctx, action) {
   return { text: withoutUnspent(sentence, localize), tone: 'muted' };
 }
 
+const statusLabelOf = (stepTerms, id) =>
+  arrayOrEmpty(stepTerms.statuses).find((status) => status.id === id)?.label ?? id;
+
+const NUMERIC_AMOUNT = /^\d+(?:\.\d+)?$/;
+
+/**
+ * One refused effect in the card's own delta form ("Shape +8") when its amount is a numeric literal
+ * and it applies every session, else the editor's full summary so no condition or formula is lost.
+ */
+function refusedEffectText(effect, { stepTerms, labels, say, localize }) {
+  const amount = String(effect?.amount ?? '').trim();
+  const counterId = effect?.target?.counterId;
+  const plain = effect?.target?.kind !== 'status' && conditionCount(effect?.when) === 0;
+  if (plain && NUMERIC_AMOUNT.test(amount) && labels.counter(counterId)) {
+    return deltaText(effect.op ?? 'add', labels.counter(counterId), amount, localize);
+  }
+  const names = {
+    counterLabel: labels.counter(counterId),
+    statusLabel: statusLabelOf(stepTerms, effect?.target?.statusId),
+  };
+  return effectSummary(effect, names, say);
+}
+
+/** The refused card's reading: the effects that would apply, or "no change". */
+function refusedReading(action, check, ctx) {
+  const { state, stepTerms, labels, localize } = ctx;
+  const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);
+  const effects =
+    check === null
+      ? arrayOrEmpty(action.effects)
+      : applyingEffects({ state, action, stepTerms, check });
+  const summaries = effects.map((effect) =>
+    refusedEffectText(effect, { stepTerms, labels, say, localize })
+  );
+  const words = summaries.length > 0 ? commaText(summaries, localize) : localize(K.noChange);
+  return { refused: true, changed: [], text: words };
+}
+
+/** The status effects one dry resolution applies or removes, in the editor's words. */
+function statusReading(entry, { stepTerms, localize }) {
+  const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);
+  return arrayOrEmpty(entry.statusChanges)
+    .map((row) => statusChangeLine(row, statusLabelOf(stepTerms, row?.statusId), say))
+    .filter(Boolean);
+}
+
 /**
  * What one dry resolution of `action` at `check` changes, or, when refused, the effects that
  * would apply at that outcome (every authored effect with no check).
  */
 function outcomeReading(action, check, ctx) {
   const { state, stepTerms, rollData, prerequisiteRollData, labels, localize } = ctx;
-  // A card reads counter deltas only, so it never advances the circumstance and draws no die for it.
+  // The chips read counter deltas, so a card never advances the circumstance and draws no die for it.
   const input = {
     state,
     action,
@@ -127,43 +178,22 @@ function outcomeReading(action, check, ctx) {
     advance: false,
   };
   const outcome = resolveAttempt(input);
-  if (!outcome.ok) {
-    const say = (key, fallback) => localizeWith(localize, key, undefined, fallback);
-    const effects =
-      check === null
-        ? arrayOrEmpty(action.effects)
-        : applyingEffects({ state, action, stepTerms, check });
-    const statusLabel = (id) =>
-      arrayOrEmpty(stepTerms.statuses).find((status) => status.id === id)?.label ?? id;
-    const summaries = effects.map((effect) =>
-      effectSummary(
-        effect,
-        {
-          counterLabel: labels.counter(effect?.target?.counterId),
-          statusLabel: statusLabel(effect?.target?.statusId),
-        },
-        say
-      )
-    );
-    const words = summaries.length > 0 ? commaText(summaries, localize) : localize(K.noChange);
-    return { refused: true, changed: [], text: words };
-  }
+  if (!outcome.ok) return refusedReading(action, check, ctx);
   const chips = deltaChips(outcome.entry.changed, { labels, localize });
-  const words = commaText(
-    chips.map((chip) => chip.label),
-    localize
-  );
-  return { refused: false, changed: chips, text: words || localize(K.noChange) };
+  const statuses = statusReading(outcome.entry, ctx);
+  const words = commaText([...chips.map((chip) => chip.label), ...statuses], localize);
+  return { refused: false, changed: chips, statuses, text: words || localize(K.noChange) };
 }
 
 const signed = (delta) => (delta === 0 ? '0' : formatSigned(delta, { plus: true }));
 
 /**
  * The one counter whose amount differs between outcomes, with the chips every outcome shares, or
- * `null` when a reading is refused or none or several counters vary.
+ * `null` when a reading is refused or states a status, or none or several counters vary, so the
+ * per-outcome line keeps each status.
  */
 function keyedCounter(readings) {
-  if (readings.some((reading) => reading.refused)) return null;
+  if (readings.some((reading) => reading.refused || reading.statuses.length > 0)) return null;
   const deltaOf = (reading, id) =>
     reading.changed.find((chip) => chip.counterId === id)?.delta ?? 0;
   const ids = new Set(readings.flatMap((reading) => reading.changed.map((chip) => chip.counterId)));

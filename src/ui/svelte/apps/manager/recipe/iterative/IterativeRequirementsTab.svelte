@@ -82,7 +82,7 @@
       : authored.length === 1
         ? text(
             'FABRICATE.Admin.Manager.Recipe.Iterative.RequirementsOne',
-            'A character must meet this requirement to attempt it.'
+            'A character must meet this prerequisite.'
           )
         : fill(
             text(

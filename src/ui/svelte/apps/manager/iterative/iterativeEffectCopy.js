@@ -140,6 +140,16 @@ function statusLine(effect, status, text) {
   return interpolate(lines[key], { status, amount });
 }
 
+/**
+ * "Apply Roaring for 2 sessions" or "Remove Roaring", one dry-run `statusChanges` row in the
+ * editor's status words, or `''` for a row that only ended on its own.
+ */
+export function statusChangeLine(row, statusLabel, text) {
+  if (row?.change !== 'applied' && row?.change !== 'removed') return '';
+  const op = row.change === 'applied' ? 'apply' : 'remove';
+  return statusLine({ op, amount: row.remaining ?? '' }, statusLabel, text);
+}
+
 /** "Increment Heat by 2", an effect's change in words. */
 export function effectLine(effect, { counterLabel, statusLabel }, text) {
   if (effect.target?.kind === 'status') return statusLine(effect, statusLabel ?? '', text);

@@ -786,7 +786,7 @@ A value that is set on a step but has since been deleted from the Sessions scree
 The **Requirements** tab appears on Iterative recipes only, after **Tools**.
 It sets which [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) a character must meet to start the recipe.
 Tick the prerequisites you want.
-The summary line reads "No requirements, so anyone can attempt it.", "A character must meet this requirement to attempt it.", or "A character must meet all {count} to attempt it."
+The summary line reads "No requirements, so anyone can attempt it.", "A character must meet this prerequisite.", or "A character must meet all {count} to attempt it."
 On a multi-step recipe the requirements are checked when step 1 starts.
 A requirement the world no longer has shows a notice, and it still blocks everyone until you remove it.
 If the saved list cannot be read, the tab shows a fault and **Clear requirements**, and no one can start the recipe until you clear it and choose again.
@@ -838,7 +838,7 @@ See [Journal]({% link player-app/journal.md %}#resting) for how players see it.
 
 ### Result Macros
 
-While **Property macros** is on for the system, each result set on the **Results** tab ends with **Result macros**.
+While **Property macros** is on for the system (the switch reads **Result macros** in an Iterative system), each result set on the **Results** tab ends with **Result macros**.
 It has one drop zone for each component result in the set, including each item of a choice group.
 Results that share a name are numbered, so you can tell their zones apart.
 Drop a script macro on a zone to link it to that result, or drop another to replace it.
@@ -853,7 +853,7 @@ Changing a result to a currency or a recipe removes its macro.
 When the step ends, the macro runs on each item that result makes, with the step's final counter values.
 It also knows whether the step succeeded or failed.
 After a rest, it still reads the check, because the hand-over carries no roll.
-While **Property macros** is off, the block is hidden, links are kept and no macro runs.
+While **Property macros** (**Result macros** in an Iterative system) is off, the block is hidden, links are kept and no macro runs.
 Script authors can find the whole macro context in [CraftingEngine]({% link api/crafting-engine.md %}#pipeline-steps).
 
 {% include screenshot.html case="manager-recipe-edit-iterative-results-macros" caption="A result set with a linked Result macro." %}
@@ -1042,7 +1042,7 @@ A choice between rewards, a rolled amount, a currency amount and a taught recipe
 The dry run does not resolve any of them.
 After a success on a step that rests, the Preview adds a line such as "Then it rests 1 day (Tempering) before the result is ready."
 The dry run never waits for the rest.
-When the system's **Property macros** feature is on and the ended step has a component result or a choice-group item that links a script macro, the Preview adds one line under the produced items for each distinct macro.
+When the system's **Property macros** feature (**Result macros** in an Iterative system) is on and the ended step has a component result or a choice-group item that links a script macro, the Preview adds one line under the produced items for each distinct macro.
 The line names the macro by its current name, the items it runs on and the final value of every counter, hidden ones included, so you can see what the macro would be handed.
 A macro that several items share gets one line, not one per item.
 The line also says that what the macro changes depends on the macro, because the dry run never runs it.

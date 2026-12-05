@@ -15,6 +15,7 @@
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
+  import Kicker from '../../../components/Kicker.svelte';
   import RecipeStepAccordion from './RecipeStepAccordion.svelte';
   import RecipeIngredientsSection from './RecipeIngredientsSection.svelte';
   import IngredientStartRules from './iterative/IngredientStartRules.svelte';
@@ -146,6 +147,9 @@
         removable={!soleStepLocked || steps.length > 1}
       >
         {#snippet body(step)}
+          <Kicker data-recipe-ingredients-heading="">
+            {text('FABRICATE.Admin.Manager.Recipe.IngredientsKicker', 'Ingredients')}
+          </Kicker>
           <RecipeIngredientsSection
             idPrefix={`step-${step.id}-`}
             ingredientSets={stepIngredientSets(step)}
