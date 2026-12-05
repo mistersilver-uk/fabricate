@@ -1,7 +1,7 @@
 /**
  * The Journal's projection of an iterative run (issue 3011): the workpiece a player works, built
- * from the run's accepted terms and step states, with `hiddenCounterIds`' counters dropped for a viewer
- * who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
+ * from the run's accepted terms and step states, with the counters in `hiddenCounterIds` dropped
+ * for a viewer who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
  */
 import { authoredStepGroups } from '../../../models/iterativeStepConfig.js';
 import { activeCheckEvaluation, actorRollData } from '../../../systems/checkTarget.js';

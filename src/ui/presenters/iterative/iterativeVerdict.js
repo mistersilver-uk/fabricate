@@ -1,7 +1,8 @@
 /**
  * The verdict a step's end states: what the step left, the counter rule that chose it, and what
- * comes next. A redacted run names only "Step N", and no counter this viewer may not see is
- * named. Built from a workpiece projection, never from a raw reply, so the `hiddenCounterIds` filter holds.
+ * comes next. A redacted run names only "Step N", and no counter this viewer may not see is named.
+ * Built from a workpiece projection, never from a raw reply, so the `hiddenCounterIds` filter
+ * holds.
  */
 import { evaluateCounterRule } from '../../../systems/iterative/counterRule.js';
 import { arrayOrEmpty } from '../../../utils/scalars.js';
@@ -128,9 +129,9 @@ export function iterativeVerdict({
 }
 
 /**
- * The verdict of the step `iterative` describes, for a `stepEnd` (`{ kind, resultGroupId }`)
- * whose final `counters` the caller derived from that projection's own `hiddenCounterIds`-filtered counters;
- * the next step carries only the ones its stage lists in `carriedIds`.
+ * The verdict of the step `iterative` describes, for a `stepEnd` (`{ kind, resultGroupId }`) whose
+ * final `counters` the caller derived from that projection's own `hiddenCounterIds`-filtered
+ * counters; the next step carries only the ones its stage lists in `carriedIds`.
  */
 export function iterativeStepEndVerdict(iterative, { stepEnd, counters }, localize) {
   const focus = iterative.focusStepIndex;

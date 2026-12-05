@@ -2,6 +2,8 @@
 <!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
 <!--
   What one committed Iterative Attempt checked, paid, changed and used up; no hidden counter named.
+  A delta an Action Adjustment moved reads "{delta} ({adjustments})", and the check states the
+  circumstance's bonus.
 
   Props:
   | prop | values | default | contract |

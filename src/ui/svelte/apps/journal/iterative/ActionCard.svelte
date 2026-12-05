@@ -7,15 +7,15 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `card` | the projected action card | required | carries `actionId`, `name`, `note`, `costs`, `hazards` |
+  | `card` | the projected action card | required | carries `actionId`, `name`, `note`, `costs` (danger when `short`), `hazards` |
   | `state` | `ready`, `busy` or `disabled` | `'disabled'` | `busy` swaps the note for the busy copy |
   | `rest` | a `restReading` or `null` | `null` | what a resting card reads; `null` reads empty |
   | `whenOf` | `(at) => string` | `() => ''` | words a world-time moment, as a waiting card names its `availableAt` |
   | `note` | string | `''` | replaces the derived note |
   | `ariaLabel` | string | `''` | replaces the derived name on the open button |
-  | `effect` | `{ line, detail }` or `null` | `null` | `line` is drawn; `detail` is the open button's tooltip and a hidden description |
-  | `popup` | `{ id, expanded }` or `null` | `null` | makes the open button the anchor of a dialog; `null` adds nothing |
-  | `materials` | the card's materials | `[]` | `options` an array draws a `ChoiceOptionList`, `null` the Preview's "Uses" chip, else a chip |
+  | `effect` | `{ line, detail }` or `null` | `null` | `line` is drawn; `detail` is the open button's tooltip, one tier a line, and a hidden description, one tier a clause |
+  | `popup` | `{ id, expanded }` or `null` | `null` | makes the open button the anchor of a dialog (`aria-haspopup`, `aria-expanded`, `aria-controls` while expanded); `null` adds nothing |
+  | `materials` | the card's materials | `[]` | `options` an array draws a `ChoiceOptionList`, `null` the Preview's "Uses" chip, else a chip, danger when `short` |
   | `onChooseMaterial` | function | no-op | see Callbacks |
   | `onPress` | function | no-op | see Callbacks |
 

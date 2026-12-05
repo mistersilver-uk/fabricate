@@ -2,7 +2,8 @@
 <!-- The Workpiece view (issue 3011): an active iterative run's per-step progress, its step
      browser, the viewed step's card (the live workpiece, or a frozen past or future step) and its
      Actions taken table. Browsing never changes the step worked. After a press settles, focus goes
-     where `journal.iterative.focusTarget` names. -->
+     where `journal.iterative.focusTarget` names. Each card's materials read the picks
+     `journal.iterative.chooseMaterial` records. -->
 <script>
   import { tick, untrack } from 'svelte';
   import { localize } from '../../../util/foundryBridge.js';
