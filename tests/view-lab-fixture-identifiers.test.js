@@ -512,6 +512,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-blocked',
   'manager-crafting-settings-iterative-narrow',
   'manager-crafting-settings-iterative-multistep-off',
+  'manager-crafting-settings-iterative-multistep-guard',
   // Issue 3090: a step's circumstances.
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
