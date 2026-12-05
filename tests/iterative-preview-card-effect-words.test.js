@@ -7,6 +7,7 @@ import { describe, test } from 'node:test';
 
 import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
 import { interpolate } from '../src/ui/svelte/apps/manager/checks/checksCopy.js';
+import { statusChangeLine } from '../src/ui/svelte/apps/manager/iterative/iterativeEffectCopy.js';
 import {
   createDryRun,
   dryRunTerms,
@@ -29,11 +30,11 @@ const statusEffect = (id, op, amount) => ({
 });
 
 /** The card of `gated`, an action `refused` while heat is below 99, or open when not. */
-function cardOf(effects, { refused }) {
+function cardOf(effects, { refused, check = 'none' }) {
   const lib = forgeLibrary();
   lib.statuses = [{ id: 'roaring', label: 'Roaring forge', maxStacks: 1 }];
   const gated = action('gated', {
-    check: 'none',
+    check,
     availability: refused
       ? { combine: 'all', rules: [atLeast('heat', 99)] }
       : { combine: 'all', rules: [] },
@@ -96,5 +97,48 @@ describe('the Recipe Preview card’s effect words', () => {
   test('an open card states an indefinite status as until removed', () => {
     const card = cardOf([statusEffect('burn', 'apply', '')], { refused: false });
     assert.equal(card.effect.detail, 'Apply Roaring forge until removed');
+  });
+
+  test('a refused card states a numeric set effect in the set wording', () => {
+    const card = cardOf([effect('fix', 'heat', '5', { combine: 'all' }, 'set')], {
+      refused: true,
+    });
+    assert.equal(card.effect.detail, 'Heat = 5');
+  });
+
+  test('a refused card summarises a status effect and reads no status change', () => {
+    const card = cardOf([statusEffect('burn', 'apply', '2')], { refused: true });
+    assert.equal(card.effect.detail, 'Apply Roaring forge for 2 sessions · every session');
+  });
+
+  test('an open card states a removed status', () => {
+    const card = cardOf([statusEffect('burn', 'apply', ''), statusEffect('douse', 'remove', '')], {
+      refused: false,
+    });
+    assert.equal(card.effect.detail, 'Apply Roaring forge until removed, Remove Roaring forge');
+  });
+
+  test('keeps a status beside a varying counter instead of collapsing to the key', () => {
+    const hit = { combine: 'all', success: true };
+    const card = cardOf([effect('up', 'heat', '5', hit), statusEffect('burn', 'apply', '2')], {
+      refused: false,
+      check: 'roll',
+    });
+    assert.match(card.effect.line, /Apply Roaring forge for 2 sessions/);
+    assert.ok(!card.effect.line.startsWith('Heat 0 / '), card.effect.line);
+  });
+});
+
+describe('a status change row in words', () => {
+  const text = (_key, fallback) => fallback;
+  test('reads a removal and skips a row that only ended', () => {
+    assert.equal(
+      statusChangeLine({ change: 'removed', statusId: 'roaring' }, 'Roaring forge', text),
+      'Remove Roaring forge'
+    );
+    assert.equal(
+      statusChangeLine({ change: 'ended', statusId: 'roaring' }, 'Roaring forge', text),
+      ''
+    );
   });
 });

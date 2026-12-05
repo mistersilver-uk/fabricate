@@ -23,11 +23,12 @@ before(installWorkpieceEnv);
 const STATE = 'iterative-future-step';
 
 /** The run's progress stages with the routed check named `name` (or left as the lab has it). */
-function stagesFor(name) {
+function stagesFor(name, { off = false } = {}) {
   const { content, system } = workpieceContent();
   const { active } = workpieceRuns(STATE, content.systems);
   const run = active[ITERATIVE_SCENARIOS[STATE].runId];
   const recipe = content.recipes.find((entry) => entry.id === run.recipeId) ?? null;
+  if (off) run.termsSnapshot.iterative.check = { enabled: false };
   const named = structuredClone(system);
   named.craftingCheck = { ...named.craftingCheck, routed: { ...named.craftingCheck?.routed } };
   if (name === undefined) delete named.craftingCheck.routed.name;
@@ -57,6 +58,14 @@ describe('the future step’s Check fact', () => {
     for (const stage of stagesFor(undefined)) {
       assert.equal('checkName' in stage, false);
       assert.equal(stage.check, '1d20');
+    }
+  });
+
+  test('names nothing while the check is off, and the check reads as no check', () => {
+    for (const stage of stagesFor('Smithing check', { off: true })) {
+      assert.equal('checkName' in stage, false);
+      assert.notEqual(stage.check, '1d20');
+      assert.ok(stage.check, 'the no-check label stays');
     }
   });
 
