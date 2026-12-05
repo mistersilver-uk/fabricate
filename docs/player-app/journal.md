@@ -333,7 +333,7 @@ Each active status is a chip.
 A status that can stack reads "Scorched ×2", and a status that runs out reads "Roaring · 2 sessions left" or "Roaring · 1 session left".
 Hover a chip to read the status's description.
 The row reads "None active" when no status is active.
-It stays once a step has ended while the run is active, so an ended step still reads "None active" when no status remains.
+It stays while a step rests or has ended and the run is active, so a resting or ended step still reads "None active" when no status remains.
 It is left out when the run's terms define no status, and on a closed record.
 
 A session's notice ends with a sentence for each status it changed, such as "Roaring is active for the next 2 sessions.", "Roaring is active until it’s removed.", "Sealed was removed." or "Roaring has worn off."
@@ -353,7 +353,7 @@ It sits in a framed box headed "This session" while a step is being worked, and 
 One line says what comes next: "Then {name}", "Then {name} on {roll} {min}–{max}" when the next circumstance is reached by a roll, or "Next is rolled" when the roll decides it.
 When the step has ended, the banner is titled "The step has ended" and says that no more sessions are worked on this step.
 When the step is resting, it is titled "{rest} until {when}" and says that no sessions are worked while it rests.
-A rest that has finished is titled "{rest} is over".
+A rest that is due is titled "{rest} is over".
 In those three states the title is a plain line, with no chip and no "This session" heading, though the box is still named that for screen readers.
 
 An attempt's ledger states the circumstance's check bonus.
