@@ -92,6 +92,11 @@ describe('the result sets of an iterative recipe', () => {
     ]);
     const one = { steps: [{ id: 's', resultGroups: [group('a', 'A', [success])] }] };
     assert.deepEqual(routesOf(one), [[{ step: 0, route: 1 }]]);
+    const [check] = iterativeRecipeReadiness(iterativeReadinessInput([], one)).checks.filter(
+      (entry) => entry.id.startsWith('iterativeResultSet:')
+    );
+    assert.equal(check.id, 'iterativeResultSet:0:0');
+    assert.equal(words(check), 'A: produced by step 1 route 1');
   });
 
   it('counts only well-formed lines, and no or malformed lines give no route', () => {
