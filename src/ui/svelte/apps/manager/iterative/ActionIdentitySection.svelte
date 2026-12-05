@@ -34,7 +34,7 @@
 
   const categories = $derived(arrayOrEmpty(draft.categories));
   const names = $derived(actionCategoryNames(actions, categories));
-  const options = $derived(names.map((name) => ({ id: name, label: name })));
+  const options = $derived(names.map((name) => ({ id: name, label: name, dataId: name })));
   const inEveryCategory = $derived(names.length > 0 && names.every((n) => categories.includes(n)));
 
   function setOptional(key, value) {

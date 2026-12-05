@@ -849,6 +849,23 @@ describe('the Crafting Action editor (issue 3009)', () => {
       assert.ok(!$(note));
     });
 
+    it('reaches the note through the picker, each category option carrying its hook', async () => {
+      await openEditor('strike');
+      await press('[data-iterative-category-add]');
+      const fire = document.querySelector(
+        '.fabricate-set-picker-popover [data-popover-option="Fire"]'
+      );
+      assert.ok(
+        fire,
+        'the Fire option carries data-popover-option, which the View Lab case drives'
+      );
+      fire.click();
+      await settle();
+      document.querySelector('.fabricate-set-picker-popover [data-set-picker-apply]').click();
+      await settle();
+      assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
+    });
+
     it('is hidden when the system has no category at all, which still reads None.', async () => {
       await openEditor('quench', { library: noCategories() });
       assert.ok(!$(note));
