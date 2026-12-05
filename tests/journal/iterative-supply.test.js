@@ -128,6 +128,19 @@ describe('the pool chip, state by state', () => {
     assert.deepEqual(rowsOf(listing), []);
   });
 
+  test('a limited system beside an unlimited one is the only chip, and unnamed', () => {
+    const unlimited = listingOf('iterative-list', 'supplyUnlimited').listing.activeRuns;
+    const glassworks = listingOf('iterative-list', 'supplyTwoSystems').listing.activeRuns.filter(
+      (run) => run.iterative?.supply?.systemId === 'lab-glassworks'
+    );
+    assert.ok(unlimited.length > 0 && glassworks.length > 0, 'NON-VACUITY: both systems hold runs');
+    const rows = supplyRows([...unlimited, ...glassworks], NOW, localize);
+    assert.deepEqual(
+      rows.map((row) => [row.systemId, row.named, row.title]),
+      [['lab-glassworks', false, '1 session to spend']]
+    );
+  });
+
   test('one session reads in the singular', () => {
     const { listing } = listingOf('iterative-list', 'supply', {
       entry: { available: 1, accruedThrough: NOW },

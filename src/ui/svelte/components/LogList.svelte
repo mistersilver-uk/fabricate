@@ -2,7 +2,8 @@
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
   journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, art, tone, outcome:
   { icon, label, tone, props }, props }[]`), `ariaLabel` (required), `selectedKey`, `onOpen(entry)`
-  (absent, entries are inert). An outcome is a `Chip` saying its `label`, `action` (a snippet drawn beside each open control) and `class`.
+  (absent, entries are inert). An outcome is a `Chip` saying its `label`, in the secondary ink for a
+  tone it does not map. `action` (a snippet drawn beside each open control) and `class`.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
@@ -38,11 +39,12 @@
     </div>
   </div>
   {#if entry.outcome}
+    <!-- ratchet-exempt(design-system): the spread is the entry's outcome props, the caller's data-* hooks (data-history-outcome), forwarded as the outcome mark forwarded them -->
     <Chip
       {...entry.outcome.props}
       class="fab-log-list-outcome"
       density="list"
-      tone={OUTCOME_TONES[entry.outcome.tone] ?? 'neutral'}
+      tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
       icon={`fas ${entry.outcome.icon}`}>{entry.outcome.label}</Chip
     >
   {/if}
@@ -133,6 +135,16 @@
      step and keeps its hue; mixing toward a translucent ground would lower the alpha instead. */
   .fab-log-list-entry.is-danger.is-open:not(.is-selected):hover {
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
+  }
+
+  /* The hovered failed row's ground is too close to the chip's own fill for 9px danger ink. */
+  .fab-log-list-entry.is-danger.is-open:not(.is-selected):hover :global(.fab-log-list-outcome) {
+    background: var(--fab-bg-2);
+  }
+
+  /* The shared chip declares no flex, so its caller keeps it whole beside the copy. */
+  .fab-log-list-entry :global(.fab-log-list-outcome) {
+    flex: 0 0 auto;
   }
 
   .fab-log-list-entry.is-selected {

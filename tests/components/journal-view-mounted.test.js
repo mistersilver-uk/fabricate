@@ -379,10 +379,10 @@ describe('JournalView mounted behavior', () => {
     assert.equal(finished.querySelectorAll(':scope > [role="listitem"]').length, 4, 'one listitem per entry');
     assert.equal(target.querySelectorAll('[data-pagination-compact]').length, 2);
     assert.ok(!target.querySelector('[data-history-quantity], .fab-log-list-meta .manager-chip'));
-    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')),
-      ['succeeded', 'failed', 'cancelled', 'unknown']);
+    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')), ['succeeded', 'failed', 'cancelled', 'unknown']);
     assert.deepEqual(rows.map((row) => row.querySelector('.manager-chip[data-history-outcome]')?.textContent.trim()),
       ['History.Made', 'Status.failed', 'Status.cancelled', 'Status.unknown'].map((key) => `FABRICATE.App.Journal.${key}`));
+    assert.deepEqual(rows.map((row) => ['is-positive', 'is-danger'].filter((tone) => row.querySelector('[data-history-outcome]').classList.contains(tone))), [['is-positive'], ['is-danger'], [], []], 'a success reads positive and a failure danger');
     rows[3].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     assert.equal(calls.select[0].id, 'outcome-3');
     target.querySelector('[data-journal-dismiss="outcome-3"]').click();
@@ -432,7 +432,7 @@ describe('JournalView mounted behavior', () => {
     await settle();
     const outcomes = [...target.querySelectorAll('[data-history-outcome]')];
     assert.deepEqual(outcomes.map((node) => node.dataset.historyOutcome), ['unknown', 'recovery', 'inProgress']);
-    assert.ok(outcomes.every((node) => !node.classList.contains('is-positive')));
+    assert.deepEqual(outcomes.map((node) => ['is-positive', 'is-warning', 'is-info'].filter((tone) => node.classList.contains(tone))), [[], ['is-warning'], ['is-info']], 'recovery reads warning and unsettled info, never positive');
     assert.match(outcomes[0].textContent, /unknown/i);
     assert.match(outcomes[1].textContent, /Recovery/i);
     assert.match(outcomes[2].textContent, /progress/i);
