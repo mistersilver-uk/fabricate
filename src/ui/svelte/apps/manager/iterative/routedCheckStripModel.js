@@ -10,9 +10,12 @@ function outcomesValue(count, text) {
   if (count === 2)
     return text('FABRICATE.Admin.Manager.Checks.Mode.OutcomesPassFail', 'Pass or fail');
   if (count === 1) return text('FABRICATE.Admin.Manager.Iterative.CheckFactTiersOne', '1 outcome');
-  return interpolate(text('FABRICATE.Admin.Manager.Iterative.CheckFactTiers', '{count} outcomes'), {
-    count,
-  });
+  return interpolate(
+    text('FABRICATE.Admin.Manager.Iterative.CheckFactTiers', '{count} outcome tiers'),
+    {
+      count,
+    }
+  );
 }
 
 function productFact({ evaluation }, text) {
