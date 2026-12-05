@@ -198,7 +198,7 @@ A `recipe-prerequisite-unmet` start refusal reads its mapped sentence, which cou
 A check that cannot roll states that nothing happened and who to ask; an effect whose dice cannot roll states which.
 
 While the check in the run's accepted terms is off, no card shows a Check tag, a landed session reads "No check" in its notice and in Actions taken, and the step's Check fact reads "No check".
-An iterative step's Check fact names the check's formula and no recipe-wide DC, because each action resolves its own difficulty.
+An iterative step's future-step Check fact names the routed check by its Check Name, "Smithing check", falling back to the check's formula when it has none, and never a recipe-wide DC, because each action resolves its own difficulty.
 Every one of these readings follows the run's accepted terms, never the live switch.
 
 ##### The Workpiece view

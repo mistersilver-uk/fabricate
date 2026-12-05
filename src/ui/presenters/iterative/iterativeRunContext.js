@@ -37,6 +37,12 @@ export function hidingOf({ gm, live, terms, recipe, views }) {
   };
 }
 
+/** The routed check's name, or `''` while the check is off or it has none. */
+function routedCheckName(system, off) {
+  const name = off ? '' : system?.craftingCheck?.routed?.name;
+  return typeof name === 'string' ? name.trim() : '';
+}
+
 export function contextOf(args) {
   const { run, model, actor, viewer, system, recipe, localize, checkLabel } = args;
   const live = !isTerminalRunStatus(model?.status);
@@ -44,6 +50,7 @@ export function contextOf(args) {
   if (!read) return null;
   const terms = run.termsSnapshot ?? {};
   const gm = viewer?.isGM === true;
+  const checkOff = iterativeCheckOff(terms.iterative?.check);
   const recipeLike = live ? (terms.recipe ?? null) : recipe;
   const views = iterativeStepsOf(recipeLike);
   const hiding = hidingOf({ gm, live, terms, recipe, views });
@@ -77,7 +84,8 @@ export function contextOf(args) {
     namesOf: (index) => consumedNames(arrayOrEmpty(run.steps)[index]),
     localize,
     worldTime: Number(args.worldTime ?? 0),
-    checkLabel: iterativeCheckOff(terms.iterative?.check) ? localize(K.noCheck) : checkLabel,
+    checkLabel: checkOff ? localize(K.noCheck) : checkLabel,
+    checkName: routedCheckName(system, checkOff),
     mapResult,
     materialStock: args.materialStock ?? null,
     names: materialNames({ mapResult, currencyUnits: args.currencyUnits, localize }),

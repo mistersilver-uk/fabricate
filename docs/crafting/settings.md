@@ -201,7 +201,7 @@ It cannot be turned on there, on this page or on the System Overview.
 Selecting Alchemy without saving does not lock it, and the mode-change warning says that Multi-step recipes will be turned off when they are on.
 
 Property macros reads "Let each recipe step run a script macro on every item it produces."
-In a system whose saved mode is Iterative it reads "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values." instead, because there each macro receives the step’s final counter values.
+In a system whose saved mode is Iterative the switch is named **Result macros** and its sub-line reads "Adds a Result macros section to each recipe, where each item a step makes can run a script macro, using the step’s final counter values." instead, because there each macro receives the step’s final counter values.
 See [Iterative Mode]({% link crafting/recipes/iterative.md %}#result-macros).
 
 ## Configuring via the API

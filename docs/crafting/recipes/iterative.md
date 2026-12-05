@@ -786,7 +786,7 @@ A value that is set on a step but has since been deleted from the Sessions scree
 The **Requirements** tab appears on Iterative recipes only, after **Tools**.
 It sets which [Character Prerequisites]({% link world/rules/character-prerequisites.md %}) a character must meet to start the recipe.
 Tick the prerequisites you want.
-The summary line reads "No requirements, so anyone can attempt it.", "A character must meet this requirement to attempt it.", or "A character must meet all {count} to attempt it."
+The summary line reads "No requirements, so anyone can attempt it.", "A character must meet this prerequisite.", or "A character must meet all {count} to attempt it."
 On a multi-step recipe the requirements are checked when step 1 starts.
 A requirement the world no longer has shows a notice, and it still blocks everyone until you remove it.
 If the saved list cannot be read, the tab shows a fault and **Clear requirements**, and no one can start the recipe until you clear it and choose again.
@@ -838,7 +838,7 @@ See [Journal]({% link player-app/journal.md %}#resting) for how players see it.
 
 ### Result Macros
 
-While **Property macros** is on for the system, each result set on the **Results** tab ends with **Result macros**.
+While **Property macros** is on for the system (the switch reads **Result macros** in an Iterative system), each result set on the **Results** tab ends with **Result macros**.
 It has one drop zone for each component result in the set, including each item of a choice group.
 Results that share a name are numbered, so you can tell their zones apart.
 Drop a script macro on a zone to link it to that result, or drop another to replace it.

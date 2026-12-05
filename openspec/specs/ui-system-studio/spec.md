@@ -54,7 +54,7 @@ It edits nothing, and a staged mode does not draw it, because it reads the saved
 ### Crafting Settings Features
 
 Crafting Settings ends with a Features card holding three toggle cards, Multi-step recipes, Salvage and Property macros, each shown while the system carries the feature key; a system carrying none draws no Features card.
-Each writes its field through the admin store's `toggleFeature`, the action System Overview's Optional features tiles call, so both controls of one field share one label, one confirmation and one refusal path.
+Each writes its field through the admin store's `toggleFeature`, the action System Overview's Optional features tiles call, so both controls of one field share one confirmation and one refusal path, and one label except that, in a system whose saved mode is `iterative`, the Crafting Settings switch is named "Result macros" while System Overview keeps "Property macros".
 The page has no Effect on this system panel.
 While Multi-step is off, its sub-line counts the recipes the disable affects: those with two or more steps, which run as one combined step, or in an `iterative` system every recipe with explicit steps, a one-step recipe included, which can't be started.
 In an iterative system the Property macros toggle's sub-line names the Result macros section it reveals, where each item a step makes can run a script macro, and ends ', using the step’s final counter values'.

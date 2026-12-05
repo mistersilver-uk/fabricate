@@ -115,7 +115,7 @@ export function frozenFacts({ stage, runStep, view, heading, localize, formats }
       K.requiresTime,
       seconds > 0 ? formats.duration(seconds, { localize }) : '',
     ],
-    ['check', '', K.check, stage?.check ?? ''],
+    ['check', '', K.check, stage?.checkName || stage?.check || ''],
     ['done', '', K.doneWhen, stage?.doneWhen ?? ''],
     ['fails', '', K.failsWhen, stage?.failsWhen ?? ''],
     ['rest', '', K.thenRests, stage?.rest ? restFactText(stage.rest, localize) : ''],

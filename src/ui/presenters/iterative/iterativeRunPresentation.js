@@ -154,6 +154,7 @@ const trackOf = (ctx) => ({
   focusStepIndex: ctx.focusStepIndex,
   focusState: ctx.state,
   checkLabel: ctx.checkLabel,
+  checkName: ctx.checkName,
   mapResult: ctx.mapResult,
   labelsOf: ctx.labelsOf,
   namesOf: ctx.namesOf,
