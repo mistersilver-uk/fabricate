@@ -316,7 +316,11 @@ describe('the circumstance picker, its bonus and the log', () => {
     await pick('poor');
     await press('stoke');
     const logged = $('[data-iterative-sessions] [data-iterative-session-circumstance]');
-    assert.match(logged.textContent, /Attempts\.Circumstance$/, 'the plain form, not the foreign one');
+    assert.match(
+      logged.textContent,
+      /Attempts\.Circumstance$/,
+      'the plain form, not the foreign one'
+    );
   });
 
   it('states Good’s bonus in the ledger of a check rolled in a Good session', async () => {
