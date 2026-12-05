@@ -180,21 +180,20 @@ function outcomeReading(action, check, ctx) {
   const outcome = resolveAttempt(input);
   if (!outcome.ok) return refusedReading(action, check, ctx);
   const chips = deltaChips(outcome.entry.changed, { labels, localize });
-  const words = commaText(
-    [...chips.map((chip) => chip.label), ...statusReading(outcome.entry, ctx)],
-    localize
-  );
-  return { refused: false, changed: chips, text: words || localize(K.noChange) };
+  const statuses = statusReading(outcome.entry, ctx);
+  const words = commaText([...chips.map((chip) => chip.label), ...statuses], localize);
+  return { refused: false, changed: chips, statuses, text: words || localize(K.noChange) };
 }
 
 const signed = (delta) => (delta === 0 ? '0' : formatSigned(delta, { plus: true }));
 
 /**
  * The one counter whose amount differs between outcomes, with the chips every outcome shares, or
- * `null` when a reading is refused or none or several counters vary.
+ * `null` when a reading is refused or states a status, or none or several counters vary, so the
+ * per-outcome line keeps each status.
  */
 function keyedCounter(readings) {
-  if (readings.some((reading) => reading.refused)) return null;
+  if (readings.some((reading) => reading.refused || reading.statuses.length > 0)) return null;
   const deltaOf = (reading, id) =>
     reading.changed.find((chip) => chip.counterId === id)?.delta ?? 0;
   const ids = new Set(readings.flatMap((reading) => reading.changed.map((chip) => chip.counterId)));

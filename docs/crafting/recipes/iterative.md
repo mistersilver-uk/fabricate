@@ -853,7 +853,7 @@ Changing a result to a currency or a recipe removes its macro.
 When the step ends, the macro runs on each item that result makes, with the step's final counter values.
 It also knows whether the step succeeded or failed.
 After a rest, it still reads the check, because the hand-over carries no roll.
-While **Property macros** is off, the block is hidden, links are kept and no macro runs.
+While **Property macros** (**Result macros** in an Iterative system) is off, the block is hidden, links are kept and no macro runs.
 Script authors can find the whole macro context in [CraftingEngine]({% link api/crafting-engine.md %}#pipeline-steps).
 
 {% include screenshot.html case="manager-recipe-edit-iterative-results-macros" caption="A result set with a linked Result macro." %}
@@ -1042,7 +1042,7 @@ A choice between rewards, a rolled amount, a currency amount and a taught recipe
 The dry run does not resolve any of them.
 After a success on a step that rests, the Preview adds a line such as "Then it rests 1 day (Tempering) before the result is ready."
 The dry run never waits for the rest.
-When the system's **Property macros** feature is on and the ended step has a component result or a choice-group item that links a script macro, the Preview adds one line under the produced items for each distinct macro.
+When the system's **Property macros** feature (**Result macros** in an Iterative system) is on and the ended step has a component result or a choice-group item that links a script macro, the Preview adds one line under the produced items for each distinct macro.
 The line names the macro by its current name, the items it runs on and the final value of every counter, hidden ones included, so you can see what the macro would be handed.
 A macro that several items share gets one line, not one per item.
 The line also says that what the macro changes depends on the macro, because the dry run never runs it.
