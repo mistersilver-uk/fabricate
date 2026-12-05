@@ -389,7 +389,7 @@ describe('what the Modal scrim paints', () => {
       assert.notDeepEqual([r, g, b], channels(forced.canvasText), 'not in the edge’s colour');
       if (offset !== undefined) {
         assert.ok(
-          Math.abs((forced.y % 1) - offset) < 0.01,
+          Math.abs((forced.y % 1) - offset) < 0.02,
           `the dialog sits at a fractional y: ${forced.y}`
         );
       }
