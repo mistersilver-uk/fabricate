@@ -612,7 +612,9 @@ Under each action's name a line says what the action would use without the overr
 The card is hidden while the check is off, when the check is fixed, and when the system has no usable check.
 
 **+ Override an action** adds a row for a rolling action that the recipe's steps allow and that has no override yet.
-It is not shown when every such action already has one.
+It is always shown.
+When nothing can be added it is read-only and a visible reason sits beside it.
+The reason reads "Every action uses its own difficulty in this recipe." when every such action already has an override, and "No other action the steps allow rolls the check." when none rolls.
 The new row starts at the difficulty the action would use without the override.
 **Default** on an override row is the check's base difficulty, because the override replaces the action's own pick and the recipe's Check tier.
 The **×** button on a row stops overriding that action.
@@ -913,6 +915,11 @@ Switching to another tab and back keeps the dry run.
 ### Starting a Step
 
 Before a step starts, the Preview shows its goal, what it would produce now, and what it has used up.
+The goal reads as a row of chips under **Succeeds when** and **Fails when**.
+Each chip names a counter, its value now and the rule, such as "needs ≥ 20" or "ends at ≥ 0".
+Success chips are joined by "and" and failure chips by "or".
+A chip is toned only while its rule holds.
+While a step runs, the outcome ladder marks **Now** on the success tier and the failure tier reached.
 A counters table lists each counter's start value, bounds, target and whether players see it.
 When the library defines [statuses](#statuses), the Preview shows the same active statuses row players see in the Journal.
 Before the step starts, its rules already see the statuses it carries and the circumstance it would start in.
