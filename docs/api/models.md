@@ -237,7 +237,7 @@ A tool's durable identity is stamped on its source Item as `Item.flags.fabricate
     recipeId, // string | null -- a knowledge result's taught recipe id
     label, // string | null -- a currency result's optional note
     reason, // string | null -- a currency result's optional reason
-    propertyMacroUuid); // string | null
+    propertyMacroUuid); // string | null -- stored trimmed, a blank value is null
 }
 ```
 
