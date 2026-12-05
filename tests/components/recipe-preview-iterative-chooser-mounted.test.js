@@ -35,7 +35,7 @@ installPreviewSuite();
 
 const chooser = () => document.querySelector('.fabricate-popover');
 
-/** One real macrotask, which is when happy-dom runs the `requestAnimationFrame` that returns focus. */
+/** One `setImmediate` macrotask, which is when happy-dom runs the `requestAnimationFrame` that returns focus. */
 async function nextFrame() {
   await new Promise((resolve) => setImmediate(resolve));
   await settle();

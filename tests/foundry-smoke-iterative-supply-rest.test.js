@@ -125,8 +125,12 @@ test('a duplicate spend arriving after the first is still caught and rejected', 
     fire(fabricate({ ...runs, ...spend(0) }));
     setTimeout(() => fire(fabricate(spend(0))), 50);
     const reading = readSpendProbe(page, { timeoutMs: 1000, quietMs: 250 });
-    t.mock.timers.tick(50);
-    await new Promise((resolve) => setImmediate(resolve));
+    // Step to 1 ms short of the duplicate and flush, so a quiet window under 50 ms ends first.
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(49);
+    await flush();
+    t.mock.timers.tick(1);
+    await flush();
     t.mock.timers.tick(200);
     return await reading;
   });

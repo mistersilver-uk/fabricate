@@ -209,7 +209,7 @@ describe('the character, Restart and a terms change', () => {
       'Character: No actor'
     );
     assert.ok(document.activeElement === $('[data-iterative-preview-character]'), 'focus stays');
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.equal(announcement(), 'Simulation restarted.');
   });
 
@@ -240,7 +240,7 @@ describe('the character, Restart and a terms change', () => {
     await settle();
     assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
     assert.equal(announcement(), '');
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.equal(announcement(), 'Simulation restarted.');
   });
 
@@ -367,10 +367,10 @@ describe('the Setup card, read closely', () => {
     await click($('[data-iterative-preview-start]'), 'Start');
     t.mock.timers.enable({ apis: ['setTimeout'] });
     await chooseCharacter(BRENNA.id);
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.equal(hook('phase'), 'running', 'the run stays');
     assert.equal(seeds.length, 1);
-    assert.equal($('[data-iterative-preview-announcement]').textContent.trim(), '');
+    assert.equal(announcement(), '');
   });
 
   it('clears the reset notice when the character changes', async () => {
@@ -388,11 +388,11 @@ describe('the Setup card, read closely', () => {
     await openPreview('iw-r-longsword');
     t.mock.timers.enable({ apis: ['setTimeout'] });
     await click($('[data-iterative-preview-restart]'), 'Restart');
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.equal(announcement(), 'Simulation restarted.');
     await click($('[data-iterative-preview-restart]'), 'Restart');
     assert.equal(announcement(), '', 'the live region empties first, so it speaks again');
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.equal(announcement(), 'Simulation restarted.');
   });
 

@@ -96,13 +96,15 @@ export async function wait(ms) {
 export const announcement = () => $('[data-iterative-preview-announcement]').textContent.trim();
 
 /**
- * Runs a scheduled announcement under the test's `setTimeout` mock: it must still be empty before
- * the delay, then lands once the delay is ticked.
+ * Runs a scheduled announcement under the test's `setTimeout` mock: it must still be empty 1 ms
+ * before the delay, then lands once the last millisecond is ticked.
  */
-export async function announceAfterFocus(t, read) {
+export async function announceAfterFocus(t) {
   await settle();
-  assert.equal(read(), '', 'the announcement waits for focus to settle');
-  t.mock.timers.tick(ANNOUNCE_AFTER_FOCUS_MS);
+  t.mock.timers.tick(ANNOUNCE_AFTER_FOCUS_MS - 1);
+  await settle();
+  assert.equal(announcement(), '', 'the announcement waits for focus to settle');
+  t.mock.timers.tick(1);
   await settle();
 }
 

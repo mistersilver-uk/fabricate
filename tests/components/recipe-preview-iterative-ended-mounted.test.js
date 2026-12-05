@@ -7,7 +7,6 @@ import { unmount } from 'svelte';
 import {
   $,
   announceAfterFocus,
-  announcement,
   assertLabelsHeld,
   cardOf,
   CASE,
@@ -357,7 +356,7 @@ describe('Produced, Actions taken and the end on every face', () => {
     await openPreview('iw-r-longsword');
     t.mock.timers.enable({ apis: ['setTimeout'] });
     await chooseCharacter('no-actor');
-    await announceAfterFocus(t, announcement);
+    await announceAfterFocus(t);
     assert.ok(document.activeElement === $('[data-iterative-preview-character]'));
   });
 
