@@ -1719,6 +1719,10 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Check chooses between rolling the system's routed crafting check and no check.
   Choosing no check clears every effect's outcome tiers, check success and check-value comparison in the unsaved edit, which discarding it restores.
 - While the Crafting Action rolls, Check shows the routed check read-only with a link to Checks, and warns when that check has no usable roll.
+  The routed check's strip states the roll, What the roll produces, Which way is better, and Outcomes.
+  A relative check's strip also states Measured against, and a `fixed`-type check's strip does not.
+  Each value has one line under it saying what it means.
+  A two-outcome check reads "Pass or fail", and every check lists its outcomes in order.
 - While the Crafting Action rolls a usable relative check that is on, Check offers its difficulty: the action picks Default, a difficulty tier or Custom, and sees the bands and the outcome ladder at that difficulty.
   Only Custom enables the number, which writes the field this check reads, and a pick writes a tier or a custom value, never both, and every write keeps the values this check ignores.
   A fixed check draws no control, and a custom value kept for another evaluation is named in that value's own format, not edited.

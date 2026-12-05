@@ -831,8 +831,14 @@ describe('CraftingSettingsView (mounted)', () => {
       const salvage = root.querySelector('[data-crafting-salvage-section]');
       assert.equal(sections.indexOf(section(root)), sections.indexOf(salvage) + 1);
       assert.ok(fact(root, 'formula').includes('1d20 + 3'), fact(root, 'formula'));
-      assert.ok(fact(root, 'outcomes').includes('2 outcome tiers'), fact(root, 'outcomes'));
+      assert.ok(fact(root, 'outcomes').includes('Pass or fail'), fact(root, 'outcomes'));
       assert.ok(fact(root, 'direction').includes('Higher is better'), fact(root, 'direction'));
+      assert.ok(
+        fact(root, 'outcomes').includes('Hit, Crit'),
+        'the same strip, its tier names under Outcomes'
+      );
+      assert.ok(fact(root, 'product').includes('The dice are added into one total.'));
+      assert.ok(!root.querySelector('[data-iterative-check-fact="against"]'), '`fixed` type');
       assert.ok(!root.querySelector('[data-crafting-check-missing]'));
       const strip = section(root).querySelector('[data-iterative-check-facts]');
       assert.ok(
@@ -890,7 +896,7 @@ describe('CraftingSettingsView (mounted)', () => {
       assert.equal(fact(root, 'formula').includes('—'), true, fact(root, 'formula'));
       assert.ok(fact(root, 'product').includes('Count successes'), fact(root, 'product'));
       assert.ok(fact(root, 'direction').includes('Lower is better'), fact(root, 'direction'));
-      assert.ok(fact(root, 'outcomes').includes('1 outcome tier'), fact(root, 'outcomes'));
+      assert.ok(fact(root, 'outcomes').includes('1 outcome'), fact(root, 'outcomes'));
       assert.ok(!fact(root, 'outcomes').includes('tiers'), fact(root, 'outcomes'));
       const strip = root.querySelector('[data-iterative-check-facts]');
       assert.equal(strip.getAttribute('data-iterative-check-product'), 'count');

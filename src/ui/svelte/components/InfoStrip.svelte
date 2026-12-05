@@ -5,7 +5,7 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `label` | string | `''` | The kicker, already localized; when drawn it names the group. |
-  | `facts` | `{ icon, label?, value, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, and attributes (hooks, `title`) spread on the fact. |
+  | `facts` | `{ icon, label?, value, detail?, props? }[]` | `[]` | A decorative glyph, an optional body-type label, the caller-formatted value, an optional `detail` (one muted prose line under the value, read with it), and attributes (hooks, `title`) spread on the fact. |
   | `badge` | `{ label, tone, tint? }` \| `null` | `null` | A read-only state beside the kicker, drawn through `Chip`; `tint` is a bare `--fab-tag-*` key forwarded to its `tint`. |
   | `note` | string | `''` | One muted prose line, already localized, drawn between the head and the facts. |
   | `ariaLabelledBy` / `ariaLabel` | string / string | `''` | The group's name when no kicker is drawn, in that order. |
@@ -33,6 +33,7 @@
   const uid = $props.id();
   const kickerId = `${uid}-kicker`;
   const labelledBy = $derived(label ? kickerId : ariaLabelledBy);
+  const detailed = $derived(facts.some((fact) => fact.detail));
 </script>
 
 <div
@@ -49,7 +50,21 @@
     </div>
   {/if}
   {#if note}<p class="fabricate-info-strip-note">{note}</p>{/if}
-  {#if facts.length > 0}
+  {#if detailed}
+    <div class="fabricate-info-strip-facts fabricate-info-strip-facts--detailed">
+      {#each facts as fact, index (index)}
+        <span
+          {...fact.props}
+          class={['fabricate-info-strip-fact', fact.detail && 'fabricate-info-strip-fact--detail']}
+        >
+          {#if fact.icon}<i class={fact.icon} aria-hidden="true"></i>{/if}
+          {#if fact.label}<span class="fabricate-info-strip-label">{fact.label}</span>{/if}
+          <span class="fabricate-info-strip-value">{fact.value}</span>
+          {#if fact.detail}<span class="fabricate-info-strip-detail">{fact.detail}</span>{/if}
+        </span>
+      {/each}
+    </div>
+  {:else if facts.length > 0}
     <div class="fabricate-info-strip-facts">
       {#each facts as fact, index (index)}
         <span {...fact.props} class="fabricate-info-strip-fact">
@@ -105,6 +120,24 @@
     min-width: 0;
     color: var(--fab-text-muted);
     font-size: 12px;
+  }
+
+  .fabricate-info-strip-facts--detailed {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+
+  .fabricate-info-strip-fact--detail {
+    flex-wrap: wrap;
+  }
+
+  .fabricate-info-strip-detail {
+    flex: 1 0 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--fab-text-muted);
+    font-size: 12px;
+    line-height: 1.45;
   }
 
   .fabricate-info-strip-fact > i {

@@ -177,6 +177,35 @@ describe('InfoStrip', () => {
     assert.equal(normalizedMarkup(stripIn(root)), PLAIN_STRIP_BASELINE);
   });
 
+  it('draws a fact detail as one muted line inside that fact, after its value', async () => {
+    const root = await harness.mount({
+      ariaLabel: 'X',
+      facts: [
+        { icon: 'fas fa-bullseye', value: 'DC 15', detail: 'Set per action.' },
+        { icon: 'fas fa-dice-d20', value: '1d20' },
+      ],
+    });
+    const wrapper = stripIn(root).querySelector('.fabricate-info-strip-facts');
+    assert.ok(wrapper.classList.contains('fabricate-info-strip-facts--detailed'), 'a grid');
+    const [detailed, plain] = wrapper.querySelectorAll('.fabricate-info-strip-fact');
+    assert.ok(detailed.classList.contains('fabricate-info-strip-fact--detail'));
+    const line = detailed.querySelector(':scope > .fabricate-info-strip-detail');
+    assert.equal(line.textContent, 'Set per action.');
+    assert.ok(
+      line.previousElementSibling.matches('.fabricate-info-strip-value'),
+      'after the value, inside the fact'
+    );
+    assert.ok(!plain.classList.contains('fabricate-info-strip-fact--detail'));
+    assert.ok(!plain.querySelector('.fabricate-info-strip-detail'), 'no line unpassed');
+  });
+
+  it('keeps the flex facts wrapper when no fact carries a detail', async () => {
+    const root = await harness.mount({ ariaLabel: 'X', facts: FACTS });
+    const wrapper = stripIn(root).querySelector('.fabricate-info-strip-facts');
+    assert.ok(!wrapper.classList.contains('fabricate-info-strip-facts--detailed'));
+    assert.ok(!stripIn(root).querySelector('.fabricate-info-strip-detail'));
+  });
+
   it('holds nothing focusable, however full it is', async () => {
     const root = await harness.mount({
       label: 'Check',

@@ -61,6 +61,11 @@ const CHECK_WAIVERS = Object.freeze({
     [ACTION]:
       'its custom successes picks draw the same Custom field checkCount covers here; the per-action tiers show only in the recipe Preview',
   },
+  checkPassFail: {
+    [CHECKS]:
+      'the Checks › Crafting tier table draws two rows the checkTiered frame already shows; only the Action editor strip reads Pass or fail',
+    [EDITOR]: 'the recipe editor draws its routed tiers with no element unique to a two-tier check',
+  },
   checkUnknownTier: {
     [CHECKS]:
       'nothing on the route renders it; covered by managerIterativeSessionsAndChecks.js iterativeUnknownDifficultyTier (manager-iterative-difficulty-unknown)',

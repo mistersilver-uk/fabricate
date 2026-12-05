@@ -27,6 +27,7 @@ export const CRAFTING_SETTINGS_RAW_MODULES = Object.freeze([
   'src/systems/normalize/workpieceStatuses.js',
   'src/systems/checkTarget.js',
   'src/ui/svelte/apps/manager/recipe/routedCheckFacts.js',
+  'src/ui/svelte/apps/manager/iterative/routedCheckStripModel.js',
   'src/ui/svelte/apps/manager/checks/checksCopy.js',
   'src/ui/presenters/htmlEscape.js',
   'src/systems/salvageCheckUsability.js',

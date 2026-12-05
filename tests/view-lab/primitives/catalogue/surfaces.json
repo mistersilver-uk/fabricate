@@ -122,6 +122,27 @@
   },
   {
     "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
+    "cap": "with detail — one muted line under a fact’s value",
+    "draws": ".k-strip",
+    "path": "src/ui/svelte/components/InfoStrip.svelte",
+    "props": {
+      "label": "Crafting check",
+      "facts": [
+        {
+          "icon": "fas fa-star",
+          "value": "Higher is better",
+          "detail": "The total must meet or beat the target."
+        },
+        {
+          "icon": "fas fa-hammer",
+          "value": "Pass or fail",
+          "detail": "Failure, Success"
+        }
+      ]
+    }
+  },
+  {
+    "spec": "<Callout> <Notice> <InfoStrip> <Empty>",
     "cap": "empty — says what the emptiness means",
     "draws": ".k-empty",
     "path": "src/ui/svelte/components/EmptyState.svelte",
