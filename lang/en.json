@@ -3626,7 +3626,7 @@
           "Kicker": "Recipes View",
           "Title": "Recipes",
           "Subtitle": "Manage recipes for the selected crafting system.",
-          "Create": "Create recipe",
+          "Create": "New recipe",
           "Actions": "Recipe actions",
           "Filters": "Recipe filters",
           "SearchPlaceholder": "Search recipes...",

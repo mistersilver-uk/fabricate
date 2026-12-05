@@ -77,7 +77,7 @@ Progressive mode is the exception: every step's single ordered result group MUST
 **Authoring incomplete-shell contract** (GM authoring path):
 
 - The single-step and multi-step completeness rules above (at least one ingredient set / result group / ordered result) are the *craftability* contract enforced by `Recipe.validate()`.
-- The GM authoring path MAY persist a structurally consistent recipe that does not yet satisfy completeness — an *incomplete shell* (e.g. created by "+ Create recipe" then edited for identity only).
+- The GM authoring path MAY persist a structurally consistent recipe that does not yet satisfy completeness — an *incomplete shell* (e.g. created by "+ New recipe" then edited for identity only).
 Persistence gates on structural validity (`Recipe.validateStructure()`) only; structural-integrity errors still block persistence.
 - A shell is NOT craftable: `CraftingEngine.craft()` rejects it with the completeness error from `Recipe.validate()` — the load-bearing gate for every incomplete shape, including a shell that has ingredient sets but no result groups. `RecipeManager.evaluateCraftability` additionally returns `canCraft: false` for shells with no ingredient sets (its empty-ingredient-set guard), but that guard alone does not catch a shell whose only gap is missing result groups; `craft()`'s `Recipe.validate()` does.
 Completing the recipe (adding the missing ingredient sets/result groups) is what makes it craftable.

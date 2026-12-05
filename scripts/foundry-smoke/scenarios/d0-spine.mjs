@@ -26,6 +26,7 @@ import {
   closeOpenApplications,
   exerciseManagerPointerTargets,
   exerciseManagerSystemEditPointerTargets,
+  MANAGER_CREATE_ACTION,
   managerSystemRowSelector,
   selectSmokeSystemInManager,
   setManagerWindowSize,
@@ -491,9 +492,7 @@ export default {
         }
         if (
           (await page
-            .locator(
-              '.fabricate-manager .manager-section-header .fabricate-button:has-text("Create")'
-            )
+            .locator(`.fabricate-manager .manager-section-header ${MANAGER_CREATE_ACTION}`)
             .count()) > 0
         ) {
           throw new Error('Manager duplicated Create in the System library header.');

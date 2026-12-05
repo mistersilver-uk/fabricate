@@ -452,6 +452,10 @@ export function managerSystemRowSelector(systemId) {
   return `.fabricate-manager .manager-system-row[data-system-id="${systemId}"]`;
 }
 
+/** A header's create action: the systems "Create" or the recipes "New recipe", by exact label. */
+export const MANAGER_CREATE_ACTION =
+  '.fabricate-button:has(> span:text-matches("^(Create|New recipe)$"))';
+
 /** Exercise manager pointer targets without triggering destructive actions. */
 export async function exerciseManagerPointerTargets(page, systemId) {
   const search = page.locator('.fabricate-manager input[type="search"]').first();
@@ -493,7 +497,7 @@ export async function exerciseManagerPointerTargets(page, systemId) {
     { trial: true }
   );
   await softClick(
-    page.locator('.fabricate-manager .manager-header-actions .fabricate-button:has-text("Create")'),
+    page.locator(`.fabricate-manager .manager-header-actions ${MANAGER_CREATE_ACTION}`),
     { trial: true }
   );
   const rowActionButtons = page.locator(

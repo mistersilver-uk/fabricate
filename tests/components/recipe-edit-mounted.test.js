@@ -4653,7 +4653,7 @@ describe('RecipeEditView (mounted)', () => {
     editHarness.remount();
   });
 
-  it('renders per-step ingredient groupings in a collapsible step accordion for a multi-step recipe', async () => {
+  it('opens every step’s ingredient groupings, with no disclosure, for a multi-step recipe', async () => {
     const target = await editHarness.mount(
       identityProps({
         recipe: {
@@ -4668,27 +4668,29 @@ describe('RecipeEditView (mounted)', () => {
     );
     clickTab(target, 'ingredients');
     await flushRender();
-    // One accordion row per step, collapsed by default (no section until expanded).
-    assert.ok(
-      target.querySelector('[data-recipe-step-id="sa"]'),
-      'an accordion row renders per step'
-    );
-    assert.ok(
-      target.querySelector('[data-recipe-step-id="sb"]'),
-      'second step accordion row renders'
-    );
-    const collapsedSection = target.querySelector('[data-recipe-section="step-sa-ingredients"]');
-    assert.ok(Boolean(collapsedSection), 'the collapsed body is retained rather than unmounted');
-    assert.ok(
-      collapsedSection.closest('.fabricate-sortable-list-body').hasAttribute('hidden'),
-      'and a collapsed step shows no ingredients section'
-    );
-    target.querySelector('[data-sortable-disclosure="sa"]').click();
+    const tab = target.querySelector('[data-recipe-tab="ingredients"]');
+    for (const id of ['sa', 'sb']) {
+      const section = tab.querySelector(`[data-recipe-section="step-${id}-ingredients"]`);
+      assert.ok(Boolean(section), `step ${id} draws its ingredients section`);
+      assert.ok(
+        !section.closest('.fabricate-sortable-list-body').hasAttribute('hidden'),
+        `step ${id}'s body is open`
+      );
+    }
+    assert.ok(!tab.querySelector('[data-sortable-disclosure]'), 'no step draws a disclosure');
+    editHarness.remount();
+  });
+
+  it('keeps a recipe without steps on its bare ingredients section', async () => {
+    const target = await editHarness.mount(identityProps({ recipe: { ...RECIPE } }));
+    clickTab(target, 'ingredients');
     await flushRender();
+    const tab = target.querySelector('[data-recipe-tab="ingredients"]');
     assert.ok(
-      target.querySelector('[data-recipe-section="step-sa-ingredients"]'),
-      'expanding a step reveals its ingredients section (prefixed by step id)'
+      Boolean(tab.querySelector('[data-recipe-section="ingredients"]')),
+      'the bare section'
     );
+    assert.ok(!tab.querySelector('[data-recipe-step-id]'), 'and no step list');
     editHarness.remount();
   });
 
@@ -4705,8 +4707,6 @@ describe('RecipeEditView (mounted)', () => {
       })
     );
     clickTab(target, 'ingredients');
-    await flushRender();
-    target.querySelector('[data-sortable-disclosure="sa"]').click();
     await flushRender();
     target
       .querySelector(
@@ -6865,8 +6865,6 @@ describe('RecipeEditView (mounted)', () => {
     );
     clickTab(target, 'ingredients');
     await flushRender();
-    target.querySelector('[data-sortable-disclosure="sa"]').click();
-    await flushRender();
     await addRequirement(
       target,
       'tag',
@@ -7915,10 +7913,9 @@ describe('RecipeEditView — the tag adder counts the system’s components (mou
       'a step body': {
         recipe: { steps: [{ id: 'sa', name: 'Forge', ingredientSets: [tagSet('set-1')] }] },
         scope: '[data-recipe-section="step-sa-ingredients"]',
-        step: 'sa',
       },
     };
-    for (const [shape, { recipe, scope, step }] of Object.entries(shapes)) {
+    for (const [shape, { recipe, scope }] of Object.entries(shapes)) {
       const target = await editHarness.mount(
         identityProps({
           recipe: { ...RECIPE, ...recipe },
@@ -7929,8 +7926,6 @@ describe('RecipeEditView — the tag adder counts the system’s components (mou
       );
       try {
         clickTab(target, 'ingredients');
-        await flushRender();
-        if (step) target.querySelector(`[data-sortable-disclosure="${step}"]`).click();
         await flushRender();
         assert.deepEqual(
           await openTagAdder(target.querySelector(scope)),
@@ -8069,8 +8064,6 @@ describe('RecipeEditView — a tag row creates an absent tag (issue 2515, mounte
       );
       try {
         clickTab(target, 'ingredients');
-        await flushRender();
-        if (step) target.querySelector(`[data-sortable-disclosure="${step}"]`).click();
         await flushRender();
         await createFrom(target.querySelector(scope));
         assert.deepEqual(store.addTag, ['brine'], `${shape}: the store adds the tag once`);

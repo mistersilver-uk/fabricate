@@ -735,20 +735,20 @@ export function registerRecipesCases() {
 
     const createButton = Array.from(
       target.querySelectorAll('.manager-header-actions .fabricate-button')
-    ).find((button) => button.textContent.includes('Create recipe'));
-    assert.ok(createButton, 'recipes header should offer a Create recipe control');
+    ).find((button) => button.textContent.trim() === 'New recipe');
+    assert.ok(createButton, 'recipes header should offer a New recipe control');
     createButton.click();
     await tick();
     flushSync();
 
     assert.ok(
       calls.some((call) => call[0] === 'createRecipe'),
-      'Create recipe should call store.createRecipe'
+      'New recipe should call store.createRecipe'
     );
     assert.equal(
       target.querySelector('.fabricate-manager').dataset.managerView,
       'recipe-edit',
-      'Create recipe should open the recipe-edit route'
+      'New recipe should open the recipe-edit route'
     );
   });
 

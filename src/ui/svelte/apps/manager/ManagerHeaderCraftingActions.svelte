@@ -62,7 +62,7 @@
 {#if currentView === 'recipes'}
   <Button role="primary" size="38" onclick={createRecipe} disabled={!selectedSystemId}>
     <i class="fas fa-plus" aria-hidden="true"></i>
-    <span>{text('FABRICATE.Admin.Manager.Recipe.Create', 'Create recipe')}</span>
+    <span>{text('FABRICATE.Admin.Manager.Recipe.Create', 'New recipe')}</span>
   </Button>
 {:else if currentView === 'recipe-edit'}
   {#if recipeEditDirty}
