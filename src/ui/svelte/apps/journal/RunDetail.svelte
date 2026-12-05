@@ -284,7 +284,7 @@
     <header class="journal-detail-header">
       <PlayerDetailHeader name={run?.names?.title ?? ''} art={run?.img ?? ''} icon="fas fa-hammer">
         {#snippet meta()}
-          {#each headerFacts as fact}<span>{fact}</span>{/each}
+          {#each headerFacts as fact, index (index)}<span>{fact}</span>{/each}
         {/snippet}
         {#snippet chips()}
           <Chip
