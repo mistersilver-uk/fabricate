@@ -7,10 +7,13 @@ import { afterEach, before, it } from 'node:test';
 
 import { flushSync, tick, unmount } from 'svelte';
 
+import { Recipe } from '../../src/models/Recipe.js';
+import { evaluateIterativeReadiness } from '../../src/systems/iterative/iterativeReadiness.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
+import { seedIterativeState } from '../view-lab/world/labIterative.js';
 
 import {
   assertNoTitledIconButton,
@@ -260,6 +263,28 @@ export function registerIterativeCases() {
     target.remove();
     await openCrafting(iterative(LIBRARY, validation(0, 1)));
     assert.ok(!target.querySelector('[data-crafting-nav-issues]'), 'no badge at zero blocking');
+  });
+
+  it('badges Validation 2 for the noCheck world: 1 rolling action plus 1 recipe allowing it', async () => {
+    const content = { systems: [], recipes: [], items: [], actors: [] };
+    seedIterativeState(content, 'noCheck');
+    const recipes = content.recipes.map((held) => new Recipe(structuredClone(held)));
+    // The iterative readiness alone: the seeded recipe's own setup issues are not under test.
+    const issues = evaluateIterativeReadiness(content.systems[0], recipes);
+    const critical = issues.filter((issue) => issue.severity === 'critical').length;
+    assert.deepEqual(
+      issues.filter((issue) => issue.severity === 'critical').map((issue) => issue.code),
+      ['iterativeActionCheckUnavailable', 'iterativeCheckUnavailable']
+    );
+    const systemValidation = {
+      issues,
+      counts: { critical, warning: issues.length - critical, info: 0, blockers: 0 },
+      blocksSystem: false,
+    };
+    await openCrafting(iterative(LIBRARY, { systemValidation }));
+    const badge = target.querySelector('[data-crafting-nav-issues="validation"]');
+    assert.equal(badge.textContent.trim(), '2');
+    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
   });
 
   it('opens Validation full width with its trail, the blocker note and the group locked', async () => {
