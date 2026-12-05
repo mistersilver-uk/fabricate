@@ -1,11 +1,8 @@
 /**
- * The persisted Iterative Step State, `run.steps[i].iterative` (`data-models` IterativeStepState):
+ * The persisted Iterative Step State, `run.steps[i].iterative` (`data-models` § IterativeStepState):
  * a closed key set rebuilt on every write, with explicit nulls, and an attempt log bounded by
- * folding its oldest entries into `compacted`. A version-1 state reads with `used: []` on every
- * entry and on a non-null `compacted`, a version-2 one with `rest: null`, a version-3 one with no
- * start contributions, `statuses: []` and empty `everySession` and `statusChanges` rows, a version-3
- * or -4 one with no circumstance as `circumstanceId: null` and `circumstance: null` on every entry,
- * and every write stamps this build's version.
+ * folding its oldest entries into `compacted`. Older versions read per rule 11 there; every write
+ * stamps `ITERATIVE_STEP_STATE_VERSION`.
  */
 import { arrayOrEmpty, cloneJson, isPlainObject } from '../../utils/scalars.js';
 

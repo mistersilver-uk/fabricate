@@ -26,7 +26,7 @@ import {
 } from './stepTerms.js';
 import { applyStatusEffect, countDownStatuses, statusRows } from './workpieceStatusPhase.js';
 
-/** The frozen evaluation order; every extension phase exists as a no-op until its extension lands. */
+/** The frozen evaluation order of an attempt's phases. */
 export const ATTEMPT_PHASES = Object.freeze([
   'preflight',
   'check',
@@ -41,9 +41,8 @@ export const ATTEMPT_PHASES = Object.freeze([
 ]);
 
 /**
- * Phase 9's steps in order, the status countdown before the circumstance advance (convention 14);
- * each returns a refusal or nothing, and each extension appends its own and declares the context
- * field it writes in `createContext`.
+ * The countdown phase's steps in order, the status countdown before the circumstance advance
+ * (`resolution-modes` § Iterative Circumstances); each returns a refusal or nothing.
  */
 export const COUNTDOWN_STEPS = Object.freeze([countDownStatuses, advanceCircumstance]);
 
@@ -104,7 +103,7 @@ function createContext(input) {
   });
 }
 
-/** What phases 6 to 10 read: the draft, with the action being resolved as the previous action. */
+/** What the `terminal` to `routing` phases read: the draft, with the action being resolved as the previous action. */
 const draftFacts = ({ draft, action, before }) => ({
   counters: draft.counters,
   statuses: draft.statuses,
@@ -174,7 +173,7 @@ function whenHolds(when, check, facts) {
   return combineHolds(when?.combine, conditions);
 }
 
-/** Each effect target kind's profile and phase-4 runner, which returns `{ entryId, reason }` or `null`. */
+/** Each effect target kind's profile and `effects` runner, which returns `{ entryId, reason }` or `null`. */
 const EFFECT_KINDS = {
   counter: { profile: 'effect', run: counterEffect },
   status: { profile: 'duration', run: applyStatusEffect },

@@ -47,7 +47,7 @@ import { effectiveBounds } from './stepTerms.js';
 import * as statuses from './workpieceStatusReadiness.js';
 import { componentCatalogue, worldMaterialBasisOf } from './worldMaterialBasis.js';
 
-/** Headless English per code: the base set and each extension's; the manager localizes by `code`. */
+/** Headless English per code; the manager localizes by `code`. */
 export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   ...BASE_READINESS_MESSAGES,
   ...adjustments.ADJUSTMENT_READINESS_MESSAGES,

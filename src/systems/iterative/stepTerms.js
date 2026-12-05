@@ -50,7 +50,7 @@ export function clampToBounds(value, { min, max }) {
  * and the circumstances block, the recipe's Counter Instances, and the step's index, configuration
  * and result groups, from live or terms-snapshot JSON alike. A step index past the last gives
  * `step: null` and no groups. `statuses` and `everySession` are `[]` when absent, and a present
- * non-array is kept so phase 1 can refuse it; `circumstances` is the system's block, or `null`.
+ * non-array is kept so the `preflight` phase can refuse it; `circumstances` is the system's block, or `null`.
  */
 export function buildStepTerms(systemIterative, recipeLike, stepIndex = 0) {
   const view = iterativeStepsOf(recipeLike).find((entry) => entry.stepIndex === stepIndex);
