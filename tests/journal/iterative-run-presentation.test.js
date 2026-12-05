@@ -171,7 +171,7 @@ describe('the focus step, the boundary and the derived status, state by state', 
     assert.deepEqual(iterativeRunFields({ run: { id: 'plain', steps: [{}] }, model: {} }), {});
   });
 
-  test('every lab state projects the mode label "Iterative", and a redacted one none (#3033)', () => {
+  test('every lab state projects the mode label "Iterative", and a redacted one none', () => {
     for (const state of Object.keys(ITERATIVE_SCENARIOS)) {
       const entry = model(state);
       if (entry.status === 'inProgress' || entry.status === 'waitingTime') {
@@ -541,7 +541,7 @@ describe('routes, attempts, progress and the header', () => {
   });
 });
 
-describe('the contributions a step start’s consumption made (issue 3088, D-10)', () => {
+describe('the contributions a step start’s consumption made', () => {
   const contribution = (delta) => ({
     componentId: 'iw-iron-bar',
     ruleId: 'barHeat',
@@ -761,7 +761,7 @@ describe('rule text', () => {
     assert.equal(listText(['a', 'b', 'c'], 'any', localize), 'a, b or c');
   });
 
-  test('a status rule reads which statuses are or aren’t active (issue 3089)', () => {
+  test('a status rule reads which statuses are or aren’t active', () => {
     const names = { roaring: 'Roaring', sealed: 'Sealed', chilled: 'Chilled' };
     const named = { ...labels, status: (id) => names[id] };
     const rule = (op, statusIds) => ({ source: 'status', op, statusIds });
@@ -784,7 +784,7 @@ describe('rule text', () => {
   });
 });
 
-describe('statuses and every-session effects (issue 3089)', () => {
+describe('statuses and every-session effects', () => {
   test('the live workpiece carries its active statuses, and a record none', () => {
     const statuses = model('iterative-statuses', { iterative: 'statuses' }).iterative.statuses;
     assert.deepEqual(
@@ -975,7 +975,7 @@ describe('hidden counters (D18) and redaction', () => {
   });
 });
 
-describe('the material reading (issue 3070)', () => {
+describe('the material reading', () => {
   test('a live run carries the cards’ judge, and a closed record none', () => {
     const live = model('iterative-cards').iterative;
     assert.equal(typeof live.materialJudge?.cover, 'function');
@@ -1016,7 +1016,7 @@ describe('the material reading (issue 3070)', () => {
   });
 });
 
-describe('a step resting after its goal (issue 3081)', () => {
+describe('a step resting after its goal', () => {
   const resting = (state = 'iterative-resting', options = {}) =>
     model(state, { iterative: state === 'iterative-resting' ? 'resting' : 'restDue', ...options });
 
@@ -1116,7 +1116,7 @@ describe('a step resting after its goal (issue 3081)', () => {
   });
 });
 
-describe('the supply a run carries (issue 3081)', () => {
+describe('the supply a run carries', () => {
   test('names the system, its live policy and the actor’s own entry', () => {
     const { supply } = model('iterative-cards', { iterative: 'supply' }).iterative;
     assert.equal(supply.systemId, 'lab-ironworks');
@@ -1134,7 +1134,7 @@ describe('the supply a run carries (issue 3081)', () => {
   });
 });
 
-describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => {
+describe('the check off in the run’s accepted terms', () => {
   const hammer = (state, options = {}) => card(model(state, options), 'hammer');
   const liveOff = (system) => {
     system.iterative = { ...system.iterative, check: { enabled: false, landingOutcomeId: null } };
@@ -1206,7 +1206,7 @@ describe('the check off in the run’s accepted terms (issue 3087, D-8)', () => 
   });
 });
 
-describe('the circumstance in the ledger, the sessions and the notice (issue 3090)', () => {
+describe('the circumstance in the ledger, the sessions and the notice', () => {
   const HIT = { success: true, outcomeId: 'success', value: 14 };
   const press = (state, extra = {}) =>
     pressedModel(`iterative-circumstance-${state}`, { actionId: 'hammer', ...extra });

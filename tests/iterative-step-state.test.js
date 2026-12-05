@@ -789,7 +789,7 @@ describe('a landed attempt in the log', () => {
   });
 });
 
-describe('statuses, every-session rows and status changes (#3016)', () => {
+describe('statuses, every-session rows and status changes', () => {
   const MOLTEN = { statusId: 'molten', remaining: 2, stacks: 1 };
   const entryOf = (attempt, extra = {}) => ({
     attempt,
@@ -880,7 +880,7 @@ describe('statuses, every-session rows and status changes (#3016)', () => {
   });
 });
 
-describe('the circumstance a step state holds (issue 3017)', () => {
+describe('the circumstance a step state holds', () => {
   const COMPACTED_KEYS = ['attempts', 'sessions', 'paid', 'changed', 'used', 'everySession'];
   const CIRCUMSTANCE = {
     id: 'good',

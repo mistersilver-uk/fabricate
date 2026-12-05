@@ -32,7 +32,7 @@ import {
 
 installFoundryUtilsEnv();
 
-describe('Used up, and what a card uses (issue 3070)', () => {
+describe('Used up, and what a card uses', () => {
   it('names what the latest press used up in its ledger, as the session rows do', () => {
     const { dryRun, resultsModel } = materialPreview();
     const read = resultsModel(press(startDryRunStep(dryRun), 'idle'));
@@ -107,7 +107,7 @@ describe('the end', () => {
   });
 });
 
-describe('the end of a step that rests (issue 3081)', () => {
+describe('the end of a step that rests', () => {
   const resting = (rest) => (json) => (json.steps[0].iterative.rest = rest);
   const endOf = (draft) => {
     const { dryRun, resultsModel } = preview(draft);
@@ -151,7 +151,7 @@ describe('the end of a step that rests (issue 3081)', () => {
   });
 });
 
-describe('the rest on a later step, and the words of each unit (QE gap, issue 3081)', () => {
+describe('the rest on a later step, and the words of each unit', () => {
   /** The end of the step at `index`, walking step 1 to a success first; step 2 needs one stoke. */
   const endAt = (draft, index) => {
     const { dryRun, resultsModel } = preview(draft);
@@ -301,7 +301,7 @@ describe('Produced', () => {
   });
 });
 
-describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)', () => {
+describe('the circumstance picker, the ledger’s bonus and the log', () => {
   it('states a rolled check’s bonus in the ledger, summed under sum/over', () => {
     const { dryRun, resultsModel } = circumstanceRun(system(circumstanceLibrary()));
     const good = setDryRunCircumstance(dryRun, 'good');
@@ -329,7 +329,7 @@ describe('the circumstance picker, the ledger’s bonus and the log (issue 3090)
   });
 });
 
-describe('contributions and Modifiers in the Preview (issue 3088, D-9)', () => {
+describe('contributions and Modifiers in the Preview', () => {
   const ORE = [{ id: 'ore', name: 'Iron ore' }];
   const withOre = (lib = library()) => {
     lib.componentRules = [

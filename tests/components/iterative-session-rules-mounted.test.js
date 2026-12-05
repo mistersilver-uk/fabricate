@@ -168,7 +168,7 @@ async function change(selector, value) {
 }
 const rowIds = (attribute) => $$(`[${attribute}]`).map((row) => row.getAttribute(attribute));
 
-describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
+describe('the Sessions screen: Every session and Statuses', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createIterativeRouteModel: createRoute } = await managerModule(MODEL));
@@ -342,7 +342,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       );
     });
 
-    it('offers the Circumstance source and @circumstance tokens only while on (issue 3090)', async () => {
+    it('offers the Circumstance source and @circumstance tokens only while on', async () => {
       const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
       const tokens = () =>
         $$(`${EFFECT('cool')} .fab-expr-token, ${EFFECT('cool')} [role="group"] button`).map(
@@ -360,7 +360,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       assert.ok($(`${EFFECT('cool')} [data-counter-rule-circumstances]`));
     });
 
-    it('offers neither the Circumstance source nor its tokens while off (issue 3090)', async () => {
+    it('offers neither the Circumstance source nor its tokens while off', async () => {
       const source = `${EFFECT('cool')} [data-counter-rule="0"] [data-counter-rule-source]`;
       await open({ library: LAB_CIRCUMSTANCE_STATES.circumstancesOff(structuredClone(LIBRARY)) });
       const tokens = $$(
@@ -438,7 +438,7 @@ describe('the Sessions screen: Every session and Statuses (issue 3089)', () => {
       );
     });
 
-    it('marks an amount reading a circumstance the list lacks, under the amount (issue 3090)', async () => {
+    it('marks an amount reading a circumstance the list lacks, under the amount', async () => {
       const library = LAB_CIRCUMSTANCE_STATES.circumstancesOn(structuredClone(LIBRARY));
       library.everySession = [effect('cool', { amount: '@circumstance.ghost' })];
       await open({ library });

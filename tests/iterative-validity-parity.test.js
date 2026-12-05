@@ -148,7 +148,7 @@ it('baseline: the world raises nothing and preflight accepts it', () => {
 });
 
 describe('preflight detail order', () => {
-  it('(a) a bad enum with a bad step config reports the action', () => {
+  it('a bad enum with a bad step config reports the action', () => {
     const detail = detailOf((w) => {
       w.action.check = 'sometimes';
       w.step.actions = 'all';
@@ -156,7 +156,7 @@ describe('preflight detail order', () => {
     assert.deepEqual(detail, { entryId: 'stoke', kind: 'action' });
   });
 
-  it('(b) a good enum, a bad step config and non-list costs report the step', () => {
+  it('a good enum, a bad step config and non-list costs report the step', () => {
     const detail = detailOf((w) => {
       w.step.actions = 'all';
       w.action.costs = 'free';
@@ -164,7 +164,7 @@ describe('preflight detail order', () => {
     assert.deepEqual(detail, { entryId: null, kind: 'step' });
   });
 
-  it('(c) faulty rules in an effect when and step success report the success fault', () => {
+  it('faulty rules in an effect when and step success report the success fault', () => {
     const detail = detailOf((w) => {
       w.step.success = [BAD.counterId];
       w.action.effects = [effectWhen([BAD.actionIds])];
@@ -172,7 +172,7 @@ describe('preflight detail order', () => {
     assert.deepEqual(detail, { entryId: null, kind: 'rule', fault: 'counterId' });
   });
 
-  it('(d) unknown counters in an effect when and step success report the success counter', () => {
+  it('unknown counters in an effect when and step success report the success counter', () => {
     const result = refused((w) => {
       w.step.success = [heatRule('ghostS')];
       w.action.effects = [effectWhen([heatRule('ghostE')])];

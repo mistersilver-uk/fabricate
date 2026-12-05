@@ -730,7 +730,7 @@ const REWORDED = [
   ],
 ];
 
-describe('the re-worded adjustment issue sentences (#3161)', () => {
+describe('the re-worded adjustment issue sentences', () => {
   for (const [code, langKey, headless] of REWORDED) {
     it(`${code} reads its sentence headless and in en.json`, () => {
       assert.equal(headless[code], MESSAGES[code]);

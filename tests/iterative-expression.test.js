@@ -243,7 +243,7 @@ describe('the reserved roots', () => {
     assert.equal(refusal('@boom', { rollData: throwing }), 'invalid');
   });
 
-  it('read @recipe.<id> from the recipe value roots, never from roll data (E6, #3018)', () => {
+  it('read @recipe.<id> from the recipe value roots, never from roll data', () => {
     const rollData = { recipe: { temper: 99, x: { y: 1 } } };
     assert.equal(evaluated('@recipe.temper * 2', { rollData }), 6);
     assert.equal(evaluated('@recipe.temper-1', { rollData }), 2);
@@ -267,7 +267,7 @@ describe('the reserved roots', () => {
     assert.equal(analyzeIterativeExpression('@recipe.x.y', 'start').reason, 'unresolved-path');
   });
 
-  it('read @status.<id> as its stacks, 0 when inactive, never from roll data (E4, #3016)', () => {
+  it('read @status.<id> as its stacks, 0 when inactive, never from roll data', () => {
     const rollData = { status: { molten: 99, cool: 99, ghost: 99 } };
     assert.equal(evaluated('@status.molten * 2', { rollData }), 4);
     assert.equal(evaluated('@status.cool', { rollData }), 0);

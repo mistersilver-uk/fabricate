@@ -525,7 +525,7 @@ describe('rollPreviewCheck', () => {
   });
 });
 
-describe('the circumstance’s bonus (issue 3090)', () => {
+describe('the circumstance’s bonus', () => {
   /** Forge with Normal (no bonus) and Good (+2), starting Normal. */
   function circumstanceSystem(routed = routedWith()) {
     const entry = (id, range, checkBonus) => ({

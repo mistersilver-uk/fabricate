@@ -222,7 +222,7 @@ describe('the pill and the readiness input', () => {
   });
 });
 
-describe('the step circumstance lab states (issue 3090)', () => {
+describe('the step circumstance lab states', () => {
   const swordIn = (state) => {
     const world = authored(state);
     const sword = world.recipes.find((entry) => entry.id === 'iw-r-sword');

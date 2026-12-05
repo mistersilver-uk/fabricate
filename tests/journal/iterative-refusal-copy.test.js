@@ -145,7 +145,7 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
     assert.equal(result, mapped('action-unavailable'));
   });
 
-  test('a prerequisite refusal with no actor named reads "Needs" (#3088)', () => {
+  test('a prerequisite refusal with no actor named reads "Needs"', () => {
     const detail = { actionId: 'temper', prerequisiteIds: ['steady'] };
     const result = copy(
       { success: false, reason: 'prerequisite-unmet', detail },
@@ -154,7 +154,7 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
     assert.equal(result, `Needs Steady hand. ${UNSPENT}`);
   });
 
-  test('a prerequisite the card cannot name reads the mapped sentence (#3088)', () => {
+  test('a prerequisite the card cannot name reads the mapped sentence', () => {
     const detail = { actionId: 'temper', prerequisiteIds: ['gone'] };
     const result = copy(
       { success: false, reason: 'prerequisite-unmet', detail },
@@ -164,7 +164,7 @@ describe('what hides, is missing or is empty falls back to the mapped sentence',
     assert.ok(!result.includes('gone'), 'never the raw id');
   });
 
-  test('a recipe requirement refusal reads the start sentence, with no session clause (#3088)', () => {
+  test('a recipe requirement refusal reads the start sentence, with no session clause', () => {
     const detail = { prerequisiteIds: ['steady'] };
     const result = copy({ success: false, reason: 'recipe-prerequisite-unmet', detail });
     assert.equal(result, mapped('recipe-prerequisite-unmet'));
@@ -332,7 +332,7 @@ describe('the audience', () => {
   });
 });
 
-describe('the material lines (issue 3070)', () => {
+describe('the material lines', () => {
   const option = (id, label, name, currency = false) => ({
     id,
     label,
@@ -411,7 +411,7 @@ describe('the material lines (issue 3070)', () => {
   });
 });
 
-describe('a refusal of an action needing a circumstance (issue 3090)', () => {
+describe('a refusal of an action needing a circumstance', () => {
   test('names the sessions it needs, from the pressed card', () => {
     installWorkpieceEnv();
     const run = workpieceModel('iterative-circumstance-needs');

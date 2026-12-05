@@ -254,7 +254,7 @@ describe('the iterative library section: the session supply policy', () => {
   }
 });
 
-describe('the iterative library section: writing the session supply policy (issue 3081)', () => {
+describe('the iterative library section: writing the session supply policy', () => {
   const BOTH = { mode: 'both', start: 3, every: 8, unit: 'hours', bankLimited: true, bankLimit: 5 };
 
   it('writes a change over the defaults when no policy is authored yet', async () => {
@@ -344,7 +344,7 @@ describe('the iterative library section: writing the session supply policy (issu
   });
 });
 
-describe('the iterative library section: saving the Sessions table (issue 3081)', () => {
+describe('the iterative library section: saving the Sessions table', () => {
   /** Services answering each Save in turn from `answers`: a function of the request, or a throw. */
   function sessionsHarness(answers) {
     const sent = [];
@@ -577,7 +577,7 @@ describe('the iterative library section: keys no Counter or Action write edits',
   });
 });
 
-describe('the iterative library section: statuses and every-session effects (#3016)', () => {
+describe('the iterative library section: statuses and every-session effects', () => {
   const E4_KEYS = {
     statuses: [
       { id: 'molten', label: 'Molten', maxStacks: 3 },
@@ -626,7 +626,7 @@ describe('the iterative library section: statuses and every-session effects (#30
   });
 });
 
-describe('the iterative library section: the circumstances (issue 3017)', () => {
+describe('the iterative library section: the circumstances', () => {
   const READABLE = {
     enabled: true,
     startId: 'normal',
@@ -719,7 +719,7 @@ describe('the iterative library section: refusals', () => {
   });
 });
 
-describe('the iterative library section: the check switch (#3019)', () => {
+describe('the iterative library section: the check switch', () => {
   const CHECK = { enabled: false, landingOutcomeId: 'hit' };
 
   it('every Counter and Action write keeps check, and any other key, deep-equal', async () => {
@@ -764,7 +764,7 @@ describe('the iterative library section: the check switch (#3019)', () => {
   });
 });
 
-describe('the iterative library section: the other writes keep statuses and every-session effects (#3016 QE)', () => {
+describe('the iterative library section: the other writes keep statuses and every-session effects', () => {
   const KEYS = {
     statuses: [{ id: 'molten', label: 'Molten', maxStacks: 3 }],
     everySession: [
@@ -790,7 +790,7 @@ describe('the iterative library section: the other writes keep statuses and ever
   });
 });
 
-describe('the iterative library section: Statuses (#3089)', () => {
+describe('the iterative library section: Statuses', () => {
   const WITH_STATUSES = {
     ...LIBRARY,
     statuses: [
@@ -866,7 +866,7 @@ describe('the iterative library section: Statuses (#3089)', () => {
   });
 });
 
-describe('the iterative library section: Every session (#3089)', () => {
+describe('the iterative library section: Every session', () => {
   const WITH_EFFECTS = {
     ...LIBRARY,
     everySession: [
@@ -944,7 +944,7 @@ describe('the iterative library section: Every session (#3089)', () => {
   });
 });
 
-describe('the iterative library section: Action Adjustments (#3088)', () => {
+describe('the iterative library section: Action Adjustments', () => {
   const halve = {
     id: 'halve',
     name: 'Halve',
@@ -1066,7 +1066,7 @@ describe('the iterative library section: Action Adjustments (#3088)', () => {
   });
 });
 
-describe('the iterative library section: Recipe values (#3088)', () => {
+describe('the iterative library section: Recipe values', () => {
   const WITH_VALUES = {
     ...LIBRARY,
     recipeValues: [

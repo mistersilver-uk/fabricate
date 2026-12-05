@@ -411,7 +411,7 @@ const basis = (currencyEnabled) => ({
 });
 const usedOf = (dry) => dry.state.log.at(-1).used.map((row) => [row.optionId, row.quantity]);
 
-describe('Action Materials (issue 3070)', () => {
+describe('Action Materials', () => {
   it('records each material’s first option on the entry, as the authority’s default with all held', () => {
     const dry = takeDryRunAction(materialDagger(), 'stoke');
     assert.deepEqual(dry.state.log.at(-1).used, [
@@ -868,7 +868,7 @@ const circumstanceDagger = (options = {}) =>
 /** The circumstance each logged session was worked in, oldest first. */
 const workedIn = (dry) => dry.state.log.map((entry) => entry.circumstance?.id ?? null);
 
-describe('circumstances (issue 3090)', () => {
+describe('circumstances', () => {
   it('lists the running step’s circumstances, none before a start or while off', () => {
     const ready = circumstanceDagger();
     assert.deepEqual(dryRunCircumstances(ready), []);
@@ -952,7 +952,7 @@ function withOptions(json, index, options) {
 const contributionsOf = (dry, counterId = 'edge') =>
   dry.state.startedWith.find((row) => row.counterId === counterId).contributions ?? [];
 
-describe('starting-counter contributions (issue 3088, D-9)', () => {
+describe('starting-counter contributions', () => {
   const oreLibrary = () => ({
     ...daggerLibrary(),
     componentRules: [{ componentId: 'ore', rules: [ORE_EDGE] }],

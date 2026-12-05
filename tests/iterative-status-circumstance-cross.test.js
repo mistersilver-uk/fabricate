@@ -109,7 +109,7 @@ const setRules =
   (lib) =>
     (lib.everySession[0].when.rules = rules);
 
-describe('an Every-session Effect reads circumstance rules (#3016 x #3017)', () => {
+describe('an Every-session Effect reads circumstance rules', () => {
   it('raises nothing for a status rule and a circumstance rule in one rule list', () => {
     const clean = world();
     assert.deepEqual(tags(clean), []);
@@ -153,7 +153,7 @@ describe('an Every-session Effect reads circumstance rules (#3016 x #3017)', () 
   });
 });
 
-describe('readiness judges @status and @circumstance reads together (#3016 x #3017)', () => {
+describe('readiness judges @status and @circumstance reads together', () => {
   const sorted = (found) => tags(found).sort((left, right) => left.localeCompare(right));
 
   it('raises both unknown codes from one every-session amount and one effect amount', () => {
@@ -210,7 +210,7 @@ describe('a status rule and a circumstance rule in one rule list evaluate togeth
   });
 });
 
-describe('the circumstance advance after the status countdown (#3016 x #3017)', () => {
+describe('the circumstance advance after the status countdown', () => {
   const applyMolten = {
     id: 'melt',
     when: { combine: 'all' },

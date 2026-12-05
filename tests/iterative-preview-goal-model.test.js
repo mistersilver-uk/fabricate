@@ -263,7 +263,7 @@ describe('the counters', () => {
   });
 });
 
-describe('Used up, and what a card uses (issue 3070)', () => {
+describe('Used up, and what a card uses', () => {
   const NONE =
     'Nothing yet. Materials an action uses are counted here; nothing leaves anyone’s inventory.';
   const strip = (value) => ({
@@ -375,7 +375,7 @@ describe('the route strip', () => {
   });
 });
 
-describe('the active statuses and a step’s pre-start rules (issue 3089)', () => {
+describe('the active statuses and a step’s pre-start rules', () => {
   /** The library with `glowing`, which `glow` applies until it is removed. */
   function glowLibrary() {
     const lib = library();

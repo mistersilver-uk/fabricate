@@ -200,7 +200,7 @@ async function choose(selector, value) {
   await settle();
 }
 
-describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => {
+describe('the Sessions screen: Modifiers and Recipe values', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     Field = await managerComponent(FIELD);
@@ -484,7 +484,7 @@ describe('the Sessions screen: Modifiers and Recipe values (issue 3088)', () => 
     }
   });
 
-  it('reads its shipped Adjustments copy, and each fallback says the same (#3161)', async () => {
+  it('reads its shipped Adjustments copy, and each fallback says the same', async () => {
     const library = { ...LIBRARY, actionAdjustments: [adjustment('blank', '')] };
     const row = MODIFIER('blank');
     const read = () => ({

@@ -129,7 +129,7 @@ async function type(input, value) {
   await settle();
 }
 
-describe('the library-name field in its four hosts (issue 3168)', () => {
+describe('the library-name field in its four hosts', () => {
   before(async () => {
     for (const host of HOSTS) components[host.kind] = await managerComponent(host.path);
   });

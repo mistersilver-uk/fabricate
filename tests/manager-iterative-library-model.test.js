@@ -82,7 +82,7 @@ describe('deriveIterativeId', () => {
     assert.equal(deriveIterativeId('2 heat', 'startRule'), 'startRule2Heat');
   });
 
-  it('mints a circumstance id from its label, else its fallback (issue 3017)', () => {
+  it('mints a circumstance id from its label, else its fallback', () => {
     assert.equal(deriveIterativeId('Very good', 'circumstance', ['veryGood']), 'veryGood2');
     assert.equal(deriveIterativeId('1st light', 'circumstance'), 'circumstance1stLight');
     assert.equal(deriveIterativeId('✨', 'circumstance', ['circumstance']), 'circumstance2');
@@ -304,7 +304,7 @@ describe('actionUses', () => {
   });
 });
 
-describe('Modifier, start-rule and Recipe Value uses (E6, #3018)', () => {
+describe('Modifier, start-rule and Recipe Value uses', () => {
   const adjustment = (id, extra = {}) => ({
     id,
     name: `${id} name`,
@@ -403,7 +403,7 @@ describe('Modifier, start-rule and Recipe Value uses (E6, #3018)', () => {
   });
 });
 
-describe('Every-session and Status uses (#3089)', () => {
+describe('Every-session and Status uses', () => {
   const everySession = (id, extra = {}) => ({
     id,
     when: { combine: 'all' },
@@ -567,7 +567,7 @@ describe('Every-session and Status uses (#3089)', () => {
   });
 });
 
-describe('the library name helpers (#3089)', () => {
+describe('the library name helpers', () => {
   it('names a status or a counter by one rule', () => {
     const statuses = [
       { id: 'a', label: 'Roaring' },

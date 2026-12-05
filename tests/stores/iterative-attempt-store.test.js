@@ -1390,7 +1390,7 @@ describe('the focus after a reply', () => {
   });
 });
 
-describe('the material choices a press sends (issue 3070)', () => {
+describe('the material choices a press sends', () => {
   const option = (id, componentId, quantity) => ({
     id,
     match: { type: 'component', componentId },

@@ -71,7 +71,7 @@ async function typeInto(input, value) {
   await settle();
 }
 
-describe('Checks › Crafting, iterative evaluations (issue 3096)', () => {
+describe('Checks › Crafting, iterative evaluations', () => {
   before(async () => {
     View = await managerComponent(VIEW);
   });

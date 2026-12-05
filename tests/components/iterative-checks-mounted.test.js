@@ -694,7 +694,7 @@ const offCopy = (pane) => [
   text(pane.querySelector(':scope h3 + p')),
 ];
 
-describe('Checks › Crafting, iterative (issue 3087)', () => {
+describe('Checks › Crafting, iterative', () => {
   before(async () => {
     View = await managerComponent(VIEW);
     ({ createChecksRouteModel } = await managerModule(MODEL));
@@ -1227,7 +1227,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(usage.getAttribute('title'), usageOf('delicate'), 'the truncated text is titled');
   });
 
-  it('words its Outcomes lede and Fixed type for an action, not a routed record (issue 3096)', async () => {
+  it('words its Outcomes lede and Fixed type for an action, not a routed record', async () => {
     await open();
     await openSection('outcomes');
     const lede = $('[data-checks-pane-head="outcomes"] .manager-checks-pane-lead').textContent;
@@ -1244,7 +1244,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.doesNotMatch(target.textContent, /route their result sets/);
   });
 
-  it('keeps the routed Outcomes lede and Fixed type on their result-set words (issue 3096)', async () => {
+  it('keeps the routed Outcomes lede and Fixed type on their result-set words', async () => {
     await mountView({ activity: 'crafting', ...NON_ITERATIVE.routed.props });
     await openSection('outcomes');
     assert.equal(
@@ -1371,7 +1371,7 @@ describe('Checks › Crafting, iterative (issue 3087)', () => {
     assert.equal(route.checkActivation.crafting.landing.error, '');
   });
 
-  it('captions the rail record selector when tiered and not while the check is off (issue 3096)', async () => {
+  it('captions the rail record selector when tiered and not while the check is off', async () => {
     await open();
     assertPreviewRecordCaptions(target, 1);
     assert.ok(!$('[data-checks-digest-row="off"]'), 'a tiered check carries no off row to wrap');

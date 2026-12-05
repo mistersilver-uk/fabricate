@@ -320,7 +320,7 @@ describe('each circumstance code fires on its minimal input, on its record', () 
     });
   }
 
-  it('judges a roll reading @status against the library statuses (#3016)', () => {
+  it('judges a roll reading @status against the library statuses', () => {
     const reads = (statuses) => (edit) => {
       edit.library.statuses = statuses;
       block(edit.library).roll = '1d100 + @status.molten';
@@ -510,7 +510,7 @@ describe('iterativeStartBlockers and the circumstances', () => {
   });
 });
 
-describe('a circumstance rule inside a Modifier’s While (E5 × E6, issue 3017)', () => {
+describe('a circumstance rule inside a Modifier’s While', () => {
   const modifier = (rule) => ({
     id: 'steady',
     name: 'Steady',
@@ -550,7 +550,7 @@ describe('a circumstance rule inside a Modifier’s While (E5 × E6, issue 3017)
   });
 });
 
-describe('a circumstance roll that reads a Recipe Value (E5 × E6, issue 3017)', () => {
+describe('a circumstance roll that reads a Recipe Value', () => {
   const rollWith = (formula) => (world) => {
     block(world.library).roll = formula;
   };
@@ -567,7 +567,7 @@ describe('a circumstance roll that reads a Recipe Value (E5 × E6, issue 3017)',
   });
 });
 
-describe('the roots a circumstance roll reads (issue 3017 P2)', () => {
+describe('the roots a circumstance roll reads', () => {
   const rollWith = (formula) => (world) => {
     block(world.library).roll = formula;
   };
@@ -624,7 +624,7 @@ describe('the roots a circumstance roll reads (issue 3017 P2)', () => {
   });
 });
 
-describe('an expression that reads @circumstance (issue 3017 P2)', () => {
+describe('an expression that reads @circumstance', () => {
   const amount = (text) => (world) => {
     world.library.actions[0].effects[0].amount = text;
   };

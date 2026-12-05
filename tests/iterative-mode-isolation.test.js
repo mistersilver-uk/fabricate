@@ -180,7 +180,7 @@ describe('iterative issues never hide the system or a recipe', () => {
   });
 });
 
-describe('the E4 keys stay inert outside iterative (#3016)', () => {
+describe('the E4 keys stay inert outside iterative', () => {
   const E4_KEYS = {
     statuses: [
       { id: 'molten', label: '', maxStacks: 0 },

@@ -427,7 +427,7 @@ const CASES = [
   [
     'iterativeUnknownStatus',
     'system',
-    'a cost reading a status the library lacks (#3016)',
+    'a cost reading a status the library lacks',
     ({ library }) => {
       stoke(library).costs[0].amount = '1 + @status.molten';
     },
@@ -439,7 +439,7 @@ const CASES = [
   [
     'iterativeUnknownStatus',
     'system',
-    'a Status Duration reading a status the library lacks (#3016)',
+    'a Status Duration reading a status the library lacks',
     ({ library }) => {
       library.statuses = [{ id: 'molten', label: 'Molten' }];
       inspect(library).effects.push({

@@ -198,7 +198,7 @@ describe('the start refusal', () => {
   });
 });
 
-describe('the Setup card and the start gate (a)', () => {
+describe('the Setup card and the start gate', () => {
   const system = multiStepForge();
   const draft = requiring(['guild', 'easy', 'steady']);
   const gated = dryRunOf(draft, { gate: { system, recipe: draft, prerequisites: UNION3 } });

@@ -40,7 +40,7 @@ test('the ledger’s keys ink secondary through the fact row’s key ink, muted 
   assert.match(label.body, /color:\s*var\(--journal-fact-key-ink,\s*var\(--fab-text-muted\)\)/);
 });
 
-test('the card’s warning ink clears 4.5:1 on its grounds and fills (issue 3081)', () => {
+test('the card’s warning ink clears 4.5:1 on its grounds and fills', () => {
   const rules = rulesIn(corpus[CARD]);
   assert.equal(
     declaredToken(rules, '.workpiece-action-note.is-warning', 'color', CARD),

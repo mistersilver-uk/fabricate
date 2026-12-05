@@ -407,7 +407,7 @@ describe('the route model counts', () => {
     assert.deepEqual(watched, [false, false, true, false, false, false]);
   });
 
-  it('watches the memo on Sessions, whose roster re-reads with it (issue 3081)', () => {
+  it('watches the memo on Sessions, whose roster re-reads with it', () => {
     const { model, live, watched } = open('iterative-counters');
     const stop = effect_root(() => {
       user_effect(() => model.watchRuns(live.get('view')));
@@ -465,7 +465,7 @@ describe('the actor hooks that republish the memo', () => {
     assert.deepEqual(drained(), ['runs'], 'a create or delete still schedules');
   });
 
-  it('schedules on a Session Supply diff through worldRunsOrSupplyChanged, as Sessions reads (issue 3081)', async () => {
+  it('schedules on a Session Supply diff through worldRunsOrSupplyChanged, as Sessions reads', async () => {
     const scheduled = [];
     const store = {
       iterative: {

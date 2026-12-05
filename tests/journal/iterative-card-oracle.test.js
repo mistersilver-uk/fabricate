@@ -203,7 +203,7 @@ describe('each run-level cause disables every card, and the authority refuses ea
   }
 });
 
-describe('every material card agrees with the authority (issue 3070)', () => {
+describe('every material card agrees with the authority', () => {
   const coal = (id = 'coal', quantity = 1, componentId = 'coal') => ({
     id,
     quantity,
@@ -326,7 +326,7 @@ describe('every material card agrees with the authority (issue 3070)', () => {
   });
 });
 
-describe('a rolling card while the check is off asks for no check (issue 3087)', () => {
+describe('a rolling card while the check is off asks for no check', () => {
   const offLibrary = () => {
     const library = oracleLibrary();
     library.check = { enabled: false, landingOutcomeId: null };
@@ -388,7 +388,7 @@ describe('every card agrees with the authority while the check is off, at each f
   }
 });
 
-describe('every card agrees with the authority under a Session Supply (issue 3081)', () => {
+describe('every card agrees with the authority under a Session Supply', () => {
   const EMPTY = { available: 0, accruedThrough: 1000 };
 
   /** A started forge under `policy`, its character holding `entry`. */
@@ -480,7 +480,7 @@ describe('every card agrees with the authority under a Session Supply (issue 308
   });
 });
 
-describe('a card needing a Workpiece Status agrees with the authority (issue 3089)', () => {
+describe('a card needing a Workpiece Status agrees with the authority', () => {
   /** The oracle library with `glowing`, an action applying it and one needing it active. */
   function statusLibrary() {
     const library = oracleLibrary();
@@ -523,7 +523,7 @@ describe('a card needing a Workpiece Status agrees with the authority (issue 308
   });
 });
 
-describe('a card needing a circumstance agrees with the authority (issue 3090)', () => {
+describe('a card needing a circumstance agrees with the authority', () => {
   const entry = (id, label, min, max) => ({
     id,
     label,
@@ -563,7 +563,7 @@ describe('a card needing a circumstance agrees with the authority (issue 3090)',
   });
 });
 
-describe('every prerequisite and Modifier card agrees with the authority (#3018)', () => {
+describe('every prerequisite and Modifier card agrees with the authority', () => {
   const prerequisite = (id, value) => ({ id, name: id, path: 'skill', op: 'gte', value });
 
   /**
@@ -676,7 +676,7 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     assert.deepEqual(attempt.changed, [{ counterId: 'fuel', delta: -2 }]);
   });
 
-  test('an unmet gated card says which prerequisite it needs, muted and disabled (#3088)', async () => {
+  test('an unmet gated card says which prerequisite it needs, muted and disabled', async () => {
     const world = await gatedWorld();
     world.editTerms((terms) => {
       for (const entry of terms.iterative.prerequisites) entry.name = `Grade ${entry.value}`;
@@ -697,7 +697,7 @@ describe('every prerequisite and Modifier card agrees with the authority (#3018)
     );
   });
 
-  test('the prerequisite note outranks an unmet requirement, as the authority refuses (#3088)', async () => {
+  test('the prerequisite note outranks an unmet requirement, as the authority refuses', async () => {
     const gate = (library) => {
       const temper = library.actions.find((action) => action.id === 'temper');
       temper.prerequisiteIds = ['unmet'];

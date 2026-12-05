@@ -272,7 +272,7 @@ describe('what adjustments never touch', () => {
   });
 });
 
-describe('the check (D-3 Amounts)', () => {
+describe('the check in Amounts', () => {
   const byCheck = modifier('skill', 'add', 'increase', '@check.value - 10');
 
   it('skips an increase reading @check on an attempt with no check, drawing nothing', () => {
@@ -315,7 +315,7 @@ describe('the check (D-3 Amounts)', () => {
   });
 });
 
-describe('the evidence (D-3 Evidence)', () => {
+describe('the evidence of adjustments', () => {
   it('names each adjusted cost and effect by kind, the same id in both lists kept apart', () => {
     const result = resolved({
       costs: [cost('x', 'fuel', '1')],
@@ -418,7 +418,7 @@ const withStatuses = (statuses = []) => ({
 });
 
 // Convention 7 cross tests (#3016 × #3018).
-describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
+describe('Modifiers with Workpiece Statuses', () => {
   const halveWhileMolten = modifier('molten', 'multiply', 'cost', '0.5', {
     when: { combine: 'all', rules: [statusIn('molten')] },
   });
@@ -429,7 +429,7 @@ describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
     assert.equal(fuelPaid('2', [halveWhileMolten], withStatuses()), 2);
   });
 
-  it('reads the statuses the attempt started with, not one its own effect applies (D-3 before phase 4)', () => {
+  it('reads the statuses the attempt started with, not one its own effect applies', () => {
     const result = resolved({
       ...withStatuses(),
       costs: [cost('burn', 'fuel', '2')],
@@ -489,7 +489,7 @@ describe('Modifiers with Workpiece Statuses (#3016 × #3018)', () => {
 });
 
 // Convention 7 cross tests (#3017 × #3018).
-describe('Modifiers with circumstances (#3017 × #3018)', () => {
+describe('Modifiers with circumstances', () => {
   const inStorm = modifier('storm', 'add', 'cost', '1', {
     when: {
       combine: 'all',

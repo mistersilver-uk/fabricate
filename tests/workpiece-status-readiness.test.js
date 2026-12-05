@@ -332,7 +332,7 @@ describe('which status and every-session issues refuse a new start', () => {
   });
 });
 
-describe('QE gaps: what a status reaches, and what an every-session list refuses (#3016)', () => {
+describe('what a status reaches, and what an every-session list refuses', () => {
   const brittleBroken = (lib) => (lib.statuses[1].maxStacks = 0);
   const BRITTLE = ['iterativeInvalidEntry@status:brittle'];
 
@@ -410,7 +410,7 @@ describe('QE gaps: what a status reaches, and what an every-session list refuses
   });
 });
 
-describe('an @status read reaches its status (#3016 P2)', () => {
+describe('an @status read reaches its status', () => {
   /** brittle broken, and neither stoke nor cool naming it, so only `edit`'s read reaches brittle. */
   const readsBrittle = (edit) => (lib) => {
     lib.statuses[1].maxStacks = 0;

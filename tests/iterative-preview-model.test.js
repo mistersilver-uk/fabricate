@@ -64,7 +64,7 @@ const MODEL_KEYS = sorted([
   'used',
 ]);
 
-describe('Used up, and what a card uses (issue 3070)', () => {
+describe('Used up, and what a card uses', () => {
   it('reads the dry run without changing it', () => {
     const { dryRun, model } = materialPreview();
     const dry = press(startDryRunStep(dryRun), 'stoke', 'idle');
@@ -154,7 +154,7 @@ describe('the dry run’s dice', () => {
   });
 });
 
-describe('the requirements and Start (issue 3088, D-9)', () => {
+describe('the requirements and Start', () => {
   const prerequisites = [STEADY_HAND];
   const multi = { ...system(), features: { multiStepRecipes: true } };
 
