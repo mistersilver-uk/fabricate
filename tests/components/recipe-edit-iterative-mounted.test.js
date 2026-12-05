@@ -898,7 +898,8 @@ describe('iterative recipe Overview: the Steps card', () => {
     assert.ok(Boolean(stepRow(only.id).querySelector('[data-iterative-step-config]')));
     assert.ok(!$('[data-recipe-step-delete]'), 'the sole step offers no remove');
 
-    await press($('[data-recipe-step-add]'), 'Add a step');
+    assert.equal($('[data-recipe-step-add]').textContent.trim(), 'Add step');
+    await press($('[data-recipe-step-add]'), 'Add step');
     assert.equal(target.querySelectorAll('[data-recipe-step-delete]').length, 2);
     for (const tab of ['ingredients', 'results', 'tools']) {
       await press($(`#recipe-tab-${tab}`), tab);
@@ -918,7 +919,7 @@ describe('iterative recipe Overview: the Steps card', () => {
     }
   });
 
-  it('warns while multi-step is off, offers no Add a step, and routes to settings', async () => {
+  it('warns while multi-step is off, offers no Add step, and routes to settings', async () => {
     const world = ironworks('multiStepOff');
     let opened = 0;
     const draft = await draftOf(world, 'iw-r-sword');
@@ -932,7 +933,7 @@ describe('iterative recipe Overview: the Steps card', () => {
       callout.textContent,
       /Multi-step recipes are turned off in Ironworks, so this recipe can’t be started\./
     );
-    assert.ok(!$('[data-recipe-step-add]'), 'no Add a step');
+    assert.ok(!$('[data-recipe-step-add]'), 'no Add step');
     assert.ok(!$('[data-recipe-section="collapsed-steps"]'));
     await press($('[data-recipe-steps-open-settings]'), 'Crafting Settings');
     assert.equal(opened, 1);

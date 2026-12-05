@@ -3680,7 +3680,7 @@
           "Steps": "Steps",
           "StepsHint": "Order the named steps used to craft this recipe. Drag to reorder.",
           "UnnamedRecipe": "this recipe",
-          "AddStep": "Add a step",
+          "AddStep": "Add step",
           "DeleteStep": "Delete step",
           "DeleteStepNamed": "Delete {name}",
           "RevertToSingleStepTitle": "Switch to single-step?",
@@ -4349,7 +4349,7 @@
           "NoToolsDefined": "No tools defined",
           "AllToolsAdded": "All tools added",
           "UnnamedTool": "Unnamed tool",
-          "NoStepsHint": "Add a step in Overview to configure this section.",
+          "NoStepsHint": "Use Add step in Overview to configure this section.",
           "Tabs": {
             "Label": "Recipe editor sections",
             "Overview": "Overview",

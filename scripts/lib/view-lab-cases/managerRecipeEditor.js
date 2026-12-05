@@ -2959,7 +2959,8 @@ export const CASES = Object.freeze([
     recipeId: 'iw-r-sword',
     steps: [SCROLL_TO(`${STEP_ROW('iw-sword-heat')} [data-iterative-step-part="counters"]`)],
     expectSelector:
-      `${STEP_ROW('iw-sword-heat')}:has([data-iterative-step-hide="slag"]:checked:disabled)` +
+      `${STEPS_CARD}:has([data-recipe-step-add]) [data-recipe-step-id="iw-sword-heat"]` +
+      ':has([data-iterative-step-hide="slag"]:checked:disabled)' +
       `:has([data-iterative-step-lock="temper"]:checked) [data-iterative-step-never-shown]`,
     expectCenterHit: `${STEP_ROW('iw-sword-heat')} ${STEP_END('failure')} [data-rule-row-preset]`,
     sourceMatches: ITERATIVE_STEPS_SOURCES,
