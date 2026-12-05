@@ -591,6 +591,7 @@ export const RUN_DETAIL_RAW_MODULES = Object.freeze([
   // The roll line signs an executed margin with the shared formatter (issue 2005).
   'src/utils/checkAdjustmentFormat.js',
   'src/utils/scalars.js',
+  'src/systems/runLifecycleState.js',
   'src/ui/svelte/apps/journal/stageHeading.js',
   'src/ui/svelte/apps/journal/runRecovery.js',
   // Issue 1506: the run's status is a `<Chip>` now.

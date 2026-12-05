@@ -78,6 +78,7 @@ const harness = createMountedComponentHarness({
     'src/systems/normalize/iterativeRuleLists.js',
     'src/systems/normalize/iterativeSessionSupply.js',
     'src/utils/scalars.js',
+    'src/systems/runLifecycleState.js',
     // Issue 1506: the run's status is a `<Chip>` now.
     ...STATUS_TONE_RAW_MODULES
   ],

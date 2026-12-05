@@ -5,6 +5,7 @@
   import { statusChipTone } from '../../util/statusChipTone.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import { runStageAnchor } from '../../../presenters/runStageAnchor.js';
+  import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';
@@ -53,7 +54,7 @@
   const statusView = $derived(
     runStatusPresentation(run?.recoveryEvidence?.status === 'planned' ? 'inProgress' : status)
   );
-  const terminal = $derived(['succeeded', 'failed', 'cancelled'].includes(status));
+  const terminal = $derived(isTerminalRunStatus(status));
   const workpiece = $derived(terminal ? null : (run?.iterative ?? null));
   // The Active row's "waiting on you" signal, so the opened run agrees with its list (M10).
   const attention = $derived(runAttentionPresentation(run, now));
