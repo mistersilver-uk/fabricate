@@ -3133,7 +3133,7 @@
             "RefundOnPlayerCancel": "Returns consumed ingredients and spent currency when a player cancels their in-progress craft. Turn off to forfeit inputs on cancel.",
             "RefundOnPlayerCancelDisabled": "Enable Time requirements to configure this — a player can only cancel a timed craft in progress.",
             "Currency": "Lets this system's recipes charge the world's currency. Configure the coins under World > Currency.",
-            "GatheringRealms": "Gates this system's environments on where the party is, and gives them realm controls. Realms themselves are authored under World > Travel and shared by every system that turns this on.",
+            "GatheringRealms": "Gates this system's environments on where the party is, and gives them realm controls. Realms themselves are authored under World > Realms & travel and shared by every system that turns this on.",
             "Time": "Enables recipe and step duration (time requirement) authoring, and applies those durations when crafting."
           }
         },
@@ -6333,7 +6333,7 @@
             "Context": "Environment context",
             "Realms": "Realms",
             "RealmsHint": "Which realms this environment belongs to. Players can gather here when their party is in one of these realms.",
-            "RealmsEmpty": "No realms yet. Create them under World > Travel first — they are shared by every crafting system.",
+            "RealmsEmpty": "No realms yet. Create them under World > Realms & travel first — they are shared by every crafting system.",
             "AddRealm": "Add realm",
             "RemoveRealm": "Remove {name}",
             "NoRealms": "No realms selected",
@@ -6768,8 +6768,8 @@
           "Heading": "WORLD",
           "Breadcrumb": "World",
           "Scope": "every system",
-          "ExpandTravel": "Expand Travel",
-          "CollapseTravel": "Collapse Travel",
+          "ExpandTravel": "Expand Realms & travel",
+          "CollapseTravel": "Collapse Realms & travel",
           "TravelDestinations": "Travel destinations",
           "PartiesTitle": "World Parties",
           "PartiesKicker": "WORLD / every system",
@@ -6791,7 +6791,7 @@
           },
           "CurrencyNav": "Currency",
           "CurrencyTitle": "World Currency",
-          "TravelNav": "Travel",
+          "TravelNav": "Realms & travel",
           "TravelTitle": "World Travel",
           "Downtime": {
             "Title": "Downtime",

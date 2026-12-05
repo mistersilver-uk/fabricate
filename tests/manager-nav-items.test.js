@@ -505,9 +505,10 @@ describe('the world section', () => {
     assert.deepEqual(travel.hooks, { 'data-world-travel-section': '' });
     assert.equal(travel.parent.controls, 'manager-travel-submenu');
     assert.deepEqual(
-      [travel.toggle.domId, travel.toggle.hooks, travel.toggle.label, travel.lockedReason],
-      ['manager-travel-toggle', { 'data-world-travel-toggle': '' }, 'Expand Travel', undefined]
+      [travel.toggle.domId, travel.toggle.hooks, travel.lockedReason],
+      ['manager-travel-toggle', { 'data-world-travel-toggle': '' }, undefined]
     );
+    assert.equal(travel.toggle.label, 'Expand Realms & travel');
     assert.deepEqual(
       travel.children.map((child) => child.hooks),
       [{ 'data-world-travel-item': 'realms' }, { 'data-world-travel-item': 'map' }]

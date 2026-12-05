@@ -342,7 +342,7 @@ describe('environment multi-realm selector', () => {
     const value = catalogValue('FABRICATE.Admin.Manager.EnvironmentEditor.Overview.RealmsEmpty');
     assert.equal(typeof value, 'string');
     assert.ok(
-      value.includes('World > Travel'),
+      value.includes('World > Realms & travel'),
       'empty-state hint names the world route realms are authored on'
     );
   });

@@ -925,7 +925,7 @@ Travel AUTHORING is world scope and ungated; what is opt-in per system is PARTIC
 - A `Travel & Realms` toggle (default off) lives in System Settings as a feature tile beside
   Currency, matching the Currency precedent.
   Enabling it writes `gatheringRealmSettings.enabled = true`.
-  The tile's hint names World > Travel as where realms are authored, and says what the toggle
+  The tile's hint names World > Realms & travel as where realms are authored, and says what the toggle
   actually does — gate this system's environments on where the party is, and give them realm
   controls — rather than promising to reveal a navigation destination, which it no longer does.
 - When the toggle is off, World Travel and World Parties both remain fully available and no route
@@ -1008,7 +1008,7 @@ Shipped capabilities:
   left unimported.
 
 Not yet shipped (later-phase follow-ups, kept out of canonical capability claims): realm discovery controls, and the player-facing travel/current-realm view.
-(Realm authoring — name/description/img/secret/biomes — ships under World > Travel > Realms and the environment realm-membership control under the environment editor; `sceneMappings` authoring ships via World > Travel > Map Region Links; only the legacy realm ordering and Phase 4 `modifiers` authoring remain reserved.)
+(Realm authoring — name/description/img/secret/biomes — ships under World > Realms & travel > Realms and the environment realm-membership control under the environment editor; `sceneMappings` authoring ships via World > Realms & travel > Map Region Links; only the legacy realm ordering and Phase 4 `modifiers` authoring remain reserved.)
 
 ## Canvas Interactables — Manage Interactables Panel (GM)
 

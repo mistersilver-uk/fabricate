@@ -470,7 +470,7 @@ function travelGroup(input, text) {
     parent: worldItem({
       token: 'travel',
       domId: 'manager-world-nav-travel',
-      label: text('FABRICATE.Admin.Manager.World.TravelNav', 'Travel'),
+      label: text('FABRICATE.Admin.Manager.World.TravelNav', 'Realms & travel'),
       icon: 'fas fa-route',
       current: isWorldTravelRoute,
       controls: 'manager-travel-submenu',
@@ -481,8 +481,8 @@ function travelGroup(input, text) {
       domId: 'manager-travel-toggle',
       hooks: { 'data-world-travel-toggle': '' },
       labels: [
-        ['FABRICATE.Admin.Manager.World.CollapseTravel', 'Collapse Travel'],
-        ['FABRICATE.Admin.Manager.World.ExpandTravel', 'Expand Travel'],
+        ['FABRICATE.Admin.Manager.World.CollapseTravel', 'Collapse Realms & travel'],
+        ['FABRICATE.Admin.Manager.World.ExpandTravel', 'Expand Realms & travel'],
       ],
     },
     submenu: {

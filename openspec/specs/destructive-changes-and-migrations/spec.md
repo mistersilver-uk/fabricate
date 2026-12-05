@@ -907,7 +907,7 @@ The `1.27.0` settings-data migration (`src/migration/migrateTravelToWorldScope.j
 16. **The downgrade is NOT lossless**, and is declared `downgradeLosesData: true` with the loss named in the `label` string beside the very Downgrade button it is about.
     `1.26.0` reads realms only from the crafting system, so a downgraded world would find no library at all, every environment's realm gating would stop resolving, and every Scene Region link would need re-authoring per system.
     A GM who downgrades, re-authors per system, and then upgrades AGAIN does not get a second lift: `migrationVersion` is already `1.27.0`, so the pass does not re-run, and the allowlist rebuild discards the re-authored library on that system's next save.
-    The re-upgrade path is therefore re-authoring at World > Travel, not re-authoring per system.
+    The re-upgrade path is therefore re-authoring at World > Realms & travel, not re-authoring per system.
 
 ### Character Libraries World-Scope Migration (`1.28.0`, `downgradeTo: '1.27.0'`, pure, non-mutating, idempotent)
 
