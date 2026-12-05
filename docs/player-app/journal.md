@@ -340,7 +340,7 @@ The notice's result ledger adds a **Then** row when the every-session changes mo
 It sums those changes per counter you can see, and hovering a chip names the effects behind it.
 In the **Actions taken** table, the **Changed** column ends with "· then" and the same changes, such as "Heat +25 · then Heat −5".
 
-The **Crafting** tab's goal text, a route band and a step's done-when and fails-when lines read a status rule in words.
+The **Crafting** tab's goal text, a route's "On success, when" line and a step's **Done when** and **Fails when** lines read a status rule in words.
 They say "Roaring is active", "Roaring isn’t active", "Neither Roaring nor Sealed is active" or "None of Roaring, Sealed or Scorched is active".
 A card's **Needs** note works the rule into its sentence, so it reads "Needs Roaring active", "Needs neither Roaring nor Sealed active" or "Needs none of Roaring, Veneration or Sealed active".
 A refused action says the same, such as "Needs neither Roaring nor Sealed active."

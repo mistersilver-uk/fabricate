@@ -916,7 +916,7 @@ It works out the start values as a workpiece would, so a formula's dice roll onc
 The button is unavailable while the recipe has a blocking issue.
 Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
 It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
-It also judges the materials on the same basis as the press, using the components and currency units the Preview has staged.
+It also judges the Action Materials on the same basis as the press, using the components and currency units the Preview has staged.
 Warnings do not stop it, and the **Validation** tab lists them.
 On step 1 the button is also unavailable while the character fails a requirement you have not treated as met.
 Its note says the character doesn’t meet this recipe’s requirements.
