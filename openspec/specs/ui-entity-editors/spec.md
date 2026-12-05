@@ -468,6 +468,8 @@ If multistep is enabled:
 - Step list with add/remove/reorder (drag and drop), on the Overview tab
 - One-step editor per step
 
+On the Ingredients, Results and Tools tabs, and on an iterative recipe's Overview Steps card, every step's body is open; the non-iterative Overview steps card opens one step at a time.
+
 If multistep is disabled:
 
 - Show implicit single-step editors at the recipe level

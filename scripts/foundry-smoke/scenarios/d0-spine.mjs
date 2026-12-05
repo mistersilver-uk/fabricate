@@ -26,6 +26,8 @@ import {
   closeOpenApplications,
   exerciseManagerPointerTargets,
   exerciseManagerSystemEditPointerTargets,
+  MANAGER_CREATE_ACTION,
+  MANAGER_IMPORT_ACTION,
   managerSystemRowSelector,
   selectSmokeSystemInManager,
   setManagerWindowSize,
@@ -42,6 +44,20 @@ import d0Recipes from './d0-recipes.mjs';
 import d0TagsEssences from './d0-tags-essences.mjs';
 import d0Tools from './d0-tools.mjs';
 import d0WorldScopeIdentity from './d0-world-scope-identity.mjs';
+
+/** The System library header offers `action` once, and no copy of it sits anywhere else. */
+async function assertSingleHeaderAction(page, action, name) {
+  const inHeader = await page
+    .locator(`.fabricate-manager .manager-header-actions ${action}`)
+    .count();
+  if (inHeader !== 1) {
+    throw new Error(`Manager System library header should offer one ${name}; saw ${inHeader}.`);
+  }
+  const inWindow = await page.locator(`.fabricate-manager ${action}`).count();
+  if (inWindow !== inHeader) {
+    throw new Error(`Manager duplicated ${name} outside the header (${inWindow} in the window).`);
+  }
+}
 
 async function seedSmokeGatheringLibrary(page, craftingSetup) {
   await page.evaluate(
@@ -480,24 +496,8 @@ export default {
         ) {
           throw new Error('Manager selected-system scope is missing the return-to-library action.');
         }
-        if (
-          (await page
-            .locator(
-              '.fabricate-manager .manager-section-header .fabricate-button:has-text("Import")'
-            )
-            .count()) > 0
-        ) {
-          throw new Error('Manager duplicated Import in the System library header.');
-        }
-        if (
-          (await page
-            .locator(
-              '.fabricate-manager .manager-section-header .fabricate-button:has-text("Create")'
-            )
-            .count()) > 0
-        ) {
-          throw new Error('Manager duplicated Create in the System library header.');
-        }
+        await assertSingleHeaderAction(page, MANAGER_IMPORT_ACTION, 'Import');
+        await assertSingleHeaderAction(page, MANAGER_CREATE_ACTION, 'Create');
         if (
           (await page
             .locator('.fabricate-manager .manager-card-title:has-text("Quick actions")')

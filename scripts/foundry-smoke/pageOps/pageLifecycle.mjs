@@ -452,6 +452,13 @@ export function managerSystemRowSelector(systemId) {
   return `.fabricate-manager .manager-system-row[data-system-id="${systemId}"]`;
 }
 
+/** A header's create label: the systems "Create" or the recipes "New recipe", matched exactly. */
+export const MANAGER_CREATE_LABEL = /^(Create|New recipe)$/;
+export const MANAGER_CREATE_ACTION = `.fabricate-button:has(> span:text-matches("${MANAGER_CREATE_LABEL.source}"))`;
+/** The systems header's Import label, matched exactly. */
+export const MANAGER_IMPORT_LABEL = 'Import';
+export const MANAGER_IMPORT_ACTION = `.fabricate-button:has(> span:text-is("${MANAGER_IMPORT_LABEL}"))`;
+
 /** Exercise manager pointer targets without triggering destructive actions. */
 export async function exerciseManagerPointerTargets(page, systemId) {
   const search = page.locator('.fabricate-manager input[type="search"]').first();
@@ -492,10 +499,13 @@ export async function exerciseManagerPointerTargets(page, systemId) {
     page.locator('.fabricate-manager .manager-header-actions .fabricate-button:has-text("Export")'),
     { trial: true }
   );
-  await softClick(
-    page.locator('.fabricate-manager .manager-header-actions .fabricate-button:has-text("Create")'),
-    { trial: true }
+  const createAction = page.locator(
+    `.fabricate-manager .manager-header-actions ${MANAGER_CREATE_ACTION}`
   );
+  if ((await createAction.count()) === 0) {
+    console.warn(`Manager header create action not found: ${MANAGER_CREATE_ACTION}`);
+  }
+  await softClick(createAction, { trial: true });
   const rowActionButtons = page.locator(
     `${managerSystemRowSelector(systemId)} .fabricate-icon-button`
   );

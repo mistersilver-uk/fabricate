@@ -11,8 +11,9 @@
 
   The chevron is the only opener (maintainer ruling, 2026-09-09): clicking the step's copy no longer
   expands it, because a whole-row toggle would nest the row's own grip, rocker and delete in a
-  button. Results and Tools pass `alwaysOpen`, because a single-expand accordion on a tab whose
-  whole subject is the body showed nothing by default. With `onUpdateStep` the row's time chip
+  button. Ingredients, Results and Tools pass `alwaysOpen`, because a single-expand accordion on a
+  tab whose whole subject is the body showed nothing by default; only the non-iterative Overview
+  steps card opens one step at a time. With `onUpdateStep` the row's time chip
   becomes an editable duration trigger; otherwise it stays a read-only chip. `removable={false}`
   draws no delete, and an optional `rowMeta(step, index)` snippet draws between the step's copy and
   its time control, outside `.manager-recipe-steps-requirements`, whose chips are control height.
@@ -20,6 +21,7 @@
 <script>
   import Chip from '../../../components/Chip.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import { formatTimeRequirement } from '../../../util/recipeDuration.js';
   import RecipeDurationEditor from './RecipeDurationEditor.svelte';
   import SortableList from '../../../components/SortableList.svelte';
@@ -53,6 +55,12 @@
     return String(step?.description || '').trim();
   }
 
+  /** Every step body can be open at once, so each delete names its own step. */
+  function deleteName(step) {
+    const template = text('FABRICATE.Admin.Manager.Recipe.DeleteStepNamed', 'Delete {name}');
+    return fill(template, { name: stepLabel(step) });
+  }
+
   /** The list names its controls and its announcement without an index, so the fallback finds one. */
   function stepLabel(step) {
     return stepName(step, steps.indexOf(step));
@@ -72,8 +80,8 @@
   rowData={(step) => ({ 'data-recipe-step-id': step.id })}
   removeData={(step) => ({
     'data-recipe-step-delete': step.id,
-    ariaLabel: text('FABRICATE.Admin.Manager.Recipe.DeleteStep', 'Delete step'),
-    title: text('FABRICATE.Admin.Manager.Recipe.DeleteStep', 'Delete step'),
+    ariaLabel: deleteName(step),
+    title: deleteName(step),
   })}
   {body}
   {footer}

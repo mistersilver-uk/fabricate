@@ -831,7 +831,7 @@ const HEADER_CENSUS = Object.freeze({
       "+ 2 p class=\"manager-subtitle\" | Manage recipes for the selected crafting system.",
       "+ 1 div aria-label=\"Recipe actions\" class=\"manager-header-actions\" role=\"group\"",
       "- 3 span | Create",
-      "+ 3 span | Create recipe",
+      "+ 3 span | New recipe",
     ],
     "the recipe editor, clean, whose heading names the record rather than the route": [
       "- 2 button aria-current=\"page\" data-keyboard-focus=\"true\" type=\"button\" | Crafting Systems",

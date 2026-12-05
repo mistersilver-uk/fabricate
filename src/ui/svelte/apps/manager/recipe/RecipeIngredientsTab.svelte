@@ -1,12 +1,12 @@
 <!-- Svelte 5 runes mode -->
 <!--
   Ingredients tab. Single-step recipes show the recipe-level ingredient section
-  directly; multi-step recipes show the ordered steps as an expandable/collapsible
-  accordion (shared with Overview, Results, and Tools) — WITHOUT drag-reorder
-  (order is set in Overview) but WITH the time/currency chips and a delete button
-  in each header, each expanded step hosting its own ingredient section (scoped via
-  `idPrefix`). Deleting a step here removes the whole step (its results and tools
-  too), so the parent confirms.
+  directly; multi-step recipes show the ordered steps as an always-open step list
+  (shared with Overview, Results, and Tools) — WITHOUT drag-reorder (order is set
+  in Overview) but WITH the time/currency chips and a delete button in each header,
+  each step hosting its own ingredient section (scoped via `idPrefix`). Deleting a
+  step here removes the whole step (its results and tools too), so the parent
+  confirms.
 
   Each ingredient section emits the whole replacement sets array via a single
   `onChange(nextSets)`; the shell maps it to the right scope patch (recipe vs.
@@ -139,7 +139,12 @@
         )}
       </p>
     {:else}
-      <RecipeStepAccordion {steps} {onDeleteStep} removable={!soleStepLocked || steps.length > 1}>
+      <RecipeStepAccordion
+        {steps}
+        alwaysOpen
+        {onDeleteStep}
+        removable={!soleStepLocked || steps.length > 1}
+      >
         {#snippet body(step)}
           <RecipeIngredientsSection
             idPrefix={`step-${step.id}-`}

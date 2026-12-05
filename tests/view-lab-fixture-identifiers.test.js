@@ -491,6 +491,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-collapse-confirm',
   'manager-recipe-edit-iterative-multistep-off',
   'manager-recipe-edit-iterative-steps-multi-narrow',
+  'manager-recipe-edit-iterative-ingredients-multistep',
   'manager-recipe-edit-iterative-mid-run',
   'manager-recipe-edit-iterative-results',
   'manager-recipe-edit-iterative-results-never',

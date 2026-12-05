@@ -25,8 +25,8 @@
     It re-speaks a value only when it differs from what the region shows, which a list move
     between two reverts guarantees.
   - Only the grip arms a drag; any other origin in the row, art or bare text, arms nothing.
-  - Rows sharing an id repeat their `data-sortable-*` attributes; that is only safe under `alwaysOpen`,
-    where nothing addresses a row by them.
+  - Rows sharing an id repeat their `data-sortable-*` attributes; that is only safe under `alwaysOpen`
+    (as on the recipe Ingredients, Results and Tools tabs), where nothing addresses a row by them.
   - The family is rooted at `fabricate-sortable-list` in `styles/fabricate.css`, never in a scoped
     block.
 -->

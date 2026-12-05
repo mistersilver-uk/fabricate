@@ -210,6 +210,10 @@ const VALIDATION_RESULTS_GROUP = '[data-recipe-tab="validation"] [data-validatio
 const RESULTS_TAB = '[data-recipe-tab="results"]';
 const RESULT_SET_ROW = (id) => `${RESULTS_TAB} [data-iterative-result-set="${id}"]`;
 const OPEN_RESULTS = { selector: '#recipe-tab-results' };
+const INGREDIENTS_TAB = '[data-recipe-tab="ingredients"]';
+/** A step's ingredients section in the Ingredients tab's step list, relative to the tab. */
+const INGREDIENTS_STEP = (id) =>
+  `[data-recipe-step-id="${id}"] [data-recipe-section="step-${id}-ingredients"]`;
 /** A Fixed Start cell's controls, which hold one line. */
 const FIXED_START = `${COUNTERS_CARD} .fab-picker-row-amount-formula:not(:has([data-recipe-option-formula]))`;
 const FIXED_START_GEOMETRY = Object.freeze({
@@ -3026,6 +3030,21 @@ export const CASES = Object.freeze([
       oneLineRows: `${STEPS_CARD} .fabricate-sortable-list-line, ${STEPS_CARD} .fabricate-sortable-list-content`,
     },
     sourceMatches: ITERATIVE_STEPS_SOURCES,
+  }),
+  // Issue 3211: a multi-step recipe's Ingredients tab opens every step's body, with no disclosure.
+  iterativeRecipeCase({
+    id: 'manager-recipe-edit-iterative-ingredients-multistep',
+    label: 'Manager — Recipe edit iterative ingredients, every step open',
+    recipeId: 'iw-r-sword',
+    steps: [{ selector: '#recipe-tab-ingredients' }],
+    expectSelector:
+      `${INGREDIENTS_TAB}:not(:has([data-sortable-disclosure], .fabricate-sortable-list-body[hidden]))` +
+      `:has(${INGREDIENTS_STEP('iw-sword-heat')}) ${INGREDIENTS_STEP('iw-sword-etch')}`,
+    expectCenterHit: `${INGREDIENTS_TAB} ${INGREDIENTS_STEP('iw-sword-heat')} [data-recipe-option] .manager-recipe-option-remove`,
+    sourceMatches: [
+      ...ITERATIVE_STEPS_SOURCES,
+      /^src\/ui\/svelte\/apps\/manager\/recipe\/RecipeIngredientsTab\.svelte$/,
+    ],
   }),
   // Issue 3010: an iterative recipe's Results, each set's Produced when lines.
   iterativeRecipeCase({
