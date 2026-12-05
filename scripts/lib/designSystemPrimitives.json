@@ -86,7 +86,7 @@
       "scope": "shared",
       "why": [
         "The routed outcome ladder: tiers, their bands and each tier's yields, marking the tier a roll reached.",
-        "The Journal's previews (`apps/journal/RunDetail.svelte`), crafting's routed-by-check tiers (`apps/crafting/detail/OutcomeTierTable.svelte`) and salvage's routed body draw it, so it is shared."
+        "The Journal's previews (`apps/journal/GatheringYieldPreview.svelte`), crafting's routed-by-check tiers (`apps/crafting/detail/OutcomeTierTable.svelte`) and salvage's routed body draw it, so it is shared."
       ]
     },
     {

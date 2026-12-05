@@ -11,11 +11,12 @@ import {
   markerOnlyLines,
   measureComponentFunctions,
   measureModuleFunctions,
+  oversized,
   physicalLines,
   thresholdOf,
 } from './unitSizes.js';
 
-const FAMILY = 'file-size';
+export const FAMILY = 'file-size';
 export const CORPUS_ROOT = 'src';
 export const SCANNED_EXTENSIONS = Object.freeze(['.js', '.mjs', '.svelte']);
 export const FILE_ID = 'file';
@@ -61,7 +62,6 @@ export function measureUnits(textOf, listFiles) {
   });
 }
 
-export const oversized = (unit) => unit.amount > unit.limit;
 const largestFirst = (left, right) =>
   right.amount - left.amount || byCodePoint(left.symbol, right.symbol);
 

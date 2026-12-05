@@ -9,19 +9,18 @@ import test, { after } from 'node:test';
 
 import { compareToBase, reportComparison } from './helpers/mergeBaseRatchet.js';
 import { collectWorkingTreeSources } from './helpers/sourceScan.js';
-import { SRC_FILE_SIZE_GATE } from './helpers/srcFileSizeGate.js';
+import { FAMILY, SCANNED_EXTENSIONS, SRC_FILE_SIZE_GATE } from './helpers/srcFileSizeGate.js';
 import { createTempGitRepo } from './helpers/temp-git-repo.js';
 import {
   FILE_THRESHOLDS,
   markerOnlyLines,
   measureModuleFunctions,
+  oversized,
   physicalLines,
   thresholdOf,
 } from './helpers/unitSizes.js';
 
-const FAMILY = 'file-size';
 const CORPUS_ROOTS = Object.freeze(['tests', 'scripts/lib/view-lab-cases']);
-const SCANNED_EXTENSIONS = Object.freeze(['.js', '.mjs', '.svelte']);
 
 /** Below this the scan is truncated rather than clean; the corpus holds ~2,390 scanned files. */
 const SCAN_FLOOR_TESTS = 1900;
@@ -45,8 +44,6 @@ function measureFiles(readFile, listFiles) {
     return [{ file, id: 'file', amount, lines: [1], limit: thresholdOf(file) }];
   });
 }
-
-const oversized = (entry) => entry.amount > entry.limit;
 
 const pairFiles = (baseEntries, headEntries) => ({
   base: baseEntries.filter(oversized),
@@ -197,12 +194,18 @@ test('a split passes when the oversized file shrinks and its new sibling is with
   const result = repo.compare();
   assert.deepEqual(result.failures, []);
   assert.deepEqual(result.shrank, ['tests/big.test.js: file fell from 900 to 850']);
+  repo.write({ 'tests/big-part.test.js': filler(801) });
+  assert.deepEqual(repo.compare().failures, ['tests/big-part.test.js: file is new (801)']);
 });
 
 test('a .json or .css change under tests/ is skipped as corpus-unchanged', () => {
   const repo = testRepo({ 'tests/a.json': '{}\n', 'tests/a.css': 'a {}\n', 'src/a.js': '' });
   repo.write({ 'tests/a.json': '{"a": 1}\n', 'tests/a.css': 'b {}\n', 'src/a.js': filler(900) });
   assert.equal(repo.compare().skipped, 'corpus-unchanged');
+  repo.write({ 'tests/a.js': filler(801) });
+  const live = repo.compare();
+  assert.equal(live.compared, true);
+  assert.deepEqual(live.failures, ['tests/a.js: file is new (801)']);
 });
 
 test('an unparsable oversized .js fixture is measured without parsing', () => {

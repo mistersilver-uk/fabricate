@@ -161,6 +161,9 @@ export function thresholdOf(file) {
   return threshold;
 }
 
+/** Whether a measured unit is past its `limit`. */
+export const oversized = (unit) => unit.amount > unit.limit;
+
 /** The 1-based lines of `text` that are only a marker: a recorded reason for any family, not growth. */
 export function markerOnlyLines(text) {
   return text.split('\n').flatMap((line, index) => (MARKER_ONLY.test(line) ? [index + 1] : []));

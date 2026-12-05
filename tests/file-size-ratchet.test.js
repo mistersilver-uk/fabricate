@@ -14,7 +14,6 @@ import {
   CORPUS_ROOT,
   FILE_ID,
   measureUnits,
-  oversized,
   SCANNED_EXTENSIONS,
   SRC_FILE_SIZE_GATE,
 } from './helpers/srcFileSizeGate.js';
@@ -24,6 +23,7 @@ import {
   FUNCTION_THRESHOLD,
   measureComponentFunctions,
   measureModuleFunctions,
+  oversized,
   physicalLines,
 } from './helpers/unitSizes.js';
 
