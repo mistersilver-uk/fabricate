@@ -215,7 +215,7 @@
     line-height: 1.5;
     color: var(--fab-text-secondary);
   }
-  /* The Used up label keeps its own width beside a long total, so it never breaks onto two lines. */
+  /* The fixed-copy Used up label keeps its own width beside a long total, so it never breaks onto two lines; it stays here because a shared `flex: none` on the strip label overflows user-authored labels. */
   .iterative-preview-step :global([data-iterative-preview-used] .fabricate-info-strip-label) {
     min-width: max-content;
   }
