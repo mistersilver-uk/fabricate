@@ -1,23 +1,28 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the ListRow and Chip members, shared by the live workpiece and the recipe Preview rather than offered as a vocabulary member -->
-<!-- One Crafting Action of the live step (issue 3011, D-9): a card `ListRow` whose press takes one
-     Iterative Attempt. It names the action, whether it rolls, what it does, the one note that says
-     why it can or cannot be taken, and each cost and hazard it will apply whatever the check gives.
-     `materials` (issue 3070) are the card's materials: one with `options` is a `ChoiceOptionList`
-     beneath the chips, reporting a pick to `onChooseMaterial(actionId, materialId, optionId)`, one
-     with `options: null` the Preview's "Uses" chip, and any other a chip, danger when `short`.
-     The recipe editor's Preview passes `note`, `ariaLabel` and `effect` (`{ line, detail }`): the
-     note and name replace the derived ones, the line is drawn, and the per-tier `detail` is the
-     open button's tooltip, one tier a line, and a visually hidden description, one tier a clause.
-     `popup` (`{ id, expanded }`, issue 3144) makes the open button the anchor of a dialog it asks:
-     its `id`, `aria-haspopup`, `aria-expanded` and, while expanded, `aria-controls`. With none,
-     nothing is added.
+<!--
+  One Crafting Action of the live step (issue 3011): a card `ListRow` whose press takes one
+  Iterative Attempt. It names the action, whether it rolls, what it does, the one note saying why
+  it can or cannot be taken, and each cost and hazard it applies whatever the check gives.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `rest` | a `restReading` or `null` | `null` | the journal's rest reading, which a resting card reads; `null` reads empty |
+  | `card` | the projected action card | required | carries `actionId`, `name`, `note`, `costs`, `hazards` |
+  | `state` | `ready`, `busy` or `disabled` | `'disabled'` | `busy` swaps the note for the busy copy |
+  | `rest` | a `restReading` or `null` | `null` | what a resting card reads; `null` reads empty |
   | `whenOf` | `(at) => string` | `() => ''` | words a world-time moment, as a waiting card names its `availableAt` |
+  | `note` | string | `''` | replaces the derived note |
+  | `ariaLabel` | string | `''` | replaces the derived name on the open button |
+  | `effect` | `{ line, detail }` or `null` | `null` | `line` is drawn; `detail` is the open button's tooltip and a hidden description |
+  | `popup` | `{ id, expanded }` or `null` | `null` | makes the open button the anchor of a dialog; `null` adds nothing |
+  | `materials` | the card's materials | `[]` | `options` an array draws a `ChoiceOptionList`, `null` the Preview's "Uses" chip, else a chip |
+  | `onChooseMaterial` | function | no-op | see Callbacks |
+  | `onPress` | function | no-op | see Callbacks |
+
+  Callbacks:
+  - `onPress(actionId, event)` — the open button fired; the caller takes the attempt.
+  - `onChooseMaterial(actionId, materialId, optionId)` — a material option was picked.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -32,7 +37,6 @@
     waiting: 'FABRICATE.App.Journal.Iterative.Card.Waiting',
   });
 
-  /** `state` is `ready`, `busy` or `disabled`; `onPress(actionId, event)` takes the attempt. */
   let {
     card,
     state = 'disabled',

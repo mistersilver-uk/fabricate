@@ -1,10 +1,11 @@
 /**
  * The marks the Crafting Action editor draws beside a field, one `{ code, reason?, field? }` each,
  * where `code` is the readiness code Validation reports for it and `field` names the field a mark
- * is drawn under when it belongs to no single row. Nothing here re-judges: C2's fault helpers and
- * C3's expression analysis do, so a mark and the readiness issue cannot disagree on what parses.
- * `iterativeFaultCopy.js` `faultSentence(fault, text)` words every mark, and `expressionFaults`
- * takes any C3 profile, `start` included, so recipe authoring reuses both unchanged.
+ * is drawn under when it belongs to no single row. Nothing here re-judges: `counterRuleFault` and
+ * `analyzeIterativeExpression` do, so a mark and the readiness issue cannot disagree on what
+ * parses. `iterativeFaultCopy.js` `faultSentence(fault, text)` words every mark, and
+ * `expressionFaults` takes any `ITERATIVE_EXPRESSION_PROFILES` profile, `start` included, so recipe
+ * authoring reuses both unchanged.
  */
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
 import {
@@ -68,8 +69,8 @@ function analysisFaults(analysis, context) {
 }
 
 /**
- * The marks one amount or formula earns under a C3 profile (`cost`, `effect`, `start`): its parse
- * reason, an explosion that cannot stop, and a counter it reads that `counterIds` does not hold.
+ * The marks one amount or formula earns under an `ITERATIVE_EXPRESSION_PROFILES` profile (`cost`, `effect`, `start`): its
+ * parse reason, an explosion that cannot stop, and a counter it reads that `counterIds` does not hold.
  * @param {string} text The expression as typed.
  * @param {string} profile A key of `ITERATIVE_EXPRESSION_PROFILES`.
  * @param {{ counterIds: Set<string> }} context The counters the expression may read.

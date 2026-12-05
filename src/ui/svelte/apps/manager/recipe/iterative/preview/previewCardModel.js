@@ -1,6 +1,6 @@
 /**
- * The Preview's action cards (`ui-entity-editors` § Iterative Recipe Preview): C7's card for each
- * allowed action, with the GM's sub-line, an effect line read from dry resolutions, one per
+ * The Preview's action cards (`ui-entity-editors` § Iterative Recipe Preview): the journal
+ * `ActionCard`'s card for each allowed action, with the GM's sub-line, an effect line read from dry resolutions, one per
  * choosable check outcome, each passing `refusingRollDie`, so building a card draws no die, and the
  * materials it uses up, every one counted as held (issue 3070).
  */
@@ -160,7 +160,7 @@ function effectOf(action, ctx, { cases: rolled, keyed }) {
 
 /**
  * The card's one "Uses {materials}" chip in ActionCard's `options: null` form, the materials
- * comma-joined and each one's options "or"-joined (`proto:5230`), so no material reads as two.
+ * comma-joined and each one's options "or"-joined, so no material reads as two.
  */
 function usesOf(action, { names, localize }) {
   const alternatives = (labels) =>

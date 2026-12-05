@@ -1,5 +1,5 @@
 <!-- Svelte 5 runes mode -->
-<!-- A closed iterative run's record (issue 3011, D-13): its final counters as this viewer may see
+<!-- A closed iterative run's record (issue 3011): its final counters as this viewer may see
      them, the Actions taken table of the step it closed on, and inert per-step bars, a failed
      step's full and in danger. It draws no browser, action card or route strip: the archive is
      never rebuilt. -->

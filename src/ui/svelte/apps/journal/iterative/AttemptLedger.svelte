@@ -1,11 +1,14 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
-<!-- What one committed Iterative Attempt checked, paid and changed (issue 3011, D-10), what its
-     every-session effects then changed when they changed a counter (issue 3089), and last what it
-     used up when it used any (issue 3070), read from its projected session row, so no counter
-     hidden from this viewer is named. Its check states the circumstance's bonus (issue 3090), and a
-     delta an Action Adjustment moved names its Action Adjustments, "{delta} ({adjustments})". A Notice's
-     evidence. -->
+<!--
+  What one committed Iterative Attempt checked, paid and changed, what its every-session effects then
+  changed, and what it used up, so no counter hidden from this viewer is named.
+
+  Props:
+  | prop | values | default | contract |
+  | --- | --- | --- | --- |
+  | `row` | the projected session row | required | carries `check`, `paid`, `changed`, `everySessionChips` and `used` |
+-->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';
