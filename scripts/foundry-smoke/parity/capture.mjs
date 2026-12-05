@@ -40,8 +40,10 @@ import {
   ROW_IDS,
   ROWS,
   THEMED_ROWS,
+  restoreSeed,
 } from './rows.mjs';
 import { buildForgecraft } from './seed.mjs';
+import { walkRow } from './walk.mjs';
 import {
   PARITY_ROSTER,
   seedCrafter,
@@ -215,6 +217,36 @@ function applyTheme(page, theme) {
   }, theme);
 }
 
+/** Record `row` as `shown`, then each of its themes, onto `entries`. */
+async function recordShown(row, shown, { entries, saved }) {
+  if (shown.size !== null) await sizeApp(shown.page, shown.root, shown.size);
+  const record = (id) =>
+    recordRow({
+      page: shown.page,
+      row: { ...row, id },
+      root: shown.root,
+      outDir: OUT,
+      saved,
+      tall: shown.size === null ? null : tallShot(shown.page, shown.root, shown.size),
+      probeRow: PROBE_ROWS.has(id),
+      note: shown.note ?? null,
+      pngOnly: shown.pngOnly === true,
+    });
+  entries.push(await withinRowBudget(record(row.id), `${row.id} record`));
+  if (!THEMED_ROWS.includes(row.id)) return;
+  for (const theme of ALTERNATIVE_THEMES) {
+    const id = `${row.id}@${theme}`;
+    try {
+      await applyTheme(shown.page, theme);
+      entries.push({ ...(await withinRowBudget(record(id), `${id} record`)), theme });
+    } catch (error) {
+      entries.push({ id, status: 'threw', error: error.message });
+    } finally {
+      await applyTheme(shown.page, 'fabricate');
+    }
+  }
+}
+
 /** The whole walk's budget, under the workflow step's own timeout, so the manifest is always written. */
 const WALK_BUDGET_MS = 40 * 60_000;
 const startedAt = Date.now();
@@ -268,10 +300,10 @@ async function main() {
       specs: brokenRecipeSpecs(ids.componentIds),
     });
     await page.evaluate(seedRoster, { roster: PARITY_ROSTER });
-    const library = await page.evaluate(
-      (id) => game.fabricate.getCraftingSystemManager().getSystem(id).iterative,
-      ids.systemId
-    );
+    const seeded = await page.evaluate((id) => {
+      const system = game.fabricate.getCraftingSystemManager().getSystem(id);
+      return { library: system.iterative, check: system.craftingCheck };
+    }, ids.systemId);
     const runs = await seedRuns(page, ids, extra);
     log(`seeded: ${JSON.stringify({ ids: { ...ids, componentIds: undefined }, extra, runs })}`);
     player = await openJoinedClient(page, PLAYER, {
@@ -285,7 +317,8 @@ async function main() {
       ids,
       extra,
       broken,
-      library,
+      library: seeded.library,
+      check: seeded.check,
       runs,
       reloadPlayer: async () => {
         await player.clientPage.reload({ waitUntil: 'domcontentloaded' });
@@ -317,39 +350,13 @@ async function main() {
       try {
         await clearDialogs(page);
         await clearDialogs(c.player);
-        const shown = await withinRowBudget(row.drive(c), `${row.id} drive`);
-        if (shown.unreachable) {
-          entries.push({ id: row.id, status: 'unreachable', reason: shown.unreachable });
-          continue;
-        }
-        if (shown.size !== null) await sizeApp(shown.page, shown.root, shown.size);
-        const record = (id) =>
-          recordRow({
-            page: shown.page,
-            row: { ...row, id },
-            root: shown.root,
-            outDir: OUT,
-            saved: savedAssets,
-            tall: shown.size === null ? null : tallShot(shown.page, shown.root, shown.size),
-            probeRow: PROBE_ROWS.has(id),
-            note: shown.note ?? null,
-            pngOnly: shown.pngOnly === true,
-          });
-        entries.push(await withinRowBudget(record(row.id), `${row.id} record`));
-        if (THEMED_ROWS.includes(row.id)) {
-          for (const theme of ALTERNATIVE_THEMES) {
-            const id = `${row.id}@${theme}`;
-            try {
-              await applyTheme(shown.page, theme);
-              entries.push({ ...(await withinRowBudget(record(id), `${id} record`)), theme });
-            } catch (error) {
-              entries.push({ id, status: 'threw', error: error.message });
-            } finally {
-              await applyTheme(shown.page, 'fabricate');
-            }
-          }
-        }
-        if (shown.after) await restoreAfter(page, row, shown.after);
+        await walkRow(row, {
+          entries,
+          reseed: () => restoreAfter(page, { id: `${row.id} seed` }, () => restoreSeed(c)),
+          drive: () => withinRowBudget(row.drive(c), `${row.id} drive`),
+          record: (shown) => recordShown(row, shown, { entries, saved: savedAssets }),
+          restore: (after) => restoreAfter(page, row, after),
+        });
       } catch (error) {
         log(`  ${row.id} threw: ${error.message}`);
         recordRowFailure(entries, row.id, error.message, themedIdsOf(row.id));

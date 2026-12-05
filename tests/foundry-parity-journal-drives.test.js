@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { byCodePoint } from './helpers/codePointOrder.js';
+
 const PLAYER_APP = '#fabricate-app';
 const ROLL = `${PLAYER_APP} button@Roll`;
 const rowOf = async (id) =>
@@ -315,5 +317,105 @@ describe('P06, the resumed workpiece kept as the Journal reopens it', () => {
     for (const attributes of [{ 'aria-pressed': 'false' }, { 'aria-current': 'false' }, {}]) {
       assert.ok((await drive(attributes)).includes(`click ${SELECT}`), JSON.stringify(attributes));
     }
+  });
+});
+
+describe('the walk restores before a writing row and after every recorded one', () => {
+  const load = () => import('../scripts/foundry-smoke/parity/walk.mjs');
+  const walk = async (row, { record = async () => {}, shown = { root: PLAYER_APP } } = {}) => {
+    const { walkRow } = await load();
+    const log = [];
+    const note = async (entry) => {
+      log.push(entry);
+    };
+    const entries = [];
+    const outcome = walkRow(row, {
+      entries,
+      reseed: () => note('reseed'),
+      drive: async () => {
+        await note('drive');
+        return { ...shown, after: () => note('after') };
+      },
+      record: async (recorded) => {
+        log.push(`record ${recorded.root}`);
+        await record();
+      },
+      restore: (after) => after(),
+    });
+    return { outcome, log, entries };
+  };
+
+  it('reseeds only a row that starts from the seed, before its drive', async () => {
+    const seeded = await walk({ id: 'P05a', startsFromSeed: true });
+    await seeded.outcome;
+    assert.deepEqual(seeded.log, ['reseed', 'drive', `record ${PLAYER_APP}`, 'after']);
+    const plain = await walk({ id: 'P03' });
+    await plain.outcome;
+    assert.deepEqual(plain.log, ['drive', `record ${PLAYER_APP}`, 'after']);
+  });
+
+  it('runs the row’s after when its record throws or times out, then fails the row', async () => {
+    for (const message of ['the record threw', 'P05c record took over 120000ms']) {
+      const failed = await walk(
+        { id: 'P05c' },
+        {
+          record: async () => {
+            throw new Error(message);
+          },
+        }
+      );
+      await assert.rejects(failed.outcome, new RegExp(message));
+      assert.equal(failed.log.at(-1), 'after', message);
+    }
+  });
+
+  it('records an unreachable row and neither records nor restores it', async () => {
+    const { outcome, log, entries } = await walk({ id: 'G40' }, { shown: { unreachable: 'none' } });
+    await outcome;
+    assert.deepEqual(entries, [{ id: 'G40', status: 'unreachable', reason: 'none' }]);
+    assert.deepEqual(log, ['drive']);
+  });
+
+  it('marks exactly the rows that edit terms or write as starting from the seed', async () => {
+    const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const seeded = ROWS.filter((row) => row.startsFromSeed).map((row) => row.id);
+    const checks = 'abcdefghij'.split('').map((letter) => `G16${letter}`);
+    assert.deepEqual(
+      seeded.toSorted(byCodePoint),
+      ['G06', 'G14', ...checks, 'P05a', 'P05b', 'P05c', 'P07'].toSorted(byCodePoint)
+    );
+  });
+
+  it('restores the player’s writes and the seeded library and check', async () => {
+    const { restoreSeed } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const playerFoundry = playerGlobals();
+    const player = livePage({ globals: playerFoundry });
+    const emit = (channel) => player.page.evaluate((name) => game.socket.emit(name), channel);
+    await player.page.evaluate(() => {
+      game.socket.parityEmit = game.socket.emit.bind(game.socket);
+      game.socket.emit = () => game.socket;
+    });
+    const updates = [];
+    const csm = {
+      updateSystem: async (id, update) => {
+        updates.push([id, update]);
+      },
+    };
+    const gm = livePage({
+      globals: { game: { fabricate: { getCraftingSystemManager: () => csm } } },
+    });
+    const library = { counters: [{ id: 'shape' }], actions: [] };
+    const check = { enabled: true, routed: { rollFormula: '1d20' } };
+    await restoreSeed({
+      gm: gm.page,
+      player: player.page,
+      ids: { systemId: 'forge' },
+      library,
+      check,
+      awaitGm: async () => {},
+    });
+    await emit('module.fabricate');
+    assert.deepEqual(playerFoundry.game.socket.emitted, ['module.fabricate']);
+    assert.deepEqual(updates, [['forge', { iterative: library, craftingCheck: check }]]);
   });
 });

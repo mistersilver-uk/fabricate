@@ -2,7 +2,8 @@
  * The matrix rows posted on issue 3187, in the one order the capture walks them. Player rows come
  * first, while the seeded workpieces stand; then the GM rows that read them; then the rows that
  * remove workpieces, rewrite the library or rewrite the check, each restoring what it changed.
- * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`.
+ * A driver answers `{ page, root, size }` for the window to record, or `{ unreachable }`; a row
+ * that edits terms or writes is `startsFromSeed`, so the walk runs `restoreSeed` before it.
  */
 
 import {
@@ -220,6 +221,19 @@ async function restoreWrites(page) {
   });
 }
 
+/** Undo any row's leftovers: the player's held writes, then the seeded library and check. */
+export async function restoreSeed(c) {
+  await restoreWrites(c.player);
+  await c.awaitGm();
+  await c.gm.evaluate(
+    ({ systemId, library, check }) =>
+      game.fabricate
+        .getCraftingSystemManager()
+        .updateSystem(systemId, { iterative: library, craftingCheck: check }),
+    { systemId: c.ids.systemId, library: c.library, check: c.check }
+  );
+}
+
 /** The Roll button of the player's crafting-check prompt, once the press has raised it. */
 async function rollPrompt(page, timeout = 10_000) {
   const roll = page
@@ -378,6 +392,7 @@ export function variantLibrary(variant, library) {
 const checkRow = (id) => ({
   id,
   app: 'gm',
+  startsFromSeed: true,
   async drive(c) {
     const variant = CHECK_VARIANTS[id];
     const library = variantLibrary(variant, c.library);
@@ -503,6 +518,7 @@ export const ROWS = Object.freeze([
   {
     id: 'P05a',
     app: 'player',
+    startsFromSeed: true,
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       // A held write leaves the window's saving state behind it, so the client is reloaded.
@@ -525,6 +541,7 @@ export const ROWS = Object.freeze([
   {
     id: 'P05b',
     app: 'player',
+    startsFromSeed: true,
     async drive(c) {
       const shown = await journal(c, c.runs.longsword);
       await c.awaitGm();
@@ -552,6 +569,7 @@ export const ROWS = Object.freeze([
   {
     id: 'P05c',
     app: 'player',
+    startsFromSeed: true,
     // Live check edits never reach a begun run, so its accepted terms are rewritten instead.
     async drive(c) {
       const prior = await writeRunFormula(c, c.runs.longsword, '');
@@ -664,6 +682,7 @@ export const ROWS = Object.freeze([
   {
     id: 'P07',
     app: 'player',
+    startsFromSeed: true,
     async drive(c) {
       await c.awaitGm();
       await c.gm.evaluate(
@@ -1024,6 +1043,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G06',
     app: 'gm',
+    startsFromSeed: true,
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
@@ -1119,6 +1139,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G14',
     app: 'gm',
+    startsFromSeed: true,
     async drive(c) {
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
       const shown = await orRestore(restore, async () => {
