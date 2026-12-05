@@ -272,7 +272,7 @@ describe('what adjustments never touch', () => {
   });
 });
 
-describe('the check in Amounts', () => {
+describe('the check in Action Adjustment amounts', () => {
   const byCheck = modifier('skill', 'add', 'increase', '@check.value - 10');
 
   it('skips an increase reading @check on an attempt with no check, drawing nothing', () => {
@@ -315,7 +315,7 @@ describe('the check in Amounts', () => {
   });
 });
 
-describe('the evidence of adjustments', () => {
+describe('the evidence of Action Adjustments', () => {
   it('names each adjusted cost and effect by kind, the same id in both lists kept apart', () => {
     const result = resolved({
       costs: [cost('x', 'fuel', '1')],
