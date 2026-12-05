@@ -1380,7 +1380,8 @@
             "StartPart": "{component} {delta}",
             "StartParts": "{counter} {value} ({parts})",
             "StartedWith": "Started with {counters}.",
-            "StepOf": "Step {index} of {count}"
+            "StepOf": "Step {index} of {count}",
+            "SystemMode": "{system} · {mode}"
           },
           "Nav": {
             "Next": "Next step",

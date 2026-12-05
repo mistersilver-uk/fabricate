@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): every harness mounting RunDetail needs its header-meta module (issue 3212)
 // Shared harness for mounted Svelte component tests.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,6 +37,8 @@ function resolveLocalModule(repoRoot, importerPath, specifier) {
 const COMPONENTS = 'src/ui/svelte/components';
 const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
 const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
+const RUN_DETAIL = 'src/ui/svelte/apps/journal/RunDetail.svelte';
+const HEADER_META_MODULE = 'src/ui/svelte/apps/journal/journalHeaderMeta.js';
 const IMPLIED_MODULES = Object.freeze(
   new Map([
     ...['Button', 'IconButton', 'Stepper'].map((name) => [
@@ -44,6 +47,7 @@ const IMPLIED_MODULES = Object.freeze(
     ]),
     [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
     [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
+    [RUN_DETAIL, [HEADER_META_MODULE]],
   ])
 );
 

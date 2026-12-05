@@ -287,6 +287,14 @@ export const CASES = Object.freeze([
     expectSelector: '[data-workpiece][data-iterative-steps="1"]',
   }),
   workpieceCase({
+    id: 'player-journal-iterative-header-long-system',
+    label: 'Player Journal — workpiece header with a long system name',
+    query: workpiece('cards', { iterative: 'longSystemName' }),
+    steps: [],
+    expectSelector: '[data-workpiece] [data-player-detail-header] .player-detail-header-meta',
+    expectNoHorizontalOverflow: ['.player-detail-header-meta'],
+  }),
+  workpieceCase({
     id: 'player-journal-iterative-past-step',
     label: 'Player Journal — workpiece viewing a past step',
     query: workpiece('past-step'),

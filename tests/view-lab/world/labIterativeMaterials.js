@@ -6,6 +6,7 @@
  * A begun workpiece's terms take the seeded library.
  */
 import { component } from './labContent.js';
+import { LAB_HEADER_VARIANTS } from './labIterativeHeader.js';
 import { isSupplyState } from './labIterativeSupply.js';
 import { LAB_STATUS_STATES } from './labWorkpieceStatuses.js';
 
@@ -113,4 +114,5 @@ export const isWorkpieceState = (state) =>
   state === 'workpiece' ||
   Object.hasOwn(LAB_MATERIAL_STATES, state) ||
   Object.hasOwn(LAB_STATUS_STATES, state) ||
+  Object.hasOwn(LAB_HEADER_VARIANTS, state) ||
   isSupplyState(state);

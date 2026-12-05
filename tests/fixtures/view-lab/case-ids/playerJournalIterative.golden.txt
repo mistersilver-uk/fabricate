@@ -29,6 +29,7 @@ player-journal-iterative-record
 player-journal-iterative-cancel
 player-journal-iterative-cancel-single-refund
 player-journal-iterative-single
+player-journal-iterative-header-long-system
 player-journal-iterative-past-step
 player-journal-iterative-future-step
 player-journal-iterative-waiting
