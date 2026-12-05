@@ -88,7 +88,7 @@
 
 <div class="manager-recipe-tools-section" data-recipe-section={`${idPrefix}tools`}>
   {#if heading}
-    <Kicker data-recipe-tools-heading>{heading}</Kicker>
+    <Kicker data-recipe-tools-heading="">{heading}</Kicker>
   {/if}
   {#if (toolIds || []).length === 0}
     <EmptyState
