@@ -64,7 +64,10 @@ function iterativeResultSets(recipe) {
       name: String(authored[setIndex]?.name ?? '').trim(),
       routes: arrayOrEmpty(group.producedWhen)
         .filter((line) => producedWhenLineFault(line) === null)
-        .map(() => ({ step, route: (ordinal += 1) })),
+        .map(() => {
+          ordinal += 1;
+          return { step, route: ordinal };
+        }),
     }));
   });
 }
