@@ -44,7 +44,7 @@ describe('the module sheet and every component style against the published Well'
     }
     assert.deepEqual(
       [Object.keys(entryNamed('Well').props), gatedRoot(entryNamed('Well'))],
-      [['label', 'children', 'tone'], 'fabricate'],
+      [['label', 'children', 'tone', 'title'], 'fabricate'],
       'a published class or a wider root reopens the census'
     );
   });

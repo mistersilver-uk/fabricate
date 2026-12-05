@@ -5,7 +5,9 @@
   caller re-shapes, bar the unpublished `flush`, which drops the padding for a list that runs its
   own rules edge to edge.
 
-  Props: `label` (the optional kicker at its head, which then names the well as a group), `tone`
+  Props: `label` (the optional kicker at its head, which then names the well as a group), `title`
+  (one plain line after the kicker at the 12px weight-600 row-title rung, never a heading or a
+  live region, which describes the well by `aria-describedby` and never names it), `tone`
   (`'warning'`, `'success'`, `'accent'` or `'info'`, the family's `-border` edge on its `-soft`
   fill, the label in the secondary ink and an inset second edge under forced colours, `info` drawn
   by the essences inspector; anything else draws none), `class` (an EXTRA class, appended to
@@ -17,6 +19,7 @@
 
   let {
     label = '',
+    title = '',
     tone = '',
     flush = false,
     class: extraClass = '',
@@ -24,6 +27,8 @@
     ...rest
   } = $props();
 
+  const uid = $props.id();
+  const titleId = `${uid}-title`;
   const classes = $derived(['fab-well', extraClass].filter(Boolean).join(' '));
   const naming = $derived(label ? { role: 'group', 'aria-label': label } : {});
 </script>
@@ -35,11 +40,15 @@
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
   class:is-tone-info={tone === 'info'}
+  aria-describedby={title ? titleId : undefined}
   {...naming}
   {...rest}
 >
   {#if label}
     <div class="fab-well-label"><Kicker>{label}</Kicker></div>
+  {/if}
+  {#if title}
+    <div class="fab-well-title" id={titleId}>{title}</div>
   {/if}
   {@render children?.()}
 </div>
@@ -94,6 +103,18 @@
 
   .fab-well-label {
     margin-bottom: var(--fab-space-2);
+  }
+
+  .fab-well-title:not(:last-child) {
+    margin-bottom: var(--fab-space-2);
+  }
+
+  .fab-well-title {
+    overflow-wrap: anywhere;
+    color: var(--fab-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
   }
 
   /* The kicker's muted ink is under 4.5:1 on a toned fill, so a toned label takes the secondary. */

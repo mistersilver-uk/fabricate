@@ -65,6 +65,7 @@ const UNREACHED = Object.freeze([
   'stepper-disabled',
   'well-labelled',
   'well-unlabelled',
+  'well-titled',
   ...TONED_WELLS,
   'icon-button-disabled',
   'cards-disabled',
@@ -76,6 +77,7 @@ const UNHOVERED = Object.freeze([
   ...TONED_CARDS,
   'well-labelled',
   'well-unlabelled',
+  'well-titled',
   ...TONED_WELLS,
 ]);
 const INERT = Object.freeze([
@@ -381,6 +383,20 @@ describe('the standalone specimen table', () => {
           )
         );
         assert.ok(drawn.length > 0, `a specimen draws ${name} in both hosts (${palette})`);
+      }
+    }
+  });
+
+  it('draws the titled well’s title line in both hosts (issue 3212)', async () => {
+    const titled = SPECIMENS.filter(({ id }) => id === 'well-titled');
+    assert.equal(titled.length, 1, 'one titled well specimen');
+    const markup = await mountSpecimens(titled);
+    const { document } = new Window();
+    for (const palette of PALETTES) {
+      for (const [host, { target }] of Object.entries(markup[palette]['well-titled'])) {
+        document.body.innerHTML = target;
+        const line = document.body.querySelector('.fab-well-title');
+        assert.equal(line?.textContent, 'The step has ended', `${palette} ${host}`);
       }
     }
   });

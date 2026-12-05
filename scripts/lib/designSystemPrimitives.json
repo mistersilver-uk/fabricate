@@ -1019,7 +1019,7 @@
       "evidence": "broad",
       "scope": "shared",
       "why": [
-        "The library container the level below `<Card>`: a 1px `--fab-border` frame, radius 9 and `--fab-space-3` padding on `--fab-bg-1`, with an optional kicker `label` at its head.",
+        "The library container the level below `<Card>`: a 1px `--fab-border` frame, radius 9 and `--fab-space-3` padding on `--fab-bg-1`, with an optional kicker `label` at its head and an optional `title` line after it at the 12px weight-600 row-title rung.",
         "`library.html`'s `<Well>` specifies it, it is published, and it is shared."
       ]
     },

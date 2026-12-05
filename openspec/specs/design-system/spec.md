@@ -3318,6 +3318,7 @@ A nested container inside a card MUST be drawn by `<Well>` (`src/ui/svelte/compo
 Its geometry is fixed — a 1px `--fab-border` frame, radius 9 and `--fab-space-3` padding on `--fab-bg-1` — and it takes no radius or fill prop and no published padding prop (the unpublished `flush` drops the padding for a list that runs its own rules edge to edge), because a well a caller could re-shape would be the drift the pair exists to end.
 On a modal body (the shared `Modal`), which is itself `--fab-bg-1`, the well takes the next background level, `--fab-bg-2`, by a rule `Well.svelte` scopes to the modal, so its fill and hairline stay distinct from the body.
 An optional `label` draws a kicker at its head and names the well as a group; it renders a plain element, never a section, and its rest spread lands last so a caller's role, name and hooks win.
+An optional `title` draws one plain text line after the kicker, never a heading and never a live region, which describes the well by `aria-describedby` and never names it; it takes the row-title rung, 12px and weight 600 in the default ink, and a well passed no `title` renders exactly the markup it rendered before.
 Its `tone` takes the card's four ramps and draws them as the card does, outranking the modal fill, with its label in `--fab-text-secondary`, because the kicker's muted ink falls under 4.5:1 on a toned fill; it is a status tint and not a re-shaping, and the essences inspector's shared-definition note passes `info`.
 The Checks Studio's titled option groups, the manager rail's crafting-system card, the roll prompt's additional-dice control, the player Workpiece's circumstance banner and the Crafting Action editor's difficulty row draw their frame through it.
 
@@ -3333,7 +3334,14 @@ The Checks Studio's titled option groups, the manager rail's crafting-system car
 - **WHEN** the player Workpiece draws a circumstance banner
 - **THEN** its root is a `<Well>` that carries no tone class in any state
 - **AND** its kicker "This session" is drawn only while the step is worked, the circumstance name riding a tinted `Chip` as authored
-- **AND** an ended, resting or due banner draws no kicker and the well is still named by `role="group"` and an `aria-label`
+- **AND** an ended, resting or due banner draws no kicker and no chip, states its state as the well's `title`, and the well is still named by `role="group"` and an `aria-label`
+
+#### Scenario: A well's title describes it and never names it
+
+- **WHEN** a caller passes `<Well>` a `title`
+- **THEN** the well draws it as one plain line after its kicker, at 12px and weight 600 in `--fab-text`, neither a heading nor a live region
+- **AND** the well's `aria-describedby` points at that line while its name stays its `label` or the caller's `aria-label`
+- **AND** a well passed no `title` renders the markup it rendered before the prop
 
 ### Requirement: The die tiles of a success-counting roll are one primitive
 

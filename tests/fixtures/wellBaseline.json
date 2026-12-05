@@ -1,0 +1,6 @@
+{
+  "plain": "<div class=\"fab-well svelte-hash\"><p data-well-body=\"\">Ingredients</p></div>",
+  "labelled": "<div class=\"fab-well svelte-hash\" role=\"group\" aria-label=\"Ingredients\"><div class=\"fab-well-label svelte-hash\"><p class=\"fab-kicker svelte-hash\">Ingredients</p></div><p data-well-body=\"\">Ingredients</p></div>",
+  "toned": "<div class=\"fab-well svelte-hash is-tone-info\" role=\"group\" aria-label=\"Shared\"><div class=\"fab-well-label svelte-hash\"><p class=\"fab-kicker svelte-hash\">Shared</p></div><p data-well-body=\"\">Ingredients</p></div>",
+  "named": "<div class=\"fab-well svelte-hash\" role=\"group\" aria-label=\"This session\" data-probe=\"\"><p data-well-body=\"\">Ingredients</p></div>"
+}

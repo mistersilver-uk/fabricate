@@ -444,6 +444,11 @@ export const STANDALONE_SPECIMENS = Object.freeze({
   Well: Object.freeze({
     'well-labelled': { props: { label: 'Chosen reagents', children: true }, reach: UNREACHABLE },
     'well-unlabelled': { props: { children: true }, reach: UNREACHABLE },
+    // Issue 3212: the title line, under the kicker.
+    'well-titled': {
+      props: { label: 'This session', title: 'The step has ended', children: true },
+      reach: UNREACHABLE,
+    },
     // Issue 2854: each published tone.
     ...Object.fromEntries(
       ['warning', 'success', 'accent', 'info'].map((tone) => [

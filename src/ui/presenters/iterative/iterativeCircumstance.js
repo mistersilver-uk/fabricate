@@ -1,8 +1,9 @@
 /**
  * What a player reads of the Circumstance a workpiece's session is worked in (issue 3090): the
- * banner's state, its badge in the circumstance's tint, its description and what follows. Ended and
- * resting steps carry their state on the badge, never a kicker, so an authored rest name is shown as
- * authored. The `Well` banner draws the reading. Pure: `localize` is injected.
+ * banner's state, its badge in the circumstance's tint, its description and what follows. Ended,
+ * resting and due steps carry their state as the well's title, with no kicker and no badge, so an
+ * authored rest name is shown as authored. The `Well` banner draws the reading. Pure: `localize` is
+ * injected.
  */
 import {
   allowedCircumstanceIds,
@@ -25,7 +26,7 @@ const K = Object.freeze({
   ended: 'FABRICATE.App.Journal.Iterative.Card.Ended',
 });
 
-/** The note under each unworked state's badge; a passed rest's badge says all there is. */
+/** The note under each unworked state's title; a passed rest's title says all there is. */
 const NOTES = Object.freeze({ ended: K.endedNote, resting: K.restingNote });
 
 /** "31–60", "31 or more" or "60 or less"; `''` for no range or the whole of 1–100. */
@@ -55,9 +56,10 @@ function bannerState(view, rest) {
 }
 
 /**
- * The `Well` banner's reading for a workpiece view, `{ state, id, next, label, ariaLabel, badge,
- * note, follow }`, or `null` while its run's circumstances are off or none is listed. `rest` is the
- * journal's `restReading` of the view's pending rest, or `null`.
+ * The `Well` banner's reading for a workpiece view, `{ state, id, next, label, ariaLabel, title,
+ * badge, note, follow }`, or `null` while its run's circumstances are off or none is listed; only a
+ * worked step has a `badge`, and only an unworked one a `title`. `rest` is the journal's
+ * `restReading` of the view's pending rest, or `null`.
  */
 export function circumstanceBanner(view, rest, localize) {
   if (!view?.circumstance) return null;
@@ -72,20 +74,18 @@ export function circumstanceBanner(view, rest, localize) {
       next: follow.kind,
       label: localize(K.kicker),
       ariaLabel: '',
+      title: '',
       badge: { label: current.label, tone: '', tint: current.tint ?? '' },
       note: current.description,
       follow: followText(follow, localize),
     };
   }
-  const badge =
-    state === 'ended'
-      ? { label: localize(K.ended), tone: 'neutral' }
-      : { label: rest.note, tone: 'info' };
   return {
     ...base,
     label: '',
     ariaLabel: localize(K.kicker),
-    badge,
+    title: state === 'ended' ? localize(K.ended) : rest.note,
+    badge: null,
     note: NOTES[state] ? localize(NOTES[state]) : '',
   };
 }

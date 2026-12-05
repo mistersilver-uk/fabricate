@@ -1648,6 +1648,9 @@ Each group states the accepted values of every key that entry publishes.
     A toned well's label inks `--fab-text-secondary`, which clears 4.5:1 on every tone's fill over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, because the kicker's muted ink falls short there.
     `--fab-text-muted` text of the companion's own falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so the companion draws small text in a toned well in `--fab-text` or `--fab-text-secondary`.
   - A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Well').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+  - `title` is optional final display text, drawn as one plain line below the kicker, or at the well's head without one, at 12px and weight 600 in the default ink; it is not a heading and not a live region.
+    It describes the well through `aria-describedby` and never names it, so a well with only a title stays an unnamed `<div>`, and a well without one draws exactly what it drew before.
+    A Fabricate that predates `title` refuses it with `"title" is not a data attribute`; adding it is additive, and the entry stays at `version` 1.
   - A well is never nested in a well: the design system has two container levels, the card and the well.
     Fabricate does not refuse a well nested in a well; the group only says not to.
   - Rest `data-*` attributes land on the well's root.

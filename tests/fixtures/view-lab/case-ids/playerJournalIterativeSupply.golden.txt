@@ -36,6 +36,10 @@ player-journal-iterative-circumstance-narrow
 player-journal-iterative-circumstance-ended
 player-journal-iterative-circumstance-resting
 player-journal-iterative-circumstance-due
+player-journal-iterative-circumstance-statuses
+player-journal-iterative-circumstance-ended-statuses
+player-journal-iterative-circumstance-resting-statuses
+player-journal-iterative-circumstance-due-statuses
 player-journal-iterative-circumstance-ledger
 player-journal-iterative-circumstance-penalty
 player-journal-iterative-circumstance-next-notice

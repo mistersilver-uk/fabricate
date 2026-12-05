@@ -254,8 +254,7 @@ function livePresentation(ctx) {
     rest,
     restHint,
     supply,
-    statuses:
-      ended || !state ? null : workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize),
+    statuses: state ? workpieceStatusChips(state, ctx.terms.iterative?.statuses, localize) : null,
     circumstance: circumstanceOf(stepTerms, state, ended),
     materialJudge: materials?.judge ?? null,
     usedMaterials: usedAny(state),

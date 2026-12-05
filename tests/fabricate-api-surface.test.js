@@ -648,7 +648,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
       },
       Well: {
         version: 1,
-        props: { label: optional, children: slot, tone: optional },
+        props: { label: optional, children: slot, tone: optional, title: optional },
         rest: true,
         root: 'any',
         overlays: false,
