@@ -202,6 +202,7 @@ describe('the controller', () => {
       const before = controller.dryRun;
       assert.equal(controller.sync({ ...input, ...changed }), null, 'nothing resets');
       assert.ok(controller.dryRun !== before, JSON.stringify(changed));
+      // The dry run is deep `$state`, so its arrays read back proxied; `withDryRunGate`'s unit test compares by reference.
       assert.deepEqual(controller.dryRun.gate.materials, changed);
     }
     assert.equal(seeds.length, 1);

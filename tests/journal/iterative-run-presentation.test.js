@@ -860,6 +860,22 @@ describe('statuses and every-session effects', () => {
     assert.equal(hammer.noteText, 'Needs neither Roaring nor Sealed active');
   });
 
+  test('a stage states its status rules standalone, as the route band does', () => {
+    const run = model('iterative-statuses', {
+      iterative: 'statuses',
+      mutate: (target) => {
+        const step = target.termsSnapshot.recipe.steps[0].iterative;
+        step.success = [{ source: 'status', op: 'notIn', statusIds: ['roaring', 'sealed'] }];
+        step.failure = [{ source: 'status', op: 'in', statusIds: ['veneration'] }];
+      },
+    });
+    const [stage] = run.iterative.progress.stages;
+    assert.deepEqual(
+      [stage.doneWhen, stage.failsWhen],
+      ['Neither Roaring nor Sealed is active', 'Veneration is active']
+    );
+  });
+
   test('a card needing either of two unmet rules words the status rule mid-sentence', () => {
     const run = model('iterative-statuses', {
       iterative: 'statuses',

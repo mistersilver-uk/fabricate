@@ -137,11 +137,20 @@ const stringsOf = (node) =>
 
 const TERMINAL_STATUSES = ['cancelled', 'failed', 'succeeded'].join(',');
 
-/** An array literal of exactly the terminal run statuses in any order, bare or in `new Set([…])`. */
+/** A string literal's text, a template literal with no expression included; else `undefined`. */
+const literalText = (node) =>
+  node?.type === 'TemplateLiteral' && node.expressions.length === 0
+    ? node.quasis[0].value.cooked
+    : node?.value;
+
+/**
+ * An array literal of exactly the terminal run statuses in any order, bare or in `new Set([…])`.
+ * Spread, hole and duplicate shapes are out of scope.
+ */
 const isTerminalList = (node) =>
   node.type === 'ArrayExpression' &&
-  node.elements.every((element) => typeof element?.value === 'string') &&
-  stringsOf(node).sort(byCodePoint).join(',') === TERMINAL_STATUSES;
+  node.elements.every((element) => typeof literalText(element) === 'string') &&
+  node.elements.map(literalText).sort(byCodePoint).join(',') === TERMINAL_STATUSES;
 
 /** `… ?? { counters: [] }`, the absent recipe iterative block. */
 const isCountersFallback = (node) =>
@@ -337,6 +346,8 @@ test('the single-home gate and its structural checks can fail', () => {
 
   const nodes = (source) => [...walkNodes(parseModule(source))];
   const terminal = (source) => sitesIn(parseModule(source), 'src/x.js', isTerminalList);
+  assert.deepEqual(terminal("const t = [`failed`, 'cancelled', `succeeded`];"), ['src/x.js:1']);
+  assert.deepEqual(terminal("const t = [`failed${x}`, 'cancelled', 'succeeded'];"), []);
   assert.deepEqual(terminal("const T = new Set(['succeeded', 'failed', 'cancelled']);"), [
     'src/x.js:1',
   ]);

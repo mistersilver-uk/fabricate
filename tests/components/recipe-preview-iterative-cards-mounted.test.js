@@ -176,8 +176,15 @@ describe('Action Materials in the Preview', () => {
     const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
     stoke.materials[0].options.unshift(coin);
     const store = { get: () => ({ units: [{ id: 'sp', label: 'Silver' }] }) };
-    globalThis.game.fabricate = { getCurrencyConfigStore: () => store };
-    t.after(() => delete globalThis.game.fabricate);
+    // `game` carries no `fabricate` here, which `t.mock.property` refuses, so the prior value is restored.
+    const { game } = globalThis;
+    const had = Object.hasOwn(game, 'fabricate');
+    const prior = game.fabricate;
+    game.fabricate = { getCurrencyConfigStore: () => store };
+    t.after(() => {
+      if (had) game.fabricate = prior;
+      else delete game.fabricate;
+    });
     await materialRunning(world);
     assert.equal(hook('phase'), 'running', 'the gate judged the staged Gold');
     await press('stoke');
