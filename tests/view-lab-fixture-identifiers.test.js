@@ -578,6 +578,7 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
     'step-done',
     'rest-end',
     'next-ready',
+    'next-running',
     'finished',
     'failed',
     'failed-carried',
