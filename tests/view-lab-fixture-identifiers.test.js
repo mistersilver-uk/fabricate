@@ -45,8 +45,8 @@ import {
 } from './view-lab/world/labIterative.js';
 import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { workpieceCircumstances } from './view-lab/world/labIterativeCircumstances.js';
-import { LAB_REQUIREMENT_RECIPE_STATES } from './view-lab/world/labIterativeRequirements.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
+import { LAB_REQUIREMENT_RECIPE_STATES } from './view-lab/world/labIterativeRequirements.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
 import {
