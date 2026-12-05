@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the JournalFactRow member, shared by the live workpiece, its closed record and the recipe Preview rather than offered as a vocabulary member -->
 <!--
-  What one committed Iterative Attempt checked, paid and changed, what its every-session effects then
-  changed, and what it used up, so no counter hidden from this viewer is named.
+  What one committed Iterative Attempt checked, paid, changed and used up; no hidden counter named.
 
   Props:
   | prop | values | default | contract |

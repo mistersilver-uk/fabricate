@@ -1,9 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of the DataTable and Chip members, shared by the live workpiece and its closed record rather than offered as a vocabulary member -->
 <!-- The live step's Iterative Attempts (issue 3011), newest first, five a page: each one's
-     session, action and the circumstance it was worked in, check, what it paid and what it changed,
-     then what every session changed. The page returns to the first on a new session and on a change
-     of run or step; a compacted log says how many are not listed. -->
+     session, action, circumstance, check, what it paid and changed, then what every session changed.
+     The page returns to the first on a new session or a change of run or step. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import { attemptCheckKind } from '../../../../presenters/iterative/attemptCheckKind.js';

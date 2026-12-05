@@ -1,11 +1,10 @@
 /**
- * The marks the Crafting Action editor draws beside a field, one `{ code, reason?, field? }` each,
- * where `code` is the readiness code Validation reports for it and `field` names the field a mark
- * is drawn under when it belongs to no single row. Nothing here re-judges: `counterRuleFault` and
+ * The marks the Crafting Action editor draws beside a field, one `{ code, reason?, field? }` each:
+ * `code` is the readiness code Validation reports, and `field` names the field a mark is drawn
+ * under when it belongs to no single row. Nothing here re-judges: `counterRuleFault` and
  * `analyzeIterativeExpression` do, so a mark and the readiness issue cannot disagree on what
- * parses. `iterativeFaultCopy.js` `faultSentence(fault, text)` words every mark, and
- * `expressionFaults` takes any `ITERATIVE_EXPRESSION_PROFILES` profile, `start` included, so recipe
- * authoring reuses both unchanged.
+ * parses. `faultSentence` (`iterativeFaultCopy.js`) words every mark, and `expressionFaults` takes
+ * any `ITERATIVE_EXPRESSION_PROFILES` profile, `start` included.
  */
 import { analyzeIterativeExpression } from '../../../../../systems/iterative/expression.js';
 import {
