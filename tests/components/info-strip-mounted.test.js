@@ -39,6 +39,14 @@ const stripIn = (root) => root.querySelector('.fabricate-info-strip');
 const labelOf = (element) =>
   globalThis.document.querySelector(`[id="${element.getAttribute('aria-labelledby')}"]`);
 
+/** The strip's markup with its generated scope hash and `$props.id()` counter made stable. */
+const normalizedMarkup = (element) =>
+  element.outerHTML.replaceAll(/svelte-[a-z0-9]+/gu, 'svelte-HASH').replaceAll(/\bc\d+-/gu, 'cN-');
+
+/** Captured from the strip before `detail` existed (issue 3210); a strip with no detail must match it. */
+const PLAIN_STRIP_BASELINE =
+  '<div class="fabricate-info-strip svelte-HASH" role="group" aria-labelledby="cN-kicker"><div class="fabricate-info-strip-head svelte-HASH"><span id="cN-kicker"><!----><span class="fab-kicker svelte-HASH"><!---->Check</span><!----></span><!----> <!----><span class="manager-chip is-neutral svelte-HASH"><!----><!----><!----><!----><!---->Optional<!----></span><!----></div><!----> <!----> <div class="fabricate-info-strip-facts svelte-HASH"><span data-fact-dc="" class="fabricate-info-strip-fact svelte-HASH"><i aria-hidden="true" class="fas fa-bullseye svelte-HASH"></i><!----> <!----> <span class="fabricate-info-strip-value svelte-HASH">DC 15</span></span><span title="1d20 + @prof" class="fabricate-info-strip-fact svelte-HASH"><i aria-hidden="true" class="fas fa-dice-d20 svelte-HASH"></i><!----> <span class="fabricate-info-strip-label">Roll</span><!----> <span class="fabricate-info-strip-value svelte-HASH">1d20 + 2</span></span></div><!----></div>';
+
 describe('InfoStrip', () => {
   before(() => harness.setup());
   after(() => harness.teardown());
@@ -158,6 +166,15 @@ describe('InfoStrip', () => {
     harness.remount();
     const bare = stripIn(await harness.mount({ ariaLabel: 'X', note: '', facts: FACTS }));
     assert.ok(!bare.querySelector('.fabricate-info-strip-note'), 'no line for an empty note');
+  });
+
+  it('renders a strip passed none of tint, note or detail as the markup it rendered before', async () => {
+    const root = await harness.mount({
+      label: 'Check',
+      badge: { label: 'Optional', tone: 'neutral' },
+      facts: FACTS,
+    });
+    assert.equal(normalizedMarkup(stripIn(root)), PLAIN_STRIP_BASELINE);
   });
 
   it('holds nothing focusable, however full it is', async () => {
