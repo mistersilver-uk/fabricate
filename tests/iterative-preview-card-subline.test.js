@@ -8,7 +8,8 @@ import { describe, it } from 'node:test';
 import { startDryRunStep } from '../src/ui/svelte/apps/manager/recipe/iterative/preview/iterativeDryRun.js';
 
 import { installFoundryUtilsEnv } from './helpers/foundryEnv.js';
-import { ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
+import { atLeast } from './helpers/iterativeAttemptFixtures.js';
+import { RELATIVE_ROUTED_CHECK, ROUTED_CHECK } from './helpers/iterativeCommandWorld.js';
 import {
   action,
   card,
@@ -21,57 +22,105 @@ import {
 
 installFoundryUtilsEnv();
 
-const readyOf = (lib, options = {}) => {
-  const { dryRun, startModel } = preview(oneStep(), {
-    sys: system(lib, options.routed),
-    ...options,
-  });
-  return startModel(startDryRunStep(dryRun));
+const relative = (extra = {}) => ({ ...structuredClone(RELATIVE_ROUTED_CHECK), ...extra });
+const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
+const COUNT = {
+  product: 'count',
+  pool: { die: 10, base: '6', threshold: '8', required: 2 },
 };
-const only = (...effects) => {
+
+/** The ready card `id` of a library holding only `actions`, over `routed`. */
+const cardOf = (actions, routed = relative(), options = {}) => {
   const lib = library();
-  lib.actions = [action('only', { check: 'roll', effects })];
-  return lib;
+  lib.actions = actions;
+  const world = preview(oneStep(), { sys: system(lib, routed), ...options });
+  return card(world.startModel(startDryRunStep(world.dryRun)), actions[0].id);
 };
+const rolls = (extra = {}) => action('only', { check: 'roll', ...extra });
+const cost = (amount) => [{ id: 'burn', counterId: 'fuel', amount }];
 
 describe('the sub-line', () => {
   it('names the costs paid and the difficulty the action rolls', () => {
-    const lib = library();
-    lib.actions = [
-      action('paid', {
-        check: 'roll',
-        costs: [{ id: 'burn', counterId: 'fuel', amount: '3' }],
-      }),
-    ];
-    assert.equal(card(readyOf(lib), 'paid').note, 'Costs Fuel 3 · Rolls DC 0');
+    assert.equal(cardOf([rolls({ costs: cost('3') })]).note, 'Costs Fuel 3 · Rolls DC 10');
+    assert.equal(cardOf([rolls()]).note, 'No cost · Rolls DC 10');
+  });
+
+  it('reads the difficulty of the action’s own plan, not the check’s default', () => {
+    const hard = rolls({ difficulty: { tierId: 'tier-hard' } });
+    assert.equal(cardOf([hard]).note, 'No cost · Rolls DC 18');
+  });
+
+  it('reads a roll-under check as "Rolls under", never a DC', () => {
+    const note = cardOf([rolls()], relative({ evaluation: UNDER })).note;
+    assert.equal(note, 'No cost · Rolls under 10');
+  });
+
+  it('keeps "Rolls the {check}" for a count pool, named when the check has a name', () => {
+    const counted = relative({ evaluation: COUNT });
+    assert.equal(cardOf([rolls()], counted).note, 'No cost · Rolls the crafting check');
+    const named = relative({ evaluation: COUNT, name: 'Smithing check' });
+    assert.equal(cardOf([rolls()], named).note, 'No cost · Rolls the Smithing check');
   });
 
   it('falls back to the check’s name where the plan reads no difficulty', () => {
     const routed = { ...ROUTED_CHECK, name: 'Smithing check' };
-    const lib = only();
-    const world = preview(oneStep(), { sys: system(lib, routed), unusable: ['only'] });
-    const ready = world.startModel(startDryRunStep(world.dryRun));
-    assert.equal(card(ready, 'only').note, 'No cost · Rolls the Smithing check');
+    const note = cardOf([rolls()], routed, { unusable: ['only'] }).note;
+    assert.equal(note, 'No cost · Rolls the Smithing check');
+    assert.equal(
+      cardOf([rolls()], structuredClone(ROUTED_CHECK), { unusable: ['only'] }).note,
+      'No cost · Rolls the crafting check',
+      'the default name while the routed check has none'
+    );
+  });
+
+  it('leads with a hazard that holds, before the costs, in the danger tone', () => {
+    const hazard = effect('hiss', 'heat', '1', { combine: 'all', rules: [atLeast('heat', 0)] });
+    const read = cardOf([rolls({ costs: cost('3'), effects: [hazard] })]);
+    assert.equal(read.note, 'Heat 0 is at or above 0: also Heat +1 · Costs Fuel 3 · Rolls DC 10');
+    assert.equal(read.card.noteTone, 'danger');
+  });
+
+  it('shows the disabled reason, not the costs, for a cost the piece cannot pay', () => {
+    const read = cardOf([rolls({ costs: cost('99') })]);
+    assert.match(read.note, /^Needs 99 Fuel; the piece has \d+$/);
+    assert.equal(read.card.enabled, false);
   });
 });
 
 describe('the keyed effect line', () => {
-  const success = { combine: 'all', success: true };
+  const success = (...ids) => ({ combine: 'all', success: true, checkOutcomeIds: ids });
+  const lineOf = (effects) => cardOf([rolls({ effects })]).effect.line;
 
   it('appends what every outcome shares after the one counter that varies', () => {
-    const lib = only(
-      effect('grow', 'heat', '5', success),
-      effect('wear', 'fuel', '1', { combine: 'all' }, 'subtract')
-    );
-    const { effect: line } = card(readyOf(lib), 'only');
-    assert.match(line.line, /^Heat [+0−\d / ]+, Fuel −1$/, line.line);
+    const line = lineOf([
+      effect('grow', 'heat', '5', success('hit', 'great')),
+      effect('wear', 'fuel', '1', { combine: 'all' }, 'subtract'),
+    ]);
+    assert.equal(line, 'Heat 0 / +5 / +5, Fuel −1');
+  });
+
+  it('keys the amounts with a zero reading where an outcome changes nothing', () => {
+    const line = lineOf([
+      effect('small', 'heat', '5', success('hit')),
+      effect('big', 'heat', '10', success('great')),
+    ]);
+    assert.equal(line, 'Heat 0 / +5 / +10');
   });
 
   it('names every outcome when two counters vary', () => {
-    const lib = only(
-      effect('grow', 'heat', '5', success),
-      effect('wear', 'fuel', '1', { combine: 'all', success: false }, 'subtract')
-    );
-    assert.match(card(readyOf(lib), 'only').effect.line, / · /);
+    const line = lineOf([
+      effect('grow', 'heat', '5', success('hit', 'great')),
+      effect('wear', 'fuel', '1', { combine: 'all', success: false }, 'subtract'),
+    ]);
+    assert.equal(line, 'Miss: Fuel −1 · Hit: Heat +5 · Great: Heat +5');
+  });
+
+  it('keeps the counted form of a refused action', () => {
+    const gated = rolls({
+      availability: { combine: 'all', rules: [atLeast('heat', 99)] },
+      effects: [effect('grow', 'heat', '5', success('hit', 'great'))],
+    });
+    const line = cardOf([gated]).effect.line;
+    assert.ok(!line.includes(' / '), line);
   });
 });

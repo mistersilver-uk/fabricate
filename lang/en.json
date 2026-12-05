@@ -4051,6 +4051,7 @@
               "CardCosts": "Costs {costs}",
               "CardCost": "{counter} {amount}",
               "CardRollsDc": "Rolls DC {dc}",
+              "CardRollsUnder": "Rolls under {dc}",
               "StepSucceeded": "Step {index} succeeded",
               "StepFailed": "Step {index} failed",
               "CraftingSucceeded": "Crafting succeeded",

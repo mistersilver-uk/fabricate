@@ -574,7 +574,9 @@ A card whose Character Prerequisites the character fails, judged on live roll da
 A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.
 A card states its costs, whether it rolls the check and at what difficulty, and what it changes for each outcome.
 A card's sub-line reads the costs it pays and then whether it rolls, "Costs Heat 5, Integrity 3 · Rolls DC 10", "No cost · No check", and draws no chip for either.
-A rolling card reads "Rolls DC {n}" with the difficulty its own plan resolves, and "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none, only where its plan states no difficulty.
+A rolling card reads "Rolls DC {n}" for a roll-over check and "Rolls under {n}" for a roll-under check, with the target its own plan resolves.
+A count pool, or a plan that states no target, reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none.
+A hazard that holds now leads the sub-line and the whole line reads in the danger tone.
 A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.

@@ -52,6 +52,7 @@ const K = Object.freeze({
   costs: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCosts',
   cost: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardCost',
   rollsDc: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRollsDc',
+  rollsUnder: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.CardRollsUnder',
   noChange: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.NoChange',
   takeAt: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAt',
   takeAtBusy: 'FABRICATE.Admin.Manager.Recipe.Iterative.Preview.TakeAtBusy',
@@ -65,13 +66,14 @@ const K = Object.freeze({
 
 const SUB_LINE_NOTES = new Set(['rolls', 'none', 'hazard']);
 
-/** "Rolls DC 10" while the action's own plan reads a target, else "Rolls the {check}", or "No check". */
+/** "Rolls DC 10" or "Rolls under 12" while the action's own plan reads a target, else "Rolls the {check}", or "No check". */
 function rollsText(card, ctx, action) {
   const { localize } = ctx;
   if (!card.check) return localize(K.noCheck);
   const plan = ctx.planFor(action);
   const { kind, target } = previewCheckUsable(plan) ? previewAgainst(plan) : {};
-  if (kind !== 'count' && Number.isFinite(target)) return localize(K.rollsDc, { dc: target });
+  const key = { over: K.rollsDc, under: K.rollsUnder }[kind];
+  if (key && Number.isFinite(target)) return localize(key, { dc: target });
   return localize(K.rollsCheck, { check: ctx.checkName || localize(K.checkName) });
 }
 

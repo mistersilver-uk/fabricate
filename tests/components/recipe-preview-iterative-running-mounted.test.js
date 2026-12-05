@@ -58,6 +58,12 @@ describe('the running face', () => {
     const hidden = cardOf('hammer').querySelector('.workpiece-action-detail');
     assert.equal(hidden.textContent, detail.replaceAll('\n', '; '), 'one tier a clause');
     assert.ok(hidden.classList.contains('visually-hidden'));
+    const note = cardOf('hammer').querySelector('.workpiece-action-note');
+    const describing = hammer
+      .getAttribute('aria-describedby')
+      .split(' ')
+      .some((idRef) => document.querySelector(`[id="${idRef}"]`)?.contains(note));
+    assert.ok(describing, 'the button is described by the sub-line, so costs and DC are announced');
     const described = hammer.getAttribute('aria-describedby').split(' ');
     assert.ok(
       described.some((idRef) => document.querySelector(`[id="${idRef}"]`)?.contains(hidden))
