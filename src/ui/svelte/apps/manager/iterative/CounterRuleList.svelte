@@ -4,8 +4,7 @@
   The list of `CounterRule`s a Crafting Action's availability, an effect's workpiece rules,
   a recipe step's rules (`IterativeStepConfig.svelte`) and a result set's Produced when lines
   (`ProducedWhenLines.svelte`) share: one inline `RuleRow` per rule, and the dashed "Rule" adder.
-  It is
-  the one `RuleRow` wrapper for `CounterRule`s, so a caller never builds a rule row itself.
+  It is the one `RuleRow` wrapper for `CounterRule`s, so a caller never builds a rule row itself.
 
   Props (the contract `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` import):
   | prop | values | default | contract |
@@ -27,12 +26,11 @@
   | `onChange({ rules, combine })` | function | no-op | every edit, as the whole next list and combine |
 
   Invariants:
-  - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, then
-    Previous action, then Active status, then Circumstance. A counter or Session number then takes
-    an op and a value; Previous action takes a `SetPicker` of actions and has no "is not", because
-    the rule carries only `actionIds`; Active status takes an includes / doesn't include `Select`
-    (`op` `in` or `notIn`) and a `SetPicker` of statuses; Circumstance takes an is / is not
-    `Select` and a `SetPicker` of circumstances.
+  - A rule's source is one `Select`: each counter (sub-line "counter"), Session number, Previous
+    action, Active status, then Circumstance. A counter or Session number takes an op and a value;
+    Previous action takes a `SetPicker` of actions and has no "is not", because the rule carries
+    only `actionIds`; Active status takes an includes / doesn't include `Select` and a `SetPicker`
+    of statuses; Circumstance takes an is / is not `Select` and a `SetPicker` of circumstances.
   - A rule that does not parse, or names a counter, action, status or circumstance the lists lack,
     draws its mark, which describes its source; a Circumstance rule while circumstances are off
     draws a warning instead, and its source `Select` is not marked invalid.

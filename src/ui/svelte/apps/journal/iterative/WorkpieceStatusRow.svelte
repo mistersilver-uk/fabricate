@@ -3,8 +3,7 @@
 <!-- The workpiece's active Workpiece Statuses (issue 3089): one info chip per status in library
      order, reading its stacks and the sessions it has left with its description as its title, or
      "None active". The chips come from `workpieceStatusChips`; a status carries no authored tint.
-     The group is named by its `aria-label`, so the visible kicker is hidden from assistive
-     technology rather than announced a second time. -->
+     The group is named by its `aria-label`, so the visible kicker is hidden from assistive tech. -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
   import Chip from '../../../components/Chip.svelte';

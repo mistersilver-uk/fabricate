@@ -2,8 +2,7 @@
 <!-- ratchet-exempt(design-system): a composition of the ListRow and Chip members, shared by the live workpiece and the recipe Preview rather than offered as a vocabulary member -->
 <!--
   One Crafting Action of the live step (issue 3011): a card `ListRow` whose press takes one
-  Iterative Attempt. It names the action, whether it rolls, what it does, the one note saying why
-  it can or cannot be taken, and each cost and hazard it applies whatever the check gives.
+  Iterative Attempt, naming the action, its note and each cost and hazard it applies.
 
   Props:
   | prop | values | default | contract |
