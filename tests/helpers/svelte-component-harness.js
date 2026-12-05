@@ -7,9 +7,9 @@ import { compile, compileModule } from 'svelte/compiler';
 import { createClassComponent } from 'svelte/legacy';
 import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from './svelte-dom.js';
-import { IMPLIED_MODULES } from './impliedComponentModules.js';
 import { rewriteClientImports } from './rewriteClientImports.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
+import { IMPLIED_MODULES } from './impliedComponentModules.js';
 
 const STATIC_IMPORT_PATTERN = /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
 
