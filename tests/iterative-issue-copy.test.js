@@ -108,15 +108,14 @@ test('iterativeIssueSentence localizes an iterative code and falls back to the i
 
 /** A localizer that reads `en.json`, as the shell's does, and gives `fallback` for an unknown key. */
 const english = (key, fallback) => lookup(key) ?? fallback;
-const named = (code, name) => ({
-  code,
-  message: 'headless',
-  ...(code.endsWith('Action') || code === 'iterativeCheckUnavailable'
-    ? { actionName: name }
-    : { counterName: name }),
-});
+const nameFields = (code, name) => {
+  if (code === 'iterativeActionCheckUnavailable') return { kind: 'system', entityName: name };
+  const isAction = code.endsWith('Action') || code === 'iterativeCheckUnavailable';
+  return isAction ? { actionName: name } : { counterName: name };
+};
+const named = (code, name) => ({ code, message: 'headless', ...nameFields(code, name) });
 
-test('a named issue reads its counter or action in each of the seven sentences', () => {
+test('a named issue reads its counter or action in each of the eight sentences', () => {
   const sentence = (code, name) => iterativeIssueSentence(named(code, name), english);
   assert.equal(
     sentence('iterativeUnknownCounter', 'Rust'),
@@ -144,6 +143,10 @@ test('a named issue reads its counter or action in each of the seven sentences',
   );
   assert.equal(
     sentence('iterativeCheckUnavailable', 'Stoke'),
+    'Stoke rolls a check, but the routed crafting check has no roll formula.'
+  );
+  assert.equal(
+    sentence('iterativeActionCheckUnavailable', 'Stoke'),
     'Stoke rolls a check, but the routed crafting check has no roll formula.'
   );
 });
@@ -184,8 +187,12 @@ test('a name is filled verbatim, whatever replacement pattern it contains', () =
 });
 
 test('each named key is a code of the unnamed map, in its namespace, with its own placeholder', () => {
-  const actionCodes = new Set(['iterativeUnknownAction', 'iterativeCheckUnavailable']);
-  assert.equal(Object.keys(ITERATIVE_ISSUE_NAMED_KEYS).length, 7);
+  const actionCodes = new Set([
+    'iterativeUnknownAction',
+    'iterativeCheckUnavailable',
+    'iterativeActionCheckUnavailable',
+  ]);
+  assert.equal(Object.keys(ITERATIVE_ISSUE_NAMED_KEYS).length, 8);
   for (const [code, key] of Object.entries(ITERATIVE_ISSUE_NAMED_KEYS)) {
     assert.ok(Object.hasOwn(ITERATIVE_ISSUE_KEYS, code), `${code} is not an iterative code`);
     const pascal = `${code[0].toUpperCase()}${code.slice(1)}`;

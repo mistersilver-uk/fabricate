@@ -1364,6 +1364,8 @@ The gate evaluates a candidate as though its activation had already landed, whet
     A component list or ladder that nothing supplies judges nothing.
   - `iterativeMaterialCurrencyOff`: a material has a currency option while the system's `requirements.currency.enabled` is off.
     It is critical when every option of one of the action's materials is currency, else a warning, and a currency option never covers while currency is off.
+  - `iterativeActionCheckUnavailable`: a library action has `check: 'roll'` and the routed crafting check has no active roll, while the live `iterative.check` is on.
+    It is raised on the action whether or not a recipe allows it.
   - `iterativeUnknownCheckOutcome`: an effect's `checkOutcomeIds` names an Outcome Tier the routed crafting check does not define.
   - `iterativeUnknownStatus`: a status effect's `statusId`, a status rule's `statusIds` in availability, effect `when` or every-session `when` rules, or an `@status.<id>` read in a cost, effect, Status Duration or Every-session Effect amount, names no library status.
   - `iterativeStatusNameInvalid`, a warning: a status has a blank label, or shares its trimmed, case-insensitive label with another status.

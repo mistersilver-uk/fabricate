@@ -148,9 +148,12 @@ When the system has none, the empty state says to add counters first.
 The action editor has one card for each part of an action.
 
 - **Identity** holds the action's label, the description players read, its icon and its categories.
+  When the action is already in every category the system has, a note under **Add** reads "{label} is already in every category."
+  **Add** stays available, because its panel is where you remove one.
 - **How it is taken** says whether taking the action **Uses a session**, and when it can be taken.
   A free action does not use a session.
   The card notes that nothing counts down, every-session effects don’t apply and the circumstance stays.
+  The **Counters** rules come first, then the **Character** prerequisites described under [Prerequisites and Adjustments](#prerequisites-and-adjustments).
   You can add rules over counters, the session number, the previous action, or, while circumstances are on, the current circumstance, and choose whether **All must hold** or **Any one** is enough.
   With no rules, the action is allowed in every session.
 - **Costs** are paid every session and before the check, whatever it rolls.
@@ -222,7 +225,7 @@ A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the 
 
 You author Adjustments on the **Adjustments** card of the Sessions screen, described under [Adjustments](#adjustments).
 You choose an action's prerequisites in the action editor, under **How it is taken**.
-The **Character** group there lists them, and **Choose prerequisites** opens a picker over the world's Character Prerequisites, where each option shows its rule.
+The **Character** group there lists them, and **Prerequisite** opens a picker over the world's Character Prerequisites, where each option shows its rule.
 **Manage prerequisites** opens the world's prerequisite library.
 With none chosen, the editor reads "Anyone at the workbench can take this action."
 A chosen prerequisite that the world no longer has shows a notice with **Remove**.
@@ -499,6 +502,7 @@ See [Crafting Checks]({% link checks/crafting.md %}) for how checks work.
 
 An action that rolls the check cannot be taken while the check has no roll formula.
 The action editor then says that the system has no crafting check set up and points you to Checks, or to choosing **No check**.
+That action carries a blocking issue, so its editor header reads "1 blocking", and it counts in the **Actions** screen's issue chip and in the **Crafting** > **Validation** badge.
 
 **Crafting** > **Settings** shows the check's facts in a read-only **Crafting check** section, with an **Open Checks** button.
 It edits nothing, and it appears only while the saved mode is Iterative.

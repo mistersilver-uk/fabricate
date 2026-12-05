@@ -16,6 +16,7 @@ import {
 } from './helpers/iterativeReadinessFixtures.js';
 
 const { Recipe } = await import('../src/models/Recipe.js');
+const { seedIterativeState } = await import('./view-lab/world/labIterative.js');
 const { evaluateIterativeReadiness } =
   await import('../src/systems/iterative/iterativeReadiness.js');
 const { iterativeStartBlockers } =
@@ -172,9 +173,90 @@ describe('the check switch and Action Difficulty', () => {
     library.actions[0].difficulty = difficulty;
   };
 
-  it('raises no iterativeCheckUnavailable while the live check is off', () => {
-    assert.deepEqual(codesOf({ routed: UNROLLABLE }), ['iterativeCheckUnavailable']);
+  it('raises the action and the recipe code for one missing roll, and none while the live check is off', () => {
+    const { issues } = worldWith({ routed: UNROLLABLE });
+    assert.deepEqual(
+      issues.map((issue) => [issue.code, issue.entityKind]),
+      [
+        ['iterativeActionCheckUnavailable', 'action'],
+        ['iterativeCheckUnavailable', 'recipe'],
+      ]
+    );
     assert.deepEqual(codesOf({ routed: UNROLLABLE, check: OFF }), []);
+  });
+
+  describe('iterativeActionCheckUnavailable', () => {
+    const rollingNothing = (library) => {
+      library.actions[0].check = 'none';
+    };
+    const addIdle = (library) => {
+      library.actions.push({ ...clone(library.actions[0]), id: 'idle', label: 'Idle' });
+    };
+
+    it('is a critical library issue on the action, named by its label, with no blocks', () => {
+      const [issue] = worldWith({ routed: UNROLLABLE }).issues;
+      assert.equal(issue.kind, 'system');
+      assert.equal(issue.entityKind, 'action');
+      assert.equal(issue.entityId, 'stoke');
+      assert.equal(issue.entityName, 'Stoke');
+      assert.equal(issue.severity, 'critical');
+      assert.equal(issue.blocks, undefined);
+      assert.equal('stepIndex' in issue, false, 'a library issue carries no address');
+    });
+
+    it('is raised for a rolling action whether or not a recipe allows it', () => {
+      const { issues } = worldWith({ routed: UNROLLABLE, editLibrary: addIdle });
+      assert.deepEqual(
+        issues.filter((issue) => issue.entityKind === 'action').map((issue) => issue.entityId),
+        ['stoke', 'idle'],
+        'the recipe allows only stoke'
+      );
+    });
+
+    it('is raised by no library without a rolling action, and by none while the live check is off', () => {
+      const none = { routed: UNROLLABLE, editLibrary: rollingNothing };
+      const checkCodes = (options) =>
+        codesOf(options).filter((code) => /^iterative(Action)?CheckUnavailable$/.test(code));
+      assert.deepEqual(checkCodes(none), []);
+      assert.deepEqual(checkCodes({ routed: UNROLLABLE, check: OFF }), []);
+    });
+
+    it('is not raised once the routed check has a roll formula', () => {
+      assert.deepEqual(codesOf({ routed: { ...UNROLLABLE, rollFormula: '1d20' } }), []);
+    });
+
+    it('pins the critical count of the noCheck lab world: one rolling action, and each recipe allowing it', () => {
+      const content = { systems: [], recipes: [], items: [], actors: [] };
+      seedIterativeState(content, 'noCheck');
+      const [system] = content.systems;
+      const rolling = system.iterative.actions.filter((held) => held.check === 'roll');
+      const recipes = content.recipes.map((held) => new Recipe(clone(held)));
+      const critical = evaluateIterativeReadiness(system, recipes).filter(
+        (issue) => issue.severity === 'critical'
+      );
+      const byCode = (code) => critical.filter((issue) => issue.code === code).length;
+      assert.deepEqual(
+        rolling.map((held) => held.id),
+        ['strike'],
+        'strike rolls; stoke and quench do not'
+      );
+      assert.equal(byCode('iterativeActionCheckUnavailable'), rolling.length);
+      assert.equal(byCode('iterativeCheckUnavailable'), 1, 'one lab recipe allows strike');
+      assert.equal(critical.length, 2, 'the Validation count: 1 rolling action plus 1 recipe');
+    });
+
+    it('counts one critical per rolling action plus one per recipe allowing one', () => {
+      const { issues } = worldWith({ routed: UNROLLABLE, editLibrary: addIdle });
+      const critical = issues.filter((issue) => issue.severity === 'critical');
+      assert.deepEqual(
+        critical.map((issue) => `${issue.code}@${issue.entityId}`),
+        [
+          'iterativeActionCheckUnavailable@stoke',
+          'iterativeActionCheckUnavailable@idle',
+          'iterativeCheckUnavailable@r-blade',
+        ]
+      );
+    });
   });
 
   it('raises iterativeCheckLandingUnknown while off with a rolling action and no landing', () => {

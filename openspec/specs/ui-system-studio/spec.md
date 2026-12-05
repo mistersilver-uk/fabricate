@@ -137,7 +137,7 @@ A notice's Review action focuses the control the issue names, and otherwise focu
 No readiness issue renders as a `Callout`; the mode description on The roll stays a `Callout`, because it documents the mode rather than reporting this check's state.
 That mode callout (`CheckModeCallout`) sits in the section's heading block, after the pane heading and below the section's notices.
 In an `iterative` system Checks › Crafting renders the routed check over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares; "Iterative Checks › Crafting" states what differs.
-The check is required only when an allowed Crafting Action rolls it, and a missing roll is reported as `iterativeCheckUnavailable`.
+The check is required whenever a Crafting Action rolls it, and a missing roll is reported on the action as `iterativeActionCheckUnavailable` and on a recipe that allows it as `iterativeCheckUnavailable`.
 A dot whose only explanation is on another route is a signal with no legend, and two surfaces describing one issue from two copies of the sentence is how they come to describe it differently.
 When ranking leaves an entry out — `highest` over two or more eligible entries, or `playerPicks` whose pick cap is below the number of eligible entries — Modifiers readiness emits one non-blocking `warning`-severity issue, `modifierAverageUnavailable`, naming every eligible transformed-quantity entry with sound bounds and a resolving expression, whose average cannot be compared; the entry remains selectable and rollable, and the warning never becomes `modifierExpressionInvalid`.
 The section strip is a real ARIA tablist driven by Arrow, Home and End, and only the SELECTED tab carries `aria-controls`, because only the selected section's panel is in the document.
@@ -1700,12 +1700,17 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 
 - A Crafting Action with blocking issues still saves, and the editor states that players cannot take it until those issues are fixed, marking each affected field.
 - Identity edits the icon, the label, a player-facing description, and categories, chosen from the categories the system's Crafting Actions already use or created in place.
+  While every category the system's Crafting Actions use is already on the action, a note under the category Add reads "{label} is already in every category.", where `{label}` is the action's draft label.
+  The category Add stays enabled, because its panel is also where a category is removed.
+  With no category in the system the note is hidden.
 - Creating a category refuses an exact case-insensitive duplicate and suggests a near match.
 - "How it is taken" edits whether the Crafting Action is taken as a Crafting Session (the default) or as a free action, and its availability rules, combined as All or Any.
   A free action says that nothing counts down, that every-session effects do not apply and that the circumstance stays.
   An availability rule may test whether a Workpiece Status is active, as "includes" or "doesn’t include" one or more statuses, offered only while the system has statuses.
 - "How it is taken" also edits the Character Prerequisites a character must meet, picked from the world library through a staged set picker whose options show each entry's test.
   The picker's Add never disables, because its panel is also where a chosen prerequisite is removed.
+  The prerequisite picker's Add reads "Prerequisite".
+  Availability rules come before Character Prerequisites.
   With none chosen, known or gone, it says anyone at the workbench can take the action, and with none in the world it offers "Manage prerequisites", which opens World › Character prerequisites.
   An id the world library no longer holds is never a picker token: it is a danger notice saying it is no longer a character prerequisite, with Remove, a picker change keeps it, and it counts in the blocking notice.
   Removing one moves focus to the next such notice, else to the picker's Add.

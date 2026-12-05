@@ -58,11 +58,15 @@ test('the seeded Ritual Circle validates with no issue of any severity', async (
   const report = validate(system);
   assert.deepEqual(report.issues, []);
   assert.deepEqual(report.counts, { critical: 0, warning: 0, info: 0, blockers: 0 });
-  // The same evaluation does read the ward's step: without a check formula its Chant is blocked.
+  // The same evaluation does read the ward: without a check formula its rolling Chant is blocked, on
+  // the action and on the recipe that allows it.
   const routed = { ...system.craftingCheck.routed, rollFormula: '' };
   const broken = validate({ ...system, craftingCheck: { ...system.craftingCheck, routed } });
   assert.deepEqual(
-    broken.issues.map((issue) => issue.code),
-    ['iterativeCheckUnavailable']
+    broken.issues.map((issue) => [issue.code, issue.entityKind, issue.entityId]),
+    [
+      ['iterativeActionCheckUnavailable', 'action', 'chant'],
+      ['iterativeCheckUnavailable', 'recipe', wardRecipeId],
+    ]
   );
 });

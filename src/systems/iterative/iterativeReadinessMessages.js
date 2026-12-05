@@ -16,6 +16,8 @@ export const ITERATIVE_READINESS_MESSAGES = Object.freeze({
   iterativeInvalidEntry: 'An iterative setting cannot be read.',
   iterativeCheckUnavailable:
     'An allowed action rolls a check, but the routed crafting check has no roll formula.',
+  iterativeActionCheckUnavailable:
+    'A crafting action rolls a check, but the routed crafting check has no roll formula.',
   iterativeMultiStepOff: 'The recipe has steps while multi-step recipes are turned off.',
   iterativeSuccessLineOnFailureGroup: 'The failure result set is produced when a step succeeds.',
   iterativeFinalStepProducesNothing: 'Nothing is produced when the final step succeeds.',

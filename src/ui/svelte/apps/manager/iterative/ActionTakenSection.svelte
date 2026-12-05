@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Crafting Action editor's "How it is taken" card: whether the action uses a session, the
-  Character Prerequisites a character must meet, and the counter rules that must hold before it can
-  be taken, combined as All or Any.
+  counter rules that must hold before it can be taken, combined as All or Any, and then the
+  Character Prerequisites a character must meet.
 
   Props:
   | prop | values | default | contract |
@@ -122,6 +122,25 @@
         data-iterative-session-note={usesSession ? 'on' : 'off'}>{sessionNote}</span
       >
     </div>
+    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}</Kicker>
+    <CounterRuleList
+      rules={arrayOrEmpty(draft.availability?.rules)}
+      combine={draft.availability?.combine ?? 'all'}
+      counterSources={counters}
+      {actions}
+      {statuses}
+      {circumstances}
+      {circumstancesOn}
+      {text}
+      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
+      emptyText={text(
+        'FABRICATE.Admin.Manager.Iterative.CounterRulesEmpty',
+        'No counter rules, so any counter values are fine.'
+      )}
+      data-iterative-availability
+      onChange={setRules}
+    />
+    <FaultLine faults={marks} {text} />
     <div
       class="manager-iterative-prerequisites"
       data-iterative-action-prerequisites
@@ -159,10 +178,7 @@
             'FABRICATE.Admin.Manager.Iterative.PrerequisitesSearch',
             'Search character prerequisites'
           )}
-          addLabel={text(
-            'FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd',
-            'Choose prerequisites'
-          )}
+          addLabel={text('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd', 'Prerequisite')}
           addProps={{ 'data-iterative-prerequisites-add': '' }}
           onChange={(ids) => setPrerequisites([...ids, ...chosen.missing])}
         />
@@ -183,25 +199,6 @@
           setPrerequisites(arrayOrEmpty(draft.prerequisiteIds).filter((held) => held !== id))}
       />
     </div>
-    <Kicker>{text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}</Kicker>
-    <CounterRuleList
-      rules={arrayOrEmpty(draft.availability?.rules)}
-      combine={draft.availability?.combine ?? 'all'}
-      counterSources={counters}
-      {actions}
-      {statuses}
-      {circumstances}
-      {circumstancesOn}
-      {text}
-      ariaLabel={text('FABRICATE.Admin.Manager.Iterative.CounterRulesHeading', 'Counters')}
-      emptyText={text(
-        'FABRICATE.Admin.Manager.Iterative.CounterRulesEmpty',
-        'No counter rules, so any counter values are fine.'
-      )}
-      data-iterative-availability
-      onChange={setRules}
-    />
-    <FaultLine faults={marks} {text} />
   </div>
 </InspectorCard>
 

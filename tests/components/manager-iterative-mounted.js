@@ -7,10 +7,13 @@ import { afterEach, before, it } from 'node:test';
 
 import { flushSync, tick, unmount } from 'svelte';
 
+import { Recipe } from '../../src/models/Recipe.js';
 import { ITERATIVE_LIBRARY_VERSION } from '../../src/systems/normalize/iterativeLibrary.js';
+import { evaluateSystemValidation } from '../../src/systems/systemValidation.js';
 import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { createManagerMounts } from '../helpers/manager/managerMount.js';
 import { createManagerQueries } from '../helpers/manager/managerQueries.js';
+import { seedIterativeState } from '../view-lab/world/labIterative.js';
 
 import {
   assertNoTitledIconButton,
@@ -260,6 +263,36 @@ export function registerIterativeCases() {
     target.remove();
     await openCrafting(iterative(LIBRARY, validation(0, 1)));
     assert.ok(!target.querySelector('[data-crafting-nav-issues]'), 'no badge at zero blocking');
+  });
+
+  it('badges Validation with the real report of the noCheck world: 1 rolling action plus 1 recipe', async () => {
+    const content = { systems: [], recipes: [], items: [], actors: [] };
+    seedIterativeState(content, 'noCheck');
+    // The lab recipe is authored for the Actions route; give it what a startable recipe has.
+    const recipes = content.recipes.map(
+      (held) =>
+        new Recipe({
+          ...structuredClone(held),
+          ingredientSets: [{ id: 's1', ingredientGroups: [] }],
+          resultGroups: [
+            { id: 'rg', name: 'Blade', results: [], producedWhen: [{ end: 'success' }] },
+          ],
+        })
+    );
+    const report = evaluateSystemValidation(content.systems[0], { recipes, components: [] });
+    const critical = report.issues.filter((issue) => issue.severity === 'critical');
+    assert.deepEqual(
+      critical.map((issue) => [issue.code, issue.entityKind, issue.entityId]),
+      [
+        ['iterativeActionCheckUnavailable', 'action', 'strike'],
+        ['iterativeCheckUnavailable', 'recipe', recipes[0].id],
+      ]
+    );
+    assert.equal(report.counts.critical, 2);
+    await openCrafting(iterative(LIBRARY, { systemValidation: report }));
+    const badge = target.querySelector('[data-crafting-nav-issues="validation"]');
+    assert.equal(badge.textContent.trim(), '2');
+    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
   });
 
   it('opens Validation full width with its trail, the blocker note and the group locked', async () => {

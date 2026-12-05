@@ -72,6 +72,7 @@ const FIRES = {
     recipe.resultGroups[0].producedWhen = [{ end: 'sideways' }];
   },
   iterativeCheckUnavailable: () => ({ craftingCheck: { routed: {} } }),
+  iterativeActionCheckUnavailable: () => ({ craftingCheck: { routed: {} } }),
   iterativeMultiStepOff: ({ recipe }) => {
     recipe.steps = [
       {

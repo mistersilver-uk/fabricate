@@ -19,6 +19,7 @@ import {
   settle as settleEditor,
 } from '../helpers/iterativeActionEditorHarness.js';
 import { craftingAction as action } from '../helpers/iterativeAttemptFixtures.js';
+import { shippedString, useShippedLocalization } from '../helpers/manager/managerLocalization.js';
 import { chooseSelectOption, openSelectPanel } from '../helpers/select-control.js';
 import { LAB_CIRCUMSTANCE_STATES } from '../view-lab/world/labIterativeCircumstances.js';
 
@@ -256,6 +257,8 @@ describe('the Crafting Action editor (issue 3009)', () => {
       'iterativeSessionSupplyInvalid',
       'iterativeCheckLandingUnknown',
     ];
+    // Raised on the action by the live routed check, not by its draft; the missing-roll test pins it.
+    const routedCheckCodes = ['iterativeActionCheckUnavailable'];
     // Raised on the action's own difficulty, which the Check card's difficulty field marks.
     const difficultyCodes = ['iterativeUnknownDifficultyTier', 'iterativeDifficultyInvalidForKind'];
     // E6 (#3018): library rows of Modifiers, Recipe Values and start rules, a step value, and the
@@ -277,6 +280,7 @@ describe('the Crafting Action editor (issue 3009)', () => {
         ...Object.keys(CODES),
         ...Object.keys(MATERIAL_CODES),
         ...recipeOrSystem,
+        ...routedCheckCodes,
         ...difficultyCodes,
         ...e6Codes,
         ...e4Codes,
@@ -589,6 +593,16 @@ describe('the Crafting Action editor (issue 3009)', () => {
     assert.equal(calls.views.at(-1), 'checks');
   });
 
+  it('counts the missing roll against the action itself, so its header reads one blocking', async () => {
+    const { route } = await openEditor('strike', { routed: { ...HIT, rollFormula: '' } });
+    assert.deepEqual(
+      expectedIssues().map((issue) => [issue.code, issue.severity]),
+      [['iterativeActionCheckUnavailable', 'critical']]
+    );
+    assert.equal(route.actionHeading.issueCount, 1);
+    assert.equal($('[data-iterative-blocking-notice]').dataset.issueCount, '1');
+  });
+
   it('names the default difficulty of a relative check, and the live switch when it is off', async () => {
     const RELATIVE = {
       type: 'relative',
@@ -802,6 +816,71 @@ describe('the Crafting Action editor (issue 3009)', () => {
       true,
       'the created category is now a candidate'
     );
+  });
+
+  describe('the every-category note', () => {
+    const note = '[data-iterative-categories-all]';
+    const noCategories = () => {
+      const library = structuredClone(LIBRARY);
+      for (const held of library.actions) delete held.categories;
+      return library;
+    };
+
+    it('reads the draft label once every category the system uses is on the action', async () => {
+      useShippedLocalization();
+      assert.equal(
+        shippedString('FABRICATE.Admin.Manager.Iterative.CategoriesAll'),
+        '{label} is already in every category.'
+      );
+      const { route } = await openEditor('strike');
+      assert.ok(!$(note), 'Forging of Forging and Fire is chosen: partly chosen shows no note');
+      route.editAction((d) => {
+        d.categories = ['Forging', 'Fire'];
+      });
+      await settle();
+      assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
+      await type('[data-iterative-action-label]', 'Hammer');
+      assert.equal($(note).textContent.trim(), 'Hammer is already in every category.');
+    });
+
+    it('leaves the Add enabled, below the picker, and drops the note when a category is removed', async () => {
+      const { route } = await openEditor('strike');
+      route.editAction((d) => {
+        d.categories = ['Forging', 'Fire'];
+      });
+      await settle();
+      const add = $('[data-iterative-category-add]');
+      assert.equal(add.disabled, false);
+      assert.ok(add.compareDocumentPosition($(note)) & Node.DOCUMENT_POSITION_FOLLOWING);
+      route.editAction((d) => {
+        d.categories = ['Forging'];
+      });
+      await settle();
+      assert.ok(!$(note));
+    });
+
+    it('reaches the note through the picker, each category option carrying its hook', async () => {
+      await openEditor('strike');
+      await press('[data-iterative-category-add]');
+      const fire = document.querySelector(
+        '.fabricate-set-picker-popover [data-popover-option="Fire"]'
+      );
+      assert.ok(
+        fire,
+        'the Fire option carries data-popover-option, which the View Lab case drives'
+      );
+      fire.click();
+      await settle();
+      document.querySelector('.fabricate-set-picker-popover [data-set-picker-apply]').click();
+      await settle();
+      assert.equal($(note).textContent.trim(), 'Strike is already in every category.');
+    });
+
+    it('is hidden when the system has no category at all, which still reads None.', async () => {
+      await openEditor('quench', { library: noCategories() });
+      assert.ok(!$(note));
+      assert.ok(Boolean($('[data-iterative-categories-none]')));
+    });
   });
 
   it('opens the icon picker and writes the chosen glyph', async () => {
@@ -1382,11 +1461,23 @@ describe('the Crafting Action editor (issue 3009)', () => {
       assert.ok(!$(`${card} [data-iterative-prerequisites-empty]`), 'a gone id still gates it');
     });
 
-    it('labels the Add "Choose prerequisites" and describes each Remove by its id', async () => {
+    it('puts the Counters rules before the Character Prerequisites', async () => {
+      await openEditor('strike');
+      const rules = $('[data-iterative-availability]');
+      const prerequisites = $(card);
+      assert.ok(rules.compareDocumentPosition(prerequisites) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('labels the Add "Prerequisite" and describes each Remove by its id', async () => {
+      useShippedLocalization();
+      assert.equal(
+        shippedString('FABRICATE.Admin.Manager.Iterative.PrerequisitesAdd'),
+        'Prerequisite'
+      );
       await openEditor('strike', gated(['gone']));
       assert.equal(
         $(`${card} [data-iterative-prerequisites-add]`).textContent.trim(),
-        'Choose prerequisites'
+        'Prerequisite'
       );
       const remove = $('[data-iterative-prerequisite-missing="gone"] .fab-notice-button');
       const described = document.querySelector(`#${remove.getAttribute('aria-describedby')}`);
