@@ -147,6 +147,7 @@
     display: block;
     font-size: 10px;
     line-height: 1.4;
+    overflow-wrap: anywhere;
   }
   /* Secondary, not muted: muted measures under 4.5:1 on the card's hover fill. */
   .workpiece-action-note.is-muted,

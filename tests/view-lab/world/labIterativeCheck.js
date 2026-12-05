@@ -191,4 +191,5 @@ export const LAB_CHECK_STATES = Object.freeze({
   checkUnder: { library: tieredLibrary, routed: UNDER_CHECK, recipes: overrideRecipes },
   checkUnknownTier: { library: unknownTierLibrary, routed: RELATIVE_CHECK },
   checkPassFail: { library: tieredLibrary, routed: PASS_FAIL_CHECK },
+  checkNamed: { library: tieredLibrary, routed: { ...RELATIVE_CHECK, name: 'Smithing check' } },
 });

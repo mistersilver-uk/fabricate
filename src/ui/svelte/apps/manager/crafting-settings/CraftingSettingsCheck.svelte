@@ -6,13 +6,14 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `routed` | the system's `craftingCheck.routed` | `null` | the strip's facts while it has a usable roll |
+  | `routed` | the system's `craftingCheck.routed` | `null` | the strip's facts while it has a usable roll, and its Check Name |
   | `text` | the shell's localizer | — | `(key, fallback)` |
   | `onOpenChecks()` | function | no-op | the guarded route to Checks |
 -->
 <script>
   import Button from '../../../components/Button.svelte';
   import { hasActiveCheck } from '../../../../../systems/salvageCheckUsability.js';
+  import { interpolate } from '../checks/checksCopy.js';
   import RoutedCheckStrip from '../iterative/RoutedCheckStrip.svelte';
 
   import CraftingSettingsSection from './CraftingSettingsSection.svelte';
@@ -20,6 +21,13 @@
   let { routed = null, text = (_key, fallback) => fallback, onOpenChecks = () => {} } = $props();
 
   const usable = $derived(hasActiveCheck(routed));
+  const rollsNote = $derived(
+    routed?.name
+      ? interpolate(text('FABRICATE.App.Journal.Iterative.Card.Rolls', 'Rolls the {check}'), {
+          check: routed.name,
+        })
+      : ''
+  );
   // The heading names the strip, which then draws no kicker repeating it.
   const uid = $props.id();
   const headingId = `${uid}-heading`;
@@ -47,6 +55,6 @@
     </Button>
   {/snippet}
   {#if usable}
-    <RoutedCheckStrip {routed} {text} ariaLabelledBy={headingId} />
+    <RoutedCheckStrip {routed} {text} ariaLabelledBy={headingId} note={rollsNote} />
   {/if}
 </CraftingSettingsSection>

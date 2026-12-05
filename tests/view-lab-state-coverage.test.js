@@ -66,6 +66,10 @@ const CHECK_WAIVERS = Object.freeze({
       'the Checks › Crafting tier table draws two rows the checkTiered frame already shows; only the Action editor strip reads Pass or fail',
     [EDITOR]: 'the recipe editor draws its routed tiers with no element unique to a two-tier check',
   },
+  checkNamed: {
+    [EDITOR]:
+      'the recipe editor names no routed check; the Check Name reads on the Action editor and Checks',
+  },
   checkUnknownTier: {
     [CHECKS]:
       'nothing on the route renders it; covered by managerIterativeSessionsAndChecks.js iterativeUnknownDifficultyTier (manager-iterative-difficulty-unknown)',

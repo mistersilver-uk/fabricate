@@ -281,7 +281,7 @@ function noteOf({ action, preflight, hazards, materials, context }) {
   if (!rollsCheck(action, context.stepTerms)) {
     return { note: 'none', text: localize(K.noCheck), tone: 'muted' };
   }
-  const check = localize(K.checkName);
+  const check = context.checkName || localize(K.checkName);
   return { note: 'rolls', text: localize(K.rolls, { check }), tone: 'muted' };
 }
 
@@ -363,7 +363,8 @@ function cardOf(action, context, options) {
  * viewer's `labels`, `takeAction`, and whether the step has `ended`, is `waiting` until
  * `availableAt` or is resting (`rest`: `{ readyAt, label }`). `materials`, when given, judges the
  * action's materials: its `judge`, the viewer's `names`, the crafting `actor`'s name and whether
- * the run is `redacted`; `actorName`, else the materials' `actor`, names the character.
+ * the run is `redacted`; `actorName`, else the materials' `actor`, names the character, and
+ * `checkName`, the routed check's Check Name, names what a rolling card rolls.
  * `{ setupDetail: true }` gives a `setup` card the refusal's `setupDetail`, which only the
  * Preview reads.
  */

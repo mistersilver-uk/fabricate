@@ -146,6 +146,7 @@
 
   .manager-callout-text {
     display: block;
+    overflow-wrap: anywhere;
   }
 
   /* `.k-notice .det`'s 2px, and only where there is a title for the body to sit under. */

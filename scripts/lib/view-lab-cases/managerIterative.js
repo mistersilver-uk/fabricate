@@ -477,6 +477,13 @@ export const CASES = Object.freeze([
     expectSelector: '[data-iterative-check-fact="against"]',
   }),
   editorCase({
+    id: 'manager-iterative-action-edit-check-named',
+    label: 'Manager — Iterative action editor, check note naming the check',
+    state: 'checkNamed',
+    steps: [{ selector: '[data-iterative-check-note]', scroll: true }],
+    expectSelector: '[data-iterative-check-note]:has-text("Rolls the Smithing check")',
+  }),
+  editorCase({
     id: 'manager-iterative-action-edit-check-count-under',
     label: 'Manager — Iterative action editor, check counts, under',
     state: 'countUnder',

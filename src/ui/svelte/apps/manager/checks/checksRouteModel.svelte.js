@@ -15,6 +15,7 @@ import { cloneJson } from '../../../../../utils/scalars.js';
 
 import {
   cloneProgressiveCheck,
+  cloneCraftingRoutedCheck,
   cloneRoutedCheck,
   cloneSimpleCheck,
   readCheckActive,
@@ -64,7 +65,7 @@ const CHECK_SLOTS = Object.freeze([
     activity: 'crafting',
     slot: 'routed',
     save: 'saveCraftingCheckRouted',
-    clone: cloneRoutedCheck,
+    clone: cloneCraftingRoutedCheck,
     read: (system) => system?.craftingCheck?.routed,
   },
   {
