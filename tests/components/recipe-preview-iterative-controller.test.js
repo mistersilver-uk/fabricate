@@ -128,7 +128,7 @@ describe('the controller', () => {
     const second = controller.press('hammer', { plan });
     const answer = await Promise.race([
       second,
-      new Promise((resolve) => setTimeout(() => resolve('hung'), 20)),
+      new Promise((resolve) => setImmediate(() => resolve('hung'))),
     ]);
     assert.deepEqual(answer, { dropped: true });
     assert.equal(calls, 1, 'one roll in flight');

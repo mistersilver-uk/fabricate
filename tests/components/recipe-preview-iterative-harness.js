@@ -8,6 +8,7 @@ import { get } from 'svelte/store';
 
 import { Recipe } from '../../src/models/Recipe.js';
 import { createAdminStore } from '../../src/ui/svelte/stores/adminStore.js';
+import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { createServices } from '../helpers/adminStoreServices.js';
 import { ironworksWorld } from '../helpers/ironworksWorld.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
@@ -86,9 +87,22 @@ export async function settle() {
   flushSync();
 }
 
-/** `ms` of real time, then a settle, so a queued announcement lands. */
+/** `ms` of real time, then a settle. */
 export async function wait(ms) {
   await new Promise((resolve) => setTimeout(resolve, ms));
+  await settle();
+}
+
+export const announcement = () => $('[data-iterative-preview-announcement]').textContent.trim();
+
+/**
+ * Runs a scheduled announcement under the test's `setTimeout` mock: it must still be empty before
+ * the delay, then lands once the delay is ticked.
+ */
+export async function announceAfterFocus(t, read) {
+  await settle();
+  assert.equal(read(), '', 'the announcement waits for focus to settle');
+  t.mock.timers.tick(ANNOUNCE_AFTER_FOCUS_MS);
   await settle();
 }
 
@@ -280,8 +294,12 @@ export async function pressRolled(id, actionId, { world, before = async () => {}
   try {
     const controller = await running(id, { rollCheck: undefined, ...(world && { world }) });
     await before(controller);
+    let last;
+    const pressOriginal = controller.press.bind(controller);
+    controller.press = (...args) => (last = pressOriginal(...args));
     await press(actionId);
-    for (let turn = 0; turn < 40 && controller.pending; turn += 1) await wait(5);
+    await last;
+    await settle();
   } finally {
     Object.assign(globalThis, previous);
   }
