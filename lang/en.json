@@ -9758,6 +9758,8 @@
             "CountLabel": "Sessions for {name}",
             "Retry": "Retry",
             "TableHeading": "Character sessions",
+            "TableCount": "{shown} of {total} characters",
+            "TableCountOne": "{shown} of 1 character",
             "UnitDay": "day",
             "UnitDays": "days",
             "UnitHour": "hour",

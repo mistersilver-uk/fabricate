@@ -60,9 +60,9 @@ function installHooks() {
   return globalThis.Hooks;
 }
 
-function makeContext({ policy = BOTH, answers = [], confirm = 'discard' } = {}) {
+function makeContext({ policy = BOTH, answers = [], confirm = 'discard', roster } = {}) {
   const calls = { updates: [], sent: [], prompts: [] };
-  const actors = ACTORS();
+  const actors = roster ? new Map(roster) : ACTORS();
   const clock = { now: NOW };
   const queue = [...answers];
   const live = new SvelteMap([
@@ -173,6 +173,18 @@ async function search(term) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   await settle();
 }
+/** `total` characters, the first `matching` of them named "Forge Smith n" and the rest "Char n". */
+const rosterOf = (total, matching = 0) =>
+  Array.from({ length: total }, (_unused, index) => [
+    `c${index}`,
+    {
+      name: index < matching ? `Forge Smith ${index}` : `Char ${index}`,
+      playerName: '',
+      entry: { available: 1, accruedThrough: NOW },
+    },
+  ]);
+const captionOf = () =>
+  $('[data-iterative-supply-table] .fabricate-data-table-count').textContent.trim();
 const stepUp = (id) => press(`[data-iterative-supply-row="${id}"] [data-stepper-increment]`);
 
 describe('the Sessions screen', () => {
@@ -208,10 +220,32 @@ describe('the Sessions screen', () => {
     assert.equal(dirtyText(), 'No changes');
     assert.equal(
       $('[data-iterative-supply-table] .fabricate-data-table-count').textContent.trim(),
-      '3',
+      '3 of 3 characters',
       'the rows shown are counted once, in the caption'
     );
     assert.equal($('[data-iterative-supply-table] .fabricate-search-count').textContent, '');
+  });
+
+  it('reads the rows a search matches over the whole roster, in the caption only', async () => {
+    await open({ roster: rosterOf(36, 4) });
+    assert.equal(captionOf(), '36 of 36 characters');
+    await search('forge');
+    assert.equal(captionOf(), '4 of 36 characters');
+    await search('nobody');
+    assert.equal(captionOf(), '0 of 36 characters');
+    await search('');
+    assert.equal(target.textContent.split('of 36 characters').length - 1, 1, 'stated once');
+  });
+
+  it('reads a roster of one in the singular and an empty roster with no search', async () => {
+    await open({ roster: rosterOf(1) });
+    assert.equal(captionOf(), '1 of 1 character');
+    unmount(mounted);
+    mounted = null;
+    target.remove();
+    await open({ roster: [] });
+    assert.equal(captionOf(), '0 of 0 characters');
+    assert.ok(!$('[data-iterative-supply-search]'), 'no search on an empty roster');
   });
 
   it('writes each source as it is chosen, and turns the starting count off under No limit', async () => {
@@ -271,7 +305,7 @@ describe('the Sessions screen', () => {
     await search('ash');
     const add = $('[data-iterative-supply-add-all]');
     assert.equal(add.textContent.trim(), '+1 to these 2');
-    assert.equal($('.fabricate-data-table-count').textContent.trim(), '2', 'the caption counts');
+    assert.equal(captionOf(), '2 of 3 characters', 'the caption counts');
     await press('[data-iterative-supply-add-all]');
     await search('');
     assert.deepEqual([countOf('brenna'), countOf('idrin'), countOf('wren')], [3, 4, 4]);

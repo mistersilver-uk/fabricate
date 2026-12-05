@@ -1608,13 +1608,13 @@ Player-facing event copy is framed as a neutral encounter (a travelling merchant
 ## Counters Screen
 
 The Counters screen lists the system's Counters as an ordered, expandable list whose order is the persisted order.
-Each row shows its name, its limit, and its usage across Crafting Actions and recipe steps, or "Not used yet".
+Each row shows its name, its limit, and its usage: "1 action" or "{n} actions" and "1 step" or "{n} steps" for the Crafting Actions and recipe steps that use it, then "1 other use" or "{n} other uses" for the Action Adjustments, Every-session Effects and Start Rules that name it, or "Not used yet" when nothing does, so a row never reads as unused while its delete confirmation lists a use.
 An expanded row edits the name, a GM-only description, and the Limits choice of No limit, Per recipe or Global.
 Global edits fixed bounds, Per recipe edits default bounds a recipe may override, and No limit hides the bounds without discarding them.
 
 - Edits apply as they are made, and the screen has no Save.
 - An empty name, or one that matches another Counter's name ignoring case and surrounding space, is shown as an error and is not written.
-- A row whose persisted name duplicates another Counter's shows a "Duplicate name" chip, and the first such row opens expanded, because one row is open at a time.
+- A row whose persisted name duplicates another Counter's shows a "Duplicate name" chip, and the last such row, in the persisted order, stands open on arrival, because one row is open at a time; a row the GM opens afterwards takes its place.
 - A minimum above a maximum is written, shown as an error on the row, and reported as a blocking readiness issue.
 - A new Counter's id is derived once, when it is created, from the label it has then: camelCase, falling back to `counter` (or `action`, `cost`, `effect` for those lists) when the label has no ASCII letter or digit, prefixed with that word when it begins with a digit, and given a numeric suffix until unique in its list.
   It is never changed, so renaming a Counter rewrites no expression.
@@ -1642,12 +1642,13 @@ A Crafting Action with no non-blank category is listed under "No category".
 
 ## Sessions Screen
 
-The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card and, last, a Recipe values card, for the selected iterative system.
+The Sessions screen holds a Session supply card, then a Circumstances card, an Every session card, a Statuses card, an Adjustments card and, last, a Recipe values card, for the selected iterative system; it offers no starter set.
 Its lede reads "What changes between sessions in {system}: where sessions come from, the circumstance each is worked in, effects after every session, and statuses and adjustments that actions share.", circumstances ranked second among its clauses.
 
-- The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons.
+- The card sets the starting count, the source (No limit, Game time, GM grants, Both), the game-time interval and the bank limit, each written as it changes, so the screen has no header buttons and no screen-level Save.
 - The starting count is off under No limit, and the game-time controls are off unless the source uses game time.
-- Its Character sessions table lists each player character's sessions to spend at the current world time, searchable by character or player and paged at 6, 12 or 24, with a per-row stepper and undo, and "+1" for the rows shown; its count of the rows shown is stated once, in its caption, and an empty roster offers no search.
+- Its Character sessions table lists each player character's sessions to spend at the current world time, searchable by character or player and paged at 6, 12 or 24, with a per-row stepper and undo, and "+1" for the rows shown.
+  Its caption states once "{shown} of {total} characters", or "{shown} of 1 character" for a roster of one, where {shown} counts the rows the search matches across every page and {total} counts the roster; an empty roster reads "0 of 0 characters" and offers no search.
 - Its own Discard and Save write only the changes, as additions, to each character through `adjustCraftingSessions`, under a hint that says the counts live on the characters; Save reads "Saving…" while it is out.
   A Save that got no answer is retried under its own `requestId`, so it applies once; once an answer lists rows, only the failed rows are retried, under a fresh one, and a failed row stays unsaved under an assertive danger notice above the table that names the failed characters and the reason.
 - A changed row is marked in the table's info tone and a failed row in its danger tone, and the row's own text and control names state the change too.

@@ -87,7 +87,7 @@
   const openId = $derived(
     counters.some((counter) => counter.id === expandedId)
       ? expandedId
-      : (counters.find((counter) => duplicates.has(counter.id))?.id ?? '')
+      : (counters.findLast((counter) => duplicates.has(counter.id))?.id ?? '')
   );
   const usage = $derived(
     new Map(

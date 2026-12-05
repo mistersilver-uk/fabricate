@@ -7042,6 +7042,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <li><b>columns</b> {key, label, align?, mono?, sortable?, width?, rowHeader?, ariaLabel?}[] &mdash; a <code>rowHeader</code> column&rsquo;s cells are <code>&lt;th scope="row"&gt;</code></li>
         <li><b>rows</b> any[] &middot; <b>rowKey</b> (row, index) <span class="req">required</span></li>
         <li><b>heading</b> &middot; <b>count</b>, defaulting to the row count &mdash; the visible caption and the table&rsquo;s name</li>
+        <li><b>total</b> the pager&rsquo;s numeric row total, defaulting to <b>count</b> when that is a number, else to the row count &mdash; for a caption whose <b>count</b> is a string such as &ldquo;4 of 36 characters&rdquo;</li>
         <li><b>hint</b> a second caption line, outside the table&rsquo;s accessible name, that describes it &middot; <b>footer</b> a snippet drawn inside the frame after the scroll container and, when <code>perPage</code> is set, after the pager</li>
                 <li><b>search</b> a snippet drawn at the caption&rsquo;s end &middot; <b>cell</b> (row, column, index), a snippet drawing one cell; absent, the cell is <code>row[column.key]</code></li>
         <li><b>sort</b> {key, dir} &middot; <b>onSort</b> &mdash; a sortable header is a button and its <code>th</code> carries <code>aria-sort</code></li>

@@ -9,6 +9,9 @@
   and, when `perPage > 0`, after the pager. `pagerDensity` is the pager's `density`, `default` or
   `compact`, and any other value reads `default`; a compact pager closes the frame as its `edge`.
 
+  `count` may be a string such as "4 of 36 characters"; `total` is then the pager's numeric row total
+  (default: `count` when a number, else `rows.length`).
+
   `rowTone(row)` answers `''`, `info` or `danger`, and writes `is-tone-info` or `is-tone-danger` on
   that row's `<tr>`; any other answer writes nothing, so a caller passing none renders as before. A
   toned row takes the tone's soft ground and a 3px first-cell bar in its border colour, drawn as
@@ -25,6 +28,7 @@
     rowKey,
     heading = '',
     count = null,
+    total = null,
     search = undefined,
     hint = '',
     footer = undefined,
@@ -56,6 +60,7 @@
       .join(' ')
   );
   const shownCount = $derived(count ?? rows.length);
+  const pagerTotal = $derived(total ?? (typeof count === 'number' ? count : rows.length));
   const phase = $derived.by(() => {
     if (loading) return 'loading';
     if (error) return 'error';
@@ -193,7 +198,7 @@
   </div>
   {#if perPage > 0}
     <Pagination
-      totalCount={shownCount}
+      totalCount={pagerTotal}
       pageSize={perPage}
       pageIndex={page}
       pageSizeOptions={perPageOptions}

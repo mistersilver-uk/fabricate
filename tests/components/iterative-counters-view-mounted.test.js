@@ -223,19 +223,73 @@ describe('the Counters screen', () => {
     assert.equal(calls.updates[0][1].iterative.counters[0].label, 'IRON');
   });
 
-  it('draws the Duplicate name chip on a persisted duplicate and opens its row', async () => {
-    await mountView({
-      iterative: {
-        version: 2,
-        counters: [counter('a', 'Heat'), counter('b', 'heat '), counter('c', 'Slag')],
-        actions: [],
-      },
+  describe('a persisted duplicate name', () => {
+    const library = (names) => ({
+      version: 2,
+      counters: names.map((name, index) => counter(`id${index}`, name)),
+      actions: [],
     });
-    const chips = target.querySelectorAll('[data-iterative-duplicate-chip]');
-    assert.equal(chips.length, 2);
-    assert.ok(!rowOf('c').querySelector('[data-iterative-duplicate-chip]'));
-    assert.equal(rowOf('a').querySelector('.fabricate-sortable-list-body').hidden, false, 'opened');
-    assert.ok(Boolean(target.querySelector('[data-iterative-name-error="duplicate"]')));
+    const isOpen = (id) => !rowOf(id).querySelector('.fabricate-sortable-list-body').hidden;
+    const chipOn = (id) => Boolean(rowOf(id).querySelector('[data-iterative-duplicate-chip]'));
+
+    it('draws the chip on each duplicate and opens the last one only', async () => {
+      await mountView({ iterative: library(['Slag', 'Heat', 'heat ', 'Iron']) });
+      assert.deepEqual(
+        [0, 1, 2, 3].map((n) => chipOn(`id${n}`)),
+        [false, true, true, false]
+      );
+      assert.deepEqual(
+        [0, 1, 2, 3].map((n) => isOpen(`id${n}`)),
+        [false, false, true, false]
+      );
+      assert.ok(Boolean(target.querySelector('[data-iterative-name-error="duplicate"]')));
+    });
+
+    it('opens no row when no name is duplicated', async () => {
+      await mountView({ iterative: library(['Slag', 'Heat', 'Iron']) });
+      assert.deepEqual(
+        [0, 1, 2].map((n) => isOpen(`id${n}`)),
+        [false, false, false]
+      );
+    });
+
+    it('lets the GM open another row in its place', async () => {
+      const { live } = await mountView({ iterative: library(['Slag', 'Heat', 'heat ', 'Iron']) });
+      live.set('expanded', 'id3');
+      await settle();
+      assert.deepEqual(
+        [2, 3].map((n) => isOpen(`id${n}`)),
+        [false, true]
+      );
+    });
+  });
+
+  it('reads a counter used only by an Action Adjustment as one other use, as its delete dialog lists', async () => {
+    const library = {
+      ...LIBRARY,
+      actionAdjustments: [
+        {
+          id: 'thrift',
+          name: 'Thrift',
+          op: 'subtract',
+          target: 'cost',
+          counterId: 'slag',
+          from: { kind: 'all' },
+          amount: '1',
+          when: { combine: 'all', rules: [] },
+        },
+      ],
+    };
+    const { calls } = await mountView({ confirmed: false, library });
+    assert.equal(
+      rowOf('slag').querySelector('[data-iterative-counter-usage]').textContent.trim(),
+      '1 other use'
+    );
+    rowOf('slag').querySelector('[data-iterative-counter-delete]').click();
+    await settle();
+    const { content } = calls.dialogs[0];
+    assert.ok(content.includes('Slag is used in 1 place:'), content);
+    assert.equal(content.split('<li>').length - 1, 1, 'one use is listed');
   });
 
   it('hides the steppers under No limit and keeps the stored bounds', async () => {
