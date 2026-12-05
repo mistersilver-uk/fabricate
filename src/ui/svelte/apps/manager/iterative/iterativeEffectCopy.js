@@ -4,6 +4,7 @@
  * key is a literal, because `lang-keys-no-orphans` cannot see a built one.
  */
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
+import { RULE_SYMBOLS, ruleText } from '../../../../presenters/iterative/iterativeRuleText.js';
 import { interpolate } from '../checks/checksCopy.js';
 
 /** The `Select` options over `COUNTER_RULE_OPS`. */
@@ -61,7 +62,7 @@ export function conditionCount(when) {
   return check + arrayOrEmpty(when?.rules).length;
 }
 
-function whenSummary(count, text) {
+function countedSummary(count, text) {
   if (count === 0) return text('FABRICATE.Admin.Manager.Iterative.WhenEvery', 'every session');
   if (count === 1)
     return text('FABRICATE.Admin.Manager.Iterative.WhenOne', 'when 1 condition holds');
@@ -69,6 +70,52 @@ function whenSummary(count, text) {
     text('FABRICATE.Admin.Manager.Iterative.WhenMany', 'when {count} conditions hold'),
     { count }
   );
+}
+
+/** `parts` joined by the localized "and" or "or". */
+function joinWords(parts, word, text) {
+  const template =
+    word === 'or'
+      ? text('FABRICATE.Admin.Manager.Iterative.WhenJoinOr', '{first} or {last}')
+      : text('FABRICATE.Admin.Manager.Iterative.WhenJoinAnd', '{first} and {last}');
+  return parts.reduce((first, last) => interpolate(template, { first, last }));
+}
+
+/** The words of each condition an effect's `when` carries, or `null` when a rule has none. */
+function conditionWords(when, { outcomeName, ruleLabels }, text) {
+  const words = [];
+  const tiers = arrayOrEmpty(when.checkOutcomeIds).map((id) => outcomeName(id) || id);
+  if (tiers.length > 0) words.push(joinWords(tiers, 'or', text));
+  if (when.success === true)
+    words.push(text('FABRICATE.Admin.Manager.Iterative.WhenSucceeded', 'Succeeded'));
+  if (when.success === false)
+    words.push(text('FABRICATE.Admin.Manager.Iterative.WhenFailed', 'Failed'));
+  if (when.value != null) {
+    const total = text('FABRICATE.Admin.Manager.Iterative.CheckTotal', 'Check total');
+    words.push(`${total} ${RULE_SYMBOLS[when.value.op] ?? ''} ${when.value.value ?? ''}`.trim());
+  }
+  const localize = (key, data) => interpolate(text(key, key), data);
+  for (const rule of arrayOrEmpty(when.rules)) {
+    const sentence = ruleText(rule, ruleLabels ?? {}, localize);
+    if (!sentence) return null;
+    words.push(sentence);
+  }
+  return words;
+}
+
+/**
+ * "when Failure and Heat ≥ 3" with `names.outcomeName`, joined by "or" under Any; "every session"
+ * with no condition. Without the lookup, or a rule that reads no words, the counted form.
+ */
+function whenSummary(when, names, text) {
+  const count = conditionCount(when);
+  if (count === 0 || typeof names.outcomeName !== 'function') return countedSummary(count, text);
+  const words = conditionWords(when, names, text);
+  if (!words) return countedSummary(count, text);
+  const joined = joinWords(words, when.combine === 'any' ? 'or' : 'and', text);
+  return interpolate(text('FABRICATE.Admin.Manager.Iterative.WhenNamed', 'when {conditions}'), {
+    conditions: joined,
+  });
 }
 
 /** "Apply Roaring for 2 sessions", a status effect's change in words. */
@@ -113,5 +160,5 @@ export function effectLine(effect, { counterLabel, statusLabel }, text) {
 
 /** "Increment Heat by 2 · every session", the line under an effect's name. */
 export function effectSummary(effect, names, text) {
-  return `${effectLine(effect, names, text)} · ${whenSummary(conditionCount(effect.when), text)}`;
+  return `${effectLine(effect, names, text)} · ${whenSummary(effect.when, names, text)}`;
 }

@@ -171,6 +171,8 @@ The action editor has one card for each part of an action.
   An effect on a status that is no longer set up in Sessions is marked with a note that the status isn’t set up in Sessions and asks you to choose another.
   **Applies when** limits it to chosen outcomes, to a check that succeeded or failed, to a check total, or to rules over the workpiece.
   Leave it empty to apply every session.
+  A collapsed effect names its conditions in its summary, for example "Increment Heat by 2 · when Failure or Success and Succeeded and Heat ≥ 3".
+  Conditions join with "and" when the effect combines **All** and with "or" when it combines **Any**, outcomes inside one condition join with "or", and an effect with no condition reads "every session".
 
 An amount can be a number, a formula with dice, character data, or the value of a counter.
 A cost cannot roll dice.

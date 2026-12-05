@@ -15,9 +15,15 @@ import { iterativeLibraryEntry } from '../../src/systems/normalize/iterativeLibr
 import { createIterativeLibrarySection } from '../../src/ui/svelte/stores/adminIterativeLibrarySection.js';
 import { managerComponent, managerModule } from '../components/manager-mounted-shared.js';
 
+import { shippedString } from './manager/managerLocalization.js';
+
 const VIEW = 'src/ui/svelte/apps/manager/iterative/ActionEditorView.svelte';
 const MODEL = 'src/ui/svelte/apps/manager/iterative/iterativeRouteModel.svelte.js';
-const text = (_key, fallback) => fallback;
+// The shipped string where `lang/en.json` has one: a rule's words are keys with no inline fallback.
+const text = (key, fallback) => {
+  const shipped = shippedString(key);
+  return shipped === key ? fallback : shipped;
+};
 
 export const settle = async () => {
   await tick();
