@@ -12,6 +12,7 @@ import {
   fromSelectedId,
   actionAdjustmentFromLabel,
   actionAdjustmentFromOptions,
+  actionAdjustmentSentence,
 } from '../src/ui/svelte/apps/manager/iterative/sessions/actionAdjustmentCopy.js';
 
 const text = (_key, fallback) => fallback;
@@ -102,4 +103,35 @@ test('fromSelectedId keeps the stored id for an action, all, and an unlisted cat
   ]) {
     assert.equal(fromSelectedId(optionsFor(from), from), fromOptionId(from));
   }
+});
+
+test('the summary names a stored category that folds to a listed one as listed, else as stored', () => {
+  const entry = (category) => ({
+    op: 'add',
+    target: 'cost',
+    amount: 1,
+    counterId: null,
+    from: { kind: 'category', category },
+  });
+  const named = (category, categories) => {
+    const sentence = actionAdjustmentSentence(entry(category), {
+      counters: [],
+      actions: [],
+      categories,
+    });
+    return Object.values(sentence.params)[0].from.params.category;
+  };
+  for (const category of ['fire', ' fire ', 'Fire']) {
+    assert.equal(named(category, LIBRARY.categories), 'Fire', JSON.stringify(category));
+  }
+  assert.equal(
+    named('Earth', LIBRARY.categories),
+    'Earth',
+    'an unmatched category keeps its spelling'
+  );
+  assert.equal(
+    named(' fire ', undefined),
+    ' fire ',
+    'with no categories the stored spelling stays'
+  );
 });

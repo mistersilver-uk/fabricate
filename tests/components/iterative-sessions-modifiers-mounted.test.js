@@ -410,6 +410,27 @@ describe('the Sessions screen: Modifiers and Recipe values', () => {
     assert.deepEqual(persisted().actionAdjustments[0].from, { kind: 'category', category: 'Fire' });
   });
 
+  it('names a stored category in another case as the listed one in its summary', async () => {
+    useShippedLocalization();
+    const [halve, ...rest] = LIBRARY.actionAdjustments;
+    const sentence = `${MODIFIER('halve')} [data-rule-sentence]`;
+    for (const category of ['fire', ' fire ']) {
+      if (mounted) unmount(mounted);
+      target?.remove();
+      await open({
+        library: {
+          ...LIBRARY,
+          actionAdjustments: [{ ...halve, from: { kind: 'category', category } }, ...rest],
+        },
+      });
+      assert.equal(
+        $(sentence).textContent,
+        'Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.',
+        JSON.stringify(category)
+      );
+    }
+  });
+
   it('writes the amount as typed, offers recipe values, and marks one that does not parse', async () => {
     await open();
     const tokens = $$(`${MODIFIER('bonus')} .fab-expr-input-token`).map((token) =>
