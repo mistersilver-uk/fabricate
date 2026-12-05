@@ -304,62 +304,107 @@ describe('what the Modal scrim paints', () => {
     });
   }
 
-  it('keeps a 1px system-text edge on the dialog above the scrim under forced colours', async () => {
-    const forced = await inFixture('&scrim=dim&busy=1', async (page) => {
-      await page.emulateMedia({ forcedColors: 'active' });
-      await page.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  /**
+   * Reads the dialog's edge under forced colours. With an `offset`, the dialog keeps its fixed
+   * position and its `top` moves so its `y` lands at `floor(y) + offset`.
+   */
+  async function forcedEdge(offset) {
+    const page = await openDialog('&scrim=dim&busy=1', { forcedColors: 'active' });
+    try {
+      assert.equal(
+        await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+        true,
+        'the page is under forced colours'
       );
-      const read = await page.$eval(DIALOG, (dialog) => {
-        const system = (colour) => {
-          const probe = document.createElement('span');
-          probe.style.color = colour;
-          document.body.append(probe);
-          const computed = getComputedStyle(probe).color;
-          probe.remove();
-          return computed;
-        };
-        const canvasText = system('CanvasText');
-        const style = getComputedStyle(dialog);
-        const { x, y, width } = dialog.getBoundingClientRect();
-        const scrim = document.querySelector('[data-manager-modal-scrim]');
-        return {
-          canvasText,
-          canvas: system('Canvas'),
-          edges: ['Top', 'Right', 'Bottom', 'Left'].map((side) => [
-            style[`border${side}Style`],
-            style[`border${side}Width`],
-            style[`border${side}Color`],
-          ]),
-          scrim: getComputedStyle(scrim).backgroundColor,
-          edgePoint: [Math.round(x + width / 2), Math.floor(y)],
-          outsidePoint: [Math.round(x + width / 2), Math.floor(y) - 3],
-          edgeHit: dialog.contains(document.elementFromPoint(x + width / 2, y + 0.5)),
-        };
-      });
-      return {
-        ...read,
-        edge: await pixelAt(page, ...read.edgePoint),
-        outside: await pixelAt(page, ...read.outsidePoint),
-      };
+      const read = await page.$eval(
+        DIALOG,
+        async (dialog, nudge) => {
+          if (nudge !== undefined) {
+            const before = dialog.getBoundingClientRect().y;
+            const current = parseFloat(getComputedStyle(dialog).top);
+            dialog.style.top = `${current + Math.floor(before) + nudge - before}px`;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          }
+          const system = (colour) => {
+            const probe = document.createElement('span');
+            probe.style.color = colour;
+            document.body.append(probe);
+            const computed = getComputedStyle(probe).color;
+            probe.remove();
+            return computed;
+          };
+          const canvasText = system('CanvasText');
+          const style = getComputedStyle(dialog);
+          const { x, y, width } = dialog.getBoundingClientRect();
+          const scrim = document.querySelector('[data-manager-modal-scrim]');
+          return {
+            y,
+            canvasText,
+            canvas: system('Canvas'),
+            edges: ['Top', 'Right', 'Bottom', 'Left'].map((side) => [
+              style[`border${side}Style`],
+              style[`border${side}Width`],
+              style[`border${side}Color`],
+            ]),
+            scrim: getComputedStyle(scrim).backgroundColor,
+            column: Math.round(x + width / 2),
+            edgeHit: dialog.contains(document.elementFromPoint(x + width / 2, y + 0.5)),
+          };
+        },
+        offset
+      );
+      // The 1px border snaps to a whole row; which one depends on the fractional `y`, so sample the
+      // rows either side of `round(y)` and take the one that stands furthest off the scrim.
+      const outside = await pixelAt(page, read.column, Math.round(read.y) - 3);
+      const apartFrom = (pixel) =>
+        pixel.reduce((sum, channel, index) => sum + Math.abs(channel - outside[index]), 0);
+      let edge = outside;
+      for (const row of [-1, 0, 1]) {
+        const pixel = await pixelAt(page, read.column, Math.round(read.y) + row);
+        if (apartFrom(pixel) > apartFrom(edge)) edge = pixel;
+      }
+      const apart = apartFrom(edge);
+      return { ...read, edge, outside, apart };
+    } finally {
+      await page.close();
+    }
+  }
+
+  for (const [name, offset] of [
+    ['', undefined],
+    [' at a half-pixel y', 0.5],
+  ]) {
+    it(`keeps a 1px system-text edge on the dialog above the scrim under forced colours${name}`, async () => {
+      const forced = await forcedEdge(offset);
+      for (const edge of forced.edges) assert.deepEqual(edge, ['solid', '1px', forced.canvasText]);
+      assert.equal(forced.edgeHit, true, 'the edge is drawn above the scrim');
+      const channels = (colour) => colour.match(/[\d.]+/gu).map(Number);
+      const [r, g, b, alpha] = channels(forced.scrim);
+      assert.deepEqual(
+        [r, g, b],
+        channels(forced.canvas).slice(0, 3),
+        'the scrim is drawn in Canvas'
+      );
+      assert.equal(alpha, 0.78, `the scrim keeps its opacity: ${forced.scrim}`);
+      assert.notDeepEqual([r, g, b], channels(forced.canvasText), 'not in the edge’s colour');
+      if (offset !== undefined) {
+        assert.ok(
+          Math.abs((forced.y % 1) - offset) < 0.02,
+          `the dialog sits at a fractional y: ${forced.y}`
+        );
+      }
+      for (const [index, channel] of channels(forced.canvasText).slice(0, 3).entries()) {
+        assert.ok(
+          Math.abs(forced.edge[index] - channel) <= 32,
+          `the edge ${forced.edge} is drawn in ${forced.canvasText}`
+        );
+      }
+      assert.ok(
+        forced.apart > 300,
+        `the edge ${forced.edge} stands off the scrim ${forced.outside} at y=${forced.y}`
+      );
     });
-    for (const edge of forced.edges) assert.deepEqual(edge, ['solid', '1px', forced.canvasText]);
-    assert.equal(forced.edgeHit, true, 'the edge is drawn above the scrim');
-    const channels = (colour) => colour.match(/[\d.]+/gu).map(Number);
-    const [r, g, b, alpha] = channels(forced.scrim);
-    assert.deepEqual(
-      [r, g, b],
-      channels(forced.canvas).slice(0, 3),
-      'the scrim is drawn in Canvas'
-    );
-    assert.equal(alpha, 0.78, `the scrim keeps its opacity: ${forced.scrim}`);
-    assert.notDeepEqual([r, g, b], channels(forced.canvasText), 'not in the edge’s colour');
-    const apart = forced.edge.reduce(
-      (sum, channel, index) => sum + Math.abs(channel - forced.outside[index]),
-      0
-    );
-    assert.ok(apart > 300, `the edge ${forced.edge} stands off the scrim ${forced.outside}`);
-  });
+  }
 });
 
 /**
