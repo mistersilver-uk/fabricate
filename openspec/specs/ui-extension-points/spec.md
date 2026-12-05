@@ -1175,7 +1175,7 @@ Each group states the accepted values of every key that entry publishes.
     The button changes nothing itself: a press reports through `onclick`, and the button shows the new state when the companion's `update` passes it.
     The label is the same in both states, because the attribute says which holds, and names what is shown while it is pressed, as "Show the reward", never "Hide the reward".
     A button whose press shows and hides a region is a disclosure, so it passes `aria-expanded` and not `pressed`.
-  - `size` is `''`, `'24'`, `'26'`, `'28'` or `'38'`, a string, and defaults to `''`: `''` draws the default rung, and `'24'`, `'26'`, `'28'` and `'38'` the 24px, 26px, 28px and 38px rungs of the design system's height scale; what it draws for any other value, a number included, is private.
+  - `size` is `''`, `'24'`, `'26'`, `'28'`, `'30'` or `'38'`, a string, and defaults to `''`: `''` draws the default rung, and `'24'`, `'26'`, `'28'`, `'30'` and `'38'` the 24px, 26px, 28px, 30px and 38px rungs of the design system's height scale; what it draws for any other value, a number included, is private.
     Every rung is at least 24px tall, so the button is its own 24 by 24 pointer target (WCAG 2.2 success criterion 2.5.8); a height between two rungs, as 27px, is no rung, and the companion passes the nearer one, `'26'`.
   - `onclick` is a required callback, called with no argument each time the button is pressed, each repeat of a held Enter key included.
     The key is spelt `onclick`, all lower case, unlike `Notice`'s `onAction`.
