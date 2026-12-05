@@ -523,7 +523,7 @@ The facts are:
 - **Which way is better**, whether a higher or a lower result is better.
 - **Measured against**, shown for a relative check only.
   It reads **Fixed difficulty**, **Character value** or **Successes needed**.
-- **Outcomes**, either the number of outcome tiers (for example **3 outcome tiers**) or **Pass or fail**, with the outcome names listed.
+- **Outcomes**, either the number of outcome tiers (for example **3 outcome tiers**), **Pass or fail** for two tiers, or **1 outcome**, with the outcome names listed.
 
 ### Check and difficulty
 
