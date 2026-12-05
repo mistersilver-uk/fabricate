@@ -16,7 +16,8 @@
   - A system carrying no feature key draws no card, rather than an empty one.
   - Under the saved mode `alchemy` the Multi-step switch reads off and is unavailable, its sub-line
     stating why; a staged mode never locks it, because the lock reads what `toggleFeature` refuses.
-  - Under the saved mode `iterative` the Property macros sub-line adds the step's final counter values.
+  - Under the saved mode `iterative` the Property macros sub-line adds the step's final counter values,
+    and the switch itself is named "Result macros".
 -->
 <script>
   import ToggleCard from '../../../components/ToggleCard.svelte';
@@ -81,6 +82,17 @@
         );
   }
 
+  /** Iterative mode names the shared property-macros switch "Result macros". */
+  function featureTitle(key, definition) {
+    if (key === 'propertyMacros' && mode === 'iterative') {
+      return text(
+        'FABRICATE.Admin.Manager.Crafting.Settings.Features.PropertyMacrosIterativeTitle',
+        'Result macros'
+      );
+    }
+    return text(definition.labelKey, definition.fallback);
+  }
+
   const cards = $derived(
     [
       {
@@ -115,7 +127,7 @@
       .filter(({ key }) => hasFeatureKey(selectedSystem, key))
       .map((card) => {
         const definition = systemFeatureDefinition(card.key);
-        const title = text(definition.labelKey, definition.fallback);
+        const title = featureTitle(card.key, definition);
         const unavailable = card.key === 'multiStepRecipes' && locked;
         return { ...card, definition, title, unavailable, on: isOn(card.key) && !unavailable };
       })

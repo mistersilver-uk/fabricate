@@ -259,7 +259,7 @@ describe('the Requirements tab', () => {
     await mountTab(recipeOf(['trained']));
     assert.equal(
       $('[data-iterative-requirements-summary]').textContent.trim(),
-      'A character must meet this requirement to attempt it.'
+      'A character must meet this prerequisite.'
     );
   });
 
