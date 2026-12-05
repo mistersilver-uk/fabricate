@@ -94,6 +94,7 @@
   rowKey={(row) => row.attempt}
   rowData={(row) => ({
     'data-iterative-session-then': row.everySessionChips?.length ? '' : undefined,
+    'data-iterative-session-other-window': isOtherWindow(row) ? '' : undefined,
   })}
   heading={localize(K.heading)}
   count={attempts.length}

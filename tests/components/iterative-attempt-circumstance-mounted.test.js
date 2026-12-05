@@ -46,6 +46,10 @@ describe('The Actions taken table, an entry another window took', () => {
     const run = workpieceModel('iterative-circumstance-ledger');
     assert.ok(Boolean(run.iterative.attempts[0].circumstance), 'the entry names a circumstance');
     const cell = await actionCell(run);
+    assert.ok(
+      Boolean(cell.closest('tr[data-iterative-session-other-window]')),
+      'the row is hooked'
+    );
     const marked = cell.querySelector('[data-iterative-session-circumstance]');
     assert.ok(Boolean(marked), 'the circumstance span is drawn');
     assert.match(marked.textContent, new RegExp(String.raw`${KEY}\.CircumstanceOtherWindow`));
