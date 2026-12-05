@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(file-size): the one added line imports isTerminalRunStatus, replacing the inline terminal-status literal (issue 3175); there is no cohesive unit to extract for an import. -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { formatAuthoredDuration, formatDurationHMS } from '../../util/formatDuration.js';
