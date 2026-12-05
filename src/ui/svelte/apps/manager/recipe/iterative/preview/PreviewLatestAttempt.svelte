@@ -85,5 +85,7 @@
     align-items: center;
     gap: var(--fab-space-2);
     margin: var(--fab-space-1) 0 0;
+    /* The row chip inherits its weight; keep it on the mono face's ladder. */
+    font-weight: 500;
   }
 </style>
