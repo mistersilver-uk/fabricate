@@ -162,7 +162,10 @@ async function setup({
     listJournalForActor: async () => {
       calls.list += 1;
       calls.order.push('list');
-      if (state.hold) await state.hold.promise;
+      if (state.hold) {
+        state.hold.reach();
+        await state.hold.promise;
+      }
       return state.listing;
     },
     executeJournalRunCommand: async (command) => {
@@ -185,13 +188,18 @@ async function setup({
     flushSync();
   };
   const notice = (target = run()) => journal.iterative.noticeFor(target);
+  /** Holds the next reload; `reached` settles once that reload is waiting on the hold. */
   const hold = () => {
-    let release;
-    state.hold = { promise: new Promise((resolve) => (release = resolve)) };
-    return () => {
+    let open;
+    let reach;
+    const promise = new Promise((resolve) => (open = resolve));
+    const reached = new Promise((resolve) => (reach = resolve));
+    state.hold = { promise, reach };
+    const release = () => {
       state.hold = null;
-      release();
+      open();
     };
+    return { release, reached };
   };
   const set = (...next) => {
     state.listing = listingOf(next);
@@ -335,9 +343,9 @@ describe('what a press needs to send anything', () => {
 
   test('a deferred reload holds busy until it settles', async () => {
     const world = await setup({ replies: [commit()] });
-    const release = world.hold();
+    const { release, reached } = world.hold();
     const pressing = world.journal.iterative.takeAction(world.run(), 'stoke');
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await reached;
     flushSync();
     assert.equal(world.journal.busyRunKey, keyOf('run-1'), 'the reply is in, the reload is not');
     assert.ok(world.journal.iterative.pressed);
@@ -917,9 +925,9 @@ describe('a step-ending reply', () => {
 
   test('markResolved runs when the reply arrives, while the reload is still pending', async () => {
     const world = await setup({ replies: [endingReply()] });
-    const release = world.hold();
+    const { release, reached } = world.hold();
     const pressing = world.journal.iterative.takeAction(world.run(), 'stoke');
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await reached;
     flushSync();
     assert.equal(world.journal.commandResult?.runKey, keyOf('run-1'));
     release();
@@ -995,7 +1003,6 @@ describe('the revision guard', () => {
       return listingOf([iterativeRun({ revision: 9 })]);
     };
     const pressing = world.journal.iterative.takeAction(world.run(), 'stoke');
-    await new Promise((resolve) => setTimeout(resolve, 10));
     await pressing;
     assert.equal(world.calls.list - base, 2, 'exactly one fallback reload');
     assert.equal(world.journal.busyRunKey, '');
