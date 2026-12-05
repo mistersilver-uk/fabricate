@@ -88,10 +88,46 @@ async function seedForgecraft() {
   };
   Object.assign(globalThis.game.fabricate, { getCharacterLibrariesStore: () => store });
   const { buildForgecraft } = await import('../scripts/foundry-smoke/parity/seed.mjs');
-  const { systemId } = await buildForgecraft({ actorId: 'akra', kit: [] });
+  const { systemId, componentIds } = await buildForgecraft({ actorId: 'akra', kit: [] });
   const system = systemManager.getSystem(systemId);
-  return { system, recipes: recipeManager.getRecipes({ craftingSystemId: systemId }) };
+  const recipes = recipeManager.getRecipes({ craftingSystemId: systemId });
+  return { system, recipes, componentIds, recipeManager };
 }
+
+test('each broken Parity recipe is two steps, with its fault where step 1 puts it (issue 3211)', async () => {
+  const { system, componentIds, recipeManager } = await seedForgecraft();
+  const { brokenRecipeSpecs, seedBrokenRecipes } =
+    await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
+  const { evaluateIterativeReadiness } =
+    await import('../src/systems/iterative/iterativeReadiness.js');
+  const specs = brokenRecipeSpecs(componentIds);
+  for (const [key, spec] of Object.entries(specs)) {
+    assert.equal(spec.steps?.length, 2, `${key} has two steps`);
+    const [first, second] = spec.steps;
+    assert.deepEqual(
+      second.ingredientSets,
+      first.ingredientSets,
+      `${key} step 2 copies the inputs`
+    );
+    assert.deepEqual(second.resultGroups, first.resultGroups, `${key} step 2 copies the results`);
+    assert.ok(second.iterative.success.length > 0, `${key} step 2 has its own success rule`);
+  }
+  const names = await seedBrokenRecipes({ systemId: system.id, specs });
+  const recipes = recipeManager.getRecipes({ craftingSystemId: system.id });
+  const broken = new Map(Object.entries(names).map(([key, name]) => [name, key]));
+  const faults = evaluateIterativeReadiness(system, recipes)
+    .filter((issue) => broken.has(issue.entityName))
+    .map((issue) => [broken.get(issue.entityName), issue.stepIndex, issue.code]);
+  // Counters are recipe-wide, and only the final step's results are judged, so those carry no step 1.
+  assert.deepEqual(faults, [
+    ['empty', null, 'iterativeNoCounters'],
+    ['empty', 0, 'iterativeNoSuccessRule'],
+    ['empty', 0, 'iterativeNoAllowedActions'],
+    ['bounds', null, 'iterativeStartOutOfBounds'],
+    ['missing', 0, 'iterativeUnknownCounter'],
+    ['nothing', 1, 'iterativeFinalStepProducesNothing'],
+  ]);
+});
 
 test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts (issue 3210)', async () => {
   const { system, recipes } = await seedForgecraft();
