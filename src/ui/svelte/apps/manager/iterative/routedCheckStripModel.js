@@ -5,16 +5,14 @@
 import { interpolate } from '../checks/checksCopy.js';
 import { routedCheckFacts } from '../recipe/routedCheckFacts.js';
 
-const ROOT = 'FABRICATE.Admin.Manager';
-const ITERATIVE = `${ROOT}.Iterative`;
-const COUNT = `${ROOT}.Checks.Count`;
-const EVALUATION = `${ROOT}.Checks.Evaluation`;
-
 /** The Outcomes value: "Pass or fail" for two tiers, else how many there are. */
 function outcomesValue(count, text) {
-  if (count === 2) return text(`${ROOT}.Checks.Mode.OutcomesPassFail`, 'Pass or fail');
-  if (count === 1) return text(`${ITERATIVE}.CheckFactTiersOne`, '1 outcome');
-  return interpolate(text(`${ITERATIVE}.CheckFactTiers`, '{count} outcomes'), { count });
+  if (count === 2)
+    return text('FABRICATE.Admin.Manager.Checks.Mode.OutcomesPassFail', 'Pass or fail');
+  if (count === 1) return text('FABRICATE.Admin.Manager.Iterative.CheckFactTiersOne', '1 outcome');
+  return interpolate(text('FABRICATE.Admin.Manager.Iterative.CheckFactTiers', '{count} outcomes'), {
+    count,
+  });
 }
 
 function productFact({ evaluation }, text) {
@@ -24,51 +22,54 @@ function productFact({ evaluation }, text) {
   return {
     key: 'product',
     icon: 'fas fa-plus',
-    label: text(`${COUNT}.ProductTitle`, 'What the roll produces'),
+    label: text('FABRICATE.Admin.Manager.Checks.Count.ProductTitle', 'What the roll produces'),
     value: count
-      ? text(`${COUNT}.ProductCount`, 'Count successes')
-      : text(`${COUNT}.ProductSum`, 'Add the dice'),
+      ? text('FABRICATE.Admin.Manager.Checks.Count.ProductCount', 'Count successes')
+      : text('FABRICATE.Admin.Manager.Checks.Count.ProductSum', 'Add the dice'),
     detail: count
       ? interpolate(
           under
             ? text(
-                `${ITERATIVE}.CheckFactCountDetailUnder`,
+                'FABRICATE.Admin.Manager.Iterative.CheckFactCountDetailUnder',
                 'Success on {threshold} or lower on each d{die}.'
               )
             : text(
-                `${ITERATIVE}.CheckFactCountDetailOver`,
+                'FABRICATE.Admin.Manager.Iterative.CheckFactCountDetailOver',
                 'Success on {threshold} or higher on each d{die}.'
               ),
           { threshold: pool.threshold, die: pool.die }
         )
-      : text(`${ITERATIVE}.CheckFactSumDetail`, 'The dice are added into one total.'),
+      : text(
+          'FABRICATE.Admin.Manager.Iterative.CheckFactSumDetail',
+          'The dice are added into one total.'
+        ),
   };
 }
 
 function directionFact({ evaluation }, text) {
   const under = evaluation.direction === 'under';
   let detail = text(
-    `${ITERATIVE}.CheckFactDirectionOver`,
+    'FABRICATE.Admin.Manager.Iterative.CheckFactDirectionOver',
     'The total must meet or beat the target.'
   );
   if (evaluation.product === 'count') {
     detail = text(
-      `${ITERATIVE}.CheckFactDirectionCount`,
+      'FABRICATE.Admin.Manager.Iterative.CheckFactDirectionCount',
       'Each die is read on its own. More successes is always better.'
     );
   } else if (under) {
     detail = text(
-      `${ITERATIVE}.CheckFactDirectionUnder`,
+      'FABRICATE.Admin.Manager.Iterative.CheckFactDirectionUnder',
       'The total must stay at or under the target.'
     );
   }
   return {
     key: 'direction',
     icon: 'fas fa-arrows-up-down',
-    label: text(`${EVALUATION}.DirectionTitle`, 'Which way is better'),
+    label: text('FABRICATE.Admin.Manager.Checks.Evaluation.DirectionTitle', 'Which way is better'),
     value: under
-      ? text(`${EVALUATION}.DirectionUnder`, 'Lower is better')
-      : text(`${EVALUATION}.DirectionOver`, 'Higher is better'),
+      ? text('FABRICATE.Admin.Manager.Checks.Evaluation.DirectionUnder', 'Lower is better')
+      : text('FABRICATE.Admin.Manager.Checks.Evaluation.DirectionOver', 'Higher is better'),
     detail,
   };
 }
@@ -78,21 +79,27 @@ function againstFact({ evaluation }, text) {
   const attribute = evaluation.target.source === 'attribute';
   if (evaluation.product === 'count') {
     return {
-      value: text(`${ITERATIVE}.CheckFactAgainstCount`, 'Successes needed'),
-      detail: text(`${ITERATIVE}.CheckFactAgainstCountDetail`, 'Set per action.'),
+      value: text('FABRICATE.Admin.Manager.Iterative.CheckFactAgainstCount', 'Successes needed'),
+      detail: text(
+        'FABRICATE.Admin.Manager.Iterative.CheckFactAgainstCountDetail',
+        'Set per action.'
+      ),
     };
   }
   return attribute
     ? {
-        value: text(`${EVALUATION}.SourceAttribute`, 'Character value'),
+        value: text('FABRICATE.Admin.Manager.Checks.Evaluation.SourceAttribute', 'Character value'),
         detail: text(
-          `${ITERATIVE}.CheckFactAgainstAttributeDetail`,
+          'FABRICATE.Admin.Manager.Iterative.CheckFactAgainstAttributeDetail',
           'The character’s value, adjusted per action.'
         ),
       }
     : {
-        value: text(`${EVALUATION}.SourceFixed`, 'Fixed difficulty'),
-        detail: text(`${ITERATIVE}.CheckFactAgainstFixedDetail`, 'A DC, set per action.'),
+        value: text('FABRICATE.Admin.Manager.Checks.Evaluation.SourceFixed', 'Fixed difficulty'),
+        detail: text(
+          'FABRICATE.Admin.Manager.Iterative.CheckFactAgainstFixedDetail',
+          'A DC, set per action.'
+        ),
       };
 }
 
@@ -110,7 +117,7 @@ export function routedCheckStripModel(routed, text) {
           {
             key: 'against',
             icon: 'fas fa-bullseye',
-            label: text(`${ITERATIVE}.CheckFactAgainst`, 'Measured against'),
+            label: text('FABRICATE.Admin.Manager.Iterative.CheckFactAgainst', 'Measured against'),
             ...againstFact(facts, text),
           },
         ];
@@ -118,7 +125,7 @@ export function routedCheckStripModel(routed, text) {
     {
       key: 'formula',
       icon: 'fas fa-dice-d20',
-      label: text(`${ITERATIVE}.CheckFactFormula`, 'Roll'),
+      label: text('FABRICATE.Admin.Manager.Iterative.CheckFactFormula', 'Roll'),
       value: routed?.rollFormula || '—',
       detail: '',
     },
@@ -128,7 +135,7 @@ export function routedCheckStripModel(routed, text) {
     {
       key: 'outcomes',
       icon: 'fas fa-layer-group',
-      label: text(`${ITERATIVE}.CheckFactOutcomes`, 'Outcomes'),
+      label: text('FABRICATE.Admin.Manager.Iterative.CheckFactOutcomes', 'Outcomes'),
       value: outcomesValue(facts.tiers.length, text),
       detail: names,
       passFail: facts.tiers.length === 2,
