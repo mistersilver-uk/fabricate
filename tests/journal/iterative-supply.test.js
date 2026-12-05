@@ -100,14 +100,6 @@ describe('the pool chip, state by state', () => {
       text: 'Banked to the limit of 5. Complete one to keep building.',
     },
     {
-      state: 'supplyUnlimited',
-      tone: 'neutral',
-      sub: 'unlimited',
-      bank: null,
-      title: 'Sessions aren’t limited',
-      text: 'Complete as many sessions as you like.',
-    },
-    {
       state: 'supplyInvalid',
       tone: 'warning',
       sub: 'unreadable',
@@ -129,6 +121,12 @@ describe('the pool chip, state by state', () => {
       assert.equal(rows[0].named, false);
     });
   }
+
+  test('an unlimited system has no supply to state, so it draws no row', () => {
+    const { listing } = listingOf('iterative-list', 'supplyUnlimited');
+    assert.ok(listing.activeRuns.length > 0, 'NON-VACUITY: the system holds active runs');
+    assert.deepEqual(rowsOf(listing), []);
+  });
 
   test('one session reads in the singular', () => {
     const { listing } = listingOf('iterative-list', 'supply', {

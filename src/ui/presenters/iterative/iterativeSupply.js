@@ -12,13 +12,11 @@ import {
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
 const K = Object.freeze({
-  titleUnlimited: 'FABRICATE.App.Journal.Iterative.Supply.TitleUnlimited',
   titleNone: 'FABRICATE.App.Journal.Iterative.Supply.TitleNone',
   titleOne: 'FABRICATE.App.Journal.Iterative.Supply.TitleOne',
   titleMany: 'FABRICATE.App.Journal.Iterative.Supply.TitleMany',
   titleUnreadable: 'FABRICATE.App.Journal.Iterative.Supply.TitleUnreadable',
   named: 'FABRICATE.App.Journal.Iterative.Supply.Named',
-  subUnlimited: 'FABRICATE.App.Journal.Iterative.Supply.SubUnlimited',
   subFull: 'FABRICATE.App.Journal.Iterative.Supply.SubFull',
   subNext: 'FABRICATE.App.Journal.Iterative.Supply.SubNext',
   subNextUnbanked: 'FABRICATE.App.Journal.Iterative.Supply.SubNextUnbanked',
@@ -57,25 +55,26 @@ export function timeLeftText(seconds, localize, dayLength = DAY) {
   return localize(hours === 1 ? K.hourOne : K.hourMany, { n: hours });
 }
 
+/** Whether the system counts no sessions, so there is no supply to state. */
+const isUnlimited = ({ policy }) => policy.readable && policy.mode === 'none';
+
 /** `empty`: a readable limited supply with none to spend. */
 const isEmpty = (view) => view.limited && view.readable && view.available < 1;
 
 function titleOf(view, localize) {
   if (!view.readable) return localize(K.titleUnreadable);
-  if (!view.limited) return localize(K.titleUnlimited);
   if (view.available < 1) return localize(K.titleNone);
   return view.available === 1 ? localize(K.titleOne) : localize(K.titleMany, { n: view.available });
 }
 
 const toneOf = (view) => {
   if (!view.readable || isEmpty(view)) return 'warning';
-  return view.limited ? 'accent' : 'neutral';
+  return 'accent';
 };
 
 /** `{ sub, text }`: the sub-line's kind and its words, with the GM-grant clause the mode adds. */
 function subLine(view, policy, localize) {
   if (!view.readable) return { sub: 'unreadable', text: localize(K.subUnreadable) };
-  if (!view.limited) return { sub: 'unlimited', text: localize(K.subUnlimited) };
   const grant = { both: localize(K.grantsBoth), gm: localize(K.grantsGm) }[policy.mode] ?? '';
   if (policy.mode === 'gm') return { sub: 'granted', text: grant };
   const { bankLimit } = view;
@@ -96,14 +95,17 @@ function subLine(view, policy, localize) {
 
 /**
  * One chip row per system holding one of `activeRuns`' iterative runs, in first-seen order:
- * `{ systemId, tone, title, text, sub, bank, named }`. A title is prefixed with its system's name
- * only when two or more rows show.
+ * `{ systemId, tone, title, text, sub, bank, named }`. A system with unlimited sessions has no
+ * supply to state and draws none. A title is prefixed with its system's name only when two or more
+ * rows show.
  */
 export function supplyRows(activeRuns, now, localize) {
   const supplies = new Map();
   for (const run of arrayOrEmpty(activeRuns)) {
     const supply = run?.iterative?.supply;
-    if (supply && !supplies.has(supply.systemId)) supplies.set(supply.systemId, supply);
+    if (supply && !supplies.has(supply.systemId) && !isUnlimited(supply)) {
+      supplies.set(supply.systemId, supply);
+    }
   }
   const named = supplies.size > 1;
   return [...supplies.values()].map((supply) => {

@@ -47,7 +47,7 @@ An iterative workpiece's rail reads its per-step progress, the focus step filled
 The player-facing badge vocabulary is `Ready`, `In progress` and `Paused`: `waiting` and `inProgress` present as ONE badge, `In progress`, with one word, one tone and one glyph, because an unpaused active craft is in progress whether it is counting world time down or sitting between stages.
 `derivedStatus` keeps both values, because the projection still distinguishes where the clock is; what merges is what the player is shown.
 The distinction a player can act on is carried BESIDE the badge by the attention vocabulary and BENEATH it by the progress rail, never by the badge itself.
-Finished rows MUST show a labeled right-side outcome icon instead of an aggregate result quantity or below-title status chip.
+Finished rows MUST show the outcome as a visible word on a `Chip` at the right of the row, in place of an aggregate result quantity or a below-title status chip: "Made" for a succeeded run, and "Failed", "Cancelled", "Outcome unknown", the recovery title or "In progress" for the others.
 An iterative record's row adds its session count after its finish time.
 Succeeded, failed and cancelled remain distinct; absent or unrecognized terminal status shows localized Outcome unknown, and settlement or recovery evidence takes precedence over a terminal success face.
 - The layout has a browse zone and a selected-detail zone.
@@ -245,6 +245,7 @@ With refunds on, the cancel prompt of a step that used any material adds that ma
 ##### Session Supply and Post-goal Rest
 
 The Active list states, per system holding an active iterative run of the character, how many sessions it has to spend and where more come from, recomputed as world time passes.
+A system whose sessions are not limited has no supply to state, so it draws no notice and is not counted when naming systems.
 It reads the character's whole active list, not the page or the filter, so it stays when a filter leaves the list empty, and names the system only when two or more show.
 Only its title is announced as a status, since its sub-line changes as world time passes.
 A run whose supply is empty reads "No sessions"; a resting run reads its rest's name and when it is ready.
