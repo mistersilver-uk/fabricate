@@ -23,6 +23,7 @@
     earlierOne: 'FABRICATE.App.Journal.Iterative.Attempts.EarlierOne',
     earlierMany: 'FABRICATE.App.Journal.Iterative.Attempts.EarlierMany',
     circumstance: 'FABRICATE.App.Journal.Iterative.Attempts.Circumstance',
+    circumstanceOther: 'FABRICATE.App.Journal.Iterative.Attempts.CircumstanceOtherWindow',
   });
   const PAGE_SIZES = [5, 10, 15];
 
@@ -66,8 +67,8 @@
   {#if column.key === 'session'}{row.sessionNumber ?? localize(K.free)}
   {:else if column.key === 'action'}{#if row.circumstance}<span
         data-iterative-session-circumstance={row.circumstance.id}
-        >{localize(K.circumstance, {
-          action: actionText(row),
+        >{localize(isOtherWindow(row) ? K.circumstanceOther : K.circumstance, {
+          action: row.action,
           circumstance: row.circumstance.label,
         })}</span
       >{:else}{actionText(row)}{/if}

@@ -12,6 +12,7 @@ player-journal-iterative-busy
 player-journal-iterative-busy-card
 player-journal-iterative-unanswered
 player-journal-iterative-stale
+player-journal-iterative-circumstance-other-window
 player-journal-iterative-error
 player-journal-iterative-thrown
 player-journal-iterative-refusal-cost

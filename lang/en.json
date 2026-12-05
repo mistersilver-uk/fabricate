@@ -1252,6 +1252,7 @@
             "Check": "{outcome} · {value}",
             "CheckColumn": "Check",
             "Circumstance": "{action} · {circumstance}",
+            "CircumstanceOtherWindow": "{action} · {circumstance} (other window)",
             "EarlierMany": "{n} earlier actions aren’t listed.",
             "EarlierOne": "{n} earlier action isn’t listed.",
             "Empty": "No actions taken yet. Choose an action to take your first.",

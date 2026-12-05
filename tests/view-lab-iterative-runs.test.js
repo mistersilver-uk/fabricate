@@ -111,6 +111,7 @@ const MATRIX_STATES = Object.freeze([
   'circumstance-ledger',
   'circumstance-penalty',
   'circumstance-needs',
+  'circumstance-stale',
   'prerequisite-card',
   'refusal-prerequisite-unmet',
   'start-rules',
@@ -593,6 +594,23 @@ test('iterative-stale appends the other window’s Stoke, bumps the revision and
   assert.equal(state.log.at(-1).actionId, 'stoke');
   assert.notEqual(state.log.at(-1).requestId, 'mine', 'it is not the pressed attempt');
   assert.equal(world.persisted.length, 1);
+});
+
+test('iterative-circumstance-stale leaves the other window’s Stoke worked in the step’s circumstance', async () => {
+  const world = boot('iterative-circumstance-stale');
+  const reply = await world.press('hammer', 'mine');
+  assert.equal(reply.reason, 'stale-run');
+  const foreign = stepStateOf(world.run()).log.at(-1);
+  assert.equal(foreign.actionId, 'stoke');
+  assert.equal(foreign.circumstance.id, 'good');
+  assert.equal(foreign.circumstance.nextId, 'good');
+  const plain = boot('iterative-stale');
+  await plain.press('hammer', 'mine');
+  assert.equal(
+    stepStateOf(plain.run()).log.at(-1).circumstance,
+    null,
+    'the plain stale state keeps none'
+  );
 });
 
 test('iterative-begin-stale bumps the revision and refuses the begin', async () => {

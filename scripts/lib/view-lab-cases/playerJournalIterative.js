@@ -164,6 +164,13 @@ export const CASES = Object.freeze([
     expectSelector: notice('stale', 'stale-run'),
   }),
   workpieceCase({
+    id: 'player-journal-iterative-circumstance-other-window',
+    label: 'Player Journal — workpiece action another window took, in its circumstance',
+    query: workpiece('circumstance-stale'),
+    steps: [press('hammer'), { selector: notice('stale', 'stale-run'), scroll: true }],
+    expectSelector: '[data-iterative-sessions] [data-iterative-session-circumstance="good"]',
+  }),
+  workpieceCase({
     id: 'player-journal-iterative-error',
     label: 'Player Journal — workpiece check that cannot roll',
     query: workpiece('error'),
