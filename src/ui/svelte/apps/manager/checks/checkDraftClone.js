@@ -5,6 +5,7 @@
  */
 import { normalizeCheckAdvantage } from '../../../../../systems/normalize/checkAdvantage.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { withCheckName } from '../../../../../systems/normalize/checkName.js';
 import { normalizePreviewSandbox } from '../../../../../systems/progressiveCheckSandbox.js';
 
 // The unified trigger block (issue 419), carried on every check draft so authoring it persists.
@@ -43,8 +44,7 @@ function routedRollFormula(source) {
 export function cloneRoutedCheck(routed, { keepName = false } = {}) {
   const source = routed && typeof routed === 'object' ? routed : {};
   const dc = Number(source.dc);
-  return {
-    ...(keepName && typeof source.name === 'string' && source.name.trim() && { name: source.name }),
+  const draft = {
     type: source.type === 'fixed' ? 'fixed' : 'relative',
     rollFormula: routedRollFormula(source),
     dc: Number.isFinite(dc) ? Math.trunc(dc) : 15,
@@ -61,6 +61,7 @@ export function cloneRoutedCheck(routed, { keepName = false } = {}) {
     offerSituationalBonus: source.offerSituationalBonus !== false,
     advantage: normalizeCheckAdvantage(source.advantage),
   };
+  return keepName ? withCheckName(draft, source.name) : draft;
 }
 
 export const cloneCraftingRoutedCheck = (routed) => cloneRoutedCheck(routed, { keepName: true });

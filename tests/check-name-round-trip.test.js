@@ -123,16 +123,21 @@ describe('the crafting check’s Name field', () => {
     const world = await openWorld();
     const model = openRouteModel(createChecksRouteModel, world);
     const { field, type } = await mountCrafting(model);
-    assert.equal(field().getAttribute('aria-label'), 'Name');
     assert.equal(field().value, '');
     await type(' Smithing check ');
     assert.equal(model.checksDirty, true, 'editing the Name makes the draft dirty');
     assert.equal(await model.saveChecks(), true);
     assert.equal(saved(world).name, 'Smithing check');
+    assert.equal(model.checksDirty, false, 'the saved draft is the new, clean baseline');
 
     harness.remount();
-    const reopened = await mountCrafting(openRouteModel(createChecksRouteModel, world));
+    const reopenedModel = openRouteModel(createChecksRouteModel, world);
+    const reopened = await mountCrafting(reopenedModel);
     assert.equal(reopened.field().value, 'Smithing check', 'a fresh route model reopens it');
+    await reopened.type('Smithing');
+    assert.equal(reopenedModel.checksDirty, true);
+    await reopened.type('Smithing check');
+    assert.equal(reopenedModel.checksDirty, false, 'retyping the saved name is clean');
 
     harness.remount();
     const second = openRouteModel(createChecksRouteModel, world);
@@ -142,6 +147,25 @@ describe('the crafting check’s Name field', () => {
     assert.equal(second.checksDirty, true);
     assert.equal(await second.saveChecks(), true);
     assert.ok(!Object.hasOwn(saved(world), 'name'), 'the saved system carries no name');
+  });
+
+  it('names the input "Check name" and describes it by the hint', async () => {
+    const model = openRouteModel(createChecksRouteModel, await openWorld());
+    const root = await harness.mount({
+      value: model.checkRoutedDraft,
+      section: 'roll',
+      showName: true,
+      onChange: model.onUpdateCraftingCheck,
+    });
+    const input = root.querySelector(':scope [data-check-name-card] input[data-check-name]');
+    const byId = (attribute) =>
+      root.querySelector(`[id="${input.getAttribute(attribute)}"]`)?.textContent.trim();
+    assert.ok(!input.hasAttribute('aria-label'), 'named by reference, not by aria-label');
+    assert.equal(byId('aria-labelledby'), 'Check name');
+    assert.equal(
+      byId('aria-describedby'),
+      'Optional, up to 60 characters. End it with a noun, like “Smithing check”, so actions read “Rolls the Smithing check”.'
+    );
   });
 
   it('is drawn only when the editor is told to, so salvage and gathering have none', async () => {

@@ -68,8 +68,8 @@ const DELEGATES = [
   {
     member: '_normalizeRoutedCraftingCheck',
     export: 'normalizeRoutedCraftingCheck',
-    args: [modern.routed],
-    alternatives: [undefined],
+    args: [{ ...modern.routed, name: 'Smithing check' }, { keepName: true }],
+    alternatives: [undefined, undefined],
   },
   {
     member: '_normalizeSimpleTier',

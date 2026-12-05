@@ -565,6 +565,7 @@ While a step runs, each allowed Crafting Action is a card that takes one simulat
 A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
 A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.
 A card states its costs, whether it rolls the check, and what it changes for each outcome.
+A rolling card reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, as the player journal's card does, and "Rolls the crafting check" while that check has none.
 A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.

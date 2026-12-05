@@ -514,7 +514,7 @@ Each of the eight subobjects also carries `offerSituationalBonus`, `true` unless
 It decides only whether the roll prompt shows the situational-bonus field; `allowsSituationalModifier` stays the authority gate, so a programmatic, companion or prepared bonus still applies when it is `false`.
 Recipe difficulty tiers retain finite nullable `adjustment` and integer nullable `successes` beside their existing DC fields; relative outcome rows retain their finite nullable `adjustment` sibling.
 The crafting check's `routed` object MAY carry `name`, a trimmed non-blank string of at most 60 characters, omitted when not authored; it never routes.
-A longer name is cut to 60 characters after trimming, never refused, and a blank or non-string one emits no key; the salvage and gathering `routed` objects never carry it.
+Format characters (`\p{Cf}`) are removed and each whitespace run becomes one space; a longer name is cut to 60 code points after trimming, never refused, and one with no visible character or not a string emits no key; the salvage and gathering `routed` objects never carry it.
 The Checks studio's crafting draft copies a non-blank `name` and drops a blank one, and schema-6 export/import preserves it without a migration; an older version drops it on its next save.
 Component salvage and gathering task overrides retain `adjustmentOverride` and `successesOverride` beside `dcOverride`, including through their save projections.
 Under an attribute target source the runtime reads these sibling adjustments: the selected recipe tier's `adjustment`, the component's `salvage.adjustmentOverride` or the task's `adjustmentOverride` applies when non-null, and a null one inherits `target.baseAdjustment` (see `resolution-modes/spec.md` § Check Target Resolution).

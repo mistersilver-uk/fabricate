@@ -2650,12 +2650,12 @@ Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/gatherin
 
 ## Check Name
 
-It is a trimmed non-blank string of at most 60 characters that includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; a longer name is cut after trimming, and a blank or non-string one emits no key.
+It is a trimmed non-blank string of at most 60 characters that includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; format characters (`\p{Cf}`) are removed and each whitespace run becomes one space, a longer name is cut to 60 code points after trimming, and one with no visible character or not a string emits no key.
 It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes, so a salvage or gathering routed check drops it, and the Checks Studio's crafting draft clone copies it the same way.
 It renders as text, and with none every surface keeps its earlier copy ("Rolls the crafting check").
 No migration adds it, and a version that predates it drops it on its next save.
 
-Canonical mapping: `normalizeCheckName`/`normalizeRoutedCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `cloneCraftingRoutedCheck` in `src/ui/svelte/apps/manager/checks/checkDraftClone.js`; `CheckNameCard.svelte`
+Canonical mapping: `normalizeCheckName` in `src/systems/normalize/checkName.js`; `normalizeRoutedCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `cloneCraftingRoutedCheck` in `src/ui/svelte/apps/manager/checks/checkDraftClone.js`; `CheckNameCard.svelte`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-journal-app/spec.md
 

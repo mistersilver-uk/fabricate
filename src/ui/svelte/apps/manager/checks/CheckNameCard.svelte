@@ -9,32 +9,36 @@
   | `text` | the editor's localizer | — | `(key, fallback)` |
 
   Callbacks:
-  - `onChange(next)` — the whole draft, with `name` as typed, or without the key once it is blank.
+  - `onChange(next)` — the whole draft through `withCheckName`: `name` as typed, or no key once blank.
 -->
 <script>
   import Field from '../../../components/Field.svelte';
   import InspectorCard from '../../../components/InspectorCard.svelte';
-  import { CHECK_NAME_MAX_LENGTH } from '../../../../../systems/normalize/checkName.js';
+  import {
+    CHECK_NAME_MAX_LENGTH,
+    withCheckName,
+  } from '../../../../../systems/normalize/checkName.js';
 
   let { value = null, text = (_key, fallback) => fallback, onChange = () => {} } = $props();
 
-  const title = $derived(text('FABRICATE.Admin.Manager.Checks.Crafting.NameTitle', 'Name'));
-
-  function setName(event) {
-    const { name: _previous, ...rest } = value ?? {};
-    const next = event.currentTarget.value;
-    onChange(next.trim() ? { ...rest, name: next } : rest);
-  }
+  const uid = $props.id();
+  const labelId = `${uid}-label`;
+  const hintId = `${uid}-hint`;
 </script>
 
 <InspectorCard flush class="manager-checks-card" data-check-name-card="">
   <div class="manager-checks-card-head">
     <div>
-      <h3 class="manager-checks-card-title">{title}</h3>
-      <p class="manager-checks-card-description">
+      <h3 class="manager-checks-card-title">
+        {text('FABRICATE.Admin.Manager.Checks.Crafting.NameTitle', 'Name')}
+      </h3>
+      <span id={labelId} class="visually-hidden">
+        {text('FABRICATE.Admin.Manager.Checks.Crafting.NameLabel', 'Check name')}
+      </span>
+      <p class="manager-checks-card-description" id={hintId}>
         {text(
           'FABRICATE.Admin.Manager.Checks.Crafting.NameHint',
-          'Optional. Include its noun, as in “Smithing check”, because actions read “Rolls the Smithing check”.'
+          'Optional, up to 60 characters. End it with a noun, like “Smithing check”, so actions read “Rolls the Smithing check”.'
         )}
       </p>
     </div>
@@ -44,10 +48,11 @@
       <input
         type="text"
         data-check-name=""
-        aria-label={title}
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
         maxlength={CHECK_NAME_MAX_LENGTH}
         value={value?.name ?? ''}
-        oninput={setName}
+        oninput={(event) => onChange(withCheckName(value, event.currentTarget.value))}
       />
     </Field>
   </div>

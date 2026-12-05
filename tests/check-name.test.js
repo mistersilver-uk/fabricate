@@ -14,6 +14,7 @@ const { buildExportPayload, prepareForImport } =
   await import('../src/systems/CraftingSystemExporter.js');
 const { cloneCraftingRoutedCheck, cloneRoutedCheck } =
   await import('../src/ui/svelte/apps/manager/checks/checkDraftClone.js');
+const { withCheckName } = await import('../src/systems/normalize/checkName.js');
 const { hydrateSystem, hydrateSystems } = await import('./helpers/hydrateSystem.js');
 
 const crafting = (routed) => normalizeRoutedCraftingCheck(routed, { keepName: true });
@@ -55,6 +56,26 @@ describe('normalizing a crafting Check Name', () => {
     );
   });
 
+  it('cuts by code points, so an astral character at the boundary is kept or dropped whole', () => {
+    const emoji = '\u{1F525}';
+    const kept = crafting({ ...ROUTED, name: `${'a'.repeat(59)}${emoji}` }).name;
+    assert.equal(kept, `${'a'.repeat(59)}${emoji}`, '59 ASCII and the emoji stay whole');
+    const cut = crafting({ ...ROUTED, name: `${'a'.repeat(60)}${emoji}` }).name;
+    assert.equal(cut, 'a'.repeat(60), 'the emoji past 60 is cut off whole');
+    assert.ok(!/[\uD800-\uDFFF]/u.test(cut.replaceAll(emoji, '')), 'no lone surrogate');
+  });
+
+  it('reads a name with no visible character as none, and collapses each whitespace run', () => {
+    for (const name of ['\u{200B}', '\u{200E}\u{FEFF}', ' \u{200B}\n\t ', '\u{FEFF} \u{200B}']) {
+      assert.ok(!Object.hasOwn(crafting({ ...ROUTED, name }), 'name'), JSON.stringify(name));
+    }
+    assert.equal(
+      crafting({ ...ROUTED, name: ' Smithing\n\t  \u{200B}check ' }).name,
+      'Smithing check',
+      'a format character is removed and the newline-and-tab run is one space'
+    );
+  });
+
   it('is idempotent', () => {
     const once = crafting({ ...ROUTED, name: ` ${'c'.repeat(59)} d ` });
     assert.deepEqual(crafting(once), once);
@@ -90,6 +111,20 @@ describe('a Check Name through the manager', () => {
     assert.ok(!Object.hasOwn(system.gatheringCraftingCheck.routed, 'name'), 'gathering drops it');
   });
 
+  it('survives a resolution-mode switch and back', async () => {
+    const manager = await hydrateSystems(
+      [{ ...namedSystem('Smithing check', 'sys-modes'), resolutionMode: 'routedByCheck' }],
+      { recipeManager: { getRecipes: () => [] } }
+    );
+    manager.save = async () => {};
+    for (const resolutionMode of ['simple', 'routedByCheck']) {
+      await manager.updateSystem('sys-modes', { resolutionMode });
+      const system = manager.getSystem('sys-modes');
+      assert.equal(system.resolutionMode, resolutionMode);
+      assert.equal(system.craftingCheck.routed.name, 'Smithing check', resolutionMode);
+    }
+  });
+
   it('survives export then import on the crafting check only, and a blank one emits no key', async () => {
     for (const [name, expected] of [
       ['Smithing check', 'Smithing check'],
@@ -121,6 +156,15 @@ describe('the Checks Studio draft clone', () => {
     const draft = cloneCraftingRoutedCheck({ ...ROUTED, name: BLANK });
     assert.ok(!Object.hasOwn(draft, 'name'));
     assert.deepEqual(draft, cloneCraftingRoutedCheck(ROUTED));
+  });
+
+  it('puts the name first in the clone and through `withCheckName`, so the two serialize alike', () => {
+    const baseline = cloneCraftingRoutedCheck({ ...ROUTED, name: 'Smithing check' });
+    const unnamed = cloneCraftingRoutedCheck(ROUTED);
+    const typed = withCheckName(unnamed, 'Smithing check');
+    assert.equal(Object.keys(baseline)[0], 'name');
+    assert.equal(JSON.stringify(typed), JSON.stringify(baseline));
+    assert.equal(JSON.stringify(withCheckName(baseline, ' ')), JSON.stringify(unnamed));
   });
 
   it('copies no name onto a salvage or gathering draft', () => {
