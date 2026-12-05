@@ -1,7 +1,7 @@
 /**
  * The Journal's projection of an iterative run (issue 3011): the workpiece a player works, built
- * from the run's accepted terms and step states, with D18's hidden counters dropped for a viewer
- * who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
+ * from the run's accepted terms and step states, with the counters in `hiddenCounterIds` dropped
+ * for a viewer who is not a GM. A closed run is never rebuilt into routes, rules or verdicts.
  */
 import { authoredStepGroups } from '../../../models/iterativeStepConfig.js';
 import { activeCheckEvaluation, actorRollData } from '../../../systems/checkTarget.js';
@@ -341,17 +341,10 @@ function sharedFields(
 
 /**
  * `{}` for a run that is not iterative, else `{ iterative, derivedStatus, stepLabel }`, spread
- * over the run model. `iterative` holds `redacted`, `supported`, `viewer`, `focusStepIndex`,
- * `boundary`, `meta`, `counters`, `hiddenCount`, `startedWith` (with `startedLine`, its caption
- * sentence split for drawing, once a contribution moved a row), `cards`, `nextSession`,
- * `counterLabels`, `routes`, `attempts`, `compactedCount`, `progress`, `goal`, the cards'
- * `materialJudge`, whether the step `usedMaterials`, its pending `rest` (`readyAt`, `label`,
- * `description`, `duration`, `set`) with the `restHint` a worked step carries, the worked step's
- * active `statuses` chips (`null` when the terms define none, or once the step ends), its
- * `circumstance` banner view (`null` while the terms' circumstances are off), and the actor's
- * `supply` (`systemId`, `systemName`, `policy`, `entry`, `derived`), read at the journal's world
- * time. `worldTime` is the time `derivedStatus`'s supply is read at. `materialStock` and
- * `currencyUnits()` are what the cards' materials are judged against and named by.
+ * over the run model; the keys of `iterative` are pinned by
+ * `tests/journal/iterative-run-presentation-golden.test.js`. `worldTime` is the time
+ * `derivedStatus`'s supply is read at; `materialStock` and `currencyUnits()` are what the cards'
+ * materials are judged against and named by.
  */
 export function iterativeRunFields(args) {
   const ctx = contextOf(args);

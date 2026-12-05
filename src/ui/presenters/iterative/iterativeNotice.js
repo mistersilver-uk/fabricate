@@ -1,5 +1,5 @@
 /**
- * The Journal's one iterative notice (issue 3011, D-10): each state a Player's press can leave the
+ * The Journal's one iterative notice (issue 3011): each state a Player's press can leave the
  * pane in, as a descriptor of already-localized copy `{ kind, reason, tone, icon, title, detail }`.
  * A result's ledger is the projected session row, so a hidden counter never reaches any copy.
  */

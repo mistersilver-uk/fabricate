@@ -1,8 +1,8 @@
 /**
- * The words a refused Iterative Attempt reads (issue 3011, D-14). The reply's own `message` wins,
- * then a line interpolated from its `detail` and the pressed card, then C4's mapped sentence. A
- * counter this viewer may not see is never named, so such a refusal falls back to the mapped line.
- * The `gm` audience says how to mend a setup fault instead of asking the GM.
+ * The words a refused Iterative Attempt reads (issue 3011). The reply's own `message` wins, then a
+ * line interpolated from its `detail` and the pressed card, then the `journalRefusalMessage`
+ * sentence. A counter this viewer may not see is never named, so such a refusal falls back to the
+ * mapped line. The `gm` audience says how to mend a setup fault instead of asking the GM.
  */
 import { journalCommandRefusal, spentDiceNotice } from '../additionalDicePrompt.js';
 import { journalRefusalMessage } from '../journalRunReasons.js';

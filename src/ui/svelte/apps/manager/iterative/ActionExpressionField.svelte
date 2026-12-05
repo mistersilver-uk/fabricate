@@ -1,15 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!-- ratchet-exempt(design-system): a composition of Field, RollDataExpressionInput and FaultLine with the iterative expression profiles, shared by the Costs and Effects cards rather than offered as a vocabulary member -->
 <!--
-  One amount of a Crafting Action, an Action Adjustment or a starting-counter rule, or the Circumstances card's
-  roll: a `RollDataExpressionInput` in a `Field`, with the roots its C3 profile admits always listed
-  as tokens, a reading, and the marks under it.
+  One amount of a Crafting Action, an Action Adjustment or a starting-counter rule, or the
+  Circumstances card's roll: a `RollDataExpressionInput` in a `Field`, with the roots its
+  `ITERATIVE_EXPRESSION_PROFILES` profile admits always listed as tokens, a reading, and the marks
+  under it.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `value` | string | `''` | the expression as typed |
-  | `profile` | a key of `ITERATIVE_EXPRESSION_PROFILES` | `'cost'` | the C3 field profile, whose roots decide which tokens are offered |
+  | `profile` | a key of `ITERATIVE_EXPRESSION_PROFILES` | `'cost'` | the field profile, whose roots decide which tokens are offered |
   | `counters` | `{ id, label }[]` | `[]` | each is offered as `@counter.<id>` where the profile reads it, so never to `start` |
   | `circumstances` | `{ id, label }[]` | `[]` | each is offered as `@circumstance.<id>` where the profile reads it; a caller passes them only while circumstances are on |
   | `recipeValues` | `{ id, label }[]` | `[]` | each is offered as `@recipe.<id>` where the profile reads it |
