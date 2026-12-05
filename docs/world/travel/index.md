@@ -1,12 +1,12 @@
 ---
 layout: default
-title: Travel
+title: Realms & travel
 parent: World
 nav_order: 2
 has_children: true
 ---
 
-# Travel
+# Realms & travel
 
 Location-aware gathering lets a GM describe campaign geography as first-class **realms**, group actors into Fabricate-managed [parties]({% link world/parties.md %}), and make gathering environments available or unavailable based on where the party currently is.
 
