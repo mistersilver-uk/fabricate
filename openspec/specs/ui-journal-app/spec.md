@@ -157,7 +157,7 @@ Every unbegun iterative step is at its own start, its begin control is offered w
 A begun step reports no stage blocker, because its stage has already spent what it needed; the authority still refuses an attempt a lost Tool or a changed workpiece would break.
 Each Crafting Action the focus step allows is a card judged by preflight against the drawn state, and the authority, not the card, decides the attempt.
 The run reads "Ready" only while an attempt can be taken and a card is enabled, and its list step line counts the focus step's completed sessions.
-The header names the run's system and mode as one fact, "{system} · Iterative", before its focus step and session, and a redacted run, which names no system, shows neither.
+The header names the run's system and resolution mode as one fact, "{system} · Iterative", before its focus step and session, and a redacted run, which names no system, shows neither.
 
 ##### Hidden counters
 
@@ -443,7 +443,7 @@ The player Journal header MUST paint one shared surface behind the actor area an
 The clock MUST retain the WorldClockChip info treatment and canonical geometry.
 Every gathering identity without an entitled task image MUST use `icons/containers/bags/pouch-leather-brown-green.webp`; disclosed task imagery and explicit GM secret previews MUST retain their entitled image when present.
 
-The Journal shows a read-only WorldClockChip labelled "World clock", whose value reads "Day {day} · {time}", the day from the active calendar's components and the time as that calendar's 24-hour HH:MM, and shows no chip when no calendar can name the day.
+The Journal shows a read-only WorldClockChip labelled "World clock", whose value reads "Day {day} · {time}", the campaign day from the active calendar's components (its 1-based day, counted across years when the calendar gives its year and days per year) and the time as that calendar's 24-hour HH:MM, and shows no chip when no calendar can name the day.
 The shared clock identifies the time domain; all detail countdowns and compact This run timestamps MUST use that same world-time domain.
 
 ### Crafting / Alchemy Viewer Redaction
