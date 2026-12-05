@@ -728,10 +728,10 @@ export const ROWS = Object.freeze([
     app: 'gm',
     async drive(c) {
       await craftingValidation(c, () => selectSystem(c.gm, c.extra.ritualId, 'Ritual Circle'));
-      await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
       if ((await c.gm.locator(VALIDATION_BADGE).count()) > 0) {
         throw new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues');
       }
+      await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
       return {
         ...gm(c.gm),
         note: 'Captured on Ritual Circle: Forgecraft carries the faulty Parity recipes G37–G41 need.',
@@ -972,6 +972,7 @@ export const ROWS = Object.freeze([
   {
     id: 'G23',
     app: 'gm',
+    // Like checkRow: a failed restore is a known limit, and the G16 rows rewrite the check next.
     async drive(c) {
       await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);

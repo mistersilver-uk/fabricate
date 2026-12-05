@@ -189,8 +189,11 @@ describe('the row table', () => {
   });
 });
 
-/** A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`. */
-function recordingPage(counts = {}) {
+/**
+ * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`, and
+ * `waitFor` rejects for a selector listed in `failing`, as a wait that times out does.
+ */
+function recordingPage(counts = {}, failing = []) {
   const selectors = [];
   const evaluated = [];
   const locator = (selector) => {
@@ -203,7 +206,9 @@ function recordingPage(counts = {}) {
       isDisabled: async () => true,
       click: async () => {},
       fill: async () => {},
-      waitFor: async () => {},
+      waitFor: async () => {
+        if (failing.includes(selector)) throw new Error(`timed out waiting for ${selector}`);
+      },
     };
     return handle;
   };
@@ -279,7 +284,10 @@ describe('the Crafting › Validation rows', () => {
       clean.selectors.some((selector) => selector.endsWith('[data-system-id="forge"]')),
       false
     );
-    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 });
+    const empty =
+      '.fabricate-manager[data-manager-view="iterative-validation"] [data-system-overview-empty]';
+    // A report with any issue draws groups instead of the empty state, so that wait fails too.
+    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 }, [empty]);
     await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
   });
 });
