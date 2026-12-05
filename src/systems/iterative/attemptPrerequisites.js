@@ -10,7 +10,7 @@ import { resolveToolPrerequisites } from '../toolCheckBonus.js';
 
 const SILENT = Object.freeze({ warn: null });
 
-/** Phase 1's fault for an action whose `prerequisiteIds` is kept as authored, else `null`. */
+/** The `preflight` fault for an action whose `prerequisiteIds` is kept as authored, else `null`. */
 export const prerequisiteListFault = (action) =>
   presentNonArray(action?.prerequisiteIds) ? { entryId: action?.id ?? null, kind: 'action' } : null;
 

@@ -51,7 +51,7 @@ export const ITERATIVE_EXPRESSION_PROFILES = Object.freeze({
   circumstanceRoll: profile(true, BETWEEN_SESSIONS),
 });
 
-/** The roots read as `@<root>.<id>`; each extension appends its own. */
+/** The roots read as `@<root>.<id>`; a new root is added here and to `ALL_ROOTS`, which the profiles admit it through. */
 export const RESERVED_ID_ROOTS = Object.freeze([
   'counter',
   'min',

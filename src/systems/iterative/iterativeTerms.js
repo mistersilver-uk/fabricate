@@ -10,7 +10,7 @@ import { actionCounterRules } from '../normalize/iterativeRuleLists.js';
 
 import { circumstanceRollAnalyses } from './circumstanceAdvance.js';
 
-/** Library keys the terms carry whole when present; the list is append-only (conventions 10, 13). */
+/** Library keys the terms carry whole when present; the list is append-only. */
 export const ITERATIVE_TERMS_EXTENSION_KEYS = Object.freeze([
   'statuses',
   'everySession',

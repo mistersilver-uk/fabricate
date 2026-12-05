@@ -1,8 +1,8 @@
 /**
- * Phase 7 of an Iterative Attempt (`resolution-modes` § Workpiece Statuses and Every-session
+ * The `everySession` phase of an Iterative Attempt (`resolution-modes` § Workpiece Statuses and Every-session
  * Effects): the system's Every-session Effects, applied in authored order after a Crafting Session
  * that did not end the step, every one reading the same post-effect snapshot; and the
- * every-session fault phase 1 refuses on. Pure; it writes only the resolver's context it is handed.
+ * every-session fault the `preflight` phase refuses on. Pure; it writes only the resolver's context it is handed.
  */
 import { arrayOrEmpty } from '../../utils/scalars.js';
 import { everySessionEntryFaults } from '../normalize/everySessionEffects.js';
@@ -17,7 +17,7 @@ const entryFault = ({ entry, fault }) =>
   fault ?? arrayOrEmpty(entry.when?.rules).map(counterRuleFault).find(Boolean) ?? null;
 
 /**
- * Phase 1's every-session fault, as `{ entryId, kind: 'everySession', fault? }`: a list that is not
+ * The `preflight` every-session fault, as `{ entryId, kind: 'everySession', fault? }`: a list that is not
  * a list, or an entry or `when` rule that does not parse. A free action runs none, so it has none.
  */
 export function everySessionFault(action, stepTerms) {
