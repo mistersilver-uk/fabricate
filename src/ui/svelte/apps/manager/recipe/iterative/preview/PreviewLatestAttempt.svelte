@@ -47,7 +47,7 @@
       <Kicker as="span"
         >{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.OutcomeLabel', 'Outcome')}</Kicker
       >
-      <Chip density="row" tone={last.outcome.tone}>{last.outcome.label}</Chip>
+      <Chip density="row" mono tone={last.outcome.tone}>{last.outcome.label}</Chip>
     </p>{/if}
 {/snippet}
 
@@ -85,7 +85,5 @@
     align-items: center;
     gap: var(--fab-space-2);
     margin: var(--fab-space-1) 0 0;
-    /* The row chip inherits its weight; keep it on the mono face's ladder. */
-    font-weight: 500;
   }
 </style>
