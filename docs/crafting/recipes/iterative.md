@@ -127,6 +127,9 @@ The screen saves as you go, so there is no Save button.
 A minimum above a maximum is shown as an error and is a blocking issue until you fix it.
 You can search the list.
 
+If several counters share a name, for example from older data, the last of them in list order is open when you arrive, so you can rename it.
+Once you open or close any row, the screen keeps your choice.
+
 Deleting a counter asks first and names every action, recipe step and other use (Action Adjustment, Every-session Effect or Start Rule) that uses it.
 Each of those will need another counter, because Fabricate does not rewrite them.
 Workpieces already in progress are not affected.

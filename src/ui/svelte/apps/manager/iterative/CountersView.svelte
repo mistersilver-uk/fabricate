@@ -19,7 +19,8 @@
 
   Invariants:
   - With a search term the list is not reorderable, because filtered indexes are not the persisted order.
-  - A persisted duplicate name opens its row, and the row cannot be collapsed while it holds.
+  - With no `expandedId` row, the last Counter in persisted order whose name is shared stands open on
+    arrival, until the GM toggles any row; after that the GM's choice holds, even if it is none.
   - A delete is announced through the screen's own live region, which outlives the list when the
     last row goes, and hands focus to the next row, the previous one, or the adder.
 -->
@@ -84,7 +85,10 @@
       : counters
   );
   const duplicates = $derived(duplicateLibraryIds(counters));
+  // Set by the first toggle; it ends the duplicate fallback below so a collapse is not undone.
   let userChose = $state(false);
+  // The open row: the route's `expandedId` when it names a Counter, else the last duplicate-named
+  // Counter in persisted order until the GM has toggled a row, else none.
   const openId = $derived(
     counters.some((counter) => counter.id === expandedId)
       ? expandedId
