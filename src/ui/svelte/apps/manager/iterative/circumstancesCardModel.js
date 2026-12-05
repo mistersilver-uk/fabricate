@@ -1,7 +1,7 @@
 /**
  * The Circumstances card's reads over the route's block and library, as pure functions: whether the
  * block is kept as authored, the readiness rows as faults, which of them draw under the start, the
- * roll or a row, and which row stands open. A fault is `{ code, recordId, message, severity }`.
+ * roll or a row. A fault is `{ code, recordId, message, severity }`.
  */
 import {
   CIRCUMSTANCE_READINESS_MESSAGES,
@@ -60,18 +60,6 @@ export function rowFaults(faults, id) {
 /** Whether row `id` has a range fault. */
 export const rangeFaulted = (faults, id) =>
   faults.some((fault) => fault.recordId === id && RANGE_CODES.has(fault.code));
-
-/** The id of the first row with a critical fault, else `''`. */
-export const firstFaultedId = (list, faults) =>
-  list.find((entry) =>
-    faults.some((fault) => fault.recordId === entry.id && fault.severity === 'critical')
-  )?.id ?? '';
-
-/** The open row: the first faulted one until the GM toggles (`expandedId` `null`), else theirs while it exists. */
-export function openCircumstanceId(expandedId, list, firstFaulted) {
-  if (expandedId === null) return firstFaulted;
-  return list.some((entry) => entry.id === expandedId) ? expandedId : '';
-}
 
 /** The start `Select` options, one per circumstance named by its label, else its id. */
 export const startOptions = (list) =>

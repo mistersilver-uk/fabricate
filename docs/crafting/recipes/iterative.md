@@ -388,13 +388,15 @@ It authors the system's circumstances, which [Circumstances](#circumstances) exp
   Each circumstance's range shows its odds on that roll, exact as **N%** or sampled as **≈N%**.
   A circumstance with no range reads **Follow-up only**, and one on a roll that reads workpiece state reads **Varies**.
 - **Add circumstance** creates a row.
-  Each row has a name, a colour from the tint picker, the two ends of its roll range, a **Check bonus** and an optional description shown to players.
+  Every row is open, and each control sits under its own label: **Circumstance** (the name), **Colour** from the tint picker, **Circumstance roll** (the two ends of its roll range, with its odds) and **Check bonus**.
+  Under them are an optional description shown to players and **Next session**.
   Rows can be moved up or down, and list order decides which range wins a shared total.
 - **Next session** says what follows that circumstance.
+  **Roll again** leaves the choice to the circumstance roll, and the row reads "on the circumstance roll."
   **Always** takes the follower every time.
   **Only on a roll** adds a roll of its own with its own range, so the follower is taken only when that roll lands in it.
   A name must not be empty and must not repeat another circumstance's name.
-- Rows with a fault, such as an empty name or a range that overlaps another, open on arrival so you can see them.
+- A row with a fault, such as an empty name or a range that overlaps another, marks it on the row, because no row is ever hidden.
 
 Removing a circumstance asks first.
 The confirmation lists every place that names it, including the start, other circumstances' followers, the circumstance roll and any `@circumstance` expression.
@@ -421,9 +423,10 @@ An every-session effect reads the state after the action has run.
 **Statuses** lists the statuses that actions can apply to a workpiece.
 A status counts down by one after each session, except the session that applied it.
 
-- **Add status** creates a status with a name, a description shown to players and **Max stacks**.
+- **Add status** creates a status.
+  Every row is open, with a **Status** name, **Shown to players** (a description) and **Max stacks**, each under its own label.
   The name must not be empty and must not repeat another status's name in the system.
-- Each status shows **Applied by N actions**, or **Not applied by any action yet**.
+- Each status reads **Applied by N actions**, **Applied by 1 action** or **Not applied by any action yet**.
 
 Deleting a status asks first and names every place that uses it.
 Each of those will need another status, because Fabricate does not rewrite them.

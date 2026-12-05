@@ -1670,17 +1670,19 @@ Its lede reads "What changes between sessions in {system}: where sessions come f
 
 - The Every session card lists the effects applied in order after each session, as always-open numbered rows that can be reordered and removed with no confirm.
   Each row holds a counter change (operation, counter, amount), Only when rules (empty applies after every session) with All or Any, and a description shown to players; an empty list says nothing happens between sessions.
-- The Statuses card lists the statuses as expandable numbered rows, in the order the player's chips and the Preview use.
-  A row shows its name, "Up to {n} stacks" above one, and "Applied by {n} actions" or "Not applied by any action yet"; its body holds the name, the description shown to players and the max stacks.
-  A duplicate or empty name is shown as an error and not written; a persisted duplicate opens its row.
+- The Statuses card lists the statuses as always-open numbered rows that can be reordered, in the order the player's chips and the Preview use.
+  Each row holds, each under its own label, the Status name, the description Shown to players and the Max stacks, then "Applied by {n} actions", "Applied by 1 action" or "Not applied by any action yet".
+  A duplicate or empty name is shown as an error on its row and not written.
   Deleting a status asks first, naming every use.
 - The Circumstances card's switch writes at once; off, the card says every session plays the same way, and turning it on with no circumstances seeds Normal (1–75) and Good (76–100, +2, then Normal always), starting Normal.
   On, it sets the first session's circumstance and the circumstance roll, read as "Rolls {lo} to {hi}" for an exact roll or a constant, else "Dice and character data".
-- Its circumstances are expandable numbered rows that can be reordered: each line holds the name, the colour, the range on the circumstance roll with its odds ("N%" exact, "≈N%" from 4000 seeded draws, "Follow-up only" with no range, "Varies" for a roll that reads workpiece state) and the check bonus; the body holds the description players see and what follows it, Roll again or another circumstance, always or only on its own roll and range, which keeps that roll and range when switched back.
+- Its circumstances are always-open numbered rows that can be reordered.
+  Each line holds, each under its own label, the Circumstance name, the Colour, the range on the Circumstance roll with its odds ("N%" exact, "≈N%" from 4000 seeded draws, "Follow-up only" with no range, "Varies" for a roll that reads workpiece state) and the Check bonus.
+  Under the line are the description players see and Next session: what follows it, Roll again (read "on the circumstance roll.") or another circumstance, always or only on its own roll and range, which keeps that roll and range when switched back.
   A blank range end is no end, never 0, and a rename keeps the circumstance's id.
 - "Add circumstance" appends a lavender, unranged "New circumstance", the start when none is chosen; an empty list while on and a missing first session are marked, and deleting a circumstance asks first, naming the start, the circumstances it follows, the step lists, the rules that name it and `@circumstance` expressions.
 - The Sessions rail item counts the circumstances while they are on, and never raises the Crafting group badge.
-- The first row with a blocking issue stands open on arrival, and a range that overlaps another or is inverted marks both its ends.
+- A range that overlaps another or is inverted marks both its ends.
 - A circumstance block kept as authored shows a blocking notice in place of the card's controls and writes nothing.
 - The Adjustments card lists the system's Action Adjustments as always-open rows that can be reordered and removed with no confirm, under "Adjustments"; an empty list says every cost and effect is exactly what its action says.
   Each row holds a name and an effect sentence: Increase, Decrease or Multiply, the cost, increase or reduction, of all counters or one counter, from the actions it applies to, by an amount.
