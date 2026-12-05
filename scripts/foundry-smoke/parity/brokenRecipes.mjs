@@ -70,16 +70,25 @@ export function brokenRecipeSpecs({ iron, horseshoe }) {
   };
 }
 
-/** Create each of `specs` in `systemId`, incomplete and silently; answers their names by key. */
+/**
+ * Create each of `specs` in `systemId`, incomplete and silently; answers their names by key.
+ * Playwright sends this body to the page as source text, so it may reach only `game` and
+ * built-ins: no module-scope name.
+ */
 export async function seedBrokenRecipes({ systemId, specs }) {
   const rm = game.fabricate.getRecipeManager();
   const names = {};
   for (const [key, spec] of Object.entries(specs)) {
-    const made = await rm.createRecipe(
-      { craftingSystemId: systemId, img: 'icons/svg/item-bag.svg', ...spec },
-      { allowIncomplete: true, notify: false }
-    );
-    if (!made) throw new Error(`the broken recipe ${key} was not created`);
+    try {
+      await rm.createRecipe(
+        { craftingSystemId: systemId, img: 'icons/svg/item-bag.svg', ...spec },
+        { allowIncomplete: true, notify: false }
+      );
+    } catch (error) {
+      throw new Error(`the broken recipe ${key} was not created: ${error?.message ?? error}`, {
+        cause: error,
+      });
+    }
     names[key] = spec.name;
   }
   return names;

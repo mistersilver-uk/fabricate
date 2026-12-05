@@ -129,6 +129,22 @@ test('each broken Parity recipe is two steps, with its fault where step 1 puts i
   ]);
 });
 
+test('every broken-recipe parity row names a seeded broken recipe (issue 3211)', async () => {
+  const { brokenRecipeSpecs, seedBrokenRecipes } =
+    await import('../scripts/foundry-smoke/parity/brokenRecipes.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const rows = await readFile(
+    new URL('../scripts/foundry-smoke/parity/rows.mjs', import.meta.url),
+    'utf8'
+  );
+  const keys = [...rows.matchAll(/brokenRecipeRow\('[^']+', '([^']+)'\)/g)].map((m) => m[1]);
+  assert.ok(keys.length > 0, 'rows.mjs declares broken-recipe rows');
+  const specs = brokenRecipeSpecs({ iron: 'iron', horseshoe: 'horseshoe' });
+  for (const key of keys) assert.ok(key in specs, `row key ${key} is a broken recipe spec`);
+  // The page receives the body as source text, so it must not name a module-scope binding.
+  assert.doesNotMatch(String(seedBrokenRecipes), /\b(SHAPE_RULE|brokenRecipeSpecs|steps|config)\b/);
+});
+
 test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts (issue 3210)', async () => {
   const { system, recipes } = await seedForgecraft();
   const rows = await import('../scripts/foundry-smoke/parity/rows.mjs');
