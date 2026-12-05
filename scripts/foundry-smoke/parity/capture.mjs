@@ -28,6 +28,7 @@ import {
 } from '../pageOps/joinedClient.mjs';
 import { installNotificationHidingCss, suppressFoundryTours } from '../pageOps/pageLifecycle.mjs';
 
+import { brokenRecipeSpecs, seedBrokenRecipes } from './brokenRecipes.mjs';
 import { captureProblems, recordRowFailure } from './manifest.mjs';
 import { openManager, sizeApp, tallShot } from './nav.mjs';
 import { recordRow } from './record.mjs';
@@ -97,87 +98,6 @@ async function boot(page) {
   await page.evaluate(() => {
     if (game.paused) game.togglePause(false);
   });
-}
-
-/** Recipes in Forgecraft whose step carries one authoring fault each, for G37–G41. */
-async function seedBrokenRecipes(page, ids) {
-  return await page.evaluate(
-    async ({ systemId, componentIds }) => {
-      const rm = game.fabricate.getRecipeManager();
-      const group = {
-        ingredientSets: [
-          {
-            ingredientGroups: [
-              {
-                name: 'Iron ingot',
-                options: [
-                  { quantity: 1, match: { type: 'component', componentId: componentIds.iron } },
-                ],
-              },
-            ],
-          },
-        ],
-      };
-      const produce = [
-        {
-          name: 'Horseshoe',
-          producedWhen: [{ end: 'success', rules: [] }],
-          results: [{ componentId: componentIds.horseshoe, quantity: 1 }],
-        },
-      ];
-      const step = (extra = {}) => ({
-        actions: { mode: 'only', actionIds: ['hammer'] },
-        hiddenCounterIds: [],
-        lockedCounterIds: [],
-        success: [{ source: 'counter', counterId: 'shape', op: '>=', value: 40 }],
-        failure: [],
-        ...extra,
-      });
-      const shape = [{ counterId: 'shape', start: 0, visible: true, target: 40 }];
-      const specs = {
-        empty: {
-          name: 'Parity: empty step',
-          iterative: {
-            counters: [],
-            step: step({ actions: { mode: 'only', actionIds: [] }, success: [] }),
-          },
-          resultGroups: produce,
-        },
-        bounds: {
-          name: 'Parity: bad bounds',
-          iterative: {
-            counters: [{ counterId: 'heat', start: 90, visible: true, max: 80 }, ...shape],
-            step: step(),
-          },
-          resultGroups: produce,
-        },
-        missing: {
-          name: 'Parity: missing counter',
-          iterative: {
-            counters: shape,
-            step: step({ success: [{ source: 'counter', counterId: 'fit', op: '>=', value: 40 }] }),
-          },
-          resultGroups: produce,
-        },
-        nothing: {
-          name: 'Parity: produces nothing',
-          iterative: { counters: shape, step: step() },
-          resultGroups: [],
-        },
-      };
-      const names = {};
-      for (const [key, spec] of Object.entries(specs)) {
-        const made = await rm.createRecipe(
-          { craftingSystemId: systemId, img: 'icons/svg/item-bag.svg', ...group, ...spec },
-          { allowIncomplete: true, notify: false }
-        );
-        if (!made) throw new Error(`the broken recipe ${key} was not created`);
-        names[key] = spec.name;
-      }
-      return names;
-    },
-    { systemId: ids.systemId, componentIds: ids.componentIds }
-  );
 }
 
 /** Akra's workpieces at the states the Journal rows read. */
@@ -336,7 +256,10 @@ async function main() {
     const forge = await page.evaluate(buildForgecraft, { actorId: crafter.actorId, kit: KIT });
     const ids = { ...forge, ...crafter };
     const extra = await page.evaluate(seedOtherSystems, { actorId: crafter.actorId });
-    const broken = await seedBrokenRecipes(page, ids);
+    const broken = await page.evaluate(seedBrokenRecipes, {
+      systemId: ids.systemId,
+      specs: brokenRecipeSpecs(ids.componentIds),
+    });
     const library = await page.evaluate(
       (id) => game.fabricate.getCraftingSystemManager().getSystem(id).iterative,
       ids.systemId
