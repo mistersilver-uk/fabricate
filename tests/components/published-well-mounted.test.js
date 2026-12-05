@@ -134,6 +134,7 @@ describe('the published Well draws its well', () => {
         label: { kind: 'data', required: false },
         children: { kind: 'slot', required: false },
         tone: { kind: 'data', required: false },
+        title: { kind: 'data', required: false },
       },
       rest: true,
       root: 'any',
@@ -175,6 +176,20 @@ describe('the published Well draws its well', () => {
     );
     assert.ok(root().firstElementChild.contains(kicker), 'the kicker heads the well');
     handle.destroy();
+  });
+
+  it('draws a title line after the kicker that describes the well and never names it', async () => {
+    const { handle, root } = mountWell({ ...LABELLED, title: 'Ready to bottle' });
+    await settle();
+    const title = root().querySelector('.fab-well-title');
+    assert.equal(title.textContent, 'Ready to bottle');
+    assert.equal(root().getAttribute('aria-describedby'), title.id, 'it describes the well');
+    assert.equal(root().getAttribute('aria-label'), 'Chosen reagents', 'the name stays the label');
+    assert.ok(root().children[0].contains(root().querySelector('.fab-kicker')), 'kicker first');
+    assert.equal(root().children[1], title, 'then the title');
+    assert.ok(root().children[2].contains(handle.slot('children')), 'then the content slot');
+    handle.destroy();
+    assert.deepEqual(reports, []);
   });
 
   it('draws its content slot in normal flow, with no gap of its own, on its two fills', async () => {

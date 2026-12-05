@@ -5320,6 +5320,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <div class="k-well"><span class="k-kicker">Ingredients</span></div>
         </div>
       <div class="unit" style="width:280px">
+        <span class="cap">titled well &mdash; a 12px weight-600 line in the default ink</span>
+        <div class="k-well" role="group" aria-label="This session" aria-describedby="spec-well-title">
+          <div id="spec-well-title" style="margin-bottom:8px;font-size:12px;font-weight:600;line-height:1.45;color:var(--fab-text)">The step has ended</div>
+          <div style="font-size:12px;line-height:1.45;color:var(--fab-text-muted)">No more sessions are worked on this step.</div>
+        </div>
+        </div>
+      <div class="unit" style="width:280px">
         <span class="cap">row disclosure &mdash; not the same primitive</span>
         <div style="display:grid;gap:6px">
           <div class="k-row" style="padding:10px 12px">
@@ -5362,7 +5369,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li class="k-hint"><b>SHIPPED</b> &mdash; drawn in the third unit above and as the collapsible card&rsquo;s body in the second, and shipped as <code>components/Well.svelte</code>, read here from its <code>$props()</code>; its props and geometry are this specimen&rsquo;s.
             It is the only level below &lt;Card&gt;: a third container is not in this vocabulary.
             Its callers include the Checks Studio&rsquo;s option group, the manager rail&rsquo;s crafting-system scope card, the essences inspector&rsquo;s shared-definition note, the Crafting Action editor&rsquo;s difficulty row, the player Workpiece&rsquo;s circumstance banner and the roll prompt&rsquo;s additional-dice control, which takes this fill where the prototype paints that well a step lighter.</li>
-          <li><b>Props:</b> <b>label</b> the optional kicker at its head, which is what the specimen draws &middot; <b>children</b> the body &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-well</code>, on the card&rsquo;s own terms.
+          <li><b>Props:</b> <b>label</b> the optional kicker at its head, which is what the specimen draws &middot; <b>title</b> one optional plain line after the kicker, the titled unit above: the row-title rung, 12px and weight 600 in <code>--fab-text</code>, never a heading and never a live region, which describes the well by <code>aria-describedby</code> and never names it, and absent, the well renders exactly the markup it did before &middot; <b>children</b> the body &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-well</code>, on the card&rsquo;s own terms.
             It takes no radius, padding or fill prop: one nested level means one geometry &mdash; a 1px <code>--fab-border</code> frame, radius 9 and <code>--fab-space-3</code> padding on <code>--fab-bg-1</code> &mdash; and a well that could be re-shaped by a caller would be the drift this pair exists to end. The one exception is <b>flush</b>, default false and unpublished: it drops the padding and keeps the frame, radius and fill, for a list whose rows run their own divider rules edge to edge.</li>
           <li><b>tone</b> <code>warning</code> | <code>success</code> | <code>accent</code> | <code>info</code> &mdash; <b>recorded deviation</b>, for the published seam and the essences inspector&rsquo;s shared-definition note, which passes <code>info</code>: the card&rsquo;s four tone ramps, drawn as the card draws them and outranking the modal fill, with the label in <code>--fab-text-secondary</code>, because the kicker&rsquo;s muted ink falls under 4.5:1 on every toned fill.
             A status tint, not a re-shaping: the geometry stays the one above.</li>

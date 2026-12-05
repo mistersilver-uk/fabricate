@@ -65,6 +65,7 @@ const UNREACHED = Object.freeze([
   'stepper-disabled',
   'well-labelled',
   'well-unlabelled',
+  'well-titled',
   ...TONED_WELLS,
   'icon-button-disabled',
   'cards-disabled',
@@ -76,6 +77,7 @@ const UNHOVERED = Object.freeze([
   ...TONED_CARDS,
   'well-labelled',
   'well-unlabelled',
+  'well-titled',
   ...TONED_WELLS,
 ]);
 const INERT = Object.freeze([

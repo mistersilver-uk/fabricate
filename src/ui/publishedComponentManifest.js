@@ -401,6 +401,7 @@ export const PUBLISHED_COMPONENT_MANIFEST = Object.freeze([
       label: Object.freeze({ kind: 'data' }),
       children: Object.freeze({ kind: 'slot' }),
       tone: Object.freeze({ kind: 'data' }),
+      title: Object.freeze({ kind: 'data' }),
     }),
     rest: true,
     root: 'any',

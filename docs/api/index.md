@@ -2036,7 +2036,7 @@ The published components, in publication order:
 | `Select` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `size`, `fill` | no |
 | `StageBars` | 1 | `any` | `stages` (required), `currentIndex`, `numbered`, `gap`, `track`, `ariaLabel` (required) | yes |
 | `Field` | 1 | `any` | `as` (required), `children` (slot), `size`, `face`, `type`, `invalid`, `align`, `readOnly` | yes |
-| `Well` | 1 | `any` | `label`, `children` (slot), `tone` | yes |
+| `Well` | 1 | `any` | `label`, `children` (slot), `tone`, `title` | yes |
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly` | yes |
@@ -3363,6 +3363,9 @@ Colour is never the only carrier of the state, and a tone's edge falls short of 
 A toned well's label inks `--fab-text-secondary`, which clears 4.5:1 on every tone's fill over `--fab-bg-0`, `--fab-bg-1`, `--fab-surface` and `--fab-bg-2` in every palette, because the kicker's muted ink falls short there.
 `--fab-text-muted` text of your own falls short of 4.5:1 on a toned fill over `--fab-bg-1` and `--fab-surface` in one palette, over `--fab-bg-0` in one at every tone but `success`, and over `--fab-bg-2` in five or six, so draw small text in a toned well in `--fab-text` or `--fab-text-secondary`.
 A Fabricate that predates `tone` refuses it with `"tone" is not a data attribute`, and `describe('Well').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
+`title` is optional final display text, drawn as one plain line below the kicker, or at the well's head without one, at 12px and weight 600 in the default ink; it is not a heading and not a live region.
+It describes the well through `aria-describedby` and never names it, so a well with only a title stays an unnamed `<div>`, and a well without one draws exactly what it drew before.
+A Fabricate that predates `title` refuses it with `"title" is not a data attribute`; adding it is additive, and the entry stays at `version` 1.
 Never nest a well in a well: the design system has two container levels, the card and the well.
 Fabricate does not refuse a well nested in a well; this section only says not to.
 Rest `data-*` attributes land on the well's root.
