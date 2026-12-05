@@ -257,24 +257,39 @@ async function isSelected(card) {
   return pressed === 'true' || (current !== null && current !== 'false');
 }
 
-/** Set the accepted check formula of Akra's run `runId` on the GM; answers the one it replaced. */
-async function writeRunFormula(c, runId, rollFormula) {
+/**
+ * Set fields of the accepted routed check of Akra's run `runId` on the GM; answers the fields it
+ * replaced, an absent one as `null`, which a later write removes again.
+ */
+async function writeRunCheck(c, runId, fields) {
   await c.awaitGm();
   return c.gm.evaluate(
-    async ({ actorId, runId, rollFormula }) => {
+    async ({ actorId, runId, fields }) => {
       const manager = game.fabricate.getCraftingRunManager();
       const actor = game.actors.get(actorId);
       const run = structuredClone(manager.getActiveRun(actor, runId));
       const routed = run?.termsSnapshot?.craftingCheck?.routed;
       if (!routed) throw new Error(`run ${runId} has no accepted routed check`);
-      const prior = routed.rollFormula;
-      routed.rollFormula = rollFormula;
+      const prior = {};
+      for (const [key, value] of Object.entries(fields)) {
+        prior[key] = routed[key] ?? null;
+        if (value === null) delete routed[key];
+        else routed[key] = value;
+      }
       await manager.updateRun(actor, run, { expectedRevision: run.runRevision });
       return prior;
     },
-    { actorId: c.ids.actorId, runId, rollFormula }
+    { actorId: c.ids.actorId, runId, fields }
   );
 }
+
+/** A roll-under on a character value Akra does not have, so the check cannot set its target. */
+const UNRESOLVABLE_TARGET = {
+  evaluation: {
+    direction: 'under',
+    target: { source: 'attribute', expression: '@abilities.parity.value' },
+  },
+};
 
 async function pressAction(page, actionId) {
   await page
@@ -573,10 +588,11 @@ export const ROWS = Object.freeze([
     id: 'P05c',
     app: 'player',
     startsFromSeed: true,
-    // Live check edits never reach a begun run, so its accepted terms are rewritten instead.
+    // Live check edits never reach a begun run, so its accepted terms are rewritten instead. A
+    // blank formula reads as no check at all, so the target is made unresolvable.
     async drive(c) {
-      const prior = await writeRunFormula(c, c.runs.longsword, '');
-      const restore = () => writeRunFormula(c, c.runs.longsword, prior);
+      const prior = await writeRunCheck(c, c.runs.longsword, UNRESOLVABLE_TARGET);
+      const restore = () => writeRunCheck(c, c.runs.longsword, prior);
       const shown = await orRestore(restore, async () => {
         const opened = await journal(c, c.runs.longsword);
         await pressAction(c.player, 'hammer');

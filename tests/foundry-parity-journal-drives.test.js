@@ -130,12 +130,13 @@ const gmGlobals = (manager) => ({
   },
 });
 
-describe('P05c, the check notice on a run whose accepted formula is blank', () => {
+describe('P05c, the check notice on a run whose accepted target cannot resolve', () => {
   const NOTICE = `${PLAYER_APP} [data-iterative-notice="check"]`;
+  const ROUTED = { rollFormula: '1d20 + 3', name: 'Smithing' };
   const longsword = {
     id: 'sword',
     runRevision: 7,
-    termsSnapshot: { craftingCheck: { routed: { rollFormula: '1d20 + 3', name: 'Smithing' } } },
+    termsSnapshot: { craftingCheck: { routed: ROUTED } },
   };
   const context = (gmPage, playerPage) => ({
     gm: gmPage,
@@ -145,15 +146,20 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
     awaitGm: async () => {},
   });
 
-  it('writes the blank formula with the expected revision, presses Hammer, and restores after', async () => {
+  it('writes the unresolvable target with the expected revision, presses Hammer, and restores after', async () => {
     const runs = runManagerOf(longsword);
     const gm = livePage({ globals: gmGlobals(runs.manager) });
     const player = livePage();
     const shown = await (await rowOf('P05c')).drive(context(gm.page, player.page));
     assert.equal(runs.writes.length, 1, 'one write before the press');
     assert.equal(runs.writes[0].expectedRevision, 7);
-    assert.equal(runs.writes[0].run.termsSnapshot.craftingCheck.routed.rollFormula, '');
-    assert.equal(runs.writes[0].run.termsSnapshot.craftingCheck.routed.name, 'Smithing');
+    const written = runs.writes[0].run.termsSnapshot.craftingCheck.routed;
+    assert.deepEqual(written.evaluation, {
+      direction: 'under',
+      target: { source: 'attribute', expression: '@abilities.parity.value' },
+    });
+    assert.equal(written.rollFormula, '1d20 + 3', 'the formula stays rollable');
+    assert.equal(written.name, 'Smithing');
     const press = player.actions.findIndex((line) =>
       line.includes('[data-iterative-action="hammer"]')
     );
@@ -166,7 +172,11 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
     await shown.after();
     assert.equal(runs.writes.length, 2);
     assert.equal(runs.writes[1].expectedRevision, 8, 'the restore guards on the moved revision');
-    assert.equal(runs.stored().termsSnapshot.craftingCheck.routed.rollFormula, '1d20 + 3');
+    assert.deepEqual(
+      runs.stored().termsSnapshot.craftingCheck.routed,
+      ROUTED,
+      'restored as seeded'
+    );
   });
 
   it('restores the formula when the check notice never shows', async () => {
@@ -177,7 +187,7 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
       (await rowOf('P05c')).drive(context(gm.page, player.page)),
       /the check notice/
     );
-    assert.equal(runs.stored().termsSnapshot.craftingCheck.routed.rollFormula, '1d20 + 3');
+    assert.deepEqual(runs.stored().termsSnapshot.craftingCheck.routed, ROUTED);
   });
 
   it('presses on when no Roll prompt appears, and refuses a run with no accepted check', async () => {
@@ -207,7 +217,7 @@ describe('P05c, the check notice on a run whose accepted formula is blank', () =
       (await rowOf('P05c')).drive(context(gm.page, player.page)),
       /the click missed/
     );
-    assert.equal(runs.stored().termsSnapshot.craftingCheck.routed.rollFormula, '1d20 + 3');
+    assert.deepEqual(runs.stored().termsSnapshot.craftingCheck.routed, ROUTED);
   });
 });
 
