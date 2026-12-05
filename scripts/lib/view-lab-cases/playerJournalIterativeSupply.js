@@ -344,6 +344,22 @@ const CIRCUMSTANCE_CASES = [
     steps: [toBanner],
     expectSelector: '[data-iterative-circumstance-state="due"]',
   }),
+  // Issue 3212: each banner state beneath the statuses row, over a library with statuses.
+  ...[
+    ['', 'working', 'statuses', 'a worked step'],
+    ['ended-', 'ended', 'statuses', 'a step that has ended'],
+    ['resting-', 'resting', 'restingStatuses', 'a resting step'],
+    ['due-', 'due', 'restingStatuses', 'a step whose rest is over'],
+  ].map(([prefix, state, iterative, of]) =>
+    circumstanceCase({
+      id: `${prefix}statuses`,
+      label: `circumstance of ${of}, beneath its statuses`,
+      state,
+      iterative,
+      steps: [{ selector: STATUS_ROW, scroll: true }],
+      expectSelector: `[data-iterative-step-card]:has(${STATUS_ROW} + .fab-well[data-iterative-circumstance-state="${state}"])`,
+    })
+  ),
   circumstanceCase({
     id: 'ledger',
     label: 'result ledger stating the circumstance’s bonus',

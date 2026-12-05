@@ -1,7 +1,8 @@
 /**
  * The Workpiece's circumstance banner (issue 3090, D-5): each state's reading over the lab's
- * `circumstance-*` runs, drawn only while the run's circumstances are on with one listed, its ended
- * and resting titles on the badge, and the follower the step skips never named.
+ * `circumstance-*` runs, drawn only while the run's circumstances are on with one listed, its ended,
+ * resting and due states as its title with no badge (issue 3212), and the follower the step skips
+ * never named.
  */
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
@@ -35,6 +36,7 @@ describe('the banner of a worked step', () => {
       next: 'always',
       label: 'This session',
       ariaLabel: '',
+      title: '',
       badge: { label: 'Good', tone: '', tint: 'sage' },
       note: 'A hot spot glows.',
       follow: 'Then Normal',
@@ -82,29 +84,32 @@ describe('the banner of a worked step', () => {
 });
 
 describe('the banner of a step that is not worked', () => {
-  test('an ended step names no kicker, and says so on a neutral badge', () => {
+  test('an ended step names no kicker and no badge, and says so as its title', () => {
     const banner = bannerOf('ended');
     assert.equal(banner.state, 'ended');
     assert.equal(banner.label, '', 'no kicker');
     assert.equal(banner.ariaLabel, 'This session', 'the strip is still named');
-    assert.deepEqual(banner.badge, { label: 'The step has ended', tone: 'neutral' });
+    assert.equal(banner.title, 'The step has ended');
+    assert.equal(banner.badge, null, 'no badge');
     assert.equal(banner.note, 'No more sessions are worked on this step.');
     assert.equal(banner.follow, '');
     assert.ok(!('facts' in banner));
     assert.equal(banner.next, null);
   });
 
-  test('a resting step reads "{rest} until {when}" on its badge, then "is over" once due', () => {
+  test('a resting step is titled "{rest} until {when}", then "is over" once due', () => {
     const resting = bannerOf('resting');
     assert.equal(resting.state, 'resting');
     assert.equal(resting.label, '');
     assert.equal(resting.follow, '');
     assert.ok(!('facts' in resting));
-    assert.deepEqual(resting.badge, { label: 'Tempering until Day 4 09:30', tone: 'info' });
+    assert.equal(resting.title, 'Tempering until Day 4 09:30');
+    assert.equal(resting.badge, null);
     assert.equal(resting.note, 'No sessions are worked while it rests.');
     const later = bannerOf('resting', { now: WORKPIECE_NOW + 18 * HOUR });
     assert.equal(later.state, 'due');
-    assert.equal(later.badge.label, 'Tempering is over');
+    assert.equal(later.title, 'Tempering is over');
+    assert.equal(later.badge, null);
     assert.equal(later.note, '', 'a passed rest draws no note');
     assert.equal(bannerOf('due').state, 'due');
     assert.equal(bannerOf('due').follow, '');
@@ -116,7 +121,7 @@ describe('the banner of a step that is not worked', () => {
     const run = modelOf('resting');
     run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
     const banner = bannerAt(run.iterative, WORKPIECE_NOW, 'Day 4');
-    assert.equal(banner.badge.label, 'Slow TEMPERING until Day 4');
+    assert.equal(banner.title, 'Slow TEMPERING until Day 4');
     assert.equal(banner.label, '', 'never the uppercasing kicker');
   });
 });
@@ -155,5 +160,26 @@ describe('the banner is drawn only while circumstances are on with one listed', 
     };
     assert.equal(bannerOf('working', { mutate: unset }), null);
     assert.equal(workpieceModel('iterative-history').iterative.circumstance, null);
+  });
+});
+
+describe('the statuses row beside an ended step’s banner (issue 3212)', () => {
+  const ended = (iterative, mutate = () => {}) =>
+    workpieceModel('iterative-circumstance-ended', { iterative, mutate }).iterative;
+
+  test('an ended live step keeps its statuses row, reading none active or what remains', () => {
+    assert.deepEqual(ended('statuses').statuses, [], 'none active');
+    const active = (run) => {
+      run.steps[0].iterative.statuses = [{ statusId: 'veneration', remaining: 3, stacks: 2 }];
+    };
+    assert.deepEqual(
+      ended('statuses', active).statuses.map((chip) => chip.statusId),
+      ['veneration']
+    );
+  });
+
+  test('a system without statuses and a closed record draw no statuses row', () => {
+    assert.equal(ended('workpiece').statuses, null);
+    assert.equal(workpieceModel('iterative-record').iterative.statuses, null, 'a closed record');
   });
 });

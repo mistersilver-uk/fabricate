@@ -1645,21 +1645,21 @@ describe('The Workpiece circumstance', () => {
     assert.ok(before_(note, follow), 'note before the follow line');
   });
 
-  it('carries the ended, resting and due state on the chip, with no kicker', async () => {
-    for (const [state, hook, tone, paras] of [
-      ['ended', 'ended', 'is-neutral', 1],
-      ['resting', 'resting', 'is-info', 1],
-      ['due', 'due', 'is-info', 0],
+  it('carries the ended, resting and due state as the well’s title, with no kicker or chip', async () => {
+    for (const [state, hook, title, paras] of [
+      ['ended', 'ended', K('Card.Ended'), 1],
+      ['resting', 'resting', K('Card.Resting:{"label":"Tempering","when":""}'), 1],
+      ['due', 'due', 'FABRICATE.App.Journal.Status.restOver:{"label":"Tempering"}', 0],
     ]) {
       const root = await mountAt(circumstanceRun(state), WORKPIECE_NOW);
       const strip = banner(root);
       assert.equal(strip.getAttribute('data-iterative-circumstance-state'), hook, state);
       assert.deepEqual(classesOf(strip), ['fab-well'], `${state} draws no tone`);
-      assert.ok(!query(strip, '.fab-kicker'), `${state} draws no kicker`);
-      assert.ok(!query(strip, '.fab-well-label'), `${state} draws no label`);
+      assert.ok(!query(strip, '.fab-kicker, .fab-well-label'), `${state} draws no kicker`);
       assert.equal(strip.getAttribute('role'), 'group', state);
       assert.equal(strip.getAttribute('aria-label'), K('Circumstance.Kicker'), 'named still');
-      assert.ok(query(strip, '.manager-chip').classList.contains(tone), state);
+      assert.equal(query(strip, '.fab-well-title').textContent, title, `${state} is titled`);
+      assert.ok(!query(strip, '.manager-chip'), `${state} draws no chip`);
       assert.equal(strip.getAttribute('data-iterative-circumstance-next'), null);
       assert.equal(bannerParas(strip).length, paras, `${state} draws only its note`);
       assert.ok(

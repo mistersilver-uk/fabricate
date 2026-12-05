@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Circumstance a workpiece's session is worked in (issue 3090): a `Well` with a `Chip` in its
-  tint, its description and what follows, or the ended or resting step on its chip. Drawn only
-  while the run's circumstances are on with one listed.
+  tint, its description and what follows, or the ended, resting or due step as the well's title
+  (issue 3212). Drawn only while the run's circumstances are on with one listed.
 
   Props:
   | prop | values | default | contract |
@@ -19,22 +19,28 @@
   let { iterative, rest = null } = $props();
 
   const banner = $derived(circumstanceBanner(iterative, rest, localize));
+  const hasBody = $derived(Boolean(banner?.badge || banner?.note || banner?.follow));
 </script>
 
 {#if banner}
   <Well
     label={banner.label}
+    title={banner.title}
     role="group"
     aria-label={banner.ariaLabel || banner.label}
     data-iterative-circumstance={banner.id ?? undefined}
     data-iterative-circumstance-state={banner.state}
     data-iterative-circumstance-next={banner.next ?? undefined}
   >
-    <div class="circumstance-body">
-      <Chip tone={banner.badge.tone} tint={banner.badge.tint}>{banner.badge.label}</Chip>
-      {#if banner.note}<p class="circumstance-line">{banner.note}</p>{/if}
-      {#if banner.follow}<p class="circumstance-line">{banner.follow}</p>{/if}
-    </div>
+    {#if hasBody}
+      <div class="circumstance-body">
+        {#if banner.badge}
+          <Chip tone={banner.badge.tone} tint={banner.badge.tint}>{banner.badge.label}</Chip>
+        {/if}
+        {#if banner.note}<p class="circumstance-line">{banner.note}</p>{/if}
+        {#if banner.follow}<p class="circumstance-line">{banner.follow}</p>{/if}
+      </div>
+    {/if}
   </Well>
 {/if}
 

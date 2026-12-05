@@ -9,6 +9,7 @@
 import { buildCastActors } from './labActors.js';
 import { ICON_BASE, LAB_SYSTEM_IDS } from './labContent.js';
 import { seedFabricateFlag } from './labFlags.js';
+import { describedStatusLibrary } from './labWorkpieceStatuses.js';
 
 const NOW = 1_209_600;
 const HOUR = 3600;
@@ -29,7 +30,8 @@ const entryOf = (available, hoursAgo = 0) => ({
 /**
  * Each player state: the `library` it makes from the workpiece one, the `entry` every lab actor
  * holds for Ironworks, and `second` for the one that adds a second iterative system. The rest
- * states (`resting`, `restDue`, `rested`, `restAhead`) keep the library and its default policy.
+ * states (`resting`, `restDue`, `rested`, `restAhead`) keep the library and its default policy;
+ * `restingStatuses` is the player's `statuses` library with the tempering rest (issue 3212).
  */
 export const LAB_SUPPLY_STATES = Object.freeze({
   // Both sources, bank 5, 3 left, anchored two hours back, so the next one is six hours away.
@@ -48,12 +50,14 @@ export const LAB_SUPPLY_STATES = Object.freeze({
   restDue: { library: (workpiece) => structuredClone(workpiece), entry: null },
   rested: { library: (workpiece) => structuredClone(workpiece), entry: null },
   restAhead: { library: (workpiece) => structuredClone(workpiece), entry: null },
+  restingStatuses: { library: describedStatusLibrary, entry: null },
 });
 
 export const isSupplyState = (state) => Object.hasOwn(LAB_SUPPLY_STATES, state);
 
 /** The states whose Ironworks also holds the tempering recipe their rests need. */
-export const isRestState = (state) => ['resting', 'restDue', 'rested', 'restAhead'].includes(state);
+export const isRestState = (state) =>
+  ['resting', 'restDue', 'rested', 'restAhead', 'restingStatuses'].includes(state);
 
 /** Glassworks' own policy: one session a day, no bank, so its chip names its own wait. */
 export const GLASSWORKS_POLICY = Object.freeze({
