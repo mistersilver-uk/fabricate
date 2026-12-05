@@ -572,8 +572,9 @@ Action Adjustments apply to a simulated Iterative Attempt as they do to a workpi
 While a step runs, each allowed Crafting Action is a card that takes one simulated Iterative Attempt when pressed, and a card that cannot be taken states why.
 A card whose Character Prerequisites the character fails, judged on live roll data, reads the player journal's "Needs {names}" note and offers no "Treat as met".
 A card whose cost the workpiece cannot pay reads the player journal's short-cost note, "Needs {amount} {counter}; the piece has {value}", naming for the GM a counter the players do not see.
-A card states its costs, whether it rolls the check, and what it changes for each outcome.
-A rolling card reads "Rolls the {name}" with the Check Name of the routed check the dry run reads, as the player journal's card does, and "Rolls the crafting check" while that check has none.
+A card states its costs, whether it rolls the check and at what difficulty, and what it changes for each outcome.
+A card's sub-line reads the costs it pays and then whether it rolls, "Costs Heat 5, Integrity 3 · Rolls DC 10", "No cost · No check", and draws no chip for either.
+A rolling card reads "Rolls DC {n}" with the difficulty its own plan resolves, and "Rolls the {name}" with the Check Name of the routed check the dry run reads, or "Rolls the crafting check" while that check has none, only where its plan states no difficulty.
 A card states the materials its action uses up.
 The Preview states what the dry run has used up in the current step, counting each material's first option the system can supply and totalled per component or currency, and nothing leaves any inventory; before anything is used it says so.
 A checked action's check is rolled for the character, or, in Choose mode, takes the outcome the GM chooses for that press.
@@ -585,12 +586,14 @@ The choice holds for that press alone, and the next press asks again.
 Every outcome tier choosable for an action can be chosen for it, whether or not another action can take it.
 The key to the cards' per-outcome amounts names the outcomes only when every rolling action on the step has the same outcomes in the same order.
 Without it, a card names each outcome in its own line.
+While the key shows and exactly one counter's amount differs between outcomes, the card keys that counter's amounts and appends what every outcome shares, "Shape +5 / +10 / +15, Integrity −8".
 A roll states the difficulty it was measured against, resolved as the run resolves it: the recipe's override, else the action's own pick, else the recipe's Check tier, else the check's default.
 While the crafting check is off, the setup and the latest session say that every session succeeds, a checked action lands on the Landing Outcome with no roll and no value, and Choose mode is not offered.
 A rolled check draws Foundry's own dice, through the Checks Studio's outcome-preview runner, and posts nothing.
 Effect and start dice come from a generator the Preview owns, so a dry run never changes Foundry's dice.
 A simulated Iterative Attempt is resolved as a workpiece's is, and a refused start or attempt changes nothing and is not listed.
 The latest Iterative Attempt states its Crafting Session number (none for a free action), its action and its check, and what it paid, changed and used up.
+The latest session states its outcome as its own labelled row, headed "Outcome" and toned by whether it counts as success, after its circumstance and ledger rows, and states none for an action that rolls no check.
 Actions taken lists the step's Iterative Attempts newest first, five per page.
 In a system with statuses, the active statuses follow the Counters table on every face, as the Workpiece draws them, and the log's Changed appends "· then …"; before a step starts, its rules read the statuses it carries and the circumstance it would start in.
 While circumstances are on, the running step card's head offers a Circumstance picker that sets the circumstance of the next session, each option described as players see it, and the pick changes only the dry run.
