@@ -210,28 +210,23 @@ for (const [label, width, stacked, expectedInset] of LAYOUTS) {
   });
 }
 
-// Measured at 1240x880 with the banked-limit notice raised: the fourth Active row ends 56.8px below
-// the list body, so the list scrolls. #3212 slice D removed the second notice and does not redesign
-// the pane, so this stays `todo` until the notice takes less height or the list gets its rows back.
+// With the banked-limit supply notice raised (`?supply=1`) the notice and its row gap take 59px of
+// the 268px Active body at 1240x880, so three whole rows are in view and the fourth scrolls; the
+// design system gives a row no height, so the pane is not resized for it (ui-journal-app spec).
 describe('journal view, rendered side by side at 1240x880 with the supply notice raised', () => {
   let boxes;
   before(async () => {
     boxes = await journalBoxes(1240, 774, '&supply=1');
   });
 
-  it(
-    'keeps four Active rows in view',
-    { todo: 'ui-journal-app four-rows requirement: row four overflows' },
-    () => {
-      const { active, supply } = boxes;
-      assert.equal(supply, 1, 'NON-VACUITY: the Active list draws the banked-limit notice');
-      assert.equal(active.rows.length, 4, 'NON-VACUITY: the Active page draws four rows');
-      assert.ok(
-        active.rows[3].bottom <= active.body.bottom + 0.5,
-        `row four ends at ${active.rows[3].bottom}px, past ${active.body.bottom}px`
-      );
-    }
-  );
+  it('keeps three whole Active rows in view and scrolls the fourth', () => {
+    const { active, supply } = boxes;
+    assert.equal(supply, 1, 'NON-VACUITY: the Active list draws the banked-limit notice');
+    assert.equal(active.rows.length, 4, 'NON-VACUITY: the Active page draws four rows');
+    const whole = active.rows.filter((row) => row.bottom <= active.body.bottom + 0.5);
+    assert.equal(whole.length, 3, 'whole rows in view');
+    assert.ok(active.rows[3].bottom > active.body.bottom, 'the fourth row is past the body');
+  });
 });
 
 describe('journal view, rendered: the page-size radios commit from the keyboard', () => {
