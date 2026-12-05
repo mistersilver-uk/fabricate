@@ -4380,6 +4380,12 @@
             "CheckIterativeSingleStep": "The step’s counters, end rules and routes resolve",
             "CheckIterativeStep": "Step {n}, {name}: counters, end rules and routes resolve",
             "CheckIterativeStepUnnamed": "Step {n}: counters, end rules and routes resolve",
+            "CheckIterativeRequires": "Requires {names}",
+            "CheckIterativeAnyCharacter": "Any character can attempt it",
+            "CheckIterativeResultSetProduced": "{name}: produced by {sources}",
+            "CheckIterativeResultSetStepRoute": "step {n} route {m}",
+            "CheckIterativeResultSetRoute": "route {m}",
+            "CheckIterativeResultSetNeverProduced": "{name} is never produced",
             "Severity": {
               "critical": "Critical",
               "warning": "Warning",

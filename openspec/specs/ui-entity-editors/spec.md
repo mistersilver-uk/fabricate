@@ -521,6 +521,11 @@ Its View on an issue under "Counters are set up" whose address is one of the rec
 On an iterative counter fault under a step's check, its View focuses that step's configuration (`iterative-step-<address>`).
 It lists the library issues that refuse the recipe's start, using the copy the system Validation tab uses.
 A library issue counts as blocking on the Validation tab and in the status, because it refuses the recipe's start, but it does not block enabling the recipe.
+The Validation tab's Requirements group passes with "Requires {prerequisites}", naming the recipe's Character Prerequisites in order, or "Any character can attempt it" when it has none (issue 3205).
+The row is absent while a prerequisite id is unresolved or the list is unreadable, so it never sits beside a requirements issue.
+Its Results group lists one row per result set: "{name}: produced by step {n} route {m}", one source per route, where "route m" is the 1-based position of a well-formed Produced-when line among its step's lines, counted top to bottom across the step's sets, and a recipe without explicit steps reads "route {m}".
+A set with no Produced-when line that produces it reads "{name} is never produced" as a warning with no View; it counts in the warnings tile and does not block enabling.
+An unnamed set takes the "Set {n}" placeholder.
 While active workpieces of the recipe exist in the system, every tab except Preview and Validation states how many there are, and that they keep the terms they started with.
 The editor header shows "Needs iterative setup", "N blocking" or "Ready" by the same rule as the library row, and while Ready is withheld it shows the row's own "Incomplete" or "Can't enable"; its subline names the Iterative mode and a multi-step recipe's step count.
 After the steps, Action difficulty lists the recipe's overrides, each saying what the action would use without it, adds one for any rolling action the steps allow, and is hidden while the check is off or fixed.
