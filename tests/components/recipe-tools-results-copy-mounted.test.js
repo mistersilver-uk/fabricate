@@ -116,5 +116,7 @@ describe('Tools and Results copy', () => {
     const add = root.querySelector('[data-recipe-add="result-set"]');
     assert.equal(add.textContent.trim(), 'Result set');
     assert.equal(add.getAttribute('aria-label'), 'Add result set');
+    const name = add.getAttribute('aria-label').toLowerCase();
+    assert.ok(name.includes(add.textContent.trim().toLowerCase()), 'the name contains the label');
   });
 });

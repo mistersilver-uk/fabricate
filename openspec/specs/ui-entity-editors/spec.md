@@ -284,7 +284,7 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 ### Tools tab
 
 The recipe editor's Tools tab authors Tool references only.
-Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step.
+Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.
 An empty name is refused there: the field restores the set's name, and the card notes that an ingredient set needs a name to carry Tools, because an unnamed set's Tool references are inert; they stay saved and apply again once the set is named.
