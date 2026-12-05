@@ -1,6 +1,6 @@
 /**
  * The Journal detail's pure display helpers: item and tier naming, quantity and roll wording,
- * the recovery effect phases, and the personalised gathering-chance overlay.
+ * the recovery effect phases, the personalised gathering-chance overlay and the guidance key.
  *
  * Extracted from `RunDetail.svelte` so the component keeps its reactive state and markup and
  * nothing else; `localize` is injected so this module stays UI-free.
@@ -146,4 +146,40 @@ export function effectPhaseText(phase, localize) {
       notApplicable: 'FABRICATE.App.Journal.History.NotApplicable',
     }[phase]
   );
+}
+
+/** The lang key of the run detail's "what to expect" guidance, from the run and the viewed stage. */
+export function runGuidanceKey(
+  run,
+  {
+    terminal,
+    workpiece,
+    viewedIsCurrent,
+    viewedIndex,
+    currentIndex,
+    currentHasCheck,
+    confirmedNoCheck,
+  }
+) {
+  if (run?.recoveryEvidence?.required) return 'FABRICATE.App.Journal.WhatToExpect.Recovery';
+  if (terminal) return 'FABRICATE.App.Journal.WhatToExpect.Terminal';
+  if (workpiece) return 'FABRICATE.App.Journal.WhatToExpect.Iterative';
+  if (!viewedIsCurrent)
+    return viewedIndex < currentIndex
+      ? 'FABRICATE.App.Journal.WhatToExpect.Past'
+      : 'FABRICATE.App.Journal.WhatToExpect.Future';
+  if (run?.pauseState) return 'FABRICATE.App.Journal.WhatToExpect.Paused';
+  if (run?.activityKind === 'gathering' || run?.runType === 'gathering')
+    return run?.lifecycleContract === 'current'
+      ? 'FABRICATE.App.Journal.WhatToExpect.GatheringManual'
+      : 'FABRICATE.App.Journal.WhatToExpect.Gathering';
+  if (run?.runType === 'salvage') return 'FABRICATE.App.Journal.WhatToExpect.Salvage';
+  if (run?.redacted) return 'FABRICATE.App.Journal.WhatToExpect.Protected';
+  if (run?.lifecycleContract === 'current' && !currentHasCheck && confirmedNoCheck)
+    return run?.multiStep
+      ? 'FABRICATE.App.Journal.WhatToExpect.CraftingNoCheck'
+      : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStepNoCheck';
+  return run?.multiStep
+    ? 'FABRICATE.App.Journal.WhatToExpect.Crafting'
+    : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStep';
 }

@@ -1,8 +1,7 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(file-size): the isTerminalRunStatus import the terminal-status consolidation adds; no cohesive unit to extract -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
-  import { formatAuthoredDuration, formatDurationHMS } from '../../util/formatDuration.js';
+  import { formatAuthoredDuration } from '../../util/formatDuration.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
   import { runStageAnchor } from '../../../presenters/runStageAnchor.js';
@@ -11,40 +10,33 @@
   import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
-  import InspectorCard from '../../components/InspectorCard.svelte';
-  import Medallion from '../../components/Medallion.svelte';
-  import ListRow from '../../components/ListRow.svelte';
-  import Kicker from '../../components/Kicker.svelte';
   import Notice from '../../components/Notice.svelte';
-  import OutcomeLadder from '../../components/OutcomeLadder.svelte';
   import RunProgress from '../../components/RunProgress.svelte';
   import StageCard from '../../components/StageCard.svelte';
   import StageNav from '../../components/StageNav.svelte';
-  import YieldScale from '../../components/YieldScale.svelte';
   import { runAttentionPresentation, runStatusPresentation } from './journalRunStatus.js';
   import { runStateNotice } from './runStateNotice.js';
   import { leadingIterativeNotice } from '../../../presenters/iterative/iterativeRestNotice.js';
   import { stageHeadingName } from './stageHeading.js';
   import {
-    applyPersonalizedDrops,
-    formatRoll,
-    ladderRuleKey,
     numberOrNaN,
     previewName,
-    previewTiers,
     quantityText,
+    runGuidanceKey,
   } from './runDetailPresentation.js';
   import { offerRetainedClaimRelease } from './runRecovery.js';
   import PlayerDetailHeader from '../PlayerDetailHeader.svelte';
   import ActionsPanel from './ActionsPanel.svelte';
   import RunAwardChoice from './RunAwardChoice.svelte';
-  import JournalFactRow from './JournalFactRow.svelte';
   import StepDetails from './StepDetails.svelte';
   import TimeRemainingBox from './TimeRemainingBox.svelte';
   import HistoricalRunDetail from './HistoricalRunDetail.svelte';
   import RecoveryEvidence from './RecoveryEvidence.svelte';
   import ThisRun from './ThisRun.svelte';
   import CraftingYieldPreview from './CraftingYieldPreview.svelte';
+  import GatheringYieldPreview from './GatheringYieldPreview.svelte';
+  import RunSummary from './RunSummary.svelte';
+  import StageFutureInputs from './StageFutureInputs.svelte';
   import RunNoticeEvidence from './RunNoticeEvidence.svelte';
   import WorkpieceView from './iterative/WorkpieceView.svelte';
   import { presentStage } from './historyPresentation.js';
@@ -112,59 +104,14 @@
     const preview = viewedIsCurrent ? run?.craftingYield : viewedStage?.yieldPreview;
     return preview?.source === 'preview' && preview.stageIndex === viewedIndex ? preview : null;
   });
-  const yieldEntries = $derived(
-    Array.isArray(gatheringYield?.entries) ? gatheringYield.entries : []
-  );
-  let personalizedYieldEntries = $state(null);
-  let yieldPreviewLoading = $state(false);
-  let yieldPreviewError = $state(false);
-  const displayedYieldEntries = $derived(
-    (personalizedYieldEntries ?? yieldEntries).map((item) => ({
-      ...item,
-      name: previewName(item, localize),
-    }))
-  );
-  const outcomeTiers = $derived(previewTiers(gatheringYield?.tiers, localize));
   const resolutionModeLabel = $derived(
     gatheringYield?.mode
       ? localize(`FABRICATE.App.Journal.Mode.${gatheringYield.mode}`)
       : (run?.resolutionModeLabel ?? '')
   );
   const finishedLabel = $derived(calendarLabel(run?.finishedAt));
-  const requiredSeconds = $derived(
-    Number(summaryGate?.requiredSeconds ?? viewedStage?.detail?.requiredSeconds) || 0
-  );
-  const availableAt = $derived(Number(summaryGate?.availableAt));
-  // An unstarted stage holds no `timeGate`: read `run.stageStart`, the STAGE fact, not `actions.atStageStart`.
-  const notStarted = $derived(viewedIsCurrent && run?.stageStart?.required === true);
-  const remainingTime = $derived.by(() => {
-    const pausedRemaining = viewedIsCurrent
-      ? numberOrNaN(run?.pauseState?.remainingSeconds)
-      : Number.NaN;
-    if (Number.isFinite(pausedRemaining)) return formatDurationHMS(pausedRemaining);
-    if (Number.isFinite(availableAt) && availableAt > now)
-      return formatDurationHMS(availableAt - now);
-    return localize(
-      notStarted ? 'FABRICATE.App.Journal.Summary.NotStarted' : 'FABRICATE.App.Journal.Summary.None'
-    );
-  });
   const readyAtLabel = $derived(
     viewedIsCurrent && run?.pauseState ? '' : calendarLabel(summaryGate?.availableAt)
-  );
-  const checkLabel = $derived(
-    String(
-      viewedStage?.detail?.checkLabel ??
-        (viewedIsCurrent && ['d100', 'routed'].includes(gatheringYield?.mode)
-          ? resolutionModeLabel
-          : '')
-    )
-  );
-  const checkOutcome = $derived(
-    viewedStage?.lastCheckResult
-      ? formatRoll(viewedStage.lastCheckResult, localize)
-      : viewedIsCurrent && gatheringYield?.roll != null
-        ? String(gatheringYield.roll)
-        : ''
   );
   const confirmedNoCheck = $derived(
     !run?.redacted &&
@@ -205,29 +152,17 @@
   const currentHasCheck = $derived(
     Boolean(currentStage?.detail?.checkLabel || currentStage?.lastCheckResult)
   );
-  const guidanceKey = $derived.by(() => {
-    if (run?.recoveryEvidence?.required) return 'FABRICATE.App.Journal.WhatToExpect.Recovery';
-    if (terminal) return 'FABRICATE.App.Journal.WhatToExpect.Terminal';
-    if (workpiece) return 'FABRICATE.App.Journal.WhatToExpect.Iterative';
-    if (!viewedIsCurrent)
-      return viewedIndex < currentIndex
-        ? 'FABRICATE.App.Journal.WhatToExpect.Past'
-        : 'FABRICATE.App.Journal.WhatToExpect.Future';
-    if (run?.pauseState) return 'FABRICATE.App.Journal.WhatToExpect.Paused';
-    if (run?.activityKind === 'gathering' || run?.runType === 'gathering')
-      return run?.lifecycleContract === 'current'
-        ? 'FABRICATE.App.Journal.WhatToExpect.GatheringManual'
-        : 'FABRICATE.App.Journal.WhatToExpect.Gathering';
-    if (run?.runType === 'salvage') return 'FABRICATE.App.Journal.WhatToExpect.Salvage';
-    if (run?.redacted) return 'FABRICATE.App.Journal.WhatToExpect.Protected';
-    if (run?.lifecycleContract === 'current' && !currentHasCheck && confirmedNoCheck)
-      return run?.multiStep
-        ? 'FABRICATE.App.Journal.WhatToExpect.CraftingNoCheck'
-        : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStepNoCheck';
-    return run?.multiStep
-      ? 'FABRICATE.App.Journal.WhatToExpect.Crafting'
-      : 'FABRICATE.App.Journal.WhatToExpect.CraftingSingleStep';
-  });
+  const guidanceKey = $derived(
+    runGuidanceKey(run, {
+      terminal,
+      workpiece,
+      viewedIsCurrent,
+      viewedIndex,
+      currentIndex,
+      currentHasCheck,
+      confirmedNoCheck,
+    })
+  );
   const guidance = $derived(
     viewedIsCurrent ? localize(guidanceKey) : localize(guidanceKey, { index: currentIndex + 1 })
   );
@@ -326,51 +261,6 @@
       });
     return io;
   }
-
-  $effect(() => {
-    const entries = yieldEntries;
-    const canPersonalize =
-      !terminal &&
-      run?.redacted !== true &&
-      run?.blindSecretPreview !== true &&
-      run?.activityKind === 'gathering' &&
-      gatheringYield?.mode === 'd100' &&
-      Boolean(run?.environmentId) &&
-      Boolean(run?.taskId) &&
-      typeof services?.getGatheringDropBreakdown === 'function';
-    if (!canPersonalize) {
-      personalizedYieldEntries = null;
-      yieldPreviewLoading = false;
-      yieldPreviewError = false;
-      return;
-    }
-    let cancelled = false;
-    personalizedYieldEntries = null;
-    yieldPreviewLoading = true;
-    yieldPreviewError = false;
-    Promise.resolve()
-      .then(() =>
-        services.getGatheringDropBreakdown({
-          environmentId: run.environmentId,
-          taskId: run.taskId,
-          rememberedActorId: services?.actorBar?.selectedActorId ?? null,
-        })
-      )
-      .then((breakdown) => {
-        if (cancelled) return;
-        personalizedYieldEntries = applyPersonalizedDrops(entries, breakdown);
-        yieldPreviewLoading = false;
-      })
-      .catch(() => {
-        if (cancelled) return;
-        personalizedYieldEntries = null;
-        yieldPreviewLoading = false;
-        yieldPreviewError = true;
-      });
-    return () => {
-      cancelled = true;
-    };
-  });
 </script>
 
 <article
@@ -549,142 +439,25 @@
         {now}
       />{/if}
 
-    {#if gatheringYield?.mode === 'routed' && outcomeTiers.length > 0}
-      <OutcomeLadder
-        tiers={outcomeTiers}
-        emptyTierText={localize('FABRICATE.App.Journal.Yields.None')}
-        label={localize('FABRICATE.App.Journal.Yields.PreviewTitle')}
-        hint={localize(ladderRuleKey(gatheringYield.ladderRule))}
-        successLabel={localize('FABRICATE.Check.Evidence.Success')}
-        failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
-      />
-    {:else if gatheringYield && displayedYieldEntries.length > 0}
-      {#if yieldPreviewLoading}
-        <Notice
-          tone="info"
-          title={localize('FABRICATE.App.Journal.Yields.LoadingPreview')}
-          data-journal-yield-loading="true"
-        />
-      {:else if yieldPreviewError}
-        <Notice
-          tone="warning"
-          title={localize('FABRICATE.App.Journal.Yields.PreviewError')}
-          data-journal-yield-error="true"
-        />
-      {/if}
-      <YieldScale
-        entries={displayedYieldEntries}
-        roll={gatheringYield.roll}
-        label={localize('FABRICATE.App.Journal.Yields.PreviewTitle')}
-        labels={{
-          threshold: (entry) =>
-            localize(
-              gatheringYield.mode === 'd100' && Number.isFinite(entry.threshold)
-                ? 'FABRICATE.App.Journal.Yields.HighRollThreshold'
-                : 'FABRICATE.App.Journal.Yields.Chance',
-              { chance: entry.chance, threshold: entry.threshold }
-            ),
-          cleared: (entry) =>
-            localize('FABRICATE.App.Journal.Yields.Awarded', { chance: entry.chance }),
-          missed: (entry) =>
-            localize('FABRICATE.App.Journal.Yields.Missed', { chance: entry.chance }),
-          quantity: (entry) => quantityText(entry.qty, localize),
-          chance: (entry) => `${entry.chance}%`,
-          cut: (roll) => String(roll),
-        }}
-      />
-    {/if}
+    <GatheringYieldPreview {run} {gatheringYield} {services} />
 
-    {#snippet futureInputs()}
-      {#each viewedStage?.inputPreview?.routes ?? [] as route, routeIndex (route.id ?? routeIndex)}
-        <section class="fab-stack" data-gap="1" data-journal-future-input-route={route.id}>
-          {#if (viewedStage?.inputPreview?.routes?.length ?? 0) > 1}<Kicker>{route.name}</Kicker
-            >{/if}
-          {#each route.groups as group, groupIndex (group.id ?? groupIndex)}
-            {#if group.options.length > 1}<span
-                >{localize('FABRICATE.App.Journal.History.FutureChoice', {
-                  count: group.options.length,
-                })}</span
-              >{/if}
-            {#each group.options as option (option.id)}
-              <ListRow
-                name={option.name || localize('FABRICATE.App.Journal.History.UnknownMaterial')}
-                art={option.img ?? ''}
-                icon={option.icon ?? 'fas fa-box'}
-                quantity={quantityText(option.need, localize)}
-              />
-            {/each}
-          {:else}<span>{localize('FABRICATE.App.Journal.History.NoInputs')}</span>{/each}
-        </section>
-      {:else}<span>{localize('FABRICATE.App.Journal.History.NotRecorded')}</span>{/each}
-    {/snippet}
+    {#snippet futureInputs()}<StageFutureInputs stage={viewedStage} />{/snippet}
 
     {#snippet craftingPreview()}<CraftingYieldPreview
         {craftingYield}
         current={viewedIsCurrent}
       />{/snippet}
 
-    {#if viewedIsCurrent && !workpiece}<div class="journal-detail-summary" data-journal-summary>
-        <InspectorCard class="journal-summary-card" data-journal-summary-card="time">
-          <div class="journal-summary-heading">
-            <Medallion size={26} icon="fas fa-clock" />
-            <h3>{localize('FABRICATE.App.Journal.Summary.Time')}</h3>
-          </div>
-          <JournalFactRow
-            icon="fa-clock"
-            label={localize('FABRICATE.App.Journal.Summary.Needs')}
-            value={requiredSeconds > 0
-              ? formatAuthoredDuration(requiredSeconds, { localize })
-              : run?.redacted === true && notStarted
-                ? localize('FABRICATE.App.Journal.Summary.Hidden')
-                : localize('FABRICATE.App.Journal.Summary.None')}
-          />
-          <JournalFactRow
-            icon="fa-hourglass-half"
-            label={localize('FABRICATE.App.Journal.Summary.Left')}
-            value={remainingTime}
-          />
-          {#if readyAtLabel}<JournalFactRow
-              icon="fa-calendar"
-              label={localize('FABRICATE.App.Journal.Summary.ReadyAt')}
-              value={readyAtLabel}
-            />{/if}
-        </InspectorCard>
-        <InspectorCard class="journal-summary-card" data-journal-summary-card="check">
-          <div class="journal-summary-heading">
-            <Medallion
-              size={26}
-              icon={checkLabel ? 'fas fa-dice-d20' : 'fas fa-wand-magic-sparkles'}
-            />
-            <h3>
-              {localize(
-                confirmedNoCheck
-                  ? 'FABRICATE.App.Journal.Summary.NoCheck'
-                  : 'FABRICATE.App.Journal.Summary.Check'
-              )}
-            </h3>
-          </div>
-          <JournalFactRow
-            icon={checkLabel ? 'fa-dice-d20' : 'fa-circle-check'}
-            label={localize(
-              confirmedNoCheck
-                ? 'FABRICATE.App.Journal.Summary.NothingToRoll'
-                : 'FABRICATE.App.Journal.Summary.DecidedBy'
-            )}
-            value={checkLabel ||
-              localize(
-                confirmedNoCheck
-                  ? 'FABRICATE.App.Journal.Summary.SimplyCompletes'
-                  : 'FABRICATE.App.Journal.Summary.CheckUnavailable'
-              )}
-          />
-          {#if checkOutcome}<JournalFactRow
-              icon="fa-check"
-              label={localize('FABRICATE.App.Journal.Summary.Outcome')}
-              value={checkOutcome}
-            />{/if}
-        </InspectorCard>
-      </div>{/if}
+    {#if viewedIsCurrent && !workpiece}<RunSummary
+        {run}
+        stage={viewedStage}
+        gate={summaryGate}
+        {gatheringYield}
+        {resolutionModeLabel}
+        {confirmedNoCheck}
+        {readyAtLabel}
+        {now}
+      />{/if}
     <ThisRun {run} {services} />
     {#if run?.actions?.disabledReason !== 'unsupportedLifecycle'}
       <Callout tone="neutral" text={guidance} data-journal-guidance />
@@ -715,20 +488,5 @@
   .journal-detail-stages {
     display: grid;
     gap: var(--fab-space-3);
-  }
-  .journal-detail-summary {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--fab-space-3);
-  }
-  .journal-detail-summary :global(.journal-summary-card) {
-    min-width: 0;
-  }
-  .journal-detail-summary h3 {
-    margin: 0 0 var(--fab-space-1);
-    color: var(--fab-text-subtle);
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 </style>
