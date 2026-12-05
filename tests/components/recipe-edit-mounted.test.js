@@ -4678,6 +4678,10 @@ describe('RecipeEditView (mounted)', () => {
       );
     }
     assert.ok(!tab.querySelector('[data-sortable-disclosure]'), 'no step draws a disclosure');
+    const deleteNames = ['sa', 'sb'].map((id) =>
+      tab.querySelector(`[data-recipe-step-delete="${id}"]`).getAttribute('aria-label')
+    );
+    assert.deepEqual(deleteNames, ['Delete Forge', 'Delete Quench'], 'each delete names its step');
     editHarness.remount();
   });
 

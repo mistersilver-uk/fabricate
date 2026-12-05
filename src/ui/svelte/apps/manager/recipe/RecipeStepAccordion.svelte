@@ -21,6 +21,7 @@
 <script>
   import Chip from '../../../components/Chip.svelte';
   import { localize } from '../../../util/foundryBridge.js';
+  import { fill } from '../../../../../utils/fillPlaceholders.js';
   import { formatTimeRequirement } from '../../../util/recipeDuration.js';
   import RecipeDurationEditor from './RecipeDurationEditor.svelte';
   import SortableList from '../../../components/SortableList.svelte';
@@ -54,6 +55,12 @@
     return String(step?.description || '').trim();
   }
 
+  /** Every step body can be open at once, so each delete names its own step. */
+  function deleteName(step) {
+    const template = text('FABRICATE.Admin.Manager.Recipe.DeleteStepNamed', 'Delete {name}');
+    return fill(template, { name: stepLabel(step) });
+  }
+
   /** The list names its controls and its announcement without an index, so the fallback finds one. */
   function stepLabel(step) {
     return stepName(step, steps.indexOf(step));
@@ -73,8 +80,8 @@
   rowData={(step) => ({ 'data-recipe-step-id': step.id })}
   removeData={(step) => ({
     'data-recipe-step-delete': step.id,
-    ariaLabel: text('FABRICATE.Admin.Manager.Recipe.DeleteStep', 'Delete step'),
-    title: text('FABRICATE.Admin.Manager.Recipe.DeleteStep', 'Delete step'),
+    ariaLabel: deleteName(step),
+    title: deleteName(step),
   })}
   {body}
   {footer}

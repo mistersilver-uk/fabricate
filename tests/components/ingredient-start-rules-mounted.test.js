@@ -307,4 +307,20 @@ describe('an iterative recipe’s ingredient Starting counters (issue 3088)', ()
       'focus skips the disabled Add'
     );
   });
+
+  it('points a multi-step recipe with no steps to Overview, drawing no ingredient section', async () => {
+    target = document.createElement('div');
+    document.body.appendChild(target);
+    mounted = createClassComponent({
+      component: Tab,
+      target,
+      props: { recipe: { steps: [] }, isMultiStep: true },
+    });
+    await settle();
+    assert.ok(
+      target.textContent.includes('Add a step in Overview to configure its ingredients.'),
+      'the hint names where steps are added'
+    );
+    assert.ok(!$('[data-recipe-section]'), 'and no ingredient section is drawn');
+  });
 });
