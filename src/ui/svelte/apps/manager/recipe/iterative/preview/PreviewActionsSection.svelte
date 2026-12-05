@@ -77,6 +77,8 @@
       const open = asks && choosing === entry.actionId;
       return {
         ...entry,
+        // The sub-line states costs, hazard and check, so the card draws none of them as chips.
+        card: { ...entry.card, costs: [], hazards: [], check: false, noCost: false },
         state,
         asks,
         open,
@@ -126,7 +128,7 @@
   <Kicker as="span"
     >{text('FABRICATE.Admin.Manager.Recipe.Iterative.Preview.LastSession', 'Last session')}</Kicker
   >
-  <PreviewLatestAttempt {last} />
+  <PreviewLatestAttempt {last} {text} />
 </section>
 <section class="iterative-preview-section">
   <div class="iterative-preview-actions-row">

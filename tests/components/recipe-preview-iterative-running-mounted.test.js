@@ -45,8 +45,11 @@ describe('the running face', () => {
     assert.match(cardOf('planish').textContent, /Needs 50 Heat; the piece has \d+/);
     assert.match(cardOf('normalise').textContent, /Needs Shape ≥ 40/);
     assert.match(cardOf('stoke').textContent, /Heat \d+ is at or above 30: also Integrity −1/);
-    assert.match(cardOf('hammer').textContent, /Rolls the crafting check/);
-    assert.doesNotMatch(cardOf('hammer').textContent, /Costs/, 'the costs are the chips alone');
+    assert.equal(
+      cardOf('hammer').querySelector('.workpiece-action-note').textContent,
+      'Costs Integrity 2, Heat 10 · Rolls DC 12'
+    );
+    assert.ok(!cardOf('hammer').querySelector('.manager-chip'), 'the sub-line replaces the chips');
     const hammer = openButton('hammer');
     assert.equal(hammer.getAttribute('aria-label'), 'Take Hammer');
     const detail = hammer.getAttribute('data-tooltip-text');
@@ -55,6 +58,12 @@ describe('the running face', () => {
     const hidden = cardOf('hammer').querySelector('.workpiece-action-detail');
     assert.equal(hidden.textContent, detail.replaceAll('\n', '; '), 'one tier a clause');
     assert.ok(hidden.classList.contains('visually-hidden'));
+    const note = cardOf('hammer').querySelector('.workpiece-action-note');
+    const describing = hammer
+      .getAttribute('aria-describedby')
+      .split(' ')
+      .some((idRef) => document.querySelector(`[id="${idRef}"]`)?.contains(note));
+    assert.ok(describing, 'the button is described by the sub-line, so costs and DC are announced');
     const described = hammer.getAttribute('aria-describedby').split(' ');
     assert.ok(
       described.some((idRef) => document.querySelector(`[id="${idRef}"]`)?.contains(hidden))
@@ -149,6 +158,10 @@ describe('a press', () => {
     assert.match(notice.textContent, /Session 1 · Stoke the forge/);
     assert.match(notice.textContent, /Stoke the forge rolls no check, so its effects apply/);
     assert.match(notice.querySelector('[data-iterative-ledger]').textContent, /Heat \+25/);
+    assert.ok(
+      !notice.querySelector('[data-iterative-preview-last-outcome]'),
+      'no check, no outcome'
+    );
     assert.equal(controller.dryRun.requestCount, 1);
     assert.ok(document.activeElement === openButton('stoke'), 'focus stays on the card');
     await press('stoke');
@@ -166,6 +179,14 @@ describe('a press', () => {
     const notice = $('[data-iterative-preview-last="result"]');
     assert.match(notice.textContent, /Success, counts as success\./);
     assert.match(notice.textContent, /Outcome chosen: Success/);
+    const outcome = notice.querySelector('[data-iterative-preview-last-outcome]');
+    assert.equal(outcome.textContent.replaceAll(/\s+/g, ' ').trim(), 'Outcome Success');
+    assert.ok(outcome.querySelector('.manager-chip.is-positive'), 'a success is toned positive');
+    const ledger = notice.querySelector('[data-iterative-ledger]');
+    assert.ok(
+      ledger.compareDocumentPosition(outcome) & 4,
+      'the outcome follows the ledger, circumstance first'
+    );
     assert.equal(
       $('[data-iterative-preview-counter="shape"]').children[1].textContent.trim(),
       '10'

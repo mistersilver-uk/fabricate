@@ -105,6 +105,7 @@ function costChips({ action, context, setupFault }) {
     chips: shown.map(({ costId, counterId, amount }) => ({
       costId,
       counterId,
+      amount,
       label: deltaText('subtract', labels.counter(counterId), amount, localize),
       short: authored.get(costId)?.needsEnough !== false && amount > facts.counters.get(counterId),
     })),

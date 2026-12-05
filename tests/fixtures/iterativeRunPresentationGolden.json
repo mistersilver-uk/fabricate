@@ -106,12 +106,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -145,6 +147,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -206,6 +209,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -650,12 +654,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -689,6 +695,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -750,6 +757,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -1062,12 +1070,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -1101,6 +1111,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -1162,6 +1173,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -1516,6 +1528,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -1971,12 +1984,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -2010,6 +2025,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -2071,6 +2087,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -2439,12 +2456,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -2478,6 +2497,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -2539,6 +2559,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -2950,12 +2971,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -2989,6 +3012,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -3050,6 +3074,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -3478,12 +3503,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -3517,6 +3544,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -3578,6 +3606,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -3917,12 +3946,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -3957,6 +3988,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -4020,6 +4052,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -4465,12 +4498,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -4504,6 +4539,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -4565,6 +4601,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -5009,12 +5046,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -5048,6 +5087,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -5109,6 +5149,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -5412,12 +5453,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -5451,6 +5494,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -5512,6 +5556,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -5957,12 +6002,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -5996,6 +6043,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -6057,6 +6105,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -6451,12 +6500,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -6490,6 +6541,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -6551,6 +6603,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -6945,12 +6998,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -6984,6 +7039,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -7045,6 +7101,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -7433,12 +7490,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -7472,6 +7531,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -7533,6 +7593,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -7996,12 +8057,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -8035,6 +8098,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -8096,6 +8160,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -8552,12 +8617,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -8591,6 +8658,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -8652,6 +8720,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -9113,12 +9182,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -9152,6 +9223,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -9213,6 +9285,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -9679,12 +9752,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -9718,6 +9793,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -9779,6 +9855,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -10150,12 +10227,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -10189,6 +10268,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -10250,6 +10330,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -10693,12 +10774,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -10732,6 +10815,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -10793,6 +10877,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -11155,12 +11240,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -11194,6 +11281,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -11255,6 +11343,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -11699,12 +11788,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -11738,6 +11829,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -11831,6 +11923,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -12240,12 +12333,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -12279,6 +12374,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -12372,6 +12468,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -12813,12 +12910,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -12852,6 +12951,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -12913,6 +13013,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -13275,12 +13376,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -13314,6 +13417,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -13375,6 +13479,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -13748,12 +13853,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -13787,6 +13894,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -13848,6 +13956,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -14216,12 +14325,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -14255,6 +14366,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -14316,6 +14428,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -14721,12 +14834,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -14760,6 +14875,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -14821,6 +14937,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -15265,12 +15382,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -15304,6 +15423,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -15365,6 +15485,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -15723,12 +15844,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -15762,6 +15885,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -15823,6 +15947,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -16181,12 +16306,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -16220,6 +16347,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -16281,6 +16409,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -16635,12 +16764,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -16674,6 +16805,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -16735,6 +16867,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -17089,12 +17222,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -17128,6 +17263,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -17189,6 +17325,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -17529,12 +17666,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -17568,6 +17707,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -17629,6 +17769,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -17987,12 +18128,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -18026,6 +18169,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -18087,6 +18231,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -18445,12 +18590,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -18484,6 +18631,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -18545,6 +18693,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -18926,12 +19075,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -18965,6 +19116,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -19026,6 +19178,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -19475,12 +19628,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -19514,6 +19669,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -19575,6 +19731,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -19859,12 +20016,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -19898,6 +20057,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": false
             }
@@ -19959,6 +20119,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -20353,12 +20514,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -20392,6 +20555,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -20453,6 +20617,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }
@@ -20897,12 +21062,14 @@
             {
               "costId": "wear",
               "counterId": "integrity",
+              "amount": 2,
               "label": "Integrity −2",
               "short": false
             },
             {
               "costId": "cool",
               "counterId": "heat",
+              "amount": 10,
               "label": "Heat −10",
               "short": false
             }
@@ -20936,6 +21103,7 @@
             {
               "costId": "rest",
               "counterId": "heat",
+              "amount": 50,
               "label": "Heat −50",
               "short": true
             }
@@ -20997,6 +21165,7 @@
             {
               "costId": "soak",
               "counterId": "heat",
+              "amount": 30,
               "label": "Heat −30",
               "short": false
             }

@@ -224,7 +224,7 @@ On an action card, a cost shows what it will cost after Adjustments.
 A hazard, an effect that applies whatever the check gives, also shows its changed amount, unless the amount rolls dice.
 A hazard that rolls dice shows the amount as you wrote it, because the dice are not rolled until the session.
 The Preview shows the same cards and the same refusals, judged against the character you picked.
-A card whose prerequisites are unmet says so and keeps its cost chips.
+A card whose prerequisites are unmet says so and keeps its costs.
 A card whose cost the workpiece cannot pay reads "Needs {amount} {counter}; the piece has {value}", as the Journal does, and names a counter the players do not see.
 
 You author Adjustments on the **Adjustments** card of the Sessions screen, described under [Adjustments](#adjustments).
@@ -963,6 +963,10 @@ Changing the character or the recipe, or pressing **Restart**, clears every **Tr
 
 Once a step runs, each action it allows is a card.
 A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
+The line under the action's name states the costs and the difficulty together, such as "Costs Heat 5, Integrity 3 · Rolls DC 10", or "No cost · No check" for an action with neither.
+A check that rolls under a value reads "Rolls under 8", and a check that counts successes, or has no target to state, reads "Rolls the" and the check's name.
+A hazard that holds now leads the line, which then reads as a warning.
+When exactly one counter's amount differs between outcomes, the effect line keys it and adds what every outcome shares, such as "Shape +5 / +10 / +15, Integrity −8".
 A card that cannot be taken says why.
 A status effect on a card is named by the status's label, for example "Apply Scorched for 3 sessions" or "Remove Scorched".
 A status rule on a card reads in words as part of its **Needs** note, such as "Needs Roaring active" or "Needs neither Roaring nor Sealed active".
@@ -1010,6 +1014,7 @@ The dice in a start value or an effect come from the Preview's own generator, so
 [Adjustments](#prerequisites-and-adjustments) apply to simulated sessions as they do in play.
 
 **Last session** shows the latest session's number, which a free action does not have, its action and its check, and what it paid, changed and used up.
+It ends with an **Outcome** row that says whether the session succeeded or failed, and an action that rolls no check has none.
 **Actions taken** lists the step's actions, newest first and five to a page.
 Each action in the list shows the circumstance it was worked in.
 
