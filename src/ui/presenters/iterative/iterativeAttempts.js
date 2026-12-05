@@ -2,9 +2,9 @@
  * The described step's Iterative Attempts, newest first, each with what it checked, paid and
  * changed, and what it used up. A delta on a counter this viewer may not see is left out, a check
  * rolled privately reads as such, and a private run names no material. Every-session changes sum
- * per counter on a THEN line, the statuses an attempt changed read as sentences, and each names the
- * Circumstance it was worked in and the one it left for the next session. A paid or changed delta
- * an Action Adjustment moved names its Action Adjustments.
+ * per counter on the ledger's Then line, the statuses an attempt changed read as sentences, and
+ * each names the Circumstance it was worked in and the one it left for the next session. A paid or
+ * changed delta an Action Adjustment moved names its Action Adjustments.
  */
 import { arrayOrEmpty } from '../../../utils/scalars.js';
 
@@ -82,7 +82,7 @@ const unchecked = (text, isPrivate) => ({
 });
 
 /**
- * What the CHECK reading says: private, none (no check, or one the check being off landed), or
+ * What the Check reading says: private, none (no check, or one the check being off landed), or
  * "{outcome} · {value}" in its tone, with its parts. `ledgerText`, which only the ledger reads, adds
  * the `ledgerBonus` of the entry's `circumstance` (`{ label, checkBonus }`) under the check's
  * `evaluation`.

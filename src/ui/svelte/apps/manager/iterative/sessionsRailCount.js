@@ -1,6 +1,6 @@
 /**
  * The Sessions rail count: the sum of an ordered list of terms, one per feature the screen holds.
- * A feature that lands adds its term here and nowhere else.
+ * Every term the rail counts is listed here and nowhere else.
  */
 import { circumstancesOn } from '../../../../../systems/iterative/circumstanceAdvance.js';
 import { arrayOrEmpty } from '../../../../../utils/scalars.js';
