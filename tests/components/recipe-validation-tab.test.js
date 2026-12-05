@@ -8,11 +8,11 @@ import {
   RESULTS_CODES,
 } from '../../src/ui/svelte/apps/manager/recipe/iterative/iterativeRecipeReadiness.js';
 import { shippedString } from '../helpers/manager/managerLocalization.js';
+import { RECIPE_VALIDATION_TAB_HARNESS } from '../helpers/recipeValidationTabHarness.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import { describeValidationHostContract } from '../helpers/validationAddressContracts.js';
 import { railCounts, tallyMatchingRail } from '../helpers/validationSurfaceReadings.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { RECIPE_VALIDATION_TAB_HARNESS } from '../helpers/recipeValidationTabHarness.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
