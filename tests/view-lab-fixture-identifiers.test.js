@@ -45,6 +45,7 @@ import {
 } from './view-lab/world/labIterative.js';
 import { LAB_CHECK_STATES } from './view-lab/world/labIterativeCheck.js';
 import { workpieceCircumstances } from './view-lab/world/labIterativeCircumstances.js';
+import { LAB_REQUIREMENT_RECIPE_STATES } from './view-lab/world/labIterativeRequirements.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './view-lab/world/labIterativePreview.js';
 import { isIterativeState } from './view-lab/world/labIterativeRuns.js';
 import { GLASSWORKS, LAB_SESSION_CHARACTERS } from './view-lab/world/labIterativeSupply.js';
@@ -524,6 +525,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-requirements',
   'manager-recipe-edit-iterative-requirements-gone',
   'manager-recipe-edit-iterative-requirements-no-characters',
+  'manager-recipe-edit-iterative-requirements-no-player',
   'manager-recipe-edit-iterative-ingredient-rules',
   'manager-recipe-edit-iterative-ingredient-override',
   'manager-recipe-edit-iterative-ingredient-override-empty',
@@ -792,12 +794,7 @@ const RECIPE_STATE_EXPECTATIONS = Object.freeze({
   stepNoCircumstance: { base: 'populated', recipeIds: AUTHORED_IDS, actionIds: AUTHORED_ACTIONS },
   ...Object.fromEntries(
     [
-      'requirements',
-      'requirementsNone',
-      'requirementsLibraryEmpty',
-      'requirementsGone',
-      'requirementsNoCharacters',
-      'stepValues',
+      ...Object.keys(LAB_REQUIREMENT_RECIPE_STATES),
       'ingredientOverride',
       'ingredientOverrideEmpty',
       'ingredientTagOption',

@@ -2,7 +2,8 @@
 <!--
   THE container level below a card (`<Well>`, `library.html`): one nested geometry — a 1px border,
   radius 9 and `--fab-space-3` padding on `--fab-bg-1`, `--fab-bg-2` on a modal body — that no
-  caller re-shapes.
+  caller re-shapes, bar the unpublished `flush`, which drops the padding for a list that runs its
+  own rules edge to edge.
 
   Props: `label` (the optional kicker at its head, which then names the well as a group), `tone`
   (`'warning'`, `'success'`, `'accent'` or `'info'`, the family's `-border` edge on its `-soft`
@@ -14,7 +15,14 @@
 <script>
   import Kicker from './Kicker.svelte';
 
-  let { label = '', tone = '', class: extraClass = '', children = undefined, ...rest } = $props();
+  let {
+    label = '',
+    tone = '',
+    flush = false,
+    class: extraClass = '',
+    children = undefined,
+    ...rest
+  } = $props();
 
   const classes = $derived(['fab-well', extraClass].filter(Boolean).join(' '));
   const naming = $derived(label ? { role: 'group', 'aria-label': label } : {});
@@ -22,6 +30,7 @@
 
 <div
   class={classes}
+  class:is-flush={flush === true}
   class:is-tone-warning={tone === 'warning'}
   class:is-tone-success={tone === 'success'}
   class:is-tone-accent={tone === 'accent'}
@@ -41,6 +50,10 @@
     border: 1px solid var(--fab-border);
     border-radius: 9px;
     background: var(--fab-bg-1);
+  }
+
+  .fab-well.is-flush {
+    padding: 0;
   }
 
   /* A modal body is itself `--fab-bg-1`, so a well on it takes the next level to separate. */

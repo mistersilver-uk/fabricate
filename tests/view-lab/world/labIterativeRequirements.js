@@ -63,6 +63,8 @@ export const LAB_REQUIREMENT_RECIPE_STATES = Object.freeze({
   requirementsGone: (content) => bladeNeeds(content, [GUILD_CRAFTER.id, RETIRED]),
   // No actor is a player character (see `WORLDS`).
   requirementsNoCharacters: (content) => bladeNeeds(content, [GUILD_CRAFTER.id]),
+  // Brenna is played, Vosk is shared with all players and Idrin has no controller (see `WORLDS`).
+  requirementsUncontrolled: (content) => bladeNeeds(content, [GUILD_CRAFTER.id]),
   // Tempered Blade's one step sets Quality, which the `recipeValues` library defines.
   stepValues: (content) => {
     const blade = content.recipes.find((entry) => entry.id === 'iw-r-blade');
@@ -73,11 +75,12 @@ export const LAB_REQUIREMENT_RECIPE_STATES = Object.freeze({
   },
 });
 
-/** How each state's world differs: `prerequisites: 'none'` empties the library, and `playerCharacters: 'none'` leaves no player character. */
+/** How each state's world differs: `prerequisites: 'none'` empties the library, `playerCharacters: 'none'` leaves no player character and `'uncontrolled'` leaves one no player controls. */
 const WORLDS = Object.freeze({
   actionPrerequisitesNone: { prerequisites: 'none' },
   requirementsLibraryEmpty: { prerequisites: 'none' },
   requirementsNoCharacters: { playerCharacters: 'none' },
+  requirementsUncontrolled: { playerCharacters: 'uncontrolled' },
 });
 
 const isRequirementState = (state) =>
@@ -102,6 +105,15 @@ class ActorRoot {
   }
 }
 
+/** Vosk is shared with all players and Idrin is controlled by none; Brenna keeps every player. */
+function leaveControl(actor) {
+  if (actor.id === 'lab-actor-vosk') actor.ownership = { default: 3 };
+  if (actor.id === 'lab-actor-idrin') {
+    actor.ownership = { default: 0 };
+    actor.testUserPermission = () => false;
+  }
+}
+
 /**
  * Brenna is a guild crafter, Vosk's hand is not steady, and every player character's roll data
  * carries the pf2e `actor` root, so the roster reads one who meets both and two who fail.
@@ -118,6 +130,7 @@ function shapeCharacters(world, playerCharacters) {
       crafting: { rank: actor.id === 'lab-actor-brenna' ? 2 : 0 },
     };
     if (actor.id === 'lab-actor-vosk') actor.system.abilities.str = { mod: 1 };
+    if (playerCharacters === 'uncontrolled') leaveControl(actor);
     const root = new ActorRoot(actor);
     actor.getRollData = () => ({ ...actor.system, prof: 3, actor: root });
   }
