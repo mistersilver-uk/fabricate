@@ -3,6 +3,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+Object.assign(globalThis, {
+  foundry: globalThis.foundry ?? { utils: { randomID: () => 'rid' } },
+  game: globalThis.game ?? { user: { isGM: false } },
+});
+
+const { Recipe } = await import('../src/models/Recipe.js');
 const { collectResultMacroDescriptors } = await import('../src/systems/resultMacroReferences.js');
 const { resolveImportReferences, REFERENCE_KINDS } =
   await import('../src/systems/importReferenceResolver.js');
@@ -191,4 +197,49 @@ test('a legacy step results alias is collected under the recipe', () => {
   assert.equal(rest.length, 0);
   assert.equal(d.referenceValue, uuid('legacy-step'));
   assert.deepEqual([d.ownerType, d.ownerId], ['recipe', 'r']);
+});
+
+test('3175 F1: an old export with a padded uuid imports trimmed, then collects and remaps trimmed', async () => {
+  const oldExport = {
+    recipes: [
+      {
+        id: 'rec',
+        name: 'Blade',
+        craftingSystemId: 'sys',
+        steps: [
+          {
+            id: 's',
+            name: 'Forge',
+            resultGroups: [
+              {
+                id: 'g',
+                name: 'Out',
+                results: [result('x', { propertyMacroUuid: '  Macro.x  ' })],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const imported = await resolveImportReferences(oldExport, {
+    resolveUuid: async (u) => ({ uuid: u }),
+  });
+  const stored = Recipe.fromJSON(imported.resolved.recipes[0]).toJSON();
+  const resultOf = (recipe) => recipe.steps[0].resultGroups[0].results[0];
+  assert.equal(resultOf(stored).propertyMacroUuid, uuid('x'));
+
+  const reexport = { recipes: [stored] };
+  assert.deepEqual(
+    collect(reexport).map((d) => d.referenceValue),
+    [uuid('x')]
+  );
+  const { resolved, unresolvedReferences } = await resolveImportReferences(reexport, {
+    resolveUuid: async (u) => ({ uuid: u === uuid('x') ? 'Macro.moved' : u }),
+  });
+  assert.deepEqual(
+    unresolvedReferences.map((r) => [r.disposition, r.referenceValue]),
+    [['remapped', uuid('x')]]
+  );
+  assert.equal(resultOf(resolved.recipes[0]).propertyMacroUuid, 'Macro.moved');
 });

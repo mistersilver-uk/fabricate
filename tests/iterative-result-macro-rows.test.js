@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { Result } from '../src/models/Result.js';
 import {
   macroRows,
   withMacro,
@@ -115,6 +116,17 @@ describe('macroRows', () => {
         ['u2', false, true],
         ['gone', true, false],
       ]
+    );
+  });
+});
+
+describe('macroRows over a stored set', () => {
+  it('reads a padded uuid stored trimmed, and a blank one as no link (issue 3175)', () => {
+    const stored = (id, propertyMacroUuid) => new Result(bar(id, { propertyMacroUuid })).toJSON();
+    const group = { results: [stored('r1', '  Macro.a  '), stored('r2', ' '.repeat(3))] };
+    assert.deepEqual(
+      macroRows(group, COMPONENTS).map((row) => row.uuid),
+      ['Macro.a', '']
     );
   });
 });
