@@ -104,6 +104,19 @@ function againstText(against, localize) {
   return localize(K.againstDc, { target: against.target, comparison });
 }
 
+/** How the press's check reads: its mode, Notice tone and detail sentence. */
+function checkSummary(entry, checkResult, { action, outcome, localize }) {
+  if (!entry.check) {
+    return { check: 'none', tone: 'info', detail: localize(K.resultNoCheck, { action }) };
+  }
+  const check = checkResult?.mode ?? 'chosen';
+  const detail =
+    check === 'landed'
+      ? localize(K.checkOff)
+      : localize(entry.check.success ? K.resultSuccess : K.resultFailure, { outcome });
+  return { check, tone: entry.check.success ? 'success' : 'warning', detail };
+}
+
 function resultOf(last, ctx, ledger) {
   const { entry, checkResult } = last;
   const { labels, localize, terms } = ctx;
@@ -115,16 +128,8 @@ function resultOf(last, ctx, ledger) {
   const outcome = entry.check
     ? outcomeLabel(entry.check, outcomeNames(terms.craftingCheck), localize)
     : '';
-  let detail = localize(K.resultNoCheck, { action });
-  let tone = 'info';
-  let check = 'none';
-  if (entry.check) {
-    detail = localize(entry.check.success ? K.resultSuccess : K.resultFailure, { outcome });
-    tone = entry.check.success ? 'success' : 'warning';
-    check = checkResult?.mode ?? 'chosen';
-  }
+  const { check, tone, detail } = checkSummary(entry, checkResult, { action, outcome, localize });
   const landed = check === 'landed';
-  if (landed) detail = localize(K.checkOff);
   return {
     state: 'result',
     check,
