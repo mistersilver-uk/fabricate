@@ -273,7 +273,7 @@ describe('a circumstance rule', () => {
   });
 });
 
-describe('beside the E6 and E7 models (cross-child convention 7)', () => {
+describe('beside the adjustment, check-switch and difficulty models', () => {
   const NOT_POOR = { source: 'circumstance', op: 'notIn', circumstanceIds: ['poor'] };
 
   it('keeps a circumstance rule in an Action Adjustment’s While rules', () => {

@@ -567,7 +567,7 @@ describe('the start contributions a step state records', () => {
   });
 });
 
-describe('the terms snapshot of the E6 keys', () => {
+describe('the terms snapshot of the adjustment and value keys', () => {
   const STRONG = { id: 'strong', name: 'Strong', type: 'formula', formula: '@str >= 2' };
   const KEEN = { id: 'keen', name: 'Keen', type: 'formula', formula: '@wis >= 2' };
   const adjustment = (id, from) => ({ id, op: 'add', target: 'cost', amount: '1', from });

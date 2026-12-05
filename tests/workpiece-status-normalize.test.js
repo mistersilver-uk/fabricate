@@ -232,7 +232,7 @@ describe('a status rule', () => {
     assert.equal(evaluateCounterRule(rule('notIn'), noStatuses), true, 'absent facts hold none');
   });
 
-  it('normalizes through every rule list, an E6 Modifier While included (cross test)', () => {
+  it('normalizes through every rule list, a Modifier While included', () => {
     const status = { source: 'status', statusIds: ['molten'] };
     const library = normalized({
       actions: [{ id: 'quench', label: 'Quench', availability: { rules: [status] } }],

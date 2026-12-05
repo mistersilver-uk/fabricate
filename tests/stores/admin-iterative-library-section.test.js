@@ -666,7 +666,7 @@ describe('the iterative library section: the circumstances', () => {
   }
 });
 
-describe('the iterative library section: a write over an older library with E6 keys', () => {
+describe('the iterative library section: a write over an older library with adjustment and value keys', () => {
   const componentRules = [
     { componentId: 'comp-ore', rules: [{ id: 'warm', counterId: 'heat', op: 'add', amount: '1' }] },
   ];

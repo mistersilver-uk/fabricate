@@ -145,7 +145,7 @@ describe('iterative issues never hide the system or a recipe', () => {
     assert.ok(withData.every((code) => !ITERATIVE_CODE.test(code)));
   });
 
-  it('keeps the E6 keys inert in a simple system, one kept as authored included', async () => {
+  it('keeps the adjustment and value keys inert in a simple system, one kept as authored included', async () => {
     const extensions = {
       actions: [{ id: 'stoke', label: 'Stoke', prerequisiteIds: 'strong' }],
       actionAdjustments: [{ id: 'odd', op: 'divide', target: 'cost', amount: '1' }],
@@ -180,7 +180,7 @@ describe('iterative issues never hide the system or a recipe', () => {
   });
 });
 
-describe('the E4 keys stay inert outside iterative', () => {
+describe('the status and every-session keys stay inert outside iterative', () => {
   const E4_KEYS = {
     statuses: [
       { id: 'molten', label: '', maxStacks: 0 },
