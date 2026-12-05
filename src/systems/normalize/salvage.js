@@ -4,7 +4,7 @@
  * a private continuation of the `_normalizeComponent` chokepoint, reached only through the
  * manager's delegates and `./components.js` — nothing else imports it.
  */
-import { normalizeQuantityFormula } from '../../models/Result.js';
+import { normalizePropertyMacroUuid, normalizeQuantityFormula } from '../../models/Result.js';
 import { authoredCheckModifierIds } from '../../utils/checkModifierPicks.js';
 
 import { normalizeNullableAdjustment, normalizeNullableSuccesses } from './checkEvaluation.js';
@@ -162,7 +162,7 @@ export function normalizeSalvageResult(result) {
         : 1,
     // Absence is the fixed-amount state, so `''` and whitespace collapse to it (issue 1645).
     ...(quantityFormula && { quantityFormula }),
-    propertyMacroUuid: result.propertyMacroUuid || null,
+    propertyMacroUuid: normalizePropertyMacroUuid(result.propertyMacroUuid),
   };
 }
 

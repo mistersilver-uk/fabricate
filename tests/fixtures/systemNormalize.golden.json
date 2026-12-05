@@ -2067,6 +2067,13 @@
       "quantityFormula": "1d4",
       "propertyMacroUuid": "Macro.abc"
     },
+    "salvageResultPaddedMacroUuid": {
+      "id": "res-2",
+      "componentId": "c1",
+      "systemItemId": "c1",
+      "quantity": 1,
+      "propertyMacroUuid": "Macro.abc"
+    },
     "salvageResultSystemItemIdOnly": {
       "id": "rid-0001",
       "componentId": "c9",

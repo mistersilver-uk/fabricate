@@ -3443,6 +3443,7 @@ Result = {
    It runs only while `features.propertyMacros` is true.
    While the feature is off the stored uuid is kept, inert and not validated.
    The iterative Results editor authors it on component results only, and a result retyped away from component drops it.
+   A recipe, step or salvage Result's `propertyMacroUuid` is stored trimmed, and a blank one is stored as `null`; a padded stored value is normalized on read; a non-string value keeps failing validation.
 4. `kind` is a closed set, and an absent `kind` IS `"component"`.
    Every result persisted before this change carries no `kind` and reads unchanged, so the discriminator is additive and needs no migration.
    An unrecognized `kind` is a misconfiguration rather than a new state, and is reported where an unknown resolution mode is.

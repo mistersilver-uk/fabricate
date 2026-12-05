@@ -197,3 +197,26 @@ test('1773 V&A 1: a blank currency label or reason is trimmed away rather than w
   assert.ok(!('label' in json), 'a whitespace label is absent');
   assert.ok(!('reason' in json), 'an empty reason is absent');
 });
+
+test('3175 F1: a recipe and salvage result store the property macro uuid trimmed, blank as null', () => {
+  const stored = (propertyMacroUuid) => [
+    new Result({ id: 'r', componentId: 'ore', propertyMacroUuid }).propertyMacroUuid,
+    normalizeSalvageResult({ id: 'r', componentId: 'ore', propertyMacroUuid }).propertyMacroUuid,
+  ];
+  for (const [input, expected] of [
+    [' Macro.x ', 'Macro.x'],
+    [' '.repeat(3), null],
+    ['', null],
+    [null, null],
+    [undefined, null],
+  ]) {
+    assert.deepEqual(stored(input), [expected, expected], JSON.stringify(input));
+  }
+  assert.deepEqual(stored(42), [42, 42], 'a non-string is kept for validation to refuse');
+  const { errors } = new Result({ id: 'r', componentId: 'ore', propertyMacroUuid: 42 }).validate();
+  assert.deepEqual(errors, ['Property macro UUID must be a string or null']);
+  assert.deepEqual(
+    new Result({ id: 'r', componentId: 'ore', propertyMacroUuid: ' Macro.x ' }).validate().errors,
+    []
+  );
+});
