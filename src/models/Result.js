@@ -44,6 +44,12 @@ export function normalizeQuantityFormula(value) {
   return text.length > 0 ? text : null;
 }
 
+/** A stored property macro uuid: a string trimmed, blank as `null`; any other falsy value is
+ *  `null`, and a truthy non-string is kept so `validate` still refuses it (`data-models` Result). */
+export function normalizePropertyMacroUuid(value) {
+  return typeof value === 'string' ? value.trim() || null : value || null;
+}
+
 const textOrNull = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
 /** The kind-specific half of `Result.validate` (issue 1773). */
@@ -159,7 +165,7 @@ export class Result {
     // amount it falls back to. `''` and whitespace ARE absence, so the two on-disk states are one.
     this.quantityFormula = normalizeQuantityFormula(data.quantityFormula);
 
-    this.propertyMacroUuid = data.propertyMacroUuid || null;
+    this.propertyMacroUuid = normalizePropertyMacroUuid(data.propertyMacroUuid);
 
     // Present makes this result a choice group; each setting is kept only in the cell that reads
     // it, so a group unwrapped or switched to another cell drops it (Result requirement 11).

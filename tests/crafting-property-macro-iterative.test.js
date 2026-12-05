@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { Result } from '../src/models/Result.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { iterativeEnginePort } from '../src/systems/iterativeEnginePort.js';
 
@@ -30,7 +31,7 @@ const recorder = (name, extra = '') =>
     `globalThis.__iterativeSeen.push({ name: ${JSON.stringify(name)}, iterative: structuredClone(context.iterative), essence: context.essence?.id ?? null }); ${extra} return null;`
   );
 
-async function award(macro) {
+async function award(macro, resultMacroUuid = 'Macro.result') {
   const seen = [];
   Object.assign(globalThis, { __iterativeSeen: seen });
   publishSystem(
@@ -50,12 +51,12 @@ async function award(macro) {
     }
   );
   const engine = new CraftingEngine({ canCraft: () => ({ canCraft: false }) }, null, null);
-  const result = {
+  const result = new Result({
     id: 'out',
     componentId: INGOT.id,
     quantity: 1,
-    propertyMacroUuid: 'Macro.result',
-  };
+    propertyMacroUuid: resultMacroUuid,
+  }).toJSON();
   const { items } = await iterativeEnginePort(engine).awards.createResultItems({
     actor: makeCapturingActor(),
     recipe: RECIPE,
@@ -109,5 +110,20 @@ test('facts no macro can be handed skip each macro with a warning, and the award
   assert.deepEqual(
     skipped.map((message) => message.match(/macro (\S+),/)[1]),
     ['Macro.fire', 'Macro.water', 'Macro.result']
+  );
+});
+
+test('a padded stored result macro uuid runs, and is named when skipped, trimmed (issue 3175)', async (t) => {
+  const { seen } = await award({ iterative: FACTS }, '  Macro.result  ');
+  assert.deepEqual(
+    seen.map(({ name }) => name),
+    ['fire', 'water', 'result']
+  );
+  const warn = t.mock.method(console, 'warn', () => {});
+  await award({ iterative: { ...FACTS, terminal: { kind: () => 'success' } } }, '  Macro.result  ');
+  const messages = warn.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(
+    messages.some((m) => m.includes('property macro Macro.result, so it was skipped')),
+    JSON.stringify(messages)
   );
 });

@@ -1149,6 +1149,7 @@ While the feature is off the block is absent and links are kept, and in an itera
 A macro that no longer resolves draws a warning note that it won't run on those items and to relink it under Result macros.
 The note shows the macro's current name after a rename.
 **Import.** A Result Macro uuid is an external macro reference, collected, reported and remapped on recipe and step result groups, their `alternatives[]` and the flat `results` alias (read only while the owner's `resultGroups` is empty), owned by the recipe, and on a component's salvage results, owned by the component.
+The uuid is collected trimmed, as `Result` stores it.
 Left uncollected, the uuid would never be remapped and the result would run the wrong macro in the importing world.
 
 Canonical mapping: `Result.propertyMacroUuid`; `resultMacroRuns` (`src/systems/resultMacroTrust.js`); `runResultPropertyMacro` (`src/systems/resultPropertyMacro.js`); `buildPropertyMacroContext` and `iterativeMember` (`src/systems/propertyMacroContext.js`); `collectResultMacroDescriptors` (`src/systems/resultMacroReferences.js`); `macroSlots` and `macroRows` (`src/ui/svelte/apps/manager/recipe/iterative/resultMacroRows.js`); `IterativeResultMacros.svelte`; `previewMacroLines` (`src/ui/svelte/apps/manager/recipe/iterative/preview/previewMacroLines.js`)

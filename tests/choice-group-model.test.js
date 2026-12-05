@@ -15,6 +15,7 @@ const { Result } = await import('../src/models/Result.js');
 const { Recipe } = await import('../src/models/Recipe.js');
 const { ResolutionModeService } = await import('../src/systems/ResolutionModeService.js');
 const { versionedResultPlan } = await import('../src/systems/resultKindAward.js');
+const { memberSnapshot } = await import('../src/systems/choiceGroupAward.js');
 const { REFERENCE_KINDS, rebindCopyRecipeIds, resolveImportReferences } =
   await import('../src/systems/importReferenceResolver.js');
 const { recipeReferencesComponent, stripComponentsFromRecipeJson } =
@@ -279,4 +280,17 @@ test('1773 V&A 2: copy mode remaps a taught recipe inside alternatives and repor
       [REFERENCE_KINDS.COMPONENT_LINK, 'comp-x'],
     ]
   );
+});
+
+test('3175 F1: a pending choice snapshots a member macro uuid trimmed and drops a blank one', () => {
+  const group = new Result({
+    id: 'pick',
+    alternatives: [
+      { id: 'a', componentId: 'ore', propertyMacroUuid: '  Macro.a  ' },
+      { id: 'b', componentId: 'slag', propertyMacroUuid: ' '.repeat(3) },
+    ],
+  });
+  const [a, b] = group.alternatives.map(memberSnapshot);
+  assert.equal(a.propertyMacroUuid, 'Macro.a');
+  assert.ok(!('propertyMacroUuid' in b), 'a blank uuid is not snapshotted');
 });

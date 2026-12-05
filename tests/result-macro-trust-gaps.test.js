@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Recipe } from '../src/models/Recipe.js';
-import { isRunRecord, markRunRecord, resultMacroLinked } from '../src/systems/resultMacroTrust.js';
+import {
+  isRunRecord,
+  linkedResultMacros,
+  markRunRecord,
+  resultMacroLinked,
+} from '../src/systems/resultMacroTrust.js';
 import { resolveRunRecipe, withAcceptedCraftingCheck } from '../src/systems/runTerms.js';
 import { buildStepRecipeView } from '../src/systems/stepRecipeView.js';
 
@@ -19,7 +24,7 @@ const component = (id, propertyMacroUuid = null) => ({
   propertyMacroUuid,
 });
 
-const liveRecipe = () =>
+const liveRecipe = (macroUuid = 'Macro.step') =>
   Recipe.fromJSON({
     id: 'r-live',
     name: 'Live tonic',
@@ -28,7 +33,7 @@ const liveRecipe = () =>
       {
         id: 'brew',
         name: 'Brew',
-        resultGroups: [{ id: 'g', results: [component('tonic', 'Macro.step')] }],
+        resultGroups: [{ id: 'g', results: [component('tonic', macroUuid)] }],
       },
     ],
   });
@@ -87,4 +92,12 @@ test('a step view keeps the mark and accepted check; one terms recipe reports on
   assert.equal(warn.mock.calls.length, 1, 'the drop is reported once across the views');
   assert.equal(system.craftingCheck.simple.macroUuid, 'Macro.dc', 'the live check is not edited');
   assert.equal(isRunRecord(live), false, 'the live recipe is never marked');
+});
+
+test('3175 F1: a live recipe stored with a padded uuid links the trimmed uuid a run record names', () => {
+  const live = liveRecipe('  Macro.step  ');
+  assert.deepEqual([...linkedResultMacros(live)], ['Macro.step']);
+  const terms = markRunRecord({ id: 'r-live' });
+  const recipes = { getRecipe: () => live };
+  assert.equal(resultMacroLinked('Macro.step', terms, null, recipes, noReport), true);
 });

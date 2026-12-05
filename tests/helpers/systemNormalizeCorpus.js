@@ -723,6 +723,7 @@ function componentScenarios() {
       args: [{ id: 'res-1', componentId: 'c1', systemItemId: 'c-other', quantity: '3', quantityFormula: ' 1d4 ', propertyMacroUuid: 'Macro.abc' }],
       alternatives: [{ componentId: 'c2' }],
     },
+    { member: '_normalizeSalvageResult', name: 'salvageResultPaddedMacroUuid', args: [{ id: 'res-2', componentId: 'c1', propertyMacroUuid: '  Macro.abc  ' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultSystemItemIdOnly', args: [{ systemItemId: 'c9' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultBlankFormula', args: [{ componentId: 'c1', quantityFormula: '   ' }] },
     { member: '_normalizeSalvageResult', name: 'salvageResultNonObject', args: [null] },
