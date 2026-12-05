@@ -112,8 +112,10 @@ The check only gates whether the craft succeeds, and it is optional, so with no 
 ### Naming the check
 
 The crafting check's **Name** card, above Formula on The roll, gives the check an optional name of up to 60 characters.
-End it with a noun, such as "Smithing check", because an iterative action's Check card, the Crafting Settings check card and the journal's action cards read "Rolls the Smithing check".
-Leave it blank and they read "Rolls the crafting check".
+End it with a noun, such as "Smithing check", because an iterative action's Check card, the journal's action cards and the GM's Recipe Preview read "Rolls the Smithing check".
+The Crafting Settings check card shows that line only once the check is named.
+Leave the name blank and the action editor, the journal and the preview read "Rolls the crafting check".
+Invisible formatting characters are removed, runs of spaces collapse to one, and a name with nothing visible left counts as blank.
 The name is display copy only: it never routes a craft, and salvage and gathering checks have none.
 
 ### Relative and fixed tiers

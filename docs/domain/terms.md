@@ -2654,6 +2654,7 @@ It is a trimmed non-blank string of at most 60 characters that includes its noun
 It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes, so a salvage or gathering routed check drops it, and the Checks Studio's crafting draft clone copies it the same way.
 It renders as text, and with none every surface keeps its earlier copy ("Rolls the crafting check").
 No migration adds it, and a version that predates it drops it on its next save.
+The key is cleared by omission: for settings-array-backed crafting data, `updateSystem` runs `_normalizeSystem`, which rebuilds the record, and `game.settings.set` replaces the whole stored value, so an optional key left out is gone, where `Document.update` is a merge and needs `-=key`.
 
 Canonical mapping: `normalizeCheckName` in `src/systems/normalize/checkName.js`; `normalizeRoutedCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `cloneCraftingRoutedCheck` in `src/ui/svelte/apps/manager/checks/checkDraftClone.js`; `CheckNameCard.svelte`
 

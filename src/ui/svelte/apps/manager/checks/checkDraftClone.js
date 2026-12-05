@@ -64,6 +64,8 @@ export function cloneRoutedCheck(routed, { keepName = false } = {}) {
   return keepName ? withCheckName(draft, source.name) : draft;
 }
 
+// The crafting draft's routed clone: `cloneRoutedCheck` with the Check Name kept; salvage and
+// gathering use `cloneRoutedCheck` alone and carry none.
 export const cloneCraftingRoutedCheck = (routed) => cloneRoutedCheck(routed, { keepName: true });
 
 export function cloneSimpleCheck(simple) {

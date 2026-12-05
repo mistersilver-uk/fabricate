@@ -508,6 +508,7 @@ That action carries a blocking issue, so its editor header reads "1 blocking", a
 It edits nothing, and it appears only while the saved mode is Iterative.
 When the check has no usable roll, it reads **Not set up.**
 The same facts appear in the **Check** card of the action editor.
+A check with a name (see [Naming the check]({% link checks/crafting.md %}#naming-the-check)) adds a "Rolls the …" line over them in the settings section, and the action editor's note names it too.
 Each fact has a one-line explanation under its value.
 The facts are:
 
