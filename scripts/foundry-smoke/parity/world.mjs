@@ -28,46 +28,46 @@ export async function seedCrafter({ actorName, userName }) {
 }
 
 /**
- * The prototype's other player characters (Akra is seeded apart), each with its player: none is
- * part of "Gamemaster", which the join form matches by substring, and none is an existing user.
+ * The prototype's `SUP_ROSTER` other than Akra (seeded apart), each with its player: the join form
+ * matches a user by substring either way, so no player names part of an existing user or holds one.
  */
 export const PARITY_ROSTER = Object.freeze(
   [
-    ['Agna', 'Priya'],
-    ['Bastian', 'Tomasz'],
-    ['Bram', 'Helen'],
-    ['Brannoc', 'Oluwaseun'],
-    ['Cerys', 'Margot'],
-    ['Dagny', 'Felix'],
-    ['Dorran', 'Isabel'],
-    ['Edda', 'Kwame'],
-    ['Elric', 'Nadia'],
-    ['Fenna', 'Rafael'],
-    ['Garrick', 'Sofia'],
-    ['Gwyn', 'Dmitri'],
-    ['Halvard', 'Leila'],
-    ['Hesper', 'Owen'],
-    ['Ilse', 'Chen'],
-    ['Isolde', 'Beatriz'],
-    ['Jorund', 'Aiko'],
-    ['Kestrel', 'Marcus'],
-    ['Liesl', 'Yusuf'],
-    ['Lorcan', 'Ingrid'],
-    ['Maelis', 'Tariq'],
-    ['Mirek', 'Hannah'],
-    ['Nessa', 'Joaquín'],
-    ['Orrin', 'Freya'],
-    ['Osric', 'Devika'],
-    ['Petra', 'Callum'],
-    ['Quill', 'Amara'],
-    ['Ragna', 'Lukas'],
-    ['Rowan', 'Esther'],
-    ['Sable', 'Kenji'],
-    ['Sigrun', 'Bongani'],
-    ['Tamsin', 'Mateo'],
-    ['Ulric', 'Zainab'],
-    ['Vesna', 'Patrick'],
-    ['Ysolde', 'Noor'],
+    ['Brannoc Ironhand', 'Matthew'],
+    ['Tamsin Reed', 'Ana'],
+    ['Wren Ashby', 'Priya'],
+    ['Ildri Vasker', 'Sam'],
+    ['Corvin Hale', 'Leah'],
+    ['Marta Quill', 'Ben'],
+    ['Oswin Pell', 'Ravi'],
+    ['Sela Duskwater', 'Mia'],
+    ['Torin Blackbriar', 'Owen'],
+    ['Nessa Thorn', 'Isla'],
+    ['Bram Holloway', 'Tom'],
+    ['Yara Coldbrook', 'Zoe'],
+    ['Fenn Marlow', 'Kit'],
+    ['Dagny Ironsong', 'Ada'],
+    ['Lio Sandral', 'Nico'],
+    ['Petra Vane', 'Cleo'],
+    ['Rook Ellery', 'Finn'],
+    ['Sunniva Gale', 'Eva'],
+    ['Tobias Wick', 'Jude'],
+    ['Ulla Brandt', 'Noor'],
+    ['Vesna Kell', 'Ivy'],
+    ['Wilmer Oakes', 'Max'],
+    ['Xan Merrow', 'Rae'],
+    ['Ysolde Fairweather', 'Tess'],
+    ['Zeke Harrow', 'Dan'],
+    ['Agna Rill', 'Lou'],
+    ['Bastian Crowe', 'Ed'],
+    ['Cerys Penhallow', 'Ruth'],
+    ['Dorian Slate', 'Gus'],
+    ['Elin Morrow', 'Fay'],
+    ['Gideon Ashcombe', 'Hal'],
+    ['Hesper Lowe', 'June'],
+    ['Ivo Brightwater', 'Kai'],
+    ['Jorunn Skarde', 'Liv'],
+    ['Kasimir Dane', 'Mo'],
   ].map(([name, player]) => Object.freeze({ name, player }))
 );
 
@@ -79,6 +79,7 @@ export async function seedRoster({ roster }) {
   const users = await User.createDocuments(
     roster.map(({ player }) => ({ name: player, role: CONST.USER_ROLES.PLAYER, password: '' }))
   );
+  // A partial failure leaves its documents behind in the disposable capture world.
   const seeded = (made, what) => {
     if (made.length !== roster.length) {
       throw new Error(`seeded ${made.length} ${what} of ${roster.length}`);
@@ -91,7 +92,7 @@ export async function seedRoster({ roster }) {
       name,
       type: 'character',
       img: 'icons/svg/mystery-man.svg',
-      system: { tools: { smith: { value: 1 } } },
+      system: { tools: { smith: { value: 1, ability: 'dex' } } },
       ownership: { default: 0, [users[index].id]: OWNER },
     }))
   );

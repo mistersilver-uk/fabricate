@@ -66,6 +66,17 @@ const DIALOG = '.application.dialog';
 const usesCounted = (usage) =>
   [...String(usage ?? '').matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0);
 
+/** Why the delete dialog does not list each of Integrity’s counted uses, or null when it does. */
+async function deleteUsesFault(page, usage) {
+  const counted = usesCounted(usage);
+  if (counted === 0) return 'Integrity must be in use for this row';
+  const list = page.locator(`${DIALOG} ul[data-iterative-delete-uses="counter"]`);
+  if ((await list.count()) === 0) return 'Integrity’s delete lists no uses';
+  const listed = await list.locator('li').count();
+  if (listed === counted) return null;
+  return `Integrity’s row counts ${counted} uses but its delete lists ${listed}`;
+}
+
 async function forge(c) {
   await selectSystem(c.gm, c.ids.systemId, 'Forgecraft');
 }
@@ -951,13 +962,10 @@ export const ROWS = Object.freeze([
       await c.gm.locator(`${row} [data-iterative-counter-delete]`).first().click();
       await c.gm.locator(DIALOG).first().waitFor({ timeout: 10_000 });
       const dismiss = () => c.gm.locator(`${DIALOG} button[data-action="no"]`).first().click();
-      const listed = await c.gm
-        .locator(`${DIALOG} [data-iterative-delete-uses="counter"] li`)
-        .count();
-      const counted = usesCounted(usage);
-      if (listed !== counted) {
+      const fault = await deleteUsesFault(c.gm, usage);
+      if (fault) {
         await dismiss();
-        throw new Error(`Integrity’s row counts ${counted} uses but its delete lists ${listed}`);
+        throw new Error(fault);
       }
       return {
         ...gm(c.gm),

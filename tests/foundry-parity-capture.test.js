@@ -299,13 +299,14 @@ describe('the Crafting › Validation rows', () => {
 describe('the delete-in-use counter row (issue 3209)', () => {
   const MANAGER = '#fabricate-crafting-system-manager';
   const ROW = '.fabricate-manager [data-iterative-counter="integrity"]';
-  const USES = '.application.dialog [data-iterative-delete-uses="counter"] li';
+  const LIST = '.application.dialog ul[data-iterative-delete-uses="counter"]';
   const NO = '.application.dialog button[data-action="no"]';
-  const usage = { [`${ROW} [data-iterative-counter-usage]`]: '5 actions · 4 steps · 1 other use' };
+  const USAGE = `${ROW} [data-iterative-counter-usage]`;
   const rewrites = (evaluated) => evaluated.filter((arg) => arg?.prior || arg?.routed);
-  const drive = async (listed) => {
+  const drive = async (listed, { lists = 1, usage = '5 actions · 4 steps · 1 other use' } = {}) => {
     const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
-    const recorded = recordingPage({ [MANAGER]: 1, [USES]: listed }, [], usage);
+    const counts = { [MANAGER]: 1, [LIST]: lists, [`${LIST} li`]: listed };
+    const recorded = recordingPage(counts, [], { [USAGE]: usage });
     const row = ROWS.find((entry) => entry.id === 'G07');
     return { ...recorded, shown: row.drive({ gm: recorded.page, ids: { systemId: 'forge' } }) };
   };
@@ -327,6 +328,17 @@ describe('the delete-in-use counter row (issue 3209)', () => {
     await assert.rejects(shown, /counts 10 uses but its delete lists 9/);
     assert.ok(selectors.includes(NO));
     assert.deepEqual(rewrites(evaluated), []);
+  });
+
+  it('fails, after dismissing, when Integrity is unused or its dialog lists nothing', async () => {
+    for (const [listed, options, reason] of [
+      [0, { usage: 'Not used yet', lists: 0 }, /must be in use for this row/],
+      [10, { lists: 0 }, /delete lists no uses/],
+    ]) {
+      const { selectors, shown } = await drive(listed, options);
+      await assert.rejects(shown, reason);
+      assert.ok(selectors.includes(NO), String(reason));
+    }
   });
 });
 
