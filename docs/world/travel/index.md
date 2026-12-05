@@ -13,7 +13,7 @@ Location-aware gathering lets a GM describe campaign geography as first-class **
 Token-driven realm sensing from the travel actor's placed token is available.
 Realm modifiers applied to gathering calculations remain planned.
 
-**Travel** has two destinations: [Realms]({% link world/travel/realms.md %}), the realm library itself, and [Map Region Links]({% link world/travel/map-region-links.md %}), which pairs a realm with the Foundry Scene Regions that stand for it.
+The **Realms & travel** group has two destinations: [Realms]({% link world/travel/realms.md %}), the realm library itself, and [Map Region Links]({% link world/travel/map-region-links.md %}), which pairs a realm with the Foundry Scene Regions that stand for it.
 The group is initially collapsed when the Crafting System Manager opens.
 
 {: .note }
@@ -53,20 +53,20 @@ Enable it per system with the **Enable Travel & Realms** toggle on the Gathering
 While the toggle is **off**, the system behaves as a non-location-aware system:
 
 - **World > Parties** remains available for global Party management; current-realm overrides are unavailable.
-- **World > Travel** also remains available: realms are world geography, so the toggle never hides the place you author them.
+- **World > Realms & travel** also remains available: realms are world geography, so the toggle never hides the place you author them.
 - The environment editor shows no realm selectors.
 - No current-realm, availability, or discovery surfaces appear for that system.
 - Every environment is available.
   Composition (biome and danger) is unaffected.
 
 Turning the toggle on enables the selected system's current-realm override on **World > Parties** and reveals the environment editor's multi-realm selector.
-It does not reveal a navigation destination: **World > Travel** is there whether or not any system has opted in.
+It does not reveal a navigation destination: **World > Realms & travel** is there whether or not any system has opted in.
 
 ## Environment Realm Membership
 
 An environment declares which realms it belongs to, and it can belong to **multiple** realms.
 When **Enable Travel & Realms** is on, the environment editor shows a multi-select chip control (like the biome selector) listing the world's realms.
-When the toggle is on but no realms exist yet, the selector shows an empty state pointing you to **World > Travel** to create realms first.
+When the toggle is on but no realms exist yet, the selector shows an empty state pointing you to **World > Realms & travel** to create realms first.
 The selector is hidden while the toggle is off.
 
 ## Environment Location Rules

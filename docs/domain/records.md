@@ -374,16 +374,16 @@ It carries `enabled`, `secret`, a `biomes` list (terrain/ecology traits drawn fr
 `secret` realms affect runtime availability but appear to undiscovered players as placeholders.
 **Realm vs Foundry Region:** a Gathering Realm is the Fabricate concept; a Foundry "Region" (`RegionDocument` / Region Behaviour) is a distinct Scene object that maps **many-to-one** onto a Realm through `sceneMappings[].sceneRegionUuid`.
 Removing that collision is why the Fabricate concept was renamed from **Gathering Region** to **Gathering Realm** (the Foundry-bridge `sceneRegionUuid`/`sceneUuid` field names are kept verbatim).
-**SHIPPED:** normalization, validation, CRUD, import/export ride-along as the world travel slice (merging destination-wins by id, with reveal mode and modifier visibility seeded only into an unconfigured world), and full realm authoring at World > Travel > Realms (name, description, image, enabled, secret, biomes; create/delete with referenced-by confirm).
+**SHIPPED:** normalization, validation, CRUD, import/export ride-along as the world travel slice (merging destination-wins by id, with reveal mode and modifier visibility seeded only into an unconfigured world), and full realm authoring at World > Realms & travel > Realms (name, description, image, enabled, secret, biomes; create/delete with referenced-by confirm).
 Deleting a realm never blocks: it is stripped from the realm membership of every environment that cited it first, and a realm id an environment ALREADY carried that the library has since lost is PRUNED on the next environment save rather than rejected, so one deleted realm cannot make every environment in the world unsaveable.
 Realm-aware travel is gated by `gatheringRealmSettings.enabled` (default false); World Party CRUD is not.
-`sceneMappings` are authored through World > Travel > **Map Region Links** and are **applied at runtime** by live token-derived sensing (Phase 3, SHIPPED); `modifiers` (Phase 4 realm modifiers) normalize/validate and round-trip but are **not yet applied at runtime**, as is `sort`/ordering authoring.
+`sceneMappings` are authored through World > Realms & travel > **Map Region Links** and are **applied at runtime** by live token-derived sensing (Phase 3, SHIPPED); `modifiers` (Phase 4 realm modifiers) normalize/validate and round-trip but are **not yet applied at runtime**, as is `sort`/ordering authoring.
 
 Canonical mapping: `GatheringRealm`.
 `normalizeGatheringRealm`/`validateGatheringRealmList`/`normalizeTravelConfig` in `src/systems/gatheringRealms.js`.
 Persisted as `TravelConfig.realms[]` in the `fabricate.travelConfig` world setting.
 CRUD via `GatheringRealmStore`.
-Authored at World > Travel > Realms by `GatheringRealmsTab.svelte`
+Authored at World > Realms & travel > Realms by `GatheringRealmsTab.svelte`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/import-export/spec.md, openspec/specs/ui-world-scope/spec.md, openspec/specs/ui-gathering-app/spec.md
 

@@ -87,7 +87,7 @@ Assistive tools announce that note when it appears.
 
 When gathering is enabled and you have not set up your own values, Fabricate provides default lists for biomes, danger, weather, and time of day.
 There is no region list any more.
-Geography is now authored as a realm under **World > Travel > Realms** (see [Gathering Realms & Travel]({% link world/travel/index.md %})).
+Geography is now authored as a realm under **World > Realms & travel > Realms** (see [Gathering Realms & Travel]({% link world/travel/index.md %})).
 Leaving a task or event match tag empty means it matches any value for that dimension.
 
 ## Composition
