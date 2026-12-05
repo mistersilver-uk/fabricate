@@ -866,6 +866,9 @@ A recipe in an Iterative system carries one of three statuses in the recipe edit
 The recipe's **Validation** tab lists every check and issue.
 A recipe with blocking issues cannot be enabled, and the message says how many issues to fix.
 An issue in the system's counters or actions stops players starting the recipe, but does not stop you enabling it.
+Under **Requirements** it says who may start the recipe: "Requires" and its prerequisites, or "Any character can attempt it".
+Under **Results** each result set says which routes produce it, such as "Longsword: produced by step 2 route 3", where route 3 is the step's third Produced when line, counted down through its result sets.
+A set that no line produces is a warning, "is never produced", which does not stop you enabling the recipe.
 The system's own iterative issues are also grouped under **Counters**, **Actions**, **Sessions** and **Statuses, adjustments and values** in the system's validation report, and none of them hides the system from players.
 
 {% include screenshot.html case="manager-recipe-edit-iterative-validation" caption="The Validation tab, with the blocking issues of an unfinished recipe." %}
