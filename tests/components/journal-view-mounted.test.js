@@ -373,16 +373,16 @@ describe('JournalView mounted behavior', () => {
     const target = await harness.mount({ services: makeServices(store) });
     await settle();
     const rows = [...target.querySelectorAll('[data-history-run-id]')];
-    assert.equal(rows.length, 4);
     const finished = target.querySelector('.journal-history-list');
     assert.equal(finished.getAttribute('aria-label'), 'FABRICATE.App.Journal.History.Title', 'the Finished list is named');
     assert.ok(rows.every((row) => row.getAttribute('role') === 'button'), 'each Finished entry opens through a button');
     assert.equal(finished.querySelectorAll(':scope > [role="listitem"]').length, 4, 'one listitem per entry');
     assert.equal(target.querySelectorAll('[data-pagination-compact]').length, 2);
     assert.ok(!target.querySelector('[data-history-quantity], .fab-log-list-meta .manager-chip'));
-    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')),
-      ['succeeded', 'failed', 'cancelled', 'unknown']);
-    assert.ok(rows.every((row) => row.querySelector('[data-history-outcome]')?.getAttribute('aria-label')));
+    assert.deepEqual(rows.map((row) => row.querySelector('[data-history-outcome]')?.getAttribute('data-history-outcome')), ['succeeded', 'failed', 'cancelled', 'unknown']);
+    assert.deepEqual(rows.map((row) => row.querySelector('.manager-chip[data-history-outcome]')?.textContent.trim()),
+      ['History.Made', 'Status.failed', 'Status.cancelled', 'Status.unknown'].map((key) => `FABRICATE.App.Journal.${key}`));
+    assert.deepEqual(rows.map((row) => ['is-positive', 'is-danger'].filter((tone) => row.querySelector('[data-history-outcome]').classList.contains(tone))), [['is-positive'], ['is-danger'], [], []], 'a success reads positive and a failure danger');
     rows[3].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     assert.equal(calls.select[0].id, 'outcome-3');
     target.querySelector('[data-journal-dismiss="outcome-3"]').click();
@@ -432,10 +432,10 @@ describe('JournalView mounted behavior', () => {
     await settle();
     const outcomes = [...target.querySelectorAll('[data-history-outcome]')];
     assert.deepEqual(outcomes.map((node) => node.dataset.historyOutcome), ['unknown', 'recovery', 'inProgress']);
-    assert.ok(outcomes.every((node) => !node.classList.contains('is-success')));
-    assert.match(outcomes[0].getAttribute('aria-label'), /unknown/i);
-    assert.match(outcomes[1].getAttribute('aria-label'), /Recovery/i);
-    assert.match(outcomes[2].getAttribute('aria-label'), /progress/i);
+    assert.deepEqual(outcomes.map((node) => ['is-positive', 'is-warning', 'is-info'].filter((tone) => node.classList.contains(tone))), [[], ['is-warning'], ['is-info']], 'recovery reads warning and unsettled info, never positive');
+    assert.match(outcomes[0].textContent, /unknown/i);
+    assert.match(outcomes[1].textContent, /Recovery/i);
+    assert.match(outcomes[2].textContent, /progress/i);
   });
 
   // Issue 3011, D-12: the lab's iterative workpieces as the real builder lists them.
@@ -1830,7 +1830,6 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
     supplyUncapped: { tone: 'accent', sub: 'next', bank: null, title: 'TitleMany:{"n":3}' },
     supplyEmpty: { tone: 'warning', sub: 'granted', bank: null, title: 'TitleNone' },
     supplyFull: { tone: 'accent', sub: 'full', bank: '5', title: 'TitleMany:{"n":5}' },
-    supplyUnlimited: { tone: 'neutral', sub: 'unlimited', bank: null, title: 'TitleUnlimited' },
     supplyInvalid: { tone: 'warning', sub: 'unreadable', bank: null, title: 'TitleUnreadable' },
   };
   for (const [state, expected] of Object.entries(STATES)) {
@@ -1946,6 +1945,7 @@ describe('JournalView under a Session Supply and a Post-goal Rest (issue 3081)',
     harness.remount();
     const unlimited = await mountRuns(listedRuns('iterative-cards', 'supplyUnlimited'));
     assert.ok(!rowOf(unlimited.target, 'iw-run-longsword').querySelector('[data-run-attention]'));
+    assert.equal(chips(unlimited.target).length, 0, 'an unlimited system draws no supply chip');
   });
 
   it('badges a resting run with its rest as authored, "is over" once due, and its Ready meta', async () => {

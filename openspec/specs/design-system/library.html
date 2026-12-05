@@ -7322,7 +7322,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
             </span>
           </div>
         </div>
-        <span class="k-hint">Three entries of the journal&rsquo;s Finished list, drawn at its own figures: a 44px border-box row at radius 9 on bg-2 with a 4px gutter, a 26px tile, an 11px line over a 9.5px time, a labelled outcome glyph and the caller&rsquo;s 24px dismiss.
+        <span class="k-hint">Three entries of the journal&rsquo;s Finished list, drawn at its own figures: a 44px border-box row at radius 9 on bg-2 with a 4px gutter, a 26px tile, an 11px line over a 9.5px time, an outcome chip and the caller&rsquo;s 24px dismiss.
           The open entry takes the accent border and is <code>aria-pressed</code>; a failed one takes the danger ground.
           The time is the type ladder&rsquo;s mono log line in the muted ink, ellipsized with its whole text as its <code>title</code>.</span>
         </div>
@@ -7500,11 +7500,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
           <li class="k-hint"><b>SHIPPED</b> &mdash; shipped as <code>components/LogList.svelte</code> and read here from its <code>$props()</code>, with the second unit above drawn to the shipped exemplar, the journal&rsquo;s Finished list.
             That list is its one caller: the journal&rsquo;s recent-results rows this entry first cited no longer render, because <code>RecentResults.svelte</code> has no importer.
             The time is the type ladder&rsquo;s mono log line, 9.5px in <code>--fab-text-muted</code>, ellipsized on overflow with the whole time as its <code>title</code>; a hovered entry&rsquo;s raised ground takes it to <code>--fab-text-secondary</code>, and each ink clears 4.5:1 on the ground it is drawn on.</li>
-          <li><b>Props:</b> <b>entries</b> an ordered list, each a <b>key</b>, a <b>text</b>, a caller-formatted <b>when</b> string, an optional <b>art</b> path drawn as the 26px icon chip, a <b>tone</b> whose <code>danger</code> grounds the row in that family, an optional <b>outcome</b> mark of <b>icon</b>, <b>label</b>, <b>tone</b> and <b>props</b>, and <b>props</b>, attributes spread on the entry&rsquo;s open control.
+          <li><b>Props:</b> <b>entries</b> an ordered list, each a <b>key</b>, a <b>text</b>, a caller-formatted <b>when</b> string, an optional <b>art</b> path drawn as the 26px icon chip, a <b>tone</b> whose <code>danger</code> grounds the row in that family, an optional <b>outcome</b> chip of <b>icon</b>, <b>label</b>, <b>tone</b> and <b>props</b>, and <b>props</b>, attributes spread on the entry&rsquo;s open control.
             The time is caller-formatted because a tick count, a world date and a real duration are three different sentences &middot; <b>ariaLabel</b> the list&rsquo;s name, already localized &middot; <b>selectedKey</b> the open entry&rsquo;s key &middot; <b>action</b> a snippet handed each entry and drawn beside its open control, never inside it: the journal&rsquo;s dismiss &middot; <b>class</b> an EXTRA class, appended after the primitive&rsquo;s own <code>fab-log-list</code>.</li>
           <li><b>Passthrough:</b> a rest spread on the root, written after the class &mdash; the spread carries the <code>data-*</code> hook a harness or a capture step selects on, so the attribute is genuinely absent when unset.</li>
           <li><b>Event contract:</b> <b>onOpen</b>, optional, receives the entry on a click, Enter or Space &mdash; the journal opens a run from its line, and a list without it renders inert entries with no control and nothing in the tab order.</li>
-          <li><b>Accessible naming:</b> a <code>list</code> named by its required <b>ariaLabel</b>, each entry a <code>listitem</code>; an openable entry is a button, pressed while it is the selected one, and an outcome is an image named by its label, so a success and a failure are told apart without colour.</li>
+          <li><b>Accessible naming:</b> a <code>list</code> named by its required <b>ariaLabel</b>, each entry a <code>listitem</code>; an openable entry is a button, pressed while it is the selected one, and an outcome is a <code>Chip</code> saying its label as a visible word with its glyph, so a success and a failure are told apart without colour.</li>
         </ul>
       </div>
       <div>

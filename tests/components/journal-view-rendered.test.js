@@ -63,6 +63,8 @@ async function journalBoxes(width, height, query = '') {
         grid: box(document.querySelector('.journal-view-grid')),
         controls: box(document.querySelector('.journal-browse-controls')),
         filter: box(document.querySelector('[data-journal-status-filter]')),
+        supply: document.querySelectorAll('[data-journal-list="active"] [data-iterative-supply]')
+          .length,
         detail: { ...box(detail), rule: getComputedStyle(detail).borderTopWidth },
         active: section('active'),
         finished: section('finished'),
@@ -207,6 +209,25 @@ for (const [label, width, stacked, expectedInset] of LAYOUTS) {
     }
   });
 }
+
+// With the banked-limit supply notice raised (`?supply=1`) the notice and its row gap take 59px of
+// the 268px Active body at 1240x880, so three whole rows are in view and the fourth scrolls; the
+// design system gives a row no height, so the pane is not resized for it (ui-journal-app spec).
+describe('journal view, rendered side by side at 1240x880 with the supply notice raised', () => {
+  let boxes;
+  before(async () => {
+    boxes = await journalBoxes(1240, 774, '&supply=1');
+  });
+
+  it('keeps three whole Active rows in view and scrolls the fourth', () => {
+    const { active, supply } = boxes;
+    assert.equal(supply, 1, 'NON-VACUITY: the Active list draws the banked-limit notice');
+    assert.equal(active.rows.length, 4, 'NON-VACUITY: the Active page draws four rows');
+    const whole = active.rows.filter((row) => row.bottom <= active.body.bottom + 0.5);
+    assert.equal(whole.length, 3, 'whole rows in view');
+    assert.ok(active.rows[3].bottom > active.body.bottom, 'the fourth row is past the body');
+  });
+});
 
 describe('journal view, rendered: the page-size radios commit from the keyboard', () => {
   it('commits the next size on ArrowRight and keeps focus on that radio', async () => {

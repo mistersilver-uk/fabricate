@@ -2,11 +2,15 @@
   A named list of past entries a caller may open (`<LogList>`, `library.html`), drawn at the
   journal's Finished list, its exemplar. Props: `entries` (`{ key, text, when, art, tone, outcome:
   { icon, label, tone, props }, props }[]`), `ariaLabel` (required), `selectedKey`, `onOpen(entry)`
-  (absent, entries are inert), `action` (a snippet drawn beside each open control) and `class`.
+  (absent, entries are inert). An outcome is a `Chip` saying its `label`, in the secondary ink for a
+  tone it does not map. `action` (a snippet drawn beside each open control) and `class`.
   An entry's `props` lands on its open control and the rest spread on the root, after the class.
 -->
 <script>
+  import Chip from './Chip.svelte';
   import Medallion from './Medallion.svelte';
+
+  const OUTCOME_TONES = { success: 'positive', danger: 'danger', warning: 'warning', info: 'info' };
 
   let {
     entries = [],
@@ -35,16 +39,13 @@
     </div>
   </div>
   {#if entry.outcome}
-    <span
+    <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
+    <Chip
       {...entry.outcome.props}
       class="fab-log-list-outcome"
-      class:is-success={entry.outcome.tone === 'success'}
-      class:is-danger={entry.outcome.tone === 'danger'}
-      class:is-warning={entry.outcome.tone === 'warning'}
-      role="img"
-      aria-label={entry.outcome.label || undefined}
-      title={entry.outcome.label}
-      ><i class={`fas ${entry.outcome.icon}`} aria-hidden="true"></i></span
+      density="list"
+      tone={OUTCOME_TONES[entry.outcome.tone] ?? 'secondary'}
+      icon={`fas ${entry.outcome.icon}`}>{entry.outcome.label}</Chip
     >
   {/if}
 {/snippet}
@@ -136,6 +137,11 @@
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
 
+  /* The shared chip declares no flex, so its caller keeps it whole beside the copy. */
+  .fab-log-list-entry :global(.fab-log-list-outcome) {
+    flex: 0 0 auto;
+  }
+
   .fab-log-list-entry.is-selected {
     border-color: var(--fab-accent-border);
   }
@@ -176,23 +182,5 @@
   /* Hovered entries take secondary ink; each ink clears 4.5:1 on its ground (`log-list-time-contrast.test.js`). */
   .fab-log-list-entry.is-open:not(.is-selected):hover .fab-log-list-when {
     color: var(--fab-text-secondary);
-  }
-
-  .fab-log-list-outcome {
-    flex: 0 0 auto;
-    font-size: 11px;
-    color: var(--fab-text-muted);
-  }
-
-  .fab-log-list-outcome.is-success {
-    color: var(--fab-success-text);
-  }
-
-  .fab-log-list-outcome.is-danger {
-    color: var(--fab-danger-text);
-  }
-
-  .fab-log-list-outcome.is-warning {
-    color: var(--fab-warning-text);
   }
 </style>

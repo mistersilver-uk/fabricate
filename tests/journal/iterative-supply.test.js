@@ -100,14 +100,6 @@ describe('the pool chip, state by state', () => {
       text: 'Banked to the limit of 5. Complete one to keep building.',
     },
     {
-      state: 'supplyUnlimited',
-      tone: 'neutral',
-      sub: 'unlimited',
-      bank: null,
-      title: 'Sessions aren’t limited',
-      text: 'Complete as many sessions as you like.',
-    },
-    {
       state: 'supplyInvalid',
       tone: 'warning',
       sub: 'unreadable',
@@ -129,6 +121,25 @@ describe('the pool chip, state by state', () => {
       assert.equal(rows[0].named, false);
     });
   }
+
+  test('an unlimited system has no supply to state, so it draws no row', () => {
+    const { listing } = listingOf('iterative-list', 'supplyUnlimited');
+    assert.ok(listing.activeRuns.length > 0, 'NON-VACUITY: the system holds active runs');
+    assert.deepEqual(rowsOf(listing), []);
+  });
+
+  test('a limited system beside an unlimited one is the only chip, and unnamed', () => {
+    const unlimited = listingOf('iterative-list', 'supplyUnlimited').listing.activeRuns;
+    const glassworks = listingOf('iterative-list', 'supplyTwoSystems').listing.activeRuns.filter(
+      (run) => run.iterative?.supply?.systemId === 'lab-glassworks'
+    );
+    assert.ok(unlimited.length > 0 && glassworks.length > 0, 'NON-VACUITY: both systems hold runs');
+    const rows = supplyRows([...unlimited, ...glassworks], NOW, localize);
+    assert.deepEqual(
+      rows.map((row) => [row.systemId, row.named, row.title]),
+      [['lab-glassworks', false, '1 session to spend']]
+    );
+  });
 
   test('one session reads in the singular', () => {
     const { listing } = listingOf('iterative-list', 'supply', {

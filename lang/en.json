@@ -1525,12 +1525,10 @@
             "SubFull": "Banked to the limit of {bankLimit}. Complete one to keep building.",
             "SubNext": "Next in {span} of game time · banks up to {bankLimit}.",
             "SubNextUnbanked": "Next in {span} of game time.",
-            "SubUnlimited": "Complete as many sessions as you like.",
             "SubUnreadable": "Ask your GM to review this system’s Sessions settings.",
             "TitleMany": "{n} sessions to spend",
             "TitleNone": "No sessions to spend",
             "TitleOne": "1 session to spend",
-            "TitleUnlimited": "Sessions aren’t limited",
             "TitleUnreadable": "Sessions can’t be counted"
           },
           "Threshold": {
@@ -1650,6 +1648,7 @@
         },
         "History": {
           "Title": "Finished",
+          "Made": "Made",
           "WhenSessions": "{when} · {sessions}",
           "UnknownMaterial": "Unknown material",
           "CurrencyAwarded": "Currency awarded",

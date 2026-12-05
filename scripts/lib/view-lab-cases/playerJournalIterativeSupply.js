@@ -82,9 +82,9 @@ const SUPPLY_CASES = [
   ),
   chipCase(
     'supply-unlimited',
-    'sessions not limited',
+    'sessions not limited, so no supply chip',
     'supplyUnlimited',
-    '[data-iterative-supply-tone="neutral"][data-iterative-supply-sub="unlimited"]'
+    '[data-journal-list="active"]:not(:has([data-iterative-supply])) .journal-run-list'
   ),
   chipCase(
     'supply-two-systems',

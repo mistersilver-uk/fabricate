@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The Journal's Finished list: each terminal run is a `LogList` entry opening its detail, with its
-  relative finish time (and an iterative record's session count), a labelled outcome glyph and a
+  relative finish time (and an iterative record's session count), an outcome chip ("Made", "Failed", …) and a
   dismiss control beside it.
 -->
 <script>
@@ -14,6 +14,7 @@
   import { runStatusPresentation } from './journalRunStatus.js';
   import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
 
+  const MADE_KEY = 'FABRICATE.App.Journal.History.Made';
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
   let {
@@ -80,7 +81,7 @@
       tone: status === 'failed' ? 'danger' : '',
       outcome: {
         icon: presentation.icon,
-        label: localize(presentation.labelKey),
+        label: localize(outcome === 'succeeded' ? MADE_KEY : presentation.labelKey),
         tone: presentation.tone,
         props: { 'data-history-outcome': outcome },
       },
