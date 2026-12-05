@@ -1920,66 +1920,21 @@
   margin-top: var(--fab-space-2xs);
 }
 
-/* System overview view + the system-blocker callouts */
-.fabricate-manager .manager-system-overview-main {
+/* The system validation report: the blocker note above the shared validation surface. */
+.fabricate-manager .manager-system-validation {
   display: flex;
   flex-direction: column;
   gap: var(--fab-space-4);
 }
 
 /* Crafting › Validation has no editor shell around the report, so the report is the route's scroller and carries its inset. */
-.fabricate-manager[data-manager-view="iterative-validation"] .manager-system-overview-main {
+.fabricate-manager[data-manager-view="iterative-validation"] .manager-system-validation {
   min-height: 0;
   overflow-y: auto;
   padding: var(--fab-space-4);
 }
 
-/* The counts rail's own inset. It used to inherit one from the `manager-section-header` it sat inside; as a direct child of the flex surface it would otherwise sit hard against the panel edge while every group below it is indented by its card padding (issue 1515). */
-.fabricate-manager .manager-system-overview-counts {
-  padding: var(--fab-space-3) var(--fab-space-4) 0;
-}
-
-.fabricate-manager .manager-system-overview-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-3);
-}
-
-.fabricate-manager .manager-system-overview-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--fab-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fabricate-manager .manager-system-overview-row {
-  display: flex;
-  align-items: center;
-  gap: var(--fab-space-3);
-  padding: var(--fab-space-2) var(--fab-space-3);
-  border: 1px solid var(--fab-border);
-  border-radius: 6px;
-  background: var(--fab-overlay-light-04);
-}
-
-.fabricate-manager .manager-system-overview-entity {
-  font-weight: 600;
-  color: var(--fab-text);
-}
-
-.fabricate-manager .manager-system-overview-message {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--fab-text-muted);
-}
-
-.fabricate-manager .manager-system-overview-link {
-  flex: 0 0 auto;
-}
-
-.fabricate-manager .manager-system-overview-blocker {
+.fabricate-manager .manager-system-validation-blocker {
   border-left-color: var(--fab-danger);
 }
 

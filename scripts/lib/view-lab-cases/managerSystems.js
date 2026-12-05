@@ -316,11 +316,12 @@ export const CASES = Object.freeze([
     // Three claims in one selector, because each alone publishes something this case is not.
     expectSelector:
       '.fabricate-manager [data-system-overview]:has([data-system-overview-counts])' +
-      ' [data-system-overview-group="recipe"] .manager-system-overview-row',
+      ' [data-system-overview-group="recipe"] [data-overview-issue]',
     kinds: ['manager', 'system-edit'],
     sourceMatches: [
       /^src\/ui\/svelte\/apps\/manager\/SystemEditView\.svelte$/,
       /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
+      /^src\/ui\/svelte\/apps\/manager\/systemValidationGroups\.js$/,
     ],
   }),
   managerCase({
