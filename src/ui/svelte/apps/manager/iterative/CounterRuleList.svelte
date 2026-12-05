@@ -20,6 +20,7 @@
   | `counterNames` | `{ id, label }[]` | `[]` | names a rule's counter that `counterSources` lacks, else its stored id is shown |
   | `joiner` | `'and'` \| `'or'` | unset | with `combineControl={false}`, the localized word drawn above every rule after the first; success rules join with "and" and failure rules with "or" |
   | `adderLabel` | string | the "Rule" copy | overrides the adder button's label; `IterativeStepConfig.svelte` and `ProducedWhenLines.svelte` pass "Condition" as its fallback |
+  | `leadWord` | boolean | `true` | `false` draws no leading "When" before each rule, for a caller whose own heading already says it (`ProducedWhenLines.svelte`) |
   | `showFaults` | boolean | `true` | `false` hides each rule's mark, for a caller drawing them elsewhere |
   | `emptyText` / `ariaLabel` | strings | `''` | the line under an empty list, and the list's name |
   | `text` | the shell's localizer | — | `(key, fallback)` |
@@ -79,6 +80,7 @@
     circumstancesOn = false,
     combineControl = true,
     showFaults = true,
+    leadWord = true,
     joiner = '',
     adderLabel = '',
     emptyText = '',
@@ -145,7 +147,7 @@
 
   const head = (rule) => ({
     glyph: RULE_GLYPHS[rule.source] ?? 'fas fa-sliders',
-    title: text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When'),
+    title: leadWord ? text('FABRICATE.Admin.Manager.Iterative.RuleTitle', 'When') : '',
     connective: true,
   });
   /** One rule's schema, its `source` step a snippet that knows the row's mark id. */

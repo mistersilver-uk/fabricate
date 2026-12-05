@@ -7,12 +7,14 @@
   single centered dashed panel. Tool behavior belongs to Tool Studio, so Recipe
   rows carry identity only.
 
+  `heading`, when set, is drawn as a Kicker above the rows (the step-scoped instances).
   `idPrefix` namespaces the `data-recipe-section` marker so single-step vs. per-step
   instances are distinguishable in tests. `emptyLabel` carries the context-specific
   empty copy (recipe / step / global).
 -->
 <script>
   import EmptyState from '../../../components/EmptyState.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import { localize } from '../../../util/foundryBridge.js';
   import SearchablePopover from '../../../components/SearchablePopover.svelte';
 
@@ -21,6 +23,7 @@
     toolsLibrary = [],
     emptyLabel = '',
     addLabel = '',
+    heading = '',
     onAddTool = () => {},
     onRemoveTool = () => {},
     idPrefix = '',
@@ -84,6 +87,9 @@
 </script>
 
 <div class="manager-recipe-tools-section" data-recipe-section={`${idPrefix}tools`}>
+  {#if heading}
+    <Kicker data-recipe-tools-heading>{heading}</Kicker>
+  {/if}
   {#if (toolIds || []).length === 0}
     <EmptyState
       compact
