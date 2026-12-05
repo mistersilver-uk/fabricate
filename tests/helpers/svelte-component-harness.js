@@ -9,6 +9,7 @@ import { flushSync, tick } from '../../node_modules/svelte/src/index-client.js';
 import { setupDOM, teardownDOM } from './svelte-dom.js';
 import { rewriteClientImports } from './rewriteClientImports.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from './foundryBridgeModules.js';
+import { IMPLIED_MODULES } from './impliedComponentModules.js';
 
 const STATIC_IMPORT_PATTERN = /(?:^|[;\n])\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
 
@@ -29,23 +30,6 @@ function resolveLocalModule(repoRoot, importerPath, specifier) {
   const match = candidates.find((candidate) => existsSync(candidate));
   return match ? toRepoPath(repoRoot, match) : null;
 }
-
-// Modules a component needs that no suite's list repeats, so the harness adds them beside it: the
-// one shared focus-tooltip lifecycle for its users (issue 2868; `ListRow`'s, issue 3013, with the
-// tooltip context's key) and `Chip`'s root frame (issue 2317).
-const COMPONENTS = 'src/ui/svelte/components';
-const FOCUS_TOOLTIP_MODULE = 'src/ui/svelte/util/focusTooltip.svelte.js';
-const CHIP_FRAME_MODULE = `${COMPONENTS}/ChipFrame.svelte`;
-const IMPLIED_MODULES = Object.freeze(
-  new Map([
-    ...['Button', 'IconButton', 'Stepper'].map((name) => [
-      `${COMPONENTS}/${name}.svelte`,
-      [FOCUS_TOOLTIP_MODULE],
-    ]),
-    [`${COMPONENTS}/ListRow.svelte`, [FOCUS_TOOLTIP_MODULE, 'src/ui/svelte/util/appLocalizer.js']],
-    [`${COMPONENTS}/Chip.svelte`, [CHIP_FRAME_MODULE]],
-  ])
-);
 
 /** The modules a tree rendering `paths` needs beyond its lists, in `declared`'s list kind only. */
 function impliedModules(paths, declared, isKind) {

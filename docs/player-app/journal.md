@@ -364,6 +364,7 @@ The **Actions taken** table's check column keeps the outcome and value alone.
 A session's notice ends with "The next session is {name}." when the session used a circumstance, including when the circumstance stays the same.
 It is left out after a free action and after the session that ends the step.
 In the **Actions taken** table, the action reads "{action} · {circumstance}".
+An entry another window took reads "{action} · {circumstance} (other window)", or "{action} (other window)" when it has no circumstance.
 
 A card's **Needs** note reads a circumstance rule in words, such as "Needs a session that is Good or Excellent" or "Needs a session that isn’t Poor".
 
@@ -571,8 +572,9 @@ Fabricate does not reinterpret it as an older run or allow ordinary mutations.
 
 Every countdown, timestamp, and "ready" state in the Journal is measured in the game world's time, not real time.
 A countdown only moves when your GM advances the game clock.
-The world clock is read-only in the Journal.
-The clock and recorded times use the world's existing calendar formatting and fallback.
+The world clock is read-only in the Journal, labelled "World clock" and reading "Day 14 · 16:00".
+It shows nothing when the world has no calendar to name the day.
+Other recorded times use the world's existing calendar formatting and fallback.
 Pausing one run does not pause the world's clock.
 
 ## See Also

@@ -18,6 +18,7 @@
   import { runStateNotice } from './runStateNotice.js';
   import { leadingIterativeNotice } from '../../../presenters/iterative/iterativeRestNotice.js';
   import { stageHeadingName } from './stageHeading.js';
+  import { journalHeaderMeta } from './journalHeaderMeta.js';
   import {
     numberOrNaN,
     previewName,
@@ -110,6 +111,9 @@
       : (run?.resolutionModeLabel ?? '')
   );
   const finishedLabel = $derived(calendarLabel(run?.finishedAt));
+  const headerFacts = $derived(
+    journalHeaderMeta(run, { modeLabel: resolutionModeLabel, terminal, finishedLabel, localize })
+  );
   const readyAtLabel = $derived(
     viewedIsCurrent && run?.pauseState ? '' : calendarLabel(summaryGate?.availableAt)
   );
@@ -280,11 +284,7 @@
     <header class="journal-detail-header">
       <PlayerDetailHeader name={run?.names?.title ?? ''} art={run?.img ?? ''} icon="fas fa-hammer">
         {#snippet meta()}
-          {#if run?.names?.subtitle}<span>{run.names.subtitle}</span>{/if}
-          {#if resolutionModeLabel}<span>{resolutionModeLabel}</span>{/if}
-          {#if run?.iterative?.meta?.step}<span>{run.iterative.meta.step}</span>{/if}
-          {#if run?.iterative?.meta?.session}<span>{run.iterative.meta.session}</span>{/if}
-          {#if terminal && finishedLabel}<span>{finishedLabel}</span>{/if}
+          {#each headerFacts as fact, index (index)}<span>{fact}</span>{/each}
         {/snippet}
         {#snippet chips()}
           <Chip

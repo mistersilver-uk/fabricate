@@ -11,6 +11,7 @@ import {
   LAB_CIRCUMSTANCE_RECIPE_STATES,
   LAB_CIRCUMSTANCE_STATES,
 } from './labIterativeCircumstances.js';
+import { LAB_HEADER_VARIANTS } from './labIterativeHeader.js';
 import { isWorkpieceState, LAB_MATERIAL_STATES } from './labIterativeMaterials.js';
 import { LAB_MODIFIER_STATES, LAB_START_RULE_RECIPE_STATES } from './labIterativeModifiers.js';
 import { LAB_PREVIEW_RECIPE_STATES } from './labIterativePreview.js';
@@ -217,6 +218,13 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   ...Object.fromEntries(
     Object.entries(LAB_STATUS_STATES).map(([id, state]) => [id, () => state(WORKPIECE_LIBRARY)])
   ),
+  // Issue 3212: the Workpiece header's states over the workpiece library (see labIterativeHeader.js).
+  ...Object.fromEntries(
+    Object.entries(LAB_HEADER_VARIANTS).map(([id, state]) => [
+      id,
+      () => state.library(WORKPIECE_LIBRARY),
+    ])
+  ),
   // Issue 3081: the player's supply and rest states over the workpiece library (see labIterativeSupply.js).
   ...Object.fromEntries(
     Object.entries(LAB_SUPPLY_STATES).map(([id, state]) => [
@@ -327,6 +335,7 @@ export function seedIterativeState(content, stateId) {
   if (isWorkpieceState(stateId)) {
     installWorkpieceWorld(content, content.systems.at(-1), { rest: isRestState(stateId) });
     LAB_MATERIAL_STATES[stateId]?.system?.(content.systems.at(-1), content);
+    LAB_HEADER_VARIANTS[stateId]?.system?.(content.systems.at(-1));
     if (LAB_SUPPLY_STATES[stateId]?.second) installGlassworks(content, content.systems.at(-1));
   } else if (!RECIPELESS_STATES.has(stateId)) {
     content.recipes.push(...structuredClone(IRONWORKS_RECIPES));

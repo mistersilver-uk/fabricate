@@ -763,6 +763,7 @@ const pressable = (c, circumstanceId) =>
     { logged: { 1: workedIn('normal', circumstanceId) } }
   );
 
+const longswordState = (build) => ({ runId: 'iw-run-longsword', build: (c) => only(build(c)) });
 /** The player's circumstance states (issue 3090, P5), each over the `workpiece` or a rest world. */
 const CIRCUMSTANCE_SCENARIOS = {
   'iterative-circumstance-working': {
@@ -778,10 +779,9 @@ const CIRCUMSTANCE_SCENARIOS = {
         })
       ),
   },
-  'iterative-circumstance-rolled': {
-    runId: 'iw-run-longsword',
-    build: (c) => only(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'normal')),
-  },
+  'iterative-circumstance-rolled': longswordState((c) =>
+    inCircumstance(longsword(c, 'iw-run-longsword', READY), 'normal')
+  ),
   'iterative-circumstance-narrow': {
     runId: 'iw-run-longsword',
     build: (c) =>
@@ -804,19 +804,12 @@ const CIRCUMSTANCE_SCENARIOS = {
     runId: 'iw-run-temper',
     build: (c) => only(inCircumstance(resting(c, 'iw-run-temper', -HOUR), 'good')),
   },
-  'iterative-circumstance-ledger': {
-    runId: 'iw-run-longsword',
-    build: (c) => only(pressable(c, 'good')),
-  },
-  'iterative-circumstance-penalty': {
-    runId: 'iw-run-longsword',
-    build: (c) => only(pressable(c, 'poor')),
-  },
-  'iterative-circumstance-needs': {
-    runId: 'iw-run-longsword',
-    build: (c) =>
-      only(needsGoodSession(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'poor'))),
-  },
+  'iterative-circumstance-ledger': longswordState((c) => pressable(c, 'good')),
+  'iterative-circumstance-penalty': longswordState((c) => pressable(c, 'poor')),
+  'iterative-circumstance-stale': longswordState((c) => pressable(c, 'good')),
+  'iterative-circumstance-needs': longswordState((c) =>
+    needsGoodSession(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'poor'))
+  ),
 };
 
 /** Guild crafter, a pf2e-shaped rank the lab's dnd5e crafter lacks (issue 3088). */
@@ -1394,11 +1387,13 @@ const TAKE_ACTION_REPLIES = Object.freeze({
 function interleavedStoke({ run, now, persist }) {
   const stepIndex = Number(run.currentStepIndex) || 0;
   const read = readIterativeStepState(run.steps[stepIndex].iterative);
+  const { circumstanceId } = run.steps[stepIndex].iterative;
   const entry = {
     attempt: read.state.attemptCount + 1,
     sessionNumber: read.state.sessionCount + 1,
     actionId: 'stoke',
     check: null,
+    circumstance: circumstanceId ? workedIn(circumstanceId, circumstanceId) : null,
     rolls: [],
     paid: [],
     changed: [{ counterId: 'heat', delta: 25 }],
@@ -1431,7 +1426,7 @@ export function iterativeFixtureCommand({ state, command, container, run, now, a
   if (command.action === 'takeAction') {
     if (state === 'iterative-busy') return NEVER();
     if (state === 'iterative-throw') throw new Error('Journal fixture command threw');
-    if (state === 'iterative-stale') {
+    if (state === 'iterative-stale' || state === 'iterative-circumstance-stale') {
       interleavedStoke({ run, now, persist });
       return refusal('stale-run');
     }
