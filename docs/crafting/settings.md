@@ -178,7 +178,7 @@ See [Salvage]({% link components/salvage.md %}#salvage-resolution-mode) for what
 ## Crafting Check
 
 While the saved mode is Iterative, a read-only **Crafting check** section follows the salvage card.
-It says that one check serves the whole system and that each action either rolls it or does not, and it shows the same facts the action editor's Check card shows.
+It says that one check serves the whole system and that each action either rolls it or does not, and it shows the same facts the action editor's Check card shows, each with a one-line explanation under its value.
 When the check has no usable roll, it reads **Not set up.**
 Its **Open Checks** button takes you to **Checks**.
 Selecting Iterative without saving does not draw it, because it reads the saved mode.

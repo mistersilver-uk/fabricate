@@ -501,6 +501,16 @@ The action editor then says that the system has no crafting check set up and poi
 **Crafting** > **Settings** shows the check's facts in a read-only **Crafting check** section, with an **Open Checks** button.
 It edits nothing, and it appears only while the saved mode is Iterative.
 When the check has no usable roll, it reads **Not set up.**
+The same facts appear in the **Check** card of the action editor.
+Each fact has a one-line explanation under its value.
+The facts are:
+
+- **Roll**, the roll formula.
+- **What the roll produces**, either **Add the dice** or **Count successes**.
+- **Which way is better**, whether a higher or a lower result is better.
+- **Measured against**, shown for a relative check only.
+  It reads **Fixed difficulty**, **Character value** or **Successes needed**.
+- **Outcomes**, either the number of outcomes or **Pass or fail**, with the outcome names listed.
 
 ### Check and difficulty
 
