@@ -207,7 +207,6 @@ async function choose(selector, value) {
   chooseSelectOption(target, selector, value);
   await settle();
 }
-const openRow = (id) => press(`${ROW(id)} [data-sortable-disclosure]`);
 
 describe('the Sessions screen: Circumstances', () => {
   before(async () => {
@@ -323,18 +322,44 @@ describe('the Sessions screen: Circumstances', () => {
     assert.deepEqual(['normal', 'good', 'poor'].map(odds), ['75%', '25%', 'Follow-up only']);
   });
 
-  it('opens a row through its disclosure, never always open', async () => {
+  it('draws every row open, with no disclosure', async () => {
     await open();
-    assert.equal($$('[data-iterative-circumstance-row] [data-sortable-disclosure]').length, 3);
-    assert.ok(Boolean($(`${ROW('good')} .fabricate-sortable-list-body[hidden]`)), 'collapsed');
-    await openRow('good');
+    assert.equal($$('[data-iterative-circumstance-row]').length, 3);
+    assert.equal($$('[data-sortable-disclosure]').length, 0);
+    assert.equal($$('.fabricate-sortable-list-body[hidden]').length, 0);
     assert.ok(
-      Boolean(
-        $(
-          `${ROW('good')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-circumstance-follow="always"]`
-        )
-      )
+      Boolean($(`${ROW('good')} [data-iterative-circumstance-follow="always"]`)),
+      'the body shows'
     );
+  });
+
+  it('puts each control of a row under its own visible label, in prototype order', async () => {
+    await open();
+    const captions = (id) =>
+      $$(`${ROW(id)} .fabricate-field > span:first-child`).map((span) => span.textContent.trim());
+    assert.deepEqual(captions('normal').slice(0, 4), [
+      'Circumstance',
+      'Colour',
+      'Circumstance roll',
+      'Check bonus',
+    ]);
+    const field = (name) => $(`${ROW('normal')} [data-iterative-circumstance-field="${name}"]`);
+    assert.ok(field('roll').contains($(`${ROW('normal')} [data-iterative-circumstance-min]`)));
+    assert.ok(field('roll').contains($(`${ROW('normal')} [data-iterative-circumstance-max]`)));
+    assert.ok(field('roll').contains($(`${ROW('normal')} [data-iterative-circumstance-odds]`)));
+    assert.ok(field('bonus').contains($(`${ROW('normal')} [data-iterative-circumstance-bonus]`)));
+    assert.ok(field('colour').contains($(`${ROW('normal')} .manager-color-picker-trigger`)));
+  });
+
+  it('closes a Roll again follower with “on the circumstance roll.”, and only then', async () => {
+    await open();
+    const tail = (id) =>
+      $(`${ROW(id)} [data-iterative-circumstance-follow]`).textContent.includes(
+        'on the circumstance roll.'
+      );
+    assert.ok(tail('normal'), 'Roll again');
+    await choose(`${ROW('normal')} [data-iterative-circumstance-next]`, 'poor');
+    assert.ok(!tail('normal'), 'another circumstance');
   });
 
   it('renames a row without touching its id, and refuses a name another holds', async () => {
@@ -384,7 +409,6 @@ describe('the Sessions screen: Circumstances', () => {
 
   it('sets what follows: Poor, then only on a roll, then always, keeping the roll', async () => {
     await open();
-    await openRow('normal');
     await choose(`${ROW('normal')} [data-iterative-circumstance-next]`, 'poor');
     assert.deepEqual(lastBlock().list[0].next, {
       circumstanceId: 'poor',
@@ -657,6 +681,15 @@ describe('the Sessions screen: Circumstances', () => {
       assert.equal($('[data-iterative-circumstances-status]').getAttribute('aria-live'), 'polite');
     });
 
+    it('moves focus to the next remove control after a delete', async () => {
+      await open();
+      await press('[data-iterative-circumstance-delete="good"]');
+      assert.ok(
+        document.activeElement === $('[data-iterative-circumstance-delete="poor"]'),
+        'the next row’s remove control has focus'
+      );
+    });
+
     it('focuses and selects the added row’s name', async () => {
       await open();
       await press('[data-iterative-add-circumstance]');
@@ -666,19 +699,13 @@ describe('the Sessions screen: Circumstances', () => {
       assert.equal(input.selectionEnd, input.value.length);
     });
 
-    it('opens the first faulted row on arrival and marks both its range ends, which the odds describe', async () => {
+    it('marks both range ends of an overlapping row, which the odds describe, with no row hidden', async () => {
       const list = CIRCUMSTANCES.list.map((item) =>
         item.id === 'normal' ? { ...item, range: { min: 1, max: 80 } } : item
       );
       await open({ circumstances: { ...CIRCUMSTANCES, list } });
-      assert.ok(
-        Boolean($(`${ROW('good')} .fabricate-sortable-list-body:not([hidden])`)),
-        'Good opens'
-      );
-      assert.ok(
-        Boolean($(`${ROW('normal')} .fabricate-sortable-list-body[hidden]`)),
-        'Normal stays shut'
-      );
+      assert.equal($$('[data-sortable-disclosure]').length, 0);
+      assert.equal($$('.fabricate-sortable-list-body[hidden]').length, 0);
       for (const end of ['min', 'max']) {
         const input = $(`${ROW('good')} [data-iterative-circumstance-${end}]`);
         assert.equal(input.getAttribute('aria-invalid'), 'true');
@@ -692,11 +719,6 @@ describe('the Sessions screen: Circumstances', () => {
       assert.equal(
         normalMin.getAttribute('aria-describedby'),
         'iterative-circumstance-odds-normal'
-      );
-      await press(`${ROW('good')} [data-sortable-disclosure]`);
-      assert.ok(
-        Boolean($(`${ROW('good')} .fabricate-sortable-list-body[hidden]`)),
-        'it can be shut'
       );
     });
   });

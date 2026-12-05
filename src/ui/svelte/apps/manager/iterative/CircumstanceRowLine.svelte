@@ -1,7 +1,7 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The line of one Circumstance row: its name, colour, range on the circumstance roll with its odds,
-  and check bonus. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
+  The line of one Circumstance row, each control under its own label: its name, colour, range on the
+  circumstance roll with its odds, and check bonus. Edits apply as they are made through `onUpdate(patch)`, so there is no Save.
 
   Props:
   | prop | values | default | contract |
@@ -19,6 +19,7 @@
   - A blanked range end writes `null`, never `0`; both blank is no range.
 -->
 <script>
+  import Field from '../../../components/Field.svelte';
   import Stepper from '../../../components/Stepper.svelte';
   import { stepperLabels } from '../../../components/stepperLabels.js';
   import TintPickerButton from '../../../components/TintPickerButton.svelte';
@@ -83,6 +84,7 @@
       entries={list}
       kind="circumstance"
       hook="data-iterative-circumstance-name"
+      label={text('FABRICATE.Admin.Manager.Iterative.Circumstances.NameField', 'Circumstance')}
       ariaLabel={named(
         'FABRICATE.Admin.Manager.Iterative.Circumstances.NameLabel',
         'Name of {label}'
@@ -95,54 +97,68 @@
       onCommit={(next) => onUpdate({ label: next })}
     />
   </span>
-  <TintPickerButton
-    colorToken={circumstance.tint ?? 'sage'}
-    unset={circumstance.tint === null || circumstance.tint === undefined}
-    ariaLabel={named(
-      'FABRICATE.Admin.Manager.Iterative.Circumstances.TintLabel',
-      'Colour for {label}'
-    )}
-    onChange={({ colorToken }) => onUpdate({ tint: colorToken })}
-  />
-  <Stepper
-    value={range.min}
-    allowUnset
-    placeholder="–"
-    size="26"
-    ariaLabel={low.ariaLabel}
-    decrementLabel={low.decrementLabel}
-    incrementLabel={low.incrementLabel}
-    inputProps={rangeEnd('data-iterative-circumstance-min')}
-    onChange={(min) => writeRange({ min })}
-  />
-  <IterativeWord>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.To', 'to')}</IterativeWord>
-  <Stepper
-    value={range.max}
-    allowUnset
-    placeholder="–"
-    size="26"
-    ariaLabel={high.ariaLabel}
-    decrementLabel={high.decrementLabel}
-    incrementLabel={high.incrementLabel}
-    inputProps={rangeEnd('data-iterative-circumstance-max')}
-    onChange={(max) => writeRange({ max })}
-  />
-  <span class="manager-iterative-circumstance-odds" id={oddsId} data-iterative-circumstance-odds
-    >{odds}</span
-  >
-  <IterativeWord
-    >{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Bonus', 'Check bonus')}</IterativeWord
-  >
-  <Stepper
-    value={circumstance.checkBonus ?? 0}
-    format="signed"
-    size="26"
-    ariaLabel={bonus.ariaLabel}
-    decrementLabel={bonus.decrementLabel}
-    incrementLabel={bonus.incrementLabel}
-    inputProps={{ 'data-iterative-circumstance-bonus': '' }}
-    onChange={(checkBonus) => onUpdate({ checkBonus })}
-  />
+  <Field as="div" data-iterative-circumstance-field="colour">
+    <span>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Colour', 'Colour')}</span>
+    <div>
+      <TintPickerButton
+        colorToken={circumstance.tint ?? 'sage'}
+        unset={circumstance.tint === null || circumstance.tint === undefined}
+        ariaLabel={named(
+          'FABRICATE.Admin.Manager.Iterative.Circumstances.TintLabel',
+          'Colour for {label}'
+        )}
+        onChange={({ colorToken }) => onUpdate({ tint: colorToken })}
+      />
+    </div>
+  </Field>
+  <Field as="div" data-iterative-circumstance-field="roll">
+    <span>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Roll', 'Circumstance roll')}</span>
+    <div class="manager-iterative-circumstance-range">
+      <Stepper
+        value={range.min}
+        allowUnset
+        placeholder="–"
+        size="26"
+        ariaLabel={low.ariaLabel}
+        decrementLabel={low.decrementLabel}
+        incrementLabel={low.incrementLabel}
+        inputProps={rangeEnd('data-iterative-circumstance-min')}
+        onChange={(min) => writeRange({ min })}
+      />
+      <IterativeWord
+        >{text('FABRICATE.Admin.Manager.Iterative.Circumstances.To', 'to')}</IterativeWord
+      >
+      <Stepper
+        value={range.max}
+        allowUnset
+        placeholder="–"
+        size="26"
+        ariaLabel={high.ariaLabel}
+        decrementLabel={high.decrementLabel}
+        incrementLabel={high.incrementLabel}
+        inputProps={rangeEnd('data-iterative-circumstance-max')}
+        onChange={(max) => writeRange({ max })}
+      />
+      <span class="manager-iterative-circumstance-odds" id={oddsId} data-iterative-circumstance-odds
+        >{odds}</span
+      >
+    </div>
+  </Field>
+  <Field as="div" data-iterative-circumstance-field="bonus">
+    <span>{text('FABRICATE.Admin.Manager.Iterative.Circumstances.Bonus', 'Check bonus')}</span>
+    <div>
+      <Stepper
+        value={circumstance.checkBonus ?? 0}
+        format="signed"
+        size="26"
+        ariaLabel={bonus.ariaLabel}
+        decrementLabel={bonus.decrementLabel}
+        incrementLabel={bonus.incrementLabel}
+        inputProps={{ 'data-iterative-circumstance-bonus': '' }}
+        onChange={(checkBonus) => onUpdate({ checkBonus })}
+      />
+    </div>
+  </Field>
   {#if fault}
     <span class="manager-iterative-circumstance-fault" data-iterative-name-error={fault}>
       <FaultLine faults={[{ message: faultText }]} id={nameNoteId} {text} />
@@ -155,9 +171,15 @@
     display: flex;
     flex: 1 1 auto;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--fab-space-2) var(--fab-space-3);
     min-width: 0;
+  }
+
+  .manager-iterative-circumstance-range {
+    display: flex;
+    align-items: center;
+    gap: var(--fab-space-2);
   }
 
   .manager-iterative-circumstance-name {

@@ -2,7 +2,7 @@
 <!-- ratchet-exempt(design-system): a composition of LibraryListCard, StatusToggle, EmptyState, Notice, Select and ActionExpressionField for the Sessions screen's Circumstances card rather than offered as a vocabulary member -->
 <!--
   The Circumstances card of the Sessions screen: the switch, the first session's circumstance, the
-  circumstance roll, and the circumstances as an ordered, expandable list with the adder. Every
+  circumstance roll, and the circumstances as an ordered, always-open list with the adder. Every
   control writes as it changes through its callbacks, so the card has no Save.
 
   Props:
@@ -24,8 +24,8 @@
   - The switch writes at once; turning it on with none seeds Normal and Good.
   - A block kept as authored is read only: a blocking Notice stands in for every control.
   - A delete confirms with where the circumstance is named, is announced and focused by
-    `LibraryListCard`, as Statuses does; an added row opens and its name takes focus.
-  - The first row with a blocking fault stands open on arrival, until the GM opens or closes a row.
+    `LibraryListCard`, as Statuses does; an added row's name takes focus.
+  - Every row is open, so a faulted row is never hidden.
 -->
 <script>
   import EmptyState from '../../../components/EmptyState.svelte';
@@ -44,8 +44,6 @@
     blockFaults,
     circumstanceBlock,
     circumstanceFaults,
-    firstFaultedId,
-    openCircumstanceId,
     rangeFaulted,
     rowFaults,
     startOptions,
@@ -74,9 +72,6 @@
   const INVALID = 'iterativeCircumstancesInvalid';
   const EMPTY = 'iterativeCircumstancesEmpty';
 
-  // `null` until the GM opens or closes a row, so a faulted row stands open only on arrival.
-  let expandedId = $state(null);
-
   const shape = $derived(circumstanceBlock(block));
   const kept = $derived(shape.kept);
   const on = $derived(shape.on);
@@ -84,7 +79,6 @@
   const faults = $derived(circumstanceFaults(library));
   const faultsIdOf = (id) => `iterative-circumstance-faults-${id}`;
   const rangeFaultId = (id) => (rangeFaulted(faults, id) ? faultsIdOf(id) : '');
-  const openId = $derived(openCircumstanceId(expandedId, list, firstFaultedId(list, faults)));
   const nameOf = (entry) => entry.label || entry.id;
   const mainOdds = $derived(on ? readOdds(block.roll) : null);
   const followOdds = (roll, range) => rangeOddsText(readOdds(roll ?? ''), range, text);
@@ -244,10 +238,8 @@
   items={list}
   itemLabel={nameOf}
   numbered
-  expandable
+  alwaysOpen
   reorderable
-  expandedId={openId}
-  onToggle={(id) => (expandedId = id)}
   standIn={kept || !on ? standIn : undefined}
   {before}
   {after}

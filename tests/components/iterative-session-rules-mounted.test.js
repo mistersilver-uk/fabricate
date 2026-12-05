@@ -466,14 +466,25 @@ describe('the Sessions screen: Every session and Statuses', () => {
   });
 
   describe('Statuses', () => {
-    it('lists the statuses in library order with their stacks chip and usage', async () => {
+    it('draws every status open, with no disclosure, no summary row and no stacks chip', async () => {
+      await open();
+      assert.equal($$('[data-iterative-status] [data-sortable-disclosure]').length, 0);
+      assert.equal($$('[data-iterative-status] .fabricate-sortable-list-body[hidden]').length, 0);
+      assert.ok(Boolean($(`${STATUS('veneration')} [data-iterative-status-stacks]`)), 'body shows');
+      assert.ok(!$('[data-iterative-status-stacks-chip]'));
+    });
+
+    it('puts the name, description and max stacks under their own labels', async () => {
+      await open();
+      const captions = $$(`${STATUS('roaring')} .fabricate-field > span:first-child`).map((span) =>
+        span.textContent.trim()
+      );
+      assert.deepEqual(captions, ['Status', 'Shown to players', 'Max stacks']);
+    });
+
+    it('lists the statuses in library order with their usage', async () => {
       await open();
       assert.deepEqual(rowIds('data-iterative-status'), ['roaring', 'veneration']);
-      assert.ok(!$(`${STATUS('roaring')} [data-iterative-status-stacks-chip]`));
-      assert.match(
-        $(`${STATUS('veneration')} [data-iterative-status-stacks-chip]`).textContent,
-        /Up to 2 stacks/
-      );
       assert.match(
         $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent,
         /Applied by 2 actions/
@@ -484,7 +495,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
       );
     });
 
-    it('adds a status, opens it and focuses its name', async () => {
+    it('adds a status and focuses its name', async () => {
       await open();
       await press('[data-iterative-add-status]');
       assert.deepEqual(lastLibrary().statuses.at(-1), {
@@ -492,10 +503,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
         label: 'New status',
         maxStacks: 1,
       });
-      assert.ok(
-        Boolean($(`${STATUS('newStatus')} .fabricate-sortable-list-body:not([hidden])`)),
-        'the new row is open'
-      );
+      assert.ok(Boolean($(`${STATUS('newStatus')} [data-iterative-status-stacks]`)), 'row is open');
       assert.ok(
         document.activeElement === $('[data-iterative-status-name="newStatus"]'),
         'focus lands there'
@@ -504,7 +512,6 @@ describe('the Sessions screen: Every session and Statuses', () => {
 
     it('renames a status, and refuses a duplicate or empty name without calling commit', async () => {
       await open();
-      await press(`${STATUS('veneration')} [data-sortable-disclosure]`);
       await change('[data-iterative-status-name="veneration"]', 'Blessing');
       assert.equal(ctx.calls.updates.length, 1);
       assert.equal(ctx.calls.updates[0][0], 'ironworks', 'commit forwards the system id');
@@ -528,26 +535,27 @@ describe('the Sessions screen: Every session and Statuses', () => {
 
     it('sets the description and the max stacks', async () => {
       await open();
-      await press(`${STATUS('roaring')} [data-sortable-disclosure]`);
       await change('[data-iterative-status-description="roaring"]', 'The forge is lit.');
       assert.equal(persisted().statuses[0].description, 'The forge is lit.');
       await press(`${STATUS('roaring')} [data-stepper-increment]`);
       assert.equal(persisted().statuses[0].maxStacks, 2);
       assert.match(
-        $(`${STATUS('roaring')} [data-iterative-status-stacks-chip]`).textContent,
-        /Up to 2 stacks/
+        $(`${STATUS('roaring')} [data-iterative-status-usage]`).textContent,
+        /Applied by 2 actions/,
+        'the usage line stays'
       );
     });
 
-    it('opens a persisted duplicate and marks it', async () => {
+    it('marks a persisted duplicate on both rows, each already open', async () => {
       await open({
         library: {
           ...LIBRARY,
           statuses: [...LIBRARY.statuses, { id: 'roaringAgain', label: 'Roaring', maxStacks: 1 }],
         },
       });
-      assert.equal($$('[data-iterative-duplicate-chip]').length, 2);
-      assert.ok(Boolean($(`${STATUS('roaring')} .fabricate-sortable-list-body:not([hidden])`)));
+      assert.equal($$('[data-iterative-status] [data-iterative-name-error="duplicate"]').length, 2);
+      assert.equal($$('[data-iterative-status] [data-sortable-disclosure]').length, 0);
+      assert.equal($$('[data-iterative-status] .fabricate-sortable-list-body[hidden]').length, 0);
     });
 
     it('reorders the statuses', async () => {
@@ -571,14 +579,14 @@ describe('the Sessions screen: Every session and Statuses', () => {
       assert.deepEqual(rowIds('data-iterative-status'), ['roaring', 'veneration']);
     });
 
-    it('deletes once confirmed, announces it and moves focus to the next row', async () => {
+    it('deletes once confirmed, announces it and moves focus to the next remove control', async () => {
       await open();
       await press(`[data-iterative-status-delete="roaring"]`);
       assert.deepEqual(rowIds('data-iterative-status'), ['veneration']);
       assert.match($('[data-iterative-statuses-status]').textContent, /Roaring deleted\./);
       assert.equal($('[data-iterative-statuses-status]').getAttribute('aria-live'), 'polite');
       assert.ok(
-        document.activeElement === $(`${STATUS('veneration')} [data-sortable-disclosure]`),
+        document.activeElement === $('[data-iterative-status-delete="veneration"]'),
         'focus lands there'
       );
       assert.equal(ctx.route.navCounts.sessionsCount, 3);
@@ -593,7 +601,7 @@ describe('the Sessions screen: Every session and Statuses', () => {
       await press(`[data-iterative-status-delete="veneration"]`);
       assert.deepEqual(rowIds('data-iterative-status'), ['roaring']);
       assert.ok(
-        document.activeElement === $(`${STATUS('roaring')} [data-sortable-disclosure]`),
+        document.activeElement === $('[data-iterative-status-delete="roaring"]'),
         'focus lands there'
       );
     });

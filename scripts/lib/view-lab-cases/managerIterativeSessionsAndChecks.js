@@ -10,6 +10,8 @@ const SUPPLY_ROW = (id) => `[data-iterative-supply-row="${id}"]`;
 const stepUp = (id) => ({ selector: `${SUPPLY_ROW(id)} [data-stepper-increment]` });
 const searchFor = (term) => ({ selector: '[data-iterative-supply-search]', fill: term });
 const SAVE = { selector: '[data-iterative-supply-save]' };
+const CIRCUMSTANCE = (id) => `[data-iterative-circumstance-row="${id}"]`;
+const BONUS_STEPPER = `${CIRCUMSTANCE('good')} [data-iterative-circumstance-field="bonus"] [data-stepper-increment]`;
 
 /** One Sessions screen frame (issue 3081): Ironworks in `state`, reached through the rail. */
 const sessionsCase = ({ suffix, label, state = 'sessions', steps = [], ...entry }) =>
@@ -72,6 +74,15 @@ function sessionsCases() {
       ],
       expectSelector: `${SUPPLY_ROW('lab-actor-brenna')}.is-tone-info[data-dirty]`,
       expectCenterHit: [SAVE.selector, '[data-iterative-supply-start] [data-stepper-increment]'],
+    }),
+    sessionsCase({
+      suffix: '-rules-narrow',
+      label: 'a circumstance follower on a roll at 880px',
+      state: 'circumstancesRolledFollower',
+      width: 880,
+      steps: [{ selector: CIRCUMSTANCE('good'), scroll: true }],
+      expectSelector: `${CIRCUMSTANCE('good')} [data-iterative-circumstance-field="bonus"]`,
+      expectCenterHit: BONUS_STEPPER,
     }),
     sessionsCase({
       suffix: '-add-all',
@@ -180,6 +191,7 @@ function sessionRulesCases() {
       suffix: '-statuses',
       label: 'Statuses, populated',
       expectSelector: `${STATUS('veneration')} [data-iterative-status-usage]`,
+      expectCenterHit: `${STATUS('veneration')} [data-iterative-status-body] [data-stepper-increment]`,
       steps: [{ selector: STATUS('veneration'), scroll: true }],
     }),
     rules({
@@ -191,16 +203,16 @@ function sessionRulesCases() {
     }),
     rules({
       suffix: '-status-open',
-      label: 'a status open',
-      steps: [{ selector: `${STATUS('roaring')} [data-sortable-disclosure]` }],
-      expectSelector: `${STATUS('roaring')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-status-stacks]`,
+      label: 'a status, always open',
+      steps: [{ selector: STATUS('roaring'), scroll: true }],
+      expectSelector: `${STATUS('roaring')} [data-iterative-status-stacks]`,
     }),
     rules({
       suffix: '-status-duplicate',
       label: 'a status name another holds',
       state: 'sessionRulesInvalid',
-      steps: [{ selector: `${STATUS('roaringAgain')} [data-sortable-disclosure]` }],
-      expectSelector: `${STATUS('roaringAgain')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-name-error="duplicate"]`,
+      steps: [{ selector: STATUS('roaringAgain'), scroll: true }],
+      expectSelector: `${STATUS('roaringAgain')} [data-iterative-name-error="duplicate"]`,
     }),
     iterativeCase({
       id: 'manager-iterative-rail-sessions-count',
@@ -223,7 +235,6 @@ function sessionRulesCases() {
   ];
 }
 
-const CIRCUMSTANCE = (id) => `[data-iterative-circumstance-row="${id}"]`;
 const CIRCUMSTANCES_CARD = { selector: '[data-iterative-circumstances]', scroll: true };
 
 /** The Circumstances card (issue 3090), over the Ironworks states in `labIterativeCircumstances.js`. */
@@ -266,8 +277,7 @@ function circumstancesCases() {
       suffix: '-follower',
       label: 'a follower on a roll',
       state: 'circumstancesRolledFollower',
-      steps: [{ selector: `${CIRCUMSTANCE('good')} [data-sortable-disclosure]` }],
-      expectSelector: `${CIRCUMSTANCE('good')} .fabricate-sortable-list-body:not([hidden]) [data-iterative-circumstance-follow="rolled"]`,
+      expectSelector: `${CIRCUMSTANCE('good')} [data-iterative-circumstance-follow="rolled"]`,
     }),
     card({
       suffix: '-tint',

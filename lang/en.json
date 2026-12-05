@@ -9378,7 +9378,6 @@
           "StatusNameEmpty": "Give this status a name.",
           "StatusNameDuplicate": "Another status in {system} is already called {label}. Names must be unique so GMs can tell them apart in pickers.",
           "StatusStacks": "Max stacks",
-          "StatusStacksChip": "Up to {count} stacks",
           "StatusDescription": "Shown to players",
           "StatusDescriptionPlaceholder": "What players see while it is active",
           "StatusUsageNone": "Not applied by any action yet",
@@ -9699,7 +9698,8 @@
             "Title": "Statuses",
             "Lede": "A status lasts a number of sessions. Actions apply or remove it.",
             "Empty": "No statuses yet. Add one for anything that should last a few sessions, such as a buff.",
-            "Add": "Add status"
+            "Add": "Add status",
+            "NameField": "Status"
           },
           "EverySession": {
             "Title": "Every session",
@@ -9802,12 +9802,15 @@
             "NameDuplicate": "Another circumstance already has this name.",
             "NameLabel": "Name of {label}",
             "TintLabel": "Colour for {label}",
+            "NameField": "Circumstance",
+            "Colour": "Colour",
             "To": "to",
             "Bonus": "Check bonus",
             "FollowLow": "{label}: lowest roll for {next}",
             "FollowHigh": "{label}: highest roll for {next}",
             "RollAgain": "Roll again",
             "RollAgainHint": "circumstance roll",
+            "RollAgainTail": "on the circumstance roll.",
             "FollowAlways": "Always",
             "FollowRolled": "Only on a roll",
             "DescriptionLabel": "Description of {label}, shown to players",

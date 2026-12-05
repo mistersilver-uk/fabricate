@@ -199,11 +199,11 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/iterative/EverySessionSection.svelte': 1 },
   ],
   [
-    "a composition of Chip and the row's name and usage text for a library row on the Counters screen and the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    "a composition of Chip and the row's name and usage text for a library row on the Counters screen rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/LibraryRowSummary.svelte': 1 },
   ],
   [
-    "a composition of LibraryListCard and LibraryRowSummary for the Sessions screen's Statuses card rather than offered as a vocabulary member",
+    "a composition of LibraryListCard and WorkpieceStatusRowBody for the Sessions screen's Statuses card rather than offered as a vocabulary member",
     { 'src/ui/svelte/apps/manager/iterative/WorkpieceStatusesSection.svelte': 1 },
   ],
   [
