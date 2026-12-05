@@ -791,7 +791,8 @@ On a multi-step recipe the requirements are checked when step 1 starts.
 A requirement the world no longer has shows a notice, and it still blocks everyone until you remove it.
 If the saved list cannot be read, the tab shows a fault and **Clear requirements**, and no one can start the recipe until you clear it and choose again.
 
-**Who can attempt it** lists every player character in the world, with who plays it.
+**Who can attempt it** lists every player character in the world as one list, with who plays it under the name.
+A character no player controls, and that is not shared with all players, has no line under the name.
 Each row says "Can attempt it" or "Doesn’t meet {names}".
 It judges each character on their current data, the same way starting the recipe does.
 With no player characters it reads "No player characters in this world."
