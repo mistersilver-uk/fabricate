@@ -272,15 +272,18 @@ test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on ever
   assert.deepEqual(evaluateIterativeReadiness(system, recipes), []);
 });
 
-/** `User` and `Actor` stubs that record each documents call and answer ids in order, `short` fewer. */
-function rosterDocuments({ shortUsers = 0, shortActors = 0 } = {}) {
+/**
+ * `User` and `Actor` stubs that record each documents call and answer ids, `short` fewer. They
+ * answer in input order, or `shuffled` as Foundry may, the ids still those of the input index.
+ */
+function rosterDocuments({ shortUsers = 0, shortActors = 0, shuffled = false } = {}) {
   const calls = { users: [], actors: [], links: [] };
   const recorded =
     (into, prefix, short = 0) =>
     async (list) => {
       into.push(list);
       const made = list.map((data, index) => ({ ...data, id: `${prefix}${index}` }));
-      return made.slice(0, made.length - short);
+      return (shuffled ? made.toReversed() : made).slice(0, made.length - short);
     };
   Object.assign(globalThis, {
     CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
@@ -323,6 +326,24 @@ test('the parity roster seeds 35 owned characters for 35 players in one call eac
   assert.deepEqual(
     calls.links[0],
     users.map((_, index) => ({ _id: `user${index}`, character: `actor${index}` }))
+  );
+});
+
+test('the parity roster links each player to their own character when Foundry answers out of order (issue 3211)', async () => {
+  installFoundryEnv();
+  const calls = rosterDocuments({ shuffled: true });
+  const { PARITY_ROSTER, seed } = await shippedSeedRoster();
+  await seed();
+  const [actors] = calls.actors;
+  for (const [index, actor] of actors.entries()) {
+    assert.deepEqual(actor.ownership, { default: 0, [`user${index}`]: 3 }, actor.name);
+  }
+  assert.deepEqual(
+    calls.links[0].toSorted((left, right) => left._id.localeCompare(right._id)),
+    PARITY_ROSTER.map((_, index) => ({ _id: `user${index}`, character: `actor${index}` })).toSorted(
+      (left, right) => left._id.localeCompare(right._id)
+    ),
+    'each user holds the actor created from their own roster row'
   );
 });
 

@@ -76,7 +76,7 @@ export const PARITY_ROSTER = Object.freeze(
  * character, in one create call per document type and one call linking each user’s character.
  */
 export async function seedRoster({ roster }) {
-  const users = await User.createDocuments(
+  const created = await User.createDocuments(
     roster.map(({ player }) => ({ name: player, role: CONST.USER_ROLES.PLAYER, password: '' }))
   );
   // A partial failure leaves its documents behind in the disposable capture world.
@@ -85,9 +85,12 @@ export async function seedRoster({ roster }) {
       throw new Error(`seeded ${made.length} ${what} of ${roster.length}`);
     }
   };
-  seeded(users, 'users');
+  seeded(created, 'users');
+  // `createDocuments` need not answer in input order, so each document is found by its name.
+  const userNamed = new Map(created.map((user) => [user.name, user]));
+  const users = roster.map(({ player }) => userNamed.get(player));
   const { OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
-  const actors = await Actor.createDocuments(
+  const made = await Actor.createDocuments(
     roster.map(({ name }, index) => ({
       name,
       type: 'character',
@@ -96,7 +99,9 @@ export async function seedRoster({ roster }) {
       ownership: { default: 0, [users[index].id]: OWNER },
     }))
   );
-  seeded(actors, 'actors');
+  seeded(made, 'actors');
+  const actorNamed = new Map(made.map((actor) => [actor.name, actor]));
+  const actors = roster.map(({ name }) => actorNamed.get(name));
   await User.updateDocuments(
     users.map((user, index) => ({ _id: user.id, character: actors[index].id }))
   );

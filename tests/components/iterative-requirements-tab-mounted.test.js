@@ -198,6 +198,54 @@ describe('the Requirements tab', () => {
     assert.ok(Boolean(row('pc-lark').querySelector('.fa-circle-xmark')));
   });
 
+  it('draws the roster as one framed, named list of divided frameless rows', async () => {
+    await mountTab(recipeOf(['trained']));
+    const frames = $$('.fab-well[data-iterative-attempt-frame]');
+    assert.equal(frames.length, 1, 'one frame');
+    assert.ok(frames[0].classList.contains('is-flush'), 'a flush well');
+    const list = frames[0].querySelector('ul[data-iterative-attempt-roster]');
+    assert.ok(Boolean(list), 'one ul in the frame');
+    assert.equal(list.getAttribute('role'), 'list');
+    assert.equal(list.getAttribute('aria-label'), 'Who can attempt it');
+    const items = [...list.children];
+    assert.deepEqual(
+      items.map((item) => item.tagName),
+      ['LI', 'LI']
+    );
+    for (const item of items) {
+      const listRow = item.querySelector('[data-iterative-attempt-row]');
+      assert.ok(listRow.classList.contains('is-frameless'), 'no card of its own');
+    }
+    assert.equal($$('[data-iterative-attempt-row]').length, 2, 'no row outside the list');
+  });
+
+  it('draws no sub-line for a character no player controls', async () => {
+    world.actors.push(pf2eActor('pc-moss', 'Moss', 0));
+    await mountTab(recipeOf(['trained']));
+    const moss = row('pc-moss');
+    assert.ok(!moss.querySelector('.fabricate-list-row-meta'), 'no empty meta');
+    assert.ok(!moss.querySelector('[aria-describedby]'), 'nothing points at an empty node');
+    assert.equal(
+      row('pc-lark').querySelector('.fabricate-list-row-meta').textContent.trim(),
+      'Shared with all players'
+    );
+    assert.equal(
+      row('pc-pell').querySelector('.fabricate-list-row-meta').textContent.trim(),
+      'Played by Ada, Bram'
+    );
+  });
+
+  it('keeps every row of an invalid requirement list in the one list, the verdict in text', async () => {
+    await mountTab(recipeOf('trained'));
+    const rows = $$('ul[data-iterative-attempt-roster] [data-iterative-attempt-row]');
+    assert.equal(rows.length, 2);
+    for (const entry of rows) {
+      const glyph = entry.querySelector('.fa-circle-xmark');
+      assert.equal(glyph.closest('[aria-hidden="true"]') !== null, true, 'the glyph is hidden');
+      assert.ok(entry.querySelector('[data-iterative-attempt-verdict]').textContent.trim() !== '');
+    }
+  });
+
   it('names who plays each character through the shared controller sub-line', async () => {
     await mountTab(recipeOf(['trained']));
     const meta = (id) => row(id).querySelector('.fabricate-list-row-meta').textContent.trim();
@@ -303,6 +351,7 @@ describe('the Requirements tab', () => {
     );
     assert.ok(!$('[data-iterative-attempt-row]'));
     assert.ok(!$('[data-iterative-attempt-hint]'), 'the empty state says it alone');
+    assert.ok(!$('[data-iterative-attempt-frame], [data-iterative-attempt-roster]'), 'no list');
   });
 
   it('adds the step 1 sentence to the hint on a multi-step recipe only', async () => {

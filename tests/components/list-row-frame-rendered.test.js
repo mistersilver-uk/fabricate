@@ -1,0 +1,70 @@
+/** `<ListRow frame="none">` drawn in Chromium: no border or radius of its own, at any tone. */
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+
+import { chromium } from 'playwright';
+
+import { renderedPageHead } from '../helpers/renderedPageHead.js';
+import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+const component = (name) => `src/ui/svelte/components/${name}.svelte`;
+const harness = createMountedComponentHarness({
+  repoRoot: resolve(import.meta.dirname, '../..'),
+  tmpPrefix: 'fabricate-list-row-frame-rendered-',
+  compiledModules: ['Medallion', 'ListRow'].map(component),
+  componentPath: component('ListRow'),
+});
+const CASES = Object.freeze({
+  box: { name: 'Ada' },
+  none: { name: 'Ada', frame: 'none' },
+  positive: { name: 'Ada', frame: 'none', tone: 'positive' },
+  selected: { name: 'Ada', frame: 'none', selected: true },
+});
+
+describe('ListRow frame, rendered', () => {
+  let browser;
+  let page;
+
+  before(async () => {
+    await harness.setup();
+    const hosts = [];
+    try {
+      for (const [id, props] of Object.entries(CASES)) {
+        hosts.push(`<div data-case="${id}">${(await harness.mount(props)).innerHTML}</div>`);
+        harness.remount();
+      }
+    } finally {
+      harness.teardown();
+    }
+    browser = await chromium.launch();
+    page = await browser.newPage();
+    await page.setContent(
+      `${renderedPageHead(['Medallion'])}<body class="game"><div class="fabricate fabricate-app">${hosts.join('')}</div></body></html>`,
+      { waitUntil: 'load' }
+    );
+  });
+  after(async () => {
+    await browser?.close();
+  });
+
+  const box = (id) =>
+    page.$eval(`[data-case="${id}"] .fabricate-list-row`, (row) => {
+      const style = getComputedStyle(row);
+      return [style.borderTopWidth, style.borderTopLeftRadius, style.backgroundColor];
+    });
+
+  it('computes a 1px border and 9px radius by default', async () => {
+    const [width, radius] = await box('box');
+    assert.deepEqual([width, radius], ['1px', '9px']);
+  });
+
+  it('computes no border or radius frameless, at a tone and selected too, and no fill at a tone', async () => {
+    for (const id of ['none', 'positive']) {
+      const [width, radius, fill] = await box(id);
+      assert.deepEqual([width, radius, fill], ['0px', '0px', 'rgba(0, 0, 0, 0)'], id);
+    }
+    const [width, radius] = await box('selected');
+    assert.deepEqual([width, radius], ['0px', '0px'], 'a selected face keeps only its wash');
+  });
+});

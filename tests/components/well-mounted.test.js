@@ -48,3 +48,17 @@ describe('Well', () => {
     assert.equal(well.getAttribute('aria-label'), 'Ingredients');
   });
 });
+
+describe('Well flush', () => {
+  before(() => harness.setup());
+  after(() => harness.teardown());
+  afterEach(() => harness.remount());
+
+  it('writes is-flush only for flush true', async () => {
+    const flush = await harness.mount({ flush: true, children: body });
+    assert.ok(flush.querySelector('.fab-well').classList.contains('is-flush'));
+    harness.remount();
+    const plain = await harness.mount({ children: body });
+    assert.ok(!plain.querySelector('.fab-well').classList.contains('is-flush'));
+  });
+});

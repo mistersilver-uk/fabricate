@@ -17,6 +17,8 @@
 
   Invariants:
   - An id the library no longer holds is a danger notice with Remove, never a row.
+  - The roster is one flush `Well` holding one named list of frameless rows divided by a rule; a
+    row no player controls has no sub-line.
   - Each roster row's sub-line is the Access tab's `controllerSubline`, so a set of controllers is
     never one "played by" name.
   - A requirement list kept as authored but not a list is a danger notice whose Clear is the only
@@ -30,6 +32,7 @@
   import ListRow from '../../../../components/ListRow.svelte';
   import SelectionCheckbox from '../../../../components/SelectionCheckbox.svelte';
   import Notice from '../../../../components/Notice.svelte';
+  import Well from '../../../../components/Well.svelte';
   import { DEFAULT_PREREQUISITE_ICON } from '../../../../../../systems/characterPrerequisites.js';
   import { fill } from '../../../../../../utils/fillPlaceholders.js';
   import { arrayOrEmpty } from '../../../../../../utils/scalars.js';
@@ -57,6 +60,9 @@
   const authored = $derived(arrayOrEmpty(recipe?.iterative?.prerequisiteIds));
   const chosen = $derived(splitPrerequisiteIds(authored, library));
   const multi = $derived(arrayOrEmpty(recipe?.steps).length > 1);
+  const attemptHeading = $derived(
+    text('FABRICATE.Admin.Manager.Recipe.Iterative.AttemptHeading', 'Who can attempt it')
+  );
   const roster = $derived(iterative?.attemptRoster?.(recipe) ?? []);
   const invalid = $derived(prerequisiteListInvalid(recipe?.iterative?.prerequisiteIds));
   const sublineCopy = $derived(sublineCopyOf(text));
@@ -247,12 +253,7 @@
       </p>
     {/if}
 
-    <Kicker
-      >{text(
-        'FABRICATE.Admin.Manager.Recipe.Iterative.AttemptHeading',
-        'Who can attempt it'
-      )}</Kicker
-    >
+    <Kicker>{attemptHeading}</Kicker>
     {#if roster.length === 0}
       <EmptyState
         compact
@@ -270,36 +271,64 @@
           'Player characters in this world.'
         )}
       </p>
-      <div class="manager-iterative-attempt-roster" data-iterative-attempt-roster>
-        {#each roster as row (row.id)}
-          {@const meets = meetsOf(row)}
-          {@const subline = controllerSubline(row, sublineCopy)}
-          <ListRow
-            name={row.name}
-            bodyBasis="fill"
-            data-iterative-attempt-row={row.id}
-            data-meets={String(meets)}
-          >
-            {#snippet meta()}{subline}{/snippet}
-            {#snippet leading()}<PrerequisiteGlyph met={meets} />{/snippet}
-            {#snippet trailing()}<span
-                class="manager-iterative-attempt-verdict"
-                data-iterative-attempt-verdict>{verdict(row)}</span
-              >{/snippet}
-          </ListRow>
-        {/each}
-      </div>
+      <Well flush data-iterative-attempt-frame>
+        <ul
+          class="manager-iterative-attempt-roster"
+          role="list"
+          aria-label={attemptHeading}
+          data-iterative-attempt-roster
+        >
+          {#each roster as row (row.id)}
+            {@const meets = meetsOf(row)}
+            {@const subline = controllerSubline(row, sublineCopy)}
+            {#snippet sublineMeta()}{subline}{/snippet}
+            <li class="manager-iterative-attempt-item" data-iterative-attempt-item>
+              <ListRow
+                name={row.name}
+                inset="row"
+                bodyBasis="fill"
+                frame="none"
+                meta={subline.trim() === '' ? null : sublineMeta}
+                data-iterative-attempt-row={row.id}
+                data-meets={String(meets)}
+              >
+                {#snippet leading()}<PrerequisiteGlyph met={meets} />{/snippet}
+                {#snippet trailing()}<span
+                    class="manager-iterative-attempt-verdict"
+                    data-iterative-attempt-verdict>{verdict(row)}</span
+                  >{/snippet}
+              </ListRow>
+            </li>
+          {/each}
+        </ul>
+      </Well>
     {/if}
   </div>
 </section>
 
 <style>
-  .manager-iterative-requirements-body,
-  .manager-iterative-attempt-roster {
+  .manager-iterative-requirements-body {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);
     min-width: 0;
+  }
+
+  .manager-iterative-attempt-roster {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .manager-iterative-attempt-item {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .manager-iterative-attempt-item + .manager-iterative-attempt-item {
+    border-top: 1px solid var(--fab-border);
   }
 
   .manager-iterative-requirements-body :global(.manager-iterative-requirements-manage) {

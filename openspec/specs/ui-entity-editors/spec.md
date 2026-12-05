@@ -535,8 +535,8 @@ After Tools, an iterative recipe's editor offers a Requirements tab, which no ot
 It edits the Character Prerequisites a character must meet to start the recipe, as one checkbox row per world library entry, staged with the recipe, and a multi-step recipe's hint says they are checked when step 1 starts.
 An empty world library is stated, and "Manage prerequisites" opens World › Character prerequisites.
 A Character Prerequisite the world library no longer holds is a danger notice saying it is no longer a character prerequisite, with Remove, and its Validation row offers "Go to requirements".
-"Who can attempt it" lists every player character as a row stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy.
-Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players", and a world with no player characters says so.
+"Who can attempt it" lists every player character, by name, as one row of ONE framed list named "Who can attempt it", each stating whether it can attempt the recipe or which requirements it does not meet, judged on that character's live roll data as the start refusal judges it, never on a copy; rows are divided by a rule, never drawn as a card each.
+Each row's sub-line names who plays the character as the Access tab does, as a set of players or "Shared with all players"; a character no player controls and not shared with all players has no sub-line, and a world with no player characters says so and draws no list.
 While the system defines Recipe values, each step card ends with them: one stepper per defined value, whose blank reads and uses its default.
 A step writes values only for defined Recipe values, so a value the library no longer defines is dropped on the step's next edit.
 Each value a step sets that no definition names is listed with a Remove, even while the system defines none.

@@ -454,7 +454,6 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/apps/manager/recipe/RecipeDurationSteppers.svelte',
   // The product's ONE ordered list and the row disclosure it renders (issue 1512): the step
   // accordion, the progressive result stage list and its complication band are all built on it.
-  'src/ui/svelte/components/RowDisclosure.svelte',
   'src/ui/svelte/components/SortableList.svelte',
   // The read-only stage complication list's muted label (issue 2445).
   'src/ui/svelte/components/Kicker.svelte',
@@ -521,6 +520,7 @@ const RECIPE_COMPILED = [
   'src/ui/svelte/components/InfoStrip.svelte',
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/components/OutcomeLadder.svelte',
+  'src/ui/svelte/components/Well.svelte',
   'src/ui/svelte/apps/manager/RecipeEditView.svelte',
 ];
 

@@ -1,5 +1,5 @@
 /**
- * The module sheet and every component style against the published `ListRow` (issue 2784): the 54
+ * The module sheet and every component style against the published `ListRow` (issue 2784): the 55
  * selectors that name its root, which of them a published row can match, where those sit and what
  * they draw, the bare `button` rules its whole-row button also takes, and the focus mark that
  * button draws in place of the module ring: an accent ring 2px wide inset 2px on the overlay that
@@ -144,9 +144,9 @@ const ringProperty = ([property]) =>
   property === 'all' || property === 'box-shadow' || property.startsWith('outline');
 
 describe('the module sheet and every component style against the published ListRow', () => {
-  it('reaches a published row through 46 of the 54 selectors that name its root', () => {
+  it('reaches a published row through 46 of the 55 selectors that name its root', () => {
     const shipped = census();
-    assert.equal(shipped.length, 54, 'the census of every selector naming the root');
+    assert.equal(shipped.length, 55, 'the census of every selector naming the root');
     assert.deepEqual(writtenOf(reachingOf(shipped)), inSheet(LIST_ROW_FAMILY));
     assert.deepEqual(
       staleAncestors(LIST_ROW, shipped, publishedManagerClasses()),
