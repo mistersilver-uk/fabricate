@@ -253,6 +253,14 @@
         'Who can attempt it'
       )}</Kicker
     >
+    {#if roster.length > 0}
+      <p class="manager-muted" data-iterative-attempt-hint>
+        {text(
+          'FABRICATE.Admin.Manager.Recipe.Iterative.AttemptHint',
+          'Player characters in this world.'
+        )}
+      </p>
+    {/if}
     {#if roster.length === 0}
       <EmptyState
         compact

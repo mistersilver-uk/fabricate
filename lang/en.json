@@ -4160,6 +4160,7 @@
             "RequirementsClear": "Clear requirements",
             "AttemptBlocked": "Blocked until the requirements are fixed",
             "AttemptHeading": "Who can attempt it",
+            "AttemptHint": "Player characters in this world.",
             "AttemptEmpty": "No player characters in this world.",
             "AttemptMeets": "Can attempt it",
             "AttemptUnmet": "Doesn’t meet {names}",
