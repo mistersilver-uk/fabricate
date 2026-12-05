@@ -164,6 +164,7 @@ describe('the latest press', () => {
         chosen: '',
         against: '',
         checkOff: null,
+        outcome: null,
         ledger: null,
       }
     );
@@ -188,7 +189,9 @@ describe('the latest press', () => {
         'Outcome chosen: Hit',
       ]
     );
+    assert.deepEqual(hit.outcome, { label: 'Hit', tone: 'positive' });
     const miss = choose(MISS);
+    assert.deepEqual(miss.outcome, { label: 'Miss', tone: 'danger' });
     assert.deepEqual(
       [miss.check, miss.tone, miss.icon, miss.detail, miss.chosen],
       ['chosen', 'warning', 'fas fa-dice-d20', 'Miss, counts as failure.', 'Outcome chosen: Miss']

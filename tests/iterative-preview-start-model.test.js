@@ -175,25 +175,19 @@ describe('the cards', () => {
       ready.cards.map((entry) => [entry.actionId, [entry.note, entry.card.noteTone]])
     );
     assert.deepEqual(notes, {
-      stoke: ['No check', 'muted'],
-      hammer: ['Rolls the crafting check', 'muted'],
-      idle: ['No check', 'muted'],
-      blast: ['No check', 'muted'],
-      heave: ['No check', 'muted'],
-      grind: ['No check', 'muted'],
-      warp: ['No check', 'muted'],
+      stoke: ['Costs Fuel 1 · No check', 'muted'],
+      hammer: ['No cost · Rolls DC 0', 'muted'],
+      idle: ['No cost · No check', 'muted'],
+      blast: ['No cost · No check', 'muted'],
+      heave: ['Costs Fuel 5 · No check', 'muted'],
+      grind: ['No cost · No check', 'muted'],
+      warp: ['No cost · No check', 'muted'],
       temper: ['Needs Heat ≥ 2', 'muted'],
-      quench: ['Heat 0 is at or above 0: also Heat +1', 'danger'],
-      chase: ['Rolls the crafting check', 'muted'],
-      polish: ['Rolls the crafting check', 'muted'],
-      flare: ['Rolls the crafting check', 'muted'],
+      quench: ['Heat 0 is at or above 0: also Heat +1 · No check', 'danger'],
+      chase: ['No cost · Rolls DC 0', 'muted'],
+      polish: ['No cost · Rolls DC 0', 'muted'],
+      flare: ['No cost · Rolls DC 0', 'muted'],
     });
-    const routed = { ...dry.terms.craftingCheck.routed, name: 'Smithing check' };
-    const named = startModel({
-      ...dry,
-      terms: { ...dry.terms, craftingCheck: { ...dry.terms.craftingCheck, routed } },
-    });
-    assert.equal(card(named, 'hammer').note, 'Rolls the Smithing check', 'the terms’ Check Name');
     const short = startModel(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],
