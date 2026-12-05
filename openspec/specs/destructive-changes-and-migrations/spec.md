@@ -33,7 +33,7 @@ When `CraftingSystem.resolutionMode` changes:
    When no recipe will be deleted the warning must not mention deletion.
    When a surviving recipe loses part of its shape, the warning names what is lost: each ingredient set after the first, with its recipe and step, when collapsed into `alchemy` or `iterative`, and each recipe whose reserved failure result set is dropped when moved into `progressive`.
    It mentions neither when there is none.
-   Into `iterative` it reports the recipes kept, how many are marked Needs iterative setup, each step's dropped ingredient sets and how many outcome-tier assignments are kept unused.
+   Into `iterative` it reports the recipes kept, how many are marked Needs iterative setup, each step's dropped ingredient sets, how many outcome-tier assignments are kept unused, and that result sets stay, a failure result set with no line being given a failure line so it is produced when a step fails, and any other result set being produced only once it has a line.
    Into `alchemy` it reports that Multi-step recipes are turned off.
    Out of `iterative` it reports the counters and actions kept unused, that each step's counters, end rules and routes are kept unused, how many recipes become Incomplete, the migrate and delete counts, and the workpieces in progress.
 2. Persist the merged system (with its new mode) before migrating recipes, so recipe migration and validation read the new mode.

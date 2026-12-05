@@ -3409,6 +3409,7 @@
               "NextText": "add counters, then actions, then set up each recipe step.",
               "OutBody": "Switching back restores the iterative setup.",
               "OutBodyDeletes": "Switching back restores the iterative setup, except for the recipes deleted below.",
+              "ResultSets": "Result sets stay. Any failure result set with no line is given a failure line, so it is produced when a step fails. Other result sets are produced only once they have a line.",
               "RunsIntoMany": "{count} crafting runs are in progress.",
               "RunsIntoOne": "1 crafting run is in progress.",
               "RunsIntoTextMany": "They can’t continue under Iterative.",
