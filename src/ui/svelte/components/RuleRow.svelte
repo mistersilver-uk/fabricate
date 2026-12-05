@@ -169,10 +169,12 @@
   <div class={classes} {...rest} bind:this={node}>
     <div class="fabricate-rule-row-line">
       <span class="fabricate-rule-row-icon"><i class={head.glyph} aria-hidden="true"></i></span>
-      <span
-        class={['fabricate-rule-row-label', head.connective && 'is-connective']}
-        data-rule-row-title="">{head.title}</span
-      >
+      {#if head.title}
+        <span
+          class={['fabricate-rule-row-label', head.connective && 'is-connective']}
+          data-rule-row-title="">{head.title}</span
+        >
+      {/if}
       {#each schema.steps ?? [] as step (step.key)}
         {@render step.render(value, change)}
       {/each}

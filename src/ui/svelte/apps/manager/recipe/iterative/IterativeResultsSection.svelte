@@ -180,8 +180,9 @@
           fullWidth
           icon="fas fa-plus"
           data-recipe-add="result-set"
+          ariaLabel={text('FABRICATE.Admin.Manager.Recipe.AddResultSet', 'Add result set')}
           onclick={() => onChange(addResultGroup(groups))}
-          >{text('FABRICATE.Admin.Manager.Recipe.AddResultSet', 'Add result set')}</Button
+          >{text('FABRICATE.Admin.Manager.Recipe.Iterative.AddResultSet', 'Result set')}</Button
         >
       </li>
     {/snippet}

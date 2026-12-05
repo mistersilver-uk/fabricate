@@ -54,7 +54,10 @@
     {
       id: 'recipes',
       value: uses?.recipes,
-      label: text('FABRICATE.Admin.Manager.Component.StartRules.UsesRecipes', 'Recipes'),
+      label:
+        uses?.recipes === 1
+          ? text('FABRICATE.Admin.Manager.Component.StartRules.UsesRecipesOne', 'recipe uses it')
+          : text('FABRICATE.Admin.Manager.Component.StartRules.UsesRecipes', 'recipes use it'),
     },
     {
       id: 'options',

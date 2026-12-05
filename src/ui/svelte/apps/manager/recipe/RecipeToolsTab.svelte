@@ -205,6 +205,7 @@
       {#snippet body(step)}
         <RecipeToolsSection
           idPrefix={`step-${step.id}-`}
+          heading={text('FABRICATE.Admin.Manager.Recipe.ToolsKicker', 'Tools')}
           toolIds={stepToolIds(step)}
           {toolsLibrary}
           emptyLabel={text(
