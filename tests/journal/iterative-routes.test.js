@@ -2,7 +2,33 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { routeLadderRows } from '../../src/ui/presenters/iterative/iterativeRoutes.js';
+import { routeLadderRows, routeViews } from '../../src/ui/presenters/iterative/iterativeRoutes.js';
+import { workpieceLocalize as localize } from '../helpers/iterativeJournalListing.js';
+
+describe('routeViews', () => {
+  it('states a status rule band as a standalone sentence', () => {
+    const names = { roaring: 'Roaring', sealed: 'Sealed' };
+    const rule = { source: 'status', op: 'notIn', statusIds: ['roaring', 'sealed'] };
+    const { rows } = routeViews({
+      groups: [
+        { id: 'cool', name: 'Cool edge', producedWhen: [{ end: 'success', rules: [rule] }] },
+      ],
+      state: { statuses: [{ statusId: 'roaring' }] },
+      nextIndex: null,
+      ended: false,
+      labels: { status: (id) => names[id] },
+      localize,
+      mapResult: (result) => result,
+    });
+    assert.deepEqual(
+      [rows[0].band, rows[0].title],
+      [
+        'Neither Roaring nor Sealed is active',
+        'On success, when Neither Roaring nor Sealed is active.',
+      ]
+    );
+  });
+});
 
 describe('routeLadderRows', () => {
   const routes = Object.freeze({

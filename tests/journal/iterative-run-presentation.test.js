@@ -795,6 +795,37 @@ describe('rule text', () => {
     assert.equal(ruleText(rule('in', ['ghost']), named, localize), null, 'an unknown status');
     assert.equal(ruleText(rule('in', ['roaring']), labels, localize), null, 'a reader naming none');
   });
+
+  test('an inline status rule reads mid-sentence, and the standalone forms stay capitalised', () => {
+    const names = { roaring: 'Roaring', sealed: 'Sealed', chilled: 'Chilled' };
+    const named = { ...labels, status: (id) => names[id] };
+    const rule = (op, statusIds) => ({ source: 'status', op, statusIds });
+    const both = (op, statusIds) =>
+      [{}, { inline: true }].map((options) =>
+        ruleText(rule(op, statusIds), named, localize, options)
+      );
+    assert.deepEqual(both('in', ['roaring']), ['Roaring is active', 'Roaring active']);
+    assert.deepEqual(both('notIn', ['roaring']), ['Roaring isn’t active', 'Roaring not active']);
+    assert.deepEqual(both('notIn', ['roaring', 'sealed']), [
+      'Neither Roaring nor Sealed is active',
+      'neither Roaring nor Sealed active',
+    ]);
+    assert.deepEqual(both('notIn', ['roaring', 'sealed', 'chilled']), [
+      'None of Roaring, Sealed or Chilled is active',
+      'none of Roaring, Sealed or Chilled active',
+    ]);
+    const counter = { source: 'counter', counterId: 'heat', op: '>=', value: 3 };
+    const anyOf = (options) =>
+      listText(
+        [rule('notIn', ['roaring', 'sealed']), counter].map((entry) =>
+          ruleText(entry, named, localize, options)
+        ),
+        'any',
+        localize
+      );
+    assert.equal(anyOf({}), 'Neither Roaring nor Sealed is active or Heat ≥ 3');
+    assert.equal(anyOf({ inline: true }), 'neither Roaring nor Sealed active or Heat ≥ 3');
+  });
 });
 
 describe('statuses and every-session effects', () => {
@@ -811,7 +842,7 @@ describe('statuses and every-session effects', () => {
     const run = model('iterative-statuses-none', { iterative: 'statuses' });
     const hammer = card(run, 'hammer');
     assert.equal(hammer.note, 'needs');
-    assert.equal(hammer.noteText, 'Needs Roaring is active');
+    assert.equal(hammer.noteText, 'Needs Roaring active');
   });
 
   test('a card needing none of two active statuses says neither may be active', () => {
@@ -826,7 +857,27 @@ describe('statuses and every-session effects', () => {
     });
     const hammer = card(run, 'hammer');
     assert.equal(hammer.note, 'needs');
-    assert.equal(hammer.noteText, 'Needs Neither Roaring nor Sealed is active');
+    assert.equal(hammer.noteText, 'Needs neither Roaring nor Sealed active');
+  });
+
+  test('a card needing either of two unmet rules words the status rule mid-sentence', () => {
+    const run = model('iterative-statuses', {
+      iterative: 'statuses',
+      mutate: (target) =>
+        editAction(target, 'hammer', (hammer) => {
+          hammer.availability = {
+            combine: 'any',
+            rules: [
+              { source: 'status', op: 'notIn', statusIds: ['roaring', 'sealed'] },
+              { source: 'counter', counterId: 'heat', op: '>=', value: 99 },
+            ],
+          };
+        }),
+    });
+    assert.equal(
+      card(run, 'hammer').noteText,
+      'Needs neither Roaring nor Sealed active or Heat ≥ 99'
+    );
   });
 
   test('the sessions name every-session effects and status changes by the terms', () => {

@@ -185,7 +185,7 @@ function unmetAvailabilityRules(action, { state, labels, localize }) {
   const facts = stateFacts(state);
   const { combine, rules } = action.availability;
   const unmet = arrayOrEmpty(rules).filter((rule) => !evaluateCounterRule(rule, facts));
-  const words = unmet.map((rule) => ruleText(rule, labels, localize));
+  const words = unmet.map((rule) => ruleText(rule, labels, localize, { inline: true }));
   if (words.length === 0 || words.some((word) => !word)) return '';
   return listText(words, combine, localize);
 }

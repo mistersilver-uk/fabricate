@@ -260,6 +260,13 @@ const STATUS_CASES = [
     steps: [{ selector: '[data-iterative-action="hammer"]', scroll: true }],
     expectSelector: card('hammer', 'needs'),
   }),
+  statusCase({
+    id: 'status-rule-not-in-cards',
+    label: 'workpiece cards needing statuses not active',
+    scenario: 'statuses-not-in',
+    steps: [{ selector: '[data-iterative-action="hammer"]', scroll: true }],
+    expectSelector: `[data-workpiece]:has([data-iterative-status-chip="sealed"]) ${card('planish', 'needs')}`,
+  }),
 ];
 
 /**

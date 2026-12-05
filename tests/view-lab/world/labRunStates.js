@@ -166,6 +166,7 @@ export const LAB_JOURNAL_CASE_STATE_RUN_IDS = Object.freeze({
   // Issue 3089: the Workpiece's statuses and every-session effects.
   'iterative-statuses': 'iw-run-longsword',
   'iterative-statuses-none': 'iw-run-longsword',
+  'iterative-statuses-not-in': 'iw-run-longsword',
   'iterative-statuses-then': 'iw-run-longsword',
   'iterative-check-off': 'iw-run-longsword',
   'iterative-check-off-landed': 'iw-run-longsword',
@@ -839,6 +840,8 @@ function journalCaseFactories(context) {
     'iterative-rest-ahead': () => seedIterativeWorkpieces(context, 'iterative-rest-ahead'),
     'iterative-statuses': () => seedIterativeWorkpieces(context, 'iterative-statuses'),
     'iterative-statuses-none': () => seedIterativeWorkpieces(context, 'iterative-statuses-none'),
+    'iterative-statuses-not-in': () =>
+      seedIterativeWorkpieces(context, 'iterative-statuses-not-in'),
     'iterative-statuses-then': () => seedIterativeWorkpieces(context, 'iterative-statuses-then'),
     'iterative-refusal-session-supply-empty': () =>
       seedIterativeWorkpieces(context, 'iterative-refusal-session-supply-empty'),

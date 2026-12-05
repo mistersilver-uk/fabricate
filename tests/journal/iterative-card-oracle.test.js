@@ -514,7 +514,7 @@ describe('a card needing a Workpiece Status agrees with the authority', () => {
     assert.equal((await world.start()).success, true);
     const needing = shapeCard(world);
     assert.deepEqual([needing.enabled, needing.note], [false, 'needs']);
-    assert.equal(needing.noteText, 'Needs Glowing is active');
+    assert.equal(needing.noteText, 'Needs Glowing active');
     const refused = await world.take('shape');
     assert.equal(refused.reason, needing.reason);
     assert.equal((await world.take('kindle')).success, true);

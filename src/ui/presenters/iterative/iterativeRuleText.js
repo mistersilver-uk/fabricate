@@ -16,6 +16,10 @@ const K = Object.freeze({
   statusNotIn: 'FABRICATE.App.Journal.Iterative.Rule.StatusNotIn',
   statusNeither: 'FABRICATE.App.Journal.Iterative.Rule.StatusNeither',
   statusNoneOf: 'FABRICATE.App.Journal.Iterative.Rule.StatusNoneOf',
+  statusInInline: 'FABRICATE.App.Journal.Iterative.Rule.StatusInInline',
+  statusNotInInline: 'FABRICATE.App.Journal.Iterative.Rule.StatusNotInInline',
+  statusNeitherInline: 'FABRICATE.App.Journal.Iterative.Rule.StatusNeitherInline',
+  statusNoneOfInline: 'FABRICATE.App.Journal.Iterative.Rule.StatusNoneOfInline',
   circumstanceIn: 'FABRICATE.App.Journal.Iterative.Rule.CircumstanceIn',
   circumstanceNotIn: 'FABRICATE.App.Journal.Iterative.Rule.CircumstanceNotIn',
   and: 'FABRICATE.App.Journal.Iterative.List.And',
@@ -54,22 +58,38 @@ export function listText(items, combine, localize) {
   return localize(combine === 'any' ? K.or : K.and, { first: head, last: words.at(-1) });
 }
 
+const STATUS_KEYS = Object.freeze({
+  standalone: {
+    in: K.statusIn,
+    notIn: K.statusNotIn,
+    neither: K.statusNeither,
+    noneOf: K.statusNoneOf,
+  },
+  inline: {
+    in: K.statusInInline,
+    notIn: K.statusNotInInline,
+    neither: K.statusNeitherInline,
+    noneOf: K.statusNoneOfInline,
+  },
+});
+
 /**
  * "{a or b} is active" under `in`; under `notIn`, which holds when none is active, "{a} isn’t
- * active", "Neither {a} nor {b} is active" or "None of {a, b or c} is active". `null` when a status
- * has no label.
+ * active", "Neither {a} nor {b} is active" or "None of {a, b or c} is active". `inline` reads the
+ * mid-sentence forms ("{a} active", "neither {a} nor {b} active"). `null` when a status has no label.
  */
-function statusRuleText(rule, labels, localize) {
+function statusRuleText(rule, labels, localize, inline) {
   const statuses = rule.statusIds.map((id) => labels.status?.(id));
   if (statuses.some((label) => !label)) return null;
+  const keys = inline ? STATUS_KEYS.inline : STATUS_KEYS.standalone;
   if (rule.op !== 'notIn') {
-    return localize(K.statusIn, { statuses: listText(statuses, 'any', localize) });
+    return localize(keys.in, { statuses: listText(statuses, 'any', localize) });
   }
-  if (statuses.length === 1) return localize(K.statusNotIn, { statuses: statuses[0] });
+  if (statuses.length === 1) return localize(keys.notIn, { statuses: statuses[0] });
   if (statuses.length === 2) {
-    return localize(K.statusNeither, { first: statuses[0], second: statuses[1] });
+    return localize(keys.neither, { first: statuses[0], second: statuses[1] });
   }
-  return localize(K.statusNoneOf, { statuses: listText(statuses, 'any', localize) });
+  return localize(keys.noneOf, { statuses: listText(statuses, 'any', localize) });
 }
 
 /** "a session that is {a or b}", or "a session that isn’t {a or b}" under `notIn`; `null` unlabelled. */
@@ -83,11 +103,11 @@ function circumstanceRuleText(rule, labels, localize) {
 /**
  * A rule's words, `labels.counter(id)`, `labels.action(id)`, `labels.status(id)` and
  * `labels.circumstance(id)` naming what it reads; `null` when the rule does not parse or names one
- * with no label.
+ * with no label. `inline` words a status rule for the middle of a sentence.
  */
-export function ruleText(rule, labels, localize) {
+export function ruleText(rule, labels, localize, { inline = false } = {}) {
   if (counterRuleFault(rule)) return null;
-  if (rule.source === 'status') return statusRuleText(rule, labels, localize);
+  if (rule.source === 'status') return statusRuleText(rule, labels, localize, inline);
   if (rule.source === 'circumstance') return circumstanceRuleText(rule, labels, localize);
   if (rule.source === 'previousAction') {
     const actions = rule.actionIds.map((id) => labels.action(id));
