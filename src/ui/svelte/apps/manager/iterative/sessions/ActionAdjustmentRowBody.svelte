@@ -183,7 +183,7 @@
       value={fromId}
       options={fromOptions}
       optionGroups={actionAdjustmentFromGroups(text)}
-      triggerButton={{ role: 'neutral', size: '28' }}
+      triggerButton={{ role: 'neutral', size: '30' }}
       triggerLabel={fromLabel}
       triggerProps={{ 'data-iterative-adjustment-from': '' }}
       ariaLabel={interpolate(

@@ -2585,6 +2585,13 @@
   border-radius: 7px;
 }
 
+/* The 30px rung: a trigger sharing a row with `inline` selects, level with their 30, at the 26-32 band's corner. */
+.fabricate-button.fabricate-button.fabricate-button.is-size-30 {
+  height: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+}
+
 /* The 24px and 26px rungs (issue 2853): a dense row's adders and step buttons, each at its band's corner. Both clear the 24px pointer target (WCAG 2.2 §2.5.8) at their own box. */
 .fabricate-button.fabricate-button.fabricate-button.is-size-24 {
   height: 24px;

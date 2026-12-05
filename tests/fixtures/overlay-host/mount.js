@@ -1,6 +1,7 @@
 /** Mount a REAL overlay component inside a chosen host, for the positioning proof (issue 1466). */
 import { createRawSnippet, mount } from 'svelte';
 
+import ActionAdjustmentRowBody from '../../../src/ui/svelte/apps/manager/iterative/sessions/ActionAdjustmentRowBody.svelte';
 import ActionMenu from '../../../src/ui/svelte/components/ActionMenu.svelte';
 import ActorSelectTopBar from '../../../src/ui/svelte/apps/ActorSelectTopBar.svelte';
 import EssenceSourceSelector from '../../../src/ui/svelte/components/EssenceSourceSelector.svelte';
@@ -256,6 +257,16 @@ const COMPONENTS = {
   'modal-picker': [
     ModalPickerHost,
     { trapFocus: params.get('trap') === '1', footerPicker: params.get('last') === 'footer' },
+  ],
+  // An Action Adjustment row, whose "from" trigger shares its line with `inline` Selects.
+  'adjustment-row': [
+    ActionAdjustmentRowBody,
+    {
+      entry: { id: 'adj', name: 'Hot strike', op: 'add', target: 'increase', amount: '1' },
+      counters: [{ id: 'heat', label: 'Heat' }],
+      actions: [{ id: 'strike', label: 'Strike', category: 'Forging' }],
+      categories: ['Forging'],
+    },
   ],
   actorbar: [
     ActorSelectTopBar,

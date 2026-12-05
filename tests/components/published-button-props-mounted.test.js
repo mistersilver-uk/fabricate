@@ -94,6 +94,7 @@ describe('the published Button, size, icon, busy and type', () => {
     ['24', ['is-size-24']],
     ['26', ['is-size-26']],
     ['28', ['is-size-28']],
+    ['30', ['is-size-30']],
     ['38', ['is-size-38']],
     ['27', []],
     ['40', []],
