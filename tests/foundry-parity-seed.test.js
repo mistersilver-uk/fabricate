@@ -171,6 +171,16 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
     normalizeRoutedCraftingCheck(rows.CHECK_VARIANTS.G16a.routed, { keepName: true }),
     seeded
   );
+  const names = {
+    G16e: 'Smithing skill test',
+    G16f: 'Smithing skill test',
+    G16g: 'Smithing dice pool',
+    G16h: 'Smithing dice pool',
+    G16i: 'Forge-sense pool',
+    G16j: 'Forge-sense pool',
+  };
+  for (const [id, variant] of Object.entries(rows.CHECK_VARIANTS))
+    assert.equal(variant.routed.name, names[id] ?? 'Smithing check', `${id} names its check`);
   const passFail = new Set(['G16d', 'G16f', 'G16h', 'G16j']);
   for (const [id, variant] of Object.entries(rows.CHECK_VARIANTS)) {
     const routed = normalizeRoutedCraftingCheck(variant.routed);

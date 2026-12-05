@@ -99,7 +99,7 @@ describe('routedCheckStripModel', () => {
     assert.equal(outcomes('Only').value, '1 outcome');
     assert.equal(outcomes('Fail', 'Pass').value, 'Pass or fail');
     assert.equal(outcomes('Fail', 'Pass').passFail, true);
-    assert.equal(outcomes('A', 'B', 'C', 'D').value, '4 outcomes');
+    assert.equal(outcomes('A', 'B', 'C', 'D').value, '4 outcome tiers');
     assert.equal(outcomes('A', 'B', 'C').passFail, false);
   });
 
@@ -125,7 +125,7 @@ describe('routedCheckStripModel', () => {
 
   it('draws no outcome line when the check has no tiers', () => {
     const outcomes = fact({ ...RELATIVE, relativeOutcomes: [] }, 'outcomes');
-    assert.equal(outcomes.value, '0 outcomes');
+    assert.equal(outcomes.value, '0 outcome tiers');
     assert.equal(outcomes.detail, '');
   });
 

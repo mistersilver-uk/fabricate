@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `routed` | the system's `craftingCheck.routed` | `null` | the facts the strip shows |
   | `text` | the shell's localizer | — | `(key, fallback)` |
-  | `ariaLabelledBy` | element id | `''` | names the strip by a visible heading, which then draws no kicker |
+  | `ariaLabelledBy` | element id | `''` | names the strip by a visible heading, which then draws no kicker; otherwise the kicker is the check's name, else "Crafting check" |
   | `note` | string | `''` | one line over the facts, already localized |
 -->
 <script>
@@ -45,7 +45,7 @@
 <InfoStrip
   label={ariaLabelledBy
     ? ''
-    : text('FABRICATE.Admin.Manager.Iterative.CheckStripLabel', 'Crafting check')}
+    : routed?.name || text('FABRICATE.Admin.Manager.Iterative.CheckStripLabel', 'Crafting check')}
   {ariaLabelledBy}
   {note}
   facts={strip}

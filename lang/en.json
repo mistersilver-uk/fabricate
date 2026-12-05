@@ -9487,7 +9487,7 @@
           "CheckNone": "No check",
           "CheckFactFormula": "Roll",
           "CheckFactOutcomes": "Outcomes",
-          "CheckFactTiers": "{count} outcomes",
+          "CheckFactTiers": "{count} outcome tiers",
           "CheckFactTiersOne": "1 outcome",
           "CheckFactAgainst": "Measured against",
           "CheckFactAgainstCount": "Successes needed",

@@ -163,10 +163,10 @@
           </Button>
         {/snippet}
       </Callout>
+      <RoutedCheckStrip {routed} {text} />
       {#if anchor === 'relative'}
         <ActionDifficultyField {draft} {routed} {text} {edit} />
       {/if}
-      <RoutedCheckStrip {routed} {text} />
     {:else if rolls}
       <Notice
         tone="warning"

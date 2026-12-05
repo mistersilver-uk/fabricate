@@ -253,12 +253,40 @@ export const CHECK_VARIANTS = Object.freeze({
   G16b: { routed: SYSTEM_CHECK, off: true },
   G16c: { routed: SYSTEM_CHECK },
   G16d: { routed: passFail(SYSTEM_CHECK) },
-  G16e: { routed: characterValue(SYSTEM_CHECK) },
-  G16f: { routed: characterValue(passFail(SYSTEM_CHECK)) },
-  G16g: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('over') } },
-  G16h: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('over') } },
-  G16i: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('under') } },
-  G16j: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('under') } },
+  G16e: { routed: { ...characterValue(SYSTEM_CHECK), name: 'Smithing skill test' } },
+  G16f: { routed: { ...characterValue(passFail(SYSTEM_CHECK)), name: 'Smithing skill test' } },
+  G16g: {
+    routed: {
+      ...SYSTEM_CHECK,
+      rollFormula: '4d10',
+      evaluation: pool('over'),
+      name: 'Smithing dice pool',
+    },
+  },
+  G16h: {
+    routed: {
+      ...passFail(SYSTEM_CHECK),
+      rollFormula: '4d10',
+      evaluation: pool('over'),
+      name: 'Smithing dice pool',
+    },
+  },
+  G16i: {
+    routed: {
+      ...SYSTEM_CHECK,
+      rollFormula: '4d10',
+      evaluation: pool('under'),
+      name: 'Forge-sense pool',
+    },
+  },
+  G16j: {
+    routed: {
+      ...passFail(SYSTEM_CHECK),
+      rollFormula: '4d10',
+      evaluation: pool('under'),
+      name: 'Forge-sense pool',
+    },
+  },
 });
 
 /** G10's faulty actions: `smelt` pays an unknown counter and rolls, so G12 draws the check strip. */

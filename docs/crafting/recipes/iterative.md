@@ -513,7 +513,8 @@ That action carries a blocking issue, so its editor header reads "1 blocking", a
 It edits nothing, and it appears only while the saved mode is Iterative.
 When the check has no usable roll, it reads **Not set up.**
 The same facts appear in the **Check** card of the action editor.
-A check with a name (see [Naming the check]({% link checks/crafting.md %}#naming-the-check)) adds a "Rolls the …" line over them in the settings section, and the action editor's note names it too.
+A check with a name (see [Naming the check]({% link checks/crafting.md %}#naming-the-check)) labels the facts in the action editor with that name, and with none they are labelled **Crafting check**.
+The action editor's note names the check too, and its facts sit above the difficulty, the bands and the outcome ladder.
 Each fact has a one-line explanation under its value.
 The facts are:
 
@@ -522,7 +523,7 @@ The facts are:
 - **Which way is better**, whether a higher or a lower result is better.
 - **Measured against**, shown for a relative check only.
   It reads **Fixed difficulty**, **Character value** or **Successes needed**.
-- **Outcomes**, either the number of outcomes or **Pass or fail**, with the outcome names listed.
+- **Outcomes**, either the number of outcome tiers (for example **3 outcome tiers**), **Pass or fail** for two tiers, or **1 outcome**, with the outcome names listed.
 
 ### Check and difficulty
 
