@@ -27,10 +27,6 @@ const range = (prefix, from, to) =>
     (_, index) => `${prefix}${String(from + index).padStart(2, '0')}`
   );
 
-const NO_CRAFTING_VALIDATION =
-  'The product draws no Crafting › Validation screen; System › Validation (C08, C09) is ' +
-  'captured on its own row and is not this screen.';
-
 /** Fabricate's non-default themes the representative rows are also recorded in (none is light). */
 export const ALTERNATIVE_THEMES = Object.freeze(['ironblood-forge', 'foundry-native']);
 export const THEMED_ROWS = ['G01', 'G11', 'G17', 'G27', 'G32', 'P01', 'P02', 'C02'];
@@ -54,8 +50,6 @@ export const EXPECTED_UNREACHABLE = Object.freeze({
   G02:
     'The product’s Recipes library has no list/grid presentation toggle; the prototype draws one ' +
     'beside the recipe count.',
-  G22: NO_CRAFTING_VALIDATION,
-  G23: NO_CRAFTING_VALIDATION,
   G40:
     'The product routes an iterative result by producedWhen end and counter rules, not by check ' +
     'tier, so it has no "unrouted tier" state to reach.',
@@ -729,8 +723,21 @@ export const ROWS = Object.freeze([
   brokenRecipeRow('G37', 'empty'),
   brokenRecipeRow('G38', 'bounds'),
   brokenRecipeRow('G39', 'missing'),
-  { id: 'G22', app: 'gm', drive: (c) => noCraftingValidation(c, 'G22') },
-  { id: 'G23', app: 'gm', drive: (c) => noCraftingValidation(c, 'G23') },
+  {
+    id: 'G22',
+    app: 'gm',
+    async drive(c) {
+      await craftingValidation(c, () => selectSystem(c.gm, c.extra.ritualId, 'Ritual Circle'));
+      if ((await c.gm.locator(VALIDATION_BADGE).count()) > 0) {
+        throw new Error('G22: Ritual Circle’s Crafting › Validation report has blocking issues');
+      }
+      await expectState(c.gm, `${VALIDATION_ROUTE} [data-system-overview-empty]`, 'a clean report');
+      return {
+        ...gm(c.gm),
+        note: 'Captured on Ritual Circle: Forgecraft carries the faulty Parity recipes G37–G41 need.',
+      };
+    },
+  },
   {
     id: 'G40',
     app: 'gm',
@@ -962,17 +969,44 @@ export const ROWS = Object.freeze([
       return { ...shown, after: restore };
     },
   },
+  {
+    id: 'G23',
+    app: 'gm',
+    // Like checkRow: a failed restore is a known limit, and the G16 rows rewrite the check next.
+    async drive(c) {
+      await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
+      const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
+      try {
+        await craftingValidation(c);
+      } catch (error) {
+        await restore();
+        throw error;
+      }
+      await expectOrRestore(c.gm, VALIDATION_BADGE, 'the Validation blocking badge', restore);
+      await expectOrRestore(
+        c.gm,
+        `${VALIDATION_ROUTE} [data-overview-issue="iterativeCheckUnavailable"]`,
+        'the check-unavailable blocker',
+        restore
+      );
+      return { ...gm(c.gm), after: restore };
+    },
+  },
   ...Object.keys(CHECK_VARIANTS).map((id) => checkRow(id)),
 ]);
 
-/** Unreachable only while the Crafting rail group holds no Validation entry; otherwise it throws. */
-async function noCraftingValidation(c, id) {
-  await forge(c);
-  await craftingSection(c.gm, 'recipes', 'recipes');
-  if ((await c.gm.locator(`${M} #manager-crafting-nav-validation`).count()) > 0) {
-    throw new Error(`${id}: the Crafting rail now has a Validation entry; drive it instead`);
-  }
-  return { unreachable: EXPECTED_UNREACHABLE[id] };
+const VALIDATION_ROUTE = `${M}[data-manager-view="iterative-validation"]`;
+const VALIDATION_BADGE = `${M} [data-crafting-nav-issues="validation"]`;
+
+/** The Crafting › Validation report of the system `select` picks (Forgecraft by default). */
+async function craftingValidation(c, select = () => forge(c)) {
+  await leaveEditors(c.gm);
+  await select();
+  await craftingSection(c.gm, 'validation', 'iterative-validation');
+  await c.gm
+    .locator(`${VALIDATION_ROUTE} [data-system-overview]`)
+    .first()
+    .waitFor({ timeout: 10_000 });
 }
 
 /** The GM's chat sidebar, opened on the log, showing its newest cards. */

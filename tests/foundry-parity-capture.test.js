@@ -189,6 +189,109 @@ describe('the row table', () => {
   });
 });
 
+/**
+ * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`, and
+ * `waitFor` rejects for a selector listed in `failing`, as a wait that times out does.
+ */
+function recordingPage(counts = {}, failing = []) {
+  const selectors = [];
+  const evaluated = [];
+  const locator = (selector) => {
+    selectors.push(selector);
+    const handle = {
+      first: () => handle,
+      locator: (inner) => locator(`${selector} ${inner}`),
+      count: async () => counts[selector] ?? 0,
+      isVisible: async () => true,
+      isDisabled: async () => true,
+      click: async () => {},
+      fill: async () => {},
+      waitFor: async () => {
+        if (failing.includes(selector)) throw new Error(`timed out waiting for ${selector}`);
+      },
+    };
+    return handle;
+  };
+  const page = {
+    locator,
+    evaluate: async (_fn, arg) => {
+      evaluated.push(arg);
+    },
+    setViewportSize: async () => {},
+    waitForTimeout: async () => {},
+  };
+  return { page, selectors, evaluated };
+}
+
+describe('the Crafting › Validation rows', () => {
+  const MANAGER = '#fabricate-crafting-system-manager';
+  const BADGE = '.fabricate-manager [data-crafting-nav-issues="validation"]';
+  const rowOf = async (id) =>
+    (await import('../scripts/foundry-smoke/parity/rows.mjs')).ROWS.find((row) => row.id === id);
+  const context = (page) => ({
+    gm: page,
+    ids: { systemId: 'forge' },
+    extra: { ritualId: 'ritual' },
+  });
+
+  it('reaches G23 through the rail entry, breaking the routed check and restoring it', async () => {
+    const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    assert.equal('G23' in EXPECTED_UNREACHABLE, false);
+    const { page, selectors, evaluated } = recordingPage({ [MANAGER]: 1 });
+    const shown = await (await rowOf('G23')).drive(context(page));
+    for (const hook of [
+      '#manager-crafting-nav-validation',
+      '[data-manager-view="iterative-validation"]',
+      '[data-manager-view="iterative-validation"] [data-system-overview]',
+      '[data-crafting-nav-issues="validation"]',
+      '[data-manager-view="iterative-validation"] [data-overview-issue="iterativeCheckUnavailable"]',
+    ]) {
+      assert.ok(
+        selectors.some((selector) => selector.endsWith(hook)),
+        hook
+      );
+    }
+    const routedFormulas = () =>
+      evaluated.filter((arg) => arg?.routed).map((arg) => arg.routed.rollFormula);
+    assert.deepEqual(routedFormulas(), ['']);
+    assert.equal(shown.root, MANAGER);
+    await shown.after();
+    assert.equal(routedFormulas().length, 2);
+    assert.ok(routedFormulas()[1].length > 0);
+  });
+
+  it('reaches G22 on Ritual Circle, a clean report, and throws on a blocking badge', async () => {
+    const { EXPECTED_UNREACHABLE } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    assert.equal('G22' in EXPECTED_UNREACHABLE, false);
+    const row = await rowOf('G22');
+    const clean = recordingPage({ [MANAGER]: 1 });
+    const shown = await row.drive(context(clean.page));
+    assert.equal(shown.root, MANAGER);
+    assert.match(shown.note, /Ritual Circle/);
+    for (const hook of [
+      '[data-system-id="ritual"]',
+      '#manager-crafting-nav-validation',
+      '[data-manager-view="iterative-validation"] [data-system-overview]',
+      '[data-manager-view="iterative-validation"] [data-system-overview-empty]',
+      '[data-crafting-nav-issues="validation"]',
+    ]) {
+      assert.ok(
+        clean.selectors.some((selector) => selector.endsWith(hook)),
+        hook
+      );
+    }
+    assert.equal(
+      clean.selectors.some((selector) => selector.endsWith('[data-system-id="forge"]')),
+      false
+    );
+    const empty =
+      '.fabricate-manager[data-manager-view="iterative-validation"] [data-system-overview-empty]';
+    // A report with any issue draws groups instead of the empty state, so that wait fails too.
+    const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 }, [empty]);
+    await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
+  });
+});
+
 describe('servedFile', () => {
   it(
     'serves a file inside the bundle and refuses every way out of it',
