@@ -97,6 +97,33 @@ describe('an effect summary naming its conditions', () => {
       'Increment Heat by 2 · when 2 conditions hold'
     );
   });
+
+  test('reads each check-value comparison through its own symbol', () => {
+    const glyphs = { '<=': '≤', '>': '>', '<': '<', '=': '=' };
+    for (const [op, glyph] of Object.entries(glyphs)) {
+      assert.equal(
+        summaryOf({ value: { op, value: 4 } }),
+        `Increment Heat by 2 · when Check total ${glyph} 4`,
+        op
+      );
+    }
+  });
+
+  test('keeps the counted form when a rule names nothing it can read', () => {
+    const unknown = { source: 'counter', counterId: 'nope', op: '>=', value: 3 };
+    assert.equal(
+      summaryOf({ rules: [unknown], success: true }),
+      'Increment Heat by 2 · when 2 conditions hold'
+    );
+  });
+
+  test('joins several workpiece rules as sentences under Any', () => {
+    const below = { source: 'counter', counterId: 'heat', op: '<', value: 1 };
+    assert.equal(
+      summaryOf({ combine: 'any', rules: [HEAT_RULE, below] }),
+      'Increment Heat by 2 · when Heat ≥ 3 or Heat < 1'
+    );
+  });
 });
 
 describe('the Recipe Preview’s effect line (previewCardModel)', () => {
