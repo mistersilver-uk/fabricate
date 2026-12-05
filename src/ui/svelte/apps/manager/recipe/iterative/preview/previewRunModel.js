@@ -110,11 +110,10 @@ function checkSummary(entry, checkResult, { action, outcome, localize }) {
     return { check: 'none', tone: 'info', detail: localize(K.resultNoCheck, { action }) };
   }
   const check = checkResult?.mode ?? 'chosen';
-  const detail =
-    check === 'landed'
-      ? localize(K.checkOff)
-      : localize(entry.check.success ? K.resultSuccess : K.resultFailure, { outcome });
-  return { check, tone: entry.check.success ? 'success' : 'warning', detail };
+  const tone = entry.check.success ? 'success' : 'warning';
+  if (check === 'landed') return { check, tone, detail: localize(K.checkOff) };
+  const key = entry.check.success ? K.resultSuccess : K.resultFailure;
+  return { check, tone, detail: localize(key, { outcome }) };
 }
 
 function resultOf(last, ctx, ledger) {
