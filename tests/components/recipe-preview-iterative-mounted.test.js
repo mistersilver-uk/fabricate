@@ -4,12 +4,13 @@ import { describe, it } from 'node:test';
 
 import { unmount } from 'svelte';
 
-import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
 import { assertButtonsHoldTheirLabels } from '../helpers/labelInNameRatchet.js';
 import { identityLocalize } from '../helpers/manager/managerLocalization.js';
 
 import {
   $,
+  announceAfterFocus,
+  announcement,
   assertLabelsHeld,
   BRENNA,
   CASE,
@@ -24,7 +25,6 @@ import {
   openPreview,
   preview,
   settle,
-  wait,
 } from './recipe-preview-iterative-harness.js';
 
 installPreviewSuite();
@@ -192,10 +192,11 @@ describe('Start and its focus', () => {
 });
 
 describe('the character, Restart and a terms change', () => {
-  it('reads the check with every value as 0 under No actor, and restarts on the change', async () => {
+  it('reads the check with every value as 0 under No actor, and restarts on the change', async (t) => {
     const { controller, seeds } = countedController();
     await openPreview('iw-r-longsword', { controller });
     assert.equal(seeds.length, 1, 'the first mount mints one seed');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     await chooseCharacter('no-actor');
     assert.ok(Boolean(dom.target.querySelector(CASE('no-actor'))));
     assert.equal(seeds.length, 2, 'a character change mints a seed');
@@ -208,11 +209,8 @@ describe('the character, Restart and a terms change', () => {
       'Character: No actor'
     );
     assert.ok(document.activeElement === $('[data-iterative-preview-character]'), 'focus stays');
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
-    assert.equal(
-      $('[data-iterative-preview-announcement]').textContent.trim(),
-      'Simulation restarted.'
-    );
+    await announceAfterFocus(t);
+    assert.equal(announcement(), 'Simulation restarted.');
   });
 
   it('lists the roster after No actor when the picker opens', async () => {
@@ -228,10 +226,11 @@ describe('the character, Restart and a terms change', () => {
     );
   });
 
-  it('restarts a started run, focusing Start, and announces after focus moves', async () => {
+  it('restarts a started run, focusing Start, and announces after focus moves', async (t) => {
     const { controller, seeds } = countedController();
     await openPreview('iw-r-longsword', { controller });
     await click($('[data-iterative-preview-start]'), 'Start');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const epoch = controller.epoch;
     await click($('[data-iterative-preview-restart]'), 'Restart');
     assert.equal(hook('phase'), 'ready');
@@ -240,12 +239,9 @@ describe('the character, Restart and a terms change', () => {
     assert.ok(!$('[data-iterative-preview-reset]'), 'Restart shows no reset notice');
     await settle();
     assert.ok(document.activeElement === $('[data-iterative-preview-start]'), 'focus on Start');
-    assert.equal($('[data-iterative-preview-announcement]').textContent.trim(), '');
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
-    assert.equal(
-      $('[data-iterative-preview-announcement]').textContent.trim(),
-      'Simulation restarted.'
-    );
+    assert.equal(announcement(), '');
+    await announceAfterFocus(t);
+    assert.equal(announcement(), 'Simulation restarted.');
   });
 
   it('starts over with a notice when the terms change, until the next Start', async () => {
@@ -365,15 +361,16 @@ describe('the Setup card, read closely', () => {
     assert.equal(seeds.length, 2, 'one seed for the open, one for the change');
   });
 
-  it('restarts and announces nothing when the chosen character is picked again', async () => {
+  it('restarts and announces nothing when the chosen character is picked again', async (t) => {
     const { controller, seeds } = countedController();
     await openPreview('iw-r-longsword', { controller });
     await click($('[data-iterative-preview-start]'), 'Start');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     await chooseCharacter(BRENNA.id);
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    await announceAfterFocus(t);
     assert.equal(hook('phase'), 'running', 'the run stays');
     assert.equal(seeds.length, 1);
-    assert.equal($('[data-iterative-preview-announcement]').textContent.trim(), '');
+    assert.equal(announcement(), '');
   });
 
   it('clears the reset notice when the character changes', async () => {
@@ -387,16 +384,16 @@ describe('the Setup card, read closely', () => {
     assert.ok(!$('[data-iterative-preview-reset]'), 'a character change clears it');
   });
 
-  it('announces each Restart afresh', async () => {
+  it('announces each Restart afresh', async (t) => {
     await openPreview('iw-r-longsword');
-    const announced = () => $('[data-iterative-preview-announcement]').textContent.trim();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     await click($('[data-iterative-preview-restart]'), 'Restart');
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
-    assert.equal(announced(), 'Simulation restarted.');
+    await announceAfterFocus(t);
+    assert.equal(announcement(), 'Simulation restarted.');
     await click($('[data-iterative-preview-restart]'), 'Restart');
-    assert.equal(announced(), '', 'the live region empties first, so it speaks again');
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
-    assert.equal(announced(), 'Simulation restarted.');
+    assert.equal(announcement(), '', 'the live region empties first, so it speaks again');
+    await announceAfterFocus(t);
+    assert.equal(announcement(), 'Simulation restarted.');
   });
 
   it('disables Start, Restart and the picker while a press is pending', async () => {

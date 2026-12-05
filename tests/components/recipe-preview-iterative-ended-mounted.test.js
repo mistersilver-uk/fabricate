@@ -4,10 +4,9 @@ import { describe, it } from 'node:test';
 
 import { unmount } from 'svelte';
 
-import { ANNOUNCE_AFTER_FOCUS_MS } from '../../src/ui/svelte/util/announceAfterFocus.js';
-
 import {
   $,
+  announceAfterFocus,
   assertLabelsHeld,
   cardOf,
   CASE,
@@ -353,10 +352,11 @@ describe('Produced, Actions taken and the end on every face', () => {
     }
   });
 
-  it('leaves focus on the character picker after a character change', async () => {
+  it('leaves focus on the character picker after a character change', async (t) => {
     await openPreview('iw-r-longsword');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     await chooseCharacter('no-actor');
-    await wait(ANNOUNCE_AFTER_FOCUS_MS + 20);
+    await announceAfterFocus(t);
     assert.ok(document.activeElement === $('[data-iterative-preview-character]'));
   });
 

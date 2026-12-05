@@ -29,12 +29,17 @@ import {
   settle,
   tierButton,
   tierButtons,
-  wait,
 } from './recipe-preview-iterative-harness.js';
 
 installPreviewSuite();
 
 const chooser = () => document.querySelector('.fabricate-popover');
+
+/** One `setImmediate` macrotask, which is when happy-dom runs the `requestAnimationFrame` that returns focus. */
+async function nextFrame() {
+  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
+}
 
 describe('choosing the outcome on each click', () => {
   /** Heavy Hinge over the count check: `strike` takes three tiers, `stoke` two and `pin` one. */
@@ -94,10 +99,10 @@ describe('choosing the outcome on each click', () => {
     assert.deepEqual(idsOf(), TIERS, 'the dialog opens again');
     assert.deepEqual(taken(controller), before, 'nothing is taken until a pick');
     escape(chooser());
-    await wait(50);
+    await nextFrame();
     assert.ok(!chooser(), 'Escape closes it');
     assert.deepEqual(taken(controller), before, 'Escape takes nothing');
-    await wait(100);
+    await nextFrame();
     assert.ok(
       document.activeElement === openButton('strike'),
       `focus returns to the card, not ${document.activeElement?.tagName}`
@@ -444,7 +449,8 @@ describe('the step card’s chooser over a hand-edited model', () => {
     const [first] = tierButtons();
     assert.ok(document.activeElement === first, 'focus enters the first tier');
     chooser().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await wait(150);
+    await nextFrame();
+    await nextFrame();
     assert.ok(!chooser(), 'Escape closes it');
     assert.ok(document.activeElement === openButton('strike'), 'focus returns to the card');
   });

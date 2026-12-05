@@ -116,14 +116,23 @@ test('no spend at all is rejected', async () => {
   assert.throws(() => judgeSessionSpend(diffs, 1));
 });
 
-test('a duplicate spend arriving after the first is still caught and rejected', async () => {
+test('a duplicate spend arriving after the first is still caught and rejected', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { hooks, Hooks } = fakeHooks();
   const diffs = await withGlobals({ Hooks }, async () => {
     await installSpendProbe(page, PROBE);
     const fire = (diff) => hooks.get('updateActor')({ id: 'crafter' }, diff);
     fire(fabricate({ ...runs, ...spend(0) }));
     setTimeout(() => fire(fabricate(spend(0))), 50);
-    return await readSpendProbe(page, { timeoutMs: 1000, quietMs: 250 });
+    const reading = readSpendProbe(page, { timeoutMs: 1000, quietMs: 250 });
+    // Step to 1 ms short of the duplicate and flush, so a quiet window under 50 ms ends first.
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(49);
+    await flush();
+    t.mock.timers.tick(1);
+    await flush();
+    t.mock.timers.tick(200);
+    return await reading;
   });
   assert.equal(diffs.length, 2);
   assert.throws(() => judgeSessionSpend(diffs, 1));
