@@ -69,6 +69,35 @@ export const fieldLabel = (field, text) => text(...UNIT_KEYS[field]);
 /** "DC", "Target", "Successes needed" or "Difficulty adjustment". */
 export const unitLabel = (routed, text) => fieldLabel(difficultyUnit(routed).unit, text);
 
+const HINTS = Object.freeze({
+  dc: [
+    'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHintDc',
+    'The total to meet or beat. Pick one of the check’s difficulty tiers, or set your own DC.',
+  ],
+  target: [
+    'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHintTarget',
+    'The total to stay at or under. Pick one of the check’s difficulty tiers, or set your own target.',
+  ],
+  successes: [
+    'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHintSuccesses',
+    'Net successes this action needs to succeed.',
+  ],
+  add: [
+    'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHintAdjustmentAdd',
+    'Added to the character’s value before rolling under it. Negative is harder.',
+  ],
+  multiply: [
+    'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHintAdjustmentMultiply',
+    'Multiplies the character’s value before rolling under it. Below 1 is harder.',
+  ],
+});
+
+/** What the difficulty number is, per unit; an adjustment follows its `adjustmentKind`. */
+export function fieldHint(routed, text) {
+  const { unit, kind } = difficultyUnit(routed);
+  return text(...(HINTS[unit === 'adjustment' ? kind : unit] ?? HINTS.dc));
+}
+
 /** One value as a unit reads it: "DC 12", "Target 9", "2 successes" or "+2". */
 function formatValue(unit, kind, value, text) {
   if (unit === 'adjustment') return formatCheckAdjustment(kind, value) || '—';

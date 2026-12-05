@@ -2,17 +2,20 @@
  * Issue 3210 — the routed check's strip drawn in Chromium, from the facts `routedCheckStripModel`
  * builds: each detail line sits under its value and wraps inside its fact with no horizontal
  * overflow at 880px and at a narrow card, a long tier-name list included, and the strip keeps its
- * own 1px frame.
+ * own 1px frame. The real Check card's difficulty `Well` keeps the well geometry inside the card.
  */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import { chromium } from 'playwright';
+import { flushSync, mount, unmount } from 'svelte';
 
 import { routedCheckStripModel } from '../../src/ui/svelte/apps/manager/iterative/routedCheckStripModel.js';
 import { staticComponentPage } from '../helpers/staticComponentPage.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
+
+import { disposeManagerSuite, managerComponent } from './manager-mounted-shared.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const STRIP = 'src/ui/svelte/components/InfoStrip.svelte';
@@ -138,5 +141,61 @@ describe('the routed check strip, drawn (issue 3210)', () => {
     const { details } = await measure('long-280');
     const outcomes = details.find((detail) => detail.fact === 'outcomes');
     assert.ok(outcomes.lines > 2, `the outcomes line wraps (${outcomes.lines} lines)`);
+  });
+});
+
+describe('the difficulty Well inside the Check card, drawn (issue 3210)', () => {
+  const SECTION = 'src/ui/svelte/apps/manager/iterative/ActionCheckSection.svelte';
+  const STYLED = [
+    'src/ui/svelte/components/Well.svelte',
+    'src/ui/svelte/apps/manager/iterative/ActionDifficultyField.svelte',
+  ];
+  let browser;
+  let page;
+
+  before(async () => {
+    const Section = await managerComponent(SECTION);
+    const target = document.createElement('div');
+    document.body.append(target);
+    const routed = relative(['Failure', 'Success', 'Great Success']);
+    const mounted = mount(Section, { target, props: { draft: { check: 'roll' }, routed } });
+    flushSync();
+    const host = `<div style="width:880px">${target.innerHTML}</div>`;
+    unmount(mounted);
+    disposeManagerSuite();
+    browser = await chromium.launch();
+    page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+    await page.setContent(staticComponentPage(STYLED, [host]), { waitUntil: 'load' });
+  });
+
+  after(async () => {
+    await browser?.close();
+  });
+
+  it('frames the caption and picker in the Well’s own geometry, on bg-1 inside the card', async () => {
+    const drawn = await page.$eval('[data-iterative-difficulty-well]', (well) => {
+      const style = getComputedStyle(well);
+      return {
+        inCard: Boolean(well.closest('[data-iterative-section="check"]')),
+        border: [style.borderTopWidth, style.borderTopStyle, style.borderTopColor],
+        radius: style.borderTopLeftRadius,
+        padding: style.paddingTop,
+        fill: style.backgroundColor,
+      };
+    });
+    const token = (name) =>
+      page.evaluate((property) => {
+        const probe = document.createElement('i');
+        probe.style.cssText = `color: var(${property}); padding-top: var(${property})`;
+        document.querySelector('.fabricate-manager').append(probe);
+        const { color, paddingTop } = getComputedStyle(probe);
+        probe.remove();
+        return { color, paddingTop };
+      }, name);
+    assert.ok(drawn.inCard, 'the well stands inside the Check card');
+    assert.deepEqual(drawn.border, ['1px', 'solid', (await token('--fab-border')).color]);
+    assert.equal(drawn.radius, '9px');
+    assert.equal(drawn.padding, (await token('--fab-space-3')).paddingTop);
+    assert.equal(drawn.fill, (await token('--fab-bg-1')).color);
   });
 });

@@ -1729,8 +1729,11 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
   Each value has one line under it saying what it means.
   A two-outcome check reads "Pass or fail", and every check lists its outcomes in order.
 - While the Crafting Action rolls a usable relative check that is on, Check offers its difficulty: the action picks Default, a difficulty tier or Custom, and sees the bands and the outcome ladder at that difficulty.
+  The difficulty's caption, "{unit} · this action", and its picker stand in a well.
+  A hint under the well names what the number is.
+  The bands and the outcome ladder follow the hint.
   Only Custom enables the number, which writes the field this check reads, and a pick writes a tier or a custom value, never both, and every write keeps the values this check ignores.
-  A fixed check draws no control, and a custom value kept for another evaluation is named in that value's own format, not edited.
+  A `fixed`-type check draws no control, and a custom value kept for another evaluation is named in that value's own format, not edited.
 - While the system's check is off, Check reads that every session of every action succeeds, with a link to Checks, and draws no difficulty.
 - Effects apply top to bottom in a reorderable list.
 - Each effect edits its name, its description, when it applies, and the Counter it increments, decrements or sets by an amount expression.
