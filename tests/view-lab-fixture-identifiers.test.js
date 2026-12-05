@@ -612,9 +612,9 @@ const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
   ].map((row) => `manager-recipe-edit-iterative-preview-${row}`)
 );
 const isPreviewCase = (id) => id.startsWith('manager-recipe-edit-iterative-preview-');
+const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
 
 test('every iterative recipe matrix row has its own case, and no other case seeds the recipes', () => {
-  const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
   const seeding = VIEW_LAB_CASES.filter(
     (viewCase) => viewCase.query?.iterativeRecipes && !isPreviewCase(viewCase.id)
   );
@@ -641,7 +641,6 @@ test('every iterative recipe matrix row has its own case, and no other case seed
 });
 
 test('every Preview matrix row has its own case, beyond the smoke walk, with its own state', () => {
-  const byId = new Map(VIEW_LAB_CASES.map((viewCase) => [viewCase.id, viewCase]));
   assert.deepEqual(VIEW_LAB_CASES.map((viewCase) => viewCase.id).filter(isPreviewCase), [
     ...ITERATIVE_PREVIEW_CASE_IDS,
   ]);

@@ -404,24 +404,14 @@ function difficultyCases() {
       recipeId: 'iw-r-hinge',
       expectSelector: `${DIFFICULTY_ROW('quench')} .manager-iterative-fault`,
     }),
-    difficultyCase({
-      suffix: 'adjust',
-      label: 'a Difficulty Adjustment',
-      state: 'checkAdjust',
-      expectSelector: overrideField('adjustment'),
-    }),
-    difficultyCase({
-      suffix: 'count',
-      label: 'successes needed',
-      state: 'checkCount',
-      expectSelector: overrideField('successes'),
-    }),
-    difficultyCase({
-      suffix: 'under',
-      label: 'a Target',
-      state: 'checkUnder',
-      expectSelector: overrideField('target'),
-    }),
+    // An override row in each non-DC unit: `[suffix, label, state, unit]`.
+    ...[
+      ['adjust', 'a Difficulty Adjustment', 'checkAdjust', 'adjustment'],
+      ['count', 'successes needed', 'checkCount', 'successes'],
+      ['under', 'a Target', 'checkUnder', 'target'],
+    ].map(([suffix, label, state, unit]) =>
+      difficultyCase({ suffix, label, state, expectSelector: overrideField(unit) })
+    ),
     difficultyCase({
       suffix: 'off',
       label: 'hidden while the check is off',

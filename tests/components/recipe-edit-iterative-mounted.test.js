@@ -897,7 +897,6 @@ describe('iterative recipe Overview: the Steps card', () => {
     const [only] = patch.steps;
     assert.ok(Boolean(stepRow(only.id).querySelector('[data-iterative-step-config]')));
     assert.ok(!$('[data-recipe-step-delete]'), 'the sole step offers no remove');
-
     assert.equal($('[data-recipe-step-add]').textContent.trim(), 'Add step');
     await press($('[data-recipe-step-add]'), 'Add step');
     assert.equal(target.querySelectorAll('[data-recipe-step-delete]').length, 2);
