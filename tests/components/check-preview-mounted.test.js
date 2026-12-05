@@ -39,6 +39,7 @@ const harness = createMountedComponentHarness({
     // The three cards issue 1096 split out of the editors this route mounts.
     'src/ui/svelte/apps/manager/checks/CheckModeCallout.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDcMacroCard.svelte',
+    'src/ui/svelte/apps/manager/checks/CheckNameCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
     'src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte',
     'src/ui/svelte/apps/manager/checks/CheckRecipeTiers.svelte',
@@ -395,6 +396,40 @@ describe('the evaluation reaches the stack, the editors and the preview (issue 2
       ],
       ['under', 'attribute', 'multiply']
     );
+  });
+
+  it('draws the Name field on an iterative system’s crafting check only (issue 3210)', async () => {
+    const card = (root) => root.querySelector('[data-check-name-card]');
+    const iterative = await mountChecks({ resolutionMode: 'iterative' });
+    assert.ok(iterative.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]'));
+    assert.ok(card(iterative), 'an iterative crafting check offers a Name');
+    harness.remount();
+    const routedByCheck = await mountChecks();
+    assert.ok(
+      routedByCheck.querySelector(':scope [data-checks-panel="crafting"] [data-roll-formula-card]')
+    );
+    assert.ok(!card(routedByCheck), 'a routedByCheck crafting check offers none');
+    harness.remount();
+    const salvage = await mountChecks({
+      activity: 'salvage',
+      salvageResolutionMode: 'routed',
+      salvageCheckRouted: ROUTED_CHECK,
+      activation: { salvage: { enabled: true, optional: false } },
+      features: { salvage: true },
+    });
+    assert.ok(salvage.querySelector(':scope [data-checks-panel="salvage"] [data-roll-formula-card]'));
+    assert.ok(!card(salvage), 'the salvage check offers none');
+    harness.remount();
+    const gathering = await mountChecks({
+      activity: 'gathering',
+      gatheringResolutionMode: 'routed',
+      gatheringCheckRouted: ROUTED_CHECK,
+      activation: { gathering: { enabled: true, optional: false } },
+    });
+    assert.ok(
+      gathering.querySelector(':scope [data-checks-panel="gathering"] [data-roll-formula-card]')
+    );
+    assert.ok(!card(gathering), 'the gathering check offers none');
   });
 
   it('states the authored evaluation on the salvage stack too', async () => {

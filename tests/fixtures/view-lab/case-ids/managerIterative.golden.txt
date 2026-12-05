@@ -28,6 +28,7 @@ manager-iterative-action-edit-check-missing
 manager-iterative-action-edit-no-check
 manager-iterative-action-edit-check-pass-fail
 manager-iterative-action-edit-check-attribute
+manager-iterative-action-edit-check-named
 manager-iterative-action-edit-check-count-under
 manager-iterative-action-edit-status-apply
 manager-iterative-action-edit-status-remove

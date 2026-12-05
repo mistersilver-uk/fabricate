@@ -469,8 +469,8 @@ export class CraftingSystemManager {
     return convertDiceCritsToTriggers(crits, rollFormula);
   }
 
-  _normalizeRoutedCraftingCheck(routed) {
-    return normalizeRoutedCraftingCheck(routed);
+  _normalizeRoutedCraftingCheck(routed, options) {
+    return normalizeRoutedCraftingCheck(routed, options);
   }
 
   _normalizeRoutedOutcome(outcome, kind) {

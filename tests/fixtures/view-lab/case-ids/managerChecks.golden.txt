@@ -147,6 +147,7 @@ manager-checks-validation-advantage
 manager-checks-validation-advantage-reference
 manager-checks-iterative-roll
 manager-checks-iterative-no-tiers
+manager-checks-iterative-name
 manager-checks-iterative-callout
 manager-checks-iterative-outcomes
 manager-checks-iterative-sections

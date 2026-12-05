@@ -508,6 +508,7 @@ That action carries a blocking issue, so its editor header reads "1 blocking", a
 It edits nothing, and it appears only while the saved mode is Iterative.
 When the check has no usable roll, it reads **Not set up.**
 The same facts appear in the **Check** card of the action editor.
+A check with a name (see [Naming the check]({% link checks/crafting.md %}#naming-the-check)) adds a "Rolls the …" line over them in the settings section, and the action editor's note names it too.
 Each fact has a one-line explanation under its value.
 The facts are:
 
@@ -552,9 +553,9 @@ Choose a success tier under **When off, every session lands on** to clear it.
 In the Action editor, the **Check** section of an action that rolls the check shows a difficulty control.
 Its title names the check's unit, such as **DC · this action**, **Target · this action**, **Successes needed · this action** or **Difficulty adjustment · this action**.
 It appears only while the check is on and reads a difficulty.
-The title, the pick, and any fault or kept-value note sit together in one well.
+The title, the hint under it, the pick, and any fault or kept-value note sit together in one well.
 
-Under the well, a hint says what the number is for the check's unit.
+The hint says what the number is for the check's unit.
 
 - A DC check reads:
   **The total to meet or beat.**
@@ -580,7 +581,7 @@ The pick has three kinds of choice.
   The number is a field that is enabled only on Custom.
   On any other pick it shows the value that pick resolves to, so choosing Custom starts from the number you were just looking at.
 
-Under the hint, the bands and the outcome ladder show what the check gives at that difficulty.
+Under the well, the bands and the outcome ladder show what the check gives at that difficulty.
 Under an adjustment check, an example says what target a character value of 10 gives at the chosen adjustment.
 
 A pick writes either a tier or a custom value, never both.

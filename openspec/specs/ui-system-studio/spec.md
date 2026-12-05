@@ -48,6 +48,7 @@ The Check card's strip frame belongs to the routed-check strip, not to the card.
 In an `iterative` system, Crafting Settings renders a read-only Crafting check card after the Salvage resolution mode card.
 It carries an Open Checks button that routes to Checks, the intro "One check for the whole system.
 Each action either rolls it or doesn’t.", and the routed check's facts in the strip the Crafting Action editor's Check card draws; with no usable roll it reads "Not set up."
+Where the routed check has a name, the strip's note reads "Rolls the {name}", and with none the strip draws no note.
 It edits nothing, and a staged mode does not draw it, because it reads the saved mode.
 
 ### Crafting Settings Features
@@ -138,6 +139,7 @@ No readiness issue renders as a `Callout`; the mode description on The roll stay
 That mode callout (`CheckModeCallout`) sits in the section's heading block, after the pane heading and below the section's notices.
 In an `iterative` system Checks › Crafting renders the routed check over `craftingCheck.routed` with the routed check editor, chosen by the one `usesRoutedCheck` helper that `routedByCheck` shares; "Iterative Checks › Crafting" states what differs.
 The check is required whenever a Crafting Action rolls it, and a missing roll is reported on the action as `iterativeActionCheckUnavailable` and on a recipe that allows it as `iterativeCheckUnavailable`.
+On an `iterative` system's Checks › Crafting, the Crafting check editor offers a Name field that writes `routed.name`, the Check Name, on The roll above Formula, because only iterative action copy reads it; other crafting modes draw no Name field and keep a stored name; the input is named "Check name", its hint says it is optional, up to 60 characters, and should end with a noun, and the salvage and gathering editors draw no Name field.
 A dot whose only explanation is on another route is a signal with no legend, and two surfaces describing one issue from two copies of the sentence is how they come to describe it differently.
 When ranking leaves an entry out — `highest` over two or more eligible entries, or `playerPicks` whose pick cap is below the number of eligible entries — Modifiers readiness emits one non-blocking `warning`-severity issue, `modifierAverageUnavailable`, naming every eligible transformed-quantity entry with sound bounds and a resolving expression, whose average cannot be compared; the entry remains selectable and rollable, and the warning never becomes `modifierExpressionInvalid`.
 The section strip is a real ARIA tablist driven by Arrow, Home and End, and only the SELECTED tab carries `aria-controls`, because only the selected section's panel is in the document.
@@ -1724,14 +1726,14 @@ The count and the blocking notice count only critical issues, so a Crafting Acti
 - Check chooses between rolling the system's routed crafting check and no check.
   Choosing no check clears every effect's outcome tiers, check success and check-value comparison in the unsaved edit, which discarding it restores.
 - While the Crafting Action rolls, Check shows the routed check read-only with a link to Checks, and warns when that check has no usable roll.
+  Where the routed check has a name, its Check card reads "Rolls the {name}", and with none it reads as it did.
   The routed check's strip states the roll, What the roll produces, Which way is better, and Outcomes.
   A relative check's strip also states Measured against, and a `fixed`-type check's strip does not.
   Each value has one line under it saying what it means.
   A two-outcome check reads "Pass or fail", and every check lists its outcomes in order.
 - While the Crafting Action rolls a usable relative check that is on, Check offers its difficulty: the action picks Default, a difficulty tier or Custom, and sees the bands and the outcome ladder at that difficulty.
-  The difficulty's caption, its picker, and any fault or kept-value note stand in a well.
-  A hint under the well names what the number is.
-  The bands and the outcome ladder follow the hint.
+  The difficulty's caption, the hint under it naming what the number is, its picker, and any fault or kept-value note stand in a well.
+  The bands and the outcome ladder follow the well.
   Only Custom enables the number, which writes the field this check reads, and a pick writes a tier or a custom value, never both, and every write keeps the values this check ignores.
   A `fixed`-type check draws no control, and a custom value kept for another evaluation is named in that value's own format, not edited.
 - While the system's check is off, Check reads that every session of every action succeeds, with a link to Checks, and draws no difficulty.

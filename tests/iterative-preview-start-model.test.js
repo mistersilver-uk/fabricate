@@ -188,6 +188,12 @@ describe('the cards', () => {
       polish: ['Rolls the crafting check', 'muted'],
       flare: ['Rolls the crafting check', 'muted'],
     });
+    const routed = { ...dry.terms.craftingCheck.routed, name: 'Smithing check' };
+    const named = startModel({
+      ...dry,
+      terms: { ...dry.terms, craftingCheck: { ...dry.terms.craftingCheck, routed } },
+    });
+    assert.equal(card(named, 'hammer').note, 'Rolls the Smithing check', 'the terms’ Check Name');
     const short = startModel(press(dry, 'stoke', 'stoke'));
     assert.deepEqual(
       [card(short, 'heave').note, card(short, 'heave').card.noteTone],

@@ -520,6 +520,16 @@ describe('the Crafting Action editor', () => {
     assert.deepEqual(calls.views, ['iterative-action-edit', 'checks']);
   });
 
+  it('reads the Check Name in the Check card’s note, as text, and today’s note without one', async () => {
+    const note = () => $('[data-iterative-check-note] .manager-callout-text').textContent;
+    await openEditor('strike');
+    assert.equal(note(), 'Rolls the crafting check, set for the whole system in Checks.');
+    await editor.close();
+    await openEditor('strike', { routed: { ...HIT, name: '<b>Smithing</b> check' } });
+    assert.equal(note(), 'Rolls the <b>Smithing</b> check, set for the whole system in Checks.');
+    assert.ok(!$('[data-iterative-check-note] b'), 'the name renders as text');
+  });
+
   it('reads a relative check measured against a fixed difficulty, with Pass or fail', async () => {
     await openEditor('strike', {
       routed: {

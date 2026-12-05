@@ -197,6 +197,19 @@ describe('card notes, in order, for each rule source', () => {
     });
   }
 
+  test('a rolling card reads the live system’s Check Name, as given (issue 3210)', () => {
+    const name = '<b>Smithing</b> check';
+    const named = card(
+      model('iterative-cards', {
+        edit: (system) => {
+          system.craftingCheck.routed.name = name;
+        },
+      }),
+      'hammer'
+    );
+    assert.equal(named.noteText, `Rolls the ${name}`);
+  });
+
   test('the step has ended at a boundary, and every card waits on an unmatured step', () => {
     assert.equal(card(model('iterative-starting'), 'hammer').noteText, 'The step has ended');
     const waiting = card(model('iterative-waiting'), 'hammer');

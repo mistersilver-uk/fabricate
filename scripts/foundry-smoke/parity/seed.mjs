@@ -516,6 +516,7 @@ export async function buildForgecraft({ actorId, kit }) {
 
   // Relative, as `world.mjs`'s `relativeCheck` builds it (this body runs serialized in the page).
   const routed = {
+    name: 'Smithing check',
     rollFormula: '1d20 + @abilities.str.mod + @prof',
     type: 'relative',
     dc: 10,

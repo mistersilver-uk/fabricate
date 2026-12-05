@@ -138,6 +138,7 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/normalize/checkEvaluation.js',
   'src/utils/randomId.js',
   'src/systems/normalize/checkAdvantage.js',
+  'src/systems/normalize/checkName.js',
   // The additional-dice group's macro wells (issue 2008): the drop target and its macro checks.
   'src/ui/svelte/actions/dragDrop.js',
   'src/ui/svelte/util/dropUtils.js',
@@ -309,6 +310,7 @@ export const CHECK_EDITOR_RAW_MODULES = Object.freeze([...CHECKS_TREE_RAW_MODULE
 export const CHECK_EDITOR_COMPILED_MODULES = Object.freeze([
   ...CHECKS_TREE_COMPILED_MODULES,
   'src/ui/svelte/apps/manager/checks/CheckDcMacroCard.svelte',
+  'src/ui/svelte/apps/manager/checks/CheckNameCard.svelte',
   'src/ui/svelte/apps/manager/checks/CheckDifficultyCard.svelte',
   'src/ui/svelte/apps/manager/checks/CheckFormulaFields.svelte',
   'src/ui/svelte/apps/manager/checks/CheckRecipeTiers.svelte',

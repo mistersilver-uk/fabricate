@@ -1364,8 +1364,7 @@
             </InspectorCard>
           {/if}
 
-          <!-- There is no alchemy `none` branch here: an off alchemy check is an OFF check rather
-                         than an inert mode, so it takes the shared `routeIsOff` empty state above. -->
+          <!-- No alchemy `none` branch: an off alchemy check takes the `routeIsOff` state above. -->
           {#if craftingRouted}
             <CraftingCheckEditor
               {appliedModifiers}
@@ -1399,9 +1398,8 @@
           {/if}
         </div>
       {:else if activity === 'crafting' && (craftingRouted || craftingSimple || craftingProgressive)}
-        <!-- Non-alchemy crafting: the per-mode editor plus the system-level failure consumption
-                     policy. The wrapper keeps `data-checks-panel="crafting"` but deliberately NOT the
-                     `manager-checks-page` class, which a test asserts is absent here. -->
+        <!-- Non-alchemy crafting: the per-mode editor plus the failure consumption policy, in a
+                     wrapper keeping `data-checks-panel` but not the `manager-checks-page` class. -->
         <div class="manager-checks-editor-stack" data-checks-panel="crafting" {...evaluationAttrs}>
           {#if craftingRouted}
             <CraftingCheckEditor
@@ -1410,6 +1408,7 @@
               {recordNoun}
               {recordNounPlural}
               value={craftingCheck}
+              showName={resolutionMode === 'iterative'}
               {resolutionMode}
               section={activeSection}
               {foundrySystemId}

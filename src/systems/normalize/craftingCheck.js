@@ -15,6 +15,7 @@ import {
   normalizeNullableAdjustment,
   normalizeNullableSuccesses,
 } from './checkEvaluation.js';
+import { normalizeCheckName } from './checkName.js';
 
 export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
   const outcomes = Array.isArray(check?.outcomes) ? check.outcomes : [];
@@ -47,7 +48,7 @@ export function normalizeCraftingCheck(check = {}, validCatalogueIds = null) {
     failureResultPolicy: normalizeFailureResultPolicy(check?.failureResultPolicy),
     progressive: normalizeProgressiveCraftingCheck(check?.progressive),
     outcomes: normalizedOutcomes.length > 0 ? [...new Set(normalizedOutcomes)] : ['fail', 'pass'],
-    routed: normalizeRoutedCraftingCheck(check?.routed),
+    routed: normalizeRoutedCraftingCheck(check?.routed, { keepName: true }),
     simple: normalizeSimpleCraftingCheck(check?.simple),
     // Crafting's SELECTION over the system-level library (issues 770, 1055, 1095, 1117): the
     // library itself is `system.modifiers`, and what stays here is which entries this activity
@@ -221,8 +222,9 @@ function clampCritRaw(die, raw) {
 // Structured routed-mode crafting check: a check type (relative DC offsets or fixed value
 // ranges), a shared roll expression, and TWO independent outcome-tier lists — one per type — so
 // editing a tier in one mode never affects the other. Kept alongside the legacy `outcomes`
-// string list rather than replacing it.
-export function normalizeRoutedCraftingCheck(routed = {}) {
+// string list rather than replacing it. Only the crafting check passes `keepName`: its Check Name
+// is crafting-only, so salvage and gathering drop it.
+export function normalizeRoutedCraftingCheck(routed = {}, { keepName = false } = {}) {
   const source = !routed || typeof routed !== 'object' ? {} : routed;
   const relative = Array.isArray(source.relativeOutcomes) ? source.relativeOutcomes : [];
   const fixed = Array.isArray(source.fixedOutcomes) ? source.fixedOutcomes : [];
@@ -238,7 +240,9 @@ export function normalizeRoutedCraftingCheck(routed = {}) {
     rollFormula = source.rollExpression;
   }
   const type = source.type === 'fixed' ? 'fixed' : 'relative';
+  const name = keepName ? normalizeCheckName(source.name) : '';
   return {
+    ...(name && { name }),
     type,
     rollFormula,
     evaluation: normalizeCheckEvaluation(source.evaluation),

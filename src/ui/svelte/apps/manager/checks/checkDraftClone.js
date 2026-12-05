@@ -5,6 +5,7 @@
  */
 import { normalizeCheckAdvantage } from '../../../../../systems/normalize/checkAdvantage.js';
 import { normalizeCheckEvaluation } from '../../../../../systems/normalize/checkEvaluation.js';
+import { withCheckName } from '../../../../../systems/normalize/checkName.js';
 import { normalizePreviewSandbox } from '../../../../../systems/progressiveCheckSandbox.js';
 
 // The unified trigger block (issue 419), carried on every check draft so authoring it persists.
@@ -39,10 +40,11 @@ function routedRollFormula(source) {
   return typeof source.rollExpression === 'string' ? source.rollExpression : '';
 }
 
-export function cloneRoutedCheck(routed) {
+// `keepName` copies a non-blank Check Name as authored; only the crafting draft passes it.
+export function cloneRoutedCheck(routed, { keepName = false } = {}) {
   const source = routed && typeof routed === 'object' ? routed : {};
   const dc = Number(source.dc);
-  return {
+  const draft = {
     type: source.type === 'fixed' ? 'fixed' : 'relative',
     rollFormula: routedRollFormula(source),
     dc: Number.isFinite(dc) ? Math.trunc(dc) : 15,
@@ -59,7 +61,12 @@ export function cloneRoutedCheck(routed) {
     offerSituationalBonus: source.offerSituationalBonus !== false,
     advantage: normalizeCheckAdvantage(source.advantage),
   };
+  return keepName ? withCheckName(draft, source.name) : draft;
 }
+
+// The crafting draft's routed clone: `cloneRoutedCheck` with the Check Name kept; salvage and
+// gathering use `cloneRoutedCheck` alone and carry none.
+export const cloneCraftingRoutedCheck = (routed) => cloneRoutedCheck(routed, { keepName: true });
 
 export function cloneSimpleCheck(simple) {
   const source = simple && typeof simple === 'object' ? simple : {};

@@ -2899,6 +2899,14 @@ export const CASES = Object.freeze([
     expectCenterHit: '[data-routed-tiers] [data-add-tier]',
   }),
   iterativeChecksCase({
+    id: 'manager-checks-iterative-name',
+    label: 'the check name',
+    state: 'checkNamed',
+    steps: [{ selector: '[data-check-name-card]', scroll: true }],
+    expectSelector: '[data-check-name-card] input[data-check-name]',
+    expectCenterHit: '[data-check-name-card] input[data-check-name]',
+  }),
+  iterativeChecksCase({
     id: 'manager-checks-iterative-callout',
     label: 'the mode callout',
     state: 'checkTiered',

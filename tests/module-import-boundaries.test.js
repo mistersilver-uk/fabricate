@@ -47,6 +47,7 @@ const NORMALIZE_PRIVATE = Object.freeze([
 const NORMALIZE_SHARED = Object.freeze([
   'checkAdvantage',
   'checkEvaluation',
+  'checkName',
   'everySessionEffects',
   'gatheringConditionOptions',
   'iterativeAdjustments',

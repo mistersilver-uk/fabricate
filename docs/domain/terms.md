@@ -2648,6 +2648,19 @@ Canonical mapping: `resolveForcedOutcome`/`rolledDiceGroups` in `src/systems/che
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 
+## Check Name
+
+It includes its noun ("Smithing check", "forge-sense pool"), so copy reads "Rolls the {name}" without adding one; its normalization rules are stated once, in openspec/specs/data-models/spec.md § Check evaluation record.
+It is crafting-only: `normalizeRoutedCraftingCheck` keeps it only under `keepName`, which only the crafting check passes in every resolution mode, so a salvage or gathering routed check drops it; the Name field is offered only on an iterative system's crafting check.
+The Checks Studio's crafting draft clone keeps the raw typed string when it is non-blank, and persistence normalizes it on save.
+It renders as text; with none, every surface reads the `FABRICATE.App.Journal.Iterative.Card.CheckName` lang key ("crafting check") as the fallback noun, so its earlier copy is unchanged.
+No migration adds it, and a version that predates it drops it on its next save.
+The key is cleared by omission: for settings-array-backed crafting data, `updateSystem` runs `_normalizeSystem`, which rebuilds the record, and `game.settings.set` replaces the whole stored value, so an optional key left out is gone, where `Document.update` is a merge and needs `-=key`.
+
+Canonical mapping: `normalizeCheckName` in `src/systems/normalize/checkName.js`; `normalizeRoutedCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `cloneCraftingRoutedCheck` in `src/ui/svelte/apps/manager/checks/checkDraftClone.js`; `CheckNameCard.svelte`
+
+Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-system-studio/spec.md, openspec/specs/ui-journal-app/spec.md
+
 ## System Salvage Check
 
 A per-component `salvage.dcOverride` shifts the resolved DC.

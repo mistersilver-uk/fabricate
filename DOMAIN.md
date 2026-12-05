@@ -1449,6 +1449,12 @@ A **Check Breakage trigger's** `outcome` (`'success' | 'failure' | 'none'`, defa
 
 [Notes](docs/domain/terms.md#forced-outcome)
 
+#### Check Name
+
+The optional, GM-authored display name of a crafting system's routed check (`craftingCheck.routed.name`), read only by iterative copy such as "Rolls the {name}" and offered on an iterative system's crafting check; it never routes, matches or keys anything and never replaces an id.
+
+[Notes](docs/domain/terms.md#check-name)
+
 #### System Salvage Check
 
 The system-level salvage check (`system.salvageCraftingCheck = { enabled, …per-mode configs }`): `simple`, `routed`, and `progressive` sub-objects reusing the shared Check shapes (the salvage editors hide recipe tiers / dynamic-DC, as salvage has no recipes).

@@ -56,6 +56,9 @@
   const usable = $derived(hasActiveCheck(routed));
   const on = $derived(checkIsOn(iterativeCheck));
   const anchor = $derived(difficultyAnchor(routed));
+  const checkName = $derived(
+    routed?.name || text('FABRICATE.App.Journal.Iterative.Card.CheckName', 'crafting check')
+  );
 
   const options = $derived([
     {
@@ -131,9 +134,12 @@
       <Callout
         tone="info"
         text={[
-          text(
-            'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
-            'Rolls the crafting check, set for the whole system in Checks.'
+          interpolate(
+            text(
+              'FABRICATE.Admin.Manager.Iterative.CheckRollsNote',
+              'Rolls the {check}, set for the whole system in Checks.'
+            ),
+            { check: checkName }
           ),
           ...(anchor === 'relative'
             ? [

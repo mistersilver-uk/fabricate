@@ -32,6 +32,7 @@
   } from './checkBandModel.js';
   import { readonlyBandPicture } from './readonlyBandPicture.js';
   import CheckDcMacroCard from './CheckDcMacroCard.svelte';
+  import CheckNameCard from './CheckNameCard.svelte';
   import CheckOutcomeRow from './CheckOutcomeRow.svelte';
   import CheckDifficultyCard from './CheckDifficultyCard.svelte';
   import CheckFormulaFields from './CheckFormulaFields.svelte';
@@ -48,25 +49,23 @@
   import { previewRecordSelectOptions } from './checksSelectOptions.js';
   import { previewTierAdjustment } from './checkAdjustmentLabel.js';
 
-  // `showTiers` (default true) renders the per-recipe tier table, relative type only;
-  // salvage/gathering reuse this editor with it off, having no records to pick a tier from.
-  // `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`. `resolutionMode`
-  // is the SYSTEM crafting mode, passed only by the crafting-tab instance, and scopes the
-  // fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards render, so the
-  // studio's strip hosts the SAME editor rather than a per-section fork.
-  //
-  // `previewLabel` names the record the bands are drawn against. ONE selection, not two: the strip
-  // and the simulator's readout must never describe different records, so the state is the
-  // route's and this control reports upward.
+  // `showTiers` (default true) renders the per-recipe tier table, relative type only; salvage and
+  // gathering turn it off, having no records to pick a tier from. `showName` draws the crafting-only
+  // Name card. `breakageAuthority` gates the per-outcome break-tools pills on `checkDriven`.
+  // `resolutionMode` is the SYSTEM crafting mode, passed only by the crafting-tab instance, and
+  // scopes the fixed-type DC hiding to `routedByCheck + fixed`. `section` selects which cards
+  // render, so the studio's strip hosts the SAME editor rather than a per-section fork.
+  // `previewLabel` names the record the bands are drawn against: the strip and the simulator's
+  // readout read the route's one selection, which this control reports upward.
   let {
     value = null,
     showTiers = true,
+    showName = false,
     breakageAuthority = 'toolSpecific',
     resolutionMode = null,
     section = '',
     foundrySystemId = '',
-    // The activity's own word for what a check is rolled for: hard-coding one is how a gathering
-    // screen comes to talk about recipes.
+    // The activity's own word for what a check is rolled for, so gathering never says recipe.
     recordNoun = 'recipe',
     recordNounPlural = 'Recipes',
     // The check modifiers this check APPLIES and the rule combining them, from the same
@@ -382,6 +381,7 @@
   {/if}
 
   {#if shows('roll')}
+    {#if showName}<CheckNameCard {value} {text} {onChange} />{/if}
     <InspectorCard flush class="manager-checks-card" data-roll-formula-card="">
       <div class="manager-checks-card-head">
         <div>

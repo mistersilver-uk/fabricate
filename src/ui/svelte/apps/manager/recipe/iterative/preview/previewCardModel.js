@@ -254,7 +254,12 @@ function sharedOutcomeNames(ctx, shared) {
  */
 export function previewCards(ctx) {
   const rollData = cloneRollData(ctx.actor);
-  const context = { ...ctx, rollData, prerequisiteRollData: actorRollData(ctx.actor) };
+  const context = {
+    ...ctx,
+    rollData,
+    prerequisiteRollData: actorRollData(ctx.actor),
+    checkName: ctx.terms?.craftingCheck?.routed?.name,
+  };
   const views = ctx.state
     ? cardViews(
         { ...context, takeAction: true, ended: false, waiting: false, availableAt: null },

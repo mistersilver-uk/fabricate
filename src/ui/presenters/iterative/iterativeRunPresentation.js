@@ -229,6 +229,7 @@ function livePresentation(ctx) {
     stepTerms,
     rollData: actorRollData(ctx.actor),
     actorName: ctx.actor?.name ?? '',
+    checkName: ctx.system?.craftingCheck?.routed?.name,
     labels,
     localize,
     takeAction: model.actions?.takeAction === true,
