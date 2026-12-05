@@ -535,11 +535,7 @@ export const CASES = Object.freeze([
   editorCase({
     id: 'manager-iterative-action-edit-every-category',
     label: 'Manager — Iterative action editor, every category chosen',
-    steps: [
-      { selector: '[data-iterative-category-add]', scroll: true },
-      { selector: '.fabricate-set-picker-popover [data-popover-option="Fire"]' },
-      { selector: '.fabricate-set-picker-popover [data-set-picker-apply]' },
-    ],
+    state: 'everyCategory',
     expectSelector: '[data-iterative-categories-all]',
     expectCenterHit: '[data-iterative-category-add]:not([disabled])',
   }),

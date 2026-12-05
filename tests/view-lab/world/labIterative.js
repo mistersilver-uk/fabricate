@@ -144,6 +144,14 @@ export const LAB_ITERATIVE_STATES = Object.freeze({
   newer: (library) => ({ ...library, version: ITERATIVE_LIBRARY_VERSION + 1 }),
   // A timed supply that hands out nothing, kept as authored: Validation raises its library issue.
   supplyInvalid: (library) => ({ ...library, sessionSupply: { mode: 'time', every: 0 } }),
+  // Strike already holds both categories the library's actions use, so its editor reads the
+  // every-category note (issue 3210).
+  everyCategory: (library) => ({
+    ...library,
+    actions: library.actions.map((entry) =>
+      entry.id === 'strike' ? { ...entry, categories: ['Forging', 'Fire'] } : entry
+    ),
+  }),
   // Counters to spend, and no action using them yet.
   noActions: (library) => ({ ...library, actions: [], actionAdjustments: [] }),
   // Nothing to fix, and no recipe to fault (see `RECIPELESS_STATES`): Validation reads ready.
