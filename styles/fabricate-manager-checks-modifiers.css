@@ -683,6 +683,11 @@
   line-height: 1.5;
 }
 
+/* The Preview as note balances its last line, so a short closing word such as "0." never stands alone. */
+.fabricate-manager .manager-checks-rail [data-checks-preview-actor-summary] {
+  text-wrap: pretty;
+}
+
 .fabricate-manager .manager-checks-active-card .manager-muted {
   color: var(--fab-text-muted);
   font-size: 10.5px;

@@ -295,6 +295,15 @@
 {/snippet}
 
 <style>
+  /* The empty line takes the card lede's type, `.manager-checks-card-description`, so one card
+     draws one body size in every mode. */
+  p.manager-muted[data-tiers-empty] {
+    color: var(--fab-text-muted);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
   /* The prototype's recipe tier stepper width, on the row's 28px rung. */
   .manager-checks-tier-stepper.is-recipe {
     width: 90px;
