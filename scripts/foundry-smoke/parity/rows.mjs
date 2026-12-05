@@ -243,11 +243,11 @@ const characterValue = (check) => ({
     target: { source: 'attribute', expression: '@abilities.str.value' },
   },
 });
-const SYSTEM_CHECK = relativeCheck('1d20 + @abilities.str.mod + @prof', [
-  'Failure',
-  'Success',
-  'Great Success',
-]);
+// Named as the seed names it, so every check row and restore keeps "Rolls the Smithing check".
+const SYSTEM_CHECK = {
+  name: 'Smithing check',
+  ...relativeCheck('1d20 + @abilities.str.mod + @prof', ['Failure', 'Success', 'Great Success']),
+};
 export const CHECK_VARIANTS = Object.freeze({
   G16a: { routed: SYSTEM_CHECK },
   G16b: { routed: SYSTEM_CHECK, off: true },

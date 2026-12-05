@@ -114,7 +114,11 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
     ]
   );
   assert.deepEqual(seeded.fixedOutcomes, []);
-  assert.deepEqual(normalizeRoutedCraftingCheck(rows.CHECK_VARIANTS.G16a.routed), seeded);
+  assert.equal(seeded.name, 'Smithing check');
+  assert.deepEqual(
+    normalizeRoutedCraftingCheck(rows.CHECK_VARIANTS.G16a.routed, { keepName: true }),
+    seeded
+  );
   const passFail = new Set(['G16d', 'G16f', 'G16h', 'G16j']);
   for (const [id, variant] of Object.entries(rows.CHECK_VARIANTS)) {
     const routed = normalizeRoutedCraftingCheck(variant.routed);
