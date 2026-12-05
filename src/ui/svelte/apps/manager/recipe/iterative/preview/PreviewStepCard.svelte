@@ -215,6 +215,10 @@
     line-height: 1.5;
     color: var(--fab-text-secondary);
   }
+  /* The Used up label keeps its own width beside a long total, so it never breaks onto two lines. */
+  .iterative-preview-step :global([data-iterative-preview-used] .fabricate-info-strip-label) {
+    min-width: max-content;
+  }
   .iterative-preview-start {
     display: flex;
     flex-wrap: wrap;
