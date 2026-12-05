@@ -2,9 +2,12 @@
  * Measure oversized files and functions (issue 1659). Proved from inside the `npm test` glob by
  * `tests/file-size-ratchet.test.js`. Boundaries come from a PARSE, never a brace-depth scan.
  */
+import { extname } from 'node:path';
+
 import { parse } from 'svelte/compiler';
 
 import { parseModule, walkNodes } from './moduleAst.js';
+import { MARKER_ONLY } from './siteMarkers.js';
 
 /** More than this many physical lines makes a file oversized. */
 export const FILE_THRESHOLDS = Object.freeze({ '.svelte': 500, '.js': 800, '.mjs': 800 });
@@ -143,4 +146,25 @@ export function measureComponentFunctions(text) {
 export function physicalLines(text) {
   const parts = String(text).split('\n');
   return parts.length > 1 && parts.at(-1) === '' ? parts.length - 1 : parts.length;
+}
+
+/** The file threshold for `file`, throwing when its extension has none. */
+export function thresholdOf(file) {
+  const threshold = FILE_THRESHOLDS[extname(file)];
+  if (threshold === undefined) {
+    throw new Error(
+      `"${file}" is scanned but its extension carries no size threshold. Treating it as ` +
+        'never-oversized is how a widened corpus goes half-vacuous: add the extension to ' +
+        'FILE_THRESHOLDS or drop it from SCANNED_EXTENSIONS.'
+    );
+  }
+  return threshold;
+}
+
+/** Whether a measured unit is past its `limit`. */
+export const oversized = (unit) => unit.amount > unit.limit;
+
+/** The 1-based lines of `text` that are only a marker: a recorded reason for any family, not growth. */
+export function markerOnlyLines(text) {
+  return text.split('\n').flatMap((line, index) => (MARKER_ONLY.test(line) ? [index + 1] : []));
 }

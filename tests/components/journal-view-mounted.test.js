@@ -128,7 +128,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/components/RadioCardGroup.svelte',
     'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
     'src/ui/svelte/apps/journal/ActionsPanel.svelte',
-    'src/ui/svelte/apps/journal/RunDetail.svelte',
+    'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
     'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
     'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte', 'src/ui/svelte/apps/journal/RecoveryEvidence.svelte', 'src/ui/svelte/apps/journal/ThisRun.svelte',
     // The run-type multi-select and the box its rows draw (issue 1644).

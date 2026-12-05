@@ -618,7 +618,7 @@ export const RUN_DETAIL_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/journal/StepDetails.svelte',
   'src/ui/svelte/apps/journal/TimeRemainingBox.svelte',
   'src/ui/svelte/apps/journal/ActionsPanel.svelte',
-  'src/ui/svelte/apps/journal/RunDetail.svelte',
+  'src/ui/svelte/apps/journal/RunDetail.svelte', 'src/ui/svelte/apps/journal/GatheringYieldPreview.svelte', 'src/ui/svelte/apps/journal/RunSummary.svelte', 'src/ui/svelte/apps/journal/StageFutureInputs.svelte',
   'src/ui/svelte/apps/journal/RunAwardChoice.svelte',
   'src/ui/svelte/apps/journal/HistoricalRunDetail.svelte',
   'src/ui/svelte/apps/journal/RecoveryEvidence.svelte',

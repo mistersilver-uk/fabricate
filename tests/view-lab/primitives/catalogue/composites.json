@@ -2051,7 +2051,7 @@
       "thresholdKey": "FABRICATE.App.Journal.Yields.HighRollThreshold",
       "labelKey": "FABRICATE.App.Journal.Yields.PreviewTitle"
     },
-    "note": "Wired as `RunDetail.svelte` wires a d100 run's preview: the heading, each authored threshold and each quantity are the Journal's own copy, and each chance is the row's string, because `RunDetail` appends a % a fixture may not author."
+    "note": "Wired as `GatheringYieldPreview.svelte` wires a d100 run's preview: the heading, each authored threshold and each quantity are the Journal's own copy, and each chance is the row's string, because `GatheringYieldPreview` appends a % a fixture may not author."
   },
   {
     "spec": "<YieldScale> <OutcomeLadder>",
