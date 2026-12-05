@@ -39,7 +39,7 @@
     </div>
   </div>
   {#if entry.outcome}
-    <!-- ratchet-exempt(design-system): the spread is the entry's outcome props, the caller's data-* hooks (data-history-outcome), forwarded as the outcome mark forwarded them -->
+    <!-- ratchet-exempt(design-system): the spread is `entry.outcome.props`, the caller's `data-*` hooks only -->
     <Chip
       {...entry.outcome.props}
       class="fab-log-list-outcome"

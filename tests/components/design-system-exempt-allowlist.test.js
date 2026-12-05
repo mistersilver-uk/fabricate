@@ -405,6 +405,10 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/manager/environment/GatheringModifierEditor.svelte': 3 },
   ],
   [
+    "the spread is `entry.outcome.props`, the caller's `data-*` hooks only",
+    { 'src/ui/svelte/components/LogList.svelte': 1 },
+  ],
+  [
     'errorProps is hook-only data-* attributes forwarded to the notice',
     { 'src/ui/svelte/components/ListState.svelte': 1 },
   ],
