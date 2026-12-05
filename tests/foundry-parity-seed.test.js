@@ -242,3 +242,99 @@ test('G16e/f read Akra’s Strength score as their character value (issue 3210)'
     assert.equal(resolveCheckTarget({ evaluation, rollData: {} }).ok, false, 'the path is read');
   }
 });
+
+test('Forgecraft holds Shape and Fit per recipe from 0, unbounded above, on every step (issue 3209)', async () => {
+  const { system, recipes } = await seedForgecraft();
+  const { buildStepTerms, counterBounds } = await import('../src/systems/iterative/stepTerms.js');
+  const { evaluateIterativeReadiness } =
+    await import('../src/systems/iterative/iterativeReadiness.js');
+  const limits = Object.fromEntries(
+    system.iterative.counters.map((counter) => [counter.id, [counter.limit, counter.min]])
+  );
+  assert.deepEqual(limits.shape, ['perRecipe', 0]);
+  assert.deepEqual(limits.fit, ['perRecipe', 0]);
+  assert.deepEqual(limits.heat, ['global', 0], 'Heat stays global');
+  let read = 0;
+  for (const recipe of recipes) {
+    const steps = recipe.steps?.length || 1;
+    for (let stepIndex = 0; stepIndex < steps; stepIndex += 1) {
+      const terms = buildStepTerms(system.iterative, recipe, stepIndex);
+      for (const id of ['shape', 'fit']) {
+        const instance = terms.instances.find((entry) => entry.counterId === id);
+        if (!instance) continue;
+        read += 1;
+        assert.equal(instance.start, 0, `${recipe.name} step ${stepIndex} ${id} starts at 0`);
+        assert.deepEqual(counterBounds(id, terms), { min: 0, max: null }, `${recipe.name} ${id}`);
+      }
+    }
+  }
+  assert.equal(read, 6, 'the longsword’s two steps, the spearhead and the horseshoes');
+  assert.deepEqual(evaluateIterativeReadiness(system, recipes), []);
+});
+
+/** `User` and `Actor` stubs that record each documents call and answer ids in order. */
+function rosterDocuments() {
+  const calls = { users: [], actors: [], links: [] };
+  const recorded = (into, prefix) => async (list) => {
+    into.push(list);
+    return list.map((data, index) => ({ ...data, id: `${prefix}${index}` }));
+  };
+  Object.assign(globalThis, {
+    CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
+    User: {
+      createDocuments: recorded(calls.users, 'user'),
+      updateDocuments: recorded(calls.links, 'link'),
+    },
+    Actor: { createDocuments: recorded(calls.actors, 'actor') },
+  });
+  return calls;
+}
+
+test('the parity roster seeds 35 owned characters for 35 players in one call each (issue 3209)', async () => {
+  installFoundryEnv();
+  const calls = rosterDocuments();
+  const { PARITY_ROSTER, seedRoster } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const { userIds, actorIds } = await seedRoster({ roster: PARITY_ROSTER });
+  assert.deepEqual([calls.users.length, calls.actors.length, calls.links.length], [1, 1, 1]);
+  const [users] = calls.users;
+  const [actors] = calls.actors;
+  assert.equal(users.length, 35);
+  assert.equal(actors.length, 35);
+  assert.deepEqual([userIds.length, actorIds.length], [35, 35]);
+  for (const [index, user] of users.entries()) {
+    assert.deepEqual(user, { name: PARITY_ROSTER[index].player, role: 1, password: '' });
+    const actor = actors[index];
+    assert.equal(actor.type, 'character');
+    assert.equal(actor.system.tools.smith.value, 1, `${actor.name} reads as eligible`);
+    assert.deepEqual(actor.ownership, { default: 0, [`user${index}`]: 3 }, actor.name);
+  }
+  assert.deepEqual(
+    calls.links[0],
+    users.map((_, index) => ({ _id: `user${index}`, character: `actor${index}` }))
+  );
+  // The page receives the body as source text, so the roster must come in as its argument.
+  assert.doesNotMatch(String(seedRoster), /\bPARITY_ROSTER\b/);
+});
+
+test('the parity roster names 35 characters beside Akra, no player a Gamemaster match (issue 3209)', async () => {
+  const { PARITY_ROSTER } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  const names = PARITY_ROSTER.map((entry) => entry.name);
+  assert.deepEqual(
+    names,
+    (
+      'Agna Bastian Bram Brannoc Cerys Dagny Dorran Edda Elric Fenna Garrick Gwyn Halvard Hesper ' +
+      'Ilse Isolde Jorund Kestrel Liesl Lorcan Maelis Mirek Nessa Orrin Osric Petra Quill Ragna ' +
+      'Rowan Sable Sigrun Tamsin Ulric Vesna Ysolde'
+    ).split(' ')
+  );
+  assert.equal(new Set([...names, 'Akra']).size, 36, 'with Akra, 36 distinct characters');
+  const players = PARITY_ROSTER.map((entry) => entry.player);
+  assert.equal(new Set(players).size, 35, 'each player is a distinct user');
+  // The join form matches a user label by substring either way, so no player may collide.
+  for (const player of players) {
+    const name = player.trim().toLowerCase();
+    assert.ok(name.length > 0, 'every character has a player');
+    assert.ok(!'gamemaster'.includes(name) && !name.includes('gamemaster'), player);
+    assert.ok(!['akra’s player', 'gamemaster'].includes(name), `${player} is a new user`);
+  }
+});

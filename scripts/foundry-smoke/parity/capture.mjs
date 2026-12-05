@@ -42,7 +42,14 @@ import {
   THEMED_ROWS,
 } from './rows.mjs';
 import { buildForgecraft } from './seed.mjs';
-import { seedCrafter, seedOtherSystems, startRun, takeSteps } from './world.mjs';
+import {
+  PARITY_ROSTER,
+  seedCrafter,
+  seedOtherSystems,
+  seedRoster,
+  startRun,
+  takeSteps,
+} from './world.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const OUT = join(ROOT, 'test-results', 'parity');
@@ -260,6 +267,7 @@ async function main() {
       systemId: ids.systemId,
       specs: brokenRecipeSpecs(ids.componentIds),
     });
+    await page.evaluate(seedRoster, { roster: PARITY_ROSTER });
     const library = await page.evaluate(
       (id) => game.fabricate.getCraftingSystemManager().getSystem(id).iterative,
       ids.systemId

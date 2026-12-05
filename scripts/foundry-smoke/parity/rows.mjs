@@ -60,6 +60,11 @@ export const MINIMUM_REACHED = MATRIX_IDS.length - Object.keys(EXPECTED_UNREACHA
 
 const gm = (page) => ({ page, root: MANAGER, size: GM_SIZE });
 const pl = (page) => ({ page, root: PLAYER_APP, size: PLAYER_SIZE });
+const DIALOG = '.application.dialog';
+
+/** The uses a counter row’s usage line counts: its actions, steps and other uses summed. */
+const usesCounted = (usage) =>
+  [...String(usage ?? '').matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0);
 
 async function forge(c) {
   await selectSystem(c.gm, c.ids.systemId, 'Forgecraft');
@@ -938,15 +943,26 @@ export const ROWS = Object.freeze([
       await leaveEditors(c.gm);
       await forge(c);
       await craftingSection(c.gm, 'counters', 'iterative-counters');
-      await c.gm
-        .locator(`${M} [data-iterative-counter="heat"] [data-iterative-counter-delete]`)
+      const row = `${M} [data-iterative-counter="integrity"]`;
+      const usage = await c.gm
+        .locator(`${row} [data-iterative-counter-usage]`)
         .first()
-        .click();
-      await c.gm.locator('.application.dialog').first().waitFor({ timeout: 10_000 });
+        .textContent();
+      await c.gm.locator(`${row} [data-iterative-counter-delete]`).first().click();
+      await c.gm.locator(DIALOG).first().waitFor({ timeout: 10_000 });
+      const dismiss = () => c.gm.locator(`${DIALOG} button[data-action="no"]`).first().click();
+      const listed = await c.gm
+        .locator(`${DIALOG} [data-iterative-delete-uses="counter"] li`)
+        .count();
+      const counted = usesCounted(usage);
+      if (listed !== counted) {
+        await dismiss();
+        throw new Error(`Integrity’s row counts ${counted} uses but its delete lists ${listed}`);
+      }
       return {
         ...gm(c.gm),
         note: 'The delete confirmation stands over the Counters screen.',
-        after: () => c.gm.locator('.application.dialog button[data-action="no"]').first().click(),
+        after: dismiss,
       };
     },
   },
@@ -960,7 +976,13 @@ export const ROWS = Object.freeze([
         ...library,
         counters: [
           ...library.counters,
-          { id: 'heatAgain', label: 'heat ', description: 'Working heat.', limit: 'none' },
+          {
+            id: 'heatAgain',
+            label: 'heat ',
+            description: 'Working heat.',
+            limit: 'perRecipe',
+            min: 0,
+          },
         ],
       }));
       await forge(c);

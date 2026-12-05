@@ -190,11 +190,11 @@ describe('the row table', () => {
 });
 
 /**
- * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`, and
- * `waitFor` rejects for a selector listed in `failing` (or `sel@state` for one state), as a wait
- * that times out does.
+ * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`,
+ * `textContent` answers `texts[sel]`, and `waitFor` rejects for a selector listed in `failing` (or
+ * `sel@state` for one state), as a wait that times out does.
  */
-function recordingPage(counts = {}, failing = []) {
+function recordingPage(counts = {}, failing = [], texts = {}) {
   const selectors = [];
   const evaluated = [];
   const locator = (selector) => {
@@ -205,6 +205,7 @@ function recordingPage(counts = {}, failing = []) {
       count: async () => counts[selector] ?? 0,
       isVisible: async () => true,
       isDisabled: async () => true,
+      textContent: async () => texts[selector] ?? '',
       click: async () => {},
       fill: async () => {},
       waitFor: async ({ state } = {}) => {
@@ -292,6 +293,53 @@ describe('the Crafting › Validation rows', () => {
     // A report with any issue draws groups instead of the empty state, so that wait fails too.
     const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 }, [empty]);
     await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
+  });
+});
+
+describe('the delete-in-use counter row (issue 3209)', () => {
+  const MANAGER = '#fabricate-crafting-system-manager';
+  const ROW = '.fabricate-manager [data-iterative-counter="integrity"]';
+  const USES = '.application.dialog [data-iterative-delete-uses="counter"] li';
+  const NO = '.application.dialog button[data-action="no"]';
+  const usage = { [`${ROW} [data-iterative-counter-usage]`]: '5 actions · 4 steps · 1 other use' };
+  const rewrites = (evaluated) => evaluated.filter((arg) => arg?.prior || arg?.routed);
+  const drive = async (listed) => {
+    const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const recorded = recordingPage({ [MANAGER]: 1, [USES]: listed }, [], usage);
+    const row = ROWS.find((entry) => entry.id === 'G07');
+    return { ...recorded, shown: row.drive({ gm: recorded.page, ids: { systemId: 'forge' } }) };
+  };
+
+  it('deletes Integrity, whose dialog lists every use its row counts', async () => {
+    const { selectors, evaluated, shown } = await drive(10);
+    const { root, after } = await shown;
+    assert.equal(root, MANAGER);
+    assert.ok(selectors.includes(`${ROW} [data-iterative-counter-delete]`));
+    assert.ok(selectors.every((selector) => !selector.includes('="heat"')));
+    assert.ok(!selectors.includes(NO), 'the dialog stands for the capture');
+    await after();
+    assert.ok(selectors.includes(NO), 'the row dismisses the dialog after');
+    assert.deepEqual(rewrites(evaluated), [], 'the row rewrites nothing');
+  });
+
+  it('dismisses the dialog and fails when its uses disagree with the row', async () => {
+    const { selectors, evaluated, shown } = await drive(9);
+    await assert.rejects(shown, /counts 10 uses but its delete lists 9/);
+    assert.ok(selectors.includes(NO));
+    assert.deepEqual(rewrites(evaluated), []);
+  });
+});
+
+describe('the duplicate-name counter row (issue 3209)', () => {
+  it('adds a second heat held per recipe from 0, as the prototype’s duplicate', async () => {
+    const { ROWS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+    const { page, evaluated } = recordingPage({ '#fabricate-crafting-system-manager': 1 });
+    const c = { gm: page, ids: { systemId: 'forge' }, library: { counters: [], actions: [] } };
+    await ROWS.find((row) => row.id === 'G06').drive(c);
+    const [written] = evaluated.filter((arg) => arg?.prior).map((arg) => arg.prior.counters);
+    assert.deepEqual(written, [
+      { id: 'heatAgain', label: 'heat ', description: 'Working heat.', limit: 'perRecipe', min: 0 },
+    ]);
   });
 });
 

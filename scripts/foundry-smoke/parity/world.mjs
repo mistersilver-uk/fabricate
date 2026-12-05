@@ -1,7 +1,8 @@
 /**
  * The capture's world beyond Forgecraft, and the workpiece drives. The exported async functions and
  * `readRun` are `page.evaluate` bodies that run in a Foundry page and reach Fabricate only through
- * `game.fabricate`; `relativeCheck` is a Node-side builder the row table reads.
+ * `game.fabricate`; `relativeCheck` is a Node-side builder the row table reads, and `PARITY_ROSTER`
+ * Node-side data the capture passes to `seedRoster`.
  */
 
 /**
@@ -24,6 +25,81 @@ export async function seedCrafter({ actorName, userName }) {
   });
   await user.update({ character: actor.id });
   return { actorId: actor.id, userId: user.id };
+}
+
+/**
+ * The prototype's other player characters (Akra is seeded apart), each with its player: none is
+ * part of "Gamemaster", which the join form matches by substring, and none is an existing user.
+ */
+export const PARITY_ROSTER = Object.freeze(
+  [
+    ['Agna', 'Priya'],
+    ['Bastian', 'Tomasz'],
+    ['Bram', 'Helen'],
+    ['Brannoc', 'Oluwaseun'],
+    ['Cerys', 'Margot'],
+    ['Dagny', 'Felix'],
+    ['Dorran', 'Isabel'],
+    ['Edda', 'Kwame'],
+    ['Elric', 'Nadia'],
+    ['Fenna', 'Rafael'],
+    ['Garrick', 'Sofia'],
+    ['Gwyn', 'Dmitri'],
+    ['Halvard', 'Leila'],
+    ['Hesper', 'Owen'],
+    ['Ilse', 'Chen'],
+    ['Isolde', 'Beatriz'],
+    ['Jorund', 'Aiko'],
+    ['Kestrel', 'Marcus'],
+    ['Liesl', 'Yusuf'],
+    ['Lorcan', 'Ingrid'],
+    ['Maelis', 'Tariq'],
+    ['Mirek', 'Hannah'],
+    ['Nessa', 'Joaquín'],
+    ['Orrin', 'Freya'],
+    ['Osric', 'Devika'],
+    ['Petra', 'Callum'],
+    ['Quill', 'Amara'],
+    ['Ragna', 'Lukas'],
+    ['Rowan', 'Esther'],
+    ['Sable', 'Kenji'],
+    ['Sigrun', 'Bongani'],
+    ['Tamsin', 'Mateo'],
+    ['Ulric', 'Zainab'],
+    ['Vesna', 'Patrick'],
+    ['Ysolde', 'Noor'],
+  ].map(([name, player]) => Object.freeze({ name, player }))
+);
+
+/**
+ * Seed `roster` as never-joined, no-password players, each owning one Smith’s Tools-proficient
+ * character, in one create call per document type and one call linking each user’s character.
+ */
+export async function seedRoster({ roster }) {
+  const users = await User.createDocuments(
+    roster.map(({ player }) => ({ name: player, role: CONST.USER_ROLES.PLAYER, password: '' }))
+  );
+  const seeded = (made, what) => {
+    if (made.length !== roster.length) {
+      throw new Error(`seeded ${made.length} ${what} of ${roster.length}`);
+    }
+  };
+  seeded(users, 'users');
+  const { OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+  const actors = await Actor.createDocuments(
+    roster.map(({ name }, index) => ({
+      name,
+      type: 'character',
+      img: 'icons/svg/mystery-man.svg',
+      system: { tools: { smith: { value: 1 } } },
+      ownership: { default: 0, [users[index].id]: OWNER },
+    }))
+  );
+  seeded(actors, 'actors');
+  await User.updateDocuments(
+    users.map((user, index) => ({ _id: user.id, character: actors[index].id }))
+  );
+  return { userIds: users.map((user) => user.id), actorIds: actors.map((actor) => actor.id) };
 }
 
 /**
