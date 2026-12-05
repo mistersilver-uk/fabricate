@@ -19,16 +19,21 @@ export async function seedCrafter({ actorName, userName }) {
   return { actorId: actor.id, userId: user.id };
 }
 
-/** A routed check of three fixed tiers rolled as `formula`. */
-function tieredCheck(formula, names) {
+/**
+ * A relative routed check rolled as `formula` at DC 10, as the prototype's `sumOverTiered`: three
+ * tiers offset from the DC, so the Action editor draws a difficulty (issue 3210).
+ */
+function relativeCheck(formula, names) {
   return {
     rollFormula: formula,
-    type: 'fixed',
-    fixedOutcomes: [
-      { id: 'failure', name: names[0], success: false, start: -100, end: 9 },
-      { id: 'success', name: names[1], success: true, start: 10, end: 19 },
-      { id: 'great', name: names[2], success: true, start: 20, end: 999 },
+    type: 'relative',
+    dc: 10,
+    relativeOutcomes: [
+      { id: 'failure', name: names[0], success: false, dc: -100 },
+      { id: 'success', name: names[1], success: true, dc: 0 },
+      { id: 'great', name: names[2], success: true, dc: 10 },
     ],
+    fixedOutcomes: [],
   };
 }
 
@@ -337,4 +342,4 @@ export function readRun({ actorId, runId }) {
   };
 }
 
-export { tieredCheck };
+export { relativeCheck };

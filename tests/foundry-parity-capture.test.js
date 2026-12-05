@@ -191,7 +191,8 @@ describe('the row table', () => {
 
 /**
  * A page that records every selector and `evaluate` argument; `count` answers `counts[sel]`, and
- * `waitFor` rejects for a selector listed in `failing`, as a wait that times out does.
+ * `waitFor` rejects for a selector listed in `failing` (or `sel@state` for one state), as a wait
+ * that times out does.
  */
 function recordingPage(counts = {}, failing = []) {
   const selectors = [];
@@ -206,8 +207,10 @@ function recordingPage(counts = {}, failing = []) {
       isDisabled: async () => true,
       click: async () => {},
       fill: async () => {},
-      waitFor: async () => {
-        if (failing.includes(selector)) throw new Error(`timed out waiting for ${selector}`);
+      waitFor: async ({ state } = {}) => {
+        if (failing.includes(selector) || failing.includes(`${selector}@${state}`)) {
+          throw new Error(`timed out waiting for ${selector}`);
+        }
       },
     };
     return handle;
@@ -289,6 +292,40 @@ describe('the Crafting › Validation rows', () => {
     // A report with any issue draws groups instead of the empty state, so that wait fails too.
     const blocked = recordingPage({ [MANAGER]: 1, [BADGE]: 1 }, [empty]);
     await assert.rejects(row.drive(context(blocked.page)), /has blocking issues/);
+  });
+});
+
+describe('the check rows on the relative capture check (issue 3210)', () => {
+  const MANAGER = '#fabricate-crafting-system-manager';
+  const TRIGGER = '.fabricate-manager [data-checks-preview-actor]';
+  const SUMMARY = '.fabricate-manager [data-checks-preview-actor-summary]';
+  const load = () => import('../scripts/foundry-smoke/parity/rows.mjs');
+  const rowOf = async (id) => (await load()).ROWS.find((row) => row.id === id);
+  const context = (page) => ({ gm: page, ids: { systemId: 'forge', actorId: 'akra' } });
+
+  it('previews G26 as Akra through the picker, and fails loudly when the pick never lands', async () => {
+    const row = await rowOf('G26');
+    const { page, selectors } = recordingPage({ [MANAGER]: 1 });
+    const shown = await row.drive(context(page));
+    assert.equal(shown.root, MANAGER);
+    const picked = selectors.indexOf('[data-popover-option="akra"]');
+    assert.ok(picked > selectors.indexOf(TRIGGER), 'the trigger opens before Akra is picked');
+    assert.ok(selectors.lastIndexOf(SUMMARY) > picked, 'the row waits on the summary after');
+    const stuck = recordingPage({ [MANAGER]: 1 }, [`${SUMMARY}@detached`]);
+    await assert.rejects(row.drive(context(stuck.page)), /never previewed as the crafter/);
+    const absent = recordingPage({ [MANAGER]: 1 }, [TRIGGER]);
+    await assert.rejects(row.drive(context(absent.page)), /the Preview as picker/);
+  });
+
+  it('breaks G14’s relative check and restores the seeded relative shape', async () => {
+    const { CHECK_VARIANTS } = await load();
+    const { page, evaluated } = recordingPage({ [MANAGER]: 1 });
+    const shown = await (await rowOf('G14')).drive(context(page));
+    const routed = () => evaluated.filter((arg) => arg?.routed).map((arg) => arg.routed);
+    assert.deepEqual(routed(), [{ ...CHECK_VARIANTS.G16a.routed, rollFormula: '' }]);
+    await shown.after();
+    assert.deepEqual(routed()[1], CHECK_VARIANTS.G16a.routed);
+    assert.equal(routed()[1].type, 'relative');
   });
 });
 
