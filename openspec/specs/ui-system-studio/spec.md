@@ -703,7 +703,8 @@ The Validation tab renders the derived system-validation report
 (`evaluateSystemValidation`, defined in `data-models`) for the selected system.
 The report is a computed view assembled by the admin store from the system's recipes, environments, and components;
 nothing is persisted on the `CraftingSystem`.
-The tab header keeps the "Review every validation issue…" copy and the `critical / warning / notes` summary badges.
+The Validation tab and the Crafting Validation route render the report through `EditorValidationSurface`,
+a verdict in the system's name, then the passing, warning and blocking counts, then the groups described below.
 The tab also carries danger and warning badges in the tab bar reflecting the open critical and warning counts.
 
 Issues are grouped by their `kind` —
@@ -713,9 +714,16 @@ except that a `system` issue whose `entityKind` is `counter` or `action` is grou
 a status, Action Adjustment or Recipe Value issue as `Statuses, adjustments and values`, and an every-session or circumstance issue as `Sessions`.
 Only status, every-session, Action Adjustment and Recipe Value rows link to the Sessions screen.
 The order is system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values`, then the rest, so the system blockers surface first.
-Each issue renders one row carrying a severity chip
-(`.manager-chip.is-danger` for `critical`, `.manager-chip.is-warning` for `warning`, `.manager-chip.is-neutral` for `info`),
-the offending entity's name, and the issue message.
+A group with no issue renders as a passing group, so a GM sees what was checked:
+an iterative system answers for system blockers, Counters, Actions, Sessions, `Statuses, adjustments and values` and Recipes, and any other system for system blockers and Recipes.
+Either adds the gathering environment, task and event groups when its `gathering` feature is on and the salvage group when its `salvage` feature is on.
+An issue whose kind is none of the above is drawn under an `Other` group, only when it has issues.
+Each issue renders one row carrying the offending entity's name, the issue message and a status pill
+(blocking for `critical`, warning otherwise), with blocking rows sorting above warnings inside a group.
+The tiles count `critical` rows as blocking, `warning` rows as warnings and passing groups as passing; an `info` row is drawn as a warning but not counted, matching the tab and nav badges.
+The verdict names the system and reads, in order:
+blocking (`{system} isn’t ready: {n} blocking issue(s)`), whose subtitle says players cannot use the system only when the report's `blocksSystem` is true and otherwise "Fix the blocking issues so players can use what they affect.";
+warnings (`{system} is ready, with {n} warning(s)`); else `{system} is ready to use`, "Nothing is blocking players from this system.".
 
 Every non-`system` row deep-links to the editor that owns the entity,
 reusing the manager's existing selection helpers
@@ -725,10 +733,10 @@ A Counters row links to "Open counter", the Counters screen with that counter ex
 The `system` kind is the overview itself and carries no deep-link button, so a `system` issue with no counter or action entity, including a library newer than this build, stays under the system blockers with no link.
 No iterative issue sets `blocksSystem`.
 Each iterative readiness code renders its own localized sentence from one exported code-to-key map shared with the recipe issues of the same codes, and falls back to the issue's own `message`.
-When there are no issues, the Validation tab shows an empty "ready to use" state.
+When there are no issues, every checked group is passing and the verdict reads that the system is ready to use.
 
 When the report's `blocksSystem` is true,
-the Validation tab renders a full-width `role="note"` callout explaining that players cannot see or use any of the system's recipes until the blocker is resolved.
+the Validation tab renders a full-width `role="note"` callout above the surface explaining that players cannot see or use any of the system's recipes until the blocker is resolved.
 
 ### System-Blocker Banner
 

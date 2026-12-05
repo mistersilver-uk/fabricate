@@ -322,6 +322,7 @@ function circumstancesCases() {
 const OVERVIEW_SOURCES = [
   ITERATIVE_SOURCES,
   /^src\/ui\/svelte\/apps\/manager\/SystemOverviewView\.svelte$/,
+  /^src\/ui\/svelte\/apps\/manager\/systemValidationGroups\.js$/,
 ];
 
 const CHECK_CARD = '[data-iterative-section="check"]';
@@ -653,7 +654,7 @@ export const CASES = Object.freeze([
       '[data-manager-view="iterative-validation"]:has([data-crafting-nav-issues="validation"]) [data-system-overview] [data-system-overview-group="action"]',
     expectCenterHit:
       '[data-overview-issue="iterativeUnknownCounter"] [data-overview-link="action"]',
-    expectScrollable: '.manager-system-overview-main',
+    expectScrollable: '.manager-system-validation',
     // Short enough that the six-issue report overflows its route.
     position: { width: 1280, height: 600 },
     sourceMatches: [

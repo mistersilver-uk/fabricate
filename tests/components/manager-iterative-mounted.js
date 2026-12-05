@@ -368,7 +368,7 @@ export function registerIterativeCases() {
         }
       )
     );
-    const entities = [...target.querySelectorAll('.manager-system-overview-entity')].map((cell) =>
+    const entities = [...target.querySelectorAll('.manager-recipe-val-title')].map((cell) =>
       cell.textContent.trim()
     );
     assert.ok(entities.includes('The forge cools'), `the library names it: ${entities.join(', ')}`);

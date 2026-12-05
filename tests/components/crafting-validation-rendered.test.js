@@ -91,8 +91,8 @@ function shellPage() {
 /** Runs IN THE PAGE. */
 function measure() {
   const box = (element) => element?.getBoundingClientRect().toJSON();
-  const main = document.querySelector('.manager-system-overview-main');
-  const firstCard = main?.querySelector('.manager-system-overview-group');
+  const main = document.querySelector('.manager-system-validation');
+  const firstCard = main?.querySelector('[data-system-overview-group]');
   const row = document.querySelector('#manager-crafting-nav-validation');
   const marker = row?.querySelector('[data-crafting-nav-issues]');
   const visible = (element) => Boolean(element?.getClientRects().length);

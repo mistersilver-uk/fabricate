@@ -2849,13 +2849,12 @@ The counts are a closed, ordered vocabulary the surface owns — pass, then warn
 The count rail, the verdict and the rendered rows are one reading of one state.
 The surface is HANDED its counts, so the rule belongs to the site: the site derives the counts from the rows it renders, rather than reading the evaluation a second time, so a rail cannot report a state its own list contradicts.
 "The subset it can answer" bars inventing a FIGURE as surely as it bars inventing a word: a count a surface's own report cannot derive is omitted, never shown as a zero or against a denominator the report does not hold.
-The system overview route is the worked case — it reports warning and blocking, omits pass because its report counts ISSUES rather than checks run and so has nothing to derive one from, and gives a severity outside the three, such as `info`, no chip of its own.
-That route is outside this requirement's scope for the reason recorded below, and the subset rule still binds it, because it reaches the route through the VOCABULARY this paragraph closes rather than through the arrangement the requirement fixes — a closed vocabulary is closed wherever its words are used.
+The system overview route is an in-scope host and the worked case: it derives its passing, warning and blocking counts from the rows it draws, passing groups included, so a tile never reads the evaluation a second time.
+A severity outside the closed vocabulary, such as `info`, is drawn in its group as a warning row but is not counted, so the tiles agree with the tab and nav badges, which count only `warning`.
 
 The three world scoped entry pages render the shared surface but their producers name no route, so they offer no focus action yet.
 That is outstanding debt against this requirement rather than an exemption.
-The system overview route is NOT in this requirement's scope and is recorded alongside it so the two are not confused: it collects every issue across a whole crafting system, groups them by the entity that owns each one, and is a route rather than an editor's tab.
-The system overview measurement lives in `scripts/lib/designSystemPrimitives.json` so that it is not re-proposed as an unconverted call site of the shared surface.
+The system overview route is in this requirement's scope: it collects every issue across a whole crafting system and groups them by the kind of record that owns each one, in a route rather than an editor's tab, through the one surface.
 A site's `data-*-validation-summary` hook value is deliberately the CALLER's own word while the emitted CLASS is the surface's resolved one, so the divergence is not re-proposed as a defect.
 The environment editor's validation tab is not a different surface, because this requirement admits no second renderer.
 
