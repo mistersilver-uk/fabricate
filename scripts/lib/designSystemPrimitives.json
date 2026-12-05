@@ -1210,16 +1210,6 @@
       ]
     },
     {
-      "path": "src/ui/svelte/apps/manager/SystemOverviewView.svelte",
-      "library": null,
-      "evidence": "targeted",
-      "callers": ["src/ui/svelte/apps/manager/SystemEditView.svelte"],
-      "why": [
-        "A whole route, not a tab, so it is a different kind of thing from `EditorValidationSurface`.",
-        "ONE caller, `SystemEditView.svelte`, so it is below the two-caller bar."
-      ]
-    },
-    {
       "path": "src/ui/svelte/apps/manager/downtime/WorldDowntimeTabs.svelte",
       "library": null,
       "evidence": "targeted",

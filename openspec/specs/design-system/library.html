@@ -5459,10 +5459,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="stage col">
       <div style="display:flex;align-items:center;gap:var(--fab-space-2);min-width:0;padding:var(--fab-space-2) var(--fab-space-4);background:var(--fab-bg-0);border-bottom:1px solid var(--fab-border);min-height:33px;line-height:16px">
         <span title="Fabricate Premium is installed and connected" style="max-width:220px;overflow:hidden;padding:var(--fab-space-2xs) var(--fab-space-2);border-radius:6px;background:var(--fab-badge-gold);color:var(--fab-on-badge-gold);font-size:9.92px;font-weight:700;line-height:12px;letter-spacing:.06em;text-overflow:ellipsis;white-space:nowrap"><span aria-hidden="true">PREMIUM</span><span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Fabricate Premium is installed and connected</span></span>
-        <span title="Routed by check &middot; 3 outcome tiers" style="display:inline-flex;align-items:center;gap:var(--fab-space-chip);min-width:0;margin-left:auto;color:var(--fab-text-muted);font-size:11.2px;font-weight:500">
-          <span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Selected system resolution:</span>
+        <span title="Iterative &middot; 3 recipes in Forgecraft" style="display:inline-flex;align-items:center;gap:var(--fab-space-chip);min-width:0;margin-left:auto;color:var(--fab-text-muted);font-size:11.2px;font-weight:500">
+          <span style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Selected system:</span>
           <svg class="i" aria-hidden="true" style="width:11.5px;height:11.5px;color:var(--fab-info)"><use href="#i-info"/></svg>
-          <span style="overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap">Routed by check &middot; 3 outcome tiers</span>
+          <span style="overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap">Iterative &middot; 3 recipes in Forgecraft</span>
         </span>
       </div>
     </div>
@@ -5472,7 +5472,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <ul>
           <li><b>bar</b> padding 8/16 · bg-0 · 1px bottom rule only, no radius · gap 8 · line-height 1.25, Foundry&rsquo;s body ratio, inherited · 32.4px plus its 1px rule with the mark, 30px with the status alone</li>
           <li><b>mark</b> the PREMIUM badge on the rail&rsquo;s gold badge rule, padding 2/8, radius 6, 9.92px/700 at 0.06em, a 16.4px box, ellipsized at 220px</li>
-          <li><b>status</b> the mode summary: an 11.52px info glyph 6px before a muted 11.2px/500 caption on a 14px line, ellipsized, its whole text its <code>title</code>; no buttons, because a 28px control does not fit the band</li>
+          <li><b>status</b> the selected system&rsquo;s summary, <code>{mode} &middot; {count} recipes in {system}</code>: an 11.52px info glyph 6px before a muted 11.2px/500 caption on a 14px line, ellipsized, its whole text its <code>title</code>; no buttons, because a 28px control does not fit the band</li>
           <li><b>naming</b> no element has a role, so none carries <code>aria-label</code>: the mark&rsquo;s visible word is <code>aria-hidden</code> beside its visually hidden name, which is also its <code>title</code>, and the status reads a visually hidden prefix before its value, which is also its <code>title</code></li>
         </ul>
       </div>

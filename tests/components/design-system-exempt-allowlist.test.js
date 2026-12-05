@@ -310,6 +310,12 @@ const ALLOWLIST = Object.freeze([
     { 'src/ui/svelte/apps/journal/iterative/AttemptTable.svelte': 1 },
   ],
   [
+    'the system validation report, shared by the System Overview Validation tab and Crafting › ' +
+      'Validation; it converges onto `EditorValidationSurface` in slice 3 (issue 3205) rather than being ' +
+      'offered as a vocabulary member',
+    { 'src/ui/svelte/apps/manager/SystemOverviewView.svelte': 1 },
+  ],
+  [
     "a composition of the Select and Stepper members, shared by the action's difficulty field and " +
       "the recipe's override rows as the editor's one difficulty picker rather than offered as a " +
       'vocabulary member',

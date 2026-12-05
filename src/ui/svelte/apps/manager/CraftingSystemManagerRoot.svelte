@@ -9,7 +9,6 @@
   import {
     routedTierOptionsForPolicy,
     routedOutcomeTierNamesForPolicy,
-    routedOutcomeTierCount,
     resolveRecipeCheckTierOptions,
     resolveRecipeFixedOutcomeTierOptions,
   } from '../../../../utils/routedOutcomeKeywords.js';
@@ -1586,6 +1585,7 @@
     resolutionMode: craftingResolutionMode,
     recipeCount,
     recipeItemCount,
+    validationBlockingCount: systemValidationReport.counts?.critical || 0,
     ...iterativeRoute.navCounts,
   });
   const craftingNavItems = $derived(buildCraftingNavItems(craftingNavArgs));
@@ -1936,16 +1936,6 @@
   }
 
   const resolutionModeLabel = (mode) => modeLabelOf(mode, text);
-
-  // The title bar's status line: no selection draws none.
-  const titlebarModeLabel = $derived(
-    selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''
-  );
-  const titlebarOutcomeTierCount = $derived(
-    selectedSystem?.resolutionMode === 'routedByCheck'
-      ? routedOutcomeTierCount(selectedSystem?.craftingCheck?.routed)
-      : 0
-  );
 
   function normalizedActiveView(view, system, environmentsAvailable, essencesAvailable) {
     // `checks` is RETAINED as a redirect to the first available child (issue 1096), so existing
@@ -3808,8 +3798,9 @@
   <ManagerTitleBar
     {text}
     {premiumInstalled}
-    modeLabel={titlebarModeLabel}
-    outcomeTierCount={titlebarOutcomeTierCount}
+    modeLabel={selectedSystem ? resolutionModeLabel(selectedSystem.resolutionMode) : ''}
+    {recipeCount}
+    systemName={selectedSystem?.name ?? ''}
   />
 
   <ManagerPageHeader
@@ -4327,7 +4318,14 @@
         </section>
       </main>
     {:else if isIterativeView(currentView) && selectedSystem}
-      <IterativeLibraryRoute route={iterativeRoute} {currentView} {text} />
+      <IterativeLibraryRoute
+        route={iterativeRoute}
+        {currentView}
+        {text}
+        system={selectedSystem}
+        validationReport={systemValidationReport}
+        onSelectIssue={overviewLinks.selectIssue}
+      />
     {:else if isChecksRoute && selectedSystem}
       <main
         class="manager-main manager-environment-edit-main"

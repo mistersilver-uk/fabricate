@@ -643,6 +643,7 @@ Selecting a different system, or opening the page from the rail, resets the acti
 The renamed rail item uses the validation clipboard icon (`fas fa-clipboard-check`).
 There is no separate standalone Overview rail item; the validation list lives on the Validation tab.
 The rail item SHALL surface a count badge with the number of open critical-plus-warning issues when greater than zero.
+In an iterative system the same report is also offered as the Crafting Validation entry; that entry's badge counts blocking issues only, whereas the Systems item counts critical plus warning.
 
 ### Settings Tab
 
@@ -982,7 +983,7 @@ The two breakage configuration labels — `Uses per copy` and `Break chance per 
 Tabs expose `tablist`, `tab`, and `tabpanel` relationships with selected/error state that is not color-only.
 Item creation/drop targets and every icon-only unlink, remove, and menu control have button semantics and localized accessible names.
 The Tool editor's sole identity/action header spans the complete Tool shell above the rail, editor, and preview.
-Tool routes suppress the generic system status ribbon, generic edit heading, rail scope card, and rail-collapse control so they do not precede the Tool content.
+Tool routes suppress the generic system status ribbon and generic edit heading so they do not precede the Tool content.
 At product-root widths of `832px` and wider, the library preserves `210px | minmax(0, 1fr) | 340px` and the editor preserves `210px | minmax(0, 1fr) | 320px`; center workspace and inspector own vertical scrolling with `min-width: 0` and `min-height: 0`.
 Only below `832px` do rail, main, and inspector stack in reading order with max-content rows, the body becoming the single vertical scroller while the bounded rail remains independently scrollable and main/inspector overflow becomes visible.
 At `680px` and below, header actions and tab/action clusters wrap without overlap, and Back, World Tool, Save, validation state, replacement controls, and repair-row actions remain visible and reachable.

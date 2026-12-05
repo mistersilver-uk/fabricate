@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the system validation report, shared by the System Overview Validation tab and Crafting › Validation; it converges onto `EditorValidationSurface` in slice 3 (issue 3205) rather than being offered as a vocabulary member -->
 <!--
   GM system-overview view. Renders the pure `evaluateSystemValidation` report
   (computed in the admin store from the selected system's recipes / environments
@@ -28,6 +29,8 @@
     // The selected system, whose iterative library names an every-session issue by its change.
     system = null,
     onSelectIssue = () => {},
+    // The landmark's name; absent, the page's own "System overview".
+    label,
   } = $props();
 
   function text(key, fallback) {
@@ -280,7 +283,7 @@
 <main
   class="manager-main manager-system-overview-main"
   data-system-overview
-  aria-label={text('FABRICATE.Admin.Manager.SystemOverview.Title', 'System overview')}
+  aria-label={label ?? text('FABRICATE.Admin.Manager.SystemOverview.Title', 'System overview')}
 >
   <!--
     THE COUNTS ROW STAYS ON THE VALIDATION SURFACE (issue 1515). The route's page header moved

@@ -39,6 +39,7 @@ test('CRAFTING_VIEWS lists every crafting-group view', () => {
     'iterative-actions',
     'iterative-action-edit',
     'iterative-sessions',
+    'iterative-validation',
   ]);
 });
 
@@ -364,6 +365,7 @@ test('an iterative system lists Counters, Actions and Sessions directly after Re
     'actions',
     'sessions',
     'settings',
+    'validation',
   ]);
   assert.deepEqual(ids(buildCraftingNavItems({ ...ITERATIVE_ARGS, visibilityMode: 'knowledge' })), [
     'recipes',
@@ -373,7 +375,27 @@ test('an iterative system lists Counters, Actions and Sessions directly after Re
     'books-scrolls',
     'knowledge',
     'settings',
+    'validation',
   ]);
+});
+
+test('Validation ends the iterative submenu, badged with blocking issues alone', () => {
+  const at = (validationBlockingCount) =>
+    buildCraftingNavItems({ ...ITERATIVE_ARGS, validationBlockingCount }).at(-1);
+  const validation = at(2);
+  assert.deepEqual(
+    [validation.id, validation.view, validation.icon, validation.labelKey],
+    [
+      'validation',
+      'iterative-validation',
+      'fas fa-list-check',
+      'FABRICATE.Admin.Manager.Nav.Validation',
+    ]
+  );
+  assert.equal(validation.issueCount, 2);
+  assert.equal(validation.count, undefined, 'its badge is an issue marker, not a record count');
+  assert.equal(validation.parentBadge, false);
+  assert.equal(at(undefined).issueCount, 0, 'an unset blocking count reads 0');
 });
 
 test('Counters, Actions and Sessions carry their own counts and stay out of the parent badge', () => {
@@ -422,7 +444,7 @@ test('a system that is not iterative offers neither entry, with its redirect unc
     const args = { ...ITERATIVE_ARGS, resolutionMode };
     assert.ok(
       ids(buildCraftingNavItems(args)).every(
-        (id) => !['counters', 'actions', 'sessions'].includes(id)
+        (id) => !['counters', 'actions', 'sessions', 'validation'].includes(id)
       )
     );
     for (const view of [
@@ -430,6 +452,7 @@ test('a system that is not iterative offers neither entry, with its redirect unc
       'iterative-actions',
       'iterative-action-edit',
       'iterative-sessions',
+      'iterative-validation',
     ]) {
       assert.equal(isCraftingViewAvailable(view, args), false, `${view} in ${resolutionMode}`);
     }
@@ -452,6 +475,7 @@ test('every iterative route is a crafting route and the action editor highlights
     'iterative-actions',
     'iterative-action-edit',
     'iterative-sessions',
+    'iterative-validation',
   ]) {
     assert.equal(isCraftingRoute(view), true, view);
     assert.equal(isIterativeView(view), true, view);
@@ -461,6 +485,7 @@ test('every iterative route is a crafting route and the action editor highlights
   assert.equal(activeCraftingTab('iterative-actions'), 'actions');
   assert.equal(activeCraftingTab('iterative-action-edit'), 'actions');
   assert.equal(activeCraftingTab('iterative-sessions'), 'sessions');
+  assert.equal(activeCraftingTab('iterative-validation'), 'validation');
   for (const view of ['recipes', 'checks-crafting', 'system-edit', '', undefined, null]) {
     assert.equal(isIterativeView(view), false, String(view));
   }

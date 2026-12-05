@@ -38,7 +38,8 @@ describe('the title bar is drawn by ManagerTitleBar alone', () => {
       ['ManagerTitleBar', 'text'],
       ['ManagerTitleBar', 'premiumInstalled'],
       ['ManagerTitleBar', 'modeLabel'],
-      ['ManagerTitleBar', 'outcomeTierCount'],
+      ['ManagerTitleBar', 'recipeCount'],
+      ['ManagerTitleBar', 'systemName'],
     ],
   });
 
@@ -131,18 +132,23 @@ describe('ManagerTitleBar', () => {
     assertNoAriaLabel(root);
   });
 
-  it('summarises the selected system as its resolution mode alone when it has no tiers', async () => {
-    const root = await harness.mount({ text, modeLabel: 'Routed by check', outcomeTierCount: 0 });
+  it('summarises the selected system as its mode, recipe count and name', async () => {
+    const root = await harness.mount({
+      text,
+      modeLabel: 'Iterative',
+      recipeCount: 3,
+      systemName: 'Forgecraft',
+    });
     const status = statusOf(root);
     assert.ok(status.classList.contains('manager-titlebar-status'));
     const prefix = status.firstElementChild;
     assert.ok(prefix.classList.contains('visually-hidden'), 'the status is named by hidden text');
     assert.equal(prefix.textContent, titlebar.Status, 'read before the visible value');
     assertNoAriaLabel(root);
-    assert.equal(status.getAttribute('title'), 'Routed by check');
+    assert.equal(status.getAttribute('title'), 'Iterative · 3 recipes in Forgecraft');
     assert.equal(
       status.querySelector('.manager-titlebar-status-text').textContent,
-      'Routed by check'
+      'Iterative · 3 recipes in Forgecraft'
     );
     assert.ok(
       !status.querySelector('.manager-titlebar-status-text').closest('[aria-hidden]'),
@@ -153,13 +159,22 @@ describe('ManagerTitleBar', () => {
     assert.equal(icon.getAttribute('aria-hidden'), 'true');
   });
 
-  it('appends the outcome-tier count, singular and plural, to the mode', async () => {
-    const root = await harness.mount({ text, modeLabel: 'Routed by check', outcomeTierCount: 1 });
+  it('interpolates the count and the name, singular and plural', async () => {
+    const root = await harness.mount({
+      text,
+      modeLabel: 'Simple',
+      recipeCount: 1,
+      systemName: 'Ash',
+    });
     const read = () => statusOf(root).querySelector('.manager-titlebar-status-text').textContent;
-    assert.equal(read(), 'Routed by check · 1 outcome tier');
-    assert.equal(statusOf(root).getAttribute('title'), 'Routed by check · 1 outcome tier');
-    await harness.setProps({ outcomeTierCount: 3 });
-    assert.equal(read(), 'Routed by check · 3 outcome tiers');
+    assert.equal(read(), 'Simple · 1 recipe in Ash');
+    await harness.setProps({ recipeCount: 0, systemName: 'Karrun Forgecraft' });
+    assert.equal(read(), 'Simple · 0 recipes in Karrun Forgecraft');
+    assert.equal(
+      statusOf(root).getAttribute('title'),
+      read(),
+      'the title carries the full caption'
+    );
   });
 
   it('draws the premium mark before the status line', async () => {
@@ -167,7 +182,8 @@ describe('ManagerTitleBar', () => {
       text,
       premiumInstalled: true,
       modeLabel: 'Simple',
-      outcomeTierCount: 0,
+      recipeCount: 2,
+      systemName: 'Ash',
     });
     const children = [...titleBarOf(root).children];
     assert.deepEqual(
@@ -176,13 +192,13 @@ describe('ManagerTitleBar', () => {
     );
   });
 
-  it('draws no status line without a resolution mode, whatever the tier count', async () => {
-    const root = await harness.mount({ text, modeLabel: '', outcomeTierCount: 3 });
+  it('draws no status line without a resolution mode, whatever the recipe count', async () => {
+    const root = await harness.mount({ text, modeLabel: '', recipeCount: 3, systemName: 'Ash' });
     assert.ok(!statusOf(root), 'no status line without a mode');
     await harness.setProps({ modeLabel: 'Simple' });
     assert.equal(
       statusOf(root).querySelector('.manager-titlebar-status-text').textContent,
-      'Simple · 3 outcome tiers'
+      'Simple · 3 recipes in Ash'
     );
     await harness.setProps({ modeLabel: '' });
     assert.ok(!statusOf(root), 'the status line goes again with the mode');
@@ -198,24 +214,39 @@ const PREMIUM_MARK =
   '<span class="visually-hidden">.</span></span>';
 const statusLine = (caption) =>
   `<span class="manager-titlebar-status" data-manager-titlebar-status="" title="${caption}">` +
-  '<span class="visually-hidden">Selected system resolution:</span> ' +
+  '<span class="visually-hidden">Selected system:</span> ' +
   '<i class="fas fa-circle-info manager-titlebar-status-icon" aria-hidden="true"></i> ' +
   `<span class="manager-titlebar-status-text">${caption}</span></span>`;
 
+const LONG_NAME = 'The Grand Unified Alchemical Brotherhood of the Western Isle';
 const MARKUP_PINS = [
   ['nothing installed or selected', {}, `${BAR_OPEN} </div>`],
   ['premium only', { premiumInstalled: true }, `${BAR_OPEN}${PREMIUM_MARK} </div>`],
   [
-    'a mode with no tiers',
-    { modeLabel: 'Routed by check', outcomeTierCount: 0 },
-    `${BAR_OPEN} ${statusLine('Routed by check')}</div>`,
+    'a mode with one recipe',
+    { modeLabel: 'Routed by check', recipeCount: 1, systemName: 'Ash' },
+    `${BAR_OPEN} ${statusLine('Routed by check · 1 recipe in Ash')}</div>`,
   ],
   [
-    'premium with a mode and tiers',
-    { premiumInstalled: true, modeLabel: 'Simple', outcomeTierCount: 3 },
-    `${BAR_OPEN}${PREMIUM_MARK} ${statusLine('Simple · 3 outcome tiers')}</div>`,
+    'premium with a mode and recipes',
+    { premiumInstalled: true, modeLabel: 'Simple', recipeCount: 3, systemName: 'Forgecraft' },
+    `${BAR_OPEN}${PREMIUM_MARK} ${statusLine('Simple · 3 recipes in Forgecraft')}</div>`,
   ],
-  ['tiers with no mode', { modeLabel: '', outcomeTierCount: 3 }, `${BAR_OPEN} </div>`],
+  [
+    'a long system name',
+    { modeLabel: 'Iterative', recipeCount: 12, systemName: LONG_NAME },
+    `${BAR_OPEN} ${statusLine(`Iterative · 12 recipes in ${LONG_NAME}`)}</div>`,
+  ],
+  [
+    'a system name holding replacement patterns',
+    { modeLabel: 'Simple', recipeCount: 2, systemName: 'R&D $& Co$$' },
+    `${BAR_OPEN} ${statusLine('Simple · 2 recipes in R&amp;D $&amp; Co$$')}</div>`,
+  ],
+  [
+    'recipes with no mode',
+    { modeLabel: '', recipeCount: 3, systemName: 'Ash' },
+    `${BAR_OPEN} </div>`,
+  ],
 ];
 
 describe('ManagerTitleBar markup pin', () => {

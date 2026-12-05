@@ -74,21 +74,36 @@ function navGroup({ id, navRail, text, parent, toggle, submenu, children, hooks 
   };
 }
 
-function checksIssueName(count, text) {
-  const name =
-    count === 1
-      ? text('FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne', '{count} issue')
-      : text('FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther', '{count} issues');
-  return name.replace('{count}', String(count));
+/** A count's accessible name from its singular and plural `[key, fallback]` pairs. */
+function countName(count, text, one, other) {
+  return text(...(count === 1 ? one : other)).replace('{count}', String(count));
 }
 
+const issueMarker = (count, hooks, name) => ({ kind: 'issues', count, name, hooks });
+
 function checksIssueMarker(count, scope, text) {
-  return {
-    kind: 'issues',
+  const name = countName(
     count,
-    name: checksIssueName(count, text),
-    hooks: { 'data-checks-nav-issues': scope },
-  };
+    text,
+    ['FABRICATE.Admin.Manager.Checks.Sections.IssueCountOne', '{count} issue'],
+    ['FABRICATE.Admin.Manager.Checks.Sections.IssueCountOther', '{count} issues']
+  );
+  return issueMarker(count, { 'data-checks-nav-issues': scope }, name);
+}
+
+/** A Crafting child's markers: its record count, then its blocking-issue marker. */
+function craftingChildMarkers(item, text) {
+  const markers = item.count == null ? [] : [countMarker(item.count)];
+  if (item.issueCount > 0) {
+    const name = countName(
+      item.issueCount,
+      text,
+      ['FABRICATE.Admin.Manager.Nav.BlockingIssueCountOne', '{count} blocking issue'],
+      ['FABRICATE.Admin.Manager.Nav.BlockingIssueCountOther', '{count} blocking issues']
+    );
+    markers.push(issueMarker(item.issueCount, { 'data-crafting-nav-issues': item.id }, name));
+  }
+  return markers;
 }
 
 function systemOverviewItem(
@@ -149,7 +164,7 @@ function craftingGroup(input, text) {
         domId: `manager-crafting-nav-${item.id}`,
         label: text(item.labelKey, item.labelFallback),
         icon: item.icon,
-        markers: item.count == null ? [] : [countMarker(item.count)],
+        markers: craftingChildMarkers(item, text),
         onSelect: () => openCraftingSection(item.id),
       })
     ),

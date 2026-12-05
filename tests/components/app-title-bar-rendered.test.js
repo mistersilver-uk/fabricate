@@ -26,16 +26,22 @@ const harness = createMountedComponentHarness({
   componentPath: APP_TITLE_BAR,
 });
 
+// A 60-character system name, so the caption outruns the narrow band.
+const LONG_NAME = 'The Grand Unified Alchemical Brotherhood of the Western Isle';
+const LONG_CAPTION = `Iterative · 12 recipes in ${LONG_NAME}`;
+const NARROW_PX = 360;
 const STATES = Object.freeze({
   empty: {},
-  statusOnly: { statusLabel: 'Routed by check · 3 outcome tiers' },
+  statusOnly: { statusLabel: 'Simple · 3 recipes in Forgecraft' },
   markOnly: { premiumInstalled: true },
-  markAndStatus: { premiumInstalled: true, statusLabel: 'Routed by check · 3 outcome tiers' },
+  markAndStatus: { premiumInstalled: true, statusLabel: 'Simple · 3 recipes in Forgecraft' },
+  longNarrow: { premiumInstalled: true, statusLabel: LONG_CAPTION },
 });
 
 describe('2422 the manager title band keeps its height', () => {
   const markup = {};
   const heights = {};
+  let long;
 
   before(async () => {
     await harness.setup();
@@ -52,7 +58,10 @@ describe('2422 the manager title band keeps its height', () => {
     try {
       const page = await browser.newPage({ viewport: { width: 900, height: 300 } });
       const probes = Object.entries(markup)
-        .map(([state, html]) => `<div data-probe="${state}">${html}</div>`)
+        .map(([state, html]) => {
+          const width = state === 'longNarrow' ? ` style="width:${NARROW_PX}px"` : '';
+          return `<div data-probe="${state}"${width}>${html}</div>`;
+        })
         .join('');
       await page.setContent(
         '<!doctype html><html><head><meta charset="utf-8">' +
@@ -74,6 +83,20 @@ describe('2422 the manager title band keeps its height', () => {
           )
         )
       );
+      long = await page.evaluate(() => {
+        const band = document.querySelector('[data-probe="longNarrow"] .manager-titlebar');
+        const status = band.querySelector('[data-manager-titlebar-status]');
+        const text = status.querySelector('.manager-titlebar-status-text');
+        const { lineHeight } = getComputedStyle(text);
+        return {
+          bandRight: band.getBoundingClientRect().right,
+          statusRight: status.getBoundingClientRect().right,
+          bandOverflows: band.scrollWidth > band.clientWidth,
+          ellipsized: text.scrollWidth > text.clientWidth,
+          lines: Math.round(text.getBoundingClientRect().height / parseFloat(lineHeight)),
+          title: status.getAttribute('title'),
+        };
+      });
     } finally {
       await browser.close();
     }
@@ -91,5 +114,17 @@ describe('2422 the manager title band keeps its height', () => {
       1,
       `the band's height moves with its content: ${JSON.stringify(heights)}`
     );
+  });
+
+  it('draws the band 33px tall', () => {
+    for (const [state, height] of Object.entries(heights)) assert.equal(height, 33, state);
+  });
+
+  it('ellipsizes a long caption on one line inside a narrow band, its full text in the title', () => {
+    assert.ok(long.ellipsized, 'anti-vacuity: the caption outruns the band');
+    assert.equal(long.lines, 1, 'the caption stays on one line');
+    assert.ok(!long.bandOverflows, 'the band does not overflow');
+    assert.ok(long.statusRight <= long.bandRight + 0.5, 'the status line ends inside the band');
+    assert.equal(long.title, LONG_CAPTION);
   });
 });

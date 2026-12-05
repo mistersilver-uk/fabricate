@@ -131,7 +131,7 @@ describe('AppTitleBar', () => {
       assert.equal(word.textContent, 'PREMIUM');
       assert.equal(name.textContent, 'Fabricate Premium is installed and connected');
       const prefix = statusOf(root).firstElementChild.textContent;
-      assert.equal(prefix, 'Selected system resolution:');
+      assert.equal(prefix, 'Selected system:');
       assert.equal(prefix, lang.FABRICATE.Admin.Manager.Titlebar.Status, 'the key says the same');
     });
   });

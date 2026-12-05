@@ -359,6 +359,13 @@ const ROUTES = Object.freeze({
     actionsLabel: SYSTEM_ACTIONS,
     actionsFamily: 'crafting',
   },
+  'iterative-validation': {
+    kicker: '',
+    title: 'FABRICATE.Admin.Manager.Nav.Validation',
+    subtitle: '',
+    actionsLabel: SYSTEM_ACTIONS,
+    actionsFamily: 'crafting',
+  },
 });
 
 /** The nine identity headings, each against the one record or draft that selects it. */

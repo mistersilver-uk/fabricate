@@ -123,7 +123,14 @@ export function registerIterativeCases() {
 
   it('lists Counters and Actions after Recipes with their own counts, outside the parent badge', async () => {
     await openCrafting(iterative());
-    assert.deepEqual(subitemIds(), ['recipes', 'counters', 'actions', 'sessions', 'settings']);
+    assert.deepEqual(subitemIds(), [
+      'recipes',
+      'counters',
+      'actions',
+      'sessions',
+      'settings',
+      'validation',
+    ]);
     assert.equal(countOf('sessions'), '0', 'Sessions counts its effects and statuses');
     assert.equal(countOf('counters'), '2');
     assert.equal(countOf('actions'), '1');
@@ -225,6 +232,123 @@ export function registerIterativeCases() {
       'no header buttons'
     );
     assert.equal(craftingSubitem('Sessions').getAttribute('aria-current'), 'page');
+  });
+
+  it('badges Validation with blocking issues alone, and System Overview with every open issue', async () => {
+    const validation = (critical, warning, blocksSystem = false) => ({
+      systemValidation: {
+        issues: [],
+        counts: { critical, warning, info: 0, blockers: 0 },
+        blocksSystem,
+      },
+    });
+    await openCrafting(iterative(LIBRARY, validation(2, 1)));
+    const badge = target.querySelector(
+      ':scope #manager-crafting-nav-validation [data-crafting-nav-issues]'
+    );
+    assert.ok(Boolean(badge), 'the Validation row wears an issue marker');
+    assert.equal(badge.textContent.trim(), '2');
+    assert.equal(badge.getAttribute('aria-label'), '2 blocking issues');
+    const overview = target.querySelector(':scope #manager-nav-system-overview .manager-nav-count');
+    assert.equal(overview?.firstChild.textContent.trim(), '3', 'System Overview counts both');
+    assert.equal(
+      craftingParent().querySelector('.manager-nav-count')?.textContent.trim(),
+      countOf('recipes'),
+      'Validation stays out of the Crafting badge'
+    );
+    unmount(mounted);
+    target.remove();
+    await openCrafting(iterative(LIBRARY, validation(0, 1)));
+    assert.ok(!target.querySelector('[data-crafting-nav-issues]'), 'no badge at zero blocking');
+  });
+
+  it('opens Validation full width with its trail, the blocker note and the group locked', async () => {
+    useShippedLocalization();
+    await openIterativeRoute('Validation', {
+      ...iterative(),
+      systemValidation: {
+        issues: [],
+        counts: { critical: 1, warning: 0, info: 0, blockers: 1 },
+        blocksSystem: true,
+      },
+    });
+    assert.equal(managerView(), 'iterative-validation');
+    const report = target.querySelector('[data-system-overview]');
+    assert.ok(Boolean(report), 'the report renders');
+    assert.equal(
+      report.getAttribute('aria-label'),
+      'Validation',
+      'its landmark is named Validation'
+    );
+    assert.ok(Boolean(target.querySelector('[data-system-overview-blocker]')), 'the blocker note');
+    assert.ok(!target.querySelector('.manager-inspector'), 'the route draws no inspector');
+    assert.equal(managerTitle(), shippedString('FABRICATE.Admin.Manager.Nav.Validation'));
+    assert.ok(!target.querySelector('.manager-subtitle'), 'an empty lede draws no subtitle');
+    const crumbs = [
+      ...target.querySelectorAll(':scope .manager-breadcrumbs > :is(button, span)'),
+    ].map((crumb) => crumb.textContent.trim());
+    assert.deepEqual(crumbs.slice(-2), ['Crafting', 'Validation']);
+    assert.ok(
+      !target.querySelector('.manager-header-actions')?.querySelector('button'),
+      'no header buttons'
+    );
+    assert.equal(craftingSubitem('Validation').getAttribute('aria-current'), 'page');
+    const toggle = craftingParent()
+      .closest('.manager-nav-group')
+      .querySelector('.manager-nav-toggle');
+    assert.equal(toggle.disabled, true, 'the Crafting group is locked open');
+  });
+
+  it('names a Validation row from the library and deep-links it to its record', async () => {
+    const issue = (entityKind, entityId, code) => ({
+      kind: 'system',
+      entityKind,
+      entityId,
+      entityName: entityId,
+      severity: 'critical',
+      blocks: 'enable',
+      code,
+      message: 'Broken.',
+    });
+    const everySession = {
+      id: 'cool',
+      description: 'The forge cools',
+      when: { combine: 'all' },
+      target: { kind: 'counter', counterId: 'heat' },
+      op: 'subtract',
+      amount: '1',
+    };
+    const issues = [
+      issue('action', 'stoke', 'iterativeUnknownCounter'),
+      issue('everySession', 'cool', 'iterativeUnknownCounter'),
+    ];
+    await openIterativeRoute(
+      'Validation',
+      iterative(
+        { ...LIBRARY, everySession: [everySession] },
+        {
+          systemValidation: {
+            issues,
+            counts: { critical: 2, warning: 0, info: 0, blockers: 0 },
+            blocksSystem: false,
+          },
+        }
+      )
+    );
+    const entities = [...target.querySelectorAll('.manager-system-overview-entity')].map((cell) =>
+      cell.textContent.trim()
+    );
+    assert.ok(entities.includes('The forge cools'), `the library names it: ${entities.join(', ')}`);
+    await press('[data-overview-link="action"]');
+    assert.equal(managerView(), 'iterative-action-edit');
+  });
+
+  it('redirects Validation when the GM moves to a system that is not iterative', async () => {
+    await openIterativeRoute('Validation');
+    assert.equal(managerView(), 'iterative-validation');
+    const view = await switchScopeSystemTo('smithing');
+    assert.equal(view, 'books-scrolls', 'the first mode-conditional entry Smithing offers');
+    assert.ok(!subitemIds().includes('validation'), subitemIds().join(','));
   });
 
   it('adds a counter from the header, writing the whole library once', async () => {

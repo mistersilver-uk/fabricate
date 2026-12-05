@@ -280,6 +280,30 @@ describe('the crafting-system section', () => {
     assert.deepEqual(clean.parent.markers, [], 'no badge at zero issues');
   });
 
+  it('badges Crafting Validation with its blocking issues alone, apart from System Overview', () => {
+    const validation = { id: 'validation', icon: 'fas fa-list-check', labelFallback: 'Validation' };
+    const rows = (issueCount) =>
+      managerSystemNavItems(
+        systemProps({
+          systemOverviewCount: 3,
+          craftingNavItems: [...systemProps().craftingNavItems, { ...validation, issueCount }],
+        }),
+        text
+      );
+    const child = (issueCount) => byId(byId(rows(issueCount), 'crafting').children, 'validation');
+    assert.deepEqual(child(2).markers, [
+      {
+        kind: 'issues',
+        count: 2,
+        name: '2 blocking issues',
+        hooks: { 'data-crafting-nav-issues': 'validation' },
+      },
+    ]);
+    assert.equal(child(1).markers[0].name, '1 blocking issue');
+    assert.deepEqual(child(0).markers, [], 'no badge at zero blocking issues');
+    assert.equal(countOf(byId(rows(2), 'system-overview')), 3, 'System Overview keeps its total');
+  });
+
   it('keeps the Crafting and Gathering parents out of the pill on their own routes', () => {
     const onRoute = managerSystemNavItems(
       systemProps({ isCraftingRoute: true, isGatheringRoute: true, isChecksRoute: true }),

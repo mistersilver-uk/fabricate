@@ -82,6 +82,7 @@ describe('headerBreadcrumbs', () => {
       ['iterative-counters', 'Nav.Counters'],
       ['iterative-actions', 'Nav.Actions'],
       ['iterative-sessions', 'Nav.Sessions'],
+      ['iterative-validation', 'Nav.Validation'],
     ]) {
       assert.deepEqual(
         trail({ currentView: view }),

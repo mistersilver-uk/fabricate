@@ -486,31 +486,19 @@ export function registerRailCases() {
     }
   });
 
-  // The shell derives the mode and the tier count; ManagerTitleBar only formats them (issue 1777).
-  it('summarises a routed-by-check selection with its outcome tiers in the titlebar', () => {
+  // The shell derives the mode, the recipe count and the name; ManagerTitleBar only formats them.
+  it('summarises the selection as its mode, recipe count and name in the titlebar', () => {
     useShippedLocalization();
-    mountManager([], {
-      alchemyResolutionMode: 'routedByCheck',
-      craftingCheck: { routed: { type: 'fixed', fixedOutcomes: [{ id: 'great' }, { id: 'fair' }] } },
-    });
-    assert.equal(
-      target
-        .querySelector('[data-manager-titlebar-status]')
-        .querySelector('.manager-titlebar-status-text').textContent,
-      'Routed by check · 2 outcome tiers'
-    );
-  });
-
-  it('counts no outcome tiers for a selection that does not route by check', () => {
-    useShippedLocalization();
-    mountManager([], {
-      craftingCheck: { routed: { type: 'fixed', fixedOutcomes: [{ id: 'great' }, { id: 'fair' }] } },
-    });
-    const status = target
-      .querySelector('[data-manager-titlebar-status]')
-      .querySelector('.manager-titlebar-status-text').textContent;
-    assert.ok(status.length > 0, 'the selection still reports its resolution');
-    assert.ok(!status.includes('outcome tier'), 'leftover routed tiers are not counted: ' + status);
+    const recipe = (id) => ({ id, name: id, ingredients: [], results: [] });
+    const caption = () =>
+      target.querySelector(':scope [data-manager-titlebar-status] .manager-titlebar-status-text')
+        .textContent;
+    mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a'), recipe('b')] });
+    assert.equal(caption(), 'Simple · 2 recipes in Alchemy');
+    unmount(mounted);
+    target.remove();
+    mountManager([], { alchemyResolutionMode: 'simple', recipes: [recipe('a')] });
+    assert.equal(caption(), 'Simple · 1 recipe in Alchemy');
   });
 
   it('draws no titlebar status line without a selected system', () => {

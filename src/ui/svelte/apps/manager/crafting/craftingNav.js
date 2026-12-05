@@ -19,6 +19,7 @@ export const CRAFTING_VIEWS = Object.freeze([
   'iterative-actions',
   'iterative-action-edit',
   'iterative-sessions',
+  'iterative-validation',
 ]);
 
 /** The mode-conditional views in rail order, which is also the redirect's precedence order. */
@@ -37,10 +38,57 @@ const TAB_BY_VIEW = {
   'iterative-actions': 'actions',
   'iterative-action-edit': 'actions',
   'iterative-sessions': 'sessions',
+  'iterative-validation': 'validation',
 };
 
 /** The views of the iterative library, which share one full-width route family. */
 export const isIterativeView = (view) => typeof view === 'string' && view.startsWith('iterative');
+
+// Counted on their own rows only: `parentBadge: false` keeps them out of the Crafting badge. A
+// `null` count, a library newer than this build, draws no count.
+const libraryCount = (count) => (count === null ? undefined : (count ?? 0));
+
+/** The iterative library's rows, which follow Recipes. */
+const iterativeLibraryItems = ({ counterCount, actionCount, sessionsCount }) => [
+  {
+    id: 'counters',
+    view: 'iterative-counters',
+    icon: 'fas fa-gauge-simple-high',
+    labelKey: 'FABRICATE.Admin.Manager.Nav.Counters',
+    labelFallback: 'Counters',
+    count: libraryCount(counterCount),
+    parentBadge: false,
+  },
+  {
+    id: 'actions',
+    view: 'iterative-actions',
+    icon: 'fas fa-hand-back-fist',
+    labelKey: 'FABRICATE.Admin.Manager.Nav.Actions',
+    labelFallback: 'Actions',
+    count: libraryCount(actionCount),
+    parentBadge: false,
+  },
+  {
+    id: 'sessions',
+    view: 'iterative-sessions',
+    icon: 'fas fa-hourglass-half',
+    labelKey: 'FABRICATE.Admin.Manager.Nav.Sessions',
+    labelFallback: 'Sessions',
+    count: libraryCount(sessionsCount),
+    parentBadge: false,
+  },
+];
+
+/** The iterative system's last row, badged with blocking issues alone as a rail issue marker. */
+const validationItem = (validationBlockingCount) => ({
+  id: 'validation',
+  view: 'iterative-validation',
+  icon: 'fas fa-list-check',
+  labelKey: 'FABRICATE.Admin.Manager.Nav.Validation',
+  labelFallback: 'Validation',
+  issueCount: validationBlockingCount ?? 0,
+  parentBadge: false,
+});
 
 /** The visible sub-tabs in rail order; an unknown `visibilityMode` resolves via `craftingEffect`. */
 export function buildCraftingNavItems({
@@ -48,9 +96,8 @@ export function buildCraftingNavItems({
   resolutionMode,
   recipeCount,
   recipeItemCount,
-  counterCount,
-  actionCount,
-  sessionsCount,
+  validationBlockingCount,
+  ...libraryCounts
 } = {}) {
   const effect = craftingEffect(visibilityMode);
   const items = [
@@ -64,40 +111,8 @@ export function buildCraftingNavItems({
     },
   ];
 
-  // Counted on their own rows only: `parentBadge: false` keeps them out of the Crafting badge. A
-  // `null` count, a library newer than this build, draws no count.
-  const libraryCount = (count) => (count === null ? undefined : (count ?? 0));
-  if (resolutionMode === 'iterative') {
-    items.push(
-      {
-        id: 'counters',
-        view: 'iterative-counters',
-        icon: 'fas fa-gauge-simple-high',
-        labelKey: 'FABRICATE.Admin.Manager.Nav.Counters',
-        labelFallback: 'Counters',
-        count: libraryCount(counterCount),
-        parentBadge: false,
-      },
-      {
-        id: 'actions',
-        view: 'iterative-actions',
-        icon: 'fas fa-hand-back-fist',
-        labelKey: 'FABRICATE.Admin.Manager.Nav.Actions',
-        labelFallback: 'Actions',
-        count: libraryCount(actionCount),
-        parentBadge: false,
-      },
-      {
-        id: 'sessions',
-        view: 'iterative-sessions',
-        icon: 'fas fa-hourglass-half',
-        labelKey: 'FABRICATE.Admin.Manager.Nav.Sessions',
-        labelFallback: 'Sessions',
-        count: libraryCount(sessionsCount),
-        parentBadge: false,
-      }
-    );
-  }
+  const iterative = resolutionMode === 'iterative';
+  if (iterative) items.push(...iterativeLibraryItems(libraryCounts));
 
   if (effect.showAccess) {
     items.push({
@@ -138,6 +153,8 @@ export function buildCraftingNavItems({
     labelKey: 'FABRICATE.Admin.Manager.Crafting.CraftingTabs.Settings',
     labelFallback: 'Settings',
   });
+
+  if (iterative) items.push(validationItem(validationBlockingCount));
 
   return items;
 }

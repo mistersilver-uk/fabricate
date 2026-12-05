@@ -102,13 +102,6 @@ export function routedHasOutcomeTiers(routed) {
   return Array.isArray(tiers) && tiers.some((tier) => tier?.id);
 }
 
-/** Counted by id, exactly as {@link routedHasOutcomeTiers} tests. */
-export function routedOutcomeTierCount(routed) {
-  if (!routed) return 0;
-  const tiers = routed.type === 'fixed' ? routed.fixedOutcomes : routed.relativeOutcomes;
-  return (Array.isArray(tiers) ? tiers : []).filter((tier) => tier?.id).length;
-}
-
 /** The recipe editor's "Check tier" options, from the active crafting-check mode. */
 export function resolveRecipeCheckTierOptions(craftingCheck, craftingCheckMode) {
   if (craftingCheckMode === 'simple') {

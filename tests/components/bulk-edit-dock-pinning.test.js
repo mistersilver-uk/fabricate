@@ -279,6 +279,7 @@ function readFill(tokens) {
   );
   return {
     dock: getComputedStyle(dock).backgroundColor,
+    aside: getComputedStyle(inspector.closest('aside')).backgroundColor,
     probes,
     rowGap: getComputedStyle(dock.parentElement).rowGap,
   };
@@ -480,6 +481,8 @@ const FILLS = Object.freeze([
   { frame: 'system', view: 'recipes', token: '--fab-bg-2' },
   { frame: 'system', view: 'essences', token: '--fab-bg-2' },
   { frame: 'world', view: 'world-components', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-essences', token: '--fab-bg-2' },
+  { frame: 'world', view: 'world-tools', token: '--fab-bg-2' },
 ]);
 const FILL_TOKENS = ['--fab-bg-0', '--fab-bg-1', '--fab-bg-2'];
 
@@ -509,13 +512,14 @@ describe("the bulk edit dock takes its rail's own fill on the 8px rhythm (issue 
 
   for (const { frame, view, token } of FILLS) {
     it(`paints the ${view} dock with ${token} (${frame})`, () => {
-      const { dock, probes, rowGap } = read[view];
+      const { dock, aside, probes, rowGap } = read[view];
       const others = FILL_TOKENS.filter((other) => other !== token).map((other) => probes[other]);
       assert.ok(
         !others.includes(probes[token]),
         `NON-VACUITY: ${token} must differ from the other fills (${JSON.stringify(probes)})`
       );
       assert.equal(dock, probes[token], `the ${view} dock is not on its rail's ${token}`);
+      assert.equal(dock, aside, `the ${view} dock does not match its aside's computed fill`);
       assert.equal(rowGap, '8px', 'the panel keeps its 8px section rhythm over the scroller gap');
     });
   }

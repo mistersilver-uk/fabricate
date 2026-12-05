@@ -247,6 +247,8 @@ function measure() {
     railHeading: read('.manager-scope-card > .manager-title', 'lineHeight'),
     rowGlyph: read('.manager-nav-button > i', 'fontSize'),
     subGlyph: read('.manager-nav-subitem > i', 'fontSize'),
+    rowLabel: read('.manager-nav-button > .manager-nav-label', 'fontSize'),
+    subLabel: read('.manager-nav-subitem > .manager-nav-label', 'fontSize'),
     rows: [
       ...document.querySelectorAll(
         '.manager-rail .manager-nav-button:not(.is-expanded > .manager-nav-parent)'
@@ -427,9 +429,15 @@ describe('the manager rail, against the design system', () => {
   });
 
   // An open group's parent is the group box's own 30px row, so the rows measured are the plain ones.
-  it('draws 12px glyphs in 34px rows, and 47×34 rows when collapsed', () => {
+  it('draws 12px glyphs and 12.5px labels in 34px rows, and 47×34 rows when collapsed', () => {
     assert.equal(laid.expanded.rowGlyph, '12px');
     assert.equal(laid.expanded.subGlyph, '12px');
+    assert.equal(laid.expanded.rowLabel, '12.5px', 'the row label takes the labelled 12.5px rung');
+    assert.equal(
+      laid.expanded.subLabel,
+      '12.5px',
+      'the sub-item label takes the labelled 12.5px rung'
+    );
     assert.ok(laid.expanded.rows.length > 0, 'the expanded rail renders rows');
     for (const row of laid.expanded.rows) near(row.height, 34, 'an expanded row');
     assert.ok(laid.collapsed.rows.length > 0, 'the collapsed rail renders rows');

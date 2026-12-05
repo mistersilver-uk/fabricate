@@ -370,7 +370,7 @@
     "spec": "<AppTitleBar>",
     "draws": ".stage.col > div",
     "path": "src/ui/svelte/components/AppTitleBar.svelte",
-    "props": { "premiumInstalled": true, "statusLabel": "Routed by check · 3 outcome tiers" }
+    "props": { "premiumInstalled": true, "statusLabel": "Iterative · 3 recipes in Forgecraft" }
   },
   {
     "spec": "<NavSidebar>",
