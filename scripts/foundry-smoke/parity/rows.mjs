@@ -122,6 +122,16 @@ async function expectOrRestore(page, selector, what, restore) {
   }
 }
 
+/** Run `steps`; when one throws, run `restore` before the row rethrows. */
+async function orRestore(restore, steps) {
+  try {
+    return await steps();
+  } catch (error) {
+    await restore();
+    throw error;
+  }
+}
+
 /** Preview the Checks Studio as `actorId`, so the histogram draws; throws when the pick never lands. */
 async function previewAs(page, actorId) {
   const trigger = `${M} [data-checks-preview-actor]`;
@@ -295,9 +305,11 @@ const checkRow = (id) => ({
   async drive(c) {
     const variant = CHECK_VARIANTS[id];
     const library = variantLibrary(variant, c.library);
-    await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
-    const shown = await openHammer(c);
     const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK, c.library);
+    const shown = await orRestore(restore, async () => {
+      await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
+      return openHammer(c);
+    });
     if (!variant.off) {
       await expectOrRestore(c.gm, `${M} [data-iterative-check-facts]`, 'the check facts', restore);
       await c.gm.locator(`${M} [data-iterative-check-facts]`).first().scrollIntoViewIfNeeded();
@@ -979,17 +991,19 @@ export const ROWS = Object.freeze([
     id: 'G13',
     app: 'gm',
     async drive(c) {
-      await leaveEditors(c.gm);
-      await craftingSection(c.gm, 'actions', 'iterative-actions');
-      await c.gm
-        .locator(`${M} [data-iterative-action="refine"] .fabricate-list-row-open`)
-        .first()
-        .click();
-      await c.gm
-        .locator(`${M}[data-manager-view="iterative-action-edit"]`)
-        .first()
-        .waitFor({ timeout: 10_000 });
       const restore = () => restoreLibrary(c.gm, c.ids.systemId, c.library);
+      await orRestore(restore, async () => {
+        await leaveEditors(c.gm);
+        await craftingSection(c.gm, 'actions', 'iterative-actions');
+        await c.gm
+          .locator(`${M} [data-iterative-action="refine"] .fabricate-list-row-open`)
+          .first()
+          .click();
+        await c.gm
+          .locator(`${M}[data-manager-view="iterative-action-edit"]`)
+          .first()
+          .waitFor({ timeout: 10_000 });
+      });
       await expectOrRestore(
         c.gm,
         `${M} [data-issue-code="iterativeInvalidExpression"]`,
@@ -1003,9 +1017,11 @@ export const ROWS = Object.freeze([
     id: 'G14',
     app: 'gm',
     async drive(c) {
-      await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
-      const shown = await openHammer(c);
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
+      const shown = await orRestore(restore, async () => {
+        await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
+        return openHammer(c);
+      });
       await expectOrRestore(
         c.gm,
         `${M} [data-iterative-check-missing]`,

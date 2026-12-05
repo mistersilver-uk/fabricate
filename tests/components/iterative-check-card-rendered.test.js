@@ -181,6 +181,10 @@ describe('the difficulty Well inside the Check card, drawn (issue 3210)', () => 
         radius: style.borderTopLeftRadius,
         padding: style.paddingTop,
         fill: style.backgroundColor,
+        stack: (() => {
+          const stack = getComputedStyle(well.querySelector('.manager-iterative-difficulty-stack'));
+          return { display: stack.display, gap: stack.rowGap };
+        })(),
       };
     });
     const token = (name) =>
@@ -197,5 +201,9 @@ describe('the difficulty Well inside the Check card, drawn (issue 3210)', () => 
     assert.equal(drawn.radius, '9px');
     assert.equal(drawn.padding, (await token('--fab-space-3')).paddingTop);
     assert.equal(drawn.fill, (await token('--fab-bg-1')).color);
+    assert.deepEqual(drawn.stack, {
+      display: 'grid',
+      gap: (await token('--fab-space-2')).paddingTop,
+    });
   });
 });

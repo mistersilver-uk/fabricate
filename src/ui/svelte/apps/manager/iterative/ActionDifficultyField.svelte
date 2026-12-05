@@ -73,35 +73,41 @@
 </script>
 
 <div class="manager-iterative-difficulty" data-iterative-difficulty-section>
-  <Well class="manager-iterative-difficulty-well" data-iterative-difficulty-well>
-    <div class="manager-iterative-caption">
-      <Kicker for={selectId}>
-        {fill(
-          text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'),
-          { unit: unitLabel(routed, text) }
+  <Well data-iterative-difficulty-well>
+    <div class="manager-iterative-difficulty-stack">
+      <div class="manager-iterative-caption">
+        <Kicker for={selectId}>
+          {fill(
+            text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'),
+            { unit: unitLabel(routed, text) }
+          )}
+        </Kicker>
+      </div>
+      <ActionDifficultyPick
+        {routed}
+        id={selectId}
+        describedBy={[faults.length > 0 && `${selectId}-fault`, `${selectId}-hint`]
+          .filter(Boolean)
+          .join(' ')}
+        invalid={faults.length > 0}
+        difficulty={draft.difficulty}
+        {resolved}
+        defaultHint={text(
+          'FABRICATE.Admin.Manager.Iterative.Difficulty.DefaultHint',
+          'A recipe’s Check tier, else the base'
         )}
-      </Kicker>
+        {text}
+        onChange={write}
+      />
+      <FaultLine {faults} id={`${selectId}-fault`} {text} />
+      {#each dormant as kept (kept.field)}
+        <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
+      {/each}
     </div>
-    <ActionDifficultyPick
-      {routed}
-      id={selectId}
-      describedBy={faults.length > 0 ? `${selectId}-fault` : ''}
-      invalid={faults.length > 0}
-      difficulty={draft.difficulty}
-      {resolved}
-      defaultHint={text(
-        'FABRICATE.Admin.Manager.Iterative.Difficulty.DefaultHint',
-        'A recipe’s Check tier, else the base'
-      )}
-      {text}
-      onChange={write}
-    />
-    <FaultLine {faults} id={`${selectId}-fault`} {text} />
-    {#each dormant as kept (kept.field)}
-      <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
-    {/each}
   </Well>
-  <p class="manager-iterative-note" data-iterative-difficulty-hint>{fieldHint(routed, text)}</p>
+  <p class="manager-iterative-note" id={`${selectId}-hint`} data-iterative-difficulty-hint>
+    {fieldHint(routed, text)}
+  </p>
   {#if picture.bands.length > 0}
     <ThresholdBandStrip
       readonly
@@ -141,7 +147,7 @@
     min-width: 0;
   }
 
-  .manager-iterative-difficulty > :global(.manager-iterative-difficulty-well) {
+  .manager-iterative-difficulty-stack {
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;

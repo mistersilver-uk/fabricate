@@ -100,6 +100,8 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
     await import('../src/systems/normalize/craftingCheck.js');
   const { evaluateIterativeReadiness } =
     await import('../src/systems/iterative/iterativeReadiness.js');
+  const { difficultyAnchor } =
+    await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');
   const seeded = system.craftingCheck.routed;
   assert.equal(seeded.type, 'relative');
   assert.equal(seeded.dc, 10);
@@ -117,6 +119,8 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
   for (const [id, variant] of Object.entries(rows.CHECK_VARIANTS)) {
     const routed = normalizeRoutedCraftingCheck(variant.routed);
     assert.equal(routed.type, 'relative', id);
+    if (!variant.off)
+      assert.equal(difficultyAnchor(routed), 'relative', `${id} draws a difficulty`);
     assert.equal(routed.relativeOutcomes.length, passFail.has(id) ? 2 : 3, id);
     assert.deepEqual(routed.fixedOutcomes, [], id);
     const variantSystem = {
@@ -135,13 +139,26 @@ test('the seeded Forgecraft check and every G16 variant are relative, at their t
 
 test('G16e/f read Akra’s Strength score as their character value (issue 3210)', async () => {
   installFoundryEnv();
+  const created = [];
+  Object.assign(globalThis, {
+    CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
+    User: { createDocuments: async () => [{ id: 'player', update: async () => {} }] },
+    Actor: {
+      create: async (data) => {
+        created.push(data);
+        return { id: 'akra' };
+      },
+    },
+  });
+  const { seedCrafter } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  await seedCrafter({ actorName: 'Akra', userName: 'Player' });
+  const akra = created[0].system;
+  assert.equal(akra.abilities.str.value, 10, 'Akra’s Strength score is seeded');
   const { CHECK_VARIANTS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
   const { normalizeRoutedCraftingCheck } =
     await import('../src/systems/normalize/craftingCheck.js');
   const { activeCheckEvaluation, resolveCheckTarget } =
     await import('../src/systems/checkTarget.js');
-  // A dnd5e character's default score; `seedCrafter` sets no ability, so Akra keeps it.
-  const akra = { abilities: { str: { value: 10 } }, tools: { smith: { value: 1 } } };
   for (const id of ['G16e', 'G16f']) {
     const routed = normalizeRoutedCraftingCheck(CHECK_VARIANTS[id].routed);
     assert.equal(routed.rollFormula, '1d100', id);

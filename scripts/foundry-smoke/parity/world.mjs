@@ -1,9 +1,13 @@
 /**
- * The capture's world beyond Forgecraft, and the workpiece drives, as `page.evaluate` bodies. Every
- * function here runs in a Foundry page and reaches Fabricate only through `game.fabricate`.
+ * The capture's world beyond Forgecraft, and the workpiece drives. The exported async functions and
+ * `readRun` are `page.evaluate` bodies that run in a Foundry page and reach Fabricate only through
+ * `game.fabricate`; `relativeCheck` is a Node-side builder the row table reads.
  */
 
-/** Akra, a dnd5e character proficient with Smith's Tools, and the no-password player who owns her. */
+/**
+ * Akra, a dnd5e character proficient with Smith's Tools, and the no-password player who owns her.
+ * Her Strength score is pinned at 10, the score G16e/f roll under; dnd5e fills the other abilities.
+ */
 export async function seedCrafter({ actorName, userName }) {
   const [user] = await User.createDocuments([
     { name: userName, role: CONST.USER_ROLES.PLAYER, password: '' },
@@ -12,7 +16,10 @@ export async function seedCrafter({ actorName, userName }) {
     name: actorName,
     type: 'character',
     img: 'icons/svg/mystery-man.svg',
-    system: { tools: { smith: { value: 1, ability: 'dex' } } },
+    system: {
+      abilities: { str: { value: 10 } },
+      tools: { smith: { value: 1, ability: 'dex' } },
+    },
     ownership: { default: 0, [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
   });
   await user.update({ character: actor.id });

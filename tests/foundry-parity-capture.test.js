@@ -1,5 +1,5 @@
 /**
- * The Foundry parity capture's verdict rules (issue #3187): the manifest that makes a capture run
+ * The Foundry parity capture's verdict rules (issue 3187): the manifest that makes a capture run
  * green, the replay rect guard, the secret scan, and the row table against the posted matrix.
  */
 import assert from 'node:assert/strict';
@@ -326,6 +326,19 @@ describe('the check rows on the relative capture check (issue 3210)', () => {
     await shown.after();
     assert.deepEqual(routed()[1], CHECK_VARIANTS.G16a.routed);
     assert.equal(routed()[1].type, 'relative');
+  });
+
+  it('restores the check when opening the editor throws after the write', async () => {
+    const { CHECK_VARIANTS } = await load();
+    const EDITOR = '.fabricate-manager[data-manager-view="iterative-action-edit"]';
+    for (const id of ['G14', 'G16d']) {
+      const { page, evaluated } = recordingPage({ [MANAGER]: 1 }, [EDITOR]);
+      const c = { ...context(page), library: { actions: [] } };
+      await assert.rejects((await rowOf(id)).drive(c), /timed out/, id);
+      const written = evaluated.filter((arg) => arg?.routed);
+      assert.equal(written.length, 2, `${id} writes its check, then restores it`);
+      assert.deepEqual(written[1].routed, CHECK_VARIANTS.G16a.routed, id);
+    }
   });
 });
 

@@ -257,4 +257,23 @@ describe('fieldHint (issue 3210)', () => {
       assert.equal(hint, leaf(keys[0]), `${suffix}: the fallback is the lang string`);
     }
   });
+
+  it('reads Add with no or an unknown adjustmentKind, and the DC hint with no check', async () => {
+    const { fieldHint } =
+      await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');
+    const keyOf = (routed) => {
+      let read = '';
+      fieldHint(routed, (key) => (read = key));
+      return read.split('.').at(-1);
+    };
+    const attribute = (target) => ({ ...ROUTED, evaluation: { target } });
+    const source = { source: 'attribute', expression: '@abilities.str.value' };
+    assert.equal(keyOf(attribute(source)), 'FieldHintAdjustmentAdd');
+    assert.equal(
+      keyOf(attribute({ ...source, adjustmentKind: 'divide' })),
+      'FieldHintAdjustmentAdd'
+    );
+    assert.equal(keyOf(null), 'FieldHintDc');
+    assert.equal(keyOf(undefined), 'FieldHintDc');
+  });
 });

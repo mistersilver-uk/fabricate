@@ -255,6 +255,21 @@ describe('Action editor: the difficulty field', () => {
     ]);
   });
 
+  it('describes the picker by its fault, when it has one, then by the hint (issue 3210)', async () => {
+    await open(RELATIVE);
+    const hintId = $('[data-iterative-difficulty-hint]').id;
+    assert.ok(hintId, 'the hint carries an id');
+    assert.equal($(PICK).getAttribute('aria-describedby'), hintId);
+    await editor.close();
+    await open(RELATIVE, { difficulty: { tierId: 'gone' } });
+    const hint = $('[data-iterative-difficulty-hint]').id;
+    assert.equal(
+      $(PICK).getAttribute('aria-describedby'),
+      `${hint.replace(/-hint$/, '-fault')} ${hint}`
+    );
+    assert.ok(Boolean($(`[id="${hint.replace(/-hint$/, '-fault')}"]`)), 'the fault id resolves');
+  });
+
   it('names what the number is under each unit (issue 3210)', async () => {
     const hints = [
       [RELATIVE, /^The total to meet or beat\. .* or set your own DC\.$/],
