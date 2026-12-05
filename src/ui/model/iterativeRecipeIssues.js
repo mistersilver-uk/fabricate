@@ -1,7 +1,8 @@
 /**
  * What the editor and the Recipes library say about one iterative recipe, as pure functions over
  * the issues `evaluateIterativeReadiness` raises: the recipe's own issues, its status, each step's
- * tally, and the pill the library and the editor header draw.
+ * tally, the pill the library and the editor header draw, and the readiness input with its result
+ * sets' routes.
  */
 import {
   authoredStepGroups,

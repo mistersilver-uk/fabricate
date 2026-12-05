@@ -173,7 +173,7 @@ const CURRENT_MIGRATIONS = [
       'authored a realm of the SAME NAME keep both records; merge them by hand if you want ' +
       'one. The reveal mode and modifier visibility cannot be unioned, so they are taken from ' +
       'the first system that had travel ENABLED — if two of your systems set DIFFERENT reveal ' +
-      'modes, only one survives, so check World > Travel afterwards. Each party now has ONE ' +
+      'modes, only one survives, so check World > Realms & travel afterwards. Each party now has ONE ' +
       'current-realm override rather than one per system, keeping the most recently set. ' +
       'DOWNGRADING IS NOT LOSSLESS: 1.26.0 reads realms only from the crafting system, so it ' +
       'would find none, every realm-gated environment would report no current realm, and ' +
