@@ -51,8 +51,9 @@ export function dryRunTerms(draft, system) {
 }
 
 /**
- * A dry run before its first step starts; `actor` is `null` for No actor. `gate` is what the
- * start gate judges, `{ system, recipe, prerequisites }` with the live prerequisite union, or `null`.
+ * A dry run before its first step starts; `actor` is `null` for No actor. `gate` is what the start
+ * gate judges, `{ system, recipe, prerequisites, materials }` with the live prerequisite union and
+ * the staged `{ components, currencyUnits }` a material is judged against, or `null`.
  */
 export function createDryRun({ terms, actor = null, seed, Twister, gate = null }) {
   return {
@@ -72,14 +73,19 @@ export function createDryRun({ terms, actor = null, seed, Twister, gate = null }
   };
 }
 
-/** `dryRun` itself while `gate` holds the same system, recipe and union as its own; else `dryRun` holding `gate`. */
+/**
+ * `dryRun` itself while `gate` holds the same system, recipe, union, components and units as its
+ * own, compared by reference; else `dryRun` holding `gate`.
+ */
 export function withDryRunGate(dryRun, gate) {
   const held = dryRun.gate ?? null;
   const same = held
     ? Boolean(gate) &&
       held.system === gate.system &&
       held.recipe === gate.recipe &&
-      held.prerequisites === gate.prerequisites
+      held.prerequisites === gate.prerequisites &&
+      held.materials?.components === gate.materials?.components &&
+      held.materials?.currencyUnits === gate.materials?.currencyUnits
     : !gate;
   return same ? dryRun : { ...dryRun, gate };
 }
@@ -88,6 +94,7 @@ export function withDryRunGate(dryRun, gate) {
 const gateOf = (dryRun) => ({
   system: dryRun.gate?.system ?? null,
   prerequisites: dryRun.gate?.prerequisites ?? null,
+  materials: dryRun.gate?.materials ?? null,
   recipe: dryRun.gate?.recipe ?? dryRun.terms?.recipe,
 });
 
@@ -162,8 +169,12 @@ export function treatDryRunRequirement(dryRun, id, on) {
   return { ...dryRun, treatedAsMet: on ? [...others, id] : others };
 }
 
-const startReferences = (prerequisites) =>
-  Array.isArray(prerequisites) ? { characterPrerequisites: prerequisites } : {};
+/** The readiness references: the live union, and the staged components and units when given. */
+const startReferences = (prerequisites, materials) => ({
+  ...(Array.isArray(prerequisites) && { characterPrerequisites: prerequisites }),
+  ...(materials?.components && { components: materials.components }),
+  ...(materials?.currencyUnits && { currencyUnits: materials.currencyUnits }),
+});
 
 /** `system` judged as an iterative one; `null` with no system, which a prerequisite union may not lack. */
 function judgedSystem(system, prerequisites) {
@@ -180,10 +191,10 @@ function judgedSystem(system, prerequisites) {
  * Character Prerequisite treated as met (those ids are removed from `prerequisiteIds`).
  */
 export function dryRunStartRefusal(dryRun) {
-  const { system, recipe, prerequisites } = gateOf(dryRun);
+  const { system, recipe, prerequisites, materials } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
   if (!judged) return null;
-  const references = startReferences(prerequisites);
+  const references = startReferences(prerequisites, materials);
   const refusal = iterativeStartRefusal(judged, recipe, dryRun.actor, {
     prerequisites: prerequisites ?? [],
     references,
@@ -202,9 +213,10 @@ export function dryRunStartRefusal(dryRun) {
  * reports), or `null` when it has none or the gate has no system.
  */
 export function dryRunStartBlocker(dryRun) {
-  const { system, recipe, prerequisites } = gateOf(dryRun);
+  const { system, recipe, prerequisites, materials } = gateOf(dryRun);
   const judged = judgedSystem(system, prerequisites);
-  return judged ? iterativeStartBlocker(judged, recipe, startReferences(prerequisites)) : null;
+  const references = startReferences(prerequisites, materials);
+  return judged ? iterativeStartBlocker(judged, recipe, references) : null;
 }
 
 /**

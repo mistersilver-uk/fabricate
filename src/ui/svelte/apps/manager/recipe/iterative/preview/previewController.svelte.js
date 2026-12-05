@@ -63,8 +63,9 @@ class PreviewController {
   /**
    * Builds the dry run on first call, and again when the recipe, the character or the terms
    * change. Answers `'created'`, `'actor'`, `'terms'` or `null` when nothing reset.
-   * `prerequisites`, the live union, `system` and `draft` form the dry run's start gate and never
-   * reset it; without a union no requirement is judged.
+   * `prerequisites`, the live union, `system`, `draft` and the staged `components` and
+   * `currencyUnits` form the dry run's start gate and never reset it; without a union no
+   * requirement is judged.
    */
   sync({
     recipeId,
@@ -74,14 +75,19 @@ class PreviewController {
     prerequisites = null,
     system = null,
     draft = null,
+    components = null,
+    currencyUnits = null,
   }) {
     const held = this.#gate;
     const changed =
       !held ||
       held.system !== system ||
       held.recipe !== draft ||
-      held.prerequisites !== prerequisites;
-    const gate = changed ? { system, recipe: draft, prerequisites } : held;
+      held.prerequisites !== prerequisites ||
+      held.materials.components !== components ||
+      held.materials.currencyUnits !== currencyUnits;
+    const materials = { components, currencyUnits };
+    const gate = changed ? { system, recipe: draft, prerequisites, materials } : held;
     this.#gate = gate;
     const next = keyOf({ recipeId, actorId, terms });
     const previous = this.#key;
