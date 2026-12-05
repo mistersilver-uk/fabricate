@@ -137,11 +137,6 @@
     background: color-mix(in srgb, var(--fab-danger-soft) 90%, var(--fab-danger));
   }
 
-  /* The hovered failed row's ground is too close to the chip's own fill for 9px danger ink. */
-  .fab-log-list-entry.is-danger.is-open:not(.is-selected):hover :global(.fab-log-list-outcome) {
-    background: var(--fab-bg-2);
-  }
-
   /* The shared chip declares no flex, so its caller keeps it whole beside the copy. */
   .fab-log-list-entry :global(.fab-log-list-outcome) {
     flex: 0 0 auto;
