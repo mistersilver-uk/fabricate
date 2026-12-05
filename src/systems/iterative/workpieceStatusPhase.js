@@ -1,7 +1,7 @@
 /**
  * Workpiece Statuses in an Iterative Attempt (`resolution-modes` § Workpiece Statuses and
- * Every-session Effects): phase 4's apply and remove, phase 9's countdown, the Workpiece Status
- * faults phase 1 refuses on, and the ids an action or every-session effect names. Pure; each phase
+ * Every-session Effects): the `effects` phase's apply and remove, the `countdown` phase's countdown, the Workpiece Status
+ * faults the `preflight` phase refuses on, and the ids an action or every-session effect names. Pure; each phase
  * function writes only the resolver's context it is handed.
  */
 import { arrayOrEmpty, isPlainObject } from '../../utils/scalars.js';
@@ -59,7 +59,7 @@ const rowFault = (row) =>
   !isPositiveInteger(row.stacks);
 
 /**
- * Phase 1's Workpiece Status fault, as `{ entryId, kind }`: state rows that are not a list or do
+ * The `preflight` Workpiece Status fault, as `{ entryId, kind }`: state rows that are not a list or do
  * not parse (`kind: 'state'`), or a Workpiece Status the attempt names that the terms lack or keep
  * as authored (`kind: 'status'`).
  * A library `statuses` that is not a list holds no Workpiece Status.
@@ -128,7 +128,7 @@ function removeStatus(ctx, statusId) {
 }
 
 /**
- * Phase 4's status effect: applies (a Status Duration below 1 applies nothing) or removes its
+ * The `effects` phase's status effect: applies (a Status Duration below 1 applies nothing) or removes its
  * Workpiece Status on the draft, recording the duration's dice in `rolls`. Returns the evaluator
  * failure as `{ entryId, reason }`, else `null`.
  */
@@ -148,7 +148,7 @@ export function applyStatusEffect(ctx, entry) {
 }
 
 /**
- * Phase 9's countdown: on a Crafting Session every timed Workpiece Status not applied in this
+ * The `countdown` phase: on a Crafting Session every timed Workpiece Status not applied in this
  * attempt loses one, ending at 0.
  * Writes `ctx.nextStatuses` and leaves the draft statuses as judged.
  */

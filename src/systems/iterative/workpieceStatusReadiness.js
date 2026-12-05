@@ -28,7 +28,7 @@ export const STATUS_READINESS_MESSAGES = Object.freeze({
 /** The library entity kinds whose issues {@link statusStartBlocks} judges. */
 export const STATUS_ENTITY_KINDS = new Set(['status', 'everySession']);
 
-/** The every-session codes phase 7 refuses on, so each refuses every new start; an unknown circumstance joins them. */
+/** The every-session codes the `everySession` phase refuses on, so each refuses every new start; an unknown circumstance joins them. */
 const EVERY_SESSION_START_BLOCKERS = new Set([
   'iterativeInvalidEntry',
   'iterativeInvalidRule',
@@ -113,7 +113,7 @@ function statusIdsReached(recipe, library) {
 
 /**
  * Whether a critical status or every-session issue refuses a new start of `recipe`: an
- * every-session one does for every recipe when phase 7 would refuse on it, and a status one only
+ * every-session one does for every recipe when the `everySession` phase would refuse on it, and a status one only
  * when the recipe reaches that status, or any status for a list kept as authored.
  */
 export function statusStartBlocks(issue, recipe, system) {

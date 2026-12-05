@@ -1,5 +1,5 @@
 /**
- * Phase 1 of an Iterative Attempt, and the refusal vocabulary the resolver shares. Preflight is
+ * The `preflight` phase of an Iterative Attempt, and the refusal vocabulary the resolver shares. Preflight is
  * pure: it refuses with nothing spent, or returns the cost amounts the attempt will pay, so the
  * executor can run it before it prepares a check and the resolver can run it again.
  */

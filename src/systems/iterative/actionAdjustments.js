@@ -25,7 +25,7 @@ export const effectAdjustmentKind = (op) =>
   ({ add: 'increase', subtract: 'reduction' })[op] ?? null;
 
 /**
- * Phase 1's fault for an Action Adjustment kept as authored or with a While rule that does not
+ * The `preflight` fault for an Action Adjustment kept as authored or with a While rule that does not
  * parse, as `{ entryId, kind }`, else `null`.
  */
 export function adjustmentFault(stepTerms) {
