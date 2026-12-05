@@ -157,7 +157,7 @@ Every unbegun iterative step is at its own start, its begin control is offered w
 A begun step reports no stage blocker, because its stage has already spent what it needed; the authority still refuses an attempt a lost Tool or a changed workpiece would break.
 Each Crafting Action the focus step allows is a card judged by preflight against the drawn state, and the authority, not the card, decides the attempt.
 The run reads "Ready" only while an attempt can be taken and a card is enabled, and its list step line counts the focus step's completed sessions.
-The header's mode reads "Iterative", except on a redacted run, which shows no mode label.
+The header names the run's system and mode as one fact, "{system} · Iterative", before its focus step and session, and a redacted run, which names no system, shows neither.
 
 ##### Hidden counters
 
@@ -236,6 +236,7 @@ A run whose circumstances are off, or list none, draws no circumstance and the s
 The check ledger states the circumstance bonus, the Actions taken table names each session's circumstance, and a session's notice names the next one.
 The ledger reads "{outcome} · {raw} + {bonus} {circumstance} = {value}" under a summed check graded over its target, "{outcome} · {raw} − {bonus} {circumstance} = {value}" for a penalty, and "{outcome} · {value} · {circumstance} {±bonus}" under any other evaluation; a check rolled privately, a landed check or a bonus of 0 states none, and the Actions taken table's Check column keeps "{outcome} · {value}".
 The Actions taken table reads "{action} · {circumstance}", and a closed record names it from the labels it archived.
+An entry another window took reads "{action} · {circumstance} (other window)", and "{action} (other window)" when it has no circumstance.
 After a Crafting Session that does not end the step, its notice ends "The next session is {circumstance}.", including when the circumstance stays; a free action and a step's last session name none.
 An action needing a circumstance reads 'Needs a session that is {circumstances}', or 'Needs a session that isn’t {circumstances}', and a refusal of it says the same.
 Cancelling states, by the refund setting and the step count, whether the current step's inputs are returned, and with refunds on that its progress is lost.
@@ -442,7 +443,7 @@ The player Journal header MUST paint one shared surface behind the actor area an
 The clock MUST retain the WorldClockChip info treatment and canonical geometry.
 Every gathering identity without an entitled task image MUST use `icons/containers/bags/pouch-leather-brown-green.webp`; disclosed task imagery and explicit GM secret previews MUST retain their entitled image when present.
 
-The Journal shows a read-only WorldClockChip using the existing calendar formatter and fallback.
+The Journal shows a read-only WorldClockChip labelled "World clock", whose value reads "Day {day} · {time}", the day from the active calendar's components and the time as that calendar's 24-hour HH:MM, and shows no chip when no calendar can name the day.
 The shared clock identifies the time domain; all detail countdowns and compact This run timestamps MUST use that same world-time domain.
 
 ### Crafting / Alchemy Viewer Redaction
