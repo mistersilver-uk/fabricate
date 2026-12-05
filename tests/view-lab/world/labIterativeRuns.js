@@ -765,7 +765,7 @@ const pressable = (c, circumstanceId) =>
 
 const longswordState = (build) => ({ runId: 'iw-run-longsword', build: (c) => only(build(c)) });
 /** The player's circumstance states (issue 3090, P5), each over the `workpiece` or a rest world. */
-export const CIRCUMSTANCE_SCENARIOS = {
+const CIRCUMSTANCE_SCENARIOS = {
   'iterative-circumstance-working': {
     runId: 'iw-run-longsword',
     build: (c) => only(inCircumstance(longsword(c, 'iw-run-longsword', READY), 'good')),
