@@ -269,10 +269,18 @@ describe('the component editor’s Starting counters card (issue 3088)', () => {
     assert.equal(tiles.length, 4);
     const value = (id) =>
       $(`[data-start-rule-use="${id}"]`).textContent.replaceAll(/\s+/g, ' ').trim();
-    assert.match(value('recipes'), /^2\b/);
+    assert.match(value('recipes'), /^2 recipes use it$/);
     assert.match(value('options'), /^3\b/);
     assert.match(value('component'), /^2\b/);
     assert.match(value('override'), /^1\b/);
+  });
+
+  it('reads the recipes tile as a singular phrase for one recipe', async () => {
+    await open({ recipes: [RECIPES[0]] });
+    assert.match(
+      $('[data-start-rule-use="recipes"]').textContent.replaceAll(/\s+/g, ' ').trim(),
+      /^1 recipe uses it$/
+    );
   });
 
   it('says no recipe uses it when none names it', async () => {

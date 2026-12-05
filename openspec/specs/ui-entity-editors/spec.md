@@ -284,7 +284,7 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 ### Tools tab
 
 The recipe editor's Tools tab authors Tool references only.
-Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step.
+Recipe-wide Tools are available in every resolution mode, and explicit multi-step recipes may author additional Tool references per step; each step body heads its Tool rows with a **Tools** kicker, while the recipe-wide and single-step lists carry none.
 Named ingredient sets receive their own Tool card only when the Crafting System uses `routedByIngredients`; unnamed sets and every other resolution mode expose no per-set Tool authoring.
 The per-set card is the `SetCard` the Results tab draws, and the set is renamed in it.
 An empty name is refused there: the field restores the set's name, and the card notes that an ingredient set needs a name to carry Tools, because an unnamed set's Tool references are inert; they stay saved and apply again once the set is named.
@@ -506,7 +506,7 @@ Collapsing to one step keeps step 1 whole as the single step, and removes the ot
 A sole step offers no remove.
 With multi-step recipes turned off, an iterative multi-step recipe is never presented as collapsed, and its Steps card warns that it cannot be started.
 In an iterative system, Results lists each scope's result sets in a reorderable list, checked top to bottom, and marks the failure set.
-Each set states its Produced when lines, each a Success or Failure end with rules that all hold.
+Each set states its Produced when lines, each a Success or Failure end with rules that all hold, led by the end and not by a "When" word; the adder after the lines reads "When", and the list's adder reads "Result set" with the name "Add result set".
 A set with no line says it is never produced, and a scope with no set says it produces nothing.
 While Property macros is on, each result set lists its component results, choice-group members included, each with a script-macro drop zone that links, replaces or unlinks that result's macro.
 A zone whose macro no longer resolves is named "Missing macro", shows the macro's uuid under that name, and hints "Drop a script macro here to relink it, or unlink it."
@@ -727,7 +727,7 @@ The GM component surfaces: the component browser and the component editor.
     An amount that does not parse states its fault under it, and a rule kept as authored or naming a counter the library lacks states its fault under its row while the other rules stay editable.
     A rule list kept as something other than a list is a danger notice whose Clear is its only fix, and a system with no counters says so and opens Counters.
     The rules are library data, so each edit is written at once and never staged in the component draft, and the card's note says changes save at once.
-    "Where it is used" counts the system's recipes that name the component, their component options, and how many of those use its rules or set their own, or says no recipe uses it yet.
+    "Where it is used" counts the system's recipes that name the component, their component options, and how many of those use its rules or set their own, the first tile reading "recipes use it", or says no recipe uses it yet.
     The component browser's row shows a chip naming the component's rule count in an iterative system.
 
 ## Step Editor

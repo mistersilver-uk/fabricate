@@ -311,6 +311,18 @@ describe('the circumstance picker, its bonus and the log', () => {
     assert.equal(controller.dryRun.state.log.at(-1).circumstance.id, 'poor', 'worked in the pick');
   });
 
+  it('logs a session by its circumstance, and never marks it as another window’s', async () => {
+    await circumstanceRun();
+    await pick('poor');
+    await press('stoke');
+    const logged = $('[data-iterative-sessions] [data-iterative-session-circumstance]');
+    assert.match(
+      logged.textContent,
+      /Attempts\.Circumstance$/,
+      'the plain form, not the foreign one'
+    );
+  });
+
   it('states Good’s bonus in the ledger of a check rolled in a Good session', async () => {
     const { plans } = await circumstanceRun();
     await pick('good');

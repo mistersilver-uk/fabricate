@@ -1252,6 +1252,7 @@
             "Check": "{outcome} · {value}",
             "CheckColumn": "Check",
             "Circumstance": "{action} · {circumstance}",
+            "CircumstanceOtherWindow": "{action} · {circumstance} (other window)",
             "EarlierMany": "{n} earlier actions aren’t listed.",
             "EarlierOne": "{n} earlier action isn’t listed.",
             "Empty": "No actions taken yet. Choose an action to take your first.",
@@ -1380,7 +1381,8 @@
             "StartPart": "{component} {delta}",
             "StartParts": "{counter} {value} ({parts})",
             "StartedWith": "Started with {counters}.",
-            "StepOf": "Step {index} of {count}"
+            "StepOf": "Step {index} of {count}",
+            "SystemMode": "{system} · {mode}"
           },
           "Nav": {
             "Next": "Next step",
@@ -1828,7 +1830,7 @@
           "Label": "Progress"
         },
         "WorldClock": {
-          "Label": "World time",
+          "Label": "World clock",
           "FinishesStageAsTimePasses": "Finishes this stage as time passes"
         },
         "Notice": {
@@ -2063,7 +2065,8 @@
         "RolledAmount": "Rolled {formula} = {total}",
         "Time": {
           "DayWithPhase": "Day {day}, {phase}",
-          "DayWithClock": "Day {day} {time}"
+          "DayWithClock": "Day {day} {time}",
+          "ClockHeader": "Day {day} · {time}"
         },
         "RelativeTime": {
           "Today": "Today",
@@ -3964,6 +3967,7 @@
             "AnyValue": "Any value",
             "RemoveProducedWhen": "Remove Produced when line {n}",
             "AddProducedWhen": "When",
+            "AddResultSet": "Result set",
             "NeverProduced": "Never produced. Add when it should be.",
             "ResultMacros": {
               "Title": "Result macros",
@@ -4351,6 +4355,7 @@
           "ToolsEmptyIngredientSet": "No tools needed for this ingredient set.",
           "ToolsSetNameRequired": "An ingredient set needs a name to carry Tools. An unnamed set’s Tool references are inert: they stay saved, and apply again once it is named.",
           "GlobalTools": "Global tools",
+          "ToolsKicker": "Tools",
           "GlobalToolsHint": "required for every step",
           "AddGlobalTool": "Add global tool",
           "PlusPerStep": "Plus, per step",
@@ -5212,7 +5217,8 @@
             "Empty": "No counter rules. Steps that take this component start at their own values.",
             "Add": "Counter rule",
             "Uses": "Where it is used",
-            "UsesRecipes": "Recipes",
+            "UsesRecipes": "recipes use it",
+            "UsesRecipesOne": "recipe uses it",
             "UsesIngredients": "Ingredients",
             "UsesOwn": "Use these rules",
             "UsesOverride": "Set their own",

@@ -103,6 +103,7 @@
         sourceScope="step"
         {actions}
         combineControl={false}
+        leadWord={false}
         joiner="and"
         adderLabel={text('FABRICATE.Admin.Manager.Recipe.Iterative.AddCondition', 'Condition')}
         emptyText={text('FABRICATE.Admin.Manager.Recipe.Iterative.AnyValue', 'Any value')}

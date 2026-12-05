@@ -164,6 +164,14 @@ export const CASES = Object.freeze([
     expectSelector: notice('stale', 'stale-run'),
   }),
   workpieceCase({
+    id: 'player-journal-iterative-circumstance-other-window',
+    label: 'Player Journal — workpiece action another window took, in its circumstance',
+    query: workpiece('circumstance-stale'),
+    steps: [press('hammer'), { selector: notice('stale', 'stale-run'), scroll: true }],
+    expectSelector:
+      '[data-iterative-sessions] [data-iterative-session-other-window] [data-iterative-session-circumstance="good"]',
+  }),
+  workpieceCase({
     id: 'player-journal-iterative-error',
     label: 'Player Journal — workpiece check that cannot roll',
     query: workpiece('error'),
@@ -285,6 +293,14 @@ export const CASES = Object.freeze([
     query: workpiece('single'),
     steps: [],
     expectSelector: '[data-workpiece][data-iterative-steps="1"]',
+  }),
+  workpieceCase({
+    id: 'player-journal-iterative-header-long-system',
+    label: 'Player Journal — workpiece header with a long system name',
+    query: workpiece('cards', { iterative: 'longSystemName' }),
+    steps: [],
+    expectSelector: '[data-workpiece] [data-player-detail-header] .player-detail-header-meta',
+    expectNoHorizontalOverflow: ['.player-detail-header-meta'],
   }),
   workpieceCase({
     id: 'player-journal-iterative-past-step',

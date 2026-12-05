@@ -15,6 +15,13 @@ export function worldTimeLabel(components, { timeOfDayLabel = '', localize = (ke
   return localize('FABRICATE.App.Journal.Time.DayWithClock', { day, time: clock(components) });
 }
 
+/** The Journal clock chip's value, "Day {day} · HH:MM"; `''` when no day resolves. */
+export function worldClockLabel(components, { localize = (key) => key } = {}) {
+  const day = resolveDay(components);
+  if (day === null) return '';
+  return localize('FABRICATE.App.Journal.Time.ClockHeader', { day, time: clock(components) });
+}
+
 /** `(at) => label` of world time `at` by `services`' calendar; `''` with none or a non-finite `at`. */
 export const worldTimeAt = (services, localize) => (at) =>
   worldTimeLabel(Number.isFinite(at) ? (services?.getWorldTimeComponents?.(at) ?? null) : null, {

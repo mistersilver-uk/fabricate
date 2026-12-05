@@ -61,7 +61,7 @@ describe('FabricateAppRoot Journal wiring', () => {
     assert.ok(rootSource.includes("import WorldClockChip from '../components/WorldClockChip.svelte'"));
     assert.ok(rootSource.includes("activeTab === 'journal' && journalWorldClock"));
     assert.ok(rootSource.includes('<WorldClockChip'));
-    assert.ok(rootSource.includes('worldTimeLabel('), 'uses the existing calendar formatter');
+    assert.ok(rootSource.includes('worldClockLabel('), 'uses the Journal clock formatter');
   });
 });
 

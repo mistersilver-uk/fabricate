@@ -36,7 +36,7 @@
   import NavSidebar from '../components/NavSidebar.svelte';
   import Notice from '../components/Notice.svelte';
   import WorldClockChip from '../components/WorldClockChip.svelte';
-  import { worldTimeLabel } from '../../presenters/worldTimeLabel.js';
+  import { worldClockLabel } from '../../presenters/worldTimeLabel.js';
   import { buildPlayerNavTabs, parseRouteKey } from '../../playerNavModel.js';
   import {
     DOMAIN_CONSUMERS,
@@ -94,7 +94,7 @@
   // journal store's reactive `navCount` rune getter.
   const journalNavCount = $derived(Number(services?.journal?.navCount ?? 0));
   const journalWorldClock = $derived(
-    worldTimeLabel(
+    worldClockLabel(
       services?.getWorldTimeComponents?.(Number(services?.journal?.worldTime ?? 0)) ?? null,
       { localize }
     )

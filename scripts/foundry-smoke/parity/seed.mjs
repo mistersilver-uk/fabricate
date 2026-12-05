@@ -269,7 +269,7 @@ export async function buildForgecraft({ actorId, kit }) {
         id: 'shape',
         label: 'Shape',
         description: 'How close the piece is to its final form.',
-        limit: 'global',
+        limit: 'perRecipe',
         min: 0,
       },
       {
@@ -299,7 +299,7 @@ export async function buildForgecraft({ actorId, kit }) {
         id: 'fit',
         label: 'Fit',
         description: 'How well the guard, grip and blade sit together.',
-        limit: 'global',
+        limit: 'perRecipe',
         min: 0,
       },
     ],
