@@ -121,13 +121,16 @@ Recipes then choose which of them they use.
   **Per recipe** uses the minimum and maximum as defaults each recipe can override.
   **Global** uses one minimum and maximum for every recipe.
   The minimum and maximum are kept if you switch the limit, so switching back restores them.
-- A counter shows where it is used, or **Not used yet**.
+- A counter shows where it is used, as actions, steps and other uses (Action Adjustments, Every-session Effects and Start Rules), or **Not used yet**.
 
 The screen saves as you go, so there is no Save button.
 A minimum above a maximum is shown as an error and is a blocking issue until you fix it.
 You can search the list.
 
-Deleting a counter asks first and names every action and recipe step that uses it.
+If several counters share a name, for example from older data, the last of them in list order is open when you arrive, so you can rename it.
+Once you open or close any row, the screen keeps your choice.
+
+Deleting a counter asks first and names every action, recipe step and other use (Action Adjustment, Every-session Effect or Start Rule) that uses it.
 Each of those will need another counter, because Fabricate does not rewrite them.
 Workpieces already in progress are not affected.
 
@@ -351,7 +354,7 @@ The settings are kept as they were saved, so no character can spend a session.
 
 The **Character sessions** table lists each player character with the sessions it can spend at the current world time.
 Search by character or player, and page the table at 6, 12 or 24 rows.
-A caption states how many rows show.
+The caption reads "{shown} of {total} characters" (or "{shown} of 1 character" for one): the rows your search matches across every page, out of every player character.
 A world with no player characters shows "No player characters in this world." in place of a search.
 
 - Each row has a stepper for one more or one fewer session, and an **Undo** that returns the row to its saved count.

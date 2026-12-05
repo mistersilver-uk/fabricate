@@ -44,6 +44,23 @@
   const all = $derived(route.supplyRows);
   const searching = $derived(String(browse.searchTerm ?? '').trim() !== '');
   const shown = $derived(searchSessionRows(all, browse.searchTerm));
+  // The caption: "{shown} of {total} characters", or "{shown} of 1 character" for a one-row roster.
+  // `shown` is every search match across all pages and `total` the whole roster, so an empty roster
+  // reads "0 of 0 characters". DataTable's pager takes `shown` through its `total` prop.
+  const tableCount = $derived(
+    all.length === 1
+      ? say('FABRICATE.Admin.Manager.Iterative.Sessions.TableCountOne', '{shown} of 1 character', {
+          shown: shown.length,
+        })
+      : say(
+          'FABRICATE.Admin.Manager.Iterative.Sessions.TableCount',
+          '{shown} of {total} characters',
+          {
+            shown: shown.length,
+            total: all.length,
+          }
+        )
+  );
   const paged = $derived(
     paginateRows(shown, { pageSize: browse.perPage, pageIndex: browse.page }, browse.perPage)
   );
@@ -282,7 +299,8 @@
   data-iterative-supply-table=""
   data-iterative-supply-empty={emptyKind || undefined}
   heading={say('FABRICATE.Admin.Manager.Iterative.Sessions.TableHeading', 'Character sessions')}
-  count={shown.length}
+  count={tableCount}
+  total={shown.length}
   {hint}
   {columns}
   rows={pageRows}

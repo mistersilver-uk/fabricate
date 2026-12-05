@@ -2792,12 +2792,13 @@ It closes with the standard pagination bar WHEN the record count can exceed a pa
 A column header MUST NOT appear sortable unless sorting it is meaningful.
 An empty table keeps its heading and count, drops the header row, and says what would put a row in it.
 
-Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its count exceeds the smallest page.
+Its one implementation is `src/ui/svelte/components/DataTable.svelte`, the library's `<DataTable>`, whose `heading` and `count` are the table's visible `<caption>`; it closes with the shipped pager only when it pages and its total exceeds the smallest page.
 `DataTable` gains `hint` and `footer`, and a caller that passes neither renders the HTML it rendered before.
 `DataTable` gains `pagerDensity`, `default` or `compact`, which it forwards to its pager's `density`; an omitted or unknown value reads `default`.
 `DataTable` gains `rowTone(row)`, answering `''`, `info` or `danger`, which writes `is-tone-info` or `is-tone-danger` on that row's `<tr>`; any other answer writes nothing, so a caller that passes none renders the HTML it rendered before.
 A toned row's cells take the tone's soft ground and its first cell a 3px bar in the tone's border colour, drawn as the selected row's bar is, so the row never moves; a selected row's face wins.
 The tone never states the state alone: the row's text or a control's name carries it.
+`DataTable` gains `total`, the pager's numeric row total, so a caller whose `count` is a string such as "4 of 36 characters" still pages; it defaults to `count` when that is a number, else to the rows passed.
 A compact pager closes the table's frame as its `edge`, so it carries the section inset rather than meeting the frame's border.
 `hint` is a second caption line, outside the table's accessible name, that describes the table through `aria-describedby`.
 `footer` draws inside the frame after the scroll container and, when the table pages, after the pager, so an adder and its notes sit under the rows.
