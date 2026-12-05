@@ -52,7 +52,7 @@ describe('RunDetail header meta, non-iterative runs (baseline)', () => {
     it(`${name} header facts match the baseline fixture`, async () => {
       const svc = services();
       const root = await harness.mount({ run: build(), services: svc, journal: svc.journal });
-      const facts = [...root.querySelectorAll('.player-detail-header-meta > span')]
+      const facts = [...root.querySelectorAll(':scope .player-detail-header-meta > span')]
         .filter((el) => !el.className)
         .map((el) => el.textContent.trim());
       assert.deepEqual(facts, baseline[name]);

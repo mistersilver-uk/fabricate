@@ -25,7 +25,7 @@ const facts = async (run) => {
     journal: { busyRunId: '', commandError: null },
     services: { getWorldTimeComponents: () => null },
   });
-  return [...root.querySelectorAll('.player-detail-header-meta > span')]
+  return [...root.querySelectorAll(':scope .player-detail-header-meta > span')]
     .filter((el) => !el.className)
     .map((el) => el.textContent.trim());
 };
@@ -59,7 +59,7 @@ describe('The iterative header meta', () => {
     const drawn = await facts(run);
     assert.equal(drawn[0], run.resolutionModeLabel);
     assert.ok(
-      !drawn.some((fact) => fact.includes('SystemMode')),
+      drawn.every((fact) => !fact.includes('SystemMode')),
       'no joined fact without a system'
     );
   });

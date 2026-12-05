@@ -1,6 +1,6 @@
 /** Coverage for `journalHeaderMeta`, the ordered facts under a Journal detail's name. */
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { journalHeaderMeta } from '../../src/ui/svelte/apps/journal/journalHeaderMeta.js';
 

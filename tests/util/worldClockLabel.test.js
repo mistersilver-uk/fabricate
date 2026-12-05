@@ -1,7 +1,7 @@
 /** Coverage for `worldClockLabel`, the Journal clock chip's "Day N · HH:MM" value. */
 
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import { worldClockLabel } from '../../src/ui/presenters/worldTimeLabel.js';
 
@@ -17,7 +17,7 @@ test('names the 1-based day and the 24-hour clock', () => {
 
 test('returns an empty label with no components or a non-finite day', () => {
   assert.equal(worldClockLabel(null, { localize }), '');
-  assert.equal(worldClockLabel({ day: Number.NaN, hour: 1 }, { localize }), '');
+  assert.equal(worldClockLabel({ day: NaN, hour: 1 }, { localize }), '');
   assert.equal(worldClockLabel({ hour: 1 }, { localize }), '');
 });
 

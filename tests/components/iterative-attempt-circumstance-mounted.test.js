@@ -31,7 +31,7 @@ async function actionCell(run) {
     },
     services: { getWorldTimeComponents: () => null },
   });
-  return root.querySelector('[data-iterative-sessions] tbody tr th');
+  return root.querySelector(':scope [data-iterative-sessions] tbody tr th');
 }
 
 describe('The Actions taken table, an entry another window took', () => {
@@ -48,7 +48,7 @@ describe('The Actions taken table, an entry another window took', () => {
     const cell = await actionCell(run);
     const marked = cell.querySelector('[data-iterative-session-circumstance]');
     assert.ok(Boolean(marked), 'the circumstance span is drawn');
-    assert.match(marked.textContent, new RegExp(`${KEY}\\.CircumstanceOtherWindow`));
+    assert.match(marked.textContent, new RegExp(String.raw`${KEY}\.CircumstanceOtherWindow`));
     assert.doesNotMatch(marked.textContent, /Attempts\.OtherWindow/, 'no nested localize');
   });
 
@@ -56,6 +56,6 @@ describe('The Actions taken table, an entry another window took', () => {
     const run = workpieceModel('iterative-sessions');
     const cell = await actionCell(run);
     assert.ok(!cell.querySelector('[data-iterative-session-circumstance]'));
-    assert.match(cell.textContent, new RegExp(`${KEY}\\.OtherWindow`));
+    assert.match(cell.textContent, new RegExp(String.raw`${KEY}\.OtherWindow`));
   });
 });
