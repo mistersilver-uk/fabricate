@@ -59,13 +59,14 @@ Its rows report:
   A recipe cannot be crafted until it has counters and each of its steps has a success rule.
 - Each recipe that keeps only its first ingredient set, with the sets it drops.
   Iterative mode takes one ingredient set per step.
+- **Result sets stay.** Any failure result set with no line is given a failure line, so it is produced when a step fails.
+  Other result sets are produced only once they have a line.
 - How many outcome-tier assignments are kept but unused.
-  The links from check tiers to result sets stay in the recipe, and the result sets themselves are not touched.
+  The links from check tiers to result sets stay in the recipe.
 - How many crafting runs are in progress, when there are any.
 - What to do next, which is to add counters, then actions, then set up each recipe step.
 
 Switching into Iterative mode deletes no recipe.
-A failure result set a recipe already has is set up to be produced when a step fails.
 
 {% include screenshot.html case="manager-crafting-settings-iterative-switch-in-docs" caption="The warning for a switch into Iterative mode, with its Switch to Iterative button." %}
 
@@ -834,7 +835,8 @@ A linked zone has **Unlink macro from** the item beside it.
 A currency or recipe-knowledge result has no zone, and a set with no component result says so.
 A chat macro, or one that cannot be found, is refused, and the reason is announced.
 A zone shows the macro's current name, so renaming the macro updates it, and the link is kept.
-A linked macro that no longer resolves is marked, and that item is made unchanged.
+A linked macro that no longer resolves shows its zone as **Missing macro**, with the hint to drop a script macro there to relink it, or unlink it.
+That item is made unchanged.
 Changing a result to a currency or a recipe removes its macro.
 
 When the step ends, the macro runs on each item that result makes, with the step's final counter values.
