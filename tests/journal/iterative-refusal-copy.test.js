@@ -427,3 +427,16 @@ describe('a refusal of an action needing a circumstance', () => {
     );
   });
 });
+
+describe('a refusal of an action needing statuses not active', () => {
+  test('words the status rule mid-sentence, from the pressed card', () => {
+    installWorkpieceEnv();
+    const run = workpieceModel('iterative-statuses-not-in', { iterative: 'statuses' });
+    const card = run.iterative.cards.find((entry) => entry.actionId === 'hammer');
+    const result = { success: false, reason: 'action-unavailable', detail: { actionId: 'hammer' } };
+    assert.equal(
+      iterativeRefusalCopy(result, { card, counters: {}, localize, generic: GENERIC }),
+      `Needs neither Roaring nor Sealed active. ${UNSPENT}`
+    );
+  });
+});

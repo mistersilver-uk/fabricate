@@ -109,7 +109,7 @@
   const fromId = $derived(fromSelectedId(fromOptions, entry.from));
   const fromLabel = $derived(actionAdjustmentFromLabel(fromOptions, fromId, text));
   const sentence = $derived(
-    unreadable ? null : actionAdjustmentSentence(entry, { counters, actions })
+    unreadable ? null : actionAdjustmentSentence(entry, { counters, actions, categories })
   );
   const when = $derived(entry.when ?? {});
   const rules = $derived(arrayOrEmpty(when.rules));

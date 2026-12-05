@@ -916,6 +916,7 @@ It works out the start values as a workpiece would, so a formula's dice roll onc
 The button is unavailable while the recipe has a blocking issue.
 Its note names the issue and the tab that fixes it, such as "This recipe has a blocking issue: … Fix it on the Overview tab first."
 It uses the same rules as a real start, so a blocking issue in the system's counters or actions stops it too.
+It also judges the Action Materials on the same basis as the press, using the components and currency units the Preview has staged.
 Warnings do not stop it, and the **Validation** tab lists them.
 On step 1 the button is also unavailable while the character fails a requirement you have not treated as met.
 Its note says the character doesn’t meet this recipe’s requirements.
@@ -944,7 +945,8 @@ Once a step runs, each action it allows is a card.
 A card shows what the action costs, whether it rolls the check, and what it changes for each outcome of the check.
 A card that cannot be taken says why.
 A status effect on a card is named by the status's label, for example "Apply Scorched for 3 sessions" or "Remove Scorched".
-A rule on a card reads in words, such as "Roaring is active" or "Neither Roaring nor Sealed is active".
+A status rule on a card reads in words as part of its **Needs** note, such as "Needs Roaring active" or "Needs neither Roaring nor Sealed active".
+A status rule on its own, such as in a goal, reads "Roaring is active" or "Neither Roaring nor Sealed is active".
 Pressing a card takes one simulated session, with the same rules as a real one.
 A refused press says "Couldn’t take that action", changes nothing and is not listed.
 

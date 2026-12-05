@@ -95,6 +95,7 @@ const MATRIX_STATES = Object.freeze([
   'rest-ahead',
   'statuses',
   'statuses-none',
+  'statuses-not-in',
   'statuses-then',
   // Issue 3087: a workpiece whose crafting check is off, before and after a landed session.
   'check-off',

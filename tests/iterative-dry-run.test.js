@@ -14,10 +14,12 @@ import { prepareIterativeStepStart } from '../src/systems/iterative/iterativeSte
 import { appendAttemptEntry } from '../src/systems/iterative/iterativeStepState.js';
 import { resolveAttempt } from '../src/systems/iterative/resolveAttempt.js';
 import { buildStepTerms } from '../src/systems/iterative/stepTerms.js';
+import { worldMaterialBasisOf } from '../src/systems/iterative/worldMaterialBasis.js';
 import { snapshotRunTerms } from '../src/systems/runTerms.js';
 import {
   createDryRun,
   dryRunConsumed,
+  dryRunStartBlocker,
   dryRunTerms,
   firstOptionPicks,
   dryRunCircumstances,
@@ -1071,6 +1073,60 @@ describe('the dry run’s gate', () => {
     }
     const fresh = dagger();
     assert.ok(withDryRunGate(fresh, gate) !== fresh, 'a null gate takes the first one');
+  });
+
+  it('compares its materials by their components and units, never the wrapper', () => {
+    const materials = { components: [{ id: 'coal' }], currencyUnits: [{ id: 'gp' }] };
+    const gate = { ...gateOf(), materials };
+    const dry = withDryRunGate(dagger(), gate);
+    const same = { ...gate, materials: { ...materials } };
+    assert.ok(withDryRunGate(dry, same) === dry, 'the same components and units keep the dry run');
+    for (const changed of [
+      { ...materials, currencyUnits: [{ id: 'gp' }] },
+      { ...materials, components: [{ id: 'coal' }] },
+    ]) {
+      const regated = withDryRunGate(dry, { ...gate, materials: changed });
+      assert.ok(regated !== dry);
+      assert.equal(regated.gate.materials, changed);
+    }
+  });
+
+  it('judges the start on the staged units, as the press does, not the world store', (t) => {
+    const library = daggerLibrary();
+    library.actions.find((entry) => entry.id === 'stoke').materials = [
+      { id: 'purse', options: [coin] },
+    ];
+    const sys = {
+      ...system(library),
+      features: { multiStepRecipes: true },
+      requirements: { currency: { enabled: true } },
+    };
+    const json = daggerJson();
+    t.mock.property(globalThis, 'game', {
+      fabricate: { getCurrencyConfigStore: () => ({ get: () => ({ units: [{ id: 'sp' }] }) }) },
+    });
+    const components = [{ id: 'coal' }, { id: 'charcoal' }];
+    for (const [units, starts] of [
+      [[{ id: 'gp' }], true],
+      [[{ id: 'sp' }], false],
+    ]) {
+      const materials = { components, currencyUnits: units };
+      const gated = withDryRunGate(dagger({ json, sys }), {
+        system: sys,
+        recipe: json,
+        prerequisites: null,
+        materials,
+      });
+      const started = startDryRunStep(gated);
+      const pressBasis = worldMaterialBasisOf(sys, materials);
+      const coinHeld = pressBasis.unitIds.has('gp');
+      assert.equal(started.phase === 'running', starts, JSON.stringify(units));
+      assert.equal(dryRunStartBlocker(gated) === null, coinHeld, 'the gate and the press agree');
+      if (starts) {
+        const pressed = takeDryRunAction(started, 'stoke', null, { materialBasis: pressBasis });
+        assert.deepEqual(usedOf(pressed), [['coin', 5]]);
+      }
+    }
   });
 
   it('survives every function that derives a dry run', () => {

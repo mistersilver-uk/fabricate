@@ -54,7 +54,9 @@
   const system = $derived(iterative?.system ?? null);
   const previewSystem = $derived({ ...system, components: componentOptions });
   // What a press's materials may use, judged as the Start gate judges them.
-  const materialBasis = $derived(worldMaterialBasisOf(previewSystem));
+  const materialBasis = $derived(
+    worldMaterialBasisOf(previewSystem, { components: componentOptions, currencyUnits })
+  );
   const actorId = $derived(controller.actorId ?? actors[0]?.id ?? NO_ACTOR_ID);
   const actor = $derived(resolvePreviewActor(actorId));
   const actorName = $derived(actors.find((entry) => entry.id === actorId)?.name ?? '');
@@ -82,6 +84,8 @@
       prerequisites,
       system: previewSystem,
       draft: recipe,
+      components: componentOptions,
+      currencyUnits,
     };
     untrack(() => controller.sync(inputs));
   });

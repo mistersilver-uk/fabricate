@@ -86,13 +86,19 @@ export function actionAdjustmentFromLabel(options, id, text) {
   return options.find((option) => option.id === id)?.label ?? '';
 }
 
-/** The listed category option a stored category `from` names, ignoring case and surrounding space. */
+/** The first of `entries` whose name (`nameOf`) folds to `stored`, ignoring case and surrounding space. */
+function listedCategory(entries, stored, nameOf = (entry) => entry) {
+  const key = actionCategoryKey(stored);
+  return arrayOrEmpty(entries).find((entry) => actionCategoryKey(nameOf(entry)) === key);
+}
+
+/** The listed category option a stored category `from` names. */
 const foldedCategory = (options, from) =>
   from?.kind === 'category'
-    ? options.find(
-        (entry) =>
-          entry.group === 'categories' &&
-          actionCategoryKey(entry.label) === actionCategoryKey(from.category)
+    ? listedCategory(
+        options.filter((entry) => entry.group === 'categories'),
+        from.category,
+        (entry) => entry.label
       )
     : undefined;
 
@@ -132,11 +138,13 @@ const TARGET_WORDS = Object.freeze({
   reduction: 'FABRICATE.Admin.Manager.Iterative.Adjustments.Sentence.TargetReduction',
 });
 
-function fromFragment(from, actions) {
+/** The "from" clause; a stored category is named as the listed one it folds to, else as stored. */
+function fromFragment(from, actions, categories) {
   if (from?.kind === 'category') {
+    const listed = listedCategory(categories, from.category);
     return {
       key: 'FABRICATE.Admin.Manager.Iterative.Adjustments.Sentence.FromCategory',
-      params: { category: from.category },
+      params: { category: listed ?? from.category },
     };
   }
   if (from?.kind === 'action') {
@@ -166,7 +174,7 @@ function whileClause(when) {
  * "Multiplies the cost of Heat for Fire actions by 0.5, while its rule holds.", or `null` for an
  * op or target outside its enum, so no sentence guesses a change the Action Adjustment does not make.
  */
-export function actionAdjustmentSentence(entry, { counters, actions }) {
+export function actionAdjustmentSentence(entry, { counters, actions, categories = [] }) {
   const opKey = OP_CLAUSES[entry.op];
   const targetKey = TARGET_WORDS[entry.target];
   if (!opKey || !targetKey) return null;
@@ -184,7 +192,7 @@ export function actionAdjustmentSentence(entry, { counters, actions }) {
           entry.counterId == null
             ? { key: 'FABRICATE.Admin.Manager.Iterative.Adjustments.Sentence.AllCounters' }
             : (counter?.label ?? entry.counterId),
-        from: fromFragment(entry.from, actions),
+        from: fromFragment(entry.from, actions, categories),
       },
       ...(rules && { [rules.key]: rules.params }),
     },

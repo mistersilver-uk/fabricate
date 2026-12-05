@@ -12,6 +12,7 @@
   import Pagination from '../../components/Pagination.svelte';
   import JournalListShell from './JournalListShell.svelte';
   import { runStatusPresentation } from './journalRunStatus.js';
+  import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
 
   const DEFAULT_RUN_IMAGE = 'icons/svg/item-bag.svg';
 
@@ -48,7 +49,7 @@
   function outcomeOf(run, status) {
     if (run?.recoveryEvidence?.required) return 'recovery';
     if (run?.recoveryEvidence?.status === 'planned') return 'inProgress';
-    return ['succeeded', 'failed', 'cancelled'].includes(status) ? status : 'unknown';
+    return isTerminalRunStatus(status) ? status : 'unknown';
   }
 
   /** The finish time, and after it an iterative record's session count (issue 3011). */

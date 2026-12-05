@@ -168,6 +168,28 @@ describe('Action Materials in the Preview', () => {
     await press('stoke');
     assert.equal(used().querySelector('.fabricate-info-strip-value').textContent, 'Coal ×1');
   });
+
+  it('presses with the staged units the Start gate judged, not the world store’s', async (t) => {
+    const world = ironworks('materials');
+    world.system.requirements = { ...world.system.requirements, currency: { enabled: true } };
+    const stoke = world.system.iterative.actions.find((entry) => entry.id === 'stoke');
+    const coin = { id: 'coin', quantity: 1, match: { type: 'currency', unit: 'gp', amount: 5 } };
+    stoke.materials[0].options.unshift(coin);
+    const store = { get: () => ({ units: [{ id: 'sp', label: 'Silver' }] }) };
+    // `game` carries no `fabricate` here, which `t.mock.property` refuses, so the prior value is restored.
+    const { game } = globalThis;
+    const had = Object.hasOwn(game, 'fabricate');
+    const prior = game.fabricate;
+    game.fabricate = { getCurrencyConfigStore: () => store };
+    t.after(() => {
+      if (had) game.fabricate = prior;
+      else delete game.fabricate;
+    });
+    await materialRunning(world);
+    assert.equal(hook('phase'), 'running', 'the gate judged the staged Gold');
+    await press('stoke');
+    assert.equal(used().querySelector('.fabricate-info-strip-value').textContent, '5 Gold');
+  });
 });
 
 describe('the cards a step-ending press removes', () => {

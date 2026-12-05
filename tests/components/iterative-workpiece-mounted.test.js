@@ -1352,10 +1352,6 @@ describe('The Workpiece view of a step resting after its goal', () => {
   it('shows a rest name exactly as authored in the verdict, tag and cards', async () => {
     const run = restRun('iterative-resting', 'resting');
     run.iterative.rest = { ...run.iterative.rest, label: 'Slow TEMPERING' };
-    run.iterative.cards = run.iterative.cards.map((entry) => ({
-      ...entry,
-      restLabel: 'Slow TEMPERING',
-    }));
     const root = await mountAt(run, WORKPIECE_NOW);
     assert.match(verdict(root).textContent, /"label":"Slow TEMPERING"/);
     assert.match(query(root, '[data-iterative-step-tag="resting"]').textContent, /Slow TEMPERING/);

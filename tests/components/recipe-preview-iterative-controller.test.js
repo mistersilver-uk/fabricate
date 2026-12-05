@@ -183,6 +183,31 @@ describe('the controller', () => {
     assert.equal(controller.resetNotice, false, 'a character change clears a standing notice');
   });
 
+  it('keeps the dry run for a repeat sync, and regates it when the components or units change', async () => {
+    const { controller, seeds } = countedController();
+    const synced = await terms();
+    const components = [{ id: 'iw-iron' }];
+    const currencyUnits = [{ id: 'gp' }];
+    const input = { recipeId: 'iw-r-spear', actorId: 'none', actor: null, terms: synced };
+    controller.sync({ ...input, components, currencyUnits });
+    const first = controller.dryRun;
+    assert.deepEqual(first.gate.materials, { components, currencyUnits });
+    assert.equal(controller.sync({ ...input, components, currencyUnits }), null);
+    assert.ok(controller.dryRun === first, 'an unchanged repeat sync keeps the dry run');
+    const staged = [{ id: 'sp' }];
+    for (const changed of [
+      { components, currencyUnits: staged },
+      { components: [{ id: 'iw-steel' }], currencyUnits: staged },
+    ]) {
+      const before = controller.dryRun;
+      assert.equal(controller.sync({ ...input, ...changed }), null, 'nothing resets');
+      assert.ok(controller.dryRun !== before, JSON.stringify(changed));
+      // The dry run is deep `$state`, so its arrays read back proxied; `withDryRunGate`'s unit test compares by reference.
+      assert.deepEqual(controller.dryRun.gate.materials, changed);
+    }
+    assert.equal(seeds.length, 1);
+  });
+
   it('keeps one dry run when only the recipe’s clock stamp changes', async () => {
     const { controller, seeds } = countedController();
     const synced = await terms();

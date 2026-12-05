@@ -118,14 +118,16 @@ function declarationsOf(names) {
   return found;
 }
 
+/** The `file:line` of every node in `ast`, the parse of `file`, that `matches`. */
+const sitesIn = (ast, file, matches) =>
+  [...walkNodes(ast)].filter(matches).map((node) => `${file}:${node.loc?.start?.line ?? 0}`);
+
 /** The `file:line` of every node under `src/` that `matches`, outside the `allowed` files. */
 function sitesWhere(matches, allowed, within = 'src/') {
   const sites = [];
   for (const [file, ast] of sourceAsts()) {
     if (!file.startsWith(within) || allowed.includes(file)) continue;
-    for (const node of walkNodes(ast)) {
-      if (matches(node)) sites.push(`${file}:${node.loc?.start?.line ?? 0}`);
-    }
+    sites.push(...sitesIn(ast, file, matches));
   }
   return sites.sort(byCodePoint);
 }
@@ -133,11 +135,22 @@ function sitesWhere(matches, allowed, within = 'src/') {
 const stringsOf = (node) =>
   node?.type === 'ArrayExpression' ? node.elements.map((element) => element?.value) : [];
 
-/** `new Set(['succeeded', 'failed', 'cancelled'])`, the terminal run statuses. */
-const isTerminalSet = (node) =>
-  node.type === 'NewExpression' &&
-  node.callee?.name === 'Set' &&
-  stringsOf(node.arguments?.[0]).join(',') === 'succeeded,failed,cancelled';
+const TERMINAL_STATUSES = ['cancelled', 'failed', 'succeeded'].join(',');
+
+/** A string literal's text, a template literal with no expression included; else `undefined`. */
+const literalText = (node) =>
+  node?.type === 'TemplateLiteral' && node.expressions.length === 0
+    ? node.quasis[0].value.cooked
+    : node?.value;
+
+/**
+ * An array literal of exactly the terminal run statuses in any order, bare or in `new Set([…])`.
+ * Spread, hole and duplicate shapes are out of scope.
+ */
+const isTerminalList = (node) =>
+  node.type === 'ArrayExpression' &&
+  node.elements.every((element) => typeof literalText(element) === 'string') &&
+  node.elements.map(literalText).sort(byCodePoint).join(',') === TERMINAL_STATUSES;
 
 /** `… ?? { counters: [] }`, the absent recipe iterative block. */
 const isCountersFallback = (node) =>
@@ -180,7 +193,10 @@ test('the scan sees a real corpus', () => {
   assert.ok(modules.includes(CANONICAL), `${CANONICAL} must be in the scanned corpus`);
 
   const components = scanned.filter((file) => file.endsWith('.svelte'));
-  assert.ok(components.length > 300, `expected the component tree, found ${components.length} files`);
+  assert.ok(
+    components.length > 300,
+    `expected the component tree, found ${components.length} files`
+  );
 
   const probe = parseComponent('<script>\nfunction trimmed(value) { return value; }\n</script>\n');
   const declared = [...walkNodes(probe)]
@@ -215,7 +231,11 @@ test('each consolidated helper is declared only where it is allowed to be', () =
       `${CANONICAL} instead — the copies were compared body-for-body before they were merged, so ` +
       'a new local one is a divergence nobody has checked.'
   );
-  assert.deepEqual(stale, [], 'these CONSOLIDATED exceptions name a file that no longer declares the helper');
+  assert.deepEqual(
+    stale,
+    [],
+    'these CONSOLIDATED exceptions name a file that no longer declares the helper'
+  );
 });
 
 test('the retired helper names have no declaration left', () => {
@@ -286,7 +306,7 @@ test('each merged iterative helper keeps its one home, with no same-named redecl
 });
 
 test('the terminal run statuses, the absent iterative block and the refusing die have no copy', () => {
-  assert.deepEqual(sitesWhere(isTerminalSet, [RUN_LIFECYCLE]), [], 'use isTerminalRunStatus');
+  assert.deepEqual(sitesWhere(isTerminalList, [RUN_LIFECYCLE]), [], 'use isTerminalRunStatus');
   assert.deepEqual(
     sitesWhere(isCountersFallback, [RECIPE_PATCH], 'src/ui/'),
     [],
@@ -310,7 +330,9 @@ test('the journal reads the rest once, in WorkpieceView, and passes it down', ()
     (name) => `src/ui/svelte/apps/journal/iterative/${name}.svelte`
   );
   for (const suffix of ['/iterativeRest.js', '/worldTimeLabel.js']) {
-    const leaked = files(sitesWhere(importsFrom(suffix), [])).filter((file) => leaves.includes(file));
+    const leaked = files(sitesWhere(importsFrom(suffix), [])).filter((file) =>
+      leaves.includes(file)
+    );
     assert.deepEqual(leaked, [], `a leaf imports ${suffix} and reads the rest itself`);
   }
 });
@@ -323,7 +345,20 @@ test('the single-home gate and its structural checks can fail', () => {
   assert.deepEqual(offendersOf(new Map(), homes), [`plural: ${REST} not declared at all`]);
 
   const nodes = (source) => [...walkNodes(parseModule(source))];
-  assert.ok(nodes("const T = new Set(['succeeded', 'failed', 'cancelled']);").some(isTerminalSet));
+  const terminal = (source) => sitesIn(parseModule(source), 'src/x.js', isTerminalList);
+  assert.deepEqual(terminal("const t = [`failed`, 'cancelled', `succeeded`];"), ['src/x.js:1']);
+  assert.deepEqual(terminal("const t = [`failed${x}`, 'cancelled', 'succeeded'];"), []);
+  assert.deepEqual(terminal("const T = new Set(['succeeded', 'failed', 'cancelled']);"), [
+    'src/x.js:1',
+  ]);
+  assert.deepEqual(terminal("if (['cancelled', 'succeeded', 'failed'].includes(s)) f();"), [
+    'src/x.js:1',
+  ]);
+  assert.deepEqual(terminal("const t = ['failed', 'cancelled', 'succeeded'].some(is);"), [
+    'src/x.js:1',
+  ]);
+  assert.deepEqual(terminal("const t = ['succeeded', 'failed', 'done'];"), []);
+  assert.deepEqual(terminal("const t = ['succeeded', 'failed', 'cancelled', 'archived'];"), []);
   assert.ok(nodes('const i = recipe?.iterative ?? { counters: [] };').some(isCountersFallback));
   assert.ok(nodes("const i = recipe?.iterative ?? { 'counters': [] };").some(isCountersFallback));
   assert.ok(!nodes('const i = recipe?.iterative ?? { counters: [1] };').some(isCountersFallback));

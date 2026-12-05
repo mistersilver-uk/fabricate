@@ -129,6 +129,7 @@ const harness = createMountedComponentHarness({
     'src/ui/svelte/apps/journal/runDetailPresentation.js',
     'src/ui/svelte/apps/journal/stageHeading.js',
     'src/ui/svelte/apps/journal/runRecovery.js',
+    'src/systems/runLifecycleState.js',
     // The run kinds the journal store filters by and its kind filter counts (issue 1644).
     'src/ui/svelte/util/journalRunKinds.js',
     'src/ui/svelte/util/craftingImageDefaults.js',

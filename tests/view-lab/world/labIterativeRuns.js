@@ -698,6 +698,19 @@ const ACTIVE_STATUSES = Object.freeze([
   { statusId: 'sealed', remaining: null, stacks: 1 },
 ]);
 
+/** Hammer needs neither Roaring nor Sealed active, and Planish none of the three (issue 3175). */
+function needsStatusesInactive(run) {
+  const notIn = (statusIds) => ({
+    combine: 'all',
+    rules: [{ source: 'status', op: 'notIn', statusIds }],
+  });
+  const needs = { hammer: ['roaring', 'sealed'], planish: ['roaring', 'veneration', 'sealed'] };
+  for (const action of run.termsSnapshot.iterative.actions) {
+    if (needs[action.id]) action.availability = notIn(needs[action.id]);
+  }
+  return run;
+}
+
 /** A fresh longsword after one Stoke, resolved by `applyAttempt` over the seeded library's terms. */
 function stokedOnce(context, id) {
   const container = flags([longsword(context, id)]);
@@ -1095,6 +1108,16 @@ export const ITERATIVE_SCENARIOS = Object.freeze({
     runId: 'iw-run-longsword',
     build: (c) =>
       only(longsword(c, 'iw-run-longsword', { ...READY, statuses: cloneJson(ACTIVE_STATUSES) })),
+  },
+  // Issue 3175: blocked cards whose needs-notes read the two- and three-status `notIn` forms.
+  'iterative-statuses-not-in': {
+    runId: 'iw-run-longsword',
+    build: (c) =>
+      only(
+        needsStatusesInactive(
+          longsword(c, 'iw-run-longsword', { ...READY, statuses: cloneJson(ACTIVE_STATUSES) })
+        )
+      ),
   },
   'iterative-statuses-none': {
     runId: 'iw-run-longsword',

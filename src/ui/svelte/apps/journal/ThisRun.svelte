@@ -1,6 +1,7 @@
 <script>
   import { localize } from '../../util/foundryBridge.js';
   import { worldTimeLabel } from '../../../presenters/worldTimeLabel.js';
+  import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
   import { formatDurationHMS } from '../../util/formatDuration.js';
   import InspectorCard from '../../components/InspectorCard.svelte';
   import Kicker from '../../components/Kicker.svelte';
@@ -26,7 +27,7 @@
       label={localize('FABRICATE.App.Journal.About.Started')}
       value={timestamp(run?.startedAt)}
     />
-    {#if ['succeeded', 'failed', 'cancelled'].includes(run?.status)}
+    {#if isTerminalRunStatus(run?.status)}
       <JournalFactRow
         inline
         icon="fa-flag-checkered"

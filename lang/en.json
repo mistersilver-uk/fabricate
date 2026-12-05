@@ -1455,9 +1455,13 @@
             "Previous": "right after {actions}",
             "Sessions": "{threshold} sessions",
             "StatusIn": "{statuses} is active",
+            "StatusInInline": "{statuses} active",
             "StatusNeither": "Neither {first} nor {second} is active",
+            "StatusNeitherInline": "neither {first} nor {second} active",
             "StatusNoneOf": "None of {statuses} is active",
-            "StatusNotIn": "{statuses} isn’t active"
+            "StatusNoneOfInline": "none of {statuses} active",
+            "StatusNotIn": "{statuses} isn’t active",
+            "StatusNotInInline": "{statuses} not active"
           },
           "Statuses": {
             "AppliedFor": "{status} is active for the next {n} sessions.",

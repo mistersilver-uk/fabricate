@@ -28,6 +28,7 @@ player-journal-iterative-then-ledger
 player-journal-iterative-then-sessions
 player-journal-iterative-status-notice
 player-journal-iterative-status-rule-card
+player-journal-iterative-status-rule-not-in-cards
 player-journal-iterative-circumstance
 player-journal-iterative-circumstance-follow
 player-journal-iterative-circumstance-rolled
