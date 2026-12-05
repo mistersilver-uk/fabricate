@@ -15,7 +15,7 @@
   Invariants:
   - The end notice takes focus after a step-ending press with no Next, so it sits in a wrapper
     with `tabindex="-1"` that declares `data-keyboard-focus` — pinned by
-    `tests/components/recipe-preview-iterative-mounted.test.js`.
+    `tests/components/recipe-preview-iterative-ended-mounted.test.js`.
 -->
 <script>
   import Button from '../../../../../components/Button.svelte';
