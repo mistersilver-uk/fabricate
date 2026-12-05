@@ -1,5 +1,6 @@
-/** Action Difficulty readiness on overrides, the terms snapshot, libraryOf and copy mode hold their contracts. */
+/** Action Difficulty readiness on overrides, the terms snapshot, libraryOf, copy mode and fieldHint hold their contracts. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { writable } from 'svelte/store';
@@ -227,5 +228,52 @@ describe('copy mode', () => {
       { actionId: 'hammer', difficulty: { tierId: 'tier-hard' } },
       { actionId: 'inspect', difficulty: {} },
     ]);
+  });
+});
+
+describe('fieldHint (issue 3210)', () => {
+  it('reads each unit’s own key, and an adjustment’s by its adjustmentKind', async () => {
+    const { fieldHint } =
+      await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');
+    const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const leaf = (key) => key.split('.').reduce((node, part) => node?.[part], lang);
+    const attribute = (adjustmentKind) => ({
+      target: { source: 'attribute', expression: '@abilities.str.value', adjustmentKind },
+    });
+    const cases = [
+      [{}, 'FieldHintDc'],
+      [{ direction: 'under' }, 'FieldHintTarget'],
+      [{ product: 'count', pool: { die: 10, base: '4', required: 2 } }, 'FieldHintSuccesses'],
+      [attribute('add'), 'FieldHintAdjustmentAdd'],
+      [attribute('multiply'), 'FieldHintAdjustmentMultiply'],
+    ];
+    for (const [evaluation, suffix] of cases) {
+      const keys = [];
+      const hint = fieldHint({ ...ROUTED, evaluation }, (key, fallback) => {
+        keys.push(key);
+        return fallback;
+      });
+      assert.deepEqual(keys, [`FABRICATE.Admin.Manager.Iterative.Difficulty.${suffix}`]);
+      assert.equal(hint, leaf(keys[0]), `${suffix}: the fallback is the lang string`);
+    }
+  });
+
+  it('reads Add with no or an unknown adjustmentKind, and the DC hint with no check', async () => {
+    const { fieldHint } =
+      await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');
+    const keyOf = (routed) => {
+      let read = '';
+      fieldHint(routed, (key) => (read = key));
+      return read.split('.').at(-1);
+    };
+    const attribute = (target) => ({ ...ROUTED, evaluation: { target } });
+    const source = { source: 'attribute', expression: '@abilities.str.value' };
+    assert.equal(keyOf(attribute(source)), 'FieldHintAdjustmentAdd');
+    assert.equal(
+      keyOf(attribute({ ...source, adjustmentKind: 'divide' })),
+      'FieldHintAdjustmentAdd'
+    );
+    assert.equal(keyOf(null), 'FieldHintDc');
+    assert.equal(keyOf(undefined), 'FieldHintDc');
   });
 });

@@ -226,6 +226,68 @@ describe('Action editor: the difficulty field', () => {
     assert.ok(!$('p.manager-iterative-difficulty-title'));
   });
 
+  it('stands the caption, picker and notes in a Well, the hint under it, then bands and ladder (issue 3210)', async () => {
+    await open(RELATIVE, { difficulty: { tierId: 'gone', successes: 3 } });
+    const section = $('[data-iterative-difficulty-section]');
+    const well = section.querySelector(':scope > .fab-well');
+    assert.ok(Boolean(well), 'the field opens with a Well');
+    for (const hook of [
+      '.manager-iterative-caption',
+      PICK,
+      '[data-iterative-difficulty-dormant]',
+    ]) {
+      assert.ok(Boolean(well.querySelector(hook)), `${hook} stands in the well`);
+    }
+    assert.ok(Boolean(well.querySelector('[data-issue-code="iterativeUnknownDifficultyTier"]')));
+    const order = [...section.children].map((child) =>
+      [
+        'fab-well',
+        'iterativeDifficultyHint',
+        'iterativeDifficultyBands',
+        'iterativeDifficultyOutcomes',
+      ].find((mark) => child.classList.contains(mark) || mark in child.dataset)
+    );
+    assert.deepEqual(order.filter(Boolean), [
+      'fab-well',
+      'iterativeDifficultyHint',
+      'iterativeDifficultyBands',
+      'iterativeDifficultyOutcomes',
+    ]);
+  });
+
+  it('describes the picker by its fault, when it has one, then by the hint (issue 3210)', async () => {
+    await open(RELATIVE);
+    const hintId = $('[data-iterative-difficulty-hint]').id;
+    assert.ok(hintId, 'the hint carries an id');
+    assert.equal($(PICK).getAttribute('aria-describedby'), hintId);
+    await editor.close();
+    await open(RELATIVE, { difficulty: { tierId: 'gone' } });
+    const hint = $('[data-iterative-difficulty-hint]').id;
+    assert.equal(
+      $(PICK).getAttribute('aria-describedby'),
+      `${hint.replace(/-hint$/, '-fault')} ${hint}`
+    );
+    assert.ok(Boolean($(`[id="${hint.replace(/-hint$/, '-fault')}"]`)), 'the fault id resolves');
+  });
+
+  it('names what the number is under each unit (issue 3210)', async () => {
+    const hints = [
+      [RELATIVE, /^The total to meet or beat\. .* or set your own DC\.$/],
+      [UNDER, /^The total to stay at or under\. .* or set your own target\.$/],
+      [COUNT, /^Net successes this action needs to succeed\.$/],
+      [
+        ADJUST('add'),
+        /^Added to the character’s value before rolling under it\. Negative is harder\.$/,
+      ],
+      [ADJUST('multiply'), /^Multiplies the character’s value .* Below 1 is harder\.$/],
+    ];
+    for (const [routed, hint] of hints) {
+      await open(routed);
+      assert.match($('[data-iterative-difficulty-hint]').textContent.trim(), hint);
+      await editor.close();
+    }
+  });
+
   it('says only the difficulty is set per action under a relative check, not a fixed one', async () => {
     await open(RELATIVE);
     assert.match($('[data-iterative-check-note]').textContent, /Only the difficulty is set/);

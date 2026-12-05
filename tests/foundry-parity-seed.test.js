@@ -1,7 +1,8 @@
 /**
  * The parity capture's seeded Ritual Circle, run through the real crafting managers with Foundry's
  * documents stubbed: G22 records its Crafting › Validation report as clean (issue 3205), which
- * holds only while `evaluateSystemValidation` finds no issue of any severity there.
+ * holds only while `evaluateSystemValidation` finds no issue of any severity there. Forgecraft's
+ * relative check and its G16 variants draw a difficulty and name only tiers they have (issue 3210).
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -69,4 +70,105 @@ test('the seeded Ritual Circle validates with no issue of any severity', async (
       ['iterativeCheckUnavailable', 'recipe', wardRecipeId],
     ]
   );
+});
+
+/** Forgecraft as `buildForgecraft` seeds it, with the folder, prerequisite store and actor stubbed. */
+async function seedForgecraft() {
+  const { systemManager, recipeManager } = await seedWorld();
+  Object.assign(globalThis, { Folder: { create: async () => ({ id: 'folder' }) } });
+  Object.assign(globalThis.game, { system: { id: 'dnd5e' } });
+  let prerequisites = [];
+  const store = {
+    isSeeded: () => true,
+    listModifiers: () => [],
+    listCharacterPrerequisites: () => prerequisites,
+    saveCharacterPrerequisites: async (list) => {
+      prerequisites = list;
+    },
+  };
+  Object.assign(globalThis.game.fabricate, { getCharacterLibrariesStore: () => store });
+  const { buildForgecraft } = await import('../scripts/foundry-smoke/parity/seed.mjs');
+  const { systemId } = await buildForgecraft({ actorId: 'akra', kit: [] });
+  const system = systemManager.getSystem(systemId);
+  return { system, recipes: recipeManager.getRecipes({ craftingSystemId: systemId }) };
+}
+
+test('the seeded Forgecraft check and every G16 variant are relative, at their tier counts (issue 3210)', async () => {
+  const { system, recipes } = await seedForgecraft();
+  const rows = await import('../scripts/foundry-smoke/parity/rows.mjs');
+  const { normalizeRoutedCraftingCheck } =
+    await import('../src/systems/normalize/craftingCheck.js');
+  const { evaluateIterativeReadiness } =
+    await import('../src/systems/iterative/iterativeReadiness.js');
+  const { difficultyAnchor } =
+    await import('../src/ui/svelte/apps/manager/iterative/iterativeDifficultyModel.js');
+  const seeded = system.craftingCheck.routed;
+  assert.equal(seeded.type, 'relative');
+  assert.equal(seeded.dc, 10);
+  assert.deepEqual(
+    seeded.relativeOutcomes.map((outcome) => [outcome.id, outcome.dc]),
+    [
+      ['failure', -100],
+      ['success', 0],
+      ['great', 10],
+    ]
+  );
+  assert.deepEqual(seeded.fixedOutcomes, []);
+  assert.deepEqual(normalizeRoutedCraftingCheck(rows.CHECK_VARIANTS.G16a.routed), seeded);
+  const passFail = new Set(['G16d', 'G16f', 'G16h', 'G16j']);
+  for (const [id, variant] of Object.entries(rows.CHECK_VARIANTS)) {
+    const routed = normalizeRoutedCraftingCheck(variant.routed);
+    assert.equal(routed.type, 'relative', id);
+    if (!variant.off)
+      assert.equal(difficultyAnchor(routed), 'relative', `${id} draws a difficulty`);
+    assert.equal(routed.relativeOutcomes.length, passFail.has(id) ? 2 : 3, id);
+    assert.deepEqual(routed.fixedOutcomes, [], id);
+    const variantSystem = {
+      ...system,
+      craftingCheck: { ...system.craftingCheck, routed },
+      iterative: rows.variantLibrary(variant, system.iterative),
+    };
+    const unknown = evaluateIterativeReadiness(variantSystem, recipes).filter(
+      (issue) => issue.code === 'iterativeUnknownCheckOutcome'
+    );
+    assert.deepEqual(unknown, [], `${id} names no outcome its check lacks`);
+  }
+  const smelt = rows.FAULTY_ACTIONS.find((action) => action.id === 'smelt');
+  assert.equal(smelt.check, 'roll', 'G12 opens an action that rolls the check');
+});
+
+test('G16e/f read Akra’s Strength score as their character value (issue 3210)', async () => {
+  installFoundryEnv();
+  const created = [];
+  Object.assign(globalThis, {
+    CONST: { USER_ROLES: { PLAYER: 1 }, DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } },
+    User: { createDocuments: async () => [{ id: 'player', update: async () => {} }] },
+    Actor: {
+      create: async (data) => {
+        created.push(data);
+        return { id: 'akra' };
+      },
+    },
+  });
+  const { seedCrafter } = await import('../scripts/foundry-smoke/parity/world.mjs');
+  await seedCrafter({ actorName: 'Akra', userName: 'Player' });
+  const akra = created[0].system;
+  assert.equal(akra.abilities.str.value, 10, 'Akra’s Strength score is seeded');
+  const { CHECK_VARIANTS } = await import('../scripts/foundry-smoke/parity/rows.mjs');
+  const { normalizeRoutedCraftingCheck } =
+    await import('../src/systems/normalize/craftingCheck.js');
+  const { activeCheckEvaluation, resolveCheckTarget } =
+    await import('../src/systems/checkTarget.js');
+  for (const id of ['G16e', 'G16f']) {
+    const routed = normalizeRoutedCraftingCheck(CHECK_VARIANTS[id].routed);
+    assert.equal(routed.rollFormula, '1d100', id);
+    const evaluation = activeCheckEvaluation(routed);
+    assert.equal(evaluation.direction, 'under', id);
+    assert.deepEqual(resolveCheckTarget({ evaluation, rollData: akra }), {
+      ok: true,
+      target: 10,
+      source: 'attribute',
+    });
+    assert.equal(resolveCheckTarget({ evaluation, rollData: {} }).ok, false, 'the path is read');
+  }
 });

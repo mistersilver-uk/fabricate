@@ -1,7 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  The Action editor's difficulty field: the picker, the kept-value notes, the bands and outcomes at
-  the resolved difficulty, and an example under an adjustment check.
+  The Action editor's difficulty field: a `Well` holding the caption, the picker and its fault and
+  kept-value notes; under it the unit's hint, then the bands and outcomes at the resolved
+  difficulty, and an example under an adjustment check.
 
   Props:
   | prop | values | default | contract |
@@ -21,6 +22,7 @@
   import Callout from '../../../components/Callout.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import ThresholdBandStrip from '../../../components/ThresholdBandStrip.svelte';
+  import Well from '../../../components/Well.svelte';
   import { resolveActionDifficulty } from '../../../../../systems/iterative/actionDifficulty.js';
   import { formatCheckAdjustment } from '../../../../../utils/checkAdjustmentFormat.js';
   import { fill } from '../../../../../utils/fillPlaceholders.js';
@@ -34,6 +36,7 @@
     dormantKept,
     dormantSentence,
     exampleTarget,
+    fieldHint,
     resolvedValue,
     unitLabel,
   } from './iterativeDifficultyModel.js';
@@ -70,38 +73,41 @@
 </script>
 
 <div class="manager-iterative-difficulty" data-iterative-difficulty-section>
-  <div class="manager-iterative-caption">
-    <Kicker for={selectId}>
-      {fill(
-        text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'),
-        { unit: unitLabel(routed, text) }
-      )}
-    </Kicker>
-    <p class="manager-iterative-note">
-      {text(
-        'FABRICATE.Admin.Manager.Iterative.Difficulty.FieldHint',
-        'Use the default, pick a difficulty tier, or set a custom value for this action only.'
-      )}
-    </p>
-  </div>
-  <ActionDifficultyPick
-    {routed}
-    id={selectId}
-    describedBy={faults.length > 0 ? `${selectId}-fault` : ''}
-    invalid={faults.length > 0}
-    difficulty={draft.difficulty}
-    {resolved}
-    defaultHint={text(
-      'FABRICATE.Admin.Manager.Iterative.Difficulty.DefaultHint',
-      'A recipe’s Check tier, else the base'
-    )}
-    {text}
-    onChange={write}
-  />
-  <FaultLine {faults} id={`${selectId}-fault`} {text} />
-  {#each dormant as kept (kept.field)}
-    <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
-  {/each}
+  <Well data-iterative-difficulty-well>
+    <div class="manager-iterative-difficulty-stack">
+      <div class="manager-iterative-caption">
+        <Kicker for={selectId}>
+          {fill(
+            text('FABRICATE.Admin.Manager.Iterative.Difficulty.FieldTitle', '{unit} · this action'),
+            { unit: unitLabel(routed, text) }
+          )}
+        </Kicker>
+      </div>
+      <ActionDifficultyPick
+        {routed}
+        id={selectId}
+        describedBy={[faults.length > 0 && `${selectId}-fault`, `${selectId}-hint`]
+          .filter(Boolean)
+          .join(' ')}
+        invalid={faults.length > 0}
+        difficulty={draft.difficulty}
+        {resolved}
+        defaultHint={text(
+          'FABRICATE.Admin.Manager.Iterative.Difficulty.DefaultHint',
+          'A recipe’s Check tier, else the base'
+        )}
+        {text}
+        onChange={write}
+      />
+      <FaultLine {faults} id={`${selectId}-fault`} {text} />
+      {#each dormant as kept (kept.field)}
+        <Callout text={dormantSentence(kept, text)} data-iterative-difficulty-dormant />
+      {/each}
+    </div>
+  </Well>
+  <p class="manager-iterative-note" id={`${selectId}-hint`} data-iterative-difficulty-hint>
+    {fieldHint(routed, text)}
+  </p>
   {#if picture.bands.length > 0}
     <ThresholdBandStrip
       readonly
@@ -136,6 +142,12 @@
 
 <style>
   .manager-iterative-difficulty {
+    display: grid;
+    gap: var(--fab-space-2);
+    min-width: 0;
+  }
+
+  .manager-iterative-difficulty-stack {
     display: grid;
     gap: var(--fab-space-2);
     min-width: 0;

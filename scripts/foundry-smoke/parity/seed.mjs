@@ -514,14 +514,17 @@ export async function buildForgecraft({ actorId, kit }) {
     },
   };
 
+  // Relative, as `world.mjs`'s `relativeCheck` builds it (this body runs serialized in the page).
   const routed = {
     rollFormula: '1d20 + @abilities.str.mod + @prof',
-    type: 'fixed',
-    fixedOutcomes: [
-      { id: 'failure', name: 'Failure', success: false, start: -100, end: 9 },
-      { id: 'success', name: 'Success', success: true, start: 10, end: 19 },
-      { id: 'great', name: 'Great Success', success: true, start: 20, end: 999 },
+    type: 'relative',
+    dc: 10,
+    relativeOutcomes: [
+      { id: 'failure', name: 'Failure', success: false, dc: -100 },
+      { id: 'success', name: 'Success', success: true, dc: 0 },
+      { id: 'great', name: 'Great Success', success: true, dc: 10 },
     ],
+    fixedOutcomes: [],
   };
 
   const current = csm.getSystem(systemId);

@@ -18,7 +18,7 @@ import {
   selectWorkpiece,
   showEveryRun,
 } from './nav.mjs';
-import { takeSteps, tieredCheck } from './world.mjs';
+import { relativeCheck, takeSteps } from './world.mjs';
 
 const M = '.fabricate-manager';
 const range = (prefix, from, to) =>
@@ -122,6 +122,34 @@ async function expectOrRestore(page, selector, what, restore) {
   }
 }
 
+/** Run `steps`; when one throws, run `restore` before the row rethrows. */
+async function orRestore(restore, steps) {
+  try {
+    return await steps();
+  } catch (error) {
+    await restore();
+    throw error;
+  }
+}
+
+/** Preview the Checks Studio as `actorId`, so the histogram draws; throws when the pick never lands. */
+async function previewAs(page, actorId) {
+  const trigger = `${M} [data-checks-preview-actor]`;
+  const summary = `${M} [data-checks-preview-actor-summary]`;
+  await expectState(page, trigger, 'the Preview as picker');
+  await expectState(page, summary, 'the no-actor summary');
+  await page.locator(trigger).first().click();
+  await page.locator(`[data-popover-option="${actorId}"]`).first().click({ timeout: 10_000 });
+  // The summary speaks only while no actor is chosen, so its leaving is the pick landing.
+  await page
+    .locator(summary)
+    .first()
+    .waitFor({ state: 'detached', timeout: 10_000 })
+    .catch(() => {
+      throw new Error(`the row never previewed as the crafter (${summary} stayed)`);
+    });
+}
+
 async function openHammer(c) {
   await leaveEditors(c.gm);
   await forge(c);
@@ -201,36 +229,87 @@ const pool = (direction) => ({
   ...(direction === 'under' && { direction: 'under' }),
   pool: { die: 10, base: '4', threshold: '6', required: 2 },
 });
-const passFail = (check) => ({ ...check, fixedOutcomes: check.fixedOutcomes.slice(0, 2) });
-const SYSTEM_CHECK = tieredCheck('1d20 + @abilities.str.mod + @prof', [
+const passFail = (check) => ({
+  ...check,
+  relativeOutcomes: check.relativeOutcomes.slice(0, 2),
+  fixedOutcomes: [],
+});
+/** A character-value roll-under on Akra's Strength score, as the prototype's `sumUnder*`. */
+const characterValue = (check) => ({
+  ...check,
+  rollFormula: '1d100',
+  evaluation: {
+    direction: 'under',
+    target: { source: 'attribute', expression: '@abilities.str.value' },
+  },
+});
+const SYSTEM_CHECK = relativeCheck('1d20 + @abilities.str.mod + @prof', [
   'Failure',
   'Success',
   'Great Success',
 ]);
-const CHECK_VARIANTS = Object.freeze({
+export const CHECK_VARIANTS = Object.freeze({
   G16a: { routed: SYSTEM_CHECK },
   G16b: { routed: SYSTEM_CHECK, off: true },
   G16c: { routed: SYSTEM_CHECK },
   G16d: { routed: passFail(SYSTEM_CHECK) },
-  G16e: { routed: { ...SYSTEM_CHECK, evaluation: { direction: 'under' } } },
-  G16f: { routed: { ...passFail(SYSTEM_CHECK), evaluation: { direction: 'under' } } },
+  G16e: { routed: characterValue(SYSTEM_CHECK) },
+  G16f: { routed: characterValue(passFail(SYSTEM_CHECK)) },
   G16g: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('over') } },
   G16h: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('over') } },
   G16i: { routed: { ...SYSTEM_CHECK, rollFormula: '4d10', evaluation: pool('under') } },
   G16j: { routed: { ...passFail(SYSTEM_CHECK), rollFormula: '4d10', evaluation: pool('under') } },
 });
 
+/** G10's faulty actions: `smelt` pays an unknown counter and rolls, so G12 draws the check strip. */
+export const FAULTY_ACTIONS = Object.freeze([
+  {
+    id: 'smelt',
+    label: 'Smelt ore',
+    categories: [],
+    usesSession: true,
+    availability: { combine: 'all', rules: [] },
+    costs: [{ id: 'smeltOre', counterId: 'ore', amount: '2', needsEnough: true }],
+    check: 'roll',
+    effects: [],
+  },
+  {
+    id: 'refine',
+    label: 'Refine ore',
+    categories: [],
+    usesSession: true,
+    availability: { combine: 'all', rules: [] },
+    costs: [{ id: 'refineHeat', counterId: 'heat', amount: '2 +', needsEnough: true }],
+    check: 'none',
+    effects: [],
+  },
+]);
+
+/** The library a variant rolls with: its check off, else no effect naming a tier it lacks. */
+export function variantLibrary(variant, library) {
+  if (variant.off) return { ...library, check: { enabled: false, landingOutcomeId: 'success' } };
+  const tiers = new Set(variant.routed.relativeOutcomes.map((outcome) => outcome.id));
+  const known = (effect) => (effect.when?.checkOutcomeIds ?? []).every((id) => tiers.has(id));
+  return {
+    ...library,
+    actions: library.actions.map((action) => ({
+      ...action,
+      effects: action.effects.filter(known),
+    })),
+  };
+}
+
 const checkRow = (id) => ({
   id,
   app: 'gm',
   async drive(c) {
     const variant = CHECK_VARIANTS[id];
-    const library = variant.off
-      ? { ...c.library, check: { enabled: false, landingOutcomeId: 'success' } }
-      : c.library;
-    await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
-    const shown = await openHammer(c);
+    const library = variantLibrary(variant, c.library);
     const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK, c.library);
+    const shown = await orRestore(restore, async () => {
+      await setRoutedCheck(c.gm, c.ids.systemId, variant.routed, library);
+      return openHammer(c);
+    });
     if (!variant.off) {
       await expectOrRestore(c.gm, `${M} [data-iterative-check-facts]`, 'the check facts', restore);
       await c.gm.locator(`${M} [data-iterative-check-facts]`).first().scrollIntoViewIfNeeded();
@@ -687,6 +766,7 @@ export const ROWS = Object.freeze([
       await c.gm.locator(`${M} #manager-nav-checks`).first().click();
       await c.gm.locator(`${M} #manager-checks-nav-crafting`).first().click();
       await c.gm.locator(`${M} [data-checks-editor]`).first().waitFor({ timeout: 10_000 });
+      await previewAs(c.gm, c.ids.actorId);
       return gm(c.gm);
     },
   },
@@ -873,29 +953,7 @@ export const ROWS = Object.freeze([
     async drive(c) {
       await rewriteLibrary(c, (library) => ({
         ...library,
-        actions: [
-          ...library.actions,
-          {
-            id: 'smelt',
-            label: 'Smelt ore',
-            categories: [],
-            usesSession: true,
-            availability: { combine: 'all', rules: [] },
-            costs: [{ id: 'smeltOre', counterId: 'ore', amount: '2', needsEnough: true }],
-            check: 'none',
-            effects: [],
-          },
-          {
-            id: 'refine',
-            label: 'Refine ore',
-            categories: [],
-            usesSession: true,
-            availability: { combine: 'all', rules: [] },
-            costs: [{ id: 'refineHeat', counterId: 'heat', amount: '2 +', needsEnough: true }],
-            check: 'none',
-            effects: [],
-          },
-        ],
+        actions: [...library.actions, ...FAULTY_ACTIONS],
       }));
       await forge(c);
       await craftingSection(c.gm, 'actions', 'iterative-actions');
@@ -933,17 +991,19 @@ export const ROWS = Object.freeze([
     id: 'G13',
     app: 'gm',
     async drive(c) {
-      await leaveEditors(c.gm);
-      await craftingSection(c.gm, 'actions', 'iterative-actions');
-      await c.gm
-        .locator(`${M} [data-iterative-action="refine"] .fabricate-list-row-open`)
-        .first()
-        .click();
-      await c.gm
-        .locator(`${M}[data-manager-view="iterative-action-edit"]`)
-        .first()
-        .waitFor({ timeout: 10_000 });
       const restore = () => restoreLibrary(c.gm, c.ids.systemId, c.library);
+      await orRestore(restore, async () => {
+        await leaveEditors(c.gm);
+        await craftingSection(c.gm, 'actions', 'iterative-actions');
+        await c.gm
+          .locator(`${M} [data-iterative-action="refine"] .fabricate-list-row-open`)
+          .first()
+          .click();
+        await c.gm
+          .locator(`${M}[data-manager-view="iterative-action-edit"]`)
+          .first()
+          .waitFor({ timeout: 10_000 });
+      });
       await expectOrRestore(
         c.gm,
         `${M} [data-issue-code="iterativeInvalidExpression"]`,
@@ -957,9 +1017,11 @@ export const ROWS = Object.freeze([
     id: 'G14',
     app: 'gm',
     async drive(c) {
-      await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
-      const shown = await openHammer(c);
       const restore = () => setRoutedCheck(c.gm, c.ids.systemId, SYSTEM_CHECK);
+      const shown = await orRestore(restore, async () => {
+        await setRoutedCheck(c.gm, c.ids.systemId, { ...SYSTEM_CHECK, rollFormula: '' });
+        return openHammer(c);
+      });
       await expectOrRestore(
         c.gm,
         `${M} [data-iterative-check-missing]`,

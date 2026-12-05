@@ -3316,7 +3316,7 @@ Its geometry is fixed — a 1px `--fab-border` frame, radius 9 and `--fab-space-
 On a modal body (the shared `Modal`), which is itself `--fab-bg-1`, the well takes the next background level, `--fab-bg-2`, by a rule `Well.svelte` scopes to the modal, so its fill and hairline stay distinct from the body.
 An optional `label` draws a kicker at its head and names the well as a group; it renders a plain element, never a section, and its rest spread lands last so a caller's role, name and hooks win.
 Its `tone` takes the card's four ramps and draws them as the card does, outranking the modal fill, with its label in `--fab-text-secondary`, because the kicker's muted ink falls under 4.5:1 on a toned fill; it is a status tint and not a re-shaping, and the essences inspector's shared-definition note passes `info`.
-The Checks Studio's titled option groups, the manager rail's crafting-system card, the roll prompt's additional-dice control and the player Workpiece's circumstance banner draw their frame through it.
+The Checks Studio's titled option groups, the manager rail's crafting-system card, the roll prompt's additional-dice control, the player Workpiece's circumstance banner and the Crafting Action editor's difficulty row draw their frame through it.
 
 #### Scenario: A Studio option group and the prompt's additional-dice control share one frame
 
