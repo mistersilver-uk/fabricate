@@ -1,5 +1,5 @@
 /**
- * Where an action menu's panel sits against its trigger (issue 1773): the end edge by default, for
+ * Where an action menu's panel sits against its trigger: the end edge by default, for
  * a kebab at a row's end, which every existing caller keeps; the start edge on request, for an
  * adder at a list's start; and either clamped inside the host.
  */

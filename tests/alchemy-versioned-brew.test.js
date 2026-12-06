@@ -1,5 +1,5 @@
 /**
- * A version-1 brew end to end (issue 2574): the authority prepares the start from the canonical
+ * A version-1 brew end to end: the authority prepares the start from the canonical
  * submission, the start funds and spends from the submitted units alone, and the execute applies
  * the alchemy tail. Real `IngredientSet`, `RecipeManager.canCraft` and `CraftingRunManager`.
  */

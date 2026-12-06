@@ -1,9 +1,9 @@
 /**
  * The overlay plumbing inside a second happy-dom `Window`, the stand-in for a Foundry 14 detached
- * window (issue 2454): each action binds its listeners to the node's own document and window and
+ * window: each action binds its listeners to the node's own document and window and
  * reads that window's viewport and style, and tells a node by `nodeType`. Each clause except the
  * `portal in a second window` pair, which pins what happy-dom 20's shared classes already give, and
- * the two `onDetached` clauses, which pin the watch's stated limit (issue 2671), is red against an
+ * the two `onDetached` clauses, which pin the watch's stated limit, is red against an
  * action that reads the global `document`, `window` or `instanceof`.
  * Limit: happy-dom 20 shares its classes between Windows, so its second Window's nodes pass this
  * realm's `instanceof`; a node of another realm is stood in by an object no class of this realm

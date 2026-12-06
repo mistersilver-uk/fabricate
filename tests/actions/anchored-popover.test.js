@@ -1,4 +1,4 @@
-/** THE ANCHORED-POPOVER ACTION, ON SYNTHETIC RECTS (issue 1500). */
+/** The anchored-popover action, on synthetic rects. */
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -61,8 +61,7 @@ function options(overrides = {}) {
 }
 
 // The action binds `resize` to the panel's own `document.defaultView`, happy-dom's real Window,
-// which setupDOM() keeps apart from the flattened `globalThis`, so a resize is dispatched there
-// (issue 2454).
+// which setupDOM() keeps apart from the flattened `globalThis`, so a resize is dispatched there.
 
 describe('anchoredPopover', () => {
   before(() => setupDOM());
@@ -331,7 +330,6 @@ describe('anchoredPopover', () => {
   });
 
   it('writes the measured width as BOTH of its bounds, so no class rule can clip it', () => {
-    // THE FINDING (issue 1520 review round 2).
     const { trigger, panel } = scene({ trigger: box(20, 100, 450, 30) });
 
     const handle = anchoredPopover(
@@ -478,7 +476,6 @@ describe('anchoredPopover', () => {
   });
 
   it('repositions on a window resize even while scrolls inside the panel are ignored', () => {
-    // THE ONE DECLARED BEHAVIOUR CHANGE (issue 1500 r2).
     const { trigger, panel } = scene();
     // happy-dom's `contains` accepts ANY value and answers false, so this defect is invisible in it
     // — which is why it survived six copies and a conversion.

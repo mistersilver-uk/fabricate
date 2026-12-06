@@ -193,7 +193,7 @@ describe('adminStore library tools (system-owned)', () => {
       });
     });
 
-    it('accepts LEGACY source fields and emits the renamed names (issue 560)', async () => {
+    it('accepts LEGACY source fields and emits the renamed names', async () => {
       const services = createMockServices({
         systemTools: [
           {
@@ -215,7 +215,7 @@ describe('adminStore library tools (system-owned)', () => {
       assert.ok(!('fallbackItemIds' in tool));
     });
 
-    it('preserves NEW-named source fields without drop (issue 560)', async () => {
+    it('preserves NEW-named source fields without drop', async () => {
       const services = createMockServices({
         systemTools: [
           {
@@ -482,7 +482,7 @@ describe('adminStore library tools (system-owned)', () => {
       assert.equal(state.toolDraftDirty, true);
     });
 
-    it('issue 297: saveAllDirtyToolDrafts returns false for a partially-edited invalid tool (no component)', async () => {
+    it('saveAllDirtyToolDrafts returns false for a partially-edited invalid tool (no component)', async () => {
       const services = createMockServices();
       const store = createAdminStore(services);
       await store.selectSystem('sys1');
@@ -552,7 +552,7 @@ describe('adminStore library tools (system-owned)', () => {
       await store.selectSystem('sys1');
       store.enterToolsDraft('sys1');
       const added = store.createToolDraft();
-      // A non-blank invalid tool (edited but missing the required component) (issue 297).
+      // A non-blank invalid tool (edited but missing the required component).
       store.updateToolInDraft(added.id, { label: 'Unfinished Tool' });
       const validation = store.validateToolsDraft();
       assert.equal(validation.valid, false);
@@ -864,7 +864,7 @@ describe('adminStore library tools (system-owned)', () => {
       assert.equal(services._systemManager.getSystem('sys1').toolBreakage.authority, 'checkDriven');
     });
 
-    // CLEARING THE OVERRIDE IS REACHABLE (issue 1374). `setToolBreakageAuthority` used to coerce
+    // Clearing the override is reachable. `setToolBreakageAuthority` used to coerce
     // every argument that was not `checkDriven` into `toolSpecific`, so a GM could author a
     // per-system break mode and never take it back: "inherit the world value" was a one-way door
     // with no door.
@@ -907,7 +907,7 @@ describe('adminStore library tools (system-owned)', () => {
     });
   });
 
-  // Adopting a WORLD Tool into a crafting system (issue 1373)
+  // Adopting a world Tool into a crafting system
 
   describe('world Tool adoption', () => {
     it('surfaces an adopted world Tool as a member row of the Tool Rules list', async () => {
@@ -1030,7 +1030,6 @@ describe('adminStore library tools (system-owned)', () => {
     });
 
     it('adopts inheriting: the union states the world sections, the record authors none', async () => {
-      // THE SEED'S JOB CHANGED (issue 1373).
       const toolScopeStore = seededToolScope([WORLD_HAMMER], {
         'wt-hammer': {
           id: 'wt-hammer',
@@ -1114,7 +1113,7 @@ describe('adminStore library tools (system-owned)', () => {
     });
   });
 
-  // The Tool RULES EDITOR: display from the union, save only what is overridden (issue 1373)
+  // The Tool rules editor: display from the union, save only what is overridden
 
   describe('tool rules editor inheritance', () => {
     /**

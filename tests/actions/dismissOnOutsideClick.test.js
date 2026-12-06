@@ -114,7 +114,7 @@ describe('dismissOnOutsideClick action', () => {
   });
 });
 
-describe('dismissOnOutsideClick onFocusLeave (issue 2598)', () => {
+describe('dismissOnOutsideClick onFocusLeave', () => {
   before(() => setupDOM());
   after(() => teardownDOM());
 
@@ -205,7 +205,7 @@ describe('dismissOnOutsideClick onFocusLeave (issue 2598)', () => {
   });
 });
 
-describe('dismissOnOutsideClick onDetached (issue 2671)', () => {
+describe('dismissOnOutsideClick onDetached', () => {
   before(() => setupDOM());
   after(() => teardownDOM());
 
@@ -387,7 +387,7 @@ describe('dismissOnOutsideClick onDetached (issue 2671)', () => {
   });
 });
 
-describe('dismissOnOutsideClick with dismissOn: click (issue 2879)', () => {
+describe('dismissOnOutsideClick with dismissOn: click', () => {
   before(() => setupDOM());
   after(() => teardownDOM());
 

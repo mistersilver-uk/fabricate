@@ -1,4 +1,4 @@
-/** The version-1 brew's derived start plan and submission-funded set (issue 2574). */
+/** The version-1 brew's derived start plan and submission-funded set. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

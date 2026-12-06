@@ -1,6 +1,6 @@
 /**
  * `CraftingSystemManager.applyBulkEditToRecipes` — the recipe set-apply write primitive behind the
- * Recipe Studio's multi-select bulk edit (issue 1010).
+ * Recipe Studio's multi-select bulk edit.
  */
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

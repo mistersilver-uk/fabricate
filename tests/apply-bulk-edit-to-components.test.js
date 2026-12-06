@@ -1,6 +1,6 @@
 /**
  * The shared set-apply primitive `CraftingSystemManager.applyBulkEditToComponents`, which
- * folder-aware import categorization (#771) and multi-select bulk edit (#772) both build on.
+ * folder-aware import categorization and multi-select bulk edit both build on.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
