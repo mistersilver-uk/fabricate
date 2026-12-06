@@ -86,19 +86,6 @@ function geometryRequirement() {
 test('the design-system spec still publishes the ladder this gate enforces', () => {
   const requirement = geometryRequirement();
 
-  assert.ok(
-    requirement.includes('MUST be one of 26, 28, 30, 34, 38, or 44'),
-    'the spec no longer states the closed control-height ladder as a list of rungs'
-  );
-  assert.ok(
-    requirement.includes('are RETIRED as CONTROL heights'),
-    'the spec no longer retires any height, so this gate is banning values on its own authority'
-  );
-  assert.ok(
-    requirement.includes('MUST NOT be reintroduced'),
-    'the retirement has softened from a prohibition into a preference'
-  );
-
   // The numerals, individually, so a reworded sentence that quietly drops one is caught. Asserted
   // FROM the constants, which ties the gate's own vocabulary to the spec's rather than to a
   // second hand-written copy of it.

@@ -97,7 +97,8 @@ function lineNumber(source, index) {
 function isInsideApprovedThemeBlock(filePath, source, index) {
   if (filePath !== cssPath) return false;
 
-  const productStylesStart = source.indexOf('/* ==========================================');
+  // The theme block ends where the first product rule begins.
+  const productStylesStart = source.indexOf('.fabricate :where(.window-content) h1');
   return productStylesStart !== -1 && index < productStylesStart;
 }
 
@@ -342,6 +343,12 @@ describe('Theme colour contract', () => {
       const source = readFileSync(resolve(repoRoot, path), 'utf8');
       assert.doesNotMatch(source, /color-mix\(/u, `${path} names a theme token instead of a mix`);
     }
+  });
+
+  it('anchors the end of the theme block on one product rule', () => {
+    const source = readStylesheet();
+    const anchor = '.fabricate :where(.window-content) h1';
+    assert.equal(source.split(anchor).length - 1, 1);
   });
 
   it('keeps product UI colour literals inside theme token declarations', () => {
