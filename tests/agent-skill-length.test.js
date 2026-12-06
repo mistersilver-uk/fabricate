@@ -1,6 +1,6 @@
 /**
  * `main()` fails a SKILL.md over the line limit `.agents/skills/README.md` states, counting one
- * trailing newline as no line and CRLF the same as LF.
+ * trailing newline as no line, a blank last line as a line, and CRLF the same as LF.
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,6 +19,7 @@ function skillBody(name, lines, { eol = '\n', tail = eol } = {}) {
 
 const SEEDS = {
   'over-limit-lf': skillBody('over-limit-lf', 151),
+  'over-limit-blank-tail': skillBody('over-limit-blank-tail', 150, { tail: '\n\n' }),
   'at-limit-lf': skillBody('at-limit-lf', 150),
   'at-limit-bare': skillBody('at-limit-bare', 150, { tail: '' }),
   'at-limit-crlf': skillBody('at-limit-crlf', 150, { eol: '\r\n' }),
@@ -47,9 +48,11 @@ function validateSeededSkills() {
 const errors = validateSeededSkills();
 const namesPath = (name) => errors.some((e) => e.includes(skillPathOf(name)));
 
-test('a 151-line skill with a trailing LF yields an error naming its path', () => {
-  assert.ok(namesPath('over-limit-lf'), `no error names ${skillPathOf('over-limit-lf')}`);
-});
+for (const name of ['over-limit-lf', 'over-limit-blank-tail']) {
+  test(`a 151-line skill (${name}) yields an error naming its path`, () => {
+    assert.ok(namesPath(name), `no error names ${skillPathOf(name)}`);
+  });
+}
 
 for (const name of ['at-limit-lf', 'at-limit-bare', 'at-limit-crlf']) {
   test(`a 150-line skill (${name}) yields no error naming its path`, () => {
