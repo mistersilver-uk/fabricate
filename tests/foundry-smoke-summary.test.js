@@ -366,7 +366,7 @@ test('the harness guards the process against a late teardown rejection and exits
   assert.match(source, /isTransientPageTeardown\(message\)/);
   // browser.close() on a crashed browser is swallowed in the finally (never re-thrown),
   // so it cannot abort the run before summary.json is written.
-  assert.match(source, /try \{\s*await browser\.close\(\);\s*\} catch \(error\) \{[^}]*\}/);
+  assert.ok(!/\bthrow\b/.test(source.match(/try \{\s*await browser\.close\(\);\s*\} catch \((\w+)\) \{\s*process\.stderr\.write\(([\s\S]*?)\n\s*\}/)?.[2] ?? 'throw'));
   // The final exit keys on the harness's own verdict, immediately.
   assert.match(source, /process\.exit\(results\.passed \? 0 : 1\)/);
 });
@@ -390,7 +390,7 @@ test('source: Manager readiness resolves the explicit or registered owner of the
     body,
     /liveMatches = applicationCandidates\.filter\(\(candidate\) => candidate\.liveMatch\)/
   );
-  assert.match(body, /causeMessage = error instanceof Error[^;]*;[\s\S]*?\{ cause: error \}/);
+  assert.match(body, /causeMessage = error instanceof Error[^;]*;[\s\S]*?new Error\(\s*`[^`]*\$\{causeMessage\}[^`]*`[\s\S]*?\{ cause: error \}/);
 });
 
 test('source: responsive evidence viewports narrowly waive Foundry minimum-resolution warnings', async () => {

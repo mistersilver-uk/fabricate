@@ -451,7 +451,7 @@ test('the Foundry Map capture uses a deterministic click while View Lab retains 
   const mapPanelWait = HARNESS.indexOf('[data-travel-panel="map"]', mapDestinationStart);
   assert.ok(
     blockStart >= 0 && blockStart < mapDestinationStart && mapDestinationStart < mapPanelWait,
-    'the World Travel Map interaction must remain bounded before its panel wait'
+    'the #1179 Map interaction must remain bounded before its panel wait'
   );
 
   const mapInteraction = HARNESS.slice(mapDestinationStart, mapPanelWait);
@@ -891,7 +891,7 @@ test('the recipe bulk-edit frames pin their rows by NAME, not by position', () =
   // degrading to whatever happened to be first — the degradation IS the defect.
   const strategy = HARNESS.match(/function selectRecipeRowsByName\([\s\S]*?\n\}\n/)?.[0];
   assert.ok(strategy, 'the by-name row selection strategy was not found');
-  assert.match(strategy, /\(await row\.count\(\)\) === 0\) \{\s*throw new Error\(/);
+  assert.match(strategy, /\(await \w+\.count\(\)\) === 0\) \{\s*throw new Error\(/);
 });
 
 // Every `<SegmentedControl … />` call site's `optionDataAttr`, read out of the components
@@ -1620,7 +1620,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
     'system.characterPrerequisites must not be reintroduced onto the Tool Studio updateSystem call',
   );
   assert.match(HARNESS, /typeof sourceSystem\?\.description === 'string'[\s\S]*?sourceSystem\.description\.value = parityDescription/);
-  assert.match(HARNESS, /upsertTool\(systemId, \{\s*\.\.\.upsertedTool,\s*description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/);
+  assert.match(HARNESS, /upsertTool\(systemId, \{\s*\.\.\.\w+,\s*description:\s*'A well-balanced forge hammer\. Durable, but the haft splinters when hard used\.'/);
   // NAME-ASCENDING, THE WHOLE LIST, IN ORDER (issue 1373).
   assert.match(
     HARNESS,
@@ -1810,7 +1810,7 @@ test('the Tool Studio walk pins shipped selectors, viewport evidence, pointer co
   assert.match(toolStudioWalk, /data-tool-library-empty[\s\S]*?data-tool-browser-inspector-empty[\s\S]*?manager-tool-zero-state-empty-library-1280x720/);
   assert.match(
     toolStudioWalk,
-    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(inspectorCenterY - contentCenterY\) > 2\s*\) \{\s*throw new Error\(/,
+    /emptyInspectorBounds[\s\S]*?emptyInspectorContentBounds[\s\S]*?Math\.abs\(\w+ - \w+\) > 2\s*\) \{\s*throw new Error\(/,
     'the empty inspector content must be vertically centered in the full right rail',
   );
   assert.match(HARNESS, /effect\.selectedTransitions !== 1\s*\) \{\s*throw new Error\(/);

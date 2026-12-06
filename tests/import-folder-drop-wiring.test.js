@@ -394,7 +394,16 @@ const APP_SOURCE = readFileSync(
 );
 
 test('the app folder drop delegates to applyFolderImportDecisions and does not loop addItemFromUuid', () => {
-  const folderStart = APP_SOURCE.indexOf("if (data?.type === 'Folder')");
+  const handlerDecl = 'onDropItem: async (data) =>';
+  const handlerStart = APP_SOURCE.indexOf(handlerDecl);
+  assert.notEqual(handlerStart, -1, 'the onDropItem handler must still be findable');
+  assert.equal(
+    APP_SOURCE.indexOf(handlerDecl, handlerStart + 1),
+    -1,
+    'the onDropItem handler declaration is unique'
+  );
+  const folderStartRel = APP_SOURCE.slice(handlerStart).indexOf("if (data?.type === 'Folder')");
+  const folderStart = folderStartRel === -1 ? -1 : handlerStart + folderStartRel;
   const singleDropCall = 'await importSingleManagedItemFromDrop(data);';
   const folderEnd = APP_SOURCE.indexOf(singleDropCall);
   assert.notEqual(folderStart, -1, 'the Folder branch must still be findable');
