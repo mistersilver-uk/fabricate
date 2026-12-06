@@ -199,7 +199,10 @@ function validateSkillBackedRole(ctx, row, resolved, skillCell) {
   req(claude, `${claudePath} (Claude binding) is missing`);
 
   // Table cells cite the right skill + Codex paths, and the Claude column names the subagent.
-  req(skillCell.includes(skillPath), `AGENTS.md ${token} row must cite ${skillPath}, got "${skillCell}"`);
+  req(
+    skillCell.includes(skillPath),
+    `AGENTS.md ${token} row must cite ${skillPath}, got "${skillCell}"`
+  );
   req(
     cells.some((c) => c.includes(codexPath)),
     `AGENTS.md ${token} row must cite ${codexPath}`
@@ -418,6 +421,17 @@ function validateSkillFrontmatter(ctx, dir, skill, skillPath) {
   );
 }
 
+/**
+ * `{ code: 'skill-too-long', path, lines, limit }` when a SKILL.md exceeds the README's limit, else
+ * `null`. One trailing newline is not a line, a blank last line is, and CRLF counts as LF.
+ */
+export function skillLengthViolation(path, text) {
+  const lines = text.replace(/\r?\n$/, '').split(/\r?\n/).length;
+  return lines > SKILL_LINE_LIMIT
+    ? { code: 'skill-too-long', path, lines, limit: SKILL_LINE_LIMIT }
+    : null;
+}
+
 function validateSkills(ctx) {
   const { req, io } = ctx;
   req(io.exists(SKILLS_ROOT), `${SKILLS_ROOT}/ (Codex repository skill root) is missing`);
@@ -431,11 +445,10 @@ function validateSkills(ctx) {
     const skill = io.read(skillPath);
     req(skill, `${skillPath} is missing from repository skill directory ${dir}`);
     if (!skill) continue;
-    // One trailing newline is not a line, and CRLF counts the same as LF.
-    const lineCount = skill.replace(/\r?\n$/, '').split(/\r?\n/).length;
+    const tooLong = skillLengthViolation(skillPath, skill);
     req(
-      lineCount <= SKILL_LINE_LIMIT,
-      `${skillPath} has ${lineCount} lines, over the ${SKILL_LINE_LIMIT}-line limit ${SKILLS_ROOT}/README.md states`
+      !tooLong,
+      `${skillPath} has ${tooLong?.lines} lines, over the ${SKILL_LINE_LIMIT}-line limit ${SKILLS_ROOT}/README.md states`
     );
 
     validateSkillFrontmatter(ctx, dir, skill, skillPath);
