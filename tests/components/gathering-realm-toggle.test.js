@@ -65,7 +65,7 @@ describe('Travel & Realms participation toggle', () => {
     assert.equal(environmentsBrowserSource.includes('onSetGatheringRealmsEnabled'), false);
   });
 
-  it('keeps the retired per-environment realm toggle key absent', () => {
+  it('declares the hint key and keeps the retired RealmToggle key absent', () => {
     assert.equal(typeof lang.FABRICATE.Admin.Manager.SystemEdit.FeatureHint.GatheringRealms, 'string');
     assert.equal(lang.FABRICATE.Admin.Manager.Environment.RealmToggle, undefined);
   });

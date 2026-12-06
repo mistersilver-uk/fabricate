@@ -299,9 +299,6 @@ describe('recipe-edit localization keys', () => {
     assert.equal(recipeLang.EditSubtitle.includes('coming soon'), false, 'EditSubtitle no longer says coming soon');
   });
 
-  it('reuses the existing SelectRecipe key', () => {
-  });
-
   it('does not introduce BackToLibrary or EditMissingTitle under Recipe', () => {
     assert.equal('BackToLibrary' in recipeLang, false, 'BackToLibrary must not be added');
     assert.equal('EditMissingTitle' in recipeLang, false, 'EditMissingTitle must not be added');

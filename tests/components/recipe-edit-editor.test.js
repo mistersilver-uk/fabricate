@@ -807,9 +807,6 @@ describe('linked scene/recipe-item name truncation (shared class)', () => {
 });
 
 describe('recipe-edit localization', () => {
-  it('pins the logic-bearing values', () => {
-  });
-
   it('provides the discard-dirty quartet and enabled/disabled hints', () => {
     for (const key of [
       'DiscardDirtyTitle',

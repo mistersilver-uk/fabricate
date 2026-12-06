@@ -2875,9 +2875,6 @@ describe('CraftingSystemManager source contract', () => {
     }
   });
 
-  it('localizes the rail toggle for both states', () => {
-  });
-
   defineStructureContract(
     'exposes the setting seam to the Svelte component services',
     { file: MANAGER_SERVICES, constant: 'COMPONENT_SERVICE_KEYS' },
