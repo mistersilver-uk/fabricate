@@ -1,5 +1,5 @@
 /**
- * Every script and test reads the module sheet through `readStylesheet()` (issue 1711): no tracked
+ * Every script and test reads the module sheet through `readStylesheet()`: no tracked
  * file outside `ALLOWED` names the sheet or a partial in a file-read call, and none reads it
  * through a Vite `?raw`/`?inline` import or a Playwright `addStyleTag({ path })`.
  */

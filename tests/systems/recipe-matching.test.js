@@ -60,7 +60,7 @@ test('a component ingredient matches the item the resolver answers for it', () =
   assert.equal(
     ingredientMatchesItem(recipeOf(), deps, ingredient, item, () => null),
     true,
-    'the case-insensitive name fallback carries a template copy with no source ref (issue 540)'
+    'the case-insensitive name fallback carries a template copy with no source ref'
   );
 });
 
@@ -89,7 +89,7 @@ test('a tag ingredient reads the union of the component tags and the item flag',
   assert.equal(
     ingredientMatchesItem(recipeOf(), deps, ingredient, flagged, () => iron),
     true,
-    'the resolved component supplies the tag the item never carries (issue 857)'
+    'the resolved component supplies the tag the item never carries'
   );
   assert.equal(
     ingredientMatchesItem(
@@ -225,7 +225,7 @@ test('durable-identity tool selection refuses the namesake the presence gate acc
       roleItem({ uuid: 'Item.other-hammer', name: 'Hammer' })
     ),
     false,
-    'the narrow gate never reads the snapshot name (issue 561)'
+    'the narrow gate never reads the snapshot name'
   );
   assert.equal(toolMatchesItemByIdentity(recipeOf(), deps, { name: 'Hammer' }, {}), false);
 });

@@ -1,5 +1,5 @@
 /**
- * The equivalence pin for the five remaining system-normalizer clusters (issue 1713): a golden over
+ * The equivalence pin for the five remaining system-normalizer clusters: a golden over
  * all 30 retained members and over the `_normalizeSystem` chokepoint, byte-frozen through their
  * extraction into `src/systems/normalize/`.
  */

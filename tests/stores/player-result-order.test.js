@@ -1,5 +1,5 @@
 /**
- * The shared Player Result Order composable (issue 1695). The subject lives in a reactive
+ * The shared Player Result Order composable. The subject lives in a reactive
  * `SvelteMap` because the composable's deriveds must be invalidated by the thunk's own source, as a
  * store's `$derived` selection is; a plain object would be read once and then cached forever.
  */
@@ -273,7 +273,7 @@ describe('createPlayerResultOrder', () => {
   /**
    * The write key is captured when the debounce is ARMED, never re-derived at flush. A subject
    * change inside the window would otherwise commit the moved order under a key naming a different
-   * recipe or participation, silently — the defect issue 859 fixed for salvage, generalized here.
+   * recipe or participation, silently.
    * `debounceMs` is large enough that the real timer cannot fire first and pass this vacuously.
    */
   it('commits under the key captured when the debounce was ARMED, not the current subject', async () => {
@@ -302,7 +302,7 @@ describe('createPlayerResultOrder', () => {
     return handle;
   }
 
-  // Issue 1809: a second subject's reorder must not clear the first subject's pending write.
+  // A second subject's reorder must not clear the first subject's pending write.
   it('two subjects reordered inside one window both persist', async () => {
     const { order, writes } = reorderAThenB();
     await Promise.resolve();
@@ -360,7 +360,7 @@ describe('createPlayerResultOrder', () => {
     ]);
   });
 
-  // Issue 1807: a listing reload (seed) inside the window must not replace the pending order.
+  // A listing reload (seed) inside the window must not replace the pending order.
   it('a reload (seed) inside the window keeps the pending order, and flush writes IT', async () => {
     const stored = { 'recipe:a': ['s2', 's1', 's3'] };
     const { order, writes } = setup({ stored, debounceMs: 10_000 });

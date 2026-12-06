@@ -1,4 +1,4 @@
-/** Phase 0 — the extracted shared Tool breakage runtime in isolation. */
+/** The shared Tool breakage runtime in isolation. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -315,7 +315,7 @@ test('Tool.applyUsage prefers toolUsage over catalystItemUsage once toolUsage ex
   assert.deepEqual(item._flags.fabricate.fabricate.toolUsage, { timesUsed: 6 });
 });
 
-// Issue 780: the broken-tool REPLACEMENT grant stamps the replacement's durable per-system identity
+// The broken-tool REPLACEMENT grant stamps the replacement's durable per-system identity
 // onto the CREATED item's payload.
 
 const REPLACEMENT_COMPONENT_ID = 'comp-replacement';
@@ -474,7 +474,7 @@ test('replacement is created successfully before the original Tool is deleted', 
   assert.equal(entry.onBreak.action, 'replaced');
 });
 
-test('780 replacement: always stamps roles[systemId].componentId = replacementComponentId', async () => {
+test('replacement: always stamps roles[systemId].componentId = replacementComponentId', async () => {
   const system = { id: 'sys-1', tools: [] };
   const captured = await runReplacement({ system, resolveReplacementSource: resolveToReplacementSource });
   assert.equal(captured.length, 1, 'the replacement item is created');
@@ -484,7 +484,7 @@ test('780 replacement: always stamps roles[systemId].componentId = replacementCo
   );
 });
 
-test('780 replacement: co-stamps toolId when EXACTLY ONE first-class tool links the component', async () => {
+test('replacement: co-stamps toolId when EXACTLY ONE first-class tool links the component', async () => {
   const linkingTool = {
     id: 'tool-link',
     componentId: REPLACEMENT_COMPONENT_ID,
@@ -511,7 +511,7 @@ test('780 replacement: co-stamps toolId when EXACTLY ONE first-class tool links 
   );
 });
 
-test('780 replacement: skips toolId when NO first-class tool links the component', async () => {
+test('replacement: skips toolId when NO first-class tool links the component', async () => {
   const system = { id: 'sys-1', tools: [{ id: 't-other', componentId: 'comp-unrelated' }] };
   const captured = await runReplacement({ system, resolveReplacementSource: resolveToReplacementSource });
   assert.equal(
@@ -525,7 +525,7 @@ test('780 replacement: skips toolId when NO first-class tool links the component
   );
 });
 
-test('780 replacement: skips toolId when MULTIPLE first-class tools link the component (ambiguous)', async () => {
+test('replacement: skips toolId when MULTIPLE first-class tools link the component (ambiguous)', async () => {
   const system = {
     id: 'sys-1',
     tools: [
@@ -545,13 +545,13 @@ test('780 replacement: skips toolId when MULTIPLE first-class tools link the com
   );
 });
 
-test('780 replacement: an unresolvable replacement stamps nothing (no item created)', async () => {
+test('replacement: an unresolvable replacement stamps nothing (no item created)', async () => {
   const system = { id: 'sys-1', tools: [{ id: 'tool-link', componentId: REPLACEMENT_COMPONENT_ID }] };
   const captured = await runReplacement({ system, resolveReplacementSource: () => null });
   assert.equal(captured.length, 0, 'no replacement item is created when the component does not resolve');
 });
 
-test('780 replacement: a dotted systemId stamps nothing', async () => {
+test('replacement: a dotted systemId stamps nothing', async () => {
   const system = { id: 'sys.with.dots', tools: [{ id: 'tool-link', componentId: REPLACEMENT_COMPONENT_ID }] };
   const captured = await runReplacement({ system, resolveReplacementSource: resolveToReplacementSource });
   assert.equal(captured.length, 1);
@@ -562,7 +562,7 @@ test('780 replacement: a dotted systemId stamps nothing', async () => {
   );
 });
 
-test('780 replacement: the shared helper is faithful when called directly (componentId + single toolId)', () => {
+test('replacement: the shared helper is faithful when called directly (componentId + single toolId)', () => {
   const itemData = {};
   const system = { id: 'sys-1', tools: [{ id: 'tool-link', componentId: REPLACEMENT_COMPONENT_ID }] };
   stampReplacementComponentIdentity(itemData, system, REPLACEMENT_COMPONENT_ID);
@@ -572,7 +572,7 @@ test('780 replacement: the shared helper is faithful when called directly (compo
   });
 });
 
-// evaluateCheckBreakage (issue 419) — the single shared trigger-evaluator seam
+// evaluateCheckBreakage — the single shared trigger-evaluator seam
 
 const { evaluateCheckBreakage } = await import('../src/toolBreakageRuntime.js');
 const {
@@ -677,7 +677,7 @@ test('evaluateCheckBreakage: an empty trigger list with no legacy breakTools nev
   assert.equal(evaluateCheckBreakage({ checkBreakage, checkResult: engineCheckResult({ total: 1 }) }).forceBreak, false);
 });
 
-// createToolBreakageRuntime checkDriven authority (issue 419)
+// createToolBreakageRuntime checkDriven authority
 
 function checkDrivenRuntime(items) {
   return createToolBreakageRuntime({
@@ -779,7 +779,7 @@ test('checkDriven runtime: virtual-present tools are recorded as skipped, not mu
   assert.equal(applied[0].broken, false);
 });
 
-// Crafting-vs-gathering drift (criterion 8): the REAL per-surface resolvers must reach the
+// Crafting-vs-gathering drift: the REAL per-surface resolvers must reach the
 // identical decision for ONE shared persisted checkDriven system + ONE engine-evaluated check
 // result.
 

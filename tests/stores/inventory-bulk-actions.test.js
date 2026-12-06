@@ -1,5 +1,5 @@
 /**
- * The bulk-actions sub-store (issue 1695): the click-ordered selection, the queued/blocked
+ * The bulk-actions sub-store: the click-ordered selection, the queued/blocked
  * partition, and the two runs over it. Collaborators are injected directly, so this suite asserts
  * the sub-store's own contract; the browse store's suite covers it through the composed store.
  */
@@ -220,7 +220,7 @@ describe('createBulkActions', () => {
     assert.equal(bulk.bulkRunning, false, 'and the busy flag is discharged');
   });
 
-  it('warns once when the resource ran out mid-batch, naming how many rolls stood (issue 2008)', async () => {
+  it('warns once when the resource ran out mid-batch, naming how many rolls stood', async () => {
     const exhaustion = { resourceLabel: 'Momentum', done: 1, rolls: 3 };
     const exhausted = { outcome: 'skipped', skipReason: 'resourceExhausted' };
     const { bulk, log } = setup({
@@ -245,7 +245,7 @@ describe('createBulkActions', () => {
     );
   });
 
-  it('warns once, naming why, when the resource could not be spent mid-batch (issue 2008)', async () => {
+  it('warns once, naming why, when the resource could not be spent mid-batch', async () => {
     const exhaustion = { resourceLabel: 'Momentum', done: 1, rolls: 3 };
     const exhausted = { outcome: 'skipped', skipReason: 'resourceExhausted' };
     const { bulk, log } = setup({
@@ -270,7 +270,7 @@ describe('createBulkActions', () => {
     );
   });
 
-  it('warns once for a refused batch choice, naming the actor, and not for a plain run (issue 2008)', async () => {
+  it('warns once for a refused batch choice, naming the actor, and not for a plain run', async () => {
     const refused = {
       cancelled: true,
       items: [],
