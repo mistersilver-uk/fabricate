@@ -122,7 +122,8 @@
          a chosen one on `--fab-accent-soft` inside `--fab-accent-border` in `--fab-accent`
          ink.
 
-         `aria-label` is the SearchLabel string, forwarded verbatim. -->
+         `aria-label` is the SearchLabel string, forwarded verbatim, so the radiogroup is announced as the
+         search's name. -->
     <SegmentedControl
       options={pillOptions}
       value={filter}
