@@ -1,7 +1,7 @@
 /**
- * The versioned stage-start commit: D-026 (materials are consumed when a stage starts) and D-028
- * (the component choice is made and LOCKED at that same moment), with the explicit begin control
- * and the roll-readiness rule the maintainer stated with them.
+ * The versioned stage-start commit: materials are consumed when a stage starts and the
+ * component choice is made and LOCKED at that same moment, with the explicit begin control
+ * and the roll-readiness rule that goes with them.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +41,7 @@ function beginCall(context, extra = {}) {
   });
 }
 
-test('D-026: a versioned run spends its materials when it starts, before anything is executed', async () => {
+test('a versioned run spends its materials when it starts, before anything is executed', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => ({
@@ -62,7 +62,7 @@ test('D-026: a versioned run spends its materials when it starts, before anythin
   assert.ok(fixture.stage.timeGate.availableAt > fixture.stage.timeGate.initiatedAt);
 });
 
-test('D-028/M14: the locked choice resolves the stage with NO selection plan supplied at execute', async () => {
+test('the locked choice resolves the stage with NO selection plan supplied at execute', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -77,7 +77,7 @@ test('D-028/M14: the locked choice resolves the stage with NO selection plan sup
   assert.equal(fixture.awarded, 1, 'the run awarded its result without a re-supplied selection');
 });
 
-test('D-028: a late selection plan naming a different route cannot change what a started stage rolls', async () => {
+test('a late selection plan naming a different route cannot change what a started stage rolls', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -98,7 +98,7 @@ test('D-028: a late selection plan naming a different route cannot change what a
   assert.equal(fixture.record.steps[0].selectionPlan.selectedIngredientSetId, 'route');
 });
 
-test('M13: a started stage refuses its check until the gate has elapsed, then describes it', async () => {
+test('a started stage refuses its check until the gate has elapsed, then describes it', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -125,7 +125,7 @@ test('M13: a started stage refuses its check until the gate has elapsed, then de
   assert.equal(fixture.matured.required, true, 'the same call succeeds once the gate elapses');
 });
 
-test('M15: only the begin control starts the next stage, and a manual execute is refused', async () => {
+test('only the begin control starts the next stage, and a manual execute is refused', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -163,7 +163,7 @@ test('M15: only the begin control starts the next stage, and a manual execute is
   assert.ok(fixture.startedStage.timeGate, 'begin armed the clock');
 });
 
-test('M15: beginning an already-started stage is refused rather than spending twice', async () => {
+test('beginning an already-started stage is refused rather than spending twice', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => ({ again: await beginCall(context) }),
@@ -173,7 +173,7 @@ test('M15: beginning an already-started stage is refused rather than spending tw
   assert.match(fixture.again.message, /already started/);
 });
 
-test('D-026: cancelling a started run returns what its stage spent, and pausing returns nothing', async () => {
+test('cancelling a started run returns what its stage spent, and pausing returns nothing', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {

@@ -1,4 +1,4 @@
-/** Issue 1089 — the crafting-definition repository seam. */
+/** The crafting-definition repository seam. */
 
 import assert from 'node:assert/strict';
 import { describe, it, beforeEach } from 'node:test';
@@ -35,7 +35,7 @@ const namesDefinitionKey = (node) =>
   DEFINITION_KEYS.has(node.computed ? node.property?.value : node.property?.name);
 
 /**
- * `getSetting(SETTING_KEYS.RECIPES)` and friends — the thing the acceptance criterion actually
+ * `getSetting(SETTING_KEYS.RECIPES)` and friends — the thing the structural rule actually
  * forbids, as opposed to merely naming a key.
  */
 const accessesDefinitionKey = (node) =>
@@ -47,7 +47,7 @@ const firesOn = (code, predicate) => [...walkNodes(parseModule(code).ast)].some(
 const KEY_ACCESS_ALLOWLIST = new Set([
   // The adapter. The only production write path for these two keys.
   'src/systems/SettingsCraftingDefinitionRepository.js',
-  // Owned by #1080: ~36 registered migrations rewrite the raw settings corpus through their own
+  // Registered migrations rewrite the raw settings corpus through their own
   // injected `_getSetting`/`_setSetting` seams, and they run BEFORE either manager initializes.
   'src/migration/MigrationRunner.js',
   // Adding a module here is a deliberate act: the point of this list is that every
@@ -174,7 +174,7 @@ describe('the repository is injectable and countable without patching globals', 
     assert.deepEqual(
       counting.writeLog,
       ['put:r1', 'put:r1', 'delete:r1'],
-      'each single-record mutation names the record it changed — the baseline #1080 must improve on'
+      'each single-record mutation names the record it changed'
     );
     assert.equal(counting.counts.putAll, 0, 'no whole-corpus write is issued for a single mutation');
   });
@@ -344,7 +344,7 @@ describe('the interface is expressible by a document-backed backend', () => {
     assert.deepEqual(
       repository.documentWrites,
       [1, 1, 1, 1],
-      'every single-record mutation touched exactly ONE document — this is what the seam buys #1080, and it needed no caller change'
+      'every single-record mutation touched exactly ONE document'
     );
     assert.deepEqual([...repository.documents.keys()], ['a']);
     assert.equal((await repository.get('a'))?.name, 'Renamed');

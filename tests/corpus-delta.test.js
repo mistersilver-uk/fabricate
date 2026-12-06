@@ -1,5 +1,5 @@
 /**
- * `corpusDelta()` — the per-record sibling of `corpusChanged` (issue 1078, under #1070). Three
+ * `corpusDelta()` — the per-record sibling of `corpusChanged`. Three
  * rules carry the whole contract, and each has a named test below:
  */
 import assert from 'node:assert/strict';

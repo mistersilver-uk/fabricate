@@ -250,7 +250,7 @@ test('CraftingSystemManager defaults time requirements ON, honouring an explicit
   assert.equal(manager._normalizeRequirements({ time: { enabled: false } }).time.enabled, false);
 });
 
-// Since issue 1278 the crafting system keeps ONLY the participation flag: the ladder, strategy,
+// The crafting system keeps only the participation flag: the ladder, strategy,
 // provider and macros are world scope.
 test('CraftingSystemManager reduces the per-system currency block to the participation flag', () => {
   setupGlobals({});
@@ -607,7 +607,7 @@ test('buildCurrencySpendUpdates stays exact when paying with mixed denominations
   assert.equal(result.updates['system.currency.gp'], 0);
 });
 
-// Resolving a unit from a string a HUMAN wrote (issue 1342).
+// Resolving a unit from a string a human wrote.
 
 /** Three coins whose ids, abbreviations and labels are all distinct, so a hit names its tier. */
 const NAMED_LADDER = [

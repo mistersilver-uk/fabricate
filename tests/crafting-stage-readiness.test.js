@@ -1,4 +1,4 @@
-/** No control may be offered where the command behind it refuses (issue 1648). */
+/** No control may be offered where the command behind it refuses. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -56,7 +56,7 @@ const missingTool = (context) => {
 
 const route = (groups) => [new IngredientSet({ id: 'next-route', name: 'Next route', ingredientGroups: groups })];
 
-test('QE-1: a stage armed before the start commit resolves through the control the projection offers', async () => {
+test('a stage armed before the start commit resolves through the control the projection offers', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -78,7 +78,7 @@ test('QE-1: a stage armed before the start commit resolves through the control t
   assert.equal(fixture.resolved.disposition, 'succeeded');
 });
 
-test('QE-1: beginning a stage armed before the start commit is refused, and arms nothing', async () => {
+test('beginning a stage armed before the start commit is refused, and arms nothing', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -97,7 +97,7 @@ test('QE-1: beginning a stage armed before the start commit is refused, and arms
   assert.equal(fixture.stage.preparedConsumption, undefined, 'the refusal spent nothing');
 });
 
-test('QE-2: a tool the actor does not hold refuses begin, so the projection must not offer it', async () => {
+test('a tool the actor does not hold refuses begin, so the projection must not offer it', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -121,7 +121,7 @@ test('QE-2: a tool the actor does not hold refuses begin, so the projection must
   );
 });
 
-test('QE-2: an essence gap the ledger cannot cover reports essences, never an unmade choice', async () => {
+test('an essence gap the ledger cannot cover reports essences, never an unmade choice', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -136,7 +136,7 @@ test('QE-2: an essence gap the ledger cannot cover reports essences, never an un
   });
 
   assert.equal(fixture.refused.success, false);
-  // M14's exact sentence, reproduced through the very control D-028 added to eliminate it.
+  // The refusal must not be the "Choose the crafting requirements" sentence.
   assert.doesNotMatch(fixture.refused.message, /Choose the crafting requirements/);
   assert.match(fixture.refused.message, /Missing required items/);
   assert.equal(fixture.model.actions.beginStep, false);
@@ -144,7 +144,7 @@ test('QE-2: an essence gap the ledger cannot cover reports essences, never an un
   assert.equal(fixture.model.awaitingChoice, false, 'there is nothing to choose');
 });
 
-test('QE-2: an unmade pick between two workable options refuses begin, so it is not offered', async () => {
+test('an unmade pick between two workable options refuses begin, so it is not offered', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -175,7 +175,7 @@ test('QE-2: an unmade pick between two workable options refuses begin, so it is 
   assert.equal(fixture.model.awaitingChoice, true);
 });
 
-test('QE-2: a currency ingredient the actor cannot afford reports currency, not materials', async () => {
+test('a currency ingredient the actor cannot afford reports currency, not materials', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -195,7 +195,7 @@ test('QE-2: a currency ingredient the actor cannot afford reports currency, not 
   assert.equal(fixture.model.awaitingChoice, false, 'a price is not a choice');
 });
 
-test('QE-2: a tool sold while a started stage waits refuses its primary, so it is not offered', async () => {
+test('a tool sold while a started stage waits refuses its primary, so it is not offered', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 1,
     drive: async (context) => {
@@ -214,11 +214,11 @@ test('QE-2: a tool sold while a started stage waits refuses its primary, so it i
 });
 
 /**
- * F2/QE2-4. The resolver's currency probe is PER OPTION, so two prices each affordable alone
+ * The resolver's currency probe is per option, so two prices each affordable alone
  * resolved as success and the engine's aggregate gate then refused the begin the projection had
- * offered. 50 gp held against 30 + 30 required is the reviewer's own executed disagreement.
+ * offered. 50 gp held against 30 + 30 required is the executed disagreement.
  */
-test('QE-2: two prices affordable alone but not together refuse begin, so it is not offered', async () => {
+test('two prices affordable alone but not together refuse begin, so it is not offered', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -242,7 +242,7 @@ test('QE-2: two prices affordable alone but not together refuse begin, so it is 
 });
 
 /** The same fixture, affordable: the aggregate gate is a gate, not a constant refusal. */
-test('QE-2: two prices the actor CAN afford together offer begin, and it commits', async () => {
+test('two prices the actor CAN afford together offer begin, and it commits', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -275,10 +275,10 @@ test('QE-2: two prices the actor CAN afford together offer begin, and it commits
 });
 
 /**
- * F4/FI6. An item matched as BOTH a required tool and a selected ingredient is available to the
+ * An item matched as both a required tool and a selected ingredient is available to the
  * engine's tool validation only because that validation excludes the selection's items.
  */
-test('QE-2: an item that is both the selection and the tool is excluded from both probes alike', async () => {
+test('an item that is both the selection and the tool is excluded from both probes alike', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -315,10 +315,10 @@ test('QE-2: an item that is both the selection and the tool is excluded from bot
 });
 
 /**
- * F5/FI4. A run whose recorded source actors have gone is judged against an inventory that is not
+ * A run whose recorded source actors have gone is judged against an inventory that is not
  * its own, and the engine refuses it outright.
  */
-test('QE-2: a run whose source actors are gone reports that, not a material shortfall', async () => {
+test('a run whose source actors are gone reports that, not a material shortfall', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {
@@ -378,7 +378,7 @@ function allocationSelection(model, ingredientSet, allocation) {
   };
 }
 
-test('M17: an allocation set on a just-advanced stage persists, and begin then spends it', async () => {
+test('an allocation set on a just-advanced stage persists, and begin then spends it', async () => {
   const fixture = await createPersistedCraftingHistory({
     stageCount: 2,
     drive: async (context) => {

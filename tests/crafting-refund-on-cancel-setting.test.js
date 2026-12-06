@@ -1,5 +1,5 @@
 /**
- * Settings coverage for the player-cancel refund policy (issue 848).
+ * Settings coverage for the player-cancel refund policy.
  * `features.refundOnPlayerCancel` is a per-system GM toggle that decides whether a player
  * self-cancelling an in-progress craft gets their consumed inputs back.
  */

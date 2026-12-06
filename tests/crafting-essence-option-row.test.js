@@ -1,6 +1,6 @@
 /**
  * A recipe whose ingredient group asks for an essence lists as craftable only when held
- * carriers cover it (issue 2318): the browse row and the hydrated detail agree, through the
+ * carriers cover it: the browse row and the hydrated detail agree, through the
  * production app, facades and presenters.
  */
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-/** The ENGINE-side gate on the retired `@craftingmod` placeholder (issue 1094). */
+/** The engine-side gate on the retired `@craftingmod` placeholder. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,10 +1,10 @@
-/** THE QUANTITY READINGS THE RETIRED TAG USED TO OWN (issue 1506). */
+/** The crafting quantity readings: held against needed, and a count. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { countText, haveOfNeedText } from '../src/ui/svelte/util/craftingQuantityReading.js';
 
-describe('1506 the crafting quantity readings — a count', () => {
+describe('the crafting quantity readings — a count', () => {
   it('writes a real count as its own digits', () => {
     assert.equal(countText(0), '0');
     assert.equal(countText(3), '3');
@@ -34,13 +34,13 @@ describe('1506 the crafting quantity readings — a count', () => {
   });
 });
 
-describe('1506 the crafting quantity readings — held against needed', () => {
+describe('the crafting quantity readings — held against needed', () => {
   it('writes the pair the alternatives picker reads', () => {
     assert.equal(haveOfNeedText(2, 1), '2/1');
     assert.equal(haveOfNeedText(0, 3), '0/3');
   });
 
-  it('is total on both sides, where the retired call site rendered `undefined/undefined`', () => {
+  it('is total on both sides, so neither side renders `undefined/undefined`', () => {
     assert.equal(haveOfNeedText(undefined, undefined), '0/0');
     assert.equal(haveOfNeedText(null, 2), '0/2');
   });

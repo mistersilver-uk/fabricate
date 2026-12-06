@@ -268,9 +268,9 @@ test('prepareForImport: keep mode preserves IDs', () => {
 });
 
 test('prepareForImport: carries a case-only duplicate vocabulary through UNNORMALIZED', () => {
-  // Issue 1397 is fixed at the DISPLAY layer and nowhere else. Storage and transport stay
-  // case-preserving, so `Potions` and `potions` are two entries here and remain two after an
-  // import; the screen collapses them to one row and issue 1411 owns reconciling the two halves.
+  // Case-only duplicates are collapsed at the DISPLAY layer and nowhere else. Storage and
+  // transport stay case-preserving, so `Potions` and `potions` are two entries here and remain
+  // two after an import; the screen collapses them to one row.
   const data = {
     system: { id: 'sys-1', name: 'Test', categories: ['Potions', 'potions'], itemTags: ['herb'] },
     recipes: []
@@ -291,8 +291,8 @@ test('prepareForImport: copy mode strips the system ID, appends "(Copy)", and re
 
   assert.equal(prepared.system.id, undefined, 'System ID should be stripped');
   assert.equal(prepared.system.name, 'Test System (Copy)');
-  // Recipe ids are now REGENERATED (not stripped) so book membership can be
-  // remapped to them — issue #701.
+  // Recipe ids are REGENERATED (not stripped) so book membership can be
+  // remapped to them.
   assert.ok(prepared.recipes[0].id, 'Recipe ID should be regenerated, not stripped');
   assert.notEqual(prepared.recipes[0].id, 'r1', 'Recipe ID should be a fresh id');
 });
@@ -394,8 +394,8 @@ test('validateImportData: accepts the legacy gatheringRegions key on read (pre-1
 
 test('buildExportPayload: writes the explicit schemaVersion + runtimeStateIncluded markers', () => {
   const payload = buildExportPayload(makeSystem(), [], '1.0.0');
-  // 6 since issue 1364 added the three world-scope entity slices to the envelope (5 was #1308's
-  // `characterLibraries`, 4 was #1282's `travelConfig`, 3 was #1278's `currencyConfig`).
+  // 6: the envelope carries the world-scope slices (`characterLibraries`, `travelConfig`,
+  // `currencyConfig`) alongside the world-scope entity slices.
   assert.equal(payload.schemaVersion, 6);
   assert.ok(payload.currencyConfig && typeof payload.currencyConfig === 'object');
   assert.ok(payload.travelConfig && typeof payload.travelConfig === 'object');
@@ -425,7 +425,7 @@ test('buildExportPayload: filters environments to the exported system and strips
   assert.deepEqual(payload.gatheringEnvironments[0].nodeRuntime, {}, 'nodeRuntime stripped');
 });
 
-test('buildExportPayload: slices this system config + resets current condition state (A1)', () => {
+test('buildExportPayload: slices this system config + resets current condition state', () => {
   const gatheringConfig = {
     vocabularies: { weather: [{ id: 'clear' }, { id: 'rain' }] },
     conditions: { weather: 'rain', timeOfDay: 'night' },

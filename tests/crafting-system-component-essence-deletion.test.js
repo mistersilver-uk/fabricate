@@ -193,8 +193,8 @@ function makeRecipeManager() {
         ui.notifications.info(`Recipe "${updates.name}" updated`);
       }
     },
-    // The real `RecipeManager` exposes `save()`, and the component delete cascade now batches
-    // through it (issue 1129) exactly as the essence cascade already did: every rewrite is `{
+    // The real `RecipeManager` exposes `save()`, and the component delete cascade batches
+    // through it exactly as the essence cascade does: every rewrite is `{
     // persist: false }` and ONE trailing `save()` is the only persist.
     saveCalls: 0,
     savedRecipes: [],
@@ -302,7 +302,7 @@ test('deleteItem strips a legacy systemItem-alias match ingredient', async () =>
 });
 
 test('deleteItem disables a recipe whose only RESULT was the deleted component', async () => {
-  // The result side of the strip, and the branch that decides "no longer craftable" (issue 1087).
+  // The result side of the strip, and the branch that decides "no longer craftable".
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -477,7 +477,7 @@ test('deletion in a non-alchemy system does not run the signature reconcile', as
   assert.deepEqual(recipeManager.disableCalls, [], 'reconcile is skipped outside alchemy mode');
 });
 
-// --- First-class essence OPTION deletion (issue 649) ------------------------
+// --- First-class essence OPTION deletion ------------------------
 
 // A recipe manager whose recipe carries the essence via a first-class ingredient OPTION (`match: {
 // type: 'essence', ... }`) inside a group, NOT the legacy per-set essences map — deleteEssence must
@@ -552,7 +552,7 @@ test('deleteEssence detects and strips a first-class essence OPTION (not just th
   assert.equal(update.updates.enabled, true, 'the recipe still has ingredients/results, so it stays enabled');
 });
 
-// The batched set delete (issue 1129). `deleteComponents` exists so a set delete issues ONE
+// The batched set delete. `deleteComponents` exists so a set delete issues ONE
 // `craftingSystems` write and ONE `recipes` write instead of N and N x M.
 
 test('deleteComponents rewrites each referencing recipe ONCE for the whole set', async () => {
@@ -719,7 +719,7 @@ test('deleteItem and deleteComponents agree — the singular is the set of one',
 });
 
 
-test('1129: deleting a component strips it from STEP ingredient sets too', async () => {
+test('deleting a component strips it from STEP ingredient sets too', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -738,13 +738,13 @@ test('1129: deleting a component strips it from STEP ingredient sets too', async
   );
 });
 
-test('1129: a converted multi-step recipe left with no executable path is DISABLED', async () => {
+test('a converted multi-step recipe left with no executable path is DISABLED', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
 
-  // Before this issue, `deleteItem` read recipe-level sets only and clamped this recipe to
-  // disabled.
+  // `deleteItem` must read step ingredient sets as well as recipe-level ones, so this recipe
+  // is disabled.
   await manager.deleteComponents('sys', ['iron']);
 
   const update = recipeManager.updateCalls.find((call) => call.recipeId === 'recipe-multistep-iron');
@@ -756,7 +756,7 @@ test('1129: a converted multi-step recipe left with no executable path is DISABL
 });
 
 
-test('1910: a three-step recipe left with one empty step is disabled by the component delete', async () => {
+test('a three-step recipe left with one empty step is disabled by the component delete', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const step = (id, result) => ({
@@ -791,7 +791,7 @@ test('1910: a three-step recipe left with one empty step is disabled by the comp
   assert.equal(update.updates.enabled, false, 'one empty step makes the whole recipe uncraftable');
 });
 
-test('1129: a batched delete emits exactly ONE recipes-changed signal, and never zero', async () => {
+test('a batched delete emits exactly ONE recipes-changed signal, and never zero', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -808,7 +808,7 @@ test('1129: a batched delete emits exactly ONE recipes-changed signal, and never
   assert.equal(recipeManager.notifyCalls, 1, 'exactly one signal for the whole batch');
 });
 
-test('1129: the SINGULAR delete also emits a recipes-changed signal', async () => {
+test('the SINGULAR delete also emits a recipes-changed signal', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -820,7 +820,7 @@ test('1129: the SINGULAR delete also emits a recipes-changed signal', async () =
   assert.equal(recipeManager.notifyCalls, 1);
 });
 
-test('1129: a delete that rewrites NOTHING emits no signal and saves nothing', async () => {
+test('a delete that rewrites NOTHING emits no signal and saves nothing', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -833,10 +833,10 @@ test('1129: a delete that rewrites NOTHING emits no signal and saves nothing', a
   assert.equal(recipeManager.notifyCalls, 0, 'and no spurious signal');
 });
 
-// The stated/executed contract, the write budget, and the GM gate (issue 1129). The central claim
-// of this change is that the numbers the bulk panel STATES are exactly what the write PERFORMS.
+// The stated/executed contract, the write budget, and the GM gate. The central claim
+// is that the numbers the bulk panel STATES are exactly what the write PERFORMS.
 
-test('1129: the STATED impact equals what the delete PERFORMS, on one fixture', async () => {
+test('the STATED impact equals what the delete PERFORMS, on one fixture', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -900,7 +900,7 @@ test('1129: the STATED impact equals what the delete PERFORMS, on one fixture', 
   );
 });
 
-test('1129: one craftingSystems write and one recipes write, regardless of set size', async () => {
+test('one craftingSystems write and one recipes write, regardless of set size', async () => {
   notifications.length = 0;
   const oneRecipes = makeRecipeManager();
   const one = makeManager(oneRecipes);
@@ -928,7 +928,7 @@ test('1129: one craftingSystems write and one recipes write, regardless of set s
   );
 });
 
-test('1129: the CONTENTS the write persists are the rewritten ones, not the pre-delete bodies', async () => {
+test('the CONTENTS the write persists are the rewritten ones, not the pre-delete bodies', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -959,7 +959,7 @@ test('1129: the CONTENTS the write persists are the rewritten ones, not the pre-
   );
 });
 
-test('1129: a NON-GM caller writes nothing through either delete', async () => {
+test('a NON-GM caller writes nothing through either delete', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -991,7 +991,7 @@ test('1129: a NON-GM caller writes nothing through either delete', async () => {
   );
 });
 
-test('1129: the batch-level cascade helpers run once per CALL, not once per component', async () => {
+test('the batch-level cascade helpers run once per CALL, not once per component', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -1020,7 +1020,7 @@ test('1129: the batch-level cascade helpers run once per CALL, not once per comp
   assert.equal(notifications.length, 1, 'one summary notification, not one per component');
 });
 
-test('1129: salvage RUN cleanup is the one per-component pass, and is pinned as such', async () => {
+test('salvage RUN cleanup is the one per-component pass, and is pinned as such', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -1045,7 +1045,7 @@ test('1129: salvage RUN cleanup is the one per-component pass, and is pinned as 
   assert.deepEqual(removed, ['iron', 'wood', 'bar'], 'one pass per deleted component');
 });
 
-test('1129: with no SalvageRunManager the cleanup walks every actor once per component', async () => {
+test('with no SalvageRunManager the cleanup walks every actor once per component', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);
@@ -1102,7 +1102,7 @@ test('1129: with no SalvageRunManager the cleanup walks every actor once per com
   );
 });
 
-test('1129: deleteComponents returns the exact field names its callers read by name', async () => {
+test('deleteComponents returns the exact field names its callers read by name', async () => {
   notifications.length = 0;
   const recipeManager = makeRecipeManager();
   const manager = makeManager(recipeManager);

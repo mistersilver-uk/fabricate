@@ -1,5 +1,5 @@
 /**
- * Integration tests for T-026: End-to-End Crafting Flow. Exercises the full CraftingEngine.craft()
+ * Integration tests for the end-to-end crafting flow. Exercises the full CraftingEngine.craft()
  * pipeline across four resolution modes using real ResolutionModeService and CraftingRunManager
  * instances.
  */
@@ -55,7 +55,7 @@ class FakeItem {
   }
 }
 
-/** A FakeItem that models Foundry's STRICT embedded-document deletion (issue 917). */
+/** A FakeItem that models Foundry's STRICT embedded-document deletion. */
 class StrictFakeItem extends FakeItem {
   constructor(id, name, quantity = 1, essences = null) {
     super(id, name, quantity);
@@ -265,7 +265,7 @@ function stubEngine(engine, checkResult, createdItem = null) {
   }
 }
 
-// Group 1: Simple mode integration (AC1)
+// Group 1: Simple mode integration
 
 test('simple mode: validate, consume ingredients, create result item', async () => {
   const system = buildSystem({ id: 'sys-simple', resolutionMode: 'simple' });
@@ -308,7 +308,7 @@ test('simple mode: validate, consume ingredients, create result item', async () 
 });
 
 test('simple mode: a 1-unit dual-essence carrier funding two requirements is deleted exactly once', async () => {
-  // Issue 917: the essence block contributes AT MOST ONE plan entry per item key.
+  // The essence block contributes at most one plan entry per item key.
   const systemId = 'sys-917-shared-essence';
   const system = buildSystem({ id: systemId });
   system.features.essences = true;
@@ -650,7 +650,7 @@ test('misconfigured required check: craft aborts with ZERO mutation (no consume/
   assert.equal(craftingActor._createdDocs.length, 0, 'no result items are created');
 });
 
-// Group 2: Multistep mode integration (AC2)
+// Group 2: Multistep mode integration
 
 test('multistep: start run, advance through 2 steps, complete', async () => {
   const system = buildSystem({ id: 'sys-multi', resolutionMode: 'simple' });
@@ -840,7 +840,7 @@ test('multistep: step failure records failure and stops run', async () => {
   assert.equal(craftingActor._createdDocs.length, 0, 'no items should be created on failure');
 });
 
-// Group 3: Legacy tiered compatibility mode integration (AC3)
+// Group 3: Legacy tiered compatibility mode integration
 
 // Canonical routed + check fixture (the shape the 1.4.0 migration produces from a former-tiered
 // system): groups are matched by name.
@@ -974,7 +974,7 @@ test("routed check: reserved 'fail' outcome takes the failure path (no group awa
   assert.equal(craftResult.results.length, 0, 'reserved fail outcome awards no result group');
 });
 
-// Group 3b: Routed-check misconfiguration disposition (issue 95 / T-275). A routed+`check` craft
+// Group 3b: Routed-check misconfiguration disposition. A routed+`check` craft
 // whose check outcome matches NO result group name (and is not a reserved fail/miss keyword)
 // resolves to disposition:'misconfiguration' in ResolutionModeService._routeByOutcomeName.
 
@@ -1097,7 +1097,7 @@ test('routed check: a misconfiguration records step failure and never reports su
   );
 });
 
-test('routed check: a misconfiguration aborts BEFORE consuming ingredients (issue 85)', async () => {
+test('routed check: a misconfiguration aborts BEFORE consuming ingredients', async () => {
   // The core defect: a matched signature that resolves to an unroutable result group must abort
   // with ZERO mutation.
   const { system, herb, recipe } = buildLegacyOutcomeRoutingFixture();
@@ -1135,7 +1135,7 @@ test('routed check: a misconfiguration aborts BEFORE consuming ingredients (issu
     'the actionable GM diagnostic surfaces as the message'
   );
 
-  // The load-bearing assertions for issue 85: ingredients are NOT consumed.
+  // The load-bearing assertions: ingredients are NOT consumed.
   assert.equal(herb._updates.length, 0, 'the ingredient must NOT be updated (not partially consumed)');
   assert.equal(herb._deleted, false, 'the ingredient must NOT be deleted');
   assert.equal(herb.system.quantity, 5, 'the ingredient quantity is unchanged');
@@ -1148,7 +1148,7 @@ test('routed check: a misconfiguration aborts BEFORE consuming ingredients (issu
   assert.equal(history[0].status, 'failed', 'the run is recorded as a step failure');
 });
 
-test('timed FINISH: an unrouted-tier misconfiguration fails the craft, never a false success (issue 85)', async () => {
+test('timed FINISH: an unrouted-tier misconfiguration fails the craft, never a false success', async () => {
   // A timed routedByCheck step consumes at START, so a routing misconfiguration can only surface at
   // FINISH (the check outcome is unknowable until the gate matures).
   const system = buildSystem({
@@ -1235,7 +1235,7 @@ test('timed FINISH: an unrouted-tier misconfiguration fails the craft, never a f
   assert.equal(history[0].status, 'failed', 'the run is recorded as a failure, not a success');
 });
 
-// Group 4: Progressive mode integration (AC4)
+// Group 4: Progressive mode integration
 
 function buildProgressiveFixture() {
   const system = buildSystem({

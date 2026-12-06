@@ -119,7 +119,7 @@ function makeBuilder({
   const recipeManager = {
     evaluateCraftability: () => craftability,
     // The detail phase resolves a recipe id through the manager and its access through the
-    // visibility service (issue 1075), so the fixture answers both from the same entries the
+    // visibility service, so the fixture answers both from the same entries the
     // summary phase is built from.
     getRecipe: (id) => entries.find((entry) => entry.recipe?.id === id)?.recipe ?? null,
   };
@@ -144,7 +144,7 @@ function makeBuilder({
   });
 }
 
-/** The listing (cheap summaries) plus the DETAIL model for its first row (issue 1075). */
+/** The listing (cheap summaries) plus the DETAIL model for its first row. */
 function buildOne(opts, viewer = PLAYER) {
   const builder = makeBuilder(opts);
   const craftingActor = { id: 'actor-1', items: [] };
@@ -298,7 +298,7 @@ describe('CraftingListingBuilder — teaser redaction (non-leak)', () => {
   });
 });
 
-describe('CraftingListingBuilder — category projection (issue 514)', () => {
+describe('CraftingListingBuilder — category projection', () => {
   it('projects the reserved general category + its localized label for an uncategorized recipe', () => {
     // makeRecipe() authors no category → normalizeRecipeCategory defaults to general.
     const { recipe } = buildOne();
@@ -333,8 +333,7 @@ describe('CraftingListingBuilder — category projection (issue 514)', () => {
   });
 });
 
-// Inverted with issue 887. This block previously asserted the BORROW — that a linked recipe-item
-// definition's image outranked `recipe.img`.
+// A recipe's own image outranks a linked recipe-item definition's.
 describe('CraftingListingBuilder — recipe image (own image, never a containing book)', () => {
   const BOOK_IMG = 'icons/weapons/club.webp';
 
@@ -575,7 +574,7 @@ describe('CraftingListingBuilder — crafting check', () => {
   });
 });
 
-describe('CraftingListingBuilder — check DC resolution (issue 778)', () => {
+describe('CraftingListingBuilder — check DC resolution', () => {
   it('simple: the recipe difficulty tier DC wins over the static default (engine parity)', async () => {
     const system = makeSystem({
       craftingCheck: {
@@ -739,7 +738,7 @@ describe('CraftingListingBuilder — check DC resolution (issue 778)', () => {
   });
 });
 
-describe('CraftingListingBuilder — check evaluation (issue 2003)', () => {
+describe('CraftingListingBuilder — check evaluation', () => {
   const skill = { source: 'attribute', expression: '@skills.craft.value' };
   const withEvaluation = (evaluation) =>
     makeSystem({
@@ -778,7 +777,7 @@ describe('CraftingListingBuilder — check evaluation (issue 2003)', () => {
   });
 });
 
-describe('CraftingListingBuilder — success-counting check (issue 2004)', () => {
+describe('CraftingListingBuilder — success-counting check', () => {
   const format = (key, data) =>
     key === 'FABRICATE.Check.CountRoll.Pool'
       ? `${data.pool}d${data.die} · each ${data.comparison} ${data.threshold}`
@@ -851,7 +850,7 @@ describe('CraftingListingBuilder — success-counting check (issue 2004)', () =>
   });
 });
 
-describe('CraftingListingBuilder — a count check\'s successes needed (issue 2006)', () => {
+describe('CraftingListingBuilder — a count check\'s successes needed', () => {
   const countCheck = (extra = {}) => ({
     rollFormula: '1d20', dc: 15,
     tiers: [{ id: 'hard', name: 'Hard', dc: 18, successes: 3 }, { id: 'open', name: 'Open', dc: 12, successes: null }],
@@ -1013,7 +1012,7 @@ describe('CraftingListingBuilder — outcome tiers', () => {
   });
 
   // A success tier whose roll routes to no group awards nothing too, and still never shares the
-  // failure tier's row: the success flag is part of the collapse key (issue 1644).
+  // failure tier's row: the success flag is part of the collapse key.
   it('keeps a success tier awarding nothing apart from an earlier failure tier', () => {
     const system = makeSystem({
       resolutionMode: 'routedByCheck',
@@ -1156,9 +1155,9 @@ describe('CraftingListingBuilder — per-option products', () => {
   });
 });
 
-// Progressive stage list (issue 651) — the F1 fix + D12a thresholds + redaction
+// Progressive stage list — stages, thresholds and redaction
 
-describe('CraftingListingBuilder — progressive stages (F1)', () => {
+describe('CraftingListingBuilder — progressive stages', () => {
   const PROGRESSIVE_SYSTEM = {
     ...makeSystem(),
     resolutionMode: 'progressive',
@@ -1197,7 +1196,7 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
     ],
   });
 
-  it('F1: a progressive recipe surfaces its FULL authored stage list while browsing', () => {
+  it('a progressive recipe surfaces its FULL authored stage list while browsing', () => {
     // The bug this fixes: browsing has no roll, so `checkResult: null` made
     // `initialRemaining` 0 and `awarded` always []. The player saw an empty output list.
     const { recipe } = buildOne(progressiveOpts());
@@ -1213,7 +1212,7 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
     );
   });
 
-  it('F1: stages carry the display fields the stage list renders', () => {
+  it('stages carry the display fields the stage list renders', () => {
     const { recipe } = buildOne(progressiveOpts());
     assert.deepEqual(recipe.progressiveStages[0], {
       id: 'r1',
@@ -1225,7 +1224,7 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
     });
   });
 
-  it('D12a: thresholds are CUMULATIVE, computed through the real difficulty lookup', () => {
+  it('thresholds are CUMULATIVE, computed through the real difficulty lookup', () => {
     // costFor parity: this harness wires a REAL ResolutionModeService, so this asserts
     // the builder spends the same numbers the engine does — not just that the helper works.
     const { recipe } = buildOne(progressiveOpts());
@@ -1236,7 +1235,7 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
     );
   });
 
-  it('D12a: the award mode changes the thresholds (exceed is strict)', () => {
+  it('the award mode changes the thresholds (exceed is strict)', () => {
     const system = {
       ...PROGRESSIVE_SYSTEM,
       craftingCheck: {
@@ -1252,7 +1251,7 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
     );
   });
 
-  it('D12a: a stage whose component has no difficulty omits the threshold', () => {
+  it('a stage whose component has no difficulty omits the threshold', () => {
     const system = {
       ...PROGRESSIVE_SYSTEM,
       components: [
@@ -1356,10 +1355,10 @@ describe('CraftingListingBuilder — progressive stages (F1)', () => {
   });
 });
 
-// Progressive component complications (issue 1286) — the PLAYER forecast, which the crafting
+// Progressive component complications — the PLAYER forecast, which the crafting
 // read-model publishes on the same stage rows the stage list already renders.
 
-describe('CraftingListingBuilder — progressive complication forecast (1286)', () => {
+describe('CraftingListingBuilder — progressive complication forecast', () => {
   const systemWith = (complications) => ({
     ...makeSystem(),
     resolutionMode: 'progressive',
@@ -1486,7 +1485,7 @@ describe('CraftingListingBuilder — progressive complication forecast (1286)', 
   });
 });
 
-describe('CraftingListingBuilder — the check card names a roll-under or character-value target (issue 2005)', () => {
+describe('CraftingListingBuilder — the check card names a roll-under or character-value target', () => {
   const format = (key, data = {}) =>
     String(shippedLocalize(key)).replace(/\{(\w+)\}/g, (whole, token) =>
       Object.hasOwn(data, token) ? String(data[token]) : whole
@@ -1529,7 +1528,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     });
   });
 
-  it('names no target for a routed or progressive slot, whatever its source (R1)', () => {
+  it('names no target for a routed or progressive slot, whatever its source', () => {
     const slotCheck = (resolutionMode, slots) =>
       makeBuilder({
         system: makeSystem({
@@ -1558,7 +1557,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     }
   });
 
-  it('describes no fixed-range check even when handed one directly (R1 backstop)', () => {
+  it('describes no fixed-range check even when handed one directly', () => {
     const target = describeCheckTarget({
       config: { type: 'fixed', rollFormula: '1d100' },
       recipe: makeRecipe(),
@@ -1570,11 +1569,11 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     assert.equal(target, null);
   });
 
-  it('names no target for a dynamic (macro) roll-under check (D6)', () => {
+  it('names no target for a dynamic (macro) roll-under check', () => {
     assert.ok(!Object.hasOwn(checkOf({ evaluation: { direction: 'under' }, dcMode: 'dynamic' }), 'target'));
   });
 
-  describe('a held Tool bonus on the card (G3, maintainer ruling 2026-09-28)', () => {
+  describe('a held Tool bonus on the card', () => {
     const toolState = (expression, extra = {}) => ({
       available: true,
       bonusEligible: true,
@@ -1616,7 +1615,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
       }
     });
 
-    it('treats an unresolvable non-dice bonus as absent, not pending (issue 2098 F1)', () => {
+    it('treats an unresolvable non-dice bonus as absent, not pending', () => {
       assert.equal(cardWith({ 'set-1': [toolState('@skills.missing + 2')] }).text, 'Target 11 · stay at or under');
     });
 
@@ -1630,7 +1629,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
       );
     });
 
-    it('omits an ambiguous rolled bonus rather than merging different dice into one pending value (issue 2098)', () => {
+    it('omits an ambiguous rolled bonus rather than merging different dice into one pending value', () => {
       const sets = [{ id: 'set-1' }, { id: 'set-2' }];
       assert.equal(
         cardWith({ 'set-1': [toolState('1d4')], 'set-2': [toolState('1d6')] }, sets).text,
@@ -1638,7 +1637,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
       );
     });
 
-    it('reads the whole-recipe tool states when the recipe has no ingredient sets (issue 2098)', () => {
+    it('reads the whole-recipe tool states when the recipe has no ingredient sets', () => {
       assert.equal(cardWith({ undefined: [toolState('2')] }, []).text, 'Target 13 · stay at or under');
     });
   });
@@ -1651,7 +1650,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
     assert.ok(!Object.hasOwn(checkOf({ evaluation: { target: skill } }, { actor: null }), 'target'));
   });
 
-  it('never appends a roll-under benefit to the formula, and names it in the target as the prompt does (Q7, M6)', () => {
+  it('never appends a roll-under benefit to the formula, and names it in the target as the prompt does', () => {
     const resolveCheckFormula = (formula, actor, craftingModifier, evaluation) =>
       resolveCheckFormulaDisplay(formula, actor, craftingModifier, FORMULA_ROLL, evaluation);
     const system = (direction) => ({
@@ -1679,7 +1678,7 @@ describe('CraftingListingBuilder — the check card names a roll-under or charac
   });
 });
 
-describe('CraftingListingBuilder — a check that cannot roll for this character (issue 2139)', () => {
+describe('CraftingListingBuilder — a check that cannot roll for this character', () => {
   const UNROLLABLE = CRAFTING_BROWSE_STATUS.CHECK_UNROLLABLE;
   const smith = { source: 'attribute', expression: '@skills.smith.level' };
   const SERA = { id: 'actor-1', items: [], getRollData: () => ({ skills: { smith: { level: 12 } } }) };

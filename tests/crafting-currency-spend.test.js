@@ -146,7 +146,7 @@ function makePf2eActor({ id = 'pf2e', coins = {}, items = [] } = {}) {
 
 // Crafting-system manager stub (requirements.currency)
 
-// Issue 1278 split currency across two scopes: the crafting system carries ONLY whether it
+// Currency is split across two scopes: the crafting system carries only whether it
 // participates (`requirements.currency.enabled`), while the ladder, spend strategy and macro set
 // are world scope.
 let worldCurrency = null;
@@ -193,7 +193,7 @@ function itemOption(componentId, quantity = 1) {
   return { quantity, match: { type: 'component', componentId } };
 }
 
-// The reporter's own generated unit id (issue 1410), shared by every test below that needs one.
+// The reporter's own generated unit id, shared by every test below that needs one.
 const CURRENCY_UNIT_ID = '9KJkn2dfmziq29Gq';
 
 function makeSet(groups) {
@@ -241,7 +241,7 @@ function makeRecipeManager({ craftingActorRef } = {}) {
         { affordCurrency: manager._probe?.(craftingActor || craftingActorRef) }
       );
       // Mirror the real evaluateCraftability missing-ingredient mapping so _formatMissingItems
-      // surfaces the currency option's getDescription (issue 1493).
+      // surfaces the currency option's getDescription.
       const missingIngredients = (selection.missingGroups || [])
         .map((mg) => mg?.ingredient || mg?.group?.options?.[0] || null)
         .filter(Boolean)
@@ -349,8 +349,8 @@ test('selection: no-probe back-compat — authored currency is never chosen (ite
 });
 
 test('selection: an essence option still beats currency, and a block that cannot fund backtracks INTO it', () => {
-  // Issue 917 pulls the essence option out of its group's in-place branches into a last-placed
-  // block node, which puts "items strictly beat currency" squarely in play: the group must still
+  // The essence option is a last-placed block node rather than one of its group's in-place
+  // branches, which puts "items strictly beat currency" squarely in play: the group must still
   // try the block first, and a block that cannot fund must be able to re-branch onto the currency
   // option rather than reporting the group missing.
   setupGame(makeCurrencySystem());
@@ -440,8 +440,8 @@ test('engine: insufficient currency aborts with an Insufficient-currency message
 });
 
 test('engine: the insufficient-currency message names the unit, never its generated id', async () => {
-  // Issue 1410's likeliest surface: `_formatMissingItems` renders precisely when the player CANNOT
-  // AFFORD the cost — which is when they go looking for what it is — and it calls
+  // The likeliest surface for a raw id: `_formatMissingItems` renders precisely when the player
+  // cannot afford the cost — which is when they go looking for what it is — and it calls
   // `Ingredient.getDescription()` directly, bypassing RecipeManager's resolvers entirely.
   const system = makeCurrencySystem({
     units: [
@@ -723,7 +723,7 @@ test('RecipeManager.evaluateCraftability: an affordable actor flips a currency-o
 });
 
 test('RecipeManager.evaluateCraftability: currency option costLabel resolves the unit to a human label, never the id', () => {
-  // The reporter's repro (issue 763): a currency unit whose stored abbreviation was baked to its
+  // A currency unit whose stored abbreviation was baked to its
   // own generated id must render its LABEL in the player crafting-app cost row, not the id.
   const generatedUnitId = 'K9grZcOMgO9Xbm41';
   const system = makeCurrencySystem({
@@ -759,9 +759,8 @@ test('RecipeManager.evaluateCraftability: currency option costLabel resolves the
 });
 
 test('RecipeManager.evaluateCraftability: currency option NAME and group name resolve the unit, never the id', () => {
-  // Issue 1410, the sibling of 763 above: the cost row was already correct while every surface fed
-  // by the DESCRIPTION path still printed the raw id, so one unit rendered two different ways in
-  // the same view.
+  // The sibling of the cost-row case above: every surface fed by the description path must
+  // resolve the unit too, so one unit never renders two different ways in the same view.
   const generatedUnitId = CURRENCY_UNIT_ID;
   const system = makeCurrencySystem({
     units: [
@@ -922,7 +921,7 @@ test('RecipeManager.evaluateCraftability: currency option costLabel prefers an a
   assert.equal(currencyOption_.costLabel, '100 PP');
 });
 
-// 4. Per-group spend SETTLEMENT (issue 902). `spendCurrencySpends` must report which aggregated
+// 4. Per-group spend settlement. `spendCurrencySpends` must report which aggregated
 // groups actually settled, so a timed craft can record the settlement rather than the plan.
 
 const { aggregateCurrencySpends, spendCurrencySpends } = globalThis.__currencyAffordance;
@@ -1050,7 +1049,7 @@ test('engine: a THROWN currency lookup fails closed in both directions', async (
   // The engine's own try/catch around the deduction and the refund is the last line of defence, and
   // both branches are reachable: a corrupt or mid-migration crafting-system read throws out of
   // `getCurrencyRequirementConfig` -> `resolveCurrencyContext`, so neither `spendCurrencySpends`
-  // nor `refundCurrencySpends` returns at all (issue 902).
+  // nor `refundCurrencySpends` returns at all.
   const system = makeCurrencySystem({ units: SINGLE_TERMINAL_CURRENCY_UNITS });
   setupGame(system);
   globalThis.game.fabricate.getCraftingSystemManager = () => ({
@@ -1099,7 +1098,7 @@ test('engine: async-gate failure (macro) does not fall back to an unselected ite
   assert.equal(craftingActor.createdItems.length, 0, 'no result created on async-gate failure');
 });
 
-// 4. The craft-failure message NAMES the misconfiguration (issue 1493)
+// 4. The craft-failure message names the misconfiguration
 
 /** The reported defect, end to end from `CraftingEngine.craft`. */
 
@@ -1114,10 +1113,8 @@ function brokenPathSystem() {
 const HAVE_NEED_RATIO = /have \d+, need \d+/;
 
 // The SAME constant, action-first sentence `_formatMissingItems` (and, for the defensive-only
-// `context.error` guard, `checkCurrencySpends`) renders for EVERY currency misconfiguration cause
-// (issue 1493 round-2 follow-up) — replacing the composed, per-cause sentence that read as a
-// skippable paragraph once there were three or more validator errors, with the sole actionable
-// clause landing last past the toast's autodismiss.
+// `context.error` guard, `checkCurrencySpends`) renders for every currency misconfiguration
+// cause, so the actionable clause leads rather than landing last past the toast's autodismiss.
 const CURRENCY_SETUP_MESSAGE = CURRENCY_SETUP_INCOMPLETE_MESSAGE;
 
 /**
@@ -1163,9 +1160,8 @@ test('engine: a broken ladder reports the constant action-first message, not pov
     !/Currency configuration is invalid|missing an actor data path/i.test(result.message),
     'the raw validator detail no longer reaches the player toast'
   );
-  // The detail is not lost — it is console.warned for diagnosis instead (issue 1493 round-2
-  // follow-up), and still rendered in full by the GM editor's validation note and the
-  // requirement rail (both outside this test's reach).
+  // The detail is not lost — it is console.warned for diagnosis, and still rendered in full
+  // by the GM editor's validation note and the requirement rail (both outside this test's reach).
   assert.ok(
     calls.some((call) => /missing an actor data path/i.test(call)),
     'the raw validator reason is still logged for diagnosis'

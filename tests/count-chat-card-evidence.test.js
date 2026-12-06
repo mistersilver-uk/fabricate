@@ -1,5 +1,5 @@
 /**
- * The real-Foundry count chat card assertions (issue 2006), driven over cards the shipped renderer
+ * The real-Foundry count chat card assertions, driven over cards the shipped renderer
  * builds, so a change to the card's markup reaches these checks rather than a hand-written copy.
  */
 import assert from 'node:assert/strict';
@@ -288,9 +288,9 @@ test('the needed row must be present whenever the case expects one', () => {
 
 test('the count summary must replace the numeric roll row even without dice evidence', () => {
   // `countDisplay: null` withholds statesCountEvidence's gate, which the evidence-row loop
-  // shares (issue 2005/2006's renderer): a card with no count evidence at all necessarily
-  // loses its 'result' row too, so this fixture also trips that loop's check — unavoidable,
-  // not a separate gap. `rollValue: 0` (not null) keeps the head from going fully empty, so
+  // shares: a card with no count evidence at all necessarily loses its 'result' row too, so
+  // this fixture also trips that loop's check — unavoidable, not a separate gap. `rollValue: 0`
+  // (not null) keeps the head from going fully empty, so
   // the pill still renders and stays comparable to the case's expected result.
   const check = executedCheckDisplay({
     data: {

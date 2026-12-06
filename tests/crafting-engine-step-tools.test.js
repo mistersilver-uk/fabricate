@@ -1,7 +1,6 @@
 /**
- * Phase 0 — STEP-tier Tool support (regression for the merge gap where `step.toolIds` was
- * normalized/serialized by Recipe but never merged into the per-step execution-recipe view, so it
- * was silently never gated, validated, or used/broken).
+ * Step-tier Tool support: `step.toolIds` is normalized/serialized by Recipe and must also be
+ * merged into the per-step execution-recipe view, so it is gated, validated, and used/broken.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -216,7 +215,7 @@ test('(c) craft() of the step-tier step uses/records the tool (toolUsage++ and u
   const actorRef = { uuid: 'Actor.a1' };
   const ingot = new FakeItem('i1', { name: 'Ingot', parent: actorRef });
   // The hammer carries a durable per-system roles identity so it is selectable for usage/breakage
-  // under the issue-557 durable-identity gate (a name-only match is spared).
+  // under the durable-identity gate (a name-only match is spared).
   const hammer = new FakeItem('h1', {
     name: 'Hammer',
     flags: { fabricate: { roles: { 'sys-1': { toolId: 'tool-hammer' } }, toolUsage: { timesUsed: 0 } } },
@@ -256,8 +255,8 @@ test('(c) craft() of the step-tier step is blocked when the tool is absent', asy
 
 test('(c) failure-path: a failed check breaks the step-tier tool when breakToolsOnFail is set', async () => {
   const system = installSystem();
-  // Enable failure-path tool consumption (the gate at CraftingEngine
-  // ~line 233/306 that drives _applyToolBreakage on a failed check).
+  // Enable failure-path tool consumption (the gate in CraftingEngine that drives
+  // _applyToolBreakage on a failed check).
   system.craftingCheck = { consumption: { consumeIngredientsOnFail: false, breakToolsOnFail: true } };
 
   const manager = new RecipeManager();
@@ -273,7 +272,7 @@ test('(c) failure-path: a failed check breaks the step-tier tool when breakTools
   const recipe = twoStepRecipe();
   const actorRef = { uuid: 'Actor.a1' };
   const ingot = new FakeItem('i1', { name: 'Ingot', parent: actorRef });
-  // Durable roles identity so the failed-check breakage path can select it (issue 561:
+  // Durable roles identity so the failed-check breakage path can select it:
   // the tool's own `roles[sys].toolId`).
   const hammer = new FakeItem('h1', {
     name: 'Hammer',

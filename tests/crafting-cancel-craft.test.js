@@ -1,4 +1,4 @@
-/** Player cancel of an in-progress craft (issue 848). */
+/** Player cancel of an in-progress craft. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -91,8 +91,7 @@ class FakeActor {
       return undefined;
     }
     for (const [path, value] of Object.entries(payload)) setProperty(this, path, value);
-    // Resolves THE DOCUMENT, as a real `Document#update` does when it applied a change (issue
-    // 1301).
+    // Resolves the document, as a real `Document#update` does when it applied a change.
     return this;
   }
   async createEmbeddedDocuments(type, data) {
@@ -127,7 +126,7 @@ function makeSystem() {
     id: 'sys-cancel',
     features: { refundOnPlayerCancel: true },
     components: [{ id: 'wood', name: 'Wood', registeredItemUuid: 'Item.wood-src' }],
-    // Issue 1278: the system carries only participation; the ladder is WORLD scope.
+    // The system carries only participation; the ladder is world scope.
     requirements: {
       currency: { enabled: true },
     },
@@ -281,7 +280,7 @@ function gmCancelAuthority(actor) {
   return { client, sent };
 }
 
-test('two clients cancelling one legacy run restore its consumption once (issue 900)', async () => {
+test('two clients cancelling one legacy run restore its consumption once', async () => {
   const system = makeSystem();
   const craftingActor = new FakeActor('Crafter', { gp: 0 });
   const sourceActor = new FakeActor('Source', { gp: 0 });
@@ -468,7 +467,7 @@ test('cancel reports refunded:false (and partialRefund) when the currency refund
   const result = await cancelAsAuthority(engine, craftingActor, run.id);
 
   // Truthful outcome: the ingredient came back but the currency refund failed, so this
-  // is NOT reported as a full refund (issue 848 finding #2).
+  // is NOT reported as a full refund.
   assert.equal(result.success, true, 'the cancel still completes');
   assert.equal(result.refunded, false, 'a failed currency refund is not reported as refunded');
   assert.equal(result.partialRefund, true, 'partial: the ingredient returned but currency did not');
@@ -505,7 +504,7 @@ test('a mid-reversal RESTORE failure cannot double-restore: run is archived, not
   assert.equal(second.success, false, 'the archived run cannot be re-cancelled');
 });
 
-// Truthful reversal reporting (issue 902).
+// Truthful reversal reporting.
 
 test('a reversal that recovers NOTHING (no currency recorded) reports partialRefund:false', async () => {
   const system = makeSystem();
@@ -619,9 +618,8 @@ test('multi-step cancel reverses ONLY the consumed-but-unresolved step, never a 
   );
 });
 
-// AC-33 (issue 1301) — a DISCARDED currency write is reported to the craft path. This is the
-// declared behaviour change `ActorPropertyCoinSpender.refund` makes, asserted at the level a player
-// actually experiences it.
+// A discarded currency write is reported to the craft path: `ActorPropertyCoinSpender.refund`
+// reports it, asserted at the level a player actually experiences it.
 
 /** The world ladder with `gp` pointing at a path no actor carries. */
 const MISTYPED_CURRENCY_UNITS = [
@@ -651,7 +649,7 @@ async function cancelWithRefund({ currencyUnits, schemaPaths }) {
   }
 }
 
-test('AC-33 — a cancel whose currency write Foundry DISCARDED answers partialRefund', async () => {
+test('a cancel whose currency write Foundry DISCARDED answers partialRefund', async () => {
   const { result, errors, craftingActor, sourceActor } = await cancelWithRefund({
     currencyUnits: MISTYPED_CURRENCY_UNITS,
     schemaPaths: ['system.currency.gp', 'system.currency.sp'],
@@ -669,7 +667,7 @@ test('AC-33 — a cancel whose currency write Foundry DISCARDED answers partialR
   );
 });
 
-test('AC-33 — the positive control: a correct actorPath still refunds in full', async () => {
+test('the positive control: a correct actorPath still refunds in full', async () => {
   const { result, errors, craftingActor } = await cancelWithRefund({
     currencyUnits: CURRENCY_UNITS,
     schemaPaths: ['system.currency.gp', 'system.currency.sp'],

@@ -1,8 +1,8 @@
 /**
- * Issue 2006 — a success-counting craft, salvage or bulk salvage states its executed dice as tiles
+ * A success-counting craft, salvage or bulk salvage states its executed dice as tiles
  * and count rows only for a public, non-secret roll, on a V13 (`applyRollMode`) and a V14
- * (`applyMode`) build, from the evidence the roll itself produced (N31, N33); a zero pool states
- * no total and no tile (N32); and none of that evidence is persisted or flagged (N36).
+ * (`applyMode`) build, from the evidence the roll itself produced; a zero pool states
+ * no total and no tile; and none of that evidence is persisted or flagged.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -140,7 +140,7 @@ for (const version of [13, 14]) {
       const { cards } = await craftCount({ version, rollMode, pool: PASS_POOL, faces: PASS_FACES });
       const content = readable(cards[0]);
       assert.doesNotMatch(content, /data-dice-tile|data-check-evidence|data-check-count-summary/);
-      assert.doesNotMatch(content, /__roll-value/, 'nor the bare net (issue 2054)');
+      assert.doesNotMatch(content, /__roll-value/, 'nor the bare net');
       assert.match(content, /fa-circle-check/, 'it keeps its pill');
     });
   }
@@ -175,7 +175,7 @@ test('a botch is named only on a public card; a GM or blind roll reads a plain F
   assert.ok(readable(cards[0]).includes('fa-skull" aria-hidden="true"></i>Botch</div>'), 'public');
 });
 
-test('a zero pool states no total and no tile, only why nothing was rolled (N32)', async () => {
+test('a zero pool states no total and no tile, only why nothing was rolled', async () => {
   const { result, cards } = await craftCount({ pool: ZERO_POOL });
   assert.equal(result.success, false);
   const content = readable(cards[0]);
@@ -187,7 +187,7 @@ test('a zero pool states no total and no tile, only why nothing was rolled (N32)
 /** Anything a zero-pool card that is not public may not state beside its pill. */
 const PILL_ALONE = /__roll|data-dice-tile|data-check-count-summary|data-check-evidence/;
 
-test('a gmroll zero-pool card states its Failure pill alone (issue 2054)', async () => {
+test('a gmroll zero-pool card states its Failure pill alone', async () => {
   const { result, cards } = await craftCount({ rollMode: 'gmroll', pool: ZERO_POOL });
   assert.equal(result.success, false);
   const content = readable(cards[0]);
@@ -195,7 +195,7 @@ test('a gmroll zero-pool card states its Failure pill alone (issue 2054)', async
   assert.doesNotMatch(content, PILL_ALONE);
 });
 
-test('a secret zero-pool card states its Failure pill alone (issue 2054)', async () => {
+test('a secret zero-pool card states its Failure pill alone', async () => {
   const dice = installCountDice({ faces: [], chat: false });
   const secret = await evaluatePreparedRunCheck(
     preparedCountCheck({ count: { base: 0 } }),
@@ -219,7 +219,7 @@ test('a secret zero-pool card states its Failure pill alone (issue 2054)', async
   assert.doesNotMatch(content, PILL_ALONE);
 });
 
-test('the card states the executed threshold, never the live actor or check (N31)', async () => {
+test('the card states the executed threshold, never the live actor or check', async () => {
   const { world, check, cards } = await craftCount({
     pool: CHARACTER_POOL,
     faces: [4, 2],
@@ -238,7 +238,7 @@ test('the card states the executed threshold, never the live actor or check (N31
   );
 });
 
-test('no count evidence is persisted, flagged or handed off (N36)', async () => {
+test('no count evidence is persisted, flagged or handed off', async () => {
   const { world, result, check, created } = await craftCount({
     pool: PASS_POOL,
     faces: PASS_FACES,
@@ -298,13 +298,13 @@ for (const version of [13, 14]) {
         assert.ok(result.check.count, 'the salvage result carries the projection for its summary');
       } else {
         assert.doesNotMatch(content, /data-dice-tile|data-check-evidence|data-check-count-summary/);
-        assert.doesNotMatch(content, /__roll-value/, 'nor the bare net (issue 2054)');
+        assert.doesNotMatch(content, /__roll-value/, 'nor the bare net');
       }
     });
   }
 }
 
-test('a zero-pool salvage card states no total and no tile (N32)', async () => {
+test('a zero-pool salvage card states no total and no tile', async () => {
   const { result, cards } = await salvageCount({ pool: ZERO_POOL });
   assert.equal(result.success, false);
   const content = readable(cards[0]);
@@ -344,16 +344,16 @@ test('a bulk subject states its count summary and rows in place of its net only 
   assert.doesNotMatch(shown, /Chat\.Roll/, 'the summary replaces the roll row');
   const hidden = await bulkCount({ rollMode: 'gmroll', pool: PASS_POOL, faces: PASS_FACES });
   assert.doesNotMatch(hidden, /CountEvidence|Simulator/);
-  assert.doesNotMatch(hidden, /Chat\.Roll/, 'a private subject states no net (issue 2054)');
+  assert.doesNotMatch(hidden, /Chat\.Roll/, 'a private subject states no net');
 });
 
-test('a zero-pool bulk subject states no total (N32)', async () => {
+test('a zero-pool bulk subject states no total', async () => {
   const text = await bulkCount({ rollMode: 'publicroll', pool: ZERO_POOL });
   assert.match(text, /CountEvidence\.SummaryZeroBare/);
   assert.doesNotMatch(text, /Chat\.Roll/);
 });
 
-test('a prepared count check reports its dice only when it is not secret (N33)', async () => {
+test('a prepared count check reports its dice only when it is not secret', async () => {
   const actor = { getRollData: () => ({}) };
   const run = async (secret) => {
     const dice = installCountDice({ faces: [9, 3], chat: false });
@@ -404,7 +404,7 @@ test('a prepared count replays the character-value threshold source it captured'
   assert.equal(await replayed({}), 'fixed', 'a fixed threshold stays fixed');
 });
 
-test('a gathering check persists whole, so it keeps no count evidence or visibility (N34)', async () => {
+test('a gathering check persists whole, so it keeps no count evidence or visibility', async () => {
   const gathering = new GatheringEngine({ localize: (key) => key });
   gathering.installVersionedRunAuthority({ evaluatePreparedRunCheck });
   const dice = installCountDice({ faces: [9, 3], chat: false });
