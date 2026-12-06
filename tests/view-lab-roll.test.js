@@ -1,4 +1,4 @@
-/** The View Lab's `Roll` class (issue 859). */
+/** The View Lab's `Roll` class. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -151,7 +151,7 @@ async function countPromptView(world) {
       assert.equal(view.labels.formulaNote, rules);
       assert.equal(view.neededText, '2 successes needed');
       assert.equal(view.labels.eachAdds, eachAdds);
-      // The count rule offers by default (issue 2007).
+      // The count rule offers by default.
       assert.deepEqual([view.dc, view.allowAdvantage], [null, true]);
       assert.deepEqual(dice.constructed, [], 'a dismissed prompt rolls nothing');
     } finally {
@@ -162,7 +162,7 @@ async function countPromptView(world) {
 }
 
 /**
- * Each issue 2008 prompt state's offer, as the real engine reads it from the lab Actor: the most
+ * Each prompt state's offer, as the real engine reads it from the lab Actor: the most
  * Sera Vane may buy, why nothing can be bought, and what the prompt may judge (`reach`).
  */
 const ADDITIONAL_DICE_OFFERS = {
@@ -213,7 +213,7 @@ async function offerFor(world, state) {
   }
 }
 
-/** Issue 2008: every new `rollPromptState` through the real engine, as the lab renders it. */
+/** Every `rollPromptState` through the real engine, as the lab renders it. */
 async function additionalDicePromptView(world) {
   assert.deepEqual(
     new Set(Object.keys(ADDITIONAL_DICE_OFFERS)),
@@ -696,7 +696,7 @@ test('prepared run checks hand the evaluated lab roll to player chat on both cha
         { getRollData: () => ({ prof: 3 }) },
         {
           allowAdvantage: true,
-          // The authority honours only a button the bound offer includes (issue 2007).
+          // The authority honours only a button the bound offer includes.
           advantageOffer: { advantage: true, disadvantage: true, kind: 'keep', detail: null },
           advantage: 'advantage',
           rollMode: 'selfroll',
@@ -849,9 +849,8 @@ test('the shim installs a Roll CONSTRUCTOR, so evaluateCheckRoll reaches the pro
   }
 });
 
-// The `player-crafting-roll-prompt` frame's PREMISE, read from the fixtures rather than assumed
-// (issues 1055, 1094).
-test('the lab fixtures still reach the interactive modifier fieldset (issues 1055, 1094)', () => {
+// The `player-crafting-roll-prompt` frame's PREMISE, read from the fixtures rather than assumed.
+test('the lab fixtures still reach the interactive modifier fieldset', () => {
   const content = buildLabContent();
   const herbalism = content.systems.find((system) => system.id === 'lab-herbalism');
   assert.ok(herbalism, 'the herbalism fixture system exists');
@@ -872,8 +871,8 @@ test('the lab fixtures still reach the interactive modifier fieldset (issues 105
     false,
     'and the FIXTURE seeds no retired placeholder, so the capture case does not depend on one'
   );
-  // The lab fixture authors its two libraries at their PRE-MIGRATION locations on purpose (issues
-  // 1095 C13, 1117), so the lab BUILD's migration pass is what lifts and merges them.
+  // The lab fixture authors its two libraries at their PRE-MIGRATION locations on purpose, so
+  // the lab BUILD's migration pass is what lifts and merges them.
   const migrated = {
     ...herbalism,
     modifiers: herbalism.craftingCheck?.checkModifiers,
@@ -932,7 +931,7 @@ test('the lab roll-prompt answerer stops answering once disconnected', async () 
   }
 });
 
-test('1516: evaluateSync reads dice at an extreme and skips modifiers, as core does', async () => {
+test('evaluateSync reads dice at an extreme and skips modifiers, as core does', async () => {
   const { quantityFormulaErrors } = await import('../src/models/Result.js');
   const Roll = makeRoll();
   const maximum = (formula) => new Roll(formula).evaluateSync({ maximize: true }).total;
@@ -956,7 +955,7 @@ test('1516: evaluateSync reads dice at an extreme and skips modifiers, as core d
   assert.equal(Number.isFinite(divided.total), false, 'and the async total is left as computed');
 });
 
-test('3013: labRollPending holds every evaluate pending, leaking no timer, and nothing else', async () => {
+test('labRollPending holds every evaluate pending, leaking no timer, and nothing else', async () => {
   const timers = () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
   const turn = () => new Promise((resolve) => setImmediate(resolve));
   const Roll = makeRoll();

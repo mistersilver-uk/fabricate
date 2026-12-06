@@ -1,7 +1,7 @@
 /**
- * The best-case salvage yield projection (issue 1695), tested directly now that it is a plain leaf
- * rather than a store-private helper. The store suites reach it through a loaded listing; these
- * assert the arithmetic per mode against the salvage projection alone.
+ * The best-case salvage yield projection, tested directly. The store suites reach it through a
+ * loaded listing; these assert
+ * the arithmetic per mode against the salvage projection alone.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

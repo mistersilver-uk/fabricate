@@ -1,5 +1,5 @@
 /**
- * The Primitive Lab's specimen frames load without the Vite client (issue 2515). The drop matches
+ * The Primitive Lab's specimen frames load without the Vite client. The drop matches
  * one path, so a renamed specimen page would turn it into a silent no-op until the WebSocket
  * errors return past 254 frames: the page the plugin names must exist, and only it loses the client.
  */

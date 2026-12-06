@@ -1,7 +1,7 @@
 /**
- * Each world-shaping flag `buildLabWorld` takes, asserted by the world the REAL builder produces
- * (issue 1543). A flag that quietly stopped shaping the world would otherwise surface as a
- * layout-guard error in an unrelated case (which is how issue 1540 was found). The harness boots
+ * Each world-shaping flag `buildLabWorld` takes, asserted by the world the REAL builder produces.
+ * A flag that quietly stopped shaping the world would otherwise surface as a
+ * layout-guard error in an unrelated case. The harness boots
  * the lab's Foundry host; each flagged world is built beside the default one it is compared to.
  */
 import assert from 'node:assert/strict';
@@ -87,7 +87,7 @@ test('each world-shaping flag builds the world it claims, against the default wo
   });
 });
 
-test('the salvage-triggers Runework state gives the component editor progressive triggers (issue 1865)', async () => {
+test('the salvage-triggers Runework state gives the component editor progressive triggers', async () => {
   await withFabricateLifecycleReplay(async ({ world: control, loadModule }) => {
     const { buildLabWorld } = await loadModule('/tests/view-lab/world/labWorld.js');
     const triggersOf = (world) =>

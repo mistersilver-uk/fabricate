@@ -23,7 +23,7 @@ import {
   watchAnchor,
 } from '../../src/ui/svelte/util/pickerOptionModel.js';
 
-// The arithmetic a picker's option list is built from, unit-tested without mounting (issue 1719).
+// The arithmetic a picker's option list is built from, unit-tested without mounting.
 
 const row = (id, group) => ({ id, label: id, ...(group ? { group } : {}) });
 
@@ -219,7 +219,7 @@ describe('picker option model: the list arithmetic', () => {
     });
   });
 
-  describe('the async source and the trigger spread (issue 1782)', () => {
+  describe('the async source and the trigger spread', () => {
     it('settles only the latest request, however late an earlier one answers', async () => {
       const answers = new Map();
       const source = (query) => new Promise((resolve) => answers.set(query, resolve));
@@ -377,7 +377,7 @@ describe('picker option model: the list arithmetic', () => {
   });
 });
 
-describe('gridColumnCount (issue 2459)', () => {
+describe('gridColumnCount', () => {
   it('admits 2 to 6 in the grid form and answers one column for anything else', () => {
     for (const columns of [2, 3, 4, 5, 6]) assert.equal(gridColumnCount('grid', columns), columns);
     for (const columns of [1, 7, 0, -2, 1.5, '4', null, undefined, NaN]) {
@@ -391,7 +391,7 @@ describe('gridColumnCount (issue 2459)', () => {
   });
 });
 
-describe('focusReturnTarget (issue 2459)', () => {
+describe('focusReturnTarget', () => {
   const node = (isConnected, name) => ({ isConnected, name });
   const root = (container, button) => ({
     closest: (selector) => (selector === '[tabindex]' ? container : null),
@@ -424,7 +424,7 @@ describe('focusReturnTarget (issue 2459)', () => {
   });
 });
 
-describe('watchAnchor (issue 2459)', () => {
+describe('watchAnchor', () => {
   /** A stand-in observer that records what it watches and fires when the test says so. */
   function fakeObserver() {
     const seen = { observed: null, options: null, disconnected: 0, fire: null };

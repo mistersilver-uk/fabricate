@@ -60,7 +60,7 @@ const labSystem = (systems, id) => systems.find((system) => system.id === id);
 test('the startup migration pass does not rewrite any lab system’s crafting check', async () => {
   const { before, after } = await migrateLabWorld();
 
-  // ONE EXEMPTION, and it is the point of a migration rather than an accident (issue 1095, C13).
+  // ONE EXEMPTION, and it is the point of a migration rather than an accident.
   const withoutRelocatedCatalogue = (check) => {
     if (!check || typeof check !== 'object') return check;
     const { checkModifiers, ...rest } = check;
@@ -93,7 +93,7 @@ test('the startup migration pass does not rewrite any lab system’s crafting ch
 });
 
 // The positive half of the exemption above: the relocation the lab build exercises is asserted to
-// have HAPPENED, end to end (issue 1095).
+// have HAPPENED, end to end.
 test('the startup migration pass MERGES both lab libraries into the world library', async () => {
   const { before, after } = await migrateLabWorld();
   const seeded = labSystem(before.craftingSystems, LAB_SYSTEM_IDS.HERBALISM);
@@ -109,7 +109,7 @@ test('the startup migration pass MERGES both lab libraries into the world librar
   const seededGathering = seededGatheringConfig.characterModifiers ?? [];
 
   // NO COLLISION IN THE LAB WORLD, deliberately: the two libraries authored the same id for two
-  // different expressions, which is precisely the duplication issue 1117 removes, and a fixture
+  // different expressions, which is a duplication, and a fixture
   // that kept it would model the defect AND fire the one-time rename notice on every lab build.
   const seededIds = seeded.craftingCheck.checkModifiers.map((entry) => entry.id);
   assert.deepEqual(
@@ -117,10 +117,9 @@ test('the startup migration pass MERGES both lab libraries into the world librar
     [],
     'the lab fixtures must author DISTINCT ids across the two libraries'
   );
-  // The destination moved again in issue 1308: `1.23.0` still merges the two into ONE library, but
-  // `1.28.0` then lifts that library off the crafting system into the `characterLibraries` world
-  // setting, so the lab build now exercises THREE hops and the merged order is asserted where it
-  // finally lands.
+  // `1.23.0` merges the two into ONE library, and `1.28.0` then lifts that library off the
+  // crafting system into the `characterLibraries` world setting, so the lab build exercises
+  // THREE hops and the merged order is asserted where it finally lands.
   assert.equal(migrated?.modifiers, undefined, 'the per-system copy is shed by 1.28.0');
   // Scoped to THIS system's ids, because the world library is a union across every lab system —
   // which is the whole point of the 1.28.0 move.
@@ -213,9 +212,9 @@ function localizeLang(key, data) {
 function toleratedWarningPatterns() {
   const source = readFileSync(DRIVER_PATH, 'utf8');
   const start = source.indexOf('const TOLERATED_WARNINGS = [');
-  assert.ok(start !== -1, '`scripts/lib/viewLabCases.js` no longer declares TOLERATED_WARNINGS');
+  assert.ok(start !== -1, '`scripts/lib/viewLabCases.js` does not declare TOLERATED_WARNINGS');
   const end = source.indexOf('\n];', start);
-  assert.ok(end > start, 'the TOLERATED_WARNINGS declaration is no longer a closed array literal');
+  assert.ok(end > start, 'the TOLERATED_WARNINGS declaration is not a closed array literal');
   const patterns = source
     .slice(start, end)
     .split('\n')
@@ -275,15 +274,15 @@ test('the capture driver tolerates the two warnings a lab build really emits', a
   assert.equal(
     notice.severity,
     'warn',
-    'the world-scope notice no longer reaches the capture gate, so its entry in ' +
-      '`TOLERATED_WARNINGS` is now dead and should be deleted rather than left standing'
+    'the world-scope notice does not reach the capture gate, so its entry in ' +
+      '`TOLERATED_WARNINGS` is dead and should be deleted rather than left standing'
   );
   const omissions = labStartupOmissionWarnings(after);
   assert.equal(
     omissions.length,
     1,
-    'the lab world no longer withholds a startup pass, so the second entry in ' +
-      '`TOLERATED_WARNINGS` is now dead and should be deleted rather than left standing'
+    'the lab world does not withhold a startup pass, so the second entry in ' +
+      '`TOLERATED_WARNINGS` is dead and should be deleted rather than left standing'
   );
 
   // ONE pattern per message, not "at least one".
@@ -329,8 +328,7 @@ test('no tolerated pattern matches a warning the capture gate exists to catch', 
 });
 
 // The two world-scope states the essence work is judged on, MEASURED after the migration rather
-// than read off the fixture seeds (issue 1371 r20-store3). This block exists because a review round
-// concluded the opposite from the seeds alone.
+// than read off the fixture seeds.
 
 /**
  * The lab's THREE world-scope payloads through the same startup pass, seeded exactly as
@@ -398,8 +396,8 @@ test('every lab essence is WORLD-KNOWN after the pass, so the bulk Colour axis i
 });
 
 test('the lab resolves an essence map for `sm-iron-ingot` that its OWN row does not carry', async () => {
-  // The r19 overlay — the rules list and its inspector drawing what the system RESOLVES rather than
-  // the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects each
+  // The resolved view — the rules list and its inspector drawing what the system RESOLVES rather
+  // than the persisted row — is invisible in a freshly migrated world, because `1.32.0` elects each
   // world map FROM a system's own row and marks that system inheriting only when the two are equal.
   const { componentScope, craftingSystems } = await migrateLabWorldScopes();
   const smithing = labSystem(craftingSystems, LAB_SYSTEM_IDS.SMITHING);
@@ -464,9 +462,9 @@ test('and the divergence reaches NO essence demand this system makes', async () 
   );
 });
 
-// Issue 1543: each world-shaping flag `buildLabWorld` takes, asserted by the world it produces. A
-// flag that quietly stopped shaping the world would otherwise surface as a layout-guard error in an
-// unrelated case (which is how issue 1540 was found). The shaping functions are the ones
+// Each world-shaping flag `buildLabWorld` takes, asserted by the world it produces. A flag
+// that quietly stopped shaping the world would otherwise surface as a layout-guard error in an
+// unrelated case. The shaping functions are the ones
 // `buildLabWorld` calls, and the worlds are measured AFTER the startup pass, as the lab renders them.
 
 /** Every tool id a recipe, however deeply nested, still names. */

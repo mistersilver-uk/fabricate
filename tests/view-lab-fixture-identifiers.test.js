@@ -134,7 +134,7 @@ function seededIronworks(state) {
   return { content: seeded, system };
 }
 
-/** Every result and choice-group member id an Ironworks recipe's sets hold, steps included (issue 3020). */
+/** Every result and choice-group member id an Ironworks recipe's sets hold, steps included. */
 function resultIdsOf(seeded) {
   return seeded.recipes
     .flatMap((entry) =>
@@ -170,7 +170,7 @@ const SEEDED_IRONWORKS_SOURCES = Object.freeze(
   )
 );
 
-/** Per `query.iterative` state, the components only a frame seeding it holds (issue 3070). */
+/** Per `query.iterative` state, the components only a frame seeding it holds. */
 const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
   Object.fromEntries(
     Object.keys(LAB_ITERATIVE_STATES).map((state) => {
@@ -181,7 +181,7 @@ const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
         state,
         {
           'data-component-select': new Set(seeded.components.map((c) => c.id)),
-          // Issue 3087: the check states seed their own Ironworks recipes.
+          // The check states seed their own Ironworks recipes.
           'data-recipe-edit': recipeIds,
           'data-recipe-id': recipeIds,
         },
@@ -194,7 +194,7 @@ const SEEDED_ITERATIVE_COMPONENTS = Object.freeze(
 const IDENTITY_SOURCES = {
   'data-component-id': new Set(content.components.map((entry) => entry.id)),
   'data-recipe-id': new Set(content.recipes.map((entry) => entry.id)),
-  // The inventory inspector's cross-reference row hooks (issue 2321).
+  // The inventory inspector's cross-reference row hooks.
   'data-inventory-required-for': new Set(content.recipes.map((entry) => entry.id)),
   'data-inventory-contributor': new Set(content.components.map((entry) => entry.id)),
   'data-manager-tool-id': new Set(content.tools.map((entry) => entry.id)),
@@ -207,17 +207,16 @@ const IDENTITY_SOURCES = {
   // The ten below were the gap this file's own header describes and did not actually close.
   'data-recipe-edit': new Set(content.recipes.map((entry) => entry.id)),
   'data-component-select': new Set(content.components.map((entry) => entry.id)),
-  // The recipe browser's bulk selection control (issue 1010) — the exact mirror of
-  // `data-component-select` above, and unguarded until now: the three
-  // `manager-recipes-bulk-edit*` cases pin fixture ids in their row clicks, so a rename
-  // would otherwise surface only in a capture run.
+  // The recipe browser's bulk selection control, the exact mirror of `data-component-select`
+  // above: the three `manager-recipes-bulk-edit*` cases pin fixture ids in their row clicks,
+  // so a rename would otherwise surface only in a capture run.
   'data-recipe-select': new Set(content.recipes.map((entry) => entry.id)),
   'data-system-id': new Set(content.systems.map((entry) => entry.id)),
-  // The system Modifiers card's per-entry row and its roll note (issue 1118).
+  // The system Modifiers card's per-entry row and its roll note.
   'data-world-modifier': new Set(modifierLibraryIds()),
   'data-world-modifier-roll-note': new Set(modifierLibraryIds()),
-  // The essence browser's bulk selection control (issue 1036) — the exact mirror of
-  // `data-component-select` and `data-recipe-select` above.
+  // The essence browser's bulk selection control, the exact mirror of `data-component-select`
+  // and `data-recipe-select` above.
   'data-essence-select': new Set(
     content.systems.flatMap((system) =>
       (system.essenceDefinitions ?? []).map((essence) => essence.id)
@@ -239,12 +238,11 @@ const IDENTITY_SOURCES = {
   ),
   // Generated ids include paginated siblings and the blind run's shared constant.
   'data-history-run-id': new Set(labRunIds()),
-  // The ACTIVE-run counterpart, carried by `RunCard`. Unguarded until issue 901's blind Journal
-  // cases needed it, which is the same gap `labRunIds` above describes from the other end.
+  // The ACTIVE-run counterpart, carried by `RunCard`, drawn from the same `labRunIds`.
   'data-run-id': new Set(labRunIds()),
-  // The DEFINING evidence of the sixteen `history-data` witnesses (issue 1648, Q-M3): their
-  // record-selection step was guarded while the attribute their `expectSelector` reads was not,
-  // so a renamed drop row would have failed the capture closed rather than here.
+  // The DEFINING evidence of the sixteen `history-data` witnesses: their record-selection step
+  // is guarded and so is the attribute their `expectSelector` reads, so a renamed drop row fails
+  // here rather than closing the capture.
   'data-yield-entry': new Set(labYieldEntryIds()),
   // Composite keys. The listing builds these itself, so the guard has to build them the same way
   // or it would reject the very values the DOM carries.
@@ -286,29 +284,29 @@ function iterativeLibraryIds(key) {
 }
 const iterativeActionIds = () => iterativeLibraryIds('actions');
 
-// Issue 3011: the workbench's recipes join the recipe hooks, and its actions are a hook of their own.
+// The workbench's recipes join the recipe hooks, and its actions are a hook of their own.
 const WORKPIECE_RECIPE_IDS = workpieceIds('recipes').map((entry) => entry.id);
 for (const hook of ['data-recipe-id', 'data-recipe-edit']) {
   IDENTITY_SOURCES[hook] = new Set([...IDENTITY_SOURCES[hook], ...WORKPIECE_RECIPE_IDS]);
 }
 IDENTITY_SOURCES['data-iterative-action'] = new Set(iterativeActionIds());
-// Issue 3089: the Sessions cards' rows and the player's chips, from the status library states.
+// The Sessions cards' rows and the player's chips, from the status library states.
 IDENTITY_SOURCES['data-iterative-status'] = new Set(iterativeLibraryIds('statuses'));
 IDENTITY_SOURCES['data-iterative-status-chip'] = IDENTITY_SOURCES['data-iterative-status'];
 IDENTITY_SOURCES['data-iterative-every-session'] = new Set(iterativeLibraryIds('everySession'));
-// Issue 3081: the pool chip's system ids, the lab's own and the second iterative system.
+// The pool chip's system ids, the lab's own and the second iterative system.
 IDENTITY_SOURCES['data-iterative-supply'] = new Set([...Object.values(LAB_SYSTEM_IDS), GLASSWORKS]);
-// Issue 3087: the recipe Overview's override rows are keyed by the action they override.
+// The recipe Overview's override rows are keyed by the action they override.
 IDENTITY_SOURCES['data-iterative-action-difficulty-row'] =
   IDENTITY_SOURCES['data-iterative-action'];
-// Issue 3090: the Circumstances card's rows, from the circumstance library states.
+// The Circumstances card's rows, from the circumstance library states.
 IDENTITY_SOURCES['data-iterative-circumstance-row'] = new Set(
   iterativeLibraryIds('circumstances.list')
 );
-// Issue 3090: the step card's boxes name the same circumstances.
+// The step card's boxes name the same circumstances.
 IDENTITY_SOURCES['data-iterative-step-circumstance'] =
   IDENTITY_SOURCES['data-iterative-circumstance-row'];
-// Issue 3090: the player's banner, sessions and notice name the library's and the runs' circumstances.
+// The player's banner, sessions and notice name the library's and the runs' circumstances.
 IDENTITY_SOURCES['data-iterative-circumstance'] = new Set([
   ...IDENTITY_SOURCES['data-iterative-circumstance-row'],
   ...workpieceCircumstances().list.map((entry) => entry.id),
@@ -317,7 +315,7 @@ IDENTITY_SOURCES['data-iterative-session-circumstance'] =
   IDENTITY_SOURCES['data-iterative-circumstance'];
 IDENTITY_SOURCES['data-iterative-next-circumstance'] =
   IDENTITY_SOURCES['data-iterative-circumstance'];
-// Issue 3081: the Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
+// The Sessions table's rows, the lab's characters and the ones `sessions*` seeds.
 IDENTITY_SOURCES['data-iterative-supply-row'] = new Set([
   ...actors.map((entry) => entry.id),
   ...LAB_SESSION_CHARACTERS.map((entry) => entry.id),
@@ -334,7 +332,7 @@ function attributePairs(selector) {
 /**
  * The identifier pins in a selector that `IDENTITY_SOURCES` recognises, each marked with whether
  * its value exists in the lab world `viewCase` opens, which holds the Ironworks recipes only when
- * the case seeds them (issue 3010), and an iterative state's components only when it names it.
+ * the case seeds them, and an iterative state's components only when it names it.
  */
 function identifierPins(selector, viewCase) {
   const fromRecipes = SEEDED_IRONWORKS_SOURCES[viewCase?.query?.iterativeRecipes];
@@ -353,8 +351,7 @@ function identifierPins(selector, viewCase) {
   return pins;
 }
 
-// `data-popover-option` is deliberately absent from IDENTITY_SOURCES, and the widening it was left
-// out FOR has since happened (issue 1504).
+// `data-popover-option` is deliberately absent from IDENTITY_SOURCES.
 
 test('every query.system names a real lab crafting system', () => {
   const known = new Set(Object.values(LAB_SYSTEM_IDS));
@@ -418,7 +415,7 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
     assert.deepEqual(content.systems.slice(0, base.systems.length), base.systems, state);
     assert.deepEqual(content.recipes.slice(0, base.recipes.length), base.recipes, state);
     const [ironworks, ...rest] = content.systems.slice(base.systems.length);
-    // Issue 3081: the one state that adds a second iterative system, Glassworks, after Ironworks.
+    // The one state that adds a second iterative system, Glassworks, after Ironworks.
     if (state === 'supplyTwoSystems') {
       assert.deepEqual(
         rest.map((entry) => entry.id),
@@ -431,7 +428,7 @@ test('the lab world holds no iterative system unless a frame asks for one', () =
     assert.equal(ironworks.resolutionMode, 'iterative');
     assert.notEqual(ironworks.name, 'Karrun Forgecraft', 'the lab names its systems apart');
   }
-  // Issue 3011: the workbench's world appends its components and three recipes, to Ironworks alone.
+  // The workbench's world appends its components and three recipes, to Ironworks alone.
   const workbench = structuredClone(base);
   seedIterativeState(workbench, 'workpiece');
   assert.deepEqual(workbench.components.slice(0, base.components.length), base.components);
@@ -462,7 +459,7 @@ test('every query.iterativeRecipes names a recipe state the lab seeds, beside an
   assert.deepEqual(unknown, [], `these cases cannot seed their recipes: ${unknown.join(', ')}`);
 });
 
-/** Issue 3010's reachable-state matrix, one case per row, written out by hand. */
+/** The reachable-state matrix, one case per row, written out by hand. */
 const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipes-iterative',
   'manager-recipes-iterative-setup-notice',
@@ -483,7 +480,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-rule-untracked',
   'manager-recipe-edit-iterative-multistep',
   'manager-recipe-edit-iterative-single-locked',
-  // Issue 3081: a step's rest.
+  // A step's rest.
   'manager-recipe-edit-iterative-rest',
   'manager-recipe-edit-iterative-rest-unnamed',
   'manager-recipe-edit-iterative-rest-none',
@@ -498,7 +495,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-results-never',
   'manager-recipe-edit-iterative-results-empty',
   'manager-recipe-edit-iterative-results-narrow',
-  // Issue 3020: each set's Result macros.
+  // Each set's Result macros.
   'manager-recipe-edit-iterative-results-macros-off',
   'manager-recipe-edit-iterative-results-macro-unlinked',
   'manager-recipe-edit-iterative-results-macros',
@@ -515,11 +512,11 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-crafting-settings-iterative-narrow',
   'manager-crafting-settings-iterative-multistep-off',
   'manager-crafting-settings-iterative-multistep-guard',
-  // Issue 3090: a step's circumstances.
+  // A step's circumstances.
   'manager-recipe-edit-iterative-step-circumstances',
   'manager-recipe-edit-iterative-step-circumstances-single',
   'manager-recipe-edit-iterative-step-no-circumstance',
-  // Issue 3088: the Requirements tab, its Validation row and a step's recipe values.
+  // The Requirements tab, its Validation row and a step's recipe values.
   'manager-recipe-edit-iterative-requirements-none',
   'manager-recipe-edit-iterative-requirements-library-empty',
   'manager-recipe-edit-iterative-requirements',
@@ -545,7 +542,7 @@ const ITERATIVE_RECIPE_CASE_IDS = Object.freeze([
   'manager-recipe-edit-iterative-step-values',
 ]);
 
-/** The rows the smoke's iterative section also photographs, each under its own id (issue 3046). */
+/** The rows the smoke's iterative section also photographs, each under its own id. */
 const SMOKE_PAIRED_IDS = new Set([
   'manager-recipes-iterative-setup-notice',
   'manager-recipe-edit-iterative',
@@ -553,7 +550,7 @@ const SMOKE_PAIRED_IDS = new Set([
   'manager-crafting-settings-iterative-blocked',
 ]);
 
-/** Issue 3013's reachable-state matrix, one case per row, written out by hand. */
+/** The reachable-state matrix, one case per row, written out by hand. */
 const ITERATIVE_PREVIEW_CASE_IDS = Object.freeze(
   [
     'ready',
@@ -1754,9 +1751,9 @@ test('Journal error fixture refuses repeated initial loads and retries until exp
 });
 
 // The only two fixtures allowed to arm a clock without a start receipt, and each is a WITNESS to
-// that exact shape rather than a case that merely needs one (issue 1648).
+// that exact shape rather than a case that merely needs one.
 const EDITABLE_GATED_STATES = new Set([
-  // The deliberate pre-D-026 witness: a run the shipped release armed, which is exactly this
+  // The deliberate witness: a run the shipped release armed, which is exactly this
   // shape and is what its frame exists to photograph.
   'legacy-armed',
   // A version-1-less record, which has no stage-start commit to carry at all.
@@ -1764,9 +1761,8 @@ const EDITABLE_GATED_STATES = new Set([
 ]);
 
 test('no Journal fixture arms a clock the product could not have armed', () => {
-  // Under D-026/D-028 a stage cannot hold a `timeGate` without a `preparedConsumption`: both
-  // `markStepStarted` and the legacy `_startTimedStep` write the receipt before they arm the gate
-  // (issue 1648).
+  // A stage cannot hold a `timeGate` without a `preparedConsumption`: both
+  // `markStepStarted` and the legacy `_startTimedStep` write the receipt before they arm the gate.
   const offenders = [];
   for (const state of Object.keys(LAB_JOURNAL_CASE_STATE_RUN_IDS)) {
     if (EDITABLE_GATED_STATES.has(state)) continue;
@@ -1782,9 +1778,9 @@ test('no Journal fixture arms a clock the product could not have armed', () => {
 });
 
 test('the Journal fixture simulator refuses the stage transitions the engine refuses', async () => {
-  // The simulator used to accept `beginStep` and `execute` unconditionally, so no case could
-  // reach a refusal and the lab could depict a control that works where the product's does
-  // not (issue 1648). These are the engine's own lifecycle preconditions.
+  // The simulator refuses `beginStep` and `execute` where the engine does, so the lab never
+  // depicts a control that works where the product's does not. These are the engine's own
+  // lifecycle preconditions.
   const refusals = [
     ['ready-single', 'beginStep', /already started/],
     ['waiting-auto-eligible', 'execute', /still in progress/],
@@ -1817,7 +1813,7 @@ test('the Journal fixture simulator refuses the stage transitions the engine ref
   }
 });
 
-// Issue 3033: each redacted-stage state hides exactly its bound recipe from the lab player.
+// Each redacted-stage state hides exactly its bound recipe from the lab player.
 test('the redacted-stage states hide only their bound recipe, and its run projects redacted', () => {
   const player = { id: 'user-lab-player', isGM: false };
   for (const state of REDACTED_STAGE_STATES) {

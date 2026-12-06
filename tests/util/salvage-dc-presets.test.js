@@ -1,6 +1,5 @@
 /**
- * Issue 676, decision 7 — the salvage DC control's option model, and its five
- * otherwise-unspecified cases.
+ * The salvage DC control's option model, and its five otherwise-unspecified cases.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +26,7 @@ const TIERS = [
 const values = (options) => options.map((option) => option.value);
 const labels = (options) => options.map((option) => option.label);
 
-describe('salvage DC presets (issue 676, decision 7)', () => {
+describe('salvage DC presets', () => {
   it('offers the SYSTEM\'S OWN authored tiers, not a hard-coded DC list', () => {
     // The brief's hard-coded `Standard 12 / Difficult 15 / Hard 17 / Very Hard 19` was
     // rejected precisely because it misreports the world's real DCs.
@@ -41,7 +40,7 @@ describe('salvage DC presets (issue 676, decision 7)', () => {
     ]);
   });
 
-  it('case 1: names the static system DC even when the crafting check is macro-driven (#2081)', () => {
+  it('names the static system DC even when the crafting check is macro-driven', () => {
     // Salvage never runs a DC macro: it grades the override, else the slot's DC, else 15.
     const options = buildSalvageDcOptions({ tiers: TIERS, dcMode: 'dynamic', systemDc: 15 });
     assert.equal(options[0].label, 'System default — DC 15');
@@ -51,14 +50,13 @@ describe('salvage DC presets (issue 676, decision 7)', () => {
     assert.ok(!labels(bound).some((label) => /macro/.test(label)), 'no option names a macro');
   });
 
-  it('case 2: zero authored tiers — the COMMON case — degrades to System default + Custom…', () => {
-    // `tiers` defaults to []. A preset control with no presets; this case is exactly
-    // why decision 7 kept the "Manage presets" link.
+  it('zero authored tiers — the COMMON case — degrades to System default + Custom…', () => {
+    // `tiers` defaults to []. A preset control with no presets.
     assert.deepEqual(values(buildSalvageDcOptions({ tiers: [], systemDc: 15 })), ['system', 'custom']);
     assert.deepEqual(values(buildSalvageDcOptions({})), ['system', 'custom']);
   });
 
-  it('case 3: blank-name and non-positive-DC tiers are NOT authored presets', () => {
+  it('blank-name and non-positive-DC tiers are NOT authored presets', () => {
     // `_normalizeSimpleTier` permits `name: ''` and coerces a non-finite dc to 0, which
     // would otherwise render an unlabelled "— DC 0" option.
     const messy = [
@@ -72,7 +70,7 @@ describe('salvage DC presets (issue 676, decision 7)', () => {
     assert.deepEqual(values(buildSalvageDcOptions({ tiers: messy })), ['system', 'dc:13', 'custom']);
   });
 
-  it('case 4: duplicate-DC tiers match the FIRST tier, and the ambiguity is immaterial', () => {
+  it('duplicate-DC tiers match the FIRST tier, and the ambiguity is immaterial', () => {
     // The stored value is the DC, not the tier id — so which of two same-DC tiers
     // "wins" cannot change what is persisted.
     const duplicates = [
@@ -83,7 +81,7 @@ describe('salvage DC presets (issue 676, decision 7)', () => {
     assert.equal(salvageDcOverrideForSelection('dc:12', null), 12);
   });
 
-  it('case 4: lists one option per DC or adjustment, keeping the first tier, so ids stay unique', () => {
+  it('lists one option per DC or adjustment, keeping the first tier, so ids stay unique', () => {
     const duplicates = [
       { id: 't1', name: 'Standard', dc: 12, adjustment: -2 },
       { id: 't2', name: 'Also Standard', dc: 12, adjustment: -2 },
@@ -129,7 +127,7 @@ describe('salvage DC presets (issue 676, decision 7)', () => {
   });
 });
 
-// ── Issue 2005: the preset source follows the salvage check's target ─────────────────────
+// ── The preset source follows the salvage check's target ─────────────────────────────────
 const attribute = (adjustmentKind = 'add', direction = 'under') => ({
   product: 'sum',
   direction,
@@ -145,7 +143,7 @@ const ADJUSTED_TIERS = [
 ];
 const englishText = (_key, fallback) => fallback;
 
-describe('salvage override presets under a character value (issue 2005)', () => {
+describe('salvage override presets under a character value', () => {
   it('reads simple.tiers in every mode and never the routed tiers', () => {
     const check = {
       simple: { tiers: [{ id: 's1', name: 'Simple', dc: 12 }] },
@@ -230,7 +228,7 @@ describe('salvage override presets under a character value (issue 2005)', () => 
   });
 });
 
-describe('salvage successes-needed presets under a count check (issue 2006)', () => {
+describe('salvage successes-needed presets under a count check', () => {
   // A count check that still carries a character-value target: the retained target is dormant.
   const COUNT = {
     product: 'count',

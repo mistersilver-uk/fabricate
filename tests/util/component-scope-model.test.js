@@ -1,4 +1,4 @@
-/** The pure half of the world Component screens (issue 1371, epic 1357). */
+/** The pure half of the world Component screens. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
@@ -62,7 +62,7 @@ function corpus({ inheriting, worldCategory }) {
 const IN_SYSTEM = [{ id: 'ingot', name: 'Iron Ingot', category: 'ingot', tags: [] }];
 
 describe('the component read union answers an inheriting category from the world default', () => {
-  // AC-5. THIS IS THE PREMISE THE WHOLE LANE RESTS ON.
+  // The world category is the premise every inheriting row relies on.
   it('resolves the WORLD value when the section is marked inheriting', () => {
     const [row] = resolveComponentScope(
       corpus({ inheriting: true, worldCategory: 'reagent' }),
@@ -101,7 +101,7 @@ describe('the component read union answers an inheriting category from the world
 });
 
 describe('the world category picker refuses the reserved bucket', () => {
-  // AC-10. A plain-equality implementation passes every fixture that spells the bucket one way,
+  // A plain-equality implementation passes every fixture that spells the bucket one way,
   // and ships a control through which `General` reaches the world defaults — where
   // `resolveComponentCategory` treats it as authored and the union then writes it onto every
   // inheriting row, resetting each of them on the first resolve.
@@ -131,7 +131,7 @@ describe('the world category picker refuses the reserved bucket', () => {
 });
 
 describe('the system-scope category note branches on the WORLD VALUE first', () => {
-  // AC-14's pure half. An implementation that tested the switch first tells an inheriting system
+  // An implementation that tested the switch first tells an inheriting system
   // it is "following the world value" over a value that does not exist.
   it('states the unauthored branch whichever way the switch is set', () => {
     for (const inheriting of [true, false]) {
@@ -165,13 +165,13 @@ describe('the system-scope category note branches on the WORLD VALUE first', () 
 });
 
 describe('the attribution sentence is clamped at zero', () => {
-  // AC-13's pure half. The prototype's own `system` string is UNCLAMPED, so transcribing it
-  // renders `shared with -1 other systems` for a component no system has adopted.
+  // The prototype's own `system` string is unclamped, so transcribing it renders
+  // `shared with -1 other systems` for a component no system has adopted.
   const noteFor = (surface, memberCount) =>
     componentAttributionNote({ surface, memberCount, systemName: 'Forge' }, phrase);
 
   it('states no sharing for a component held by one system, or by none', () => {
-    // Issue 2218: every imported component starts held by one system, so this is the default.
+    // Every imported component starts held by one system, so this is the default.
     for (const memberCount of [1, 0]) {
       assert.equal(
         noteFor('list', memberCount),
@@ -275,8 +275,8 @@ describe('the world category note pluralises BOTH of its counts', () => {
 });
 
 describe('the delete note refuses while any system holds rules', () => {
-  // AC-15's pure half. The in-use branch is REFUSAL copy rather than the prototype's proceed
-  // copy, because this lane refuses the delete.
+  // The in-use branch is refusal copy rather than the prototype's proceed copy, because the
+  // delete is refused.
   it('names the systems and the control that frees them', () => {
     const note = componentDeleteNote(['Forge', 'Alchemy'], phrase);
     assert.equal(note.refused, true);
@@ -355,9 +355,6 @@ describe('only a system holding a row and a membership holds a component', () =>
 });
 
 describe('the catalogue row states its two reach counts as a value over a label', () => {
-  // AC-6's pure half. The `Unused` FLAG this block used to assert is gone with r8's row rebuild
-  // (gap-list rows 14 and 16): the reference's row has one flag slot and puts `Broken link` in it,
-  // and `Unused` restated the `0/3` the systems column now prints two centimetres away.
   it('states the membership fraction for a component no system holds', () => {
     const row = componentRowStats({ membershipCount: 0, recipeCount: 0 }, 3, phrase);
     const systems = row.stats.find((stat) => stat.id === 'systems');
@@ -385,7 +382,7 @@ describe('the world entry notes count MEMBERS only', () => {
   it('and splits the member count between inheriting and overriding', () => {
     assert.match(
       componentWorldCategoryNote({ membershipCount: 4, inheritCounts: { category: 3 } }, phrase),
-      // `1 overrides`, singular, since round 3: the two clauses pluralise on different counts.
+      // `1 overrides` is singular: the two clauses pluralise on different counts.
       /3 of 4 systems inherit it · 1 overrides locally/
     );
   });
@@ -422,7 +419,7 @@ describe('the world entry notes count MEMBERS only', () => {
 });
 
 describe('the entry validation check set renders at its declared severity', () => {
-  // AC-17. The two `warn` severities are load-bearing: promoting `No world category` to blocking
+  // The two `warn` severities are load-bearing: promoting `No world category` to blocking
   // makes a legitimately blank entry look broken while still satisfying a presence-only check.
   const blank = {
     name: 'Iron Ingot',
@@ -476,7 +473,7 @@ describe('the entry validation check set renders at its declared severity', () =
     );
   });
 
-  it('and the gate itself WARNS rather than blocking (maintainer, 2026-09-06)', () => {
+  it('and the gate itself WARNS rather than blocking', () => {
     // A world component with no rules in the system in view is a normal state — the catalogue holds
     // every component, and a system adopts the ones it wants — so the check is guidance, not a
     // hazard: it must not block a save of the world record.
@@ -563,10 +560,9 @@ describe('the entry validation check set renders at its declared severity', () =
   });
 });
 
-// ── issue 1371 r12-list ──────────────────────────────────────────────────────────────────────
 describe('the inspector’s `Salvage in` heading names the system as its own node', () => {
-  // `proto:1263` draws `Salvage in {{ d.sysName }}` — the caption and the name as two text nodes of
-  // one line — where the subject folded both into one localized string.
+  // The reference draws `Salvage in {{ d.sysName }}` as the caption and the name in two text
+  // nodes of one line, not as one localized string.
   const text = (_key, fallback) => fallback;
 
   it('splits the shipped template into a lead, the name and an empty trail', () => {
@@ -596,8 +592,8 @@ describe('the inspector’s `Salvage in` heading names the system as its own nod
   });
 });
 
-// ── issue 1371 r18-entry — M31: THE WORLD BULK `Essence values` GROUP WRITES THE WORLD SECTION ──
-describe('the world bulk essence instruction is ONE world write per changed record (M31)', () => {
+// The world bulk `Essence values` group writes the world section.
+describe('the world bulk essence instruction is ONE world write per changed record', () => {
   // Three world records, each carrying a different world map: `coal` has an elected map, `ingot` an
   // authored EMPTY one, and `orphan` none at all.
   const ENTRIES = [
@@ -663,8 +659,8 @@ describe('the world bulk essence instruction is ONE world write per changed reco
   });
 });
 
-// ── issue 1371 r18-entry — M31: THE ENTRY'S ESSENCE CARD AND THE EDITOR'S INHERIT CHOICE ─────
-describe('the essence inherit choice is offered exactly when the world has AUTHORED a map (M31)', () => {
+// The entry's essence card and the editor's inherit choice.
+describe('the essence inherit choice is offered exactly when the world has AUTHORED a map', () => {
   it('offers it for a map, including an authored EMPTY one, and withholds it for absence', () => {
     assert.equal(componentEssenceInheritOffered({ flame: 2 }), true);
     assert.equal(componentEssenceInheritOffered({}), true, '`{}` is an authored "no essences"');
@@ -675,7 +671,7 @@ describe('the essence inherit choice is offered exactly when the world has AUTHO
   });
 });
 
-describe('the system-scope essence note has the category note’s three branches (M31)', () => {
+describe('the system-scope essence note has the category note’s three branches', () => {
   it('is muted and `unset` when the world authored nothing', () => {
     const note = componentEssenceNote({ worldEssences: undefined, inheriting: true, systemName: 'Forge' }, phrase);
     assert.equal(note.state, 'unset');
@@ -699,7 +695,7 @@ describe('the system-scope essence note has the category note’s three branches
   });
 });
 
-describe('the world entry’s essence note counts inheriting and overriding members (M31)', () => {
+describe('the world entry’s essence note counts inheriting and overriding members', () => {
   // `membershipCount` is the projection's own member tally, which is what the note counts against.
   const entry = (inheriting, members) => ({
     membershipCount: members,
@@ -723,7 +719,7 @@ describe('the world entry’s essence note counts inheriting and overriding memb
   });
 });
 
-describe('an essence map is drawn as chips over the world catalogue, in its order (M31)', () => {
+describe('an essence map is drawn as chips over the world catalogue, in its order', () => {
   const ESSENCES = [
     { id: 'flame', name: 'Flame', icon: 'fas fa-fire', colorToken: 'ember' },
     { id: 'earth', name: 'Earth' },
@@ -741,8 +737,8 @@ describe('an essence map is drawn as chips over the world catalogue, in its orde
   });
 });
 
-// ── M30: THE ROW'S ESSENCES AND THE ESSENCE FILTER (issue 1371 r18-cat) ─────────────────────
-describe('the catalogue reads one essence map per world component (M30)', () => {
+// The row's essences and the essence filter.
+describe('the catalogue reads one essence map per world component', () => {
   // `coal` carries flame in two systems at two values and tide in one; `ingot` carries an
   // essence the world catalogue does not list; `resin` carries a zero and a NaN.
   const ROSTER = [
@@ -769,9 +765,9 @@ describe('the catalogue reads one essence map per world component (M30)', () => 
   ];
   const entry = (id) => ({ id, entity: { id, name: id } });
 
-  it('reads the WORLD section first when the record carries one (M31), positive values only', () => {
-    // r18-store: read the world essence map — `entry.defaults.essences` is where the section
-    // write lands, and it wins over whatever the systems carry.
+  it('reads the WORLD section first when the record carries one, positive values only', () => {
+    // The world essence map is read from `entry.defaults.essences`, where the section write
+    // lands, and it wins over whatever the systems carry.
     const sectioned = { ...entry('coal'), defaults: { category: 'Raw', essences: { earth: 3, flame: 0 } } };
     assert.deepEqual(componentWorldEssenceMap(sectioned, ROSTER), { earth: 3 });
     const emptied = { ...entry('coal'), defaults: { essences: {} } };
@@ -779,7 +775,7 @@ describe('the catalogue reads one essence map per world component (M30)', () => 
   });
 
   it('unions the per-system values where no world section exists, keeping the LARGEST where systems disagree', () => {
-    // r18-store: read the world essence map — the union is the fallback for a record without one.
+    // The union is the fallback for a record without a world essence map.
     assert.deepEqual(componentWorldEssenceMap(entry('coal'), ROSTER), { flame: 2, tide: 1 });
     const unsectioned = { ...entry('coal'), defaults: { category: 'Raw' } };
     assert.deepEqual(componentWorldEssenceMap(unsectioned, ROSTER), { flame: 2, tide: 1 });
@@ -807,7 +803,7 @@ describe('the catalogue reads one essence map per world component (M30)', () => 
   });
 });
 
-describe('the catalogue’s essence filter is the rules list’s, over the world catalogue (M30)', () => {
+describe('the catalogue’s essence filter is the rules list’s, over the world catalogue', () => {
   const ROSTER = [
     {
       id: 'sys-forge',
@@ -824,7 +820,7 @@ describe('the catalogue’s essence filter is the rules list’s, over the world
   const entry = (id) => ({ id, entity: { id, name: id } });
   const [filter] = componentEssenceFilter({ essences: ESSENCES, systems: ROSTER }, phrase);
 
-  it('is ONE lead-row descriptor with the reference’s option set (`proto:5533`)', () => {
+  it('is ONE lead-row descriptor with the reference’s option set', () => {
     assert.equal(filter.id, 'essence');
     assert.equal(filter.toolbarRow, 'lead');
     assert.equal(filter.label, 'Essence');
@@ -840,7 +836,7 @@ describe('the catalogue’s essence filter is the rules list’s, over the world
     );
   });
 
-  it('applies the reference’s three predicates (`proto:5477`-`5479`) and a named essence', () => {
+  it('applies the reference’s three predicates and a named essence', () => {
     const passes = (value) =>
       ['coal', 'ingot', 'orphan'].filter((id) => filter.matches(entry(id), value));
     assert.deepEqual(passes('all'), ['coal', 'ingot', 'orphan']);
@@ -857,7 +853,7 @@ describe('the catalogue’s essence filter is the rules list’s, over the world
   });
 });
 
-describe('the catalogue’s category filter reads the trimmed `defaults.category` (#2440)', () => {
+describe('the catalogue’s category filter reads the trimmed `defaults.category`', () => {
   const entry = (id, category = '') => ({ id, defaults: { category } });
   const ENTRIES = [
     entry('a', 'Raw'),
@@ -919,9 +915,9 @@ describe('the catalogue’s category filter reads the trimmed `defaults.category
   });
 });
 
-// THE WORLD `essences` SECTION (issue 1371 r18-store, maintainer ruling M31). The world component
-// record carries an `essences` SECTION beside `category`, on the category model exactly: a world
-// map every system with rules for the component inherits unless it overrides with its own.
+// The world component record carries an `essences` section beside `category`, on the category
+// model exactly: a world map every system with rules for the component inherits unless it
+// overrides with its own.
 
 /** A one-component corpus with the essences switch and the world map as parameters. */
 function essenceCorpus({ inheriting, worldEssences }) {
@@ -941,7 +937,7 @@ function essenceCorpus({ inheriting, worldEssences }) {
 /** The system's own surviving in-system row, carrying its own essence map. */
 const IN_SYSTEM_ESSENCES = [{ id: 'ingot', name: 'Iron Ingot', essences: { iron: 2 }, tags: [] }];
 
-describe('the component read union answers an inheriting essence map from the world default (M31)', () => {
+describe('the component read union answers an inheriting essence map from the world default', () => {
   it('declares `essences` as a component section beside `category`', () => {
     assert.deepEqual([...COMPONENT_SECTIONS], ['category', 'essences']);
   });
